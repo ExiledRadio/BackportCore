@@ -137,6 +137,52 @@ public final class ClientTicks {
     public static void updateParticles(ParticleManager particles) {
         if (!frozen()) {
             particles.updateEffects();
+        } else {
+            settle(particles);
+        }
+    }
+
+    private static Field fxLayers;
+    private static Field[] settleFields;
+    private static boolean settleBroken;
+
+    /**
+     * 26.3 draws a frozen game's particles where they stopped. 1.12.2 draws each between its last two places by the
+     * frame's partial tick, so a particle moving when the game froze went back and forth over the same few frames
+     * (Dynamic Trees' potion sparkles, falling leaves). Each particle's last place becomes where it is now: it holds
+     * still, and the camera, which still moves, keeps its own partial tick.
+     */
+    @SuppressWarnings("unchecked")
+    private static void settle(ParticleManager particles) {
+        if (settleBroken) {
+            return;
+        }
+        try {
+            if (fxLayers == null) {
+                fxLayers = ObfuscationReflectionHelper.findField(ParticleManager.class, "field_78876_b");
+                String[][] pairs = {{"field_187123_c", "field_187126_f"}, {"field_187124_d", "field_187127_g"},
+                        {"field_187125_e", "field_187128_h"}, {"field_190015_G", "field_190014_F"}};
+                settleFields = new Field[pairs.length * 2];
+                for (int i = 0; i < pairs.length; i++) {
+                    settleFields[i * 2] = ObfuscationReflectionHelper.findField(net.minecraft.client.particle.Particle.class, pairs[i][0]);
+                    settleFields[i * 2 + 1] = ObfuscationReflectionHelper.findField(net.minecraft.client.particle.Particle.class, pairs[i][1]);
+                }
+            }
+            java.util.ArrayDeque<net.minecraft.client.particle.Particle>[][] layers =
+                    (java.util.ArrayDeque<net.minecraft.client.particle.Particle>[][]) fxLayers.get(particles);
+            for (java.util.ArrayDeque<net.minecraft.client.particle.Particle>[] layer : layers) {
+                for (java.util.ArrayDeque<net.minecraft.client.particle.Particle> queue : layer) {
+                    for (net.minecraft.client.particle.Particle p : queue) {
+                        settleFields[0].setDouble(p, settleFields[1].getDouble(p));
+                        settleFields[2].setDouble(p, settleFields[3].getDouble(p));
+                        settleFields[4].setDouble(p, settleFields[5].getDouble(p));
+                        settleFields[6].setFloat(p, settleFields[7].getFloat(p));
+                    }
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            settleBroken = true;
+            com.exiledradio.backportcore.BackportCore.LOGGER.warn("Frozen particles keep 1.12.2's drawing between ticks", e);
         }
     }
 

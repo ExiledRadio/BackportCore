@@ -28,6 +28,7 @@
 *   **With a 26.4 backport, pausing while drawing a bow no longer fires the arrow** when you go back to the game. Eating, drinking and raising a shield are canceled the same way.
 *   With a 26.4 backport, an item on its cooldown (an ender pearl, chorus fruit) does nothing when used on a mob, as in 26.4.
 *   **With a 26.4 backport, silent mobs stay silent** where 1.12.2 still played a sound: a zombie breaking a door, the wither breaking blocks, chorus fruit teleporting a mob, picking up an item, and a mob's totem.
+*   Fixed: with `/tick freeze`, particles that were moving (such as Dynamic Trees' potion sparkles) flickered back and forth. They hold still, as in today's game.
 
 # 1.4.9
 
