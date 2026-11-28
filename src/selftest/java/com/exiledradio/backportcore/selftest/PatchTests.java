@@ -115,6 +115,11 @@ final class PatchTests {
             {"net.minecraft.client.renderer.RenderItem", "P74", new String[] {"glintTime*2", "glintColor*2"}},
             {"net.minecraft.client.renderer.entity.layers.LayerArmorBase", "P75", new String[] {"glintTicks", "glintComponent*3"}},
             {"net.minecraft.client.Minecraft", "P76", new String[] {"pickedBlock*2"}},
+            {"net.minecraft.client.gui.GuiButton", "P92", new String[] {"button"}},
+            {"net.minecraft.client.gui.GuiButtonImage", "P92", new String[] {"button"}},
+            {"net.minecraftforge.fml.client.config.GuiButtonExt", "P92", new String[] {"button"}},
+            {"net.minecraft.client.gui.GuiTextField", "P92", new String[] {"textField"}},
+            {"net.minecraft.client.gui.GuiSlot", "P92", new String[] {"list"}},
     };
 
     private PatchTests() {
@@ -302,7 +307,7 @@ final class PatchTests {
                         check("SRG P37: vanilla's spot check calls func_185331_a (isValidEmptySpawnBlock) twice", srgCalls == 2, srgCalls);
                         continue;
                     }
-                    if (name.endsWith(".GuiSlot")) {
+                    if (name.endsWith(".GuiSlot") && "P31".equals(c[1])) {
                         // The SRG jar is vanilla's, without Forge's binary patches; P31's list half swaps Forge's
                         // drawContainerBackground call, which a real game has (Forge patches before any transformer).
                         // On vanilla's bytes it must leave the class alone; the dev chain above checks the patch.
@@ -390,6 +395,7 @@ final class PatchTests {
             case "P57": case "P58": case "P59": case "P60": cls = "ScreenPatchesTransformer"; break;
             case "P65": cls = "LightmapTransformer"; break;
             case "P73": case "P74": case "P75": case "P76": cls = "LookVersionsTransformer"; break;
+            case "P92": cls = "CursorShapesTransformer"; break;
             default: cls = "CameraHeightTransformer"; break;
         }
         return (IClassTransformer) Class.forName("com.exiledradio.backportcore.asm." + cls).newInstance();

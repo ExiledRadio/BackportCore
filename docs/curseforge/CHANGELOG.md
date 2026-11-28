@@ -1,3 +1,7 @@
+# 1.5.1
+
+*   **The mouse cursor changes shape over buttons and other clickable things**, as in 1.21.9, with a backport of 1.21.9 or later: a pointing hand over buttons, sliders, links in chat and books, creative tabs and enchantments, an I-beam over text fields, a left-right arrow while dragging a slider, and "not allowed" over greyed-out buttons. Uses your system's own cursors. Turn it off with Allow Cursor Changes in Mouse Settings.
+
 # 1.4.9
 
 *   The blast furnace's and smoker's recipe book filters ("Showing blastable", "Showing smokable") in every language, worded as 1.14 and 1.16 word them.

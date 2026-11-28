@@ -121,6 +121,7 @@ final class ClientPresentationTests {
                         debugKeys(mc);
                         ClientLookFeelTests.title(mc);
                         multiplayerWarning(mc);
+                        ClientCursorTests.run(mc);
                         this.stage = 2;
                     }
                     break;
@@ -168,6 +169,7 @@ final class ClientPresentationTests {
                     if (mc.world != null && mc.player != null && ++this.worldTicks >= 60 && ClientLocateTests.done() && ClientCameraTests.done && ClientCrouchTests.done && ClientTickTests.done
                             && ClientSwingTests.done && ClientGameRulesTests.inWorldDone && ClientEffectsTests.done && this.bookChecked(mc)) {
                         mc.gameSettings.showDebugInfo = false;
+                        ClientCursorTests.deathScreen(mc);
                         inWorld(mc);
                         finishWorld(mc);
                         this.stage = 4;

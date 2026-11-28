@@ -23,8 +23,9 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
  *       highlight sprites, the air bubbles' empty and bursting states with {@code ui.hud.bubble_pop}, the item
  *       rarities in tooltips, and the F3 entity line without "B";</li>
  *   <li>1.21.6: the splash changes, the ghast's textures, the music toast's sprites, and fog that thickens in rain;</li>
- *   <li>1.21.9: Invert Mouse X (Mouse Settings), Sprint Window (Controls), Save Unsent Chats (Chat Settings), the
- *       chat drafts and the loading screen with the panorama behind it and a progress bar;</li>
+ *   <li>1.21.9: Invert Mouse X and Allow Cursor Changes (Mouse Settings), Sprint Window (Controls), Save Unsent
+ *       Chats (Chat Settings), the cursor shapes, the chat drafts and the loading screen with the panorama behind it
+ *       and a progress bar;</li>
  *   <li>1.21.11: two more splashes, the startup logo, vanilla's text as 1.21.11 words it, nether fog from 10 to 96
  *       blocks and the sunrise dimmed by rain and thunder.</li>
  * </ul>
@@ -48,6 +49,13 @@ public final class Look121 {
     /** 1.21.9's Invert Mouse X (Mouse Settings); 1.12.2's Invert Mouse reads "Invert Mouse Y" beside it. */
     public static final ToggleOption INVERT_MOUSE_X = new ToggleOption(ID + ":invert_mouse_x",
             "options.invertMouseX", OptionScreen.MOUSE, false);
+
+    /**
+     * 1.21.9's Allow Cursor Changes (Mouse Settings, last): the mouse cursor's shape over buttons, text fields and
+     * sliders ({@code presentation.client.CursorShapes}). Core's own, added in Core 1.5.1.
+     */
+    public static final ToggleOption ALLOW_CURSOR_CHANGES = new ToggleOption(BackportCore.MOD_ID + ":allow_cursor_changes",
+            "options.allowCursorChanges", OptionScreen.MOUSE, true);
 
     /** 1.21.9's Sprint Window (Controls): the ticks in which a second tap of forward starts a sprint, 0 (off) to 10. */
     public static final SliderOption SPRINT_WINDOW = new SliderOption(ID + ":sprint_window",
@@ -90,8 +98,10 @@ public final class Look121 {
         SPRINT_WINDOW.zeroKey("options.off");
         SPRINT_WINDOW.tooltip("options.sprintWindow.tooltip");
         SAVE_CHAT_DRAFTS.tooltip("options.chat.drafts.tooltip");
+        ALLOW_CURSOR_CHANGES.tooltip("options.allowCursorChanges.tooltip");
         Presentation.core("1.21.9")
                 .option(INVERT_MOUSE_X)
+                .option(ALLOW_CURSOR_CHANGES)
                 .option(SPRINT_WINDOW)
                 .option(SAVE_CHAT_DRAFTS);
 
