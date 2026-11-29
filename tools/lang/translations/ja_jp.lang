@@ -236,4 +236,4 @@ backportcore.general.features.repeatrecipe.tooltip=26.4の「レシピの繰り�
 backportcore.general.features.otherplayers.tooltip=26.4のPの「他のプレイヤー」画面: プレイヤーのチャットをミュートします。DEFAULTは見た目に従い、ONとOFFは見た目を無視します。クライアント専用。
 backportcore.general.features.improvedfog.tooltip=26.4の「霧の改良」: 霧が空の色になります(ビデオ設定)。DEFAULTは見た目に従い、ONとOFFは見た目を無視します。クライアント専用。
 backportcore.general.rendering.moddedarmortrims=Modの防具に装飾
-backportcore.general.rendering.moddedarmortrims.tooltip=1.20 の表示を超えて、他の Mod の防具に防具の装飾を表示します。オフ (1.20 と同じ): Mod の防具は装飾を付けられますが、着たときに表示されるのはバニラの防具モデルを使う場合だけで、アイコンはそのままです。オン:\n- バニラの形で描かれたアイコン (色違いの防具の多く) に装飾の重ね絵を表示します。\n- 独自のモデルを持つ防具では、そのすぐ外側にバニラの防具の形で装飾を表示します。細身の防具では表面に見え、大きな防具 (トゲ、板) では一部が隠れます。\n\nクライアントのみ。サーバーは無視します。すぐに反映されます。
+backportcore.general.rendering.moddedarmortrims.tooltip=1.20 で表示される範囲を超えて、他の Mod の防具に装飾を表示します。オン:\n- 他の Mod の防具のアイコンに、アイコンごとに合わせた装飾のオーバーレイを表示\n- 独自のモデルを持つ防具は、そのモデルの防具テクスチャがある部分に装飾を表示し、角・トゲ・ヒレには表示しません。\nオフ (1.20 と同じ): Mod の防具はバニラの防具モデルを使う場合のみ着用時に装飾を表示し、アイコンはそのままです。帽子・王冠・マスク・眼鏡には装飾は付きません。\n\nクライアントのみ。サーバーは無視します。すぐに反映されます。

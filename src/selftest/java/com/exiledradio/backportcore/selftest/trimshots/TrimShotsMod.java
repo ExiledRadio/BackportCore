@@ -18,7 +18,9 @@ public final class TrimShotsMod {
     static final String MOD_ID = "backportcore_trimshots";
 
     public TrimShotsMod() {
-        if (FMLCommonHandler.instance().getSide().isClient() && ClientTrimShots.active()) {
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientTrimCatalog.active()) {
+            ClientTrimCatalog.register();
+        } else if (FMLCommonHandler.instance().getSide().isClient() && ClientTrimShots.active()) {
             ClientTrimShots.register();
         }
     }

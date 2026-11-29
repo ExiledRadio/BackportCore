@@ -93,11 +93,18 @@ final class TrimmedArmorLayer extends LayerBipedArmor {
             ModelBiped plain = getModelFromSlot(slot);
             // The same model renderArmorLayer just drew with (Forge's hook returns the item's model or ours).
             ModelBiped model = getArmorModelHook(entity, stack, slot, plain);
+            if (model != plain) {
+                // Asking the item again can reset its model's parts (RLMixins' and Undead Rising's armor hide them all and
+                // leave the armor layer to show the slot's): show this slot's parts again, as the layer just did.
+                setModelSlotVisible(model, slot);
+            }
             ArmorTrims.Trim trim = ArmorTrims.get(stack);
             if (trim != null && model == plain) {
                 TrimLayer.draw(this.renderer, entity, stack, slot, trim, model, limbSwing, limbSwingAmount, ageInTicks,
                         netHeadYaw, headPitch, scale);
             } else if (trim != null && ArmorTrimsClient.moddedArmor()) {
+                // The texture the armor just drew with is still bound: the one whose clear pixels the trim leaves out.
+                ProjectedTrim.noteBound(stack, slot);
                 TrimLayer.drawOver(this.renderer, entity, stack, slot, trim, model, limbSwing, limbSwingAmount, partialTicks,
                         ageInTicks, netHeadYaw, headPitch, scale);
             }

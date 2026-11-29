@@ -1,0 +1,3 @@
+{
+  "_about": "Which boxes of armor models of their own take a trim: see TrimModelRules. Body parts are head, headwear, body, rightArm, leftArm, rightLeg, leftLeg; other names are the model's own fields; #n is one box. Without an entry: the body parts' own boxes take it, what hangs from them (horns, teeth, spikes, fins, crests) does not, flat planes never do, and only where the armor's own texture is drawn. Every armor model of its own in RLCraft Dregora was checked and needs no entry."
+}

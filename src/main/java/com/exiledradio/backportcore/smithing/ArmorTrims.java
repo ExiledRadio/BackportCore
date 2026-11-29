@@ -281,9 +281,45 @@ public final class ArmorTrims {
         return null;
     }
 
+    private static java.util.Set<String> untrimmable;
+
+    /**
+     * The items Backport Core's {@code assets/backportcore/armor_trim_icons.json} marks {@code "untrimmable"}: wearables
+     * that are no armor to look at. Read from Core's own jar, so the server and the client agree.
+     */
+    private static synchronized java.util.Set<String> untrimmable() {
+        if (untrimmable == null) {
+            java.util.Set<String> out = new java.util.HashSet<String>();
+            try (java.io.InputStream in = ArmorTrims.class.getResourceAsStream("/assets/backportcore/armor_trim_icons.json")) {
+                if (in != null) {
+                    com.google.gson.JsonObject root = new com.google.gson.JsonParser()
+                            .parse(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+                    for (java.util.Map.Entry<String, com.google.gson.JsonElement> e : root.entrySet()) {
+                        if (e.getValue().isJsonPrimitive() && "untrimmable".equals(e.getValue().getAsString())) {
+                            out.add(e.getKey());
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                com.exiledradio.backportcore.BackportCore.LOGGER.warn("Armor trims: cannot read the untrimmable list", e);
+            }
+            untrimmable = out;
+        }
+        return untrimmable;
+    }
+
     /** @return true if this stack can take a trim: any armor piece (1.20's {@code trimmable_armor}), less exclusions */
     public static synchronized boolean isTrimmable(ItemStack stack) {
         if (stack.isEmpty() || !(stack.getItem() instanceof ItemArmor)) {
+            return false;
+        }
+        ItemArmor armor = (ItemArmor) stack.getItem();
+        if (armor.getRegistryName() != null && untrimmable().contains(armor.getRegistryName().toString())) {
+            // Hats, crowns, glasses and the like from other mods, listed by eye (armor_trim_icons.json).
+            return false;
+        }
+        if (armor.damageReduceAmount <= 0 && armor.toughness <= 0.0F) {
+            // Wearables that are no armor (hats, crowns, glasses, a lifebelt): 1.20's trimmable_armor lists armor only.
             return false;
         }
         for (Predicate<ItemStack> p : UNTRIMMABLE) {
@@ -298,7 +334,7 @@ public final class ArmorTrims {
     @Nullable
     public static Trim get(ItemStack stack) {
         NBTTagCompound tag = stack.isEmpty() ? null : stack.getTagCompound();
-        if (tag == null || !tag.hasKey(TAG, Constants.NBT.TAG_COMPOUND)) {
+        if (tag == null || !tag.hasKey(TAG, Constants.NBT.TAG_COMPOUND) || !isTrimmable(stack)) {
             return null;
         }
         NBTTagCompound trim = tag.getCompoundTag(TAG);

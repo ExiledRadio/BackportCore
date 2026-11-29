@@ -192,16 +192,17 @@ public final class CoreConfig {
         public BlockUpdates blockUpdates = BlockUpdates.PLAYER_AFFECTED;
 
         @Config.Comment({
-                "Armor trims on other mods' armor, beyond what 1.20 shows. Off, as in 1.20: a mod's armor takes a",
-                "trim and shows it worn only when it uses vanilla's armor model, and its icon stays as it is. On:",
-                "  - icons drawn in vanilla's shapes (most recolored armor) show the trim's overlay,",
-                "  - armor with a model of its own shows the trim on vanilla's armor shape just outside it.",
-                "Slim armor shows it on its surface; bulky armor (spikes, plates) covers parts of it.",
+                "Armor trims on other mods' armor, beyond what 1.20 shows. On:",
+                "  - other mods' armor icons show the trim's overlay, fitted to each icon,",
+                "  - armor with a model of its own shows the trim on that model, where the armor's own texture",
+                "    is; horns, spikes and fins stay bare.",
+                "Off, as in 1.20: a mod's armor shows its trim worn only when it uses vanilla's armor model, and",
+                "its icon stays as it is. Hats, crowns, masks and glasses never take a trim.",
                 "",
                 "Client only; a server ignores it. Takes effect at once."
         })
         @Setting.Client
-        public boolean moddedArmorTrims = false;
+        public boolean moddedArmorTrims = true;
     }
 
     public static final class PresentationSettings {

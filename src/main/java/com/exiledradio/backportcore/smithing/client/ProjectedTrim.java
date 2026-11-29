@@ -16,8 +16,11 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.entity.Entity;
 import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.ItemArmor;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.Vec3d;
+import net.minecraftforge.client.ForgeHooksClient;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -34,13 +37,18 @@ import java.util.WeakHashMap;
 
 /**
  * Trims on Modded Armor, on armor that draws its own model: the trim painted onto that model's own faces. Each face of
- * each box is cut into cells; a ray from the middle of the body part's vanilla armor box through a cell's middle finds
- * the point of vanilla's armor box behind it, and that point's texel of the trim (vanilla's own layout for the head,
- * body, arms and legs) colors the cell. Cells where the trim is clear are left out. So a dragon helmet's horns and
- * plates carry the pattern where vanilla's helmet would, on their own surfaces, with no shell around them.
+ * a box that takes the trim is cut into cells; a ray from the middle of the body part's vanilla armor box through a
+ * cell's middle finds the point of vanilla's armor box behind it, and that point's texel of the trim (vanilla's own
+ * layout for the head, body, arms and legs) colors the cell. So the pattern lies where vanilla's would, on the armor's
+ * own surfaces, with no shell around them.
  *
- * <p>The cells of each part are built once per pattern and kept (they do not depend on the pose); each frame they are
- * drawn with the model's own part transforms, as {@code ModelBiped.render} draws its parts.
+ * <p>Which surfaces take it ({@link TrimModelRules}): only where the armor itself is drawn (the armor texture is opaque
+ * under the cell: a hat's invisible head box takes nothing), on the boxes of the body parts themselves, not on what
+ * hangs from them (horns, teeth, spikes, fins, crests), and never on a flat plane (a tassel, a cape). A model's rules
+ * add or remove boxes by name.
+ *
+ * <p>Cells are built once per renderer, pattern and armor texture and kept (they do not depend on the pose); each
+ * frame they are drawn with the model's own part transforms, as {@code ModelBiped.render} draws its parts.
  */
 @SideOnly(Side.CLIENT)
 final class ProjectedTrim {
@@ -49,12 +57,18 @@ final class ProjectedTrim {
     private static final float CELL = 0.5F;
     /** How far a cell sits off its face, in model pixels, against z-fighting with the face. */
     private static final float LIFT = 0.02F;
+    /** A box thinner than this (model pixels) on any side is a flat plane. */
+    private static final float FLAT = 0.01F;
 
     private enum Part { HEAD, BODY, RIGHT_ARM, LEFT_ARM, RIGHT_LEG, LEFT_LEG }
 
-    /** Each renderer's cells: (pattern texture, part, leggings) to {x, y, z, u, v, nx, ny, nz} per vertex, 4 per cell. */
+    /** Each renderer's cells: by pattern, armor texture and part, {x, y, z, u, v, nx, ny, nz} per vertex, 4 per cell. */
     private static final Map<ModelRenderer, Map<String, float[]>> CELLS = new WeakHashMap<ModelRenderer, Map<String, float[]>>();
-    private static final Map<ResourceLocation, BufferedImage> PATTERNS = new HashMap<ResourceLocation, BufferedImage>();
+    private static final Map<ResourceLocation, BufferedImage> IMAGES = new HashMap<ResourceLocation, BufferedImage>();
+    /** Each child renderer's chain from its top part (the top part first). */
+    private static final Map<ModelRenderer, List<ModelRenderer>> PARENTS = new WeakHashMap<ModelRenderer, List<ModelRenderer>>();
+    /** Each model's renderers by name: its fields, and the body parts by their rule names. */
+    private static final Map<ModelBiped, Map<ModelRenderer, String>> NAMES = new WeakHashMap<ModelBiped, Map<ModelRenderer, String>>();
     /** Vanilla's armor boxes: index 0 at 1.0 (helmet, chestplate, boots), 1 at 0.5 (leggings), by part. */
     private static ModelBox[][] vanilla;
     private static boolean failed;
@@ -62,35 +76,67 @@ final class ProjectedTrim {
     private ProjectedTrim() {
     }
 
-    /** Forgets the cells and patterns, for a resource reload. */
+    /** Forgets the cells, images and rules, for a resource reload. */
     static void reset() {
         CELLS.clear();
-        PATTERNS.clear();
+        IMAGES.clear();
         PARENTS.clear();
+        NAMES.clear();
+        BOUND.clear();
+        LOOKED.clear();
+        REPORTED.clear();
+        TrimModelRules.reset();
         failed = false;
     }
+
+    /** What one draw needs while it builds cells. */
+    private static final class Job {
+        BufferedImage pattern;
+        BufferedImage armor;
+        boolean leggings;
+        TrimModelRules.Rules rules;
+        Map<ModelRenderer, String> names;
+        String key;
+        /** Set on a piece's first draw: what to log once its cells are counted. */
+        @Nullable
+        String report;
+        int cells;
+    }
+
+    private static final java.util.Set<String> REPORTED = new java.util.HashSet<String>();
 
     /**
      * Draws the trim on the model the armor just drew with: its pose is still set. @return false when it cannot (the
      * caller then draws the trim on vanilla's shape instead)
      */
-    static boolean draw(ModelBiped model, Entity entity, EntityEquipmentSlot slot, ArmorTrims.Trim trim,
+    static boolean draw(ModelBiped model, Entity entity, ItemStack stack, EntityEquipmentSlot slot, ArmorTrims.Trim trim,
                         ResourceLocation texture, float scale) {
         if (failed) {
             return false;
         }
-        boolean leggings = slot == EntityEquipmentSlot.LEGS;
-        BufferedImage pattern = pattern(trim.pattern.texture(leggings));
-        if (pattern == null) {
+        Job job = new Job();
+        job.leggings = slot == EntityEquipmentSlot.LEGS;
+        ResourceLocation patternId = trim.pattern.texture(job.leggings);
+        job.pattern = image(patternId);
+        if (job.pattern == null) {
             return false;
         }
+        ResourceLocation armorId = BOUND.get(boundKey(stack, slot));
+        if (armorId == null) {
+            armorId = armorTexture(entity, stack, slot);
+        }
+        job.armor = armorId == null ? null : image(armorId);
+        job.rules = TrimModelRules.forModel(model.getClass());
+        job.names = names(model);
+        job.key = patternId + "|" + armorId + (job.leggings ? "|1" : "|0");
+        job.report = REPORTED.add(boundKey(stack, slot)) ? boundKey(stack, slot) + " over " + armorId
+                + (job.armor == null ? " (unread: no mask)" : "") : null;
         try {
             Minecraft.getMinecraft().getTextureManager().bindTexture(texture);
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             GlStateManager.enablePolygonOffset();
             GlStateManager.doPolygonOffset(-1.0F, -10.0F);
             GlStateManager.pushMatrix();
-            String key = trim.pattern.texture(leggings) + (leggings ? "/1" : "/0");
             for (ModelRenderer top : new ModelRenderer[] {model.bipedHead, model.bipedHeadwear, model.bipedBody,
                     model.bipedRightArm, model.bipedLeftArm, model.bipedRightLeg, model.bipedLeftLeg}) {
                 chains(top);
@@ -98,7 +144,7 @@ final class ProjectedTrim {
             if (model.isChild) {
                 GlStateManager.scale(0.75F, 0.75F, 0.75F);
                 GlStateManager.translate(0.0F, 16.0F * scale, 0.0F);
-                part(model.bipedHead, Part.HEAD, key, pattern, leggings, scale, true);
+                part(model.bipedHead, Part.HEAD, job, scale, true);
                 GlStateManager.popMatrix();
                 GlStateManager.pushMatrix();
                 GlStateManager.scale(0.5F, 0.5F, 0.5F);
@@ -107,15 +153,20 @@ final class ProjectedTrim {
                 if (entity.isSneaking()) {
                     GlStateManager.translate(0.0F, 0.2F, 0.0F);
                 }
-                part(model.bipedHead, Part.HEAD, key, pattern, leggings, scale, true);
+                part(model.bipedHead, Part.HEAD, job, scale, true);
             }
-            part(model.bipedBody, Part.BODY, key, pattern, leggings, scale, true);
-            part(model.bipedRightArm, Part.RIGHT_ARM, key, pattern, leggings, scale, true);
-            part(model.bipedLeftArm, Part.LEFT_ARM, key, pattern, leggings, scale, true);
-            part(model.bipedRightLeg, Part.RIGHT_LEG, key, pattern, leggings, scale, true);
-            part(model.bipedLeftLeg, Part.LEFT_LEG, key, pattern, leggings, scale, true);
-            part(model.bipedHeadwear, Part.HEAD, key, pattern, leggings, scale, true);
+            part(model.bipedBody, Part.BODY, job, scale, true);
+            part(model.bipedRightArm, Part.RIGHT_ARM, job, scale, true);
+            part(model.bipedLeftArm, Part.LEFT_ARM, job, scale, true);
+            part(model.bipedRightLeg, Part.RIGHT_LEG, job, scale, true);
+            part(model.bipedLeftLeg, Part.LEFT_LEG, job, scale, true);
+            part(model.bipedHeadwear, Part.HEAD, job, scale, true);
             GlStateManager.popMatrix();
+            if (job.report != null) {
+                BackportCore.LOGGER.debug("Armor trims: {} on {}: {} cells; parts shown: head {} body {} arms {}/{} legs {}/{}", job.report,
+                        model.getClass().getSimpleName(), job.cells / 32, model.bipedHead.showModel, model.bipedBody.showModel,
+                        model.bipedRightArm.showModel, model.bipedLeftArm.showModel, model.bipedRightLeg.showModel, model.bipedLeftLeg.showModel);
+            }
             return true;
         } catch (RuntimeException e) {
             failed = true;
@@ -128,11 +179,105 @@ final class ProjectedTrim {
         }
     }
 
+    /** Each piece's texture as its layer really bound it (item, damage and slot to the texture), found once. */
+    private static final Map<String, ResourceLocation> BOUND = new HashMap<String, ResourceLocation>();
+    private static final java.util.Set<String> LOOKED = new java.util.HashSet<String>();
+    @Nullable
+    private static java.lang.reflect.Field textures;
+
+    private static String boundKey(ItemStack stack, EntityEquipmentSlot slot) {
+        return stack.getItem().getRegistryName() + "@" + stack.getMetadata() + "/" + slot.getName();
+    }
+
+    /**
+     * Right after the armor layer drew this piece, while its texture is still bound: which texture that is, once per
+     * piece. Some mods' armor draws with a texture its {@code getArmorTexture} does not name (it answers null, and
+     * Forge's default path is not the one drawn), so the texture to leave clear pixels out by is read from GL.
+     */
+    static void noteBound(ItemStack stack, EntityEquipmentSlot slot) {
+        String key = boundKey(stack, slot);
+        if (!LOOKED.add(key)) {
+            return;
+        }
+        int id = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL11.GL_TEXTURE_BINDING_2D);
+        try {
+            if (textures == null) {
+                textures = ObfuscationReflectionHelper.findField(net.minecraft.client.renderer.texture.TextureManager.class, "field_110585_a");
+            }
+            @SuppressWarnings("unchecked")
+            Map<ResourceLocation, net.minecraft.client.renderer.texture.ITextureObject> map =
+                    (Map<ResourceLocation, net.minecraft.client.renderer.texture.ITextureObject>) textures.get(Minecraft.getMinecraft().getTextureManager());
+            for (Map.Entry<ResourceLocation, net.minecraft.client.renderer.texture.ITextureObject> e : map.entrySet()) {
+                if (e.getValue() != null && e.getValue().getGlTextureId() == id) {
+                    BOUND.put(key, e.getKey());
+                    return;
+                }
+            }
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // The texture's own path is used instead.
+        }
+    }
+
+    /** {@code LayerArmorBase.getArmorResource}: the armor's own texture for this piece, as its layer binds it. */
+    @Nullable
+    private static ResourceLocation armorTexture(Entity entity, ItemStack stack, EntityEquipmentSlot slot) {
+        if (!(stack.getItem() instanceof ItemArmor)) {
+            return null;
+        }
+        String name = ((ItemArmor) stack.getItem()).getArmorMaterial().getName();
+        String domain = "minecraft";
+        int colon = name.indexOf(':');
+        if (colon != -1) {
+            domain = name.substring(0, colon);
+            name = name.substring(colon + 1);
+        }
+        String def = String.format("%s:textures/models/armor/%s_layer_%d.png", domain, name, slot == EntityEquipmentSlot.LEGS ? 2 : 1);
+        try {
+            return new ResourceLocation(ForgeHooksClient.getArmorTexture(entity, stack, def, slot, null));
+        } catch (RuntimeException e) {
+            return new ResourceLocation(def);
+        }
+    }
+
+    /** The model's renderers by name: each ModelRenderer field's own name, and the body parts as the rules name them. */
+    private static Map<ModelRenderer, String> names(ModelBiped m) {
+        Map<ModelRenderer, String> out = NAMES.get(m);
+        if (out != null) {
+            return out;
+        }
+        out = new java.util.IdentityHashMap<ModelRenderer, String>();
+        out.put(m.bipedHead, "head");
+        out.put(m.bipedHeadwear, "headwear");
+        out.put(m.bipedBody, "body");
+        out.put(m.bipedRightArm, "rightArm");
+        out.put(m.bipedLeftArm, "leftArm");
+        out.put(m.bipedRightLeg, "rightLeg");
+        out.put(m.bipedLeftLeg, "leftLeg");
+        for (Class<?> c = m.getClass(); c != null && c != ModelBiped.class && c != Object.class; c = c.getSuperclass()) {
+            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                if (!ModelRenderer.class.isAssignableFrom(f.getType()) || java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+                    continue;
+                }
+                try {
+                    f.setAccessible(true);
+                    Object v = f.get(m);
+                    if (v != null && !out.containsKey(v)) {
+                        out.put((ModelRenderer) v, f.getName());
+                    }
+                } catch (Exception e) {
+                    // left unnamed
+                }
+            }
+        }
+        NAMES.put(m, out);
+        return out;
+    }
+
     /**
      * One renderer and its children, with {@code ModelRenderer.render}'s transforms. A top part's boxes are in the frame
      * vanilla's armor box is in; a child's are carried into it by its own rotation point and angles.
      */
-    private static void part(ModelRenderer r, Part part, String key, BufferedImage pattern, boolean leggings, float scale, boolean top) {
+    private static void part(ModelRenderer r, Part part, Job job, float scale, boolean top) {
         if (r == null || r.isHidden || !r.showModel) {
             return;
         }
@@ -148,7 +293,8 @@ final class ProjectedTrim {
         if (r.rotateAngleX != 0.0F) {
             GlStateManager.rotate(r.rotateAngleX * (180F / (float) Math.PI), 1.0F, 0.0F, 0.0F);
         }
-        float[] cells = cells(r, part, key, pattern, leggings);
+        float[] cells = cells(r, part, job, top);
+        job.cells += cells.length;
         if (cells.length > 0) {
             BufferBuilder buf = Tessellator.getInstance().getBuffer();
             buf.begin(7, DefaultVertexFormats.OLDMODEL_POSITION_TEX_NORMAL);
@@ -160,7 +306,7 @@ final class ProjectedTrim {
         }
         if (r.childModels != null) {
             for (ModelRenderer child : r.childModels) {
-                part(child, part, key, pattern, leggings, scale, false);
+                part(child, part, job, scale, false);
             }
         }
         GlStateManager.popMatrix();
@@ -170,36 +316,42 @@ final class ProjectedTrim {
     // Building the cells
     // ---------------------------------------------------------------------------------------------
 
-    private static float[] cells(ModelRenderer r, Part part, String key, BufferedImage pattern, boolean leggings) {
+    private static float[] cells(ModelRenderer r, Part part, Job job, boolean top) {
         Map<String, float[]> byKey = CELLS.get(r);
         if (byKey == null) {
             byKey = new HashMap<String, float[]>();
             CELLS.put(r, byKey);
         }
-        String k = key + "/" + part;
+        String k = job.key + "|" + part;
         float[] out = byKey.get(k);
         if (out == null) {
-            out = build(r, part, pattern, leggings);
+            out = build(r, part, job, top);
             byKey.put(k, out);
         }
         return out;
     }
 
-    /** The renderer's own boxes' cells, in its own frame; projected in the top part's frame. */
-    private static float[] build(ModelRenderer r, Part part, BufferedImage pattern, boolean leggings) {
-        ModelBox ref = vanilla(part, leggings);
+    /** The renderer's boxes that take the trim, cut into cells in its own frame; projected in the top part's frame. */
+    private static float[] build(ModelRenderer r, Part part, Job job, boolean top) {
+        ModelBox ref = vanilla(part, job.leggings);
         if (ref == null || r.cubeList == null || r.cubeList.isEmpty()) {
             return new float[0];
         }
-        float[] toTop = toTop(r, part);
+        String name = job.names.get(r);
+        float[] toTop = toTop(r);
         List<float[]> list = new ArrayList<float[]>();
-        for (ModelBox box : r.cubeList) {
+        for (int b = 0; b < r.cubeList.size(); b++) {
+            ModelBox box = r.cubeList.get(b);
+            boolean flat = box.posX2 - box.posX1 < FLAT || box.posY2 - box.posY1 < FLAT || box.posZ2 - box.posZ1 < FLAT;
+            if (!job.rules.paints(name, b, top, flat)) {
+                continue;
+            }
             TexturedQuad[] quads = quads(box);
             if (quads == null) {
                 continue;
             }
             for (TexturedQuad q : quads) {
-                face(q, toTop, ref, pattern, list);
+                face(q, toTop, ref, job, list);
             }
         }
         float[] out = new float[list.size() * 32];
@@ -211,11 +363,17 @@ final class ProjectedTrim {
         return out;
     }
 
-    /** One face cut into cells; each kept cell is four vertices lifted off the face. */
-    private static void face(TexturedQuad q, float[] toTop, ModelBox ref, BufferedImage pattern, List<float[]> out) {
-        Vec3d a = q.vertexPositions[0].vector3D;
-        Vec3d b = q.vertexPositions[1].vector3D;
-        Vec3d d = q.vertexPositions[3].vector3D;
+    /**
+     * One face cut into cells; each kept cell is four vertices lifted off the face. A cell is kept where the armor's
+     * own texture is opaque under it and the trim's texel behind it is too.
+     */
+    private static void face(TexturedQuad q, float[] toTop, ModelBox ref, Job job, List<float[]> out) {
+        PositionTextureVertex va = q.vertexPositions[0];
+        PositionTextureVertex vb = q.vertexPositions[1];
+        PositionTextureVertex vd = q.vertexPositions[3];
+        Vec3d a = va.vector3D;
+        Vec3d b = vb.vector3D;
+        Vec3d d = vd.vector3D;
         Vec3d ab = b.subtract(a);
         Vec3d ad = d.subtract(a);
         double lu = ab.length();
@@ -231,8 +389,22 @@ final class ProjectedTrim {
         int nv = Math.max(1, (int) Math.ceil(lv / CELL));
         Vec3d du = ab.scale(1.0D / nu);
         Vec3d dv = ad.scale(1.0D / nv);
+        BufferedImage pattern = job.pattern;
         for (int i = 0; i < nu; i++) {
             for (int j = 0; j < nv; j++) {
+                double s = (i + 0.5D) / nu;
+                double t = (j + 0.5D) / nv;
+                if (job.armor != null) {
+                    // The armor's own texel under the cell: clear means nothing is drawn there.
+                    double au = va.texturePositionX + s * (vb.texturePositionX - va.texturePositionX) + t * (vd.texturePositionX - va.texturePositionX);
+                    double av = va.texturePositionY + s * (vb.texturePositionY - va.texturePositionY) + t * (vd.texturePositionY - va.texturePositionY);
+                    int ax = (int) Math.floor(au * job.armor.getWidth());
+                    int ay = (int) Math.floor(av * job.armor.getHeight());
+                    if (ax < 0 || ay < 0 || ax >= job.armor.getWidth() || ay >= job.armor.getHeight()
+                            || ((job.armor.getRGB(ax, ay) >>> 24) & 0xFF) < 128) {
+                        continue;
+                    }
+                }
                 Vec3d p0 = a.add(du.scale(i)).add(dv.scale(j)).add(lift);
                 Vec3d mid = p0.add(du.scale(0.5D)).add(dv.scale(0.5D));
                 float[] uv = project(apply(toTop, mid), ref);
@@ -341,16 +513,18 @@ final class ProjectedTrim {
      * between them, each moved by its rotation point and offset and turned Z, Y, X, as {@code ModelRenderer.render}.
      * A 3 by 4 matrix, rows.
      */
-    private static float[] toTop(ModelRenderer r, Part part) {
-        List<ModelRenderer> chain = chain(r, part);
+    private static float[] toTop(ModelRenderer r) {
+        List<ModelRenderer> chain = PARENTS.get(r);
         double[] m = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
-        // Outermost (just below the top part) first: m = m * T * Rz * Ry * Rx.
-        for (int i = 1; i < chain.size(); i++) {
-            ModelRenderer c = chain.get(i);
-            m = mul(m, translate(c.rotationPointX + c.offsetX * 16.0F, c.rotationPointY + c.offsetY * 16.0F, c.rotationPointZ + c.offsetZ * 16.0F));
-            m = mul(m, rot(2, c.rotateAngleZ));
-            m = mul(m, rot(1, c.rotateAngleY));
-            m = mul(m, rot(0, c.rotateAngleX));
+        if (chain != null) {
+            // Outermost (just below the top part) first: m = m * T * Rz * Ry * Rx.
+            for (int i = 1; i < chain.size(); i++) {
+                ModelRenderer c = chain.get(i);
+                m = mul(m, translate(c.rotationPointX + c.offsetX * 16.0F, c.rotationPointY + c.offsetY * 16.0F, c.rotationPointZ + c.offsetZ * 16.0F));
+                m = mul(m, rot(2, c.rotateAngleZ));
+                m = mul(m, rot(1, c.rotateAngleY));
+                m = mul(m, rot(0, c.rotateAngleX));
+            }
         }
         float[] f = new float[12];
         for (int i = 0; i < 12; i++) {
@@ -358,16 +532,6 @@ final class ProjectedTrim {
         }
         return f;
     }
-
-    /** The renderers from the top part down to {@code r} (the top part first), or just {@code r}. */
-    private static List<ModelRenderer> chain(ModelRenderer r, Part part) {
-        List<ModelRenderer> out = new ArrayList<ModelRenderer>();
-        out.add(r);
-        return PARENTS.containsKey(r) ? PARENTS.get(r) : out;
-    }
-
-    /** Filled as parts are drawn: each child renderer's chain from its top part. */
-    private static final Map<ModelRenderer, List<ModelRenderer>> PARENTS = new WeakHashMap<ModelRenderer, List<ModelRenderer>>();
 
     /** Records every renderer's chain below a top part, before its cells are built. */
     static void chains(ModelRenderer top) {
@@ -429,7 +593,7 @@ final class ProjectedTrim {
     }
 
     // ---------------------------------------------------------------------------------------------
-    // Vanilla's boxes and the patterns
+    // Vanilla's boxes and the images
     // ---------------------------------------------------------------------------------------------
 
     @Nullable
@@ -461,9 +625,9 @@ final class ProjectedTrim {
     }
 
     @Nullable
-    private static BufferedImage pattern(ResourceLocation texture) {
-        if (PATTERNS.containsKey(texture)) {
-            return PATTERNS.get(texture);
+    private static BufferedImage image(ResourceLocation texture) {
+        if (IMAGES.containsKey(texture)) {
+            return IMAGES.get(texture);
         }
         BufferedImage img = null;
         try (IResource res = Minecraft.getMinecraft().getResourceManager().getResource(texture);
@@ -472,7 +636,7 @@ final class ProjectedTrim {
         } catch (Exception e) {
             BackportCore.LOGGER.warn("Armor trims: cannot read {}", texture);
         }
-        PATTERNS.put(texture, img);
+        IMAGES.put(texture, img);
         return img;
     }
 }

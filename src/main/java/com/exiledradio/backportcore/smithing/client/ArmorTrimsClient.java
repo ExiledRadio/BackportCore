@@ -174,6 +174,13 @@ public final class ArmorTrimsClient {
                 map.setTextureEntry(new PalettedSprite(name.toString(), source, palette));
             }
         }
+        // The overlays fitted to other mods' armor icons, in every palette too.
+        TrimIcons.load();
+        for (String fitted : TrimIcons.overlays()) {
+            for (ResourceLocation palette : ArmorTrims.palettes()) {
+                map.setTextureEntry(new PalettedSprite(TrimIcons.sprite(fitted, palette).toString(), TrimIcons.source(fitted), palette));
+            }
+        }
     }
 
     /** Other mods' armor icons read at the last bake: {cover, overlap} ({@link IconShapes}). */
@@ -184,10 +191,26 @@ public final class ArmorTrimsClient {
         return FITS.get(item);
     }
 
+    /** For the self-tests and trim shots: the fallback clip of an armor icon ({@link IconShapes#clip}), or null. */
+    public static boolean[] fallbackClip(Item item) {
+        if (!(item instanceof ItemArmor) || item.getRegistryName() == null) {
+            return null;
+        }
+        IBakedModel model = Minecraft.getMinecraft().getRenderItem().getItemModelMesher().getItemModel(new ItemStack(item));
+        if (model instanceof TrimmedItemModel) {
+            model = ((TrimmedItemModel) model).base();
+        }
+        return model == null ? null : IconShapes.clip(model, ((ItemArmor) item).armorType);
+    }
+
     /** For the self-tests and trim shots: whether this armor's icon shows a trim (with Trims on Modded Armor for other mods'). */
     public static boolean iconTakesTrim(Item item) {
         if (ArmorTrims.drawsOnIcon(item)) {
             return true;
+        }
+        String fitted = TrimIcons.get(item.getRegistryName());
+        if (fitted != null) {
+            return !TrimIcons.NONE.equals(fitted);
         }
         double[] f = FITS.get(item);
         return f != null && f[0] >= IconShapes.MIN_COVER && f[1] >= IconShapes.MIN_OVERLAP;
@@ -206,6 +229,10 @@ public final class ArmorTrimsClient {
                 continue;
             }
             boolean vanillaShape = ArmorTrims.drawsOnIcon(item);
+            String fitted = vanillaShape ? null : TrimIcons.get(item.getRegistryName());
+            if (TrimIcons.NONE.equals(fitted)) {
+                continue;
+            }
             ModelResourceLocation mrl = custom == null ? null : custom.get(Pair.of(item.delegate, 0));
             if (mrl == null) {
                 mrl = new ModelResourceLocation(item.getRegistryName(), "inventory");
@@ -216,7 +243,7 @@ public final class ArmorTrimsClient {
                 continue;
             }
             EntityEquipmentSlot slot = ((ItemArmor) item).armorType;
-            if (!vanillaShape) {
+            if (!vanillaShape && fitted == null) {
                 // Another mod's armor: only an icon in vanilla's shape takes the overlay, and only with the setting on.
                 double[] fit = slot.getSlotType() == EntityEquipmentSlot.Type.ARMOR ? IconShapes.fit(model, slot) : null;
                 if (fit != null) {
@@ -227,7 +254,14 @@ public final class ArmorTrimsClient {
                 }
                 modded++;
             }
-            event.getModelRegistry().putObject(mrl, new TrimmedItemModel(model, slot, !vanillaShape));
+            if (fitted != null) {
+                modded++;
+            }
+            // Another mod's icon with no fitted overlay and an outline not exactly vanilla's: vanilla's overlay, kept on
+            // the armor's body only. An outline that is vanilla's own takes the overlay as it is.
+            double[] fitNow = FITS.get(item);
+            boolean[] clip = !vanillaShape && fitted == null && fitNow != null && fitNow[1] < 0.999D ? IconShapes.clip(model, slot) : null;
+            event.getModelRegistry().putObject(mrl, new TrimmedItemModel(model, slot, !vanillaShape, fitted, clip));
             wrapped++;
         }
         BackportCore.LOGGER.info("Armor trims: {} armor item models take trims ({} of them other mods' armor in vanilla's"

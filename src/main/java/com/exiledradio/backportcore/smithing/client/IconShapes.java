@@ -121,6 +121,134 @@ final class IconShapes {
         overlays = over;
     }
 
+    /**
+     * The fallback fit for another mod's armor icon that no entry in {@link TrimIcons} covers: vanilla's overlay for
+     * the slot, kept only on the armor's own body. The body is the icon's outline without its parts one or two pixels
+     * thick (spikes, horns, claws: a 3 by 3 opening), and, on a colored armor, only pixels of the armor's own color
+     * family (gems, bone and trims of another color drop out; dark shading stays).
+     *
+     * @return the overlay pixels to draw, 256, or null when the icon cannot be read
+     */
+    @Nullable
+    static boolean[] clip(IBakedModel model, EntityEquipmentSlot slot) {
+        int[] px = iconPixels(model);
+        if (px == null) {
+            return null;
+        }
+        load();
+        boolean[] overlay = overlays.get(slot);
+        if (overlay == null) {
+            return null;
+        }
+        boolean[] full = new boolean[256];
+        for (int i = 0; i < 256; i++) {
+            full[i] = ((px[i] >>> 24) & 0xFF) >= 128;
+        }
+        boolean[] core = opening(full);
+        // The armor's own hue: the median of its inner pixels that have a color.
+        java.util.List<float[]> inner = new java.util.ArrayList<float[]>();
+        for (int i = 0; i < 256; i++) {
+            if (core[i]) {
+                inner.add(java.awt.Color.RGBtoHSB((px[i] >> 16) & 0xFF, (px[i] >> 8) & 0xFF, px[i] & 0xFF, null));
+            }
+        }
+        boolean[] body = core;
+        if (!inner.isEmpty()) {
+            java.util.List<Float> sats = new java.util.ArrayList<Float>();
+            java.util.List<Float> hues = new java.util.ArrayList<Float>();
+            for (float[] h : inner) {
+                sats.add(h[1]);
+                if (h[1] >= 0.18F) {
+                    hues.add(h[0]);
+                }
+            }
+            java.util.Collections.sort(sats);
+            java.util.Collections.sort(hues);
+            if (sats.get(sats.size() / 2) >= 0.18F && !hues.isEmpty()) {
+                float med = hues.get(hues.size() / 2);
+                body = new boolean[256];
+                for (int i = 0; i < 256; i++) {
+                    if (!core[i]) {
+                        continue;
+                    }
+                    float[] h = java.awt.Color.RGBtoHSB((px[i] >> 16) & 0xFF, (px[i] >> 8) & 0xFF, px[i] & 0xFF, null);
+                    float dh = Math.abs(h[0] - med);
+                    dh = Math.min(dh, 1.0F - dh);
+                    body[i] = (h[1] >= 0.18F && dh < 0.09F) || h[2] < 0.25F;
+                }
+            }
+        }
+        boolean[] out = new boolean[256];
+        for (int i = 0; i < 256; i++) {
+            out[i] = overlay[i] && body[i];
+        }
+        return out;
+    }
+
+    /** A 3 by 3 erosion then dilation of a 16 by 16 mask. */
+    private static boolean[] opening(boolean[] m) {
+        boolean[] er = new boolean[256];
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                boolean all = true;
+                for (int dy = -1; dy <= 1 && all; dy++) {
+                    for (int dx = -1; dx <= 1 && all; dx++) {
+                        int nx = x + dx, ny = y + dy;
+                        all = nx >= 0 && ny >= 0 && nx < 16 && ny < 16 && m[ny * 16 + nx];
+                    }
+                }
+                er[y * 16 + x] = all;
+            }
+        }
+        boolean[] out = new boolean[256];
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                boolean any = false;
+                for (int dy = -1; dy <= 1 && !any; dy++) {
+                    for (int dx = -1; dx <= 1 && !any; dx++) {
+                        int nx = x + dx, ny = y + dy;
+                        any = nx >= 0 && ny >= 0 && nx < 16 && ny < 16 && er[ny * 16 + nx];
+                    }
+                }
+                out[y * 16 + x] = any;
+            }
+        }
+        return out;
+    }
+
+    /** @return the model's first layer as 256 ARGB pixels at 16 by 16, or null */
+    @Nullable
+    private static int[] iconPixels(IBakedModel model) {
+        List<BakedQuad> quads;
+        try {
+            quads = model.getQuads(null, null, 0L);
+        } catch (RuntimeException e) {
+            return null;
+        }
+        if (quads.isEmpty() || quads.get(0).getSprite() == null) {
+            return null;
+        }
+        ResourceLocation sprite = new ResourceLocation(quads.get(0).getSprite().getIconName());
+        try (IResource res = Minecraft.getMinecraft().getResourceManager().getResource(
+                new ResourceLocation(sprite.getNamespace(), "textures/" + sprite.getPath() + ".png"));
+             InputStream in = res.getInputStream()) {
+            BufferedImage img = ImageIO.read(in);
+            if (img == null) {
+                return null;
+            }
+            int w = img.getWidth();
+            int[] out = new int[256];
+            for (int y = 0; y < 16; y++) {
+                for (int x = 0; x < 16; x++) {
+                    out[y * 16 + x] = img.getRGB((x * w + w / 2) / 16, (y * w + w / 2) / 16);
+                }
+            }
+            return out;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
     /** @return the outline of the model's first layer (its lowest tint index, or the first quad's sprite) */
     @Nullable
     private static boolean[] iconMask(IBakedModel model) {

@@ -42,13 +42,30 @@ final class TrimmedItemModel implements IBakedModel {
     private final EntityEquipmentSlot slot;
     /** Another mod's armor in vanilla's shape ({@link IconShapes}): its trim shows only with Trims on Modded Armor. */
     private final boolean modded;
+    /** The overlay fitted to this icon ({@link TrimIcons}), or null for the slot's own. */
+    @Nullable
+    private final String fitted;
+    /** The overlay pixels kept on another mod's icon with no fitted overlay ({@link IconShapes#clip}), or null for all. */
+    @Nullable
+    private final boolean[] clip;
     private final Overrides overrides;
 
-    TrimmedItemModel(IBakedModel base, EntityEquipmentSlot slot, boolean modded) {
+    TrimmedItemModel(IBakedModel base, EntityEquipmentSlot slot, boolean modded, @Nullable String fitted) {
+        this(base, slot, modded, fitted, null);
+    }
+
+    TrimmedItemModel(IBakedModel base, EntityEquipmentSlot slot, boolean modded, @Nullable String fitted, @Nullable boolean[] clip) {
         this.base = base;
         this.slot = slot;
         this.modded = modded;
+        this.fitted = fitted;
+        this.clip = clip;
         this.overrides = new Overrides();
+    }
+
+    /** The item's own model this one wraps. */
+    IBakedModel base() {
+        return this.base;
     }
 
     @Override
@@ -114,12 +131,82 @@ final class TrimmedItemModel implements IBakedModel {
             Pair<IBakedModel, ResourceLocation> key = Pair.of(picked, palette);
             IBakedModel out = this.cache.get(key);
             if (out == null) {
-                TextureAtlasSprite sprite = ArmorTrimsClient.sprite(ArmorTrimsClient.iconSprite(TrimmedItemModel.this.slot, palette));
-                out = new Layered(picked, ItemLayerModel.getQuadsForSprite(-1, sprite, DefaultVertexFormats.ITEM,
-                        Optional.<TRSRTransformation>empty()));
+                String fitted = TrimmedItemModel.this.fitted;
+                TextureAtlasSprite sprite = ArmorTrimsClient.sprite(fitted != null ? TrimIcons.sprite(fitted, palette)
+                        : ArmorTrimsClient.iconSprite(TrimmedItemModel.this.slot, palette));
+                boolean[] clip = TrimmedItemModel.this.clip;
+                out = new Layered(picked, clip != null ? pixelQuads(sprite, clip)
+                        : ItemLayerModel.getQuadsForSprite(-1, sprite, DefaultVertexFormats.ITEM, Optional.<TRSRTransformation>empty()));
                 this.cache.put(key, out);
             }
             return out;
+        }
+    }
+
+    /**
+     * The overlay as one front and one back square per kept pixel, at the item layer's own depths (Forge's
+     * {@code ItemLayerModel}: 7.5 and 8.5 sixteenths), each showing that pixel of the sprite.
+     */
+    static List<BakedQuad> pixelQuads(TextureAtlasSprite sprite, boolean[] keep) {
+        List<BakedQuad> out = new ArrayList<BakedQuad>();
+        for (int y = 0; y < 16; y++) {
+            for (int x = 0; x < 16; x++) {
+                if (!keep[y * 16 + x]) {
+                    continue;
+                }
+                float x0 = x / 16F, x1 = (x + 1) / 16F;
+                float y0 = 1F - (y + 1) / 16F, y1 = 1F - y / 16F;
+                float u0 = sprite.getInterpolatedU(x), u1 = sprite.getInterpolatedU(x + 1);
+                float v0 = sprite.getInterpolatedV(y), v1 = sprite.getInterpolatedV(y + 1);
+                out.add(quad(sprite, EnumFacing.NORTH, x0, y0, 7.5F / 16F, u0, v1, x0, y1, 7.5F / 16F, u0, v0,
+                        x1, y1, 7.5F / 16F, u1, v0, x1, y0, 7.5F / 16F, u1, v1));
+                out.add(quad(sprite, EnumFacing.SOUTH, x0, y0, 8.5F / 16F, u0, v1, x1, y0, 8.5F / 16F, u1, v1,
+                        x1, y1, 8.5F / 16F, u1, v0, x0, y1, 8.5F / 16F, u0, v0));
+            }
+        }
+        return out;
+    }
+
+    private static BakedQuad quad(TextureAtlasSprite sprite, EnumFacing side,
+                                  float x0, float y0, float z0, float u0, float v0, float x1, float y1, float z1, float u1, float v1,
+                                  float x2, float y2, float z2, float u2, float v2, float x3, float y3, float z3, float u3, float v3) {
+        net.minecraftforge.client.model.pipeline.UnpackedBakedQuad.Builder b =
+                new net.minecraftforge.client.model.pipeline.UnpackedBakedQuad.Builder(DefaultVertexFormats.ITEM);
+        b.setQuadTint(-1);
+        b.setQuadOrientation(side);
+        b.setTexture(sprite);
+        vertex(b, side, x0, y0, z0, u0, v0);
+        vertex(b, side, x1, y1, z1, u1, v1);
+        vertex(b, side, x2, y2, z2, u2, v2);
+        vertex(b, side, x3, y3, z3, u3, v3);
+        return b.build();
+    }
+
+    private static void vertex(net.minecraftforge.client.model.pipeline.UnpackedBakedQuad.Builder b, EnumFacing side,
+                               float x, float y, float z, float u, float v) {
+        net.minecraft.client.renderer.vertex.VertexFormat f = DefaultVertexFormats.ITEM;
+        for (int e = 0; e < f.getElementCount(); e++) {
+            switch (f.getElement(e).getUsage()) {
+                case POSITION:
+                    b.put(e, x, y, z, 1F);
+                    break;
+                case COLOR:
+                    b.put(e, 1F, 1F, 1F, 1F);
+                    break;
+                case NORMAL:
+                    b.put(e, side.getXOffset(), side.getYOffset(), side.getZOffset(), 0F);
+                    break;
+                case UV:
+                    if (f.getElement(e).getIndex() == 0) {
+                        b.put(e, u, v, 0F, 1F);
+                        break;
+                    }
+                    b.put(e);
+                    break;
+                default:
+                    b.put(e);
+                    break;
+            }
         }
     }
 

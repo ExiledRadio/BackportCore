@@ -50,7 +50,10 @@ final class TrimLayer implements LayerRenderer<EntityLivingBase> {
             if (ForgeHooksClient.getArmorModel(entity, stack, slot, model) != model) {
                 // The item draws its own model, whose UVs are not vanilla's armor layout.
                 if (ArmorTrimsClient.moddedArmor()) {
-                    drawOver(this.renderer, entity, stack, slot, trim, ForgeHooksClient.getArmorModel(entity, stack, slot, model),
+                    ModelBiped own = ForgeHooksClient.getArmorModel(entity, stack, slot, model);
+                    // Asking the item again can reset its model's parts: show this slot's, as the armor layer did.
+                    visible(own, slot);
+                    drawOver(this.renderer, entity, stack, slot, trim, own,
                             limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scale);
                 }
                 continue;
@@ -93,7 +96,7 @@ final class TrimLayer implements LayerRenderer<EntityLivingBase> {
     static void drawOver(RenderLivingBase<?> renderer, EntityLivingBase entity, ItemStack stack, EntityEquipmentSlot slot,
                          ArmorTrims.Trim trim, ModelBiped own, float limbSwing, float limbSwingAmount, float partialTicks,
                          float ageInTicks, float netHeadYaw, float headPitch, float scale) {
-        if (own != null && ProjectedTrim.draw(own, entity, slot, trim,
+        if (own != null && ProjectedTrim.draw(own, entity, stack, slot, trim,
                 ArmorTrimsClient.armorTexture(trim, stack, slot == EntityEquipmentSlot.LEGS), scale)) {
             return;
         }
