@@ -80,7 +80,9 @@ public final class Look120 {
         MENU_BLUR.alsoOn(OptionScreen.VIDEO);
         Presentation.core("1.20.5").option(MENU_BLUR.after("AUTO_JUMP"))
                 // The tint over the blurred panorama (renderMenuBackground).
-                .replaceAsset("textures/gui/menu_background.png", rl("look/1.20.5/textures/gui/menu_background.png"));
+                .replaceAsset("textures/gui/menu_background.png", rl("look/1.20.5/textures/gui/menu_background.png"))
+                // Vanilla's own text as 1.20.6 words it (Trails & Tales' copy before Core 1.5.0).
+                .vanillaText(rl("look/1.20.5/vanilla_text"));
     }
 
     /**

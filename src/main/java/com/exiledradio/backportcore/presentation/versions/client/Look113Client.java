@@ -343,7 +343,7 @@ public final class Look113Client {
     public static final class Events {
         @SubscribeEvent
         public void onConnect(FMLNetworkEvent.ClientConnectedToServerEvent event) {
-            if (!Presentation.installedNewest().isAtLeast("1.13")) {
+            if (!Presentation.lookTop().isAtLeast("1.13")) {
                 return;
             }
             try {
