@@ -220,6 +220,7 @@ public final class Presentation {
 
     static {
         NOTIFICATION_TIME.since("1.19.4");
+        NOTIFICATION_TIME.feature(Feature.NOTIFICATION_TIME);
         NOTIFICATION_TIME.after(CHAT_DELAY.id());
         NOTIFICATION_TIME.tooltip("options.notifications.display_time.tooltip");
         NOTIFICATION_TIME.decimals(1).valueKey("options.multiplier");

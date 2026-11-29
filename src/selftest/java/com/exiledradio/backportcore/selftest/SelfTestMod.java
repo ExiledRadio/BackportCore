@@ -32,7 +32,9 @@ public final class SelfTestMod {
         if (FMLCommonHandler.instance().getSide().isClient()) {
             // 1.19.4's accessibility onboarding takes the first title screen: only the menu shots ask for it.
             OptionsRowsShots.onboardingWanted(ClientMenuShots.active());
-            if (ClientSuppliedTests.active()) {
+            if (ClientLocatorTests.active()) {
+                ClientLocatorTests.register();
+            } else if (ClientSuppliedTests.active()) {
                 ClientSuppliedTests.register();
             } else if (ClientOptiFineTests.active()) {
                 ClientOptiFineTests.register();

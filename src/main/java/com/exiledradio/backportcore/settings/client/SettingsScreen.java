@@ -176,7 +176,9 @@ public class SettingsScreen extends GuiScreen {
 
     /** @return true for a look setting the master switch turns off for now (its own choice is kept) */
     boolean offByMaster(Entry e) {
-        return e.lookSection != null && !LookFeelPage.isMaster(e) && !"".equals(e.lookSection) && !newerLookOn();
+        // Single features' ON and OFF work whatever the master switch.
+        return e.lookSection != null && !LookFeelPage.isMaster(e) && !"".equals(e.lookSection) && !"features".equals(e.lookSection)
+                && !newerLookOn();
     }
 
     private int pageColor(String modid) {

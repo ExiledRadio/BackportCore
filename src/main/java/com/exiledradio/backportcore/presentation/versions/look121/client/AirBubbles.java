@@ -47,7 +47,7 @@ public final class AirBubbles {
     @SubscribeEvent
     public void air(RenderGameOverlayEvent.Pre event) {
         // 1.12.2's bar while the game does not look like 1.21.2 (Core's Look & Feel page).
-        if (event.getType() != RenderGameOverlayEvent.ElementType.AIR || !com.exiledradio.backportcore.presentation.Presentation.isAtLeast("1.21.2")) {
+        if (event.getType() != RenderGameOverlayEvent.ElementType.AIR || !com.exiledradio.backportcore.presentation.Features.on(com.exiledradio.backportcore.presentation.Feature.AIR_BUBBLE_POP)) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();

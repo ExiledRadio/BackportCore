@@ -90,7 +90,9 @@ public final class Look264Client {
             return;
         }
         while (OTHER_PLAYERS.isPressed()) {
-            if (mc.currentScreen == null && OtherPlayersScreen.available()) {
+            // No look gate before Core 1.5.0's features: DEFAULT keeps the key on at any look.
+            if (mc.currentScreen == null && OtherPlayersScreen.available()
+                    && com.exiledradio.backportcore.presentation.Features.on(com.exiledradio.backportcore.presentation.Feature.OTHER_PLAYERS, () -> true)) {
                 mc.displayGuiScreen(new OtherPlayersScreen(null));
             }
         }
@@ -99,7 +101,7 @@ public final class Look264Client {
     // ---- Repeat Recipe ---------------------------------------------------------------------------------------------
 
     static boolean repeatShown() {
-        return Presentation.isAtLeast(LookArea.INVENTORY, "26.4");
+        return com.exiledradio.backportcore.presentation.Features.on(com.exiledradio.backportcore.presentation.Feature.REPEAT_RECIPE, LookArea.INVENTORY);
     }
 
     @SubscribeEvent

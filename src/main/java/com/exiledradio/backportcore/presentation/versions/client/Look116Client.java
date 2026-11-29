@@ -154,8 +154,8 @@ public final class Look116Client {
         }
     }
 
-    /** 1.16.5 {@code KeyboardHandler}, F3+F4. */
-    static boolean gameModeSwitcher() {
+    /** 1.16.5 {@code KeyboardHandler}, F3+F4. Public for Core's single feature at any look (PresentationHooks). */
+    public static boolean gameModeSwitcher() {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.player == null) {
             return false;

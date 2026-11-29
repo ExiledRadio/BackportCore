@@ -610,7 +610,7 @@ public final class VanillaRevisions {
      * (F3 + 1) is drawn at the GUI scale above them ({@code ProfilerPieChart}, radius 105).
      */
     public static boolean debugFrameCharts() {
-        return Presentation.isAtLeast(LookArea.DEBUG, "1.20.2");
+        return Features.on(Feature.FRAME_CHARTS, LookArea.DEBUG);
     }
 
     /**
