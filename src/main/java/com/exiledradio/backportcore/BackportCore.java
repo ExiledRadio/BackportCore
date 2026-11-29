@@ -128,6 +128,7 @@ public final class BackportCore {
         com.exiledradio.backportcore.gameevent.AvoidVibrationTrigger.register();
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.gameevent.GameEvents.Events());
         MinecraftForge.EVENT_BUS.register(new PoseEvents());
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.mechanics.CreativeEating());
         com.exiledradio.backportcore.advancement.AdventuringTime.register();
         com.exiledradio.backportcore.presentation.PingNetwork.init();
         // 1.21.6's locator bar: other players' waypoints, for the clients that ask (locator/).

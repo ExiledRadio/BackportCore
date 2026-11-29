@@ -36,6 +36,33 @@ final class MechanicsTests {
     }
 
     static void schedule() {
+        then(1, "creative eating", world -> {
+            if (!(world instanceof net.minecraft.world.WorldServer)) {
+                return;
+            }
+            net.minecraft.entity.player.EntityPlayer player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(
+                    (net.minecraft.world.WorldServer) world);
+            boolean creative = player.capabilities.isCreativeMode;
+            try {
+                boolean on = com.exiledradio.backportcore.mechanics.CreativeEating.active();
+                player.capabilities.isCreativeMode = true;
+                ItemStack apples = new ItemStack(Items.APPLE, 3);
+                ItemStack eaten = apples.copy();
+                eaten.shrink(1);
+                ItemStack kept = com.exiledradio.backportcore.mechanics.CreativeEating.kept(player, apples, eaten);
+                check("creative eating: a Creative player keeps the apple (1.15 and later installed) or eats it (1.12.2)",
+                        kept.getCount() == (on ? 3 : 2), kept + " (on " + on + ")");
+                ItemStack stew = new ItemStack(Items.MUSHROOM_STEW);
+                ItemStack bowl = com.exiledradio.backportcore.mechanics.CreativeEating.kept(player, stew, new ItemStack(Items.BOWL));
+                check("creative eating: a Creative player's stew stays a stew, not a bowl",
+                        bowl.getItem() == (on ? Items.MUSHROOM_STEW : Items.BOWL), bowl);
+                player.capabilities.isCreativeMode = false;
+                ItemStack survival = com.exiledradio.backportcore.mechanics.CreativeEating.kept(player, apples, eaten);
+                check("creative eating: outside Creative the apple is eaten", survival.getCount() == 2, survival);
+            } finally {
+                player.capabilities.isCreativeMode = creative;
+            }
+        });
         then(1, "map icons", world -> {
             MapDecoration.Type plains = MapIcons.get("plains_village", MapIcons.LIGHT_GRAY);
             check("map icon added past vanilla's ten", plains.ordinal() >= 10 && plains.getIcon() == (byte) plains.ordinal(), plains.ordinal());
