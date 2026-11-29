@@ -21,19 +21,21 @@ Six square PNGs of the same size, named `panorama_0.png` to `panorama_5.png`:
 Optional: `panorama_overlay.png`, the gradient drawn over it from the 1.13 look on (16 by 128, stretched over the
 screen). Without one, the look version's overlay is used. 1.12.2's look keeps its two gradients.
 
-## Capturing them in 1.12.2
+## Capturing them
 
-1. Set the window to a square size in your launcher (1024 by 1024), windowed.
-2. Options: FOV 90. Turn off clouds if they move into shot.
-3. Build the scene in a creative world:
+1. In a creative world, build the scene:
    * `/tick freeze` stops mobs, water, lava, fire, crops, weather and time. Players still move. `/tick unfreeze` when
      done. It needs `tick` on under `commands` in `config/backportcore.cfg` (on by default).
    * `/summon minecraft:villager ~ ~ ~ {NoAI:1b,Rotation:[90f,0f]}` for posed mobs that stay put.
    * `/time set 6000` (noon) or `/time set 12500` (dusk), `/weather clear`.
-4. Stand still where the camera goes. Don't sprint (it changes the FOV).
-5. Press F1 to hide the HUD and hand.
-6. For each face, run `/tp @s ~ ~ ~ <rotation>` from the table, then F2. Chat still opens while the HUD is hidden.
-7. Rename the six screenshots from `screenshots/` to `panorama_0.png` ... `panorama_5.png` in that order.
+2. Stand where the camera goes, facing what should be the front.
+3. Run `/panorama` (or `/panorama 2048`; 16 to 4096, default 1024).
+
+It saves the six faces into `config/backportcore/panorama/`, replacing any there, and the title screen shows them
+next time it opens. `/panorama` is client-side and works on any server.
+
+By hand, if `/panorama` cannot run: a square window, FOV 90, F1, then for each face `/tp @s ~ ~ ~ <rotation>` from the
+table and F2. Rename the six screenshots in that order.
 
 ## Where they go
 
@@ -67,4 +69,4 @@ general {
 ```
 
 A player can still pick a version's (`1.16`, `1.12.2`) or `ROTATE`, which includes the custom
-one. The choice is made once per launch; restart to see new faces.
+one.

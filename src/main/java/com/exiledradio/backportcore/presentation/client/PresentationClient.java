@@ -75,6 +75,8 @@ public final class PresentationClient {
         RenderOptions.init();
         com.exiledradio.backportcore.presentation.Presentation.EXCLUSIVE_FULLSCREEN.onChange(on -> BorderlessFullscreen.optionChanged(Minecraft.getMinecraft()));
         MinecraftForge.EVENT_BUS.register(new DebugScale.Events());
+        MinecraftForge.EVENT_BUS.register(new PanoramaCapture.Events());
+        net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(new PanoramaCapture.Command());
     }
 
     /** From Core's load-complete event: the backports' vanilla text and assets take effect. */

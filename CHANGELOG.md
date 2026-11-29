@@ -9,6 +9,7 @@ In progress: see docs/PLAN_1_5_0.md.
 *   A custom title panorama (docs/CUSTOM_PANORAMA.md): `Presentation.customPanorama(prefix)` from a mod, six faces in
     `config/backportcore/panorama/`, or a resource pack's at `backportcore:textures/gui/title/background/custom/`.
     `presentation.panorama` gains `CUSTOM`; `LATEST` shows the custom one when there is one, and `ROTATE` includes it.
+    `/panorama [size]` (client) takes the six faces from where you stand into that folder.
 *   An author's look: `Presentation.requestLook(version)` and the Look Version setting (`presentation.lookVersion`) make
     the game look like a version with no backport of it installed, from Core's own pieces of each version up to it
     (docs/PRESENTATION.md). Content still comes only from installed backports.
