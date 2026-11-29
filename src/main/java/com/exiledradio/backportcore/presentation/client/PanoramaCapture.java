@@ -4,9 +4,6 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.PanoramaChoice;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.client.renderer.OpenGlHelper;
-import net.minecraft.client.shader.Framebuffer;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
@@ -22,7 +19,6 @@ import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
-import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -35,9 +31,12 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * {@code /panorama [size]}, a client command: the six faces of a title-screen panorama from where the camera is, as
- * 1.13's {@code Minecraft.grabPanoramixScreenshot} takes them (the camera held, the view turned per face, one frame
- * each, at a FOV of 90 into a square buffer), with no HUD, hand or block outline. They are saved as
+ * {@code /panorama [size]}, a client command: the six faces of a title-screen panorama from where the camera is, in
+ * 1.13's {@code Minecraft.grabPanoramixScreenshot} order (front, right, back, left, up, down), at a FOV of 90 with no
+ * HUD, hand or block outline. Unlike vanilla's, each face is the game's own frames: the camera holds that direction
+ * while the game draws normally until the terrain has caught up, then the centered square of the window is kept (the
+ * FOV is vertical, so that square is exactly 90 by 90). Whatever draws the world (Celeritas, OptiFine, shaders) draws
+ * the faces too; a buffer drawn in one frame got only the sky from Celeritas, whose chunk list follows the frames. They are saved as
  * {@code panorama_0.png} to {@code panorama_5.png} in {@code config/backportcore/panorama/}, where the title screen
  * reads the custom panorama from. Since Core 1.5.0.
  */
@@ -101,24 +100,37 @@ public final class PanoramaCapture {
 
         @SubscribeEvent
         public void renderTick(TickEvent.RenderTickEvent event) {
-            if (event.phase != TickEvent.Phase.END || pending == 0) {
-                return;
-            }
-            int size = pending;
-            pending = 0;
             Minecraft mc = Minecraft.getMinecraft();
-            if (mc.world == null || mc.player == null) {
+            if (session == null) {
+                // Started once the chat the command was typed in has closed.
+                if (event.phase == TickEvent.Phase.START && pending != 0 && mc.currentScreen == null
+                        && mc.world != null && mc.getRenderViewEntity() != null) {
+                    session = new Session(mc, pending);
+                    pending = 0;
+                }
                 return;
             }
             try {
-                File dir = capture(mc, size);
-                PanoramaRenderer.resetChoice();
-                mc.player.sendMessage(new TextComponentTranslation("commands.backportcore.panorama.saved", folderLink(dir)));
+                if (mc.world == null || mc.getRenderViewEntity() != session.camera) {
+                    throw new IllegalStateException("left the world");
+                }
+                if (event.phase == TickEvent.Phase.START) {
+                    session.aim(mc);
+                } else if (session.frame(mc)) {
+                    File dir = session.end(mc);
+                    session = null;
+                    PanoramaRenderer.resetChoice();
+                    mc.player.sendMessage(new TextComponentTranslation("commands.backportcore.panorama.saved", folderLink(dir)));
+                }
             } catch (Exception e) {
+                session.end(mc);
+                session = null;
                 BackportCore.LOGGER.error("/panorama: the panorama could not be saved", e);
-                TextComponentTranslation failed = new TextComponentTranslation("commands.backportcore.panorama.failed", String.valueOf(e.getMessage()));
-                failed.getStyle().setColor(TextFormatting.RED);
-                mc.player.sendMessage(failed);
+                if (mc.player != null) {
+                    TextComponentTranslation failed = new TextComponentTranslation("commands.backportcore.panorama.failed", String.valueOf(e.getMessage()));
+                    failed.getStyle().setColor(TextFormatting.RED);
+                    mc.player.sendMessage(failed);
+                }
             }
         }
 
@@ -224,100 +236,129 @@ public final class PanoramaCapture {
         return link;
     }
 
-    /** @return the folder the six faces were saved in */
-    static File capture(Minecraft mc, int size) throws Exception {
-        if (!OpenGlHelper.isFramebufferEnabled()) {
-            throw new IllegalStateException("framebuffers are off (Video Settings: Use VBOs / Fast Render)");
-        }
-        File dir = PanoramaChoice.folder();
-        if (!dir.isDirectory() && !dir.mkdirs()) {
-            throw new IllegalStateException("cannot create " + dir);
-        }
-        Entity camera = mc.getRenderViewEntity();
-        float yaw = camera.rotationYaw;
-        float pitch = camera.rotationPitch;
-        float prevYaw = camera.prevRotationYaw;
-        float prevPitch = camera.prevRotationPitch;
-        int width = mc.displayWidth;
-        int height = mc.displayHeight;
-        int view = mc.gameSettings.thirdPersonView;
-        boolean hideGui = mc.gameSettings.hideGUI;
-        boolean bobbing = mc.gameSettings.viewBobbing;
-        Framebuffer main = mc.getFramebuffer();
-        Framebuffer target = new Framebuffer(size, size, true);
-        try {
+    /** The capture in progress, or null. */
+    @Nullable
+    private static Session session;
+
+    /**
+     * One {@code /panorama}: six faces, each held over the game's own frames until the terrain is drawn (at least 20
+     * frames, then 10 in a row with no chunk waiting; at most 600), the camera turned back every frame in case the mouse
+     * moved it. Waits while a screen is open (the frames then have the screen in them).
+     */
+    static final class Session {
+
+        final int size;
+        final Entity camera;
+        final float yaw;
+        final float pitch;
+        final float prevYaw;
+        final float prevPitch;
+        final int view;
+        final boolean hideGui;
+        final boolean bobbing;
+        final File dir;
+        @Nullable
+        final Object sodium;
+        int face;
+        int frames;
+        int quiet;
+
+        Session(Minecraft mc, int size) {
+            this.size = size;
+            this.camera = mc.getRenderViewEntity();
+            this.yaw = this.camera.rotationYaw;
+            this.pitch = this.camera.rotationPitch;
+            this.prevYaw = this.camera.prevRotationYaw;
+            this.prevPitch = this.camera.prevRotationPitch;
+            this.view = mc.gameSettings.thirdPersonView;
+            this.hideGui = mc.gameSettings.hideGUI;
+            this.bobbing = mc.gameSettings.viewBobbing;
+            this.dir = PanoramaChoice.folder();
+            this.sodium = SodiumRenderer.instance();
             capturing = true;
             mc.gameSettings.thirdPersonView = 0;
             mc.gameSettings.hideGUI = true;
             mc.gameSettings.viewBobbing = false;
-            // The world draws at the window's size into the window's buffer: both are the square one for now.
-            ReflectionHelper.setPrivateValue(Minecraft.class, mc, target, "framebuffer", "field_147124_at");
-            mc.displayWidth = size;
-            mc.displayHeight = size;
-            for (int face = 0; face < 6; face++) {
-                // 1.13's order: front, right, back, left, up, down.
-                switch (face) {
-                    case 0:
-                        camera.rotationYaw = yaw;
-                        camera.rotationPitch = 0.0F;
-                        break;
-                    case 1:
-                        camera.rotationYaw = (yaw + 90.0F) % 360.0F;
-                        camera.rotationPitch = 0.0F;
-                        break;
-                    case 2:
-                        camera.rotationYaw = (yaw + 180.0F) % 360.0F;
-                        camera.rotationPitch = 0.0F;
-                        break;
-                    case 3:
-                        camera.rotationYaw = (yaw - 90.0F) % 360.0F;
-                        camera.rotationPitch = 0.0F;
-                        break;
-                    case 4:
-                        camera.rotationYaw = yaw;
-                        camera.rotationPitch = -90.0F;
-                        break;
-                    default:
-                        camera.rotationYaw = yaw;
-                        camera.rotationPitch = 90.0F;
-                        break;
-                }
-                camera.prevRotationYaw = camera.rotationYaw;
-                camera.prevRotationPitch = camera.rotationPitch;
-                // Chunks this face sees for the first time are built before the frame that is kept. An unbuilt chunk
-                // hides everything behind it from 1.12.2's visibility search, so the search reaches further each frame
-                // as the builders finish: draw until nothing has been waiting for a while (at most 10 seconds).
-                long until = System.currentTimeMillis() + 10_000L;
-                int quiet = 0;
-                Object sodium = SodiumRenderer.instance();
-                while (quiet < 15 && System.currentTimeMillis() < until) {
-                    target.bindFramebuffer(true);
-                    mc.renderGlobal.setDisplayListEntitiesDirty();
-                    SodiumRenderer.scheduleTerrainUpdate(sodium);
-                    mc.entityRenderer.renderWorld(1.0F, System.nanoTime() + 50_000_000L);
-                    boolean done = sodium != null ? SodiumRenderer.isTerrainRenderComplete(sodium) : mc.renderGlobal.hasNoChunkUpdates();
-                    quiet = done ? quiet + 1 : 0;
-                    Thread.sleep(20L);
-                }
-                BufferedImage image = ScreenShotHelper.createScreenshot(size, size, target);
-                ImageIO.write(image, "png", new File(dir, "panorama_" + face + ".png"));
-            }
-        } finally {
-            capturing = false;
-            camera.rotationYaw = yaw;
-            camera.rotationPitch = pitch;
-            camera.prevRotationYaw = prevYaw;
-            camera.prevRotationPitch = prevPitch;
-            mc.gameSettings.thirdPersonView = view;
-            mc.gameSettings.hideGUI = hideGui;
-            mc.gameSettings.viewBobbing = bobbing;
-            ReflectionHelper.setPrivateValue(Minecraft.class, mc, main, "framebuffer", "field_147124_at");
-            mc.displayWidth = width;
-            mc.displayHeight = height;
-            target.deleteFramebuffer();
-            main.bindFramebuffer(true);
-            GlStateManager.viewport(0, 0, width, height);
         }
-        return dir;
+
+        /** Before the frame: this face's direction. */
+        void aim(Minecraft mc) {
+            float y;
+            float p = 0.0F;
+            switch (this.face) {
+                case 1:
+                    y = this.yaw + 90.0F;
+                    break;
+                case 2:
+                    y = this.yaw + 180.0F;
+                    break;
+                case 3:
+                    y = this.yaw - 90.0F;
+                    break;
+                case 4:
+                    y = this.yaw;
+                    p = -90.0F;
+                    break;
+                case 5:
+                    y = this.yaw;
+                    p = 90.0F;
+                    break;
+                default:
+                    y = this.yaw;
+                    break;
+            }
+            this.camera.rotationYaw = y % 360.0F;
+            this.camera.rotationPitch = p;
+            this.camera.prevRotationYaw = this.camera.rotationYaw;
+            this.camera.prevRotationPitch = p;
+            mc.gameSettings.hideGUI = true;
+            SodiumRenderer.scheduleTerrainUpdate(this.sodium);
+        }
+
+        /** After the frame: keeps this face once the terrain has caught up. @return true when all six are saved */
+        boolean frame(Minecraft mc) throws Exception {
+            if (mc.currentScreen != null) {
+                this.frames = 0;
+                this.quiet = 0;
+                return false;
+            }
+            this.frames++;
+            boolean done = this.sodium != null ? SodiumRenderer.isTerrainRenderComplete(this.sodium) : mc.renderGlobal.hasNoChunkUpdates();
+            this.quiet = done ? this.quiet + 1 : 0;
+            if (this.frames < 600 && (this.frames < 20 || this.quiet < 10)) {
+                return false;
+            }
+            if (!this.dir.isDirectory() && !this.dir.mkdirs()) {
+                throw new IllegalStateException("cannot create " + this.dir);
+            }
+            int w = mc.displayWidth;
+            int h = mc.displayHeight;
+            BufferedImage window = ScreenShotHelper.createScreenshot(w, h, mc.getFramebuffer());
+            int side = Math.min(w, h);
+            BufferedImage square = window.getSubimage((w - side) / 2, (h - side) / 2, side, side);
+            BufferedImage out = new BufferedImage(this.size, this.size, BufferedImage.TYPE_INT_RGB);
+            java.awt.Graphics2D g = out.createGraphics();
+            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.drawImage(square, 0, 0, this.size, this.size, null);
+            g.dispose();
+            ImageIO.write(out, "png", new File(this.dir, "panorama_" + this.face + ".png"));
+            this.face++;
+            this.frames = 0;
+            this.quiet = 0;
+            return this.face == 6;
+        }
+
+        /** Puts the camera and settings back. @return the folder the faces were saved in */
+        File end(Minecraft mc) {
+            capturing = false;
+            this.camera.rotationYaw = this.yaw;
+            this.camera.rotationPitch = this.pitch;
+            this.camera.prevRotationYaw = this.prevYaw;
+            this.camera.prevRotationPitch = this.prevPitch;
+            mc.gameSettings.thirdPersonView = this.view;
+            mc.gameSettings.hideGUI = this.hideGui;
+            mc.gameSettings.viewBobbing = this.bobbing;
+            return this.dir;
+        }
     }
 }
