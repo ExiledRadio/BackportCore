@@ -9,7 +9,7 @@ import java.util.TreeSet;
 /**
  * Which versions change each {@link LookArea}, for the Look &amp; Feel page: Core's own changes at those versions
  * ({@link LookArea#coreVersions()}), and what the installed backports contributed to it. Only versions at or before the
- * newest installed version count, and the newest look's cap.
+ * newest version the look can reach count ({@link Presentation#lookTop()}: installed or Look Version), and the newest look's cap.
  */
 public final class LookVersions {
 
@@ -18,7 +18,7 @@ public final class LookVersions {
 
     /** @return the versions that change {@code area} with what is installed now, oldest first */
     public static List<GameVersion> of(LookArea area) {
-        GameVersion top = Presentation.resolveLook(Presentation.installedNewest(), true,
+        GameVersion top = Presentation.resolveLook(Presentation.lookTop(), true,
                 com.exiledradio.backportcore.CoreConfig.lookAndFeel.newestLook);
         TreeSet<GameVersion> out = new TreeSet<GameVersion>();
         for (GameVersion v : area.coreVersions()) {

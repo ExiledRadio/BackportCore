@@ -9,6 +9,10 @@ In progress: see docs/PLAN_1_5_0.md.
 *   An author's look: `Presentation.requestLook(version)` and the Look Version setting (`presentation.lookVersion`) make
     the game look like a version with no backport of it installed, from Core's own pieces of each version up to it
     (docs/PRESENTATION.md). Content still comes only from installed backports.
+*   Look Version brings the whole look: Core now has each version's title panorama and overlay (1.13 to 26.4), 26.2's
+    title and pause icon rows, 26.3's check boxes, High Contrast pack and wording, 26.4's Other Players icon and wording,
+    and 1.20.5's wording, all of which only came with the backport before. The world-loading, saving and Look & Feel
+    page now follow the Look Version too (they read the newest installed backport). The jar grows by about 39 MB.
 *   Faster idle servers: spawn rules a backport registers are checked before the natural spawner builds the mob, as
     current Java does (`worldgen.SpawnPrechecks`, patch P90). Fish and glow squid were built and thrown away for most
     spawn attempts in water. With Update Aquatic and Caves & Cliffs Backport registering their fish and glow squid, the

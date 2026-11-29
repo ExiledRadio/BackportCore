@@ -25,6 +25,11 @@ public final class SelfTestMod {
 
     public SelfTestMod() {
         MinecraftForge.EVENT_BUS.register(this);
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientLookShots.active()) {
+            // The look gallery shows only what a pack gets: none of the tests' dummy versions.
+            ClientLookShots.register();
+            return;
+        }
         PoseTests.register();
         MechanicsTests.register();
         PresentationTests.register();
