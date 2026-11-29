@@ -235,3 +235,5 @@ backportcore.general.features.chatdrafts.tooltip=1.21.9の「未送信のチャ�
 backportcore.general.features.repeatrecipe.tooltip=26.4の「レシピの繰り返し」: Rでレシピブックの最後のレシピをもう一度置きます。DEFAULTは見た目に従い、ONとOFFは見た目を無視します。クライアント専用。
 backportcore.general.features.otherplayers.tooltip=26.4のPの「他のプレイヤー」画面: プレイヤーのチャットをミュートします。DEFAULTは見た目に従い、ONとOFFは見た目を無視します。クライアント専用。
 backportcore.general.features.improvedfog.tooltip=26.4の「霧の改良」: 霧が空の色になります(ビデオ設定)。DEFAULTは見た目に従い、ONとOFFは見た目を無視します。クライアント専用。
+backportcore.general.rendering.moddedarmortrims=Modの防具に装飾
+backportcore.general.rendering.moddedarmortrims.tooltip=1.20 の表示を超えて、他の Mod の防具に防具の装飾を表示します。オフ (1.20 と同じ): Mod の防具は装飾を付けられますが、着たときに表示されるのはバニラの防具モデルを使う場合だけで、アイコンはそのままです。オン:\n- バニラの形で描かれたアイコン (色違いの防具の多く) に装飾の重ね絵を表示します。\n- 独自のモデルを持つ防具では、そのすぐ外側にバニラの防具の形で装飾を表示します。細身の防具では表面に見え、大きな防具 (トゲ、板) では一部が隠れます。\n\nクライアントのみ。サーバーは無視します。すぐに反映されます。

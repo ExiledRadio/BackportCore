@@ -163,7 +163,16 @@ if (project.hasProperty('selftest')) {
 			include 'com/exiledradio/backportcore/selftest/lookshots/**'
 		}
 	}
+	// Trims on other mods' armor in a real instance: see selftest/trimshots/TrimShotsMod.
+	// `gradlew trimShotsJar reobfTrimShotsJar -Pselftest=all`.
+	task trimShotsJar(type: Jar) {
+		classifier = 'trimshots'
+		from(sourceSets.main.output) {
+			include 'com/exiledradio/backportcore/selftest/trimshots/**'
+		}
+	}
 	reobf {
+		trimShotsJar { mappingType = 'SEARGE' }
 		lookShotsJar { mappingType = 'SEARGE' }
 		monumentCheckJar { mappingType = 'SEARGE' }
 		dynamicTreesCheckJar { mappingType = 'SEARGE' }

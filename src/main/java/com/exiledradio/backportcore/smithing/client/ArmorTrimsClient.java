@@ -176,14 +176,35 @@ public final class ArmorTrimsClient {
         }
     }
 
+    /** Other mods' armor icons read at the last bake: {cover, overlap} ({@link IconShapes}). */
+    private static final Map<Item, double[]> FITS = new java.util.HashMap<Item, double[]>();
+
+    /** For the self-tests and trim shots: an armor icon's fit to vanilla's shapes, or null (vanilla's own, or unread). */
+    public static double[] iconFit(Item item) {
+        return FITS.get(item);
+    }
+
+    /** For the self-tests and trim shots: whether this armor's icon shows a trim (with Trims on Modded Armor for other mods'). */
+    public static boolean iconTakesTrim(Item item) {
+        if (ArmorTrims.drawsOnIcon(item)) {
+            return true;
+        }
+        double[] f = FITS.get(item);
+        return f != null && f[0] >= IconShapes.MIN_COVER && f[1] >= IconShapes.MIN_OVERLAP;
+    }
+
     @SubscribeEvent
     public void bake(ModelBakeEvent event) {
         Map<Pair<IRegistryDelegate<Item>, Integer>, ModelResourceLocation> custom = customModels();
+        IconShapes.reset();
+        FITS.clear();
         int wrapped = 0;
+        int modded = 0;
         for (Item item : ForgeRegistries.ITEMS) {
-            if (!(item instanceof ItemArmor) || !ArmorTrims.drawsOnIcon(item)) {
+            if (!(item instanceof ItemArmor)) {
                 continue;
             }
+            boolean vanillaShape = ArmorTrims.drawsOnIcon(item);
             ModelResourceLocation mrl = custom == null ? null : custom.get(Pair.of(item.delegate, 0));
             if (mrl == null) {
                 mrl = new ModelResourceLocation(item.getRegistryName(), "inventory");
@@ -193,10 +214,23 @@ public final class ArmorTrimsClient {
             if (model == null || model instanceof TrimmedItemModel || model.isBuiltInRenderer()) {
                 continue;
             }
-            event.getModelRegistry().putObject(mrl, new TrimmedItemModel(model, ((ItemArmor) item).armorType));
+            EntityEquipmentSlot slot = ((ItemArmor) item).armorType;
+            if (!vanillaShape) {
+                // Another mod's armor: only an icon in vanilla's shape takes the overlay, and only with the setting on.
+                double[] fit = slot.getSlotType() == EntityEquipmentSlot.Type.ARMOR ? IconShapes.fit(model, slot) : null;
+                if (fit != null) {
+                    FITS.put(item, fit);
+                }
+                if (fit == null || fit[0] < IconShapes.MIN_COVER || fit[1] < IconShapes.MIN_OVERLAP) {
+                    continue;
+                }
+                modded++;
+            }
+            event.getModelRegistry().putObject(mrl, new TrimmedItemModel(model, slot, !vanillaShape));
             wrapped++;
         }
-        BackportCore.LOGGER.info("Armor trims: {} armor item models take trims.", wrapped);
+        BackportCore.LOGGER.info("Armor trims: {} armor item models take trims ({} of them other mods' armor in vanilla's"
+                + " shapes, shown with Trims on Modded Armor).", wrapped, modded);
     }
 
     @SuppressWarnings("unchecked")
@@ -207,6 +241,11 @@ public final class ArmorTrimsClient {
         } catch (RuntimeException e) {
             return null;
         }
+    }
+
+    /** @return true when trims show on other mods' armor: icons in vanilla's shapes, and armor with its own model */
+    static boolean moddedArmor() {
+        return com.exiledradio.backportcore.CoreConfig.rendering.moddedArmorTrims;
     }
 
     static TextureAtlasSprite sprite(ResourceLocation name) {

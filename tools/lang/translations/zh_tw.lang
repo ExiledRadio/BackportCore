@@ -235,3 +235,5 @@ backportcore.general.features.chatdrafts.tooltip=1.21.9 的「儲存未傳送的
 backportcore.general.features.repeatrecipe.tooltip=26.4 的「重複配方」：按 R 再次放置配方書中的上一個配方。DEFAULT 跟隨外觀；ON 和 OFF 忽略外觀。僅用戶端生效。
 backportcore.general.features.otherplayers.tooltip=26.4 的 P 鍵「其他玩家」畫面：將玩家的聊天設為靜音。DEFAULT 跟隨外觀；ON 和 OFF 忽略外觀。僅用戶端生效。
 backportcore.general.features.improvedfog.tooltip=26.4 的「改善迷霧效果」：迷霧呈現天空的顏色（顯示設定）。DEFAULT 跟隨外觀；ON 和 OFF 忽略外觀。僅用戶端生效。
+backportcore.general.rendering.moddedarmortrims=模組盔甲紋飾
+backportcore.general.rendering.moddedarmortrims.tooltip=在 1.20 的顯示之外，為其他模組的盔甲顯示盔甲紋飾。關閉（同 1.20）：模組盔甲可以加上紋飾，但只有使用原版盔甲模型時穿戴才會顯示，圖示保持不變。開啟：\n- 以原版形狀繪製的圖示（大多數換色盔甲）顯示紋飾疊層，\n- 有自己模型的盔甲在其外側按原版盔甲形狀顯示紋飾。輕薄的盔甲顯示在表面；厚重的盔甲（尖刺、甲片）會遮住一部分。\n\n僅用戶端；伺服器會忽略。立即生效。

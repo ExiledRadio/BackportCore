@@ -97,6 +97,9 @@ final class TrimmedArmorLayer extends LayerBipedArmor {
             if (trim != null && model == plain) {
                 TrimLayer.draw(this.renderer, entity, stack, slot, trim, model, limbSwing, limbSwingAmount, ageInTicks,
                         netHeadYaw, headPitch, scale);
+            } else if (trim != null && ArmorTrimsClient.moddedArmor()) {
+                TrimLayer.drawOver(this.renderer, entity, stack, slot, trim, limbSwing, limbSwingAmount, partialTicks,
+                        ageInTicks, netHeadYaw, headPitch, scale);
             }
             if (stack.hasEffect()) {
                 renderEnchantedGlint(this.renderer, entity, model, limbSwing, limbSwingAmount, partialTicks, ageInTicks,

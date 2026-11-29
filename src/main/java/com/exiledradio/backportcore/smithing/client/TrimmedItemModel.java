@@ -40,11 +40,14 @@ final class TrimmedItemModel implements IBakedModel {
 
     private final IBakedModel base;
     private final EntityEquipmentSlot slot;
+    /** Another mod's armor in vanilla's shape ({@link IconShapes}): its trim shows only with Trims on Modded Armor. */
+    private final boolean modded;
     private final Overrides overrides;
 
-    TrimmedItemModel(IBakedModel base, EntityEquipmentSlot slot) {
+    TrimmedItemModel(IBakedModel base, EntityEquipmentSlot slot, boolean modded) {
         this.base = base;
         this.slot = slot;
+        this.modded = modded;
         this.overrides = new Overrides();
     }
 
@@ -104,7 +107,7 @@ final class TrimmedItemModel implements IBakedModel {
         public IBakedModel handleItemState(IBakedModel original, ItemStack stack, @Nullable World world, @Nullable EntityLivingBase entity) {
             IBakedModel picked = TrimmedItemModel.this.base.getOverrides().handleItemState(TrimmedItemModel.this.base, stack, world, entity);
             ArmorTrims.Trim trim = ArmorTrims.get(stack);
-            if (trim == null) {
+            if (trim == null || TrimmedItemModel.this.modded && !ArmorTrimsClient.moddedArmor()) {
                 return picked;
             }
             ResourceLocation palette = trim.material.paletteFor(stack);
