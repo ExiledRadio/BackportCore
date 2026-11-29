@@ -145,6 +145,65 @@ public final class PanoramaCapture {
     }
 
     /**
+     * Celeritas (and other Sodium ports) draw the terrain with a renderer of their own, whose list of visible chunks is
+     * kept from frame to frame and only searched again when it is told to; vanilla's {@code hasNoChunkUpdates} is then
+     * always true. Each face asks it to search again ({@code scheduleTerrainUpdate}) and waits for
+     * {@code isTerrainRenderComplete}, as Sodium's own panorama support does. By reflection: none of them is needed.
+     */
+    static final class SodiumRenderer {
+
+        private static final String[] HOLDERS = {"org.taumc.celeritas.impl.render.terrain.CeleritasWorldRenderer"};
+        private static boolean looked;
+        @Nullable
+        private static java.lang.reflect.Method instance;
+        @Nullable
+        private static java.lang.reflect.Method schedule;
+        @Nullable
+        private static java.lang.reflect.Method complete;
+
+        @Nullable
+        static Object instance() {
+            if (!looked) {
+                looked = true;
+                for (String name : HOLDERS) {
+                    try {
+                        Class<?> c = Class.forName(name);
+                        instance = c.getMethod("instanceNullable");
+                        schedule = c.getMethod("scheduleTerrainUpdate");
+                        complete = c.getMethod("isTerrainRenderComplete");
+                        break;
+                    } catch (ReflectiveOperationException | LinkageError e) {
+                        instance = null;
+                    }
+                }
+            }
+            try {
+                return instance == null ? null : instance.invoke(null);
+            } catch (ReflectiveOperationException e) {
+                return null;
+            }
+        }
+
+        static void scheduleTerrainUpdate(@Nullable Object renderer) {
+            if (renderer != null) {
+                try {
+                    schedule.invoke(renderer);
+                } catch (ReflectiveOperationException e) {
+                    // Drawn as it is.
+                }
+            }
+        }
+
+        static boolean isTerrainRenderComplete(Object renderer) {
+            try {
+                return (Boolean) complete.invoke(renderer);
+            } catch (ReflectiveOperationException e) {
+                return true;
+            }
+        }
+    }
+
+    /**
      * The folder as vanilla's screenshot message names its file: underlined, opening it on a click. Shown from the game
      * folder ({@code config/backportcore/panorama}), the full path on hover.
      */
@@ -230,11 +289,14 @@ public final class PanoramaCapture {
                 // as the builders finish: draw until nothing has been waiting for a while (at most 10 seconds).
                 long until = System.currentTimeMillis() + 10_000L;
                 int quiet = 0;
+                Object sodium = SodiumRenderer.instance();
                 while (quiet < 15 && System.currentTimeMillis() < until) {
                     target.bindFramebuffer(true);
                     mc.renderGlobal.setDisplayListEntitiesDirty();
+                    SodiumRenderer.scheduleTerrainUpdate(sodium);
                     mc.entityRenderer.renderWorld(1.0F, System.nanoTime() + 50_000_000L);
-                    quiet = mc.renderGlobal.hasNoChunkUpdates() ? quiet + 1 : 0;
+                    boolean done = sodium != null ? SodiumRenderer.isTerrainRenderComplete(sodium) : mc.renderGlobal.hasNoChunkUpdates();
+                    quiet = done ? quiet + 1 : 0;
                     Thread.sleep(20L);
                 }
                 BufferedImage image = ScreenShotHelper.createScreenshot(size, size, target);
