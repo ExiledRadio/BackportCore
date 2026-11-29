@@ -7,6 +7,7 @@ import com.exiledradio.backportcore.presentation.GameVersion;
 import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.LookVersions;
 import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.presentation.PanoramaChoice;
 
 import net.minecraftforge.common.config.ConfigCategory;
 import net.minecraftforge.common.config.Configuration;
@@ -163,7 +164,8 @@ public final class LookFeelPage {
 
     /**
      * Before the pages are built (both sides): the choices of Core's "Newest look" (LATEST and each installed version)
-     * and of the panorama (LATEST, ROTATE, 1.12.2 and each installed version with one), so the screen cycles them.
+     * and of the panorama (LATEST, CUSTOM when a mod or the config folder has one, ROTATE, 1.12.2 and each installed
+     * version with one), so the screen cycles them.
      */
     static void prepare() {
         Configuration cfg = SettingsModel.configurationOf(BackportCore.MOD_ID, CoreConfig.class);
@@ -179,7 +181,9 @@ public final class LookFeelPage {
             }
         }
         choices(cfg, "lookandfeel", "newestLook", new String[] {"LATEST"}, installed);
-        choices(cfg, "presentation", "panorama", new String[] {"LATEST", "ROTATE", "1.12.2"}, panoramas);
+        boolean custom = Presentation.customPanorama() != null || PanoramaChoice.folderHasFaces();
+        choices(cfg, "presentation", "panorama", custom ? new String[] {"LATEST", "CUSTOM", "ROTATE", "1.12.2"}
+                : new String[] {"LATEST", "ROTATE", "1.12.2"}, panoramas);
     }
 
     private static void choices(Configuration cfg, String category, String name, String[] first, TreeSet<GameVersion> versions) {

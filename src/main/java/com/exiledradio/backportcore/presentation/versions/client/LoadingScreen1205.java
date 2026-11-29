@@ -152,7 +152,7 @@ public final class LoadingScreen1205 implements LoadingScreens.Drawer {
     private static void panoramaAndOverlay(Minecraft mc, int width, int height) {
         GlStateManager.disableDepth();
         PanoramaRenderer.render(CLOCK);
-        ResourceLocation overlay = Presentation.panoramaOverlay();
+        ResourceLocation overlay = PanoramaRenderer.overlay();
         if (overlay != null) {
             mc.getTextureManager().bindTexture(overlay);
             GlStateManager.enableBlend();

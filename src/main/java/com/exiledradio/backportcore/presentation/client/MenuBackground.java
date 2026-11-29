@@ -243,7 +243,7 @@ public final class MenuBackground {
         GlStateManager.disableFog();
         if (mc.world == null) {
             PanoramaRenderer.render(screen);
-            ResourceLocation overlay = Presentation.panoramaOverlay();
+            ResourceLocation overlay = PanoramaRenderer.overlay();
             if (overlay != null) {
                 PanoramaRenderer.drawOverlay(mc, overlay, width, height);
             }
@@ -268,7 +268,7 @@ public final class MenuBackground {
         GlStateManager.disableLighting();
         GlStateManager.disableFog();
         PanoramaRenderer.render(null);
-        ResourceLocation overlay = Presentation.panoramaOverlay();
+        ResourceLocation overlay = PanoramaRenderer.overlay();
         if (overlay != null) {
             PanoramaRenderer.drawOverlay(mc, overlay, width, height);
         }
