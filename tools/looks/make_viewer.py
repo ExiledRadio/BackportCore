@@ -24,8 +24,16 @@ for vi, v in enumerate(VERSIONS):
         tabs = " · ".join(f"**{n}**" if kk == k else f"[{n}]({page(v, kk)})" for kk, n in SCREENS)
         older = f"[◀ {VERSIONS[vi - 1]}]({page(VERSIONS[vi - 1], k)})" if vi > 0 else "◀"
         newer = f"[{VERSIONS[vi + 1]} ▶]({page(VERSIONS[vi + 1], k)})" if vi < len(VERSIONS) - 1 else "▶"
+        # GitHub drops <select> and scripts; <details> is the dropdown it keeps. Each entry is the same screen.
+        picks = " · ".join(f"**{o}**" if o == v else f'<a href="{page(o, k)}">{o}</a>' for o in VERSIONS)
         lines = [
             f"# {v} look: {name} ({si + 1}/{len(SCREENS)})",
+            "",
+            f"<details><summary><b>Look: {v}</b> ▾ (switch version, same screen)</summary>",
+            "",
+            picks,
+            "",
+            "</details>",
             "",
             f"[◀ {prev_n}]({page(v, prev_k)}) | [{next_n} ▶]({page(v, next_k)}) | [Back to the gallery](../../LOOK_VERSIONS.md#gallery)",
             "",
