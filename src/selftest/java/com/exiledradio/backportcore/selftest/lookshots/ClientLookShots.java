@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.lookshots;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.Presentation;
@@ -34,20 +34,35 @@ import java.util.function.Supplier;
  * {@code LOOK SHOTS DONE} and closes the game.
  */
 @SideOnly(Side.CLIENT)
-final class ClientLookShots {
+public final class ClientLookShots {
 
     static final String WORLD = "backportcore_lookshots";
 
-    static String version() {
-        return System.getenv("BACKPORTCORE_LOOKSHOTS");
+    /**
+     * The look to shoot: environment variable {@code BACKPORTCORE_LOOKSHOTS}, else the first line of
+     * {@code config/backportcore/lookshots.txt} (for a real instance, with {@link LookShotsMod}'s jar). {@code 1.12.2}
+     * asks for no look; a value starting with {@code cfg-} asks for none either, so the pack's own Look Version setting
+     * and installed backports decide, and only names the shots.
+     */
+    public static String version() {
+        String env = System.getenv("BACKPORTCORE_LOOKSHOTS");
+        if (env != null) {
+            return env;
+        }
+        java.io.File f = new java.io.File("config/backportcore/lookshots.txt");
+        try {
+            return f.isFile() ? org.apache.commons.io.FileUtils.readLines(f, "UTF-8").get(0).trim() : null;
+        } catch (java.io.IOException | IndexOutOfBoundsException e) {
+            return null;
+        }
     }
 
-    static boolean active() {
+    public static boolean active() {
         return version() != null;
     }
 
-    static void register() {
-        if (!"1.12.2".equals(version())) {
+    public static void register() {
+        if (!"1.12.2".equals(version()) && !version().startsWith("cfg-")) {
             Presentation.requestLook(version());
         }
         MinecraftForge.EVENT_BUS.register(new ClientLookShots());

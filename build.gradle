@@ -155,7 +155,16 @@ if (project.hasProperty('selftest')) {
 			include 'com/exiledradio/backportcore/selftest/dynamictrees/**'
 		}
 	}
+	// The look gallery's shots in a real instance beside other mods: see selftest/lookshots/LookShotsMod.
+	// `gradlew lookShotsJar reobfLookShotsJar -Pselftest=all`.
+	task lookShotsJar(type: Jar) {
+		classifier = 'lookshots'
+		from(sourceSets.main.output) {
+			include 'com/exiledradio/backportcore/selftest/lookshots/**'
+		}
+	}
 	reobf {
+		lookShotsJar { mappingType = 'SEARGE' }
 		monumentCheckJar { mappingType = 'SEARGE' }
 		dynamicTreesCheckJar { mappingType = 'SEARGE' }
 	}
