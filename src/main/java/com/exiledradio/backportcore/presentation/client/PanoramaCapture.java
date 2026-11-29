@@ -236,6 +236,11 @@ public final class PanoramaCapture {
         return link;
     }
 
+    /** @return true while a {@code /panorama} is waiting to start or taking its faces */
+    public static boolean busy() {
+        return pending != 0 || session != null;
+    }
+
     /** The capture in progress, or null. */
     @Nullable
     private static Session session;

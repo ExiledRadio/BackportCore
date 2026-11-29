@@ -115,7 +115,8 @@ final class ClientPanoramaShots {
                 }
                 break;
             case 3:
-                if (++this.ticks >= 20) {
+                // Each face is held over a few frames now: wait for all six (at most 60 s).
+                if (++this.ticks >= 20 && (!com.exiledradio.backportcore.presentation.client.PanoramaCapture.busy() || this.ticks >= 1200)) {
                     verify(mc);
                     // Back to the title screen, which reads the new faces from the folder.
                     mc.world.sendQuittingDisconnectingPacket();
