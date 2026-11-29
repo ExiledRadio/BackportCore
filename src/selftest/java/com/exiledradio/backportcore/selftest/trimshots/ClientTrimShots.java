@@ -77,7 +77,7 @@ final class ClientTrimShots {
         }
         Minecraft mc = Minecraft.getMinecraft();
         add(null, () -> {
-            CoreConfig.rendering.moddedArmorTrims = false;
+            com.exiledradio.backportcore.smithing.ArmorTrims.moddedArmorSetting(() -> com.exiledradio.backportcore.smithing.ArmorTrims.ModdedArmor.OFF);
             for (String[] set : this.sets) {
                 for (int i = 1; i < 5; i++) {
                     Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(set[i]));
@@ -116,7 +116,7 @@ final class ClientTrimShots {
         });
         add("row-off", () -> true);
         add(null, () -> {
-            CoreConfig.rendering.moddedArmorTrims = true;
+            com.exiledradio.backportcore.smithing.ArmorTrims.moddedArmorSetting(() -> com.exiledradio.backportcore.smithing.ArmorTrims.ModdedArmor.ALL);
             return true;
         });
         add("row-on", () -> true);
@@ -129,17 +129,17 @@ final class ClientTrimShots {
             });
             add("close-" + this.sets.get(i)[0] + "-on", () -> true);
             add(null, () -> {
-                CoreConfig.rendering.moddedArmorTrims = false;
+                com.exiledradio.backportcore.smithing.ArmorTrims.moddedArmorSetting(() -> com.exiledradio.backportcore.smithing.ArmorTrims.ModdedArmor.OFF);
                 return true;
             });
             add("close-" + this.sets.get(i)[0] + "-off", () -> true);
             add(null, () -> {
-                CoreConfig.rendering.moddedArmorTrims = true;
+                com.exiledradio.backportcore.smithing.ArmorTrims.moddedArmorSetting(() -> com.exiledradio.backportcore.smithing.ArmorTrims.ModdedArmor.ALL);
                 return true;
             });
         }
         add(null, () -> {
-            CoreConfig.rendering.moddedArmorTrims = false;
+            com.exiledradio.backportcore.smithing.ArmorTrims.moddedArmorSetting(() -> com.exiledradio.backportcore.smithing.ArmorTrims.ModdedArmor.OFF);
             mc.displayGuiScreen(null);
             mc.loadWorld(null);
             mc.displayGuiScreen(new GuiMainMenu());

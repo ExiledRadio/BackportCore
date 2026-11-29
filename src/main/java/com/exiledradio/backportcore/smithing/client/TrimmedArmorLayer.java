@@ -102,7 +102,7 @@ final class TrimmedArmorLayer extends LayerBipedArmor {
             if (trim != null && model == plain) {
                 TrimLayer.draw(this.renderer, entity, stack, slot, trim, model, limbSwing, limbSwingAmount, ageInTicks,
                         netHeadYaw, headPitch, scale);
-            } else if (trim != null && ArmorTrimsClient.moddedArmor()) {
+            } else if (trim != null && ArmorTrimsClient.moddedArmor(stack.getItem())) {
                 // The texture the armor just drew with is still bound: the one whose clear pixels the trim leaves out.
                 ProjectedTrim.noteBound(stack, slot);
                 TrimLayer.drawOver(this.renderer, entity, stack, slot, trim, model, limbSwing, limbSwingAmount, partialTicks,

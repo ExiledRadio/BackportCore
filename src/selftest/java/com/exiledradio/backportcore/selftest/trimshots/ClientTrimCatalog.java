@@ -125,7 +125,7 @@ final class ClientTrimCatalog {
         for (int p = 0; p * perPage < this.pieces.size(); p++) {
             final int page = p;
             add(null, () -> {
-                CoreConfig.rendering.moddedArmorTrims = true;
+                com.exiledradio.backportcore.smithing.ArmorTrims.moddedArmorSetting(() -> com.exiledradio.backportcore.smithing.ArmorTrims.ModdedArmor.ALL);
                 mc.displayGuiScreen(new Icons(this.pieces.subList(page * perPage, Math.min(this.pieces.size(), (page + 1) * perPage))));
                 this.shotName = "icons-" + page;
                 return true;
@@ -168,7 +168,7 @@ final class ClientTrimCatalog {
             }
         }
         add(null, () -> {
-            CoreConfig.rendering.moddedArmorTrims = false;
+            com.exiledradio.backportcore.smithing.ArmorTrims.moddedArmorSetting(() -> com.exiledradio.backportcore.smithing.ArmorTrims.ModdedArmor.OFF);
             mc.displayGuiScreen(null);
             mc.loadWorld(null);
             mc.displayGuiScreen(new GuiMainMenu());
@@ -177,6 +177,8 @@ final class ClientTrimCatalog {
     }
 
     private String shotName;
+    /** The client entity id of the player the armor is shot on. */
+    private static final int MODEL_ID = -48211;
 
     private void add(String name, Supplier<Boolean> step) {
         this.names.add(name);
@@ -229,7 +231,7 @@ final class ClientTrimCatalog {
     }
 
     private void writeTsv(Minecraft mc) {
-        StringBuilder sb = new StringBuilder("id\tslot\town_model\tcover\toverlap\ticon_trim\tarmor\ttrimmable\n");
+        StringBuilder sb = new StringBuilder("id\tslot\town_model\tcover\toverlap\ticon_trim\tarmor\ttrimmable\tchecked\n");
         ModelBiped plain = new ModelBiped(1.0F);
         for (ItemStack s : this.pieces) {
             Item item = s.getItem();
@@ -245,7 +247,8 @@ final class ClientTrimCatalog {
                     .append(fit == null ? "" : String.format("%.2f", fit[0])).append('\t')
                     .append(fit == null ? "" : String.format("%.2f", fit[1])).append('\t')
                     .append(ArmorTrimsClient.iconTakesTrim(item)).append('\t').append(((ItemArmor) item).damageReduceAmount)
-                    .append('\t').append(ArmorTrims.isTrimmable(s)).append('\n');
+                    .append('\t').append(ArmorTrims.isTrimmable(s))
+                    .append('\t').append(com.exiledradio.backportcore.smithing.client.TrimIcons.checked(item.getRegistryName())).append('\n');
         }
         StringBuilder models = new StringBuilder();
         java.util.Set<Object> seen = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<Object, Boolean>());
@@ -347,14 +350,6 @@ final class ClientTrimCatalog {
         world.getGameRules().setOrCreateGameRule("doDaylightCycle", "false");
         world.getGameRules().setOrCreateGameRule("doMobSpawning", "false");
         world.getGameRules().setOrCreateGameRule("doWeatherCycle", "false");
-        EntityArmorStand stand = new EntityArmorStand(world, this.px, this.py, this.pz + 2.4D);
-        NBTTagCompound tag = new NBTTagCompound();
-        stand.writeEntityToNBT(tag);
-        tag.setBoolean("NoBasePlate", true);
-        tag.setBoolean("ShowArms", true);
-        stand.readEntityFromNBT(tag);
-        world.spawnEntity(stand);
-        this.standId = stand.getEntityId();
         EntityPlayerMP player = server.getPlayerList().getPlayers().get(0);
         player.connection.setPlayerLocation(this.px, this.py, this.pz, 0.0F, 12.0F);
     }
@@ -366,7 +361,7 @@ final class ClientTrimCatalog {
         }
         mc.gameSettings.hideGUI = true;
         ItemStack[] set = new ArrayList<ItemStack[]>(this.sets.values()).get(n);
-        CoreConfig.rendering.moddedArmorTrims = trim != null;
+        com.exiledradio.backportcore.smithing.ArmorTrims.moddedArmorSetting((trim != null) ? () -> com.exiledradio.backportcore.smithing.ArmorTrims.ModdedArmor.ALL : () -> com.exiledradio.backportcore.smithing.ArmorTrims.ModdedArmor.OFF);
         ArmorTrims.Pattern pattern = null;
         ArmorTrims.Material material = null;
         if (trim != null) {
@@ -384,35 +379,29 @@ final class ClientTrimCatalog {
         final ArmorTrims.Pattern fp = pattern;
         final ArmorTrims.Material fm = material;
         this.shotName = new ArrayList<String>(this.sets.keySet()).get(n) + (trim == null ? "-plain" : "-");
-        mc.getIntegratedServer().addScheduledTask(() -> {
-            // A new stand for every shot: one mod's armor once left the stand gone for every set after it, and a new one
-            // also faces the right way at once.
-            WorldServer world = mc.getIntegratedServer().getWorld(0);
-            Entity old = world.getEntityByID(this.standId);
-            if (old != null) {
-                old.setDead();
+        // A player of the client's own (Steve's skin, arms down), as armor is seen in play; a new one for every shot,
+        // so it faces the right way at once.
+        net.minecraft.client.multiplayer.WorldClient world = mc.world;
+        if (world.getEntityByID(MODEL_ID) != null) {
+            world.removeEntityFromWorld(MODEL_ID);
+        }
+        net.minecraft.client.entity.EntityOtherPlayerMP model = new net.minecraft.client.entity.EntityOtherPlayerMP(world,
+                new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-000000000000"), "Steve"));
+        model.setLocationAndAngles(this.px, this.py, this.pz + 2.4D, yaw, 0.0F);
+        model.setPositionAndRotationDirect(this.px, this.py, this.pz + 2.4D, yaw, 0.0F, 0, false);
+        model.prevRotationYaw = yaw;
+        model.rotationYawHead = yaw;
+        model.prevRotationYawHead = yaw;
+        model.renderYawOffset = yaw;
+        model.prevRenderYawOffset = yaw;
+        for (int i = 0; i < 4; i++) {
+            ItemStack s = set[i] == null ? ItemStack.EMPTY : set[i].copy();
+            if (!s.isEmpty() && fp != null && fm != null) {
+                s = ArmorTrims.apply(s, fp, fm);
             }
-            EntityArmorStand stand = new EntityArmorStand(world, this.px, this.py, this.pz + 2.4D);
-            NBTTagCompound tag = new NBTTagCompound();
-            stand.writeEntityToNBT(tag);
-            tag.setBoolean("NoBasePlate", true);
-            tag.setBoolean("ShowArms", true);
-            stand.readEntityFromNBT(tag);
-            stand.setLocationAndAngles(this.px, this.py, this.pz + 2.4D, yaw, 0.0F);
-            stand.prevRotationYaw = yaw;
-            for (int i = 0; i < 4; i++) {
-                ItemStack s = set[i] == null ? ItemStack.EMPTY : set[i].copy();
-                if (!s.isEmpty() && fp != null && fm != null) {
-                    s = ArmorTrims.apply(s, fp, fm);
-                }
-                stand.setItemStackToSlot(SLOTS[i], s);
-            }
-            stand.setRotationYawHead(yaw);
-            stand.renderYawOffset = yaw;
-            stand.prevRenderYawOffset = yaw;
-            world.spawnEntity(stand);
-            this.standId = stand.getEntityId();
-        });
+            model.setItemStackToSlot(SLOTS[i], s);
+        }
+        world.addEntityToWorld(MODEL_ID, model);
         return true;
     }
 

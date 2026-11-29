@@ -49,7 +49,7 @@ final class TrimLayer implements LayerRenderer<EntityLivingBase> {
             ModelBiped model = this.armor.getModelFromSlot(slot);
             if (ForgeHooksClient.getArmorModel(entity, stack, slot, model) != model) {
                 // The item draws its own model, whose UVs are not vanilla's armor layout.
-                if (ArmorTrimsClient.moddedArmor()) {
+                if (ArmorTrimsClient.moddedArmor(stack.getItem())) {
                     ModelBiped own = ForgeHooksClient.getArmorModel(entity, stack, slot, model);
                     // Asking the item again can reset its model's parts: show this slot's, as the armor layer did.
                     visible(own, slot);

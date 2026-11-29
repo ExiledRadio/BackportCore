@@ -265,7 +265,7 @@ public final class ArmorTrimsClient {
             wrapped++;
         }
         BackportCore.LOGGER.info("Armor trims: {} armor item models take trims ({} of them other mods' armor in vanilla's"
-                + " shapes, shown with Trims on Modded Armor).", wrapped, modded);
+                + " shapes, shown by ArmorTrims.moddedArmor()).", wrapped, modded);
     }
 
     @SuppressWarnings("unchecked")
@@ -278,9 +278,20 @@ public final class ArmorTrimsClient {
         }
     }
 
-    /** @return true when trims show on other mods' armor: icons in vanilla's shapes, and armor with its own model */
-    static boolean moddedArmor() {
-        return com.exiledradio.backportcore.CoreConfig.rendering.moddedArmorTrims;
+    /**
+     * @return true when this other mod's armor shows its trim beyond 1.20 (an icon not in vanilla's shapes, a model of
+     * its own): never with {@link ArmorTrims.ModdedArmor#OFF}, when checked by eye ({@link TrimIcons#checked}) with
+     * {@code CHECKED}, always with {@code ALL}
+     */
+    static boolean moddedArmor(Item item) {
+        switch (ArmorTrims.moddedArmor()) {
+            case OFF:
+                return false;
+            case ALL:
+                return true;
+            default:
+                return TrimIcons.checked(item.getRegistryName());
+        }
     }
 
     static TextureAtlasSprite sprite(ResourceLocation name) {

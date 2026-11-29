@@ -124,7 +124,7 @@ final class TrimmedItemModel implements IBakedModel {
         public IBakedModel handleItemState(IBakedModel original, ItemStack stack, @Nullable World world, @Nullable EntityLivingBase entity) {
             IBakedModel picked = TrimmedItemModel.this.base.getOverrides().handleItemState(TrimmedItemModel.this.base, stack, world, entity);
             ArmorTrims.Trim trim = ArmorTrims.get(stack);
-            if (trim == null || TrimmedItemModel.this.modded && !ArmorTrimsClient.moddedArmor()) {
+            if (trim == null || TrimmedItemModel.this.modded && !ArmorTrimsClient.moddedArmor(stack.getItem())) {
                 return picked;
             }
             ResourceLocation palette = trim.material.paletteFor(stack);

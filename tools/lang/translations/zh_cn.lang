@@ -235,5 +235,3 @@ backportcore.general.features.chatdrafts.tooltip=1.21.9的“保存未发送的�
 backportcore.general.features.repeatrecipe.tooltip=26.4的“重复配方”：按R再次放置配方书中的上一个配方。DEFAULT跟随外观；ON和OFF忽略外观。仅客户端生效。
 backportcore.general.features.otherplayers.tooltip=26.4的P键“其他玩家”界面：屏蔽玩家的聊天。DEFAULT跟随外观；ON和OFF忽略外观。仅客户端生效。
 backportcore.general.features.improvedfog.tooltip=26.4的“改进迷雾显示”：迷雾呈现天空的颜色（视频设置）。DEFAULT跟随外观；ON和OFF忽略外观。仅客户端生效。
-backportcore.general.rendering.moddedarmortrims=模组盔甲纹饰
-backportcore.general.rendering.moddedarmortrims.tooltip=在 1.20 所显示的范围之外，为其他模组的盔甲显示纹饰。开启：\n- 其他模组的盔甲图标显示纹饰叠层，按每个图标贴合，\n- 有自己模型的盔甲在该模型上盔甲自身纹理所在处显示纹饰；角、尖刺和鳍保持原样。\n关闭（同 1.20）：模组的盔甲只有使用原版盔甲模型时，穿戴时才显示纹饰，图标保持原样。帽子、王冠、面具和眼镜永远不能添加纹饰。\n\n仅客户端；服务器会忽略。立即生效。

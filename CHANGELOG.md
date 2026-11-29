@@ -174,11 +174,14 @@ In progress: see docs/PLAN_1_5_0.md.
     starts (`util/VanillaTileEntityIds`). That silently replaces vanilla's entry, and every vanilla block of that kind
     then fails to save ("is missing a mapping! This is a bug!") and loses its contents on reload. Report only: putting
     vanilla back would break the other mod's own tile entities. Self-test group `teids`.
-*   Trims on Modded Armor (`rendering.moddedArmorTrims`) is on by default. Other mods' armor icons get an overlay
-    fitted to each icon (`assets/backportcore/armor_trim_icons.json`, 107 overlays for 223 RLCraft Dregora pieces;
-    other icons get vanilla's overlay kept to the armor's body, `IconShapes.clip`). Armor with a model of its own shows
+*   Trims on other mods' armor, three ways (`ArmorTrims.ModdedArmor`: OFF, CHECKED, ALL), set by a backport through
+    `ArmorTrims.moddedArmorSetting(Supplier)` (Trails & Tales Backport's Modded Armor Trims); CHECKED without one. Core's
+    own `rendering.moddedArmorTrims` is gone. CHECKED shows trims only on the armor listed in
+    `assets/backportcore/armor_trim_icons.json` (checked by eye in RLCraft Dregora: 108 fitted overlays, `"auto"` where
+    the automatic fit is right, `"none"`, `"untrimmable"`; 277 items); ALL also on every other mod's armor. Icons get
+    the fitted overlay, or vanilla's kept to the armor's body (`IconShapes.clip`). Armor with a model of its own shows
     the trim on that model's own boxes where its texture is drawn (`ProjectedTrim`), not on horns, spikes, teeth or
-    fins, nor on flat planes (`armor_trim_models.json` overrides per model; none needed in Dregora). Hats, crowns,
+    fins, nor on flat planes (`armor_trim_models.json` overrides per model: Undead Rising's swine mask). Hats, crowns,
     masks, glasses and the like are untrimmable (`ArmorTrims.isTrimmable`, both sides). Fixed: RLMixins' parasite
     armor and Undead Rising armor showed no trim, as asking for their model a second time hid all its parts.
 
