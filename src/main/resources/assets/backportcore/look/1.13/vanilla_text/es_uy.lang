@@ -29,3 +29,4 @@ selectWorld.versionWarning=¡Este mundo se jugó por última vez con la versión
 gui.recipebook.toggleRecipes.smeltable=Mostrando fundibles
 options.autoSuggestCommands=Sugerir comandos
 tile.mobSpawner.name=Generador
+menu.savingLevel=Guardando...

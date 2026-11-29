@@ -29,3 +29,4 @@ selectWorld.versionWarning=Deze wereld is voor het laatst gespeeld in versie '%s
 gui.recipebook.toggleRecipes.smeltable=Toon smeltrecepten
 options.autoSuggestCommands=Opdrachtsuggesties
 tile.mobSpawner.name=Monsterkooi
+menu.savingLevel=Wereld opslaan

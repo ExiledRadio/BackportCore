@@ -29,3 +29,4 @@ selectWorld.versionWarning=這個世界最後遊玩的版本為 %s ，使用目�
 gui.recipebook.toggleRecipes.smeltable=已列出可熔煉項目
 options.autoSuggestCommands=指令提示
 tile.mobSpawner.name=生怪磚
+menu.savingLevel=正在儲存世界

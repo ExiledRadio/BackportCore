@@ -29,3 +29,4 @@ selectWorld.versionWarning=Bu dünya en son %s sürümünde oynanmış ve bu sü
 gui.recipebook.toggleRecipes.smeltable=Eritilebilenler gösteriliyor
 options.autoSuggestCommands=Komut Önerileri
 tile.mobSpawner.name=Çağırıcı
+menu.savingLevel=Dünya kaydediliyor

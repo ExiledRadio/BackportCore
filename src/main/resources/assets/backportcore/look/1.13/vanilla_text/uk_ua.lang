@@ -29,3 +29,4 @@ selectWorld.versionWarning=Цей світ збережено на версії 
 gui.recipebook.toggleRecipes.smeltable=Доступні для переплавки
 options.autoSuggestCommands=Підказки до команд
 tile.mobSpawner.name=Спавнер
+menu.savingLevel=Збереження світу

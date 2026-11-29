@@ -29,3 +29,4 @@ selectWorld.versionWarning=Ten świat był ostatnio otwierany w wersji %s i zał
 gui.recipebook.toggleRecipes.smeltable=Pokazuje przetapialne
 options.autoSuggestCommands=Sugestie poleceń
 tile.mobSpawner.name=Spawner
+menu.savingLevel=Zapisywanie świata

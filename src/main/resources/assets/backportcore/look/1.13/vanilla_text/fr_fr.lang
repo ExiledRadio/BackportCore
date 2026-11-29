@@ -29,3 +29,4 @@ selectWorld.versionWarning=Ce monde a été joué en version %s pour la dernièr
 gui.recipebook.toggleRecipes.smeltable=Cuissons réalisables
 options.autoSuggestCommands=Commandes assistées 
 tile.mobSpawner.name=Générateur
+menu.savingLevel=Sauvegarde du monde

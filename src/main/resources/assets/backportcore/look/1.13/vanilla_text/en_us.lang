@@ -29,3 +29,4 @@ selectWorld.versionWarning=This world was last played in version %s and loading 
 gui.recipebook.toggleRecipes.smeltable=Showing smeltable
 options.autoSuggestCommands=Command Suggestions
 tile.mobSpawner.name=Spawner
+menu.savingLevel=Saving world

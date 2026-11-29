@@ -29,3 +29,4 @@ selectWorld.versionWarning=Este mundo foi jogado pela última vez na versão %s 
 gui.recipebook.toggleRecipes.smeltable=Receitas fundíveis
 options.autoSuggestCommands=Sugerir comandos
 tile.mobSpawner.name=Gerador
+menu.savingLevel=Salvando mundo

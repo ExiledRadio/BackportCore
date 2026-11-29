@@ -29,3 +29,4 @@ selectWorld.versionWarning=이 세계는 %s 버전에서 마지막으로 플레�
 gui.recipebook.toggleRecipes.smeltable=제련 가능한 아이템 표시 중
 options.autoSuggestCommands=명령어 제안
 tile.mobSpawner.name=생성기
+menu.savingLevel=세계 저장 중

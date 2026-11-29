@@ -29,3 +29,4 @@ selectWorld.versionWarning=Diese Welt wurde zuletzt mit der Version %s gespielt.
 gui.recipebook.toggleRecipes.smeltable=Herstellbares wird angezeigt
 options.autoSuggestCommands=Befehlsvorschläge
 tile.mobSpawner.name=Spawner
+menu.savingLevel=Welt wird gespeichert

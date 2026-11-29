@@ -29,3 +29,4 @@ selectWorld.versionWarning=Этот мир сохранён в версии %s �
 gui.recipebook.toggleRecipes.smeltable=Рецепты для печи
 options.autoSuggestCommands=Подсказки к командам
 tile.mobSpawner.name=Рассадник
+menu.savingLevel=Сохранение мира

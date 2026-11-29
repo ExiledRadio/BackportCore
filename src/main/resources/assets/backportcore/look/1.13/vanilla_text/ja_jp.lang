@@ -29,3 +29,4 @@ selectWorld.versionWarning=このワールドが最後にプレイされたの�
 gui.recipebook.toggleRecipes.smeltable=製錬可能なアイテムを表示中
 options.autoSuggestCommands=コマンドの候補
 tile.mobSpawner.name=スポナー
+menu.savingLevel=ワールドを保存中

@@ -29,6 +29,7 @@
 *   With a 26.4 backport, an item on its cooldown (an ender pearl, chorus fruit) does nothing when used on a mob, as in 26.4.
 *   **With a 26.4 backport, silent mobs stay silent** where 1.12.2 still played a sound: a zombie breaking a door, the wither breaking blocks, chorus fruit teleporting a mob, picking up an item, and a mob's totem.
 *   Fixed: with `/tick freeze`, particles that were moving (such as Dynamic Trees' potion sparkles) flickered back and forth. They hold still, as in today's game.
+*   Fixed: leaving a world with only 1.13 to 1.17 backports installed (Village & Pillage on its own, for one) showed "menu.savingLevel" instead of "Saving world".
 
 # 1.4.9
 
