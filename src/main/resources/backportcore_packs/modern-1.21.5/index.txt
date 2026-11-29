@@ -26,6 +26,7 @@ assets/minecraft/textures/item/endermite_spawn_egg.png
 assets/minecraft/textures/item/evoker_spawn_egg.png
 assets/minecraft/textures/item/fox_spawn_egg.png
 assets/minecraft/textures/item/frog_spawn_egg.png
+assets/minecraft/textures/item/frostbite_spawn_egg.png
 assets/minecraft/textures/item/ghast_spawn_egg.png
 assets/minecraft/textures/item/glow_squid_spawn_egg.png
 assets/minecraft/textures/item/goat_spawn_egg.png
