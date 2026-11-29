@@ -190,6 +190,14 @@ public final class ClientLookShots {
         }
         Minecraft mc = Minecraft.getMinecraft();
         if (this.step < 0) {
+            if (mc.currentScreen != null && mc.currentScreen.getClass().getName().equals(
+                    "com.exiledradio.backportcore.presentation.client.AccessibilityOnboarding$Screen")) {
+                // 1.19.4's first-start onboarding ("Press enter to enable the narrator") waits for a key: Continue.
+                com.exiledradio.backportcore.presentation.option.OptionStore.put(
+                        com.exiledradio.backportcore.presentation.client.AccessibilityOnboarding.STORE_KEY, "false");
+                mc.displayGuiScreen(new GuiMainMenu());
+                return;
+            }
             if (mc.currentScreen instanceof GuiMainMenu && ++this.ticks > 60) {
                 if (mc.displayWidth != 1600 || mc.displayHeight != 900) {
                     size(mc, 1600, 900);
