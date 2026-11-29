@@ -184,6 +184,10 @@ In progress: see docs/PLAN_1_5_0.md.
     fins, nor on flat planes (`armor_trim_models.json` overrides per model: Undead Rising's swine mask). Hats, crowns,
     masks, glasses and the like are untrimmable (`ArmorTrims.isTrimmable`, both sides). Fixed: RLMixins' parasite
     armor and Undead Rising armor showed no trim, as asking for their model a second time hid all its parts.
+*   Fixed: with Mo' Bends, players (and the mobs it animates) showed no armor trims. It swaps the armor layer for its
+    own (a `LayerArmorBase`, not a `LayerBipedArmor`) on first render, after Core's layers are in place. Core now checks
+    each renderer's armor layer before it renders (`ArmorTrimsClient.beforeRender`) and follows any armor layer with a
+    `TrimLayer`, added at the end of the list so no layer moves (Mo' Bends puts its swapped layers back by index).
 
 # 1.4.9
 

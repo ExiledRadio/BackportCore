@@ -5,7 +5,7 @@ import com.exiledradio.backportcore.smithing.ArmorTrims;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderLivingBase;
-import net.minecraft.client.renderer.entity.layers.LayerBipedArmor;
+import net.minecraft.client.renderer.entity.layers.LayerArmorBase;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.inventory.EntityEquipmentSlot;
@@ -16,7 +16,8 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 /**
- * Trims after another mod's own biped armor layer, which this mod cannot step inside: each trimmed piece is drawn
+ * Trims after another mod's own armor layer (a biped armor layer subclass, or Mo' Bends' own), which this mod cannot
+ * step inside: each trimmed piece is drawn
  * again with its trim texture on the layer's armor model. The armor layer's glint is already drawn by then, so the
  * trim itself shows none; {@link TrimmedArmorLayer} (every vanilla armor layer) gets that right.
  */
@@ -27,11 +28,16 @@ final class TrimLayer implements LayerRenderer<EntityLivingBase> {
             EntityEquipmentSlot.FEET, EntityEquipmentSlot.HEAD};
 
     private final RenderLivingBase<?> renderer;
-    private final LayerBipedArmor armor;
+    private final LayerArmorBase<?> armor;
 
-    TrimLayer(RenderLivingBase<?> renderer, LayerBipedArmor armor) {
+    TrimLayer(RenderLivingBase<?> renderer, LayerArmorBase<?> armor) {
         this.renderer = renderer;
         this.armor = armor;
+    }
+
+    /** The armor layer this one follows. */
+    LayerArmorBase<?> armor() {
+        return this.armor;
     }
 
     @Override
@@ -46,7 +52,11 @@ final class TrimLayer implements LayerRenderer<EntityLivingBase> {
             if (trim == null) {
                 continue;
             }
-            ModelBiped model = this.armor.getModelFromSlot(slot);
+            Object slotModel = this.armor.getModelFromSlot(slot);
+            if (!(slotModel instanceof ModelBiped)) {
+                continue;
+            }
+            ModelBiped model = (ModelBiped) slotModel;
             if (ForgeHooksClient.getArmorModel(entity, stack, slot, model) != model) {
                 // The item draws its own model, whose UVs are not vanilla's armor layout.
                 if (ArmorTrimsClient.moddedArmor(stack.getItem())) {
