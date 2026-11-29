@@ -28,9 +28,9 @@ import java.util.function.Supplier;
 /**
  * Dev only, environment variable {@code BACKPORTCORE_LOOKSHOTS=<version>} with {@code runClient -Pselftest=all}: the
  * screenshots of {@code docs/LOOK_VERSIONS.md}. Asks for that look ({@link Presentation#requestLook}, or none for
- * {@code 1.12.2}) with no backport and none of the other self-tests' dummy versions, sizes the window to 1280x720,
- * saves the title screen, Options, Video Settings, the pause menu and F3
- * to {@code screenshots/look-<version>-<screen>.png}, logs
+ * {@code 1.12.2}) with no backport and none of the other self-tests' dummy versions, sizes the window to 1600x900,
+ * saves the title screen, Options, Video Settings, the world-loading screen, the pause menu, F3 and the saving
+ * screen to {@code screenshots/look-<version>-<screen>.png}, logs
  * {@code LOOK SHOTS DONE} and closes the game.
  */
 @SideOnly(Side.CLIENT)
@@ -59,6 +59,7 @@ final class ClientLookShots {
     private int step = -1;
     private int ticks;
     private int waited;
+    private int turns;
     private String shot;
 
     private ClientLookShots() {
@@ -80,6 +81,10 @@ final class ClientLookShots {
             mc.gameSettings.tutorialStep = net.minecraft.client.tutorial.TutorialSteps.NONE;
             mc.displayGuiScreen(null);
             mc.launchIntegratedServer(WORLD, WORLD, new WorldSettings(20261128L, GameType.CREATIVE, true, false, WorldType.DEFAULT));
+            // The loading screen draws into a framebuffer of its own, which still holds its last frame.
+            net.minecraft.client.shader.Framebuffer fb = framebufferOf(mc.loadingScreen);
+            ScreenShotHelper.saveScreenshot(mc.gameDir, this.prefix + "loading.png", mc.displayWidth, mc.displayHeight,
+                    fb != null ? fb : mc.getFramebuffer());
             this.waited = 0;
             return true;
         });
@@ -90,15 +95,56 @@ final class ClientLookShots {
             return true;
         });
         add("pause", () -> show(new GuiIngameMenu()));
-        add("f3", () -> {
+        add(null, () -> {
+            // F3's targeted-block lines need a block in reach: look down at the ground ahead, turning until one is hit.
             mc.displayGuiScreen(null);
+            mc.player.rotationPitch = 45.0F;
+            net.minecraft.util.math.RayTraceResult hit = mc.objectMouseOver;
+            if (hit != null && hit.typeOfHit == net.minecraft.util.math.RayTraceResult.Type.BLOCK) {
+                return true;
+            }
+            if (++this.turns > 8) {
+                BackportCore.LOGGER.error("LOOK SHOTS no block in reach for F3");
+                return true;
+            }
+            mc.player.rotationYaw += 45.0F;
+            return false;
+        });
+        add("f3", () -> {
             mc.gameSettings.showDebugInfo = true;
             return true;
         });
         add(null, () -> {
             mc.gameSettings.showDebugInfo = false;
+            mc.displayGuiScreen(null);
+            // No disconnect packet first: the integrated server would shut itself down on it, and loadWorld would then
+            // wait forever for a shutdown task that server thread never runs.
+            mc.loadWorld(null);
+            // "Saving world" is drawn into the main framebuffer while the server saves.
+            ScreenShotHelper.saveScreenshot(mc.gameDir, this.prefix + "saving.png", mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
+            mc.displayGuiScreen(new GuiMainMenu());
             return true;
         });
+    }
+
+    @javax.annotation.Nullable
+    private static net.minecraft.client.shader.Framebuffer framebufferOf(Object screen) {
+        for (Class<?> c = screen.getClass(); c != null && c != Object.class; c = c.getSuperclass()) {
+            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
+                if (f.getType() == net.minecraft.client.shader.Framebuffer.class) {
+                    try {
+                        f.setAccessible(true);
+                        Object fb = f.get(screen);
+                        if (fb != null) {
+                            return (net.minecraft.client.shader.Framebuffer) fb;
+                        }
+                    } catch (IllegalAccessException e) {
+                        return null;
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     private static boolean show(net.minecraft.client.gui.GuiScreen screen) {
@@ -130,8 +176,8 @@ final class ClientLookShots {
         Minecraft mc = Minecraft.getMinecraft();
         if (this.step < 0) {
             if (mc.currentScreen instanceof GuiMainMenu && ++this.ticks > 60) {
-                if (mc.displayWidth != 1280 || mc.displayHeight != 720) {
-                    size(mc, 1280, 720);
+                if (mc.displayWidth != 1600 || mc.displayHeight != 900) {
+                    size(mc, 1600, 900);
                     this.ticks = 0;
                     return;
                 }
@@ -155,8 +201,6 @@ final class ClientLookShots {
     }
 
     private void run() {
-        // Keep the pointer off the buttons, so none shows hovered.
-        org.lwjgl.input.Mouse.setCursorPosition(2, 2);
         boolean done;
         try {
             done = this.steps.get(this.step).get();
@@ -173,7 +217,15 @@ final class ClientLookShots {
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onRender(TickEvent.RenderTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || this.shot == null) {
+        if (event.phase == TickEvent.Phase.START) {
+            // Every frame, before the screen draws: the pointer in the top-left corner, where no screen has a button.
+            // Only over a screen: in game the pointer is grabbed and moving it would turn the camera.
+            if (Minecraft.getMinecraft().currentScreen != null) {
+                org.lwjgl.input.Mouse.setCursorPosition(1, Minecraft.getMinecraft().displayHeight - 2);
+            }
+            return;
+        }
+        if (this.shot == null) {
             return;
         }
         if (++this.ticks < 10) {

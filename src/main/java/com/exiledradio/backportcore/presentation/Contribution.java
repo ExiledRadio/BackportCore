@@ -92,7 +92,7 @@ public final class Contribution {
     /**
      * The six faces of this version's title-screen panorama, in vanilla's order ({@code panorama_0.png} to
      * {@code panorama_5.png}: front, right, back, left, top, bottom). The backport ships them in its own
-     * assets; Core never ships a vanilla panorama.
+     * assets. Since Core 1.5.0 Core has each version's own too ({@code CoreLooks.panoramas}), with the same faces.
      */
     public Contribution panorama(ResourceLocation... faces) {
         if (faces.length != 6) {

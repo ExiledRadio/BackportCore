@@ -224,9 +224,16 @@ final class PresentationTests {
             check("two versions installed, oldest first", all.size() == 2 && all.get(0).version().toString().equals("1.14"), all);
             check("the same version returns the same contribution", Presentation.version("1.16") == Presentation.contribution("1.16"));
             check("owner is the registering mod", all.get(1).owners().contains(SelfTestMod.MOD_ID), all.get(1).owners());
-            check("one panorama, 1.16's", Presentation.panoramas().size() == 1
-                    && Presentation.panoramas().get(0).faces[5].equals(new ResourceLocation(DOMAIN, "textures/gui/title/background/panorama_5.png")),
-                    Presentation.panoramas().isEmpty() ? "none" : Arrays.toString(Presentation.panoramas().get(0).faces));
+            // Core 1.5.0 has each version's own panorama too (CoreLooks.PANORAMAS); at the same version a backport's comes
+            // after Core's, so the newest is the backport's.
+            List<Presentation.Panorama> panoramas = Presentation.panoramas();
+            Presentation.Panorama last = panoramas.isEmpty() ? null : panoramas.get(panoramas.size() - 1);
+            check("the newest panorama is 1.16's, the backport's after Core's own", last != null && last.version.toString().equals("1.16")
+                    && last.faces[5].equals(new ResourceLocation(DOMAIN, "textures/gui/title/background/panorama_5.png")),
+                    last == null ? "none" : last.version + " " + Arrays.toString(last.faces));
+            check("Core's own panoramas up to the newest installed version: 1.13 to 1.16", panoramas.size() == 5
+                    && panoramas.get(0).faces[0].equals(new ResourceLocation("backportcore", "look/1.13/textures/gui/title/background/panorama_0.png")),
+                    panoramas.size());
             check("a five-face panorama is refused", refusedPanorama());
         });
         then(1, "presentation: option screens", world -> {
