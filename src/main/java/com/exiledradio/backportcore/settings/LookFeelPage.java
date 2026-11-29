@@ -39,7 +39,7 @@ public final class LookFeelPage {
 
     /** The page's sections, in order. */
     public static final String[] SECTIONS = {"loading", "title", "menus", "video", "chat", "debug", "toasts", "inventory", "music", "world",
-            "backports"};
+            "features", "backports"};
 
     /**
      * The settings listed here without {@link Setting.Look}: {@code modid/category/field} (the category's last part, in
@@ -123,6 +123,20 @@ public final class LookFeelPage {
         return CORE_AREAS.get(last(e.group.path) + "/" + e.name);
     }
 
+    /** @return the single feature a Core {@code features} row sets, or null for any other setting */
+    @Nullable
+    public static com.exiledradio.backportcore.presentation.Feature feature(SettingsModel.Entry e) {
+        if (!BackportCore.MOD_ID.equals(e.group.page.modid) || !"features".equals(last(e.group.path))) {
+            return null;
+        }
+        for (com.exiledradio.backportcore.presentation.Feature f : com.exiledradio.backportcore.presentation.Feature.values()) {
+            if (f.field().equals(e.name)) {
+                return f;
+            }
+        }
+        return null;
+    }
+
     /** @return true for the master switch, "Use the newer look and feel" */
     public static boolean isMaster(SettingsModel.Entry e) {
         return BackportCore.MOD_ID.equals(e.group.page.modid) && "lookandfeel".equals(last(e.group.path)) && "newerLook".equals(e.name);
@@ -141,6 +155,10 @@ public final class LookFeelPage {
         if (area != null) {
             String r = LookVersions.range(LookVersions.of(area));
             return r.isEmpty() ? null : r;
+        }
+        com.exiledradio.backportcore.presentation.Feature feature = feature(e);
+        if (feature != null) {
+            return feature.since().toString();
         }
         Family.Member m = Family.get(e.group.page.modid);
         return m != null && !m.version.isEmpty() ? m.version : null;
@@ -329,6 +347,8 @@ public final class LookFeelPage {
                 return "minecraft:jukebox";
             case "world":
                 return "minecraft:grass";
+            case "features":
+                return "minecraft:compass";
             default:
                 return "minecraft:book";
         }

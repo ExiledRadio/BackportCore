@@ -39,6 +39,8 @@ public final class SelfTestMod {
             OptionsRowsShots.onboardingWanted(ClientMenuShots.active());
             if (ClientPanoramaShots.active()) {
                 ClientPanoramaShots.register();
+            } else if (ClientLocatorTests.active()) {
+                ClientLocatorTests.register();
             } else if (ClientSuppliedTests.active()) {
                 ClientSuppliedTests.register();
             } else if (ClientOptiFineTests.active()) {

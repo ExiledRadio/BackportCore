@@ -2,6 +2,11 @@
 
 In progress: see docs/PLAN_1_5_0.md.
 
+*   Single features (`presentation.Features`, config `features.*`, Look & Feel page's Single Features): 16 small
+    newer features, each DEFAULT (follows the look), ON or OFF at any look, from 1.15's Toggle Sneak to 26.4's Improved
+    Fog, plus 1.21.6's locator bar: other players as dots on the experience bar (`locator/`, channel
+    `backportcore_locator`), on with a 1.21.6+ backport or the setting. docs/FEATURES.md.
+
 *   Simulation distance waiting ticks kept by chunk (`simulation.HeldTicks`, patch P91): a scheduled tick outside the
     distance waits with its chunk instead of going back on the world's queue every tick, and goes back (at most 4,096 a
     tick) once its chunk is in range; chunk saves still have it. The distance is checked before `isAreaLoaded` (that

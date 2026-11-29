@@ -108,6 +108,11 @@ final class SettingsStyle {
         if (I18n.hasKey(key)) {
             return I18n.format(key);
         }
+        // A value its category words for all its settings (Core's features: Default, On, Off).
+        String shared = e.group.langKey + "." + value.toLowerCase(Locale.ENGLISH);
+        if (e.group.langKey != null && I18n.hasKey(shared)) {
+            return I18n.format(shared);
+        }
         // A version ("1.20.5", the Newest look and Panorama choices) reads as itself.
         return !value.isEmpty() && Character.isDigit(value.charAt(0)) ? value : words(value);
     }

@@ -238,7 +238,29 @@ public abstract class PresentationOption {
         if (this.canonical != null) {
             return this.canonical.isShown();
         }
-        return (this.available == null || this.available.getAsBoolean()) && isShownAt(Presentation.newest(area()));
+        if (this.available != null && !this.available.getAsBoolean()) {
+            return false;
+        }
+        Boolean forced = this.feature == null ? null : com.exiledradio.backportcore.presentation.Features.override(this.feature);
+        return forced != null ? forced : isShownAt(Presentation.newest(area()));
+    }
+
+    @Nullable
+    private com.exiledradio.backportcore.presentation.Feature feature;
+
+    /**
+     * Ties it to one of Core's single features ({@link com.exiledradio.backportcore.presentation.Features}): ON shows it
+     * at any look, OFF hides it, DEFAULT keeps its version. Since Core 1.5.0.
+     */
+    public PresentationOption feature(com.exiledradio.backportcore.presentation.Feature feature) {
+        this.feature = feature;
+        return this;
+    }
+
+    /** @return the single feature it belongs to, or null */
+    @Nullable
+    public final com.exiledradio.backportcore.presentation.Feature feature() {
+        return this.feature;
     }
 
     /**

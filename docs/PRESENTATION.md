@@ -44,6 +44,9 @@ setting wins, a newer installed backport still sets the look, and Newest Look an
 (`lookTop()` is the version the look can reach, `requestedLook()` what authors asked for). A dedicated server ignores it. For modpack
 authors, with screenshots of each version: [LOOK_VERSIONS.md](LOOK_VERSIONS.md).
 
+**Single features (Core 1.5.0).** One small feature on or off whatever the look: Core's `features` settings and
+`Features.request`, listed in [FEATURES.md](FEATURES.md).
+
 ```java
 @Mod.EventHandler
 public void preInit(FMLPreInitializationEvent event) {

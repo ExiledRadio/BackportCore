@@ -34,6 +34,11 @@ public final class CoreConfig {
     @Config.Comment("The newer look and feel the installed backports bring, part by part. Also on the Look & Feel page.")
     public static final LookAndFeelSettings lookAndFeel = new LookAndFeelSettings();
 
+    @Setting.Feature(icon = "minecraft:compass")
+    @Config.LangKey("config.backportcore.features")
+    @Config.Comment("Single newer features, on or off whatever the look version. Also on the Look & Feel page.")
+    public static final FeatureSettings features = new FeatureSettings();
+
     @Setting.Feature(icon = "minecraft:grass")
     @Config.LangKey("config.backportcore.rendering")
     @Config.Comment("How the world's chunks are rebuilt when blocks change, as later versions do it.")
@@ -314,6 +319,88 @@ public final class CoreConfig {
         @Config.Comment("Vanilla's text as the newer versions word it. Off: 1.12.2's wording.")
         @Setting.Client
         public boolean wording = true;
+    }
+
+    /** A single feature's setting ({@link com.exiledradio.backportcore.presentation.Features}). */
+    public enum FeatureSetting {
+        /** Follows the look: on from the version that added it, as today. */
+        DEFAULT,
+        /** On at any look version. */
+        ON,
+        /** Off at any look version. */
+        OFF
+    }
+
+    /**
+     * Single newer features ({@link com.exiledradio.backportcore.presentation.Feature}): DEFAULT follows the look version,
+     * ON turns one on below its version, OFF turns it off. Client only; a server ignores these.
+     */
+    public static final class FeatureSettings {
+
+        @Config.Comment({"1.15's Sneak and Sprint: Hold or Toggle (Accessibility Settings).", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting sneakSprintToggles = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"1.16's game mode switcher on F3 + F4.", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting gameModeSwitcher = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"1.18's autosave indicator: \"Saving world\" at the bottom right while a save runs.", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting autosaveIndicator = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"1.19.4's Notification Time: how long toasts, subtitles and the held item's name stay.", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting notificationTime = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"1.20.2's F3 + 1 and F3 + 2 charts in place of the lagometer.", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting frameCharts = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"1.21.2's Reduce FPS When: a lower frame rate while away or minimized (Video Settings).", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting reduceFpsWhenInactive = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"1.21.2's High Contrast Block Outlines (Accessibility Settings).", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting highContrastOutline = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"1.21.2's air bubbles that pop, with a sound, as air runs out.", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting airBubblePop = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"1.21.2's item names colored by rarity in tooltips.", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting itemRarityTooltips = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"1.21.6's locator bar: other players as dots on the experience bar. Hidden when the",
+                "locatorBar game rule is false. DEFAULT: on with a 1.21.6 or later backport installed; ON and OFF", "ignore it. Client only; the server sends positions to the players who show the bar."})
+        @Setting.Look("features")
+        public FeatureSetting locatorBar = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"1.21.9's Invert Mouse X (Mouse Settings).", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting invertMouseX = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"1.21.9's Sprint Window: double-tap forward to sprint, in ticks (Controls).", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting sprintWindow = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"1.21.9's Save Unsent Chats: a message closed with Escape stays as a draft.", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting chatDrafts = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"26.4's Repeat Recipe: R places the recipe book's last recipe again.", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting repeatRecipe = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"26.4's Other Players screen on P: mute players' chat.", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting otherPlayers = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"26.4's Improved Fog: the fog takes the sky's color (Video Settings).", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting improvedFog = FeatureSetting.DEFAULT;
     }
 
     public static final class Textures {

@@ -127,7 +127,7 @@ final class LookSwitchTests {
             }
             check("page: Core's sections in order", Arrays.asList(sections).equals(Arrays.asList("lookandfeel.loading", "lookandfeel.title",
                     "lookandfeel.menus", "lookandfeel.video", "lookandfeel.chat", "lookandfeel.debug", "lookandfeel.toasts", "lookandfeel.inventory",
-                    "lookandfeel.music", "lookandfeel.world")), Arrays.toString(sections));
+                    "lookandfeel.music", "lookandfeel.world", "lookandfeel.features")), Arrays.toString(sections));
             int core = 0;
             boolean allClient = true;
             boolean textures = false;

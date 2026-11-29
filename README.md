@@ -26,6 +26,8 @@ A Forge 1.12.2 library for the update backports. Its one block is today's jigsaw
   with no backport of it installed: [docs/LOOK_VERSIONS.md](docs/LOOK_VERSIONS.md), with screenshots of each.
 - **A custom title panorama** for a mod or modpack, drawn the way the look version draws its own
   ([docs/CUSTOM_PANORAMA.md](docs/CUSTOM_PANORAMA.md)).
+- **Single features** at any look: Toggle Sneak, F3 + F4, the locator bar and more, each on or off by itself
+  ([docs/FEATURES.md](docs/FEATURES.md)).
 - **1.13's waterlogging** for the backports' blocks, through Fluidlogged API when it is installed.
 - **1.14's player poses**: the swimming pose and crawling with their 0.6-block box and low eyes, sent to other
   players, drawn lying along the swim (armor included), with the camera easing to the new height; and the

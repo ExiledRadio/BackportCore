@@ -93,6 +93,10 @@ public final class PresentationHooks {
         }
     }
 
+    /** F3 + F4 while Core's gameModeSwitcher feature is ON. */
+    private static final DebugKeys.Key GAME_MODE_SWITCHER = new DebugKeys.Key(org.lwjgl.input.Keyboard.KEY_F4, "debug.gamemodes.help",
+            com.exiledradio.backportcore.presentation.versions.client.Look116Client::gameModeSwitcher);
+
     /**
      * P7: {@code Minecraft.runTickKeyboard}'s {@code processKeyF3(key)}, called while F3 is held with no screen
      * open. Until an installed version changes the key map, vanilla's own method. After that: a key the map
@@ -108,11 +112,18 @@ public final class PresentationHooks {
             return false;
         }
         List<Contribution> installed = Presentation.installed(com.exiledradio.backportcore.presentation.LookArea.DEBUG);
-        if (!DebugKeys.changed(installed)) {
+        // 1.16's F3 + F4 as a single feature (Core 1.5.0): ON adds it at any look, OFF takes it away.
+        Boolean switcher = key == org.lwjgl.input.Keyboard.KEY_F4
+                ? com.exiledradio.backportcore.presentation.Features.override(com.exiledradio.backportcore.presentation.Feature.GAME_MODE_SWITCHER)
+                : null;
+        if (Boolean.FALSE.equals(switcher)) {
+            return false;
+        }
+        if (switcher == null && !DebugKeys.changed(installed)) {
             return vanillaF3(mc, key);
         }
-        Map<Integer, DebugKeys.Key> map = DebugKeys.map(installed);
-        DebugKeys.Key k = map.get(key);
+        Map<Integer, DebugKeys.Key> map = switcher == null ? DebugKeys.map(installed) : null;
+        DebugKeys.Key k = switcher != null ? GAME_MODE_SWITCHER : map.get(key);
         if (k == null) {
             return false;
         }

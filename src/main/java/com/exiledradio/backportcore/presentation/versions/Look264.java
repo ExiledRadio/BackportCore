@@ -34,7 +34,7 @@ public final class Look264 {
 
     static void register() {
         IMPROVED_FOG.tooltip("options.improvedFog.tooltip");
-        Presentation.core("26.4").option(IMPROVED_FOG);
+        Presentation.core("26.4").option(IMPROVED_FOG.feature(com.exiledradio.backportcore.presentation.Feature.IMPROVED_FOG));
         assets();
     }
 

@@ -69,6 +69,11 @@ public final class Look121 {
         // 1.21.2: Video Settings has Reduce FPS when after VSync; Accessibility Settings ends with the outline.
         INACTIVITY_FPS_LIMIT.valueTooltips("options.inactivityFpsLimit.minimized.tooltip", "options.inactivityFpsLimit.afk.tooltip");
         HIGH_CONTRAST_OUTLINE.tooltip("options.accessibility.high_contrast_block_outline.tooltip");
+        INACTIVITY_FPS_LIMIT.feature(com.exiledradio.backportcore.presentation.Feature.REDUCE_FPS_WHEN_INACTIVE);
+        HIGH_CONTRAST_OUTLINE.feature(com.exiledradio.backportcore.presentation.Feature.HIGH_CONTRAST_OUTLINE);
+        INVERT_MOUSE_X.feature(com.exiledradio.backportcore.presentation.Feature.INVERT_MOUSE_X);
+        SPRINT_WINDOW.feature(com.exiledradio.backportcore.presentation.Feature.SPRINT_WINDOW);
+        SAVE_CHAT_DRAFTS.feature(com.exiledradio.backportcore.presentation.Feature.CHAT_DRAFTS);
         Presentation.core("1.21.2")
                 .replaceAsset("textures/gui/sprites/container/slot_highlight_back.png", look("1.21.2", "textures/gui/sprites/container/slot_highlight_back.png"))
                 .replaceAsset("textures/gui/sprites/container/slot_highlight_front.png", look("1.21.2", "textures/gui/sprites/container/slot_highlight_front.png"))
