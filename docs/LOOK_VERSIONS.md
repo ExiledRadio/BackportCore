@@ -35,8 +35,13 @@ Any release from 1.13 on (`"1.16"`, `"1.20.5"`, `"26.4"`); an older one throws `
   and Feel** or each part's own switch puts that part back to 1.12.2.
 - Client only. A dedicated server ignores it.
 
-**What it doesn't bring.** Menu and game music still come from the backport of that version. Panoramas are each
-version's own; a pack can use its own instead ([CUSTOM_PANORAMA.md](CUSTOM_PANORAMA.md) once that lands).
+**What it doesn't bring.** Menu and game music still come from the backport of that version.
+
+**Your own panorama.** Stand where the camera goes and run `/panorama`; ship `config/backportcore/panorama/` with the
+pack ([CUSTOM_PANORAMA.md](CUSTOM_PANORAMA.md)).
+
+**Just one feature.** The locator bar, Toggle Sneak, F3 + F4 and other single features turn on at any look, without
+a newer look ([FEATURES.md](FEATURES.md)).
 
 ## Which look should my pack use?
 
