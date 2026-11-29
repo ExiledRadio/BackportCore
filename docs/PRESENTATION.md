@@ -41,7 +41,8 @@ installed: `Presentation.requestLook("1.20")` from pre-init or init, or Core's *
 (`core(version)`: panorama, menus, options screens, splashes, chat, F3 and the rest), as if a backport of it were
 installed; content still comes only from installed backports (`installedNewest()` is unchanged). The newest request or
 setting wins, a newer installed backport still sets the look, and Newest Look and the switches still apply on top
-(`lookTop()` is the version the look can reach, `requestedLook()` what authors asked for). A dedicated server ignores it.
+(`lookTop()` is the version the look can reach, `requestedLook()` what authors asked for). A dedicated server ignores it. For modpack
+authors, with screenshots of each version: [LOOK_VERSIONS.md](LOOK_VERSIONS.md).
 
 ```java
 @Mod.EventHandler
