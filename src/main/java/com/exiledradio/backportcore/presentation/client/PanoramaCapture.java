@@ -87,7 +87,7 @@ public final class PanoramaCapture {
             }
             pending = size;
             sender.sendMessage(new TextComponentTranslation("commands.backportcore.panorama.saving", size, size,
-                    PanoramaChoice.folder().getPath()));
+                    folderLink(PanoramaChoice.folder())));
         }
 
         @Override
@@ -113,7 +113,7 @@ public final class PanoramaCapture {
             try {
                 File dir = capture(mc, size);
                 PanoramaRenderer.resetChoice();
-                mc.player.sendMessage(new TextComponentTranslation("commands.backportcore.panorama.saved", dir.getPath()));
+                mc.player.sendMessage(new TextComponentTranslation("commands.backportcore.panorama.saved", folderLink(dir)));
             } catch (Exception e) {
                 BackportCore.LOGGER.error("/panorama: the panorama could not be saved", e);
                 TextComponentTranslation failed = new TextComponentTranslation("commands.backportcore.panorama.failed", String.valueOf(e.getMessage()));
@@ -142,6 +142,27 @@ public final class PanoramaCapture {
                 event.setCanceled(true);
             }
         }
+    }
+
+    /**
+     * The folder as vanilla's screenshot message names its file: underlined, opening it on a click. Shown from the game
+     * folder ({@code config/backportcore/panorama}), the full path on hover.
+     */
+    static net.minecraft.util.text.ITextComponent folderLink(File dir) {
+        File game = Minecraft.getMinecraft().gameDir;
+        String shown = dir.getAbsolutePath();
+        try {
+            shown = game.getCanonicalFile().toPath().relativize(dir.getCanonicalFile().toPath()).toString();
+        } catch (java.io.IOException | IllegalArgumentException e) {
+            // A folder outside the game folder keeps its full path.
+        }
+        net.minecraft.util.text.ITextComponent link = new net.minecraft.util.text.TextComponentString(shown);
+        link.getStyle().setUnderlined(true)
+                .setClickEvent(new net.minecraft.util.text.event.ClickEvent(net.minecraft.util.text.event.ClickEvent.Action.OPEN_FILE,
+                        dir.getAbsolutePath()))
+                .setHoverEvent(new net.minecraft.util.text.event.HoverEvent(net.minecraft.util.text.event.HoverEvent.Action.SHOW_TEXT,
+                        new net.minecraft.util.text.TextComponentString(dir.getAbsolutePath())));
+        return link;
     }
 
     /** @return the folder the six faces were saved in */
