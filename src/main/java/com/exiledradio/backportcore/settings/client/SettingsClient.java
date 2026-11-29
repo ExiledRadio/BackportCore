@@ -19,7 +19,6 @@ import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.client.FMLClientHandler;
-import net.minecraftforge.fml.client.GuiModList;
 import net.minecraftforge.fml.client.IModGuiFactory;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
@@ -227,7 +226,9 @@ public final class SettingsClient {
 
         @SubscribeEvent
         public void onOpen(GuiOpenEvent event) {
-            if (event.getGui() instanceof GuiModList) {
+            // Any screen, not only Forge's GuiModList: modpacks' own mod lists (Scrape and Run's) ask Forge for the
+            // factory directly. A few modids, cheap.
+            if (event.getGui() != null) {
                 takeOverConfigButtons();
             }
         }
