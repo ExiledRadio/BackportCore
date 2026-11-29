@@ -25,7 +25,7 @@
 *   **Fixed: gliding straight up with an elytra kicked you** ("Invalid move player packet received") with OptiFine's Fast Math on.
 *   A mod that replaces one of vanilla's block entities by its id (the cause of "is missing a mapping! This is a bug!" with spawners) is now named in the log.
 *   **The inventory key opens a chest boat's chest** while you ride it, as in 1.19.
-*   **Fixed: armor trims didn't show on players with Mo' Bends** installed.
+*   **Fixed: armor trims didn't show on players with Mo' Bends** installed. They now bend with its limbs.
 *   **Stone Age** counts blackstone (1.16) and cobbled deepslate (1.17), from whichever mod adds them.
 *   **The spawner**, as in 1.19.3: in the Spawn Eggs tab, pick block gives one, and it is called Monster Spawner again ("Spawner" from 1.13). From 1.20.3 its inside faces show.
 *   **How Did We Get Here?** asks for the newer effects the installed backports add (Darkness, Conduit Power, Dolphin's Grace, Slow Falling and the rest), as today's game does, and only for those: the advancement stays possible whichever backports you have.

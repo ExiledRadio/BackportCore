@@ -188,6 +188,9 @@ In progress: see docs/PLAN_1_5_0.md.
     own (a `LayerArmorBase`, not a `LayerBipedArmor`) on first render, after Core's layers are in place. Core now checks
     each renderer's armor layer before it renders (`ArmorTrimsClient.beforeRender`) and follows any armor layer with a
     `TrimLayer`, added at the end of the list so no layer moves (Mo' Bends puts its swapped layers back by index).
+    The trim layer asks the armor layer for the model it drew (`getArmorModelHook`) and its part visibility, and
+    painted trims are baked into a texture in the armor's own layout (`ProjectedTrim`, once per model, trim and armor
+    texture) and drawn with that model, as leather's overlay is: trims bend with Mo' Bends' cut limbs.
 
 # 1.4.9
 

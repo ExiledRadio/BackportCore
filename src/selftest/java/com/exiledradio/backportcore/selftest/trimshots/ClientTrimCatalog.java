@@ -158,9 +158,10 @@ final class ClientTrimCatalog {
             add("*", () -> true);
             for (int t = 0; t < TRIMS.length; t++) {
                 final String[] trim = TRIMS[t];
-                final float[] yaws = {180.0F, 0.0F, 90.0F};
-                final String[] views = {"front", "back", "side"};
-                for (int v = 0; v < 3; v++) {
+                // "sneak": sneaking, from the side, where an animation mod (Mo' Bends) bends the knees and elbows.
+                final float[] yaws = {180.0F, 0.0F, 90.0F, 60.0F};
+                final String[] views = {"front", "back", "side", "sneak"};
+                for (int v = 0; v < views.length; v++) {
                     final int view = v;
                     add(null, () -> this.dress(mc, n, trim, yaws[view]));
                     add("*" + trim[0] + "-" + views[view], () -> true);
@@ -394,6 +395,8 @@ final class ClientTrimCatalog {
         model.prevRotationYawHead = yaw;
         model.renderYawOffset = yaw;
         model.prevRenderYawOffset = yaw;
+        // The "sneak" view (the only one at 60 degrees).
+        model.setSneaking(yaw == 60.0F);
         for (int i = 0; i < 4; i++) {
             ItemStack s = set[i] == null ? ItemStack.EMPTY : set[i].copy();
             if (!s.isEmpty() && fp != null && fm != null) {

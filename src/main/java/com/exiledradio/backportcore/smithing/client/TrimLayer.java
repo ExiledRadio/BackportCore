@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.smithing.client;
 
 import com.exiledradio.backportcore.smithing.ArmorTrims;
 
+import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.entity.RenderLivingBase;
@@ -56,28 +57,77 @@ final class TrimLayer implements LayerRenderer<EntityLivingBase> {
             if (!(slotModel instanceof ModelBiped)) {
                 continue;
             }
-            ModelBiped model = (ModelBiped) slotModel;
-            if (ForgeHooksClient.getArmorModel(entity, stack, slot, model) != model) {
-                // The item draws its own model, whose UVs are not vanilla's armor layout.
-                if (ArmorTrimsClient.moddedArmor(stack.getItem())) {
-                    ModelBiped own = ForgeHooksClient.getArmorModel(entity, stack, slot, model);
-                    // Asking the item again can reset its model's parts: show this slot's, as the armor layer did.
-                    visible(own, slot);
-                    drawOver(this.renderer, entity, stack, slot, trim, own,
-                            limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scale);
-                }
+            ModelBiped plain = (ModelBiped) slotModel;
+            // The item's own model (its UVs are not vanilla's armor layout), or the layer's.
+            ModelBiped item = ForgeHooksClient.getArmorModel(entity, stack, slot, plain);
+            boolean own = item != plain;
+            if (own && !ArmorTrimsClient.moddedArmor(stack.getItem())) {
                 continue;
             }
-            model.setModelAttributes(this.renderer.getMainModel());
-            model.setLivingAnimations(entity, limbSwing, limbSwingAmount, partialTicks);
-            visible(model, slot);
-            draw(this.renderer, entity, stack, slot, trim, model, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale);
+            // The model the armor layer drew, set up as it set it up: Mo' Bends' layer draws through a bending wrapper.
+            ModelBase drawn = hook(this.armor, entity, stack, slot, plain);
+            drawn.setModelAttributes(this.renderer.getMainModel());
+            drawn.setLivingAnimations(entity, limbSwing, limbSwingAmount, partialTicks);
+            slotVisible(this.armor, drawn, slot);
+            if (own) {
+                drawOver(this.renderer, entity, stack, slot, trim, item, drawn,
+                        limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scale);
+            } else {
+                draw(this.renderer, entity, stack, slot, trim, drawn, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale);
+            }
+        }
+    }
+
+    private static java.lang.reflect.Method hookMethod;
+    private static java.lang.reflect.Method visibleMethod;
+    private static boolean reflectFailed;
+
+    /**
+     * {@code LayerArmorBase.getArmorModelHook} on the layer itself: the model it draws this piece with (Forge's hook
+     * gives the item's own model; a layer may wrap it, as Mo' Bends' does). Forge's hook when it cannot be asked.
+     */
+    private static ModelBase hook(LayerArmorBase<?> layer, EntityLivingBase entity, ItemStack stack, EntityEquipmentSlot slot,
+                                  ModelBiped plain) {
+        if (!reflectFailed) {
+            try {
+                if (hookMethod == null) {
+                    hookMethod = LayerArmorBase.class.getDeclaredMethod("getArmorModelHook", EntityLivingBase.class,
+                            ItemStack.class, EntityEquipmentSlot.class, ModelBase.class);
+                    hookMethod.setAccessible(true);
+                }
+                Object m = hookMethod.invoke(layer, entity, stack, slot, plain);
+                if (m instanceof ModelBase) {
+                    return (ModelBase) m;
+                }
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                reflectFailed = true;
+            }
+        }
+        return ForgeHooksClient.getArmorModel(entity, stack, slot, plain);
+    }
+
+    /** {@code LayerArmorBase.setModelSlotVisible} on the layer itself; {@link #visible} when it cannot be asked. */
+    private static void slotVisible(LayerArmorBase<?> layer, ModelBase model, EntityEquipmentSlot slot) {
+        if (!reflectFailed) {
+            try {
+                if (visibleMethod == null) {
+                    visibleMethod = net.minecraftforge.fml.common.ObfuscationReflectionHelper.findMethod(LayerArmorBase.class,
+                            "func_188359_a", void.class, ModelBase.class, EntityEquipmentSlot.class);
+                }
+                visibleMethod.invoke(layer, model, slot);
+                return;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                reflectFailed = true;
+            }
+        }
+        if (model instanceof ModelBiped) {
+            visible((ModelBiped) model, slot);
         }
     }
 
     /** One trim on its piece's model, which is already posed and shows only that piece. */
     static void draw(RenderLivingBase<?> renderer, EntityLivingBase entity, ItemStack stack, EntityEquipmentSlot slot,
-                     ArmorTrims.Trim trim, ModelBiped model, float limbSwing, float limbSwingAmount, float ageInTicks,
+                     ArmorTrims.Trim trim, ModelBase model, float limbSwing, float limbSwingAmount, float ageInTicks,
                      float netHeadYaw, float headPitch, float scale) {
         renderer.bindTexture(ArmorTrimsClient.armorTexture(trim, stack, slot == EntityEquipmentSlot.LEGS));
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
@@ -100,14 +150,15 @@ final class TrimLayer implements LayerRenderer<EntityLivingBase> {
 
     /**
      * Trims on Modded Armor: a trim on armor that draws its own model, whose texture layout is not vanilla's. Painted
-     * onto that model's own faces ({@link ProjectedTrim}); where that cannot be done, on vanilla's armor shape a quarter
-     * pixel outside it, posed as the wearer.
+     * onto that model's own faces ({@link ProjectedTrim}) and drawn with the model the armor was drawn with
+     * ({@code drawn}: the item's own, or a layer's wrapper of it); where that cannot be done, on vanilla's armor shape a
+     * quarter pixel outside it, posed as the wearer.
      */
     static void drawOver(RenderLivingBase<?> renderer, EntityLivingBase entity, ItemStack stack, EntityEquipmentSlot slot,
-                         ArmorTrims.Trim trim, ModelBiped own, float limbSwing, float limbSwingAmount, float partialTicks,
-                         float ageInTicks, float netHeadYaw, float headPitch, float scale) {
-        if (own != null && ProjectedTrim.draw(own, entity, stack, slot, trim,
-                ArmorTrimsClient.armorTexture(trim, stack, slot == EntityEquipmentSlot.LEGS), scale)) {
+                         ArmorTrims.Trim trim, ModelBiped own, ModelBase drawn, float limbSwing, float limbSwingAmount,
+                         float partialTicks, float ageInTicks, float netHeadYaw, float headPitch, float scale) {
+        if (own != null && ProjectedTrim.draw(own, drawn, entity, stack, slot, trim, limbSwing, limbSwingAmount, ageInTicks,
+                netHeadYaw, headPitch, scale)) {
             return;
         }
         if (outerArmor == null) {
