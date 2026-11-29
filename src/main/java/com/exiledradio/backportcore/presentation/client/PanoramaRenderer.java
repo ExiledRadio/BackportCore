@@ -69,13 +69,20 @@ public final class PanoramaRenderer {
         return Presentation.isAtLeast(com.exiledradio.backportcore.presentation.LookArea.TITLE, "1.13");
     }
 
+    /** Where a resource pack can put the custom panorama's faces when no mod sets one. */
+    public static final String PACK_PREFIX = "backportcore:textures/gui/title/background/custom/panorama_";
+
+    /** The custom panorama's overlay found with its faces, or null. */
+    @Nullable
+    private static ResourceLocation customOverlay;
+
     /** @return this launch's panorama, chosen once from Core's {@code presentation.panorama} setting */
     public static synchronized PanoramaChoice choice() {
         if (choice == null) {
-            choice = PanoramaChoice.choose(CoreConfig.presentation.panorama, Presentation.panoramas(),
+            choice = PanoramaChoice.choose(CoreConfig.presentation.panorama, Presentation.panoramas(), findCustom(),
                     OptionStore.get(PanoramaChoice.LAST_ROTATED_KEY), new Random());
             if (PanoramaChoice.ROTATE.equalsIgnoreCase(CoreConfig.presentation.panorama.trim())) {
-                OptionStore.put(PanoramaChoice.LAST_ROTATED_KEY, choice.version.toString());
+                OptionStore.put(PanoramaChoice.LAST_ROTATED_KEY, choice.key());
             }
             com.exiledradio.backportcore.BackportCore.LOGGER.info("Presentation: title screen shows {}", choice);
         }
@@ -85,6 +92,81 @@ public final class PanoramaRenderer {
     /** Chooses the panorama again (the Look &amp; Feel page changed which versions the title screen uses). */
     public static synchronized void resetChoice() {
         choice = null;
+    }
+
+    /**
+     * The custom panorama, first found: six faces in {@code config/backportcore/panorama/}, then a mod's
+     * {@link Presentation#customPanorama(String)}, then a resource pack's at {@link #PACK_PREFIX}. A folder or pack may
+     * have a {@code panorama_overlay.png} beside its faces (a mod sets its own with {@link Presentation#customPanoramaOverlay}).
+     *
+     * @return its six faces, or null when there is none
+     */
+    @Nullable
+    private static ResourceLocation[] findCustom() {
+        customOverlay = null;
+        Minecraft mc = Minecraft.getMinecraft();
+        if (PanoramaChoice.folderHasFaces()) {
+            try {
+                java.io.File dir = PanoramaChoice.folder();
+                ResourceLocation[] faces = new ResourceLocation[6];
+                for (int i = 0; i < 6; i++) {
+                    faces[i] = loadFile(mc, new java.io.File(dir, "panorama_" + i + ".png"), "custom_panorama_" + i);
+                }
+                java.io.File overlay = new java.io.File(dir, "panorama_overlay.png");
+                if (overlay.isFile()) {
+                    customOverlay = loadFile(mc, overlay, "custom_panorama_overlay");
+                }
+                return faces;
+            } catch (Exception e) {
+                com.exiledradio.backportcore.BackportCore.LOGGER.warn("Presentation: the custom panorama in {} could not be read", PanoramaChoice.folder(), e);
+            }
+        }
+        ResourceLocation[] mod = Presentation.customPanorama();
+        if (mod != null) {
+            customOverlay = Presentation.customPanoramaOverlay();
+            return mod;
+        }
+        ResourceLocation base = new ResourceLocation(PACK_PREFIX);
+        ResourceLocation[] faces = new ResourceLocation[6];
+        for (int i = 0; i < 6; i++) {
+            faces[i] = new ResourceLocation(base.getNamespace(), base.getPath() + i + ".png");
+            if (!exists(mc, faces[i])) {
+                return null;
+            }
+        }
+        ResourceLocation overlay = new ResourceLocation(base.getNamespace(), base.getPath() + "overlay.png");
+        customOverlay = exists(mc, overlay) ? overlay : null;
+        return faces;
+    }
+
+    private static ResourceLocation loadFile(Minecraft mc, java.io.File file, String name) throws java.io.IOException {
+        java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(file);
+        if (image == null) {
+            throw new java.io.IOException(file + " is not an image");
+        }
+        ResourceLocation loc = new ResourceLocation("backportcore", "dynamic/" + name);
+        mc.getTextureManager().deleteTexture(loc);
+        mc.getTextureManager().loadTexture(loc, new net.minecraft.client.renderer.texture.DynamicTexture(image));
+        return loc;
+    }
+
+    private static boolean exists(Minecraft mc, ResourceLocation loc) {
+        try {
+            mc.getResourceManager().getResource(loc).close();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /**
+     * @return the overlay drawn over this launch's panorama: the custom panorama's own when it shows and has one,
+     *         otherwise the newest installed version's ({@link Presentation#panoramaOverlay()}), or null
+     */
+    @Nullable
+    public static ResourceLocation overlay() {
+        PanoramaChoice c = choice();
+        return c.custom && customOverlay != null ? customOverlay : Presentation.panoramaOverlay();
     }
 
     /** @return the six faces drawn this launch */
@@ -239,7 +321,7 @@ public final class PanoramaRenderer {
         }
         GlStateManager.disableDepth();
         drawCube(mc, faces(), lastPitch, lastYaw, hi);
-        net.minecraft.util.ResourceLocation overlay = Presentation.panoramaOverlay();
+        net.minecraft.util.ResourceLocation overlay = overlay();
         if (overlay != null) {
             mc.getTextureManager().bindTexture(overlay);
             GlStateManager.enableBlend();

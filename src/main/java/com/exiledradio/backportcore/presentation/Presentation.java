@@ -772,6 +772,71 @@ public final class Presentation {
         return found;
     }
 
+    // ---- Custom panorama (since Core 1.5.0) ----
+
+    @Nullable
+    private static ResourceLocation[] customPanorama;
+    @Nullable
+    private static ResourceLocation customPanoramaOverlay;
+
+    /**
+     * For mod and modpack authors: a title-screen panorama of your own, shown above every version's. With Core's
+     * {@code presentation.panorama} at {@code LATEST} (the default) or {@code CUSTOM} it shows; a player can still pick a
+     * version's or {@code ROTATE}. It is drawn the way the look version draws its own (motion, overlay, 1.20.5's blur).
+     * Faces in {@code config/backportcore/panorama/} win over this call. When several mods call it, the last one wins.
+     * Call it from pre-init or init. docs/CUSTOM_PANORAMA.md shows how to make one.
+     *
+     * @param prefix the six faces' path without the number: {@code "mymod:textures/gui/title/background/panorama_"}
+     *               means {@code panorama_0.png} to {@code panorama_5.png} there (front, right, back, left, top, bottom)
+     */
+    public static void customPanorama(String prefix) {
+        ResourceLocation base = new ResourceLocation(prefix);
+        ResourceLocation[] faces = new ResourceLocation[6];
+        for (int i = 0; i < 6; i++) {
+            faces[i] = new ResourceLocation(base.getNamespace(), base.getPath() + i + ".png");
+        }
+        customPanorama(faces);
+    }
+
+    /** {@link #customPanorama(String)} with the six faces named one by one, in vanilla's order. */
+    public static synchronized void customPanorama(ResourceLocation... faces) {
+        if (faces.length != 6) {
+            throw new IllegalArgumentException("a panorama has six faces, not " + faces.length);
+        }
+        ModContainer mod = Loader.instance().activeModContainer();
+        if (customPanorama != null) {
+            LOG.warn("Presentation: custom panorama set again by {}; the later one is used", mod == null ? "unknown" : mod.getModId());
+        }
+        customPanorama = faces.clone();
+        LOG.info("Presentation: custom panorama {}... set by {}", faces[0], mod == null ? "unknown" : mod.getModId());
+    }
+
+    /**
+     * An overlay for the custom panorama, in place of the version's {@code panorama_overlay.png} (a 16 by 128 texture
+     * stretched over the screen). Shown from the 1.13 look on; 1.12.2's look keeps its two gradients.
+     */
+    public static synchronized void customPanoramaOverlay(@Nullable ResourceLocation overlay) {
+        customPanoramaOverlay = overlay;
+    }
+
+    /** @return the six faces {@link #customPanorama(String)} set, or null */
+    @Nullable
+    public static synchronized ResourceLocation[] customPanorama() {
+        return customPanorama == null ? null : customPanorama.clone();
+    }
+
+    /** @return the overlay {@link #customPanoramaOverlay(ResourceLocation)} set, or null */
+    @Nullable
+    public static synchronized ResourceLocation customPanoramaOverlay() {
+        return customPanoramaOverlay;
+    }
+
+    /** For the self-tests: forgets the custom panorama and its overlay. */
+    public static synchronized void clearCustomPanoramaForTests() {
+        customPanorama = null;
+        customPanoramaOverlay = null;
+    }
+
     // ---- Options ----
 
     static synchronized void registerOption(PresentationOption option) {

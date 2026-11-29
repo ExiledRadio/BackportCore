@@ -23,6 +23,8 @@ A Forge 1.12.2 library for the update backports. Its one block is today's jigsaw
 - **Each update's look and feel** up to the newest installed backport: options screens, F3, chat, menus, loading
   screens, splashes, wording. Core owns every piece not tied to one backport's content, so each backport looks like
   its version on its own ([docs/PRESENTATION.md](docs/PRESENTATION.md)).
+- **A custom title panorama** for a mod or modpack, drawn the way the look version draws its own
+  ([docs/CUSTOM_PANORAMA.md](docs/CUSTOM_PANORAMA.md)).
 - **1.13's waterlogging** for the backports' blocks, through Fluidlogged API when it is installed.
 - **1.14's player poses**: the swimming pose and crawling with their 0.6-block box and low eyes, sent to other
   players, drawn lying along the swim (armor included), with the camera easing to the new height; and the

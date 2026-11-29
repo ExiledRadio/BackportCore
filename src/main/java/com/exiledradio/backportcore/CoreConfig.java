@@ -191,9 +191,11 @@ public final class CoreConfig {
 
         @Config.Comment({
                 "Which panorama the title screen shows behind its buttons:",
-                "  LATEST - the newest installed backport's (vanilla's choice),",
+                "  LATEST - the custom panorama if there is one, otherwise the newest installed backport's (vanilla's choice),",
+                "  CUSTOM - the custom panorama: six faces in config/backportcore/panorama, a mod's, or a resource pack's",
+                "           (docs/CUSTOM_PANORAMA.md),",
                 "  a version, such as 1.14 - that version's, if a backport of it is installed (1.12.2 for 1.12.2's own),",
-                "  ROTATE - a different installed version's each time the game starts.",
+                "  ROTATE - a different one each time the game starts, the custom one included.",
                 "",
                 "Client only; a server ignores it. Takes effect the next time the game starts."
         })

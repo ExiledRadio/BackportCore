@@ -91,6 +91,7 @@ what Core already has of it (`docs/CORE_FEEL.md`): Core makes the same calls on 
 | Piece | Call | Notes |
 |---|---|---|
 | Panorama | `v.panorama("modid:textures/gui/title/background/panorama_")` | Six faces, `panorama_0.png` to `_5.png` (front, right, back, left, top, bottom, as vanilla's), shipped in your jar. Core never ships a vanilla panorama. |
+| Custom panorama | `Presentation.customPanorama("modid:textures/gui/title/background/panorama_")` | For a mod or modpack that is not a backport: shown above every version's, without declaring a version. Optional `Presentation.customPanoramaOverlay(location)`. [CUSTOM_PANORAMA.md](CUSTOM_PANORAMA.md). |
 | Panorama overlay | `v.panoramaOverlay(new ResourceLocation("modid", "textures/gui/title/background/panorama_overlay.png"))` | 1.13+'s gradient over the panorama, drawn as a 16 by 128 texture stretched to the screen. Without one, 1.12.2's two gradients stay. |
 | Splashes | `v.addSplashes("...", ...)`, `v.removeSplashes("...")`, or `addSplashes(ResourceLocation)` / `removeSplashes(ResourceLocation)` (one splash per line) | A changed splash is a removal plus an addition. `{PLAYER}` is the player's name in capitals (1.14's "IS YOU"). Splashes naming a Java or OpenGL version are ignored, both ways. |
 | Options | `v.option(new ToggleOption("modid:name", "options.key", OptionScreen.VIDEO, true))` | Also `SliderOption(id, label, screen, min, max, step, default)` and `CycleOption(id, label, screen, names, valueKeys, default)`. `since` defaults to your version; `.until("1.17")` hides it from that version; `.after("RENDER_CLOUDS")` places it after a vanilla entry (its `GameSettings.Options` name) or another option's id. Read the value with `get()`; `onChange(...)` hears changes. |
@@ -158,8 +159,11 @@ Core places it by that name on 1.21.11's Video Settings, moves it as vanilla mov
 * **Newest version**: `Presentation.newest()`, the highest registered version (`GameVersion`, compared
   number by number: 1.14 = 1.14.0 < 1.14.1 < 1.15). `Presentation.isAtLeast("1.16")` asks about it.
 * **Panorama**: Core's `presentation.panorama` setting (`config/backportcore.cfg`): `LATEST` (default, the
-  newest installed version with faces), a version (`1.14`, or `1.12.2` for 1.12.2's own faces), or `ROTATE`
-  (a different one each launch, never last launch's). Once any backport is installed the title screen draws
+  custom panorama when there is one, otherwise the newest installed version with faces), `CUSTOM`, a version
+  (`1.14`, or `1.12.2` for 1.12.2's own faces), or `ROTATE` (a different one each launch, never last launch's,
+  the custom one included). The custom panorama is the first found of `config/backportcore/panorama/`, a mod's
+  `Presentation.customPanorama(prefix)` and a resource pack's `backportcore:textures/gui/title/background/custom/`
+  ([CUSTOM_PANORAMA.md](CUSTOM_PANORAMA.md)); it shows in 1.12.2's look too. Once any backport is installed the title screen draws
   it as 1.13 does (patch P6): sharp, an 85 degree view, a full slow turn, restarting with each new title
   screen. 1.19.3's Panorama Scroll Speed (Core's own option, shown from 1.19.3) scales the turn.
 * **Overlay**: the newest installed version's that has one.

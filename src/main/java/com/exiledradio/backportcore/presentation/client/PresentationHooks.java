@@ -31,6 +31,9 @@ public final class PresentationHooks {
     private static final int GRADIENT_TOP = 0x80FFFFFF;
 
     private static Method renderSkybox;
+    /** {@code GuiMainMenu.TITLE_PANORAMA_PATHS}, and the faces it held at first. */
+    private static ResourceLocation[] vanillaFaces;
+    private static ResourceLocation[] vanillaOwn;
     private static Method drawGradientRect;
     private static Method processKeyF3;
     /** The screen the last F3 combination opened (1.16's game mode switcher), and that combination's key. */
@@ -54,7 +57,12 @@ public final class PresentationHooks {
         try {
             if (renderSkybox == null) {
                 renderSkybox = ReflectionHelper.findMethod(GuiMainMenu.class, "renderSkybox", "func_73971_c", int.class, int.class, float.class);
+                vanillaFaces = ReflectionHelper.getPrivateValue(GuiMainMenu.class, null, "TITLE_PANORAMA_PATHS", "field_73978_o");
+                vanillaOwn = vanillaFaces.clone();
             }
+            // A custom panorama shows in 1.12.2's look too, drawn as 1.12.2 draws its own.
+            ResourceLocation[] want = PanoramaRenderer.choice().custom ? PanoramaRenderer.faces() : vanillaOwn;
+            System.arraycopy(want, 0, vanillaFaces, 0, 6);
             renderSkybox.invoke(menu, mouseX, mouseY, partialTicks);
         } catch (Exception e) {
             BackportCore.LOGGER.error("Title screen panorama: vanilla's renderSkybox failed", e);
@@ -67,7 +75,7 @@ public final class PresentationHooks {
      * and the second is left out; otherwise both are 1.12.2's.
      */
     public static void drawGradient(GuiMainMenu menu, int left, int top, int right, int bottom, int startColor, int endColor) {
-        ResourceLocation overlay = PanoramaRenderer.modern() ? Presentation.panoramaOverlay() : null;
+        ResourceLocation overlay = PanoramaRenderer.modern() ? PanoramaRenderer.overlay() : null;
         if (overlay != null) {
             if (startColor == GRADIENT_TOP) {
                 PanoramaRenderer.drawOverlay(Minecraft.getMinecraft(), overlay, menu.width, menu.height);

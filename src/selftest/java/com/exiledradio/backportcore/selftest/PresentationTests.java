@@ -311,6 +311,50 @@ final class PresentationTests {
             check("ROTATE never repeats last launch's and reaches every other one", neverLast && sawBase && sawA);
             check("ROTATE with only 1.12.2 shows 1.12.2's", PanoramaChoice.choose("ROTATE", Collections.<Presentation.Panorama>emptyList(), "1.12.2", random).faces == null);
         });
+        then(1, "presentation: custom panorama choice", world -> {
+            ResourceLocation[] a = faces("a");
+            ResourceLocation[] b = faces("b");
+            ResourceLocation[] mine = faces("mine");
+            List<Presentation.Panorama> two = Arrays.asList(new Presentation.Panorama(GameVersion.parse("1.14"), a),
+                    new Presentation.Panorama(GameVersion.parse("1.16"), b));
+            List<Presentation.Panorama> none = Collections.<Presentation.Panorama>emptyList();
+            Random random = new Random(2);
+            PanoramaChoice latest = PanoramaChoice.choose("LATEST", two, mine, null, random);
+            check("LATEST shows the custom panorama above every version's", latest.custom && latest.faces == mine, latest);
+            check("the custom panorama keeps the newest version", latest.version.equals(GameVersion.parse("1.16")), latest.version);
+            check("CUSTOM shows it", PanoramaChoice.choose("custom", two, mine, null, random).faces == mine);
+            check("CUSTOM without one shows the latest version's", PanoramaChoice.choose("CUSTOM", two, null, null, random).faces == b);
+            check("a fixed version still shows its own", PanoramaChoice.choose("1.14", two, mine, null, random).faces == a);
+            PanoramaChoice base = PanoramaChoice.choose("1.12.2", two, mine, null, random);
+            check("1.12.2 still shows 1.12.2's own", base.faces == null && !base.custom, base);
+            check("a version not installed falls back to the custom one", PanoramaChoice.choose("1.15", two, mine, null, random).faces == mine);
+            PanoramaChoice alone = PanoramaChoice.choose("LATEST", none, mine, null, random);
+            check("with no backport, the custom one at 1.12.2", alone.custom && alone.version.equals(GameVersion.BASE), alone);
+            check("its ROTATE key is CUSTOM", "CUSTOM".equals(latest.key()) && "1.16".equals(PanoramaChoice.choose("1.16", two, mine, null, random).key()));
+            boolean sawCustom = false;
+            boolean neverLast = true;
+            for (int i = 0; i < 60; i++) {
+                sawCustom |= PanoramaChoice.choose("ROTATE", two, mine, "1.16", random).custom;
+                neverLast &= !PanoramaChoice.choose("ROTATE", two, mine, "CUSTOM", random).custom;
+            }
+            check("ROTATE includes the custom one, and skips it after showing it", sawCustom && neverLast);
+            Presentation.clearCustomPanoramaForTests();
+            Presentation.customPanorama("selftestcustom:textures/gui/title/background/panorama_");
+            ResourceLocation[] set = Presentation.customPanorama();
+            check("customPanorama(prefix) names the six faces", set != null && set.length == 6
+                    && set[0].equals(new ResourceLocation("selftestcustom", "textures/gui/title/background/panorama_0.png"))
+                    && set[5].equals(new ResourceLocation("selftestcustom", "textures/gui/title/background/panorama_5.png")),
+                    set == null ? "none" : Arrays.toString(set));
+            boolean threw = false;
+            try {
+                Presentation.customPanorama(a[0], a[1]);
+            } catch (IllegalArgumentException e) {
+                threw = true;
+            }
+            check("customPanorama wants six faces", threw);
+            Presentation.clearCustomPanoramaForTests();
+            check("cleared for the other tests", Presentation.customPanorama() == null);
+        });
     }
 
     private static ResourceLocation[] faces(String name) {
