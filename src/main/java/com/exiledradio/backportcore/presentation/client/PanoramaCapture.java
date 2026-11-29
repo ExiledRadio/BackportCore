@@ -141,6 +141,21 @@ public final class PanoramaCapture {
             }
         }
 
+        /**
+         * First person, {@code EntityRenderer.orientCamera} puts the camera 0.05 behind the eye along the view
+         * ({@code translate(0, 0, 0.05)}) just before this event, so each face would be taken from a different point:
+         * close blocks then jump at the seams (a beam a block or two away by some 15 pixels in 1024). Undone here,
+         * before the turns, so all six faces share the eye as their one center.
+         */
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        public void eye(EntityViewRenderEvent.CameraSetup event) {
+            if (capturing && Minecraft.getMinecraft().gameSettings.thirdPersonView == 0
+                    && !(event.getEntity() instanceof net.minecraft.entity.EntityLivingBase
+                            && ((net.minecraft.entity.EntityLivingBase) event.getEntity()).isPlayerSleeping())) {
+                net.minecraft.client.renderer.GlStateManager.translate(0.0F, 0.0F, -0.05F);
+            }
+        }
+
         @SubscribeEvent
         public void hand(RenderHandEvent event) {
             if (capturing) {

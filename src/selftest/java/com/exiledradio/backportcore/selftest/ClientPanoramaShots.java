@@ -178,6 +178,18 @@ final class ClientPanoramaShots {
             check("panorama: seam " + i + "'s pillar shows on face " + i + "'s right edge and face " + next + "'s left",
                     left > 0.3 && right > 0.3, String.format("%.2f / %.2f", left, right));
         }
+        // The near pillar's inner edge, where a 90 degree camera at the eye puts it: the block from 2.5 to 3.5 across and
+        // 2.5 to 3.5 ahead of the eye (x and z + 0.5) has its inner edge at 2.5 / 3.5 of the way to the face's edge. A
+        // camera 0.05 behind the eye (first person's) puts it 2.6 pixels further in.
+        double expected = (1.0 + 2.5 / 3.5) / 2.0 * SIZE;
+        for (int i = 0; i < 4; i++) {
+            int next = (i + 1) % 4;
+            double right = innerEdge(faces[i], RGB[i], true);
+            double left = innerEdge(faces[next], RGB[i], false);
+            check("panorama: seam " + i + "'s near pillar starts where a camera at the eye sees it, on both faces",
+                    Math.abs(right - expected) < 1.3 && Math.abs(left - expected) < 1.3,
+                    String.format("%.2f / %.2f, expected %.2f", right, left, expected));
+        }
         double top = diff(row(faces[4], SIZE - 1), row(faces[0], 0));
         check("panorama: the top's bottom edge meets the front's top", top < 6.0, String.format("%.1f", top));
         int[] front = extent(row(faces[0], SIZE - 1));
@@ -185,6 +197,26 @@ final class ClientPanoramaShots {
         check("panorama: the stripe crosses the front's bottom edge and the bottom's top edge in the same place",
                 front[1] > front[0] && Math.abs(front[0] - down[0]) <= 3 && Math.abs(front[1] - down[1]) <= 3,
                 front[0] + "-" + front[1] + " / " + down[0] + "-" + down[1]);
+    }
+
+    /**
+     * @return where the pillar of this color reaching the face's right (or left) edge stops, in pixels from the face's
+     *     left edge (or right edge, mirrored), averaged over rows just above the horizon (below it, grass passes for lime wool)
+     */
+    private static double innerEdge(BufferedImage image, int rgb, boolean fromRight) {
+        double sum = 0;
+        int rows = 0;
+        for (int y = SIZE / 2 - 60; y <= SIZE / 2 - 4; y++) {
+            int run = 0;
+            while (run < SIZE / 2 && close(image.getRGB(fromRight ? SIZE - 1 - run : run, y), rgb)) {
+                run++;
+            }
+            if (run > 0 && run < SIZE / 2) {
+                sum += SIZE - run;
+                rows++;
+            }
+        }
+        return rows == 0 ? -1 : sum / rows;
     }
 
     /** @return the share of the pixels in columns x and x + 1 close to the wool color (shading allowed) */
