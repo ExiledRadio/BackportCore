@@ -98,7 +98,7 @@ final class TrimmedArmorLayer extends LayerBipedArmor {
                 TrimLayer.draw(this.renderer, entity, stack, slot, trim, model, limbSwing, limbSwingAmount, ageInTicks,
                         netHeadYaw, headPitch, scale);
             } else if (trim != null && ArmorTrimsClient.moddedArmor()) {
-                TrimLayer.drawOver(this.renderer, entity, stack, slot, trim, limbSwing, limbSwingAmount, partialTicks,
+                TrimLayer.drawOver(this.renderer, entity, stack, slot, trim, model, limbSwing, limbSwingAmount, partialTicks,
                         ageInTicks, netHeadYaw, headPitch, scale);
             }
             if (stack.hasEffect()) {

@@ -197,6 +197,7 @@ public final class ArmorTrimsClient {
     public void bake(ModelBakeEvent event) {
         Map<Pair<IRegistryDelegate<Item>, Integer>, ModelResourceLocation> custom = customModels();
         IconShapes.reset();
+        ProjectedTrim.reset();
         FITS.clear();
         int wrapped = 0;
         int modded = 0;

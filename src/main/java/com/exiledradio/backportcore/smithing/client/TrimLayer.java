@@ -50,8 +50,8 @@ final class TrimLayer implements LayerRenderer<EntityLivingBase> {
             if (ForgeHooksClient.getArmorModel(entity, stack, slot, model) != model) {
                 // The item draws its own model, whose UVs are not vanilla's armor layout.
                 if (ArmorTrimsClient.moddedArmor()) {
-                    drawOver(this.renderer, entity, stack, slot, trim, limbSwing, limbSwingAmount, partialTicks, ageInTicks,
-                            netHeadYaw, headPitch, scale);
+                    drawOver(this.renderer, entity, stack, slot, trim, ForgeHooksClient.getArmorModel(entity, stack, slot, model),
+                            limbSwing, limbSwingAmount, partialTicks, ageInTicks, netHeadYaw, headPitch, scale);
                 }
                 continue;
             }
@@ -86,13 +86,17 @@ final class TrimLayer implements LayerRenderer<EntityLivingBase> {
     static final float OVER = 0.25F;
 
     /**
-     * Trims on Modded Armor: a trim on armor that draws its own model, whose texture layout is not vanilla's. The trim
-     * goes on vanilla's armor shape, a quarter pixel outside it, posed as the wearer: slim armor shows it on its
-     * surface; bulky armor (spikes, plates) covers parts of it.
+     * Trims on Modded Armor: a trim on armor that draws its own model, whose texture layout is not vanilla's. Painted
+     * onto that model's own faces ({@link ProjectedTrim}); where that cannot be done, on vanilla's armor shape a quarter
+     * pixel outside it, posed as the wearer.
      */
     static void drawOver(RenderLivingBase<?> renderer, EntityLivingBase entity, ItemStack stack, EntityEquipmentSlot slot,
-                         ArmorTrims.Trim trim, float limbSwing, float limbSwingAmount, float partialTicks, float ageInTicks,
-                         float netHeadYaw, float headPitch, float scale) {
+                         ArmorTrims.Trim trim, ModelBiped own, float limbSwing, float limbSwingAmount, float partialTicks,
+                         float ageInTicks, float netHeadYaw, float headPitch, float scale) {
+        if (own != null && ProjectedTrim.draw(own, entity, slot, trim,
+                ArmorTrimsClient.armorTexture(trim, stack, slot == EntityEquipmentSlot.LEGS), scale)) {
+            return;
+        }
         if (outerArmor == null) {
             outerArmor = new ModelBiped(1.0F + OVER);
             outerLeggings = new ModelBiped(0.5F + OVER);
