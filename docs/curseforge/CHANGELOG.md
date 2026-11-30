@@ -3,6 +3,7 @@
 *   **Works with HUD mods**: when Classic Bars, Better UX or RPG-Hud (in any style but its default vanilla one) draws its own air bar, the 1.21.2 air bubbles step aside instead of drawing a second one on top. With Better UX or a styled RPG-Hud, which draw their own experience bar, the locator bar steps aside too. The log names each HUD mod found and what stepped aside. The new **Leave Bars to HUD Mods** switch (Look & Feel page) turns this off.
 *   Fixed: two rows of air bubbles after surfacing with a 1.21.2 or later look and Update Aquatic Backport. The 1.21.2 bubbles now cover the refill alone.
 *   **Air Bubbles After Surfacing** (Look & Feel page): off, the air bubbles show only under water, as 1.12.2.
+*   Fixed: the game crashed at startup with Quark (RotN Edition) unless its "Pistons move tile entities" option was off.
 
 # 1.5.0
 
