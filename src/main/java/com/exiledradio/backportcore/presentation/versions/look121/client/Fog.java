@@ -35,9 +35,11 @@ public final class Fog {
     }
 
     /**
-     * 1.21.6 ({@code AtmosphericFogEnvironment.setupFog}): in rain the fog starts up to 160 blocks nearer and ends up to
-     * 256 blocks nearer (never nearer than 96), by the rain level times the sky light above 8 (halved in a biome
-     * without rain), eased in and out at a fifth per tick.
+     * 1.21.6 ({@code AtmosphericFogEnvironment.setupFog}): in rain a light haze, by the rain level times the sky light
+     * above 8 (halved in a biome without rain), eased in and out at a fifth per tick. Vanilla pulls in its environmental
+     * fog (0 to 1024 blocks), not the render-distance fog; {@link Rules#rainFogStart} carries that haze into 1.12.2's
+     * one linear fog. Until 1.5.1 the pull went into the render-distance fog itself: 40% fog at the camera at a render
+     * distance of 8, and 80% at 2.
      */
     public static final FogPipeline.Step RAIN = new FogPipeline.Step() {
         private float multiplier;
@@ -65,7 +67,7 @@ public final class Fog {
             // other distances.
             float start = Float.isNaN(d.start()) ? d.far * 0.75F : d.start();
             float end = Float.isNaN(d.end()) ? d.far : d.end();
-            d.set(Rules.rainFogStart(start, this.multiplier), Rules.rainFogEnd(end, this.multiplier));
+            d.set(Rules.rainFogStart(start, end, this.multiplier), end);
         }
     };
 

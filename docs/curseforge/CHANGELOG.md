@@ -8,6 +8,7 @@
 *   Fixed: the game crashed at startup with Quark (RotN Edition) unless its "Pistons move tile entities" option was off.
 *   **CraftTweaker support**: `mods.backport.*` scripts change the backports' stonecutter, fletching table, smoker, blast furnace, campfire, composter, smithing upgrades, villager trades and wandering trader trades. `/backporttweaks` shows what each one does now. The guide is docs/CRAFTTWEAKER.md on GitHub.
 *   **Log lines that name the mod behind a problem.** Search your log or crash report for `Backport check` and send us that line instead of the whole log. Crash reports get a Backport Core section naming the mod the crash comes from and whether it's a backport. The log also names the mods near the 4096 block id limit, mods that replace vanilla blocks, items or mobs, the mod that changed code one of Core's patches needed, who generates the overworld, nether and end, and the missing mods behind a world's missing blocks. The list of phrases is in docs/TROUBLESHOOTING.md on GitHub.
+*   Fixed: thick fog in rain with a 1.21.6 or later look, worst under a roof and at low render distances (at 2 chunks the nearest blocks were 80% fog). Rain now adds 1.21.6's light haze: about 15% at your feet, fading into the normal fog at the render distance.
 *   For mod authors: `DynamicTrees.has(world, pos, feature)` says whether Dynamic Trees takes a tree at a spot, so worldgen can leave a spot it refuses empty instead of placing a static tree.
 
 # 1.5.0

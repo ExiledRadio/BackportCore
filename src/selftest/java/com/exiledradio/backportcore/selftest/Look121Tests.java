@@ -130,8 +130,9 @@ final class Look121Tests {
             check("bubbles: pop volume and pitch", Rules.bubblePopVolume(1) == 0.5F && Math.abs(Rules.bubblePopVolume(5) - 0.8F) < 1e-4
                     && Rules.bubblePopPitch(4) == 1.0F && Math.abs(Rules.bubblePopPitch(6) - 1.2F) < 1e-4);
             check("rain fog", Rules.rainFogTarget(1.0F, 15, true) == 1.0F && Rules.rainFogTarget(1.0F, 15, false) == 0.5F
-                    && Rules.rainFogTarget(1.0F, 8, true) == 0.0F && Rules.rainFogStart(144.0F, 1.0F) == -16.0F
-                    && Rules.rainFogEnd(192.0F, 1.0F) == 96.0F && Rules.rainFogEnd(64.0F, 1.0F) == 64.0F && Rules.rainFogEnd(192.0F, 0.125F) == 160.0F);
+                    && Rules.rainFogTarget(1.0F, 8, true) == 0.0F && Math.abs(Rules.rainFogAtCamera(1.0F) - 160.0F / 928.0F) < 1e-6
+                    && Math.abs(Rules.rainFogStart(96.0F, 128.0F, 1.0F) + 26.6667F) < 1e-3 && Rules.rainFogStart(96.0F, 128.0F, 0.0F) == 96.0F
+                    && Rules.rainFogStart(-50.0F, 128.0F, 1.0F) == -50.0F && Math.abs(Rules.rainFogStart(24.0F, 32.0F, 1.0F) + 6.6667F) < 1e-3);
             float[] glow = {1.0F, 0.8F, 0.6F, 0.5F};
             Rules.weatherSunrise(glow, 1.0F, 0.0F);
             check("sunrise: rain dims it", Math.abs(glow[0] - 0.5F) < 1e-6 && Math.abs(glow[2] - 0.36F) < 1e-6 && glow[3] == 0.5F, Arrays.toString(glow));

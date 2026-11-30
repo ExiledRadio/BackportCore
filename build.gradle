@@ -182,8 +182,17 @@ if (project.hasProperty('selftest')) {
 			include 'com/exiledradio/backportcore/selftest/hudshots/**'
 		}
 	}
+	// Rain fog under a roof, in the open and under water: see selftest/fogshots/FogShotsMod.
+	// `gradlew fogShotsJar reobfFogShotsJar -Pselftest=all`.
+	task fogShotsJar(type: Jar) {
+		classifier = 'fogshots'
+		from(sourceSets.main.output) {
+			include 'com/exiledradio/backportcore/selftest/fogshots/**'
+		}
+	}
 	reobf {
 		hudShotsJar { mappingType = 'SEARGE' }
+		fogShotsJar { mappingType = 'SEARGE' }
 		trimShotsJar { mappingType = 'SEARGE' }
 		lookShotsJar { mappingType = 'SEARGE' }
 		monumentCheckJar { mappingType = 'SEARGE' }
