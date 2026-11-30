@@ -84,6 +84,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             PistonTransformer.class.getName(),
             SleepTransformer.class.getName(),
             CursorShapesTransformer.class.getName(),
+            CrashReportTransformer.class.getName(),
     };
 
     @Override
@@ -105,6 +106,9 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
 
     @Override
     public void injectData(Map<String, Object> data) {
+        // The "Backport Core" section of crash reports (util/CrashCheck, with patch P93), early enough for crashes
+        // while mods load.
+        com.exiledradio.backportcore.util.CrashCheck.register();
     }
 
     @Nullable

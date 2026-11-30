@@ -1490,3 +1490,20 @@ or passes an existing constant through a hook of the same type.
     `GuiTextField`, `GuiSlot`); `ClientCursorTests` in the client suite (applied, the option and its 1.21.9 gate, each
     widget's shape, the death screen's greyed-out then live buttons, real draws through the hooks changing the window's
     cursor and the arrow coming back).
+
+## P93. Which mod a crash comes from
+
+*   **Class**: `net.minecraft.crash.CrashReport` (`<init>(String, Throwable)`, `saveToFile`). **Transformer**:
+    `asm/CrashReportTransformer`. **Hook**: `util/CrashCheck`. **Since**: 1.5.1.
+*   **Not a vanilla change**: a diagnostic (docs/TROUBLESHOOTING.md). Core adds a `Backport Core` section to every crash
+    report (FML's `registerCrashCallable`) naming the mod of the first mod frame in the crash's deepest cause, a mixin
+    config named in its messages, Core-patched classes it names, and the block id limit.
+*   **Why a patch**: FML calls an `ICrashCallable` from the report's constructor without the report or its cause.
+*   **What changes**: right after `super()` in the constructor, `CrashCheck.cause(cause)` (a thread-local the callable
+    reads moments later). First thing in `saveToFile`, `CrashCheck.saved(this)`: a dedicated server logs the section's
+    lines then, since its log never gets the report and Forge builds throwaway reports at startup that are never saved.
+*   **Fails safe**: both hooks catch everything. Either site not found leaves the class alone and the section says
+    "no cause seen".
+*   **Tested**: G:/VBPTest/diaglogs, `-Dbackportcore.check.testcrash=mod,mixin,backport,vanilla,ids` with Quark, the
+    family and Biomes O' Plenty installed: each made-up report names the right mod, and a dedicated server logs each
+    line once, on save only.
