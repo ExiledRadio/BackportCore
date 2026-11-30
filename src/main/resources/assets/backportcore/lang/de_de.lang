@@ -608,6 +608,10 @@ credits_and_attribution.button.licenses=Lizenzen
 
 # 1.14 to 26.3: the jigsaw block (block.CoreBlocks, Core 1.4.5).
 tile.backportcore.jigsaw.name=Verbundblock
+item.backportcore.debug_stick.name=Debug-Stab
+item.backportcore.debug_stick.empty=%s hat keine Blockzustände
+item.backportcore.debug_stick.select=‚%s‘ ausgewählt (%s)
+item.backportcore.debug_stick.update=‚%s‘ ist jetzt %s
 jigsaw_block.pool=Bezugsquelle:
 jigsaw_block.name=Name:
 jigsaw_block.target=Zielname:

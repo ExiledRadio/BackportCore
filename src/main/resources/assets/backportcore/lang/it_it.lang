@@ -608,6 +608,10 @@ credits_and_attribution.button.licenses=Licenze
 
 # 1.14 to 26.3: the jigsaw block (block.CoreBlocks, Core 1.4.5).
 tile.backportcore.jigsaw.name=Blocco incastri
+item.backportcore.debug_stick.name=Bastone di collaudo
+item.backportcore.debug_stick.empty=%s non ha proprietà
+item.backportcore.debug_stick.select=%s = %s
+item.backportcore.debug_stick.update=%s → %s
 jigsaw_block.pool=Insieme di destinazione
 jigsaw_block.name=Nome
 jigsaw_block.target=Nome di destinazione

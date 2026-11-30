@@ -118,3 +118,8 @@ options.directionalAudio.off.tooltip = options.directionalAudio.off.tooltip
 gui.recipebook.search_hint = gui.recipebook.search_hint
 jigsaw_block.selection_priority.tooltip = jigsaw_block.selection_priority.tooltip
 jigsaw_block.placement_priority.tooltip = jigsaw_block.placement_priority.tooltip
+# 1.13 debug stick (item.DebugStick, Core 1.5.1).
+item.backportcore.debug_stick.name = item.minecraft.debug_stick
+item.backportcore.debug_stick.empty = item.minecraft.debug_stick.empty
+item.backportcore.debug_stick.select = item.minecraft.debug_stick.select
+item.backportcore.debug_stick.update = item.minecraft.debug_stick.update

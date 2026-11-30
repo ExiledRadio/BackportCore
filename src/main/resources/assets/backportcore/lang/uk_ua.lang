@@ -608,6 +608,10 @@ credits_and_attribution.button.licenses=Ліцензії
 
 # 1.14 to 26.3: the jigsaw block (block.CoreBlocks, Core 1.4.5).
 tile.backportcore.jigsaw.name=Пазловий блок
+item.backportcore.debug_stick.name=Палиця налагодження
+item.backportcore.debug_stick.empty=%s не має властивостей
+item.backportcore.debug_stick.select=обрано «%s» (%s)
+item.backportcore.debug_stick.update=«%s»: %s
 jigsaw_block.pool=Набір шаблонів:
 jigsaw_block.name=Назва:
 jigsaw_block.target=Назва цілі:

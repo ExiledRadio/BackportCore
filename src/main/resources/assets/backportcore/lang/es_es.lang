@@ -608,6 +608,10 @@ credits_and_attribution.button.licenses=Licencias
 
 # 1.14 to 26.3: the jigsaw block (block.CoreBlocks, Core 1.4.5).
 tile.backportcore.jigsaw.name=Bloque rompecabezas
+item.backportcore.debug_stick.name=Palo de desarrollo
+item.backportcore.debug_stick.empty=%s no tiene propiedades
+item.backportcore.debug_stick.select=se ha seleccionado «%s» (%s)
+item.backportcore.debug_stick.update=«%s» a %s
 jigsaw_block.pool=Grupo objetivo:
 jigsaw_block.name=Nombre:
 jigsaw_block.target=Nombre del objetivo:

@@ -608,6 +608,10 @@ credits_and_attribution.button.licenses=ライセンス
 
 # 1.14 to 26.3: the jigsaw block (block.CoreBlocks, Core 1.4.5).
 tile.backportcore.jigsaw.name=ジグソーブロック
+item.backportcore.debug_stick.name=デバッグ棒
+item.backportcore.debug_stick.empty=%sはプロパティを持っていません
+item.backportcore.debug_stick.select=「%s」を選択しました（%s）
+item.backportcore.debug_stick.update=「%s」を%sに変更しました
 jigsaw_block.pool=構成要素プール：
 jigsaw_block.name=名前：
 jigsaw_block.target=対象の名前：

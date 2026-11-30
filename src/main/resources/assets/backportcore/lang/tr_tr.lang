@@ -608,6 +608,10 @@ credits_and_attribution.button.licenses=Lisanslar
 
 # 1.14 to 26.3: the jigsaw block (block.CoreBlocks, Core 1.4.5).
 tile.backportcore.jigsaw.name=Yapboz Bloğu
+item.backportcore.debug_stick.name=Hata Ayıklama Çubuğu
+item.backportcore.debug_stick.empty=%s hiçbir özelliğe sahip değil
+item.backportcore.debug_stick.select="%s” (%s) seçildi
+item.backportcore.debug_stick.update="%s” -> %s
 jigsaw_block.pool=Hedef Havuzu:
 jigsaw_block.name=Ad:
 jigsaw_block.target=Hedef adı:

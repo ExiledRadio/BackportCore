@@ -608,6 +608,10 @@ credits_and_attribution.button.licenses=Licencje
 
 # 1.14 to 26.3: the jigsaw block (block.CoreBlocks, Core 1.4.5).
 tile.backportcore.jigsaw.name=Blok konstrukcyjny
+item.backportcore.debug_stick.name=Patyk debugujący
+item.backportcore.debug_stick.empty=%s nie ma właściwości
+item.backportcore.debug_stick.select=wybrano „%s” (%s)
+item.backportcore.debug_stick.update=ustawiono „%s” na %s
 jigsaw_block.pool=Pula początkowa:
 jigsaw_block.name=Nazwa:
 jigsaw_block.target=Nazwa celu:

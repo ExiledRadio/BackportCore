@@ -475,6 +475,9 @@ public final class ModernTabs {
             if (item == null && "minecraft:jigsaw".equals(id)) {
                 // 1.12.2 has no jigsaw block: Core's (since 1.4.5).
                 item = com.exiledradio.backportcore.block.CoreBlocks.jigsawItem;
+            } else if (item == null && "minecraft:debug_stick".equals(id)) {
+                // 1.12.2 has no debug stick: Core's (since 1.5.1), or an older Update Aquatic Backport's.
+                item = com.exiledradio.backportcore.item.DebugStick.item();
             }
             if (item != null && item != Items.AIR) {
                 out.add(new ItemStack(item));
