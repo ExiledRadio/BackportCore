@@ -44,6 +44,12 @@ public final class SilentSoundsTransformer implements IClassTransformer {
                         fixed(head(0, HOOKS, "wither", "(" + ENTITY + ")V")), 0, "playEvent", "func_180498_a", PLAYER_EVENT, HOOKS,
                         "witherEvent", "(" + WORLD + PLAYER + "I" + POS + "I)V", 1);
             case "net.minecraft.item.ItemChorusFruit":
+                if (chorusTakenByTrailsAndTales(basicClass)) {
+                    // Trails & Tales' P24 (1.20.3's sound where the eater lands) took both sound calls first, and its
+                    // own hooks keep a silent eater quiet: P77 has nothing left to do here.
+                    Asm.applied("P77", "chorus fruit teleport (ItemChorusFruit.onItemUseFinish): covered by Trails & Tales Backport's P24");
+                    return basicClass;
+                }
                 return patch(basicClass, "chorus fruit teleport (ItemChorusFruit.onItemUseFinish)", "onItemUseFinish", "func_77654_b",
                         "(Lnet/minecraft/item/ItemStack;" + WORLD + "Lnet/minecraft/entity/EntityLivingBase;)Lnet/minecraft/item/ItemStack;",
                         fixed(head(3, HOOKS, "chorus", "(" + ENTITY + ")V")), 0, "playSound", "func_184148_a", PLAYER_SOUND, HOOKS,
@@ -53,6 +59,20 @@ public final class SilentSoundsTransformer implements IClassTransformer {
             default:
                 return basicClass;
         }
+    }
+
+    /** Whether Trails & Tales' P24 already turned the chorus sounds into its BugFixes.chorusStart/chorusEnd calls. */
+    private static boolean chorusTakenByTrailsAndTales(byte[] bytes) {
+        ClassNode node = Asm.read(bytes);
+        for (MethodNode m : node.methods) {
+            for (org.objectweb.asm.tree.AbstractInsnNode n : m.instructions.toArray()) {
+                if (n instanceof MethodInsnNode && "com/exiledradio/trailsandtalesbackport/mechanics/BugFixes".equals(((MethodInsnNode) n).owner)
+                        && "chorusStart".equals(((MethodInsnNode) n).name)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static InsnList head(int local, String owner, String hook, String desc) {
