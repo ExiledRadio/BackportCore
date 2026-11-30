@@ -7,6 +7,7 @@
 *   **Air Bubbles After Surfacing** (Look & Feel page): off, the air bubbles show only under water, as 1.12.2.
 *   Fixed: the game crashed at startup with Quark (RotN Edition) unless its "Pistons move tile entities" option was off.
 *   **CraftTweaker support**: `mods.backport.*` scripts change the backports' stonecutter, fletching table, smoker, blast furnace, campfire, composter, smithing upgrades, villager trades and wandering trader trades. `/backporttweaks` shows what each one does now. The guide is docs/CRAFTTWEAKER.md on GitHub.
+*   For mod authors: `DynamicTrees.has(world, pos, feature)` says whether Dynamic Trees takes a tree at a spot, so worldgen can leave a spot it refuses empty instead of placing a static tree.
 
 # 1.5.0
 
