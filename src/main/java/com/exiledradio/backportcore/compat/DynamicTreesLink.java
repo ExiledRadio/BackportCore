@@ -118,10 +118,22 @@ final class DynamicTreesLink {
         }
     }
 
-    static boolean grow(World world, BlockPos pos, Random random, String name, int radius) {
+    /** Dynamic Trees' species by Core's name: {@code modid:name}, or a bare name of its own; null where it has none. */
+    @Nullable
+    private static Species find(String name) {
         Species species = TreeRegistry.findSpecies(name.indexOf(':') >= 0 ? new ResourceLocation(name)
                 : new ResourceLocation(DynamicTrees.MOD_ID, name));
-        if (species == null || !species.isValid()) {
+        return species == null || !species.isValid() ? null : species;
+    }
+
+    /** Whether Dynamic Trees has this species, registered and valid. */
+    static boolean has(String name) {
+        return find(name) != null;
+    }
+
+    static boolean grow(World world, BlockPos pos, Random random, String name, int radius) {
+        Species species = find(name);
+        if (species == null) {
             return false;
         }
         BlockPos root = pos.down();

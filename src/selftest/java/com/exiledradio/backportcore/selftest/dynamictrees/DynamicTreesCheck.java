@@ -176,6 +176,28 @@ public final class DynamicTreesCheck {
             check("api: rooty soil", isDt(root) && name(root).contains("rooty"), name(root));
         }
         check("api: no dynamic cherry", !DynamicTrees.grow(world, at.east(6), new Random(7), "minecraft:cherry_checked"), "");
+        // has: whether a refusal means no tree (Dynamic Trees takes the tree) or the caller's static one.
+        check("api: has the oak where it replaces the biome's trees", DynamicTrees.has(world, at, "minecraft:oak_checked") == replaced, replaced);
+        check("api: has no cherry of its own", !DynamicTrees.has(world, at, "minecraft:cherry_checked"), "");
+        check("api: has no unknown add-on species", !DynamicTrees.has(world, at, "dtbackport:nosuchtree"), "");
+        check("api: has no species of a missing mod", !DynamicTrees.has(world, at, "nosuchmod:oak"), "");
+        boolean azalea = com.ferreusveritas.dynamictrees.api.TreeRegistry.findSpecies(new ResourceLocation("dtbackport:azalea")).isValid();
+        check("api: has the add-on's azalea where it is installed", DynamicTrees.has(world, at, "dtbackport:azalea") == azalea, azalea);
+        // A refused spot: Dynamic Trees has the tree, but bedrock is no soil. Nothing grows, and has says so.
+        BlockPos refused = at.west(6);
+        world.setBlockState(refused.down(), Blocks.BEDROCK.getDefaultState(), 2);
+        boolean takes = DynamicTrees.has(world, refused, "minecraft:oak_checked");
+        boolean grew = DynamicTrees.grow(world, refused, new Random(7), "minecraft:oak_checked");
+        check("api: a refused spot grows nothing, though has says Dynamic Trees takes the tree", !grew && takes == replaced,
+                "has " + takes + " grew " + grew + " " + name(world.getBlockState(refused).getBlock()));
+        if (azalea) {
+            BlockPos refusedAzalea = at.north(6);
+            world.setBlockState(refusedAzalea.down(), Blocks.BEDROCK.getDefaultState(), 2);
+            check("api: a refused add-on spot grows nothing, though has says Dynamic Trees takes the tree",
+                    DynamicTrees.has(world, refusedAzalea, "dtbackport:azalea")
+                            && !DynamicTrees.grow(world, refusedAzalea, new Random(7), "dtbackport:azalea")
+                            && world.isAirBlock(refusedAzalea), name(world.getBlockState(refusedAzalea).getBlock()));
+        }
     }
 
     private BlockPos find(WorldServer world, String id) {

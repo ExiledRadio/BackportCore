@@ -25,6 +25,8 @@ import java.util.Random;
  *       ({@link DynamicTreesLink#decorate}).</li>
  *   <li>A backport that places trees itself, outside those events, asks {@link #replacesTrees}.</li>
  *   <li>Structures' trees (villages, camps) are Dynamic Trees' where it grows that tree ({@link #grow}).</li>
+ *   <li>Where Dynamic Trees has the tree but refuses the spot (its soil, no room), worldgen places nothing, as Dynamic
+ *       Trees' own does: a caller asks {@link #has} first and places its static tree only where that is false.</li>
  *   <li>A backport's biome can get Dynamic Trees' trees with its own worldgen JSON ({@link #biomeData}).</li>
  * </ul>
  */
@@ -126,20 +128,12 @@ public final class DynamicTrees {
      *                {@code spruce_tree}, {@code pine_tree} too); or another mod's Dynamic Trees species by its
      *                full name ({@code dtbackport:cherry}), grown wherever Dynamic Trees is active in the
      *                dimension, so a backport's own decoration keeps its trees' places
-     * @return true if a dynamic tree was grown
+     * @return true if a dynamic tree was grown; false also where Dynamic Trees has the tree but refuses this spot (its
+     *         soil, or no room), which {@link #has} tells apart
      */
     public static boolean grow(World world, BlockPos pos, Random random, String feature) {
-        if (!linked || world == null || world.isRemote) {
-            return false;
-        }
-        String species = species(feature);
+        String species = taken(world, pos, feature);
         if (species == null) {
-            return false;
-        }
-        // A backport's own tree (an add-on's species, "modid:name") grows wherever Dynamic Trees runs in the dimension:
-        // the backport's biome keeps its decoration, and only its trees become dynamic.
-        boolean addOn = species.indexOf(':') >= 0;
-        if (addOn ? !DynamicTreesLink.active(world) : !replacesTrees(world, pos)) {
             return false;
         }
         GROWING.set(GROWING.get() + 1);
@@ -150,6 +144,50 @@ public final class DynamicTrees {
             return false;
         } finally {
             GROWING.set(GROWING.get() - 1);
+        }
+    }
+
+    /**
+     * Whether Dynamic Trees takes this tree here: {@link #grow} would try it (Dynamic Trees has the species, registered
+     * and valid, and grows it at this spot: anywhere it runs in the dimension for an add-on's species, where it
+     * replaces the biome's trees for one of today's vanilla trees). Worldgen that gets true places no static tree when
+     * {@code grow} returns false: Dynamic Trees refused the spot (its soil, no room for the trunk), and its own worldgen
+     * leaves a refused spot empty. A sapling's growth (bone meal) still falls back to the static tree.
+     *
+     * <pre>
+     * if (DynamicTrees.has(world, pos, "dtbackport:cherry")) {
+     *     DynamicTrees.grow(world, pos, random, "dtbackport:cherry");
+     * } else {
+     *     staticCherry(world, random, pos);
+     * }</pre>
+     *
+     * Since 1.5.0.
+     *
+     * @param feature as for {@link #grow}
+     */
+    public static boolean has(World world, BlockPos pos, String feature) {
+        return taken(world, pos, feature) != null;
+    }
+
+    /** The species {@link #grow} grows for this tree here, or null where Dynamic Trees does not take it. */
+    private static String taken(World world, BlockPos pos, String feature) {
+        if (!linked || world == null || world.isRemote || pos == null || feature == null) {
+            return null;
+        }
+        String species = species(feature);
+        if (species == null) {
+            return null;
+        }
+        // A backport's own tree (an add-on's species, "modid:name") grows wherever Dynamic Trees runs in the dimension:
+        // the backport's biome keeps its decoration, and only its trees become dynamic.
+        boolean addOn = species.indexOf(':') >= 0;
+        try {
+            if (addOn ? !DynamicTreesLink.active(world) : !replacesTrees(world, pos)) {
+                return null;
+            }
+            return DynamicTreesLink.has(species) ? species : null;
+        } catch (LinkageError | RuntimeException e) {
+            return null;
         }
     }
 
