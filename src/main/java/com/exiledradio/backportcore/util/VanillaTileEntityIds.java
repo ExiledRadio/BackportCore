@@ -29,14 +29,9 @@ import net.minecraft.tileentity.TileEntitySkull;
 import net.minecraft.tileentity.TileEntityStructure;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.registry.RegistryNamespaced;
-import net.minecraftforge.fml.common.Loader;
-import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
 import javax.annotation.Nullable;
-import java.io.File;
-import java.net.URL;
-import java.security.CodeSource;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -121,8 +116,8 @@ public final class VanillaTileEntityIds {
         }
         last = now;
         for (String line : now) {
-            BackportCore.LOGGER.error("{} ({}). Remove or update the mod named here, or ask its author to register "
-                    + "its tile entity under its own mod id.", line, when);
+            BackportCore.LOGGER.error("{}{} ({}). Remove or update the mod named here, or ask its author to register "
+                    + "its tile entity under its own mod id.", BackportCheck.PREFIX, line, when);
         }
     }
 
@@ -137,45 +132,6 @@ public final class VanillaTileEntityIds {
 
     /** The mod (id, name, version) whose jar or folder a class was loaded from, or that jar's name. */
     static String owner(Class<?> c) {
-        File source = source(c);
-        if (source == null) {
-            return "unknown jar";
-        }
-        for (ModContainer mod : Loader.instance().getModList()) {
-            File f = mod.getSource();
-            if (f != null && sameFile(f, source)) {
-                return "mod " + mod.getModId() + ", " + mod.getName() + " " + mod.getVersion() + ", " + source.getName();
-            }
-        }
-        return source.getName();
-    }
-
-    private static boolean sameFile(File a, File b) {
-        try {
-            return a.getCanonicalFile().equals(b.getCanonicalFile());
-        } catch (java.io.IOException e) {
-            return a.getAbsoluteFile().equals(b.getAbsoluteFile());
-        }
-    }
-
-    @Nullable
-    private static File source(Class<?> c) {
-        try {
-            CodeSource cs = c.getProtectionDomain().getCodeSource();
-            URL url = cs == null ? null : cs.getLocation();
-            if (url == null) {
-                return null;
-            }
-            String path = url.getPath();
-            int bang = path.indexOf("!/");
-            if (path.startsWith("file:")) {
-                path = new URL(path.substring(0, bang < 0 ? path.length() : bang)).getPath();
-            } else if (bang >= 0) {
-                path = path.substring(0, bang);
-            }
-            return new File(java.net.URLDecoder.decode(path, "UTF-8"));
-        } catch (Exception e) {
-            return null;
-        }
+        return ModOwner.ofClass(c);
     }
 }

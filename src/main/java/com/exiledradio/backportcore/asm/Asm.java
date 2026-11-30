@@ -41,13 +41,55 @@ public final class Asm {
         return STATE.get(patch);
     }
 
+    /** The class the current thread's transformer last read, dotted: set by {@link #read}. */
+    private static final ThreadLocal<String> READING = new ThreadLocal<String>();
+
+    /** The patches applied or skipped on each class, dotted name to patch ids (util/CrashCheck reads it). */
+    private static final Map<String, java.util.Set<String>> BY_CLASS = new ConcurrentHashMap<String, java.util.Set<String>>();
+
+    /** Each skipped patch's class and reason, by patch id (util/PatchCheck reports them). */
+    private static final Map<String, String[]> SKIPPED = new ConcurrentHashMap<String, String[]>();
+
+    /** @return the ids of Core's patches on this class (dotted name), applied or skipped; empty for none */
+    public static java.util.Set<String> patchesOn(String className) {
+        java.util.Set<String> ids = BY_CLASS.get(className);
+        return ids == null ? java.util.Collections.<String>emptySet() : java.util.Collections.unmodifiableSet(ids);
+    }
+
+    /** @return every class Core patched (dotted names), applied or skipped */
+    public static java.util.Set<String> patchedClasses() {
+        return java.util.Collections.unmodifiableSet(BY_CLASS.keySet());
+    }
+
+    /** @return each skipped patch: id to {class (dotted, or "unknown"), what, why} */
+    public static Map<String, String[]> skippedPatches() {
+        return java.util.Collections.unmodifiableMap(SKIPPED);
+    }
+
+    private static String record(String patch) {
+        String c = READING.get();
+        if (c == null) {
+            return "unknown";
+        }
+        java.util.Set<String> ids = BY_CLASS.get(c);
+        if (ids == null) {
+            ids = java.util.Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
+            java.util.Set<String> was = BY_CLASS.putIfAbsent(c, ids);
+            ids = was == null ? ids : was;
+        }
+        ids.add(patch);
+        return c;
+    }
+
     static void applied(String patch, String what) {
         STATE.put(patch, "applied");
+        record(patch);
         LOG.info("{} {}: patched.", patch, what);
     }
 
     static void skipped(String patch, String what, String why) {
         STATE.put(patch, why);
+        SKIPPED.put(patch, new String[]{record(patch), what, why});
         LOG.warn("{} {}: {}; patch skipped, vanilla behavior kept.", patch, what, why);
     }
 
@@ -58,6 +100,9 @@ public final class Asm {
     static ClassNode read(byte[] bytes) {
         ClassNode node = new ClassNode();
         new ClassReader(bytes).accept(node, 0);
+        if (node.name != null) {
+            READING.set(node.name.replace('/', '.'));
+        }
         return node;
     }
 

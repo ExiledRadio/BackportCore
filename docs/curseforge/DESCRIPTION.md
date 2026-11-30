@@ -74,6 +74,20 @@ In 18 languages, config screen included: English, Spanish (Spain and Latin Ameri
 
 Drop this jar and Fluidlogged API's in `mods` on both sides. Delete any older version first, or the two copies will crash on startup with a duplicate mod id.
 
+## Troubleshooting: search your log for...
+
+Search `logs/latest.log` or the crash report for `Backport check`, and send us the line instead of the whole log. Each one names the mod and says what to do.
+
+*   `crash comes from`: the mod the crash is in, and whether it's a backport.
+*   `block ids used`: how close you are to the 4096 block limit, and which mods use the most.
+*   `is held by`: another mod took a vanilla block entity id, such as the spawner's.
+*   `vanilla entries replaced by`: a mod replaced vanilla blocks, items or mobs.
+*   `Backport check: patch`: a Core patch was skipped because another mod changed the same code.
+*   `generation (world type`: which mod generates the overworld, nether and end.
+*   `from mods that are not installed`: the world has blocks from mods that are gone.
+
+The full list is in the GitHub repository's `docs/TROUBLESHOOTING.md`.
+
 ***
 
 Also by me: [Village & Pillage Backport](https://www.curseforge.com/minecraft/mc-mods/villager-backport), all of 1.14 on 1.12.2, [Update Aquatic Backport](https://www.curseforge.com/minecraft/mc-mods/update-aquatic-backport), all of 1.13 on 1.12.2, [Buzzy Bees Backport](https://www.curseforge.com/minecraft/mc-mods/buzzy-bees-backport), all of 1.15 on 1.12.2, [Nether Update Backport](https://www.curseforge.com/minecraft/mc-mods/nether-backport), all of 1.16 on 1.12.2, [Caves & Cliffs Backport](https://www.curseforge.com/minecraft/mc-mods/caves-cliffs-backport), all of 1.17 and 1.18 on 1.12.2, [Wild Update Backport](https://www.curseforge.com/minecraft/mc-mods/wild-update-backport), all of 1.19 on 1.12.2, [Trails & Tales Backport](https://www.curseforge.com/minecraft/mc-mods/trails-tales-backport), all of 1.20 on 1.12.2, [Tricky Trials Backport](https://www.curseforge.com/minecraft/mc-mods/trials-backport), all of 1.21 on 1.12.2, [Game Drops Backport](https://www.curseforge.com/minecraft/mc-mods/game-drops-backport), the 26.x game drops on 1.12.2, [Enchantment Recipes](https://www.curseforge.com/minecraft/mc-mods/rlcraft-enchantment-recipes), which lets you craft enchanted books from mod materials, and [Villager Tomes](https://www.curseforge.com/minecraft/mc-mods/rlcraft-villager-tomes), which lets you teach a librarian the books you find.

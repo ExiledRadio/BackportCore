@@ -104,6 +104,8 @@ public final class BackportCore {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         MinecraftForge.EVENT_BUS.register(new CoreConfig.EventHandler());
+        // Names the mods behind a world's missing blocks and items ("Backport check:", util/MissingModsCheck).
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.util.MissingModsCheck());
         PoseNetwork.init();
         com.exiledradio.backportcore.freeze.FreezeNetwork.init();
         com.exiledradio.backportcore.speleothem.Speleothems.preInit();
@@ -239,6 +241,10 @@ public final class BackportCore {
         com.exiledradio.backportcore.settings.BackportSettings.build();
         // A mod that registered its own tile entity under a vanilla id (util/VanillaTileEntityIds) is named in the log.
         com.exiledradio.backportcore.util.VanillaTileEntityIds.check("at load complete");
+        // The other "Backport check:" lines (docs/TROUBLESHOOTING.md): block ids, replaced vanilla entries, skipped patches.
+        com.exiledradio.backportcore.util.IdUsage.check();
+        com.exiledradio.backportcore.util.VanillaReplacements.check();
+        com.exiledradio.backportcore.util.PatchCheck.check();
         // Structures from today's data files, after every backport registered the structures it generates itself.
         com.exiledradio.backportcore.structure.DataStructures.load();
         // What this game makes of each of those names (config/backportcore/modern_blocks_report.txt).
@@ -261,6 +267,7 @@ public final class BackportCore {
         SpawnProgress.start();
         // Again, for a mod that registers tile entities late.
         com.exiledradio.backportcore.util.VanillaTileEntityIds.check("as the server starts");
+        com.exiledradio.backportcore.util.PatchCheck.check();
         // No entity gets id 0, which 1.12.2's firework rocket cannot boost (mechanics/FirstEntityId).
         com.exiledradio.backportcore.mechanics.FirstEntityId.skipZero();
         // 1.18's Simulation Distance: the client's option, or server.properties on a dedicated server (simulation/).
@@ -294,6 +301,9 @@ public final class BackportCore {
     @Mod.EventHandler
     public void serverStarted(FMLServerStartedEvent event) {
         SpawnProgress.finish();
+        // Who generates the overworld, the nether and the end ("Backport check:", util/WorldGenCheck).
+        com.exiledradio.backportcore.util.WorldGenCheck.check();
+        com.exiledradio.backportcore.util.CrashCheck.selfTest();
         com.exiledradio.backportcore.seedcheck.OverworldDump.serverStarted(
                 net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance());
     }
