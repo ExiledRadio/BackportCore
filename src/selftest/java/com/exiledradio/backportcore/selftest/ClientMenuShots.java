@@ -946,6 +946,48 @@ final class ClientMenuShots {
             check("every stack of 1.12.2's nine tabs is in a 1.19.3 tab", lost.isEmpty(), lost);
             return true;
         });
+        add(null, () -> {
+            // 22w42a: the dragon egg in Functional Blocks after the dragon head; the ominous banner after the banners
+            // with Village & Pillage Backport only.
+            NonNullList<ItemStack> functional = NonNullList.create();
+            ModernTabs.tab(ModernTabs.Def.FUNCTIONAL_BLOCKS).displayAllRelevantItems(functional);
+            int egg = -1;
+            int head = -1;
+            int ominous = -1;
+            int lastBanner = -1;
+            for (int i = 0; i < functional.size(); i++) {
+                ItemStack s = functional.get(i);
+                if (s.getItem() == Item.getItemFromBlock(Blocks.DRAGON_EGG)) {
+                    egg = i;
+                } else if (s.getItem() == Items.SKULL && s.getMetadata() == 5) {
+                    head = i;
+                } else if (com.exiledradio.backportcore.creative.client.ModernTabs.isOminousBanner(s)) {
+                    ominous = i;
+                } else if (s.getItem() == Items.BANNER) {
+                    lastBanner = i;
+                }
+            }
+            check("Functional Blocks has the dragon egg, after the dragon head (22w42a)", egg >= 0 && egg > head, "egg " + egg + ", head " + head);
+            boolean vp = Loader.isModLoaded("villagerbackport");
+            check("the ominous banner: after the banners with Village & Pillage Backport, else not listed",
+                    vp ? ominous > lastBanner && lastBanner >= 0 : ominous < 0 && ModernTabs.ominousBanner().isEmpty(),
+                    "ominous " + ominous + ", last banner " + lastBanner);
+            // 22w44a: the spawner's tooltip.
+            ItemStack spawner = new ItemStack(Blocks.MOB_SPAWNER);
+            List<String> empty = com.exiledradio.backportcore.creative.client.SpawnerPick.tooltip(spawner);
+            check("an empty spawner's tooltip: Interact with Spawn Egg: / Sets Mob Type (22w44a)", empty.size() == 3
+                    && empty.get(1).endsWith("Interact with Spawn Egg:") && empty.get(2).endsWith("Sets Mob Type"), empty);
+            net.minecraft.nbt.NBTTagCompound data = new net.minecraft.nbt.NBTTagCompound();
+            data.setString("id", "minecraft:pig");
+            net.minecraft.nbt.NBTTagCompound be = new net.minecraft.nbt.NBTTagCompound();
+            be.setTag("SpawnData", data);
+            spawner.setTagInfo("BlockEntityTag", be);
+            List<String> pig = com.exiledradio.backportcore.creative.client.SpawnerPick.tooltip(spawner);
+            check("a pig spawner's tooltip names the pig", pig.size() == 1 && pig.get(0).endsWith("Pig"), pig);
+            List<String> shown = spawner.getTooltip(mc.player, net.minecraft.client.util.ITooltipFlag.TooltipFlags.NORMAL);
+            check("the tooltip is under the spawner's name", shown.size() >= 2 && shown.get(1).endsWith("Pig"), shown);
+            return true;
+        });
         add("creative-search", () -> {
             selectTab(mc, CreativeTabs.SEARCH);
             List<ItemStack> items = items(creative(mc));
@@ -975,6 +1017,20 @@ final class ClientMenuShots {
                     && key(items.get(items.size() - 1)).equals("minecraft:barrier@0"), describe(items, 8));
             check("the first page has Operator Utilities", CreativeScreenHooks.tabsOnPage(CreativeTabs.CREATIVE_TAB_ARRAY, 0, 12).length == 14, "");
             Presentation.OPERATOR_ITEMS_TAB.set(false);
+            check("no resource pack: Core's own 26-wide tab sprites", ModernTabs.modernSprites(), "");
+            // A resource pack's tabs.png laid out as 1.12.2's (Default Dark Mode's has UN SEL / SEL boxes past the
+            // sixth column): Core draws its sprites cut to 26 wide, never 1.19.3's places on its sheet.
+            packTabs(mc);
+            check("a pack's 1.12.2 tabs.png: its sprites, cut to 26 wide", !ModernTabs.modernSprites(), "");
+            show(new GuiContainerCreative(mc.player));
+            return selectTab(mc, CreativeTabs.INVENTORY);
+        });
+        add("creative-pack-tabs", () -> true);
+        add(null, () -> {
+            int marked = packMarkerPixels(mc);
+            check("a pack's tabs.png: nothing past its sixth column drawn on Search or the inventory", marked == 0, marked + " marker pixels");
+            // Back on a 1.19.3 tab, which the screen with the look off opens as 1.12.2's Building Blocks.
+            selectTab(mc, ModernTabs.tab(ModernTabs.Def.BUILDING_BLOCKS));
             this.inventoryWas = com.exiledradio.backportcore.CoreConfig.lookAndFeel.inventory;
             com.exiledradio.backportcore.CoreConfig.lookAndFeel.inventory = false;
             check("the inventory part off: 1.19.3's tabs off", !ModernTabs.active(), "");
@@ -1132,6 +1188,97 @@ final class ClientMenuShots {
 
     private static String key(ItemStack s) {
         return s.getItem().getRegistryName() + "@" + s.getMetadata();
+    }
+
+    /** The marker the stand-in pack paints past 1.12.2's six tab columns, where Default Dark Mode keeps its legend. */
+    private static final int PACK_MARKER = 0xFF00FF;
+
+    /**
+     * Puts a resource pack on top whose {@code tabs.png} is 1.12.2's own with the marker past its sixth column (u 168
+     * on), as Default Dark Mode's is laid out; the next resource load takes it away again.
+     */
+    private void packTabs(Minecraft mc) {
+        final net.minecraft.util.ResourceLocation tabs = new net.minecraft.util.ResourceLocation(ModernTabs.TABS_TEXTURE);
+        final byte[] png;
+        try (java.io.InputStream in = mc.getResourcePackRepository().rprDefaultResourcePack.getInputStream(tabs)) {
+            java.awt.image.BufferedImage img = javax.imageio.ImageIO.read(in);
+            java.awt.image.BufferedImage out = new java.awt.image.BufferedImage(img.getWidth(), img.getHeight(),
+                    java.awt.image.BufferedImage.TYPE_INT_ARGB);
+            int unit = img.getWidth() / 256;
+            for (int y = 0; y < img.getHeight(); y++) {
+                for (int x = 0; x < img.getWidth(); x++) {
+                    boolean marker = x >= 168 * unit && x < 196 * unit && y < 128 * unit;
+                    out.setRGB(x, y, marker ? 0xFF000000 | PACK_MARKER : img.getRGB(x, y));
+                }
+            }
+            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+            javax.imageio.ImageIO.write(out, "png", bytes);
+            png = bytes.toByteArray();
+        } catch (java.io.IOException e) {
+            failed("stand-in pack tabs.png", e);
+            return;
+        }
+        net.minecraft.client.resources.IResourcePack pack = new net.minecraft.client.resources.IResourcePack() {
+            @Override
+            public java.io.InputStream getInputStream(net.minecraft.util.ResourceLocation location) throws java.io.IOException {
+                if (!tabs.equals(location)) {
+                    throw new java.io.FileNotFoundException(location.toString());
+                }
+                return new java.io.ByteArrayInputStream(png);
+            }
+
+            @Override
+            public boolean resourceExists(net.minecraft.util.ResourceLocation location) {
+                return tabs.equals(location);
+            }
+
+            @Override
+            public Set<String> getResourceDomains() {
+                return java.util.Collections.singleton("minecraft");
+            }
+
+            @Override
+            public <T extends net.minecraft.client.resources.data.IMetadataSection> T getPackMetadata(
+                    net.minecraft.client.resources.data.MetadataSerializer serializer, String section) {
+                return null;
+            }
+
+            @Override
+            public java.awt.image.BufferedImage getPackImage() throws java.io.IOException {
+                throw new java.io.FileNotFoundException("pack.png");
+            }
+
+            @Override
+            public String getPackName() {
+                return "selftest:dark_mode_tabs";
+            }
+        };
+        ((net.minecraft.client.resources.SimpleReloadableResourceManager) mc.getResourceManager()).reloadResourcePack(pack);
+        mc.getTextureManager().deleteTexture(tabs);
+        ModernTabs.invalidateSprites();
+    }
+
+    /** @return the marker pixels drawn on the open creative screen's right-hand tabs (Search and the inventory) */
+    private int packMarkerPixels(Minecraft mc) {
+        GuiContainerCreative gui = creative(mc);
+        if (gui == null) {
+            return -1;
+        }
+        java.awt.image.BufferedImage shot = ScreenShotHelper.createScreenshot(mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
+        int scale = new net.minecraft.client.gui.ScaledResolution(mc).getScaleFactor();
+        int x0 = gui.getGuiLeft() + gui.getXSize() - 27;
+        int marked = 0;
+        // Search over the screen, the inventory under it: their whole 26 x 32.
+        for (int top : new int[] {gui.getGuiTop() - 28, gui.getGuiTop() + gui.getYSize() - 4}) {
+            for (int y = top * scale; y < (top + 32) * scale; y++) {
+                for (int x = x0 * scale; x < (x0 + 27) * scale; x++) {
+                    if (x >= 0 && y >= 0 && x < shot.getWidth() && y < shot.getHeight() && (shot.getRGB(x, y) & 0xFFFFFF) == PACK_MARKER) {
+                        marked++;
+                    }
+                }
+            }
+        }
+        return marked;
     }
 
     private static String describe(List<ItemStack> items, int n) {

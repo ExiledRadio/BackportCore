@@ -102,6 +102,8 @@ public final class PresentationClient {
             ((net.minecraft.client.resources.IReloadableResourceManager) rm).registerReloadListener(StartupScreen.INSTANCE);
             ((net.minecraft.client.resources.IReloadableResourceManager) rm).registerReloadListener(m -> TitleLogo.invalidate());
             ((net.minecraft.client.resources.IReloadableResourceManager) rm).registerReloadListener(m -> MenuBackground.invalidate());
+            ((net.minecraft.client.resources.IReloadableResourceManager) rm).registerReloadListener(
+                    m -> com.exiledradio.backportcore.creative.client.ModernTabs.invalidateSprites());
         }
         // Every backport has said its version by now: 1.21.11's leaves, debug key binds and texture filtering.
         VideoLayout.initLeaves(Minecraft.getMinecraft());

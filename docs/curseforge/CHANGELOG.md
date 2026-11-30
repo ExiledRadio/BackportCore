@@ -36,6 +36,8 @@
 *   Fixed: with `/tick freeze`, particles that were moving (such as Dynamic Trees' potion sparkles) flickered back and forth. They hold still, as in today's game.
 *   Fixed: leaving a world with only 1.13 to 1.17 backports installed (Village & Pillage on its own, for one) showed "menu.savingLevel" instead of "Saving world".
 *   Fixed: in modpacks with their own mod list (Scrape and Run's), a backport's Configure button opened Forge's plain config screen instead of the backport's settings page.
+*   **The dragon egg and the ominous banner are in the creative menu**, as in 1.19.3 (the ominous banner with Village & Pillage Backport), and the spawner's tooltip says how to set its mob.
+*   **Fixed: with a resource pack that changes the creative tabs (Default Dark Mode, for one), the newer creative tabs looked squeezed and overlapped**, and Search and the inventory tab showed the pack's red and blue boxes. The pack's tabs are now drawn at the newer tabs' width.
 *   **Frozen hearts**, as in 1.17: fully frozen, your hearts turn to frozen ones (not while poisoned or withering).
 *   Grass Path is called Dirt Path from 1.17, and Grass is Short Grass from 1.20.3.
 

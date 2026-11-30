@@ -51,7 +51,7 @@ import java.util.Set;
  * <p>Each tab lists what 1.19.3's lists ({@code creative/tabs_1_19_3.txt}, from 1.19.3's {@code CreativeModeTabs};
  * items added later are in their 26.3 tab, by 26.3's order), and from 26.3 on what 26.3's lists
  * ({@code creative/order_26_3.txt}). The stacks are 1.12.2's own: every stack the nine 1.12.2 tabs list (with the
- * backports' placed items) and the spawner, which none lists ({@link #unlisted}), each in every 1.19.3 tab that lists
+ * backports' placed items) and the spawner, dragon egg and ominous banner, which none lists ({@link #unlisted}), each in every 1.19.3 tab that lists
  * the item it is today, in that tab's order. A stack no
  * table lists (another mod's item in a vanilla tab) goes after the rest, in the tab 1.12.2's tab leads to (Decorations:
  * Functional Blocks; Transportation and Tools: Tools &amp; Utilities; Miscellaneous: Ingredients, or Spawn Eggs for a
@@ -180,9 +180,43 @@ public final class ModernTabs {
         return mc.player != null && mc.player.canUseCommand(2, "");
     }
 
-    /** @return true when the tab sprites are a backport's (1.19.3's, 26 wide) rather than 1.12.2's (28 wide) */
-    static boolean modernSprites() {
-        return Presentation.asset(TABS_TEXTURE) != null;
+    /**
+     * @return true when the tab sprites drawn are a backport's (1.19.3's, 26 wide) rather than 1.12.2's (28 wide):
+     * a backport supplies them and no resource pack above Core's replaces them. A pack's own {@code tabs.png} (such as
+     * Default Dark Mode's) is laid out as 1.12.2's, so its sprites are cut to 26 wide instead of read at 1.19.3's
+     * places, which would show its neighbors' edges and whatever the pack keeps past them.
+     */
+    public static boolean modernSprites() {
+        if (Presentation.asset(TABS_TEXTURE) == null) {
+            return false;
+        }
+        Boolean ours = coreSprites;
+        if (ours == null) {
+            ours = coreSprites = suppliedByCore();
+        }
+        return ours;
+    }
+
+    /** Cached until the next resource load: whether the bound {@code tabs.png} is Core's own. */
+    private static volatile Boolean coreSprites;
+
+    /** A resource load ended: the player's packs may have changed. */
+    public static void invalidateSprites() {
+        coreSprites = null;
+    }
+
+    private static boolean suppliedByCore() {
+        try (net.minecraft.client.resources.IResource r = Minecraft.getMinecraft().getResourceManager()
+                .getResource(new ResourceLocation(TABS_TEXTURE))) {
+            String pack = r.getResourcePackName();
+            boolean ours = (BackportCore.MOD_ID + ":vanilla_by_version").equals(pack);
+            if (!ours) {
+                BackportCore.LOGGER.info("Creative tabs: {} comes from {}; drawing its 1.12.2 sprites at 1.19.3's width", TABS_TEXTURE, pack);
+            }
+            return ours;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     // ---- Tables ----
@@ -289,7 +323,7 @@ public final class ModernTabs {
                 }
             }
         }
-        // What 1.19.3's tabs list and no 1.12.2 tab does: the spawner, in Spawn Eggs (22w43a).
+        // What 1.19.3's tabs list and no 1.12.2 tab does: the spawner (22w43a), the dragon egg and the ominous banner.
         for (ItemStack s : unlisted()) {
             if (seen.add(identity(s))) {
                 stacks.add(s);
@@ -318,7 +352,7 @@ public final class ModernTabs {
                 if (def == Def.OP_BLOCKS) {
                     continue;
                 }
-                double key = CreativeTabsClient.modernKey(id -> rank(def, id), s);
+                double key = isOminousBanner(s) ? ominousKey(def) : CreativeTabsClient.modernKey(id -> rank(def, id), s);
                 if (!Double.isNaN(key)) {
                     lists.get(def).add(s);
                     keys.get(def).add(key);
@@ -369,7 +403,9 @@ public final class ModernTabs {
 
     /**
      * @return the 1.12.2 items 1.19.3's category tabs list that no 1.12.2 tab does: the spawner (1.19.3, 22w43a: "now
-     * available in the Creative inventory", in Spawn Eggs). Each is ranked by its table like any other stack.
+     * available in the Creative inventory", in Spawn Eggs), the dragon egg and, with Village &amp; Pillage Backport, the
+     * ominous banner (22w42a, Functional Blocks). Each is ranked by its table like any other stack, the ominous banner
+     * after the banners ({@link #ominousKey}).
      */
     static List<ItemStack> unlisted() {
         List<ItemStack> out = new ArrayList<ItemStack>();
@@ -377,7 +413,53 @@ public final class ModernTabs {
         if (spawner != Items.AIR) {
             out.add(new ItemStack(spawner));
         }
+        // 22w42a: the dragon egg, in Functional Blocks after the dragon head.
+        Item egg = Item.getItemFromBlock(Blocks.DRAGON_EGG);
+        if (egg != Items.AIR) {
+            out.add(new ItemStack(egg));
+        }
+        // 22w42a: the ominous banner, in Functional Blocks after the banners. A 1.14 item: only with Village &
+        // Pillage Backport, whose banner it is (its raid captains' own stack, which it knows by its tag).
+        ItemStack ominous = ominousBanner();
+        if (!ominous.isEmpty()) {
+            out.add(ominous);
+        }
         return out;
+    }
+
+    private static final String OMINOUS_BANNER = "com.exiledradio.villagerbackport.raid.OminousBanner";
+
+    /** @return Village &amp; Pillage Backport's ominous banner, or an empty stack without it */
+    public static ItemStack ominousBanner() {
+        if (!net.minecraftforge.fml.common.Loader.isModLoaded("villagerbackport")) {
+            return ItemStack.EMPTY;
+        }
+        try {
+            Object stack = Class.forName(OMINOUS_BANNER).getMethod("create").invoke(null);
+            return stack instanceof ItemStack ? (ItemStack) stack : ItemStack.EMPTY;
+        } catch (ReflectiveOperationException | LinkageError e) {
+            if (WARNED.add("ominous")) {
+                BackportCore.LOGGER.warn("Creative tabs: could not make Village & Pillage Backport's ominous banner", e);
+            }
+            return ItemStack.EMPTY;
+        }
+    }
+
+    /** @return true for the ominous banner: a banner with Village &amp; Pillage Backport's tag */
+    public static boolean isOminousBanner(ItemStack stack) {
+        return stack.getItem() == Items.BANNER && stack.hasTagCompound() && stack.getTagCompound().getBoolean("villagerbackport:ominous");
+    }
+
+    /**
+     * @return the ominous banner's place in {@code def}: after the last banner in Functional Blocks, as 1.19.3 and 26.3
+     * list it ({@code Raid.getLeaderBannerInstance()} after the dyed banners); in no other tab
+     */
+    static double ominousKey(Def def) {
+        if (def != Def.FUNCTIONAL_BLOCKS) {
+            return Double.NaN;
+        }
+        int pink = rank(def, "minecraft:pink_banner");
+        return pink < 0 ? Double.POSITIVE_INFINITY : pink + 0.5;
     }
 
     /** @return 1.19.3's Operator Utilities as 1.12.2 has them: no 1.12.2 tab lists these items */

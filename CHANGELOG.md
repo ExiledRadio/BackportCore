@@ -182,6 +182,15 @@ In progress: see docs/PLAN_1_5_0.md.
     fins, nor on flat planes (`armor_trim_models.json` overrides per model; none needed in Dregora). Hats, crowns,
     masks, glasses and the like are untrimmable (`ArmorTrims.isTrimmable`, both sides). Fixed: RLMixins' parasite
     armor and Undead Rising armor showed no trim, as asking for their model a second time hid all its parts.
+*   1.19.3's creative tabs list the dragon egg (Functional Blocks, after the dragon head) and, with Village & Pillage
+    Backport, its ominous banner (after the banners), as 22w42a added them (`ModernTabs.unlisted`). The spawner has
+    1.19.3's tooltip (22w44a, `SpawnerPick.tooltip`): the mob it holds, or "Interact with Spawn Egg:" / "Sets Mob
+    Type" (26.3's words in 18 languages). Both follow the inventory part of the look from 1.19.3.
+*   Fixed: with a resource pack that has its own creative `tabs.png` (Default Dark Mode, in RLCraft Dregora), 1.19.3's
+    tabs (P47) read the pack's 1.12.2-layout sheet at 1.19.3's 26-wide places: the tabs looked squeezed and overlapped,
+    and Search and the inventory showed the pack's red "UN SEL" and blue "SEL" legend boxes. Core's own 26-wide sprites
+    are drawn only when the bound `tabs.png` is Core's (`ModernTabs.modernSprites`, rechecked each resource load);
+    otherwise the pack's 1.12.2 sprites are cut to 26 wide. Client self-test scene `creative-pack-tabs`.
 *   1.17's frozen hearts (`freeze.FrozenHearts`, `FreezeClient.healthPost`): a fully frozen player without poison or
     wither gets 1.17's frozen sprites (`icons.png` u 178 and 187, hardcore v 45, from the 1.17 texture layer) over
     Forge's health bar, at its places; the hearts just lost show frozen too (FROZEN cannot blink). With the textures part
