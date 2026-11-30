@@ -1,6 +1,9 @@
 package com.exiledradio.backportcore.smithing;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.tweak.RecipeTweaks;
+import com.exiledradio.backportcore.tweak.TweakList;
+import com.exiledradio.backportcore.tweak.TweakRecipe;
 
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -184,6 +187,9 @@ public final class SmithingUpgrades {
 
     private static Map<Item, List<Upgrade>> upgrades;
 
+    /** {@link RecipeTweaks#SMITHING_UPGRADES}' change count when {@link #upgrades} was built. */
+    private static int tweaksBuiltAt;
+
     /** Upgrades other mods registered through {@link #add}, kept in the order they came. */
     private static final List<Upgrade> ADDED = new ArrayList<Upgrade>();
 
@@ -207,6 +213,10 @@ public final class SmithingUpgrades {
         SmithingUpgrades.enabled = upgrades;
         SmithingUpgrades.nameMatching = guessByName;
         SmithingUpgrades.removeCraftingUpgrades = removeCraftingUpgrades;
+        // The table's owner applies mods.backport.Smithing (the upgrades are kept here).
+        net.minecraftforge.fml.common.ModContainer owner = Loader.instance().activeModContainer();
+        RecipeTweaks.register(RecipeTweaks.SMITHING, owner != null ? owner.getModId() : BackportCore.MOD_ID,
+                SmithingUpgrades::probe);
     }
 
     /**
@@ -347,8 +357,10 @@ public final class SmithingUpgrades {
     }
 
     private static synchronized Map<Item, List<Upgrade>> all() {
-        if (upgrades == null) {
+        if (upgrades == null || tweaksBuiltAt != RecipeTweaks.SMITHING_UPGRADES.changes()) {
+            tweaksBuiltAt = RecipeTweaks.SMITHING_UPGRADES.changes();
             upgrades = build();
+            applyTweaks(upgrades);
         }
         return upgrades;
     }
@@ -394,6 +406,64 @@ public final class SmithingUpgrades {
 
         log(map);
         return map;
+    }
+
+    /**
+     * Scripts' changes ({@code mods.backport.Smithing}): removes first, then the added upgrades ahead of the found
+     * ones for the same base, so a script's upgrade wins.
+     */
+    private static void applyTweaks(Map<Item, List<Upgrade>> map) {
+        TweakList<TweakRecipe> tweaks = RecipeTweaks.SMITHING_UPGRADES;
+        if (tweaks.isEmpty() || !enabled.getAsBoolean()) {
+            return;
+        }
+        int removed = 0;
+        for (java.util.Iterator<Map.Entry<Item, List<Upgrade>>> it = map.entrySet().iterator(); it.hasNext(); ) {
+            List<Upgrade> options = it.next().getValue();
+            for (java.util.Iterator<Upgrade> each = options.iterator(); each.hasNext(); ) {
+                Upgrade upgrade = each.next();
+                if (!tweaks.keeps(new TweakRecipe(Ingredient.fromStacks(new ItemStack(upgrade.base)), upgrade.result,
+                        upgrade.addition, 0.0F))) {
+                    each.remove();
+                    removed++;
+                }
+            }
+            if (options.isEmpty()) {
+                it.remove();
+            }
+        }
+        List<TweakRecipe> added = tweaks.added();
+        for (int i = added.size() - 1; i >= 0; i--) {
+            TweakRecipe recipe = added.get(i);
+            for (ItemStack base : recipe.input.getMatchingStacks()) {
+                if (base.isEmpty()) {
+                    continue;
+                }
+                List<Upgrade> options = map.get(base.getItem());
+                if (options == null) {
+                    options = new ArrayList<Upgrade>();
+                    map.put(base.getItem(), options);
+                }
+                options.add(0, new Upgrade(base.getItem(), recipe.addition, recipe.output.copy(), "crafttweaker", true));
+            }
+        }
+        BackportCore.LOGGER.info("Smithing table: scripts removed {} upgrades and added {}.", removed, added.size());
+    }
+
+    /** {@code /backporttweaks smithing [base item]}: every upgrade, or the ones for one base item. */
+    public static List<String> probe(String[] args) {
+        ItemStack only = args.length > 0 ? RecipeTweaks.stack(args[0]) : ItemStack.EMPTY;
+        List<String> out = new ArrayList<String>();
+        for (Upgrade upgrade : listAny()) {
+            if (only.isEmpty() || upgrade.base == only.getItem()) {
+                List<ItemStack> additions = upgrade.additions();
+                out.add(upgrade.base.getRegistryName() + " + "
+                        + (additions.isEmpty() ? "nothing" : RecipeTweaks.describe(additions.get(0))
+                        + (additions.size() > 1 ? " (or " + (additions.size() - 1) + " more)" : ""))
+                        + " -> " + RecipeTweaks.describe(upgrade.result) + " [" + upgrade.source + "]");
+            }
+        }
+        return out;
     }
 
     private static void log(Map<Item, List<Upgrade>> map) {

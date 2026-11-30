@@ -198,6 +198,32 @@ Career keys are `"profession registry name/career name"`. Added villager trades 
 that have a 1.14 table in Village & Pillage (the 13 vanilla careers and the mason); 1.14 picks two per level
 from the pool. Override `available()` to drop a trade whose item is missing.
 
+## Script changes (`tweak.RecipeTweaks`, `tweak.TradeTweaks`, 1.5.1)
+
+CraftTweaker's `mods.backport.*` handlers (`compat/crafttweaker`, loaded only by CraftTweaker) fill one
+`TweakList` per system; the mod owning the system reads it. Pack makers' guide: docs/CRAFTTWEAKER.md.
+
+```java
+// pre-init: this mod applies the system's changes; the probe answers /backporttweaks
+RecipeTweaks.register(RecipeTweaks.STONECUTTER, MOD_ID, args -> lines);
+
+// a list built once: drop removed entries, then add the added ones; rebuild when changes() moves
+TweakList<TweakRecipe> t = RecipeTweaks.STONECUTTER_RECIPES;
+if (!t.keeps(TweakRecipe.of(input, output))) { ... }
+for (TweakRecipe r : t.added()) { ... }
+
+// one input at a time: an added recipe wins, a removed one gives empty (or 0)
+ItemStack out = RecipeTweaks.result(RecipeTweaks.SMOKER_RECIPES, input, ownResult);
+float chance = RecipeTweaks.value(RecipeTweaks.COMPOSTABLES, stack, ownChance);
+
+// trade pools: own entries plus TradeRegistry's, then the scripts'
+List<VillagerTrade> pool = TradeTweaks.villagerPool(careerKey, level, own);
+List<TraderTrade> traderPool = TradeTweaks.traderPool(TraderPool.SPECIAL, own);
+```
+
+A remove takes out the system's own entries and earlier adds; later adds stay. Smithing upgrades apply
+`SMITHING_UPGRADES` inside Core.
+
 ## Terrain (`terrain.TerrainHeights`, `terrain.WorldHeights`)
 
 For structures laid out ahead of generation:
