@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.selftest;
 
 import com.exiledradio.backportcore.freeze.FreezeTicks;
+import com.exiledradio.backportcore.freeze.FrozenHearts;
 import com.exiledradio.backportcore.speleothem.BlockSpeleothem;
 import com.exiledradio.backportcore.speleothem.EntityFallingSpeleothem;
 import com.exiledradio.backportcore.speleothem.Thickness;
@@ -126,6 +127,70 @@ final class FreezeTests {
             check("freeze: on fire can't freeze (26.4)", !FreezeTicks.canFreeze(pig));
             pig.extinguish();
             check("freeze: percent", Math.abs(FreezeTicks.percent(pig) - 1.0F) < 1e-6, FreezeTicks.percent(pig));
+        });
+        then(1, "freeze: 1.17's frozen hearts", world -> {
+            // A pig stands in for the player: the rule reads only the counter and the effects (a fake player can't take effects).
+            EntityPig player = new EntityPig(world);
+            FreezeTicks.setTicks(player, 139);
+            check("frozen hearts: not before fully frozen", !FrozenHearts.frozen(player));
+            FreezeTicks.setTicks(player, FreezeTicks.REQUIRED);
+            check("frozen hearts: fully frozen", FrozenHearts.frozen(player));
+            player.addPotionEffect(new PotionEffect(MobEffects.POISON, 100));
+            boolean poison = FrozenHearts.frozen(player);
+            player.removePotionEffect(MobEffects.POISON);
+            player.addPotionEffect(new PotionEffect(MobEffects.WITHER, 100));
+            boolean wither = FrozenHearts.frozen(player);
+            player.removePotionEffect(MobEffects.WITHER);
+            check("frozen hearts: poison and wither keep their own (HeartType.forPlayer)", !poison && !wither && FrozenHearts.frozen(player));
+            FreezeTicks.setTicks(player, 0);
+            java.util.List<int[]> d = FrozenHearts.draws(20, 20, false, 20.0F, 0.0F, 7, false, 0, 100);
+            boolean full = d.size() == 10;
+            for (int i = 0; i < d.size(); i++) {
+                full &= d.get(i)[2] == FrozenHearts.FULL_U && d.get(i)[1] == 100 && d.get(i)[0] == (9 - i) * 8;
+            }
+            check("frozen hearts: 10 full frozen hearts at full health, at Forge's places", full, d.size());
+            d = FrozenHearts.draws(7, 7, false, 20.0F, 0.0F, 7, false, 0, 100);
+            check("frozen hearts: 7 health is 3 full and a half (u 178, 187)", d.size() == 4 && d.get(0)[2] == FrozenHearts.HALF_U
+                    && d.get(0)[0] == 24 && d.get(3)[2] == FrozenHearts.FULL_U, d.size());
+            d = FrozenHearts.draws(7, 12, true, 20.0F, 0.0F, 7, false, 0, 100);
+            check("frozen hearts: the hearts just lost show frozen, not white (FROZEN cannot blink)", d.size() == 10, d.size());
+            d = FrozenHearts.draws(20, 20, false, 20.0F, 4.0F, 7, false, 0, 100);
+            check("frozen hearts: absorption hearts are left as drawn", d.size() == 10 && d.get(0)[0] == 72, d.size());
+            d = FrozenHearts.draws(3, 3, false, 20.0F, 0.0F, 9, true, 0, 100);
+            java.util.Random r = new java.util.Random(9L * 312871L);
+            boolean jiggle = d.size() == 2;
+            int[] ys = new int[10];
+            for (int i = 9; i >= 0; i--) {
+                ys[i] = 100 + r.nextInt(2) - (i == 9 % 25 ? 2 : 0);
+            }
+            jiggle = jiggle && d.get(0)[1] == ys[1] && d.get(1)[1] == ys[0];
+            check("frozen hearts: low health shakes as Forge's bar does (same seed)", jiggle);
+            // The sprites: 1.17's icons.png (1.17 texture layer), the frozen shapes over the red and blinking hearts.
+            String icons = "assets/minecraft/textures/gui/icons.png";
+            com.exiledradio.backportcore.client.TextureLayers.Layer layer = com.exiledradio.backportcore.client.TextureLayers.layerFor(
+                    icons, com.exiledradio.backportcore.presentation.GameVersion.parse("1.17"));
+            com.exiledradio.backportcore.client.TextureLayers.Layer old = com.exiledradio.backportcore.client.TextureLayers.layerFor(
+                    icons, com.exiledradio.backportcore.presentation.GameVersion.parse("1.16.5"));
+            check("frozen hearts: icons.png comes from 1.17's layer at 1.17, not before", layer != null && "1.17".equals(layer.toString())
+                    && (old == null || !old.toString().startsWith("1.17")), layer + " / " + old);
+            String bad = null;
+            try (java.io.InputStream in = FreezeTests.class.getResourceAsStream(layer.resource(icons))) {
+                java.awt.image.BufferedImage im = javax.imageio.ImageIO.read(in);
+                for (int v : new int[] {0, 45}) {
+                    for (int[] pair : new int[][] {{FrozenHearts.FULL_U, 52}, {FrozenHearts.FULL_U, 70}, {FrozenHearts.HALF_U, 61}, {FrozenHearts.HALF_U, 79}}) {
+                        for (int x = 0; x < 9; x++) {
+                            for (int y = 0; y < 9; y++) {
+                                if ((im.getRGB(pair[1] + x, v + y) >>> 24) != 0 && (im.getRGB(pair[0] + x, v + y) >>> 24) == 0) {
+                                    bad = "u " + pair[0] + " misses " + pair[1] + " at " + x + "," + (v + y);
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                bad = String.valueOf(e);
+            }
+            check("frozen hearts: 1.17's frozen sprites (and hardcore's) cover the red and blinking hearts", bad == null, bad);
         });
         then(1, "freeze ticks: thaw, hold, damage, slow", world -> {
             BlockPos at = area(world);

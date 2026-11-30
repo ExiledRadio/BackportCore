@@ -36,6 +36,8 @@
 *   Fixed: with `/tick freeze`, particles that were moving (such as Dynamic Trees' potion sparkles) flickered back and forth. They hold still, as in today's game.
 *   Fixed: leaving a world with only 1.13 to 1.17 backports installed (Village & Pillage on its own, for one) showed "menu.savingLevel" instead of "Saving world".
 *   Fixed: in modpacks with their own mod list (Scrape and Run's), a backport's Configure button opened Forge's plain config screen instead of the backport's settings page.
+*   **Frozen hearts**, as in 1.17: fully frozen, your hearts turn to frozen ones (not while poisoned or withering).
+*   Grass Path is called Dirt Path from 1.17, and Grass is Short Grass from 1.20.3.
 
 # 1.4.9
 

@@ -1405,8 +1405,8 @@ subclass, found by name; no Core type to implement. Other discs keep 1.12.2's an
 ## Freeze ticks (`freeze.FreezeTicks`, 1.5.0)
 
 1.17's frozen counter with 26.4's rules, shared by every backport that freezes things (Caves & Cliffs' powder snow,
-Game Drops' Freezing). Core does the counting, thawing, damage, slowness, frost overlay and shaking; a source only
-adds ticks.
+Game Drops' Freezing). Core does the counting, thawing, damage, slowness, frost overlay, shaking and 1.17's frozen hearts
+(`FrozenHearts`); a source only adds ticks.
 
 ```java
 FreezeTicks.markInFreezingBlock(entity);          // a freezing block holds it this tick: +1, no thawing (powder snow)

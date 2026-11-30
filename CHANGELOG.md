@@ -182,6 +182,12 @@ In progress: see docs/PLAN_1_5_0.md.
     fins, nor on flat planes (`armor_trim_models.json` overrides per model; none needed in Dregora). Hats, crowns,
     masks, glasses and the like are untrimmable (`ArmorTrims.isTrimmable`, both sides). Fixed: RLMixins' parasite
     armor and Undead Rising armor showed no trim, as asking for their model a second time hid all its parts.
+*   1.17's frozen hearts (`freeze.FrozenHearts`, `FreezeClient.healthPost`): a fully frozen player without poison or
+    wither gets 1.17's frozen sprites (`icons.png` u 178 and 187, hardcore v 45, from the 1.17 texture layer) over
+    Forge's health bar, at its places; the hearts just lost show frozen too (FROZEN cannot blink). With the textures part
+    of the look at 1.17 or later. A mod that cancels the health bar keeps its own. Self-test step `freeze: 1.17's frozen hearts`.
+*   Wording: 1.17's "Dirt Path" (`tile.grassPath.name`, `look/1.17/vanilla_text`, 1.17.1's 18 languages) and 1.20.3's
+    "Short Grass" (`tile.tallgrass.name`, `tile.tallgrass.grass.name`, `look/1.20.3/vanilla_text`, 1.20.3's).
 
 # 1.4.9
 
