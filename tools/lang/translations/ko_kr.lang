@@ -235,5 +235,3 @@ backportcore.general.features.chatdrafts.tooltip=1.21.9의 '보내지 않은 대
 backportcore.general.features.repeatrecipe.tooltip=26.4의 '제작법 반복': R로 제작법 책의 마지막 제작법을 다시 놓습니다. DEFAULT는 외관을 따르고, ON과 OFF는 외관을 무시합니다. 클라이언트 전용입니다.
 backportcore.general.features.otherplayers.tooltip=26.4의 P 키 '다른 플레이어' 화면: 플레이어의 채팅을 음소거합니다. DEFAULT는 외관을 따르고, ON과 OFF는 외관을 무시합니다. 클라이언트 전용입니다.
 backportcore.general.features.improvedfog.tooltip=26.4의 '개선된 안개': 안개가 하늘의 색을 띱니다 (비디오 설정). DEFAULT는 외관을 따르고, ON과 OFF는 외관을 무시합니다. 클라이언트 전용입니다.
-backportcore.general.rendering.moddedarmortrims=모드 갑옷 장식
-backportcore.general.rendering.moddedarmortrims.tooltip=1.20이 보여 주는 것 이상으로 다른 모드의 갑옷에 장식을 표시합니다. 켬:\n- 다른 모드의 갑옷 아이콘에 아이콘마다 맞춘 장식 오버레이를 표시하고,\n- 자체 모델이 있는 갑옷은 그 모델에서 갑옷 텍스처가 있는 곳에 장식을 표시합니다. 뿔, 가시, 지느러미에는 표시하지 않습니다.\n끔 (1.20과 같음): 모드의 갑옷은 바닐라 갑옷 모델을 쓸 때만 착용 시 장식을 표시하고, 아이콘은 그대로입니다. 모자, 왕관, 가면, 안경에는 장식이 붙지 않습니다.\n\n클라이언트 전용이며 서버는 무시합니다. 바로 적용됩니다.

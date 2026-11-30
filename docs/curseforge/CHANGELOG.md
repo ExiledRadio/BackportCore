@@ -13,7 +13,6 @@
 *   **Today's block sounds** for the blocks Core and the backports add: the 55 sound types 1.12.2 lacks, with today's sounds.
 *   **More vibrations for sculk sensors and wardens**, as in 1.19: items and falling blocks landing, stripping and tilling, bows and tridents released, spawners spawning, chickens laying eggs, sheep eating, chorus fruit, eyes of ender, broken paintings and item frames, and more. With a 1.20 backport, 1.20.2's too.
 *   **Pistons move blocks that hold items** when the block allows it, such as Village & Pillage's composter, as in 1.14.
-*   **Armor trims on other mods' armor** (Trims on Modded Armor, a Rendering setting, on by default): icons show the trim, fitted to each piece, and armor with a model of its own (Ice and Fire's dragon scale and sea serpent armor, for one) shows it on the model, not on horns or spikes. Hats, crowns and masks take no trim.
 *   **Eating in Creative**, as in 1.15: any food can be eaten, and nothing is used up (a soup or stew stays a soup or stew). With a 1.15 or later backport installed.
 *   **Leashed boats**, as in 1.21.6: a lead ties a boat to you or to a fence, and it follows on a springy rope that snaps past 12 blocks.
 *   **The playersSleepingPercentage game rule**, as in 1.17 (with a 1.17 or later backport): how many players must sleep to skip the night, shown above the hotbar.
