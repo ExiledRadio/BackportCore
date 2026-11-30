@@ -178,6 +178,8 @@ public final class SmithingTemplates {
         if (TABLES.add(tableModId)) {
             BackportCore.LOGGER.info("Smithing table with a template slot: {}.", tableModId);
         }
+        com.exiledradio.backportcore.tweak.RecipeTweaks.register(com.exiledradio.backportcore.tweak.RecipeTweaks.SMITHING,
+                tableModId, SmithingUpgrades::probe);
     }
 
     // ---------------------------------------------------------------------------------------------

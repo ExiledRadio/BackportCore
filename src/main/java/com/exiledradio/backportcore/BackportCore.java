@@ -279,6 +279,8 @@ public final class BackportCore {
         event.registerServerCommand(new com.exiledradio.backportcore.locate.LocateCommand());
         // 1.15's /seed (click to copy), in place of 1.12.2's.
         event.registerServerCommand(new com.exiledradio.backportcore.command.SeedCommand());
+        // What scripts changed in the family's own systems (tweak/, docs/CRAFTTWEAKER.md).
+        event.registerServerCommand(new com.exiledradio.backportcore.tweak.TweaksCommand());
         // Today's commands 1.12.2 lacks, each behind its own setting (command/).
         com.exiledradio.backportcore.command.ModernCommands.serverStarting(event);
     }
