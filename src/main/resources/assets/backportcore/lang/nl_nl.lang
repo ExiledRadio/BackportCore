@@ -606,6 +606,10 @@ credits_and_attribution.button.licenses=Licenties
 
 # 1.14 to 26.3: the jigsaw block (block.CoreBlocks, Core 1.4.5).
 tile.backportcore.jigsaw.name=Puzzelblok
+item.backportcore.debug_stick.name=Debugstok
+item.backportcore.debug_stick.empty=%s heeft geen eigenschappen
+item.backportcore.debug_stick.select='%s' geselecteerd (%s)
+item.backportcore.debug_stick.update='%s' naar %s
 jigsaw_block.pool=Bronpoel:
 jigsaw_block.name=Naam:
 jigsaw_block.target=Doelnaam:

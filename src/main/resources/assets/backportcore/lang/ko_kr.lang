@@ -606,6 +606,10 @@ credits_and_attribution.button.licenses=허가서 목록
 
 # 1.14 to 26.3: the jigsaw block (block.CoreBlocks, Core 1.4.5).
 tile.backportcore.jigsaw.name=직소 블록
+item.backportcore.debug_stick.name=디버그 막대기
+item.backportcore.debug_stick.empty=%s에게 속성이 없습니다
+item.backportcore.debug_stick.select="%s" (%s) 선택함
+item.backportcore.debug_stick.update="%s"을(를) %s(으)로
 jigsaw_block.pool=대상 풀:
 jigsaw_block.name=이름:
 jigsaw_block.target=대상 이름:

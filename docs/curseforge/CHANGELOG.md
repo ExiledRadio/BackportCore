@@ -1,3 +1,7 @@
+# 1.5.1
+
+*   **The debug stick**, as in 1.13, now comes with Backport Core: `/give @p backportcore:debug_stick`. In creative, for operators, attack a block to pick one of its properties and use the stick on it to change that property. It is in the Operator Utilities tab with the newer creative tabs. It was Update Aquatic Backport's; debug sticks in existing worlds carry over.
+
 # 1.5.0
 
 *   **Less lag from simulation distance**: water, lava and falling-block ticks waiting outside the simulation distance are kept with their chunk instead of being checked again every tick, and come back gradually when you get near, so a big backlog (such as a frozen ocean's) no longer slows every tick or changes a whole area at once.

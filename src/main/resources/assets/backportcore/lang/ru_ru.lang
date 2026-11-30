@@ -606,6 +606,10 @@ credits_and_attribution.button.licenses=Лицензии
 
 # 1.14 to 26.3: the jigsaw block (block.CoreBlocks, Core 1.4.5).
 tile.backportcore.jigsaw.name=Пазл
+item.backportcore.debug_stick.name=Палочка отладки
+item.backportcore.debug_stick.empty=Свойства объекта %s не заданы
+item.backportcore.debug_stick.select=выбрано «%s» (%s)
+item.backportcore.debug_stick.update=«%s»: %s
 jigsaw_block.pool=Пул шаблонов:
 jigsaw_block.name=Название:
 jigsaw_block.target=Название цели:

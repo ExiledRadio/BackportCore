@@ -606,6 +606,10 @@ credits_and_attribution.button.licenses=Licenças
 
 # 1.14 to 26.3: the jigsaw block (block.CoreBlocks, Core 1.4.5).
 tile.backportcore.jigsaw.name=Bloco-Quebra-Cabeça
+item.backportcore.debug_stick.name=Graveto de Depuração
+item.backportcore.debug_stick.empty=%s não tem propriedades
+item.backportcore.debug_stick.select=selecionou "%s" (%s)
+item.backportcore.debug_stick.update="%s" alterado para %s
 jigsaw_block.pool=Conjunto-alvo:
 jigsaw_block.name=Nome:
 jigsaw_block.target=Nome do alvo:

@@ -626,6 +626,12 @@ jigsaw_block.levels=Levels: %s
 jigsaw_block.keep_jigsaws=Keep Jigsaws
 jigsaw_block.generate=Generate
 
+# 1.13: the debug stick (item.DebugStick, Core 1.5.1; Update Aquatic Backport before).
+item.backportcore.debug_stick.name=Debug Stick
+item.backportcore.debug_stick.empty=%s has no properties
+item.backportcore.debug_stick.select=selected "%s" (%s)
+item.backportcore.debug_stick.update="%s" to %s
+
 # 1.5.0: freeze ticks (freeze.FreezeTicks), moved from Caves & Cliffs Backport for 26.4's Freezing.
 config.backportcore.freezing=Freezing
 death.attack.freeze=%1$s froze to death
