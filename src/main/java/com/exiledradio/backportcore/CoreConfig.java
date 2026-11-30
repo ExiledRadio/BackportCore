@@ -327,6 +327,22 @@ public final class CoreConfig {
         @Config.Comment("Vanilla's text as the newer versions word it. Off: 1.12.2's wording.")
         @Setting.Client
         public boolean wording = true;
+
+        @Config.Comment({
+                "Air bubbles stay on screen after you surface, while your air refills (1.13 on). Off: they show",
+                "only under water, as 1.12.2. Client only; a server ignores it."
+        })
+        @Setting.Client
+        public boolean airAfterSurfacing = true;
+
+        @Config.Comment({
+                "When a HUD mod draws a bar itself (Classic Bars, Better UX, RPG-Hud; Mantle for hearts), the",
+                "backports' version of that bar steps aside instead of drawing a second one: air bubbles,",
+                "frozen hearts, the locator bar. Off: the backports do not look for them.",
+                "Client only; a server ignores it."
+        })
+        @Setting.Client
+        public boolean hudModsStepAside = true;
     }
 
     /** A single feature's setting ({@link com.exiledradio.backportcore.presentation.Features}). */

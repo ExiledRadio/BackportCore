@@ -72,6 +72,9 @@ public final class LookFeelPage {
         // The top of the page, outside the sections.
         KNOWN.put("backportcore/lookandfeel/newerLook", "");
         KNOWN.put("backportcore/lookandfeel/newestLook", "");
+        // HUD switches that follow no look version (hud/HudCompat), beside the single features.
+        KNOWN.put("backportcore/lookandfeel/airAfterSurfacing", "features");
+        KNOWN.put("backportcore/lookandfeel/hudModsStepAside", "features");
 
         // The backports' switches as they are today.
         KNOWN.put("trailsandtalesbackport/lookandfeel/enabled", "backports");

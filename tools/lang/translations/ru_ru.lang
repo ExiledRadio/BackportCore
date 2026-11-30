@@ -235,3 +235,7 @@ backportcore.general.features.chatdrafts.tooltip=«Сохранять черно
 backportcore.general.features.repeatrecipe.tooltip=«Повторить рецепт» из 26.4: R снова выкладывает последний рецепт из книги рецептов. DEFAULT следует облику; ON и OFF его игнорируют. Только на клиенте.
 backportcore.general.features.otherplayers.tooltip=Экран «Другие игроки» на P из 26.4: заглушить чат игроков. DEFAULT следует облику; ON и OFF его игнорируют. Только на клиенте.
 backportcore.general.features.improvedfog.tooltip=«Улучшенный туман» из 26.4: туман принимает цвет неба (Настройки графики). DEFAULT следует облику; ON и OFF его игнорируют. Только на клиенте.
+backportcore.general.lookandfeel.airaftersurfacing=Пузырьки воздуха после всплытия
+backportcore.general.lookandfeel.hudmodsstepaside=Уступать полосы модам HUD
+backportcore.general.lookandfeel.airaftersurfacing.tooltip=Пузырьки воздуха остаются на экране после всплытия, пока восстанавливается воздух (с 1.13). Выкл.: видны только под водой, как в 1.12.2. Только клиент; сервер это игнорирует.
+backportcore.general.lookandfeel.hudmodsstepaside.tooltip=Когда мод HUD сам рисует полосу (Classic Bars, Better UX, RPG-Hud; Mantle для сердец), версия этой полосы из бэкпортов уступает ему, а не рисует вторую: пузырьки воздуха, замёрзшие сердца, полоса локатора. Выкл.: бэкпорты их не ищут. Только клиент; сервер это игнорирует.

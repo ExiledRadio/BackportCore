@@ -250,6 +250,8 @@ public final class BackportCore {
             com.exiledradio.backportcore.presentation.client.PresentationClient.loadComplete();
             com.exiledradio.backportcore.creative.client.CreativeTabsClient.loadComplete();
             com.exiledradio.backportcore.smithing.client.ArmorTrimsClient.loadComplete();
+            // Which HUD mods draw bars the backports then leave alone.
+            com.exiledradio.backportcore.hud.HudCompat.log();
         }
     }
 

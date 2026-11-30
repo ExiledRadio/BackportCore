@@ -171,7 +171,16 @@ if (project.hasProperty('selftest')) {
 			include 'com/exiledradio/backportcore/selftest/trimshots/**'
 		}
 	}
+	// The HUD beside HUD mods in a real instance: see selftest/hudshots/HudShotsMod.
+	// `gradlew hudShotsJar reobfHudShotsJar -Pselftest=all`.
+	task hudShotsJar(type: Jar) {
+		classifier = 'hudshots'
+		from(sourceSets.main.output) {
+			include 'com/exiledradio/backportcore/selftest/hudshots/**'
+		}
+	}
 	reobf {
+		hudShotsJar { mappingType = 'SEARGE' }
 		trimShotsJar { mappingType = 'SEARGE' }
 		lookShotsJar { mappingType = 'SEARGE' }
 		monumentCheckJar { mappingType = 'SEARGE' }

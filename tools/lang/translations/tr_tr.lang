@@ -235,3 +235,7 @@ backportcore.general.features.chatdrafts.tooltip=1.21.9'un Gönderilmemiş Mesaj
 backportcore.general.features.repeatrecipe.tooltip=26.4'ün Tarifi tekrarla tuşu: R, tarif kitabının son tarifini yeniden yerleştirir. DEFAULT görünümü izler; ON ve OFF onu yok sayar. Yalnızca istemci.
 backportcore.general.features.otherplayers.tooltip=26.4'ün P'deki Diğer Oyuncular ekranı: oyuncuların sohbetini sessize alma. DEFAULT görünümü izler; ON ve OFF onu yok sayar. Yalnızca istemci.
 backportcore.general.features.improvedfog.tooltip=26.4'ün Geliştirilmiş Sis ayarı: sis gökyüzünün rengini alır (Görüntü Ayarları). DEFAULT görünümü izler; ON ve OFF onu yok sayar. Yalnızca istemci.
+backportcore.general.lookandfeel.airaftersurfacing=Yüzeye çıktıktan sonra hava kabarcıkları
+backportcore.general.lookandfeel.hudmodsstepaside=Çubukları HUD modlarına bırak
+backportcore.general.lookandfeel.airaftersurfacing.tooltip=Yüzeye çıktıktan sonra hava dolarken hava kabarcıkları ekranda kalır (1.13'ten itibaren). Kapalı: 1.12.2'deki gibi yalnızca su altında görünür. Yalnızca istemci; sunucu bunu yok sayar.
+backportcore.general.lookandfeel.hudmodsstepaside.tooltip=Bir HUD modu bir çubuğu kendisi çizdiğinde (Classic Bars, Better UX, RPG-Hud; kalpler için Mantle), backport'ların o çubuğu ikinci bir tane çizmek yerine kenara çekilir: hava kabarcıkları, donmuş kalpler, konum çubuğu. Kapalı: backport'lar onları aramaz. Yalnızca istemci; sunucu bunu yok sayar.

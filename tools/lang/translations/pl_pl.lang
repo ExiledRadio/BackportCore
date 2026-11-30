@@ -235,3 +235,7 @@ backportcore.general.features.chatdrafts.tooltip=„Zapisz niewysłane wiadomoś
 backportcore.general.features.repeatrecipe.tooltip=„Powtórz recepturę” z 26.4: R ponownie układa ostatnią recepturę z księgi receptur. DEFAULT podąża za wyglądem; ON i OFF go ignorują. Tylko po stronie klienta.
 backportcore.general.features.otherplayers.tooltip=Ekran Inni gracze pod P z 26.4: wyciszanie czatu graczy. DEFAULT podąża za wyglądem; ON i OFF go ignorują. Tylko po stronie klienta.
 backportcore.general.features.improvedfog.tooltip=„Ulepszona mgła” z 26.4: mgła przybiera kolor nieba (Ustawienia graficzne). DEFAULT podąża za wyglądem; ON i OFF go ignorują. Tylko po stronie klienta.
+backportcore.general.lookandfeel.airaftersurfacing=Bąbelki powietrza po wynurzeniu
+backportcore.general.lookandfeel.hudmodsstepaside=Zostaw paski modom HUD
+backportcore.general.lookandfeel.airaftersurfacing.tooltip=Bąbelki powietrza zostają na ekranie po wynurzeniu, dopóki powietrze się uzupełnia (od 1.13). Wyłączone: widać je tylko pod wodą, jak w 1.12.2. Tylko klient; serwer to ignoruje.
+backportcore.general.lookandfeel.hudmodsstepaside.tooltip=Gdy mod HUD sam rysuje pasek (Classic Bars, Better UX, RPG-Hud; Mantle dla serc), wersja tego paska z backportów ustępuje zamiast rysować drugi: bąbelki powietrza, zamarznięte serca, pasek lokalizatora. Wyłączone: backporty ich nie szukają. Tylko klient; serwer to ignoruje.

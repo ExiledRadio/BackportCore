@@ -155,7 +155,9 @@ public final class LocatorBarClient {
 
     /** @return true while the bar takes the experience bar's place ({@code nextContextualInfoState}) */
     private boolean showing(Minecraft mc) {
-        if (waypoints.isEmpty() || !enabled() || mc.player == null) {
+        // A HUD mod that draws its own experience bar (Better UX, RPG-Hud) keeps it: no second bar over it.
+        if (waypoints.isEmpty() || !enabled() || mc.player == null
+                || com.exiledradio.backportcore.hud.HudCompat.stepsAside(com.exiledradio.backportcore.hud.HudCompat.Bar.EXPERIENCE)) {
             return false;
         }
         boolean experience = mc.playerController.gameIsSurvivalOrAdventure();

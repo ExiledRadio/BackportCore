@@ -235,3 +235,7 @@ backportcore.general.features.chatdrafts.tooltip=1.21.9 的「儲存未傳送的
 backportcore.general.features.repeatrecipe.tooltip=26.4 的「重複配方」：按 R 再次放置配方書中的上一個配方。DEFAULT 跟隨外觀；ON 和 OFF 忽略外觀。僅用戶端生效。
 backportcore.general.features.otherplayers.tooltip=26.4 的 P 鍵「其他玩家」畫面：將玩家的聊天設為靜音。DEFAULT 跟隨外觀；ON 和 OFF 忽略外觀。僅用戶端生效。
 backportcore.general.features.improvedfog.tooltip=26.4 的「改善迷霧效果」：迷霧呈現天空的顏色（顯示設定）。DEFAULT 跟隨外觀；ON 和 OFF 忽略外觀。僅用戶端生效。
+backportcore.general.lookandfeel.airaftersurfacing=浮出水面後的氣泡
+backportcore.general.lookandfeel.hudmodsstepaside=將狀態列交給 HUD 模組
+backportcore.general.lookandfeel.airaftersurfacing.tooltip=浮出水面後，氣泡會在氧氣恢復期間持續顯示在畫面上（1.13 起）。關閉：只在水下顯示，與 1.12.2 相同。僅限用戶端；伺服器會忽略。
+backportcore.general.lookandfeel.hudmodsstepaside.tooltip=當 HUD 模組自行繪製某條狀態列時（Classic Bars、Better UX、RPG-Hud；愛心由 Mantle 繪製），各移植模組中的該狀態列會讓位，而不是再畫一條：氣泡、凍結的愛心、定位列。關閉：移植模組不會偵測它們。僅限用戶端；伺服器會忽略。

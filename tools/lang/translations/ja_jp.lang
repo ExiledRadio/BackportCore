@@ -235,3 +235,7 @@ backportcore.general.features.chatdrafts.tooltip=1.21.9の「未送信のチャ�
 backportcore.general.features.repeatrecipe.tooltip=26.4の「レシピの繰り返し」: Rでレシピブックの最後のレシピをもう一度置きます。DEFAULTは見た目に従い、ONとOFFは見た目を無視します。クライアント専用。
 backportcore.general.features.otherplayers.tooltip=26.4のPの「他のプレイヤー」画面: プレイヤーのチャットをミュートします。DEFAULTは見た目に従い、ONとOFFは見た目を無視します。クライアント専用。
 backportcore.general.features.improvedfog.tooltip=26.4の「霧の改良」: 霧が空の色になります(ビデオ設定)。DEFAULTは見た目に従い、ONとOFFは見た目を無視します。クライアント専用。
+backportcore.general.lookandfeel.airaftersurfacing=浮上後の空気の泡
+backportcore.general.lookandfeel.hudmodsstepaside=バーを HUD Mod に任せる
+backportcore.general.lookandfeel.airaftersurfacing.tooltip=浮上したあとも、空気が回復するまで泡が画面に残ります（1.13 以降）。オフ：1.12.2 と同じく水中でのみ表示されます。クライアントのみ。サーバーは無視します。
+backportcore.general.lookandfeel.hudmodsstepaside.tooltip=HUD Mod がバーを自分で描画する場合（Classic Bars、Better UX、RPG-Hud。ハートは Mantle）、移植 Mod 側のそのバーは 2 本目を描かずに譲ります：空気の泡、凍ったハート、ロケーターバー。オフ：移植 Mod はそれらを探しません。クライアントのみ。サーバーは無視します。
