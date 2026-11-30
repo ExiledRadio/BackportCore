@@ -1,6 +1,7 @@
 # 1.5.1
 
 *   **The debug stick**, as in 1.13, now comes with Backport Core: `/give @p backportcore:debug_stick`. In creative, for operators, attack a block to pick one of its properties and use the stick on it to change that property. It is in the Operator Utilities tab with the newer creative tabs. It was Update Aquatic Backport's; debug sticks in existing worlds carry over.
+*   **The mouse cursor changes shape over buttons and other clickable things**, as in 1.21.9, with a backport of 1.21.9 or later: a pointing hand over buttons, sliders, links in chat and books, creative tabs and enchantments, an I-beam over text fields, a left-right arrow while dragging a slider, and "not allowed" over greyed-out buttons. Uses your system's own cursors. Turn it off with Allow Cursor Changes in Mouse Settings.
 *   **Works with HUD mods**: when Classic Bars, Better UX or RPG-Hud (in any style but its default vanilla one) draws its own air bar, the 1.21.2 air bubbles step aside instead of drawing a second one on top. With Better UX or a styled RPG-Hud, which draw their own experience bar, the locator bar steps aside too. The log names each HUD mod found and what stepped aside. The new **Leave Bars to HUD Mods** switch (Look & Feel page) turns this off.
 *   Fixed: two rows of air bubbles after surfacing with a 1.21.2 or later look and Update Aquatic Backport. The 1.21.2 bubbles now cover the refill alone.
 *   **Air Bubbles After Surfacing** (Look & Feel page): off, the air bubbles show only under water, as 1.12.2.
@@ -27,7 +28,8 @@
 *   **Click-to-copy chat text**, as in 1.15, for /tellraw and other text.
 *   **Monster Hunter and Monsters Hunted** count the backports' hostile mobs, and **Adventuring Time** counts the sulfur caves, dappled forest and ice caves.
 *   **26.4's look**: Improved Fog in Video Settings, the Repeat Recipe key, names on the recipe book's tabs, Other Players with Mute, and 26.4's creative tab order.
-*   **The player preview in the inventory stays in its box**, as in 1.20.2, so a flying or riding player no longer covers the armor slots. A gliding player in the preview banks as they really do, whichever way they face.
+*   **The player preview in the inventory stays in its box**, as in 1.20.2, so a flying or riding player no longer covers the armor slots.
+ A gliding player in the preview banks as they really do, whichever way they face.
 *   **Mod settings pages**: mods with their own config files can have a page on the settings screen too.
 *   **Fixed: gliding straight up with an elytra kicked you** ("Invalid move player packet received") with OptiFine's Fast Math on.
 *   A mod that replaces one of vanilla's block entities by its id (the cause of "is missing a mapping! This is a bug!" with spawners) is now named in the log.
