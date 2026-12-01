@@ -1,5 +1,6 @@
 # 1.6.0
 
+*   Fixed: while the game was frozen with `/tick freeze`, new chunks generated but never appeared: flying into new terrain showed empty sky. They now load and show as in current Java, while blocks and mobs stay frozen.
 *   **Crawling for any backport**: Village & Pillage Backport can now turn on 1.14's crawling without Update Aquatic Backport. Under a closed trapdoor or in a one-block gap you lie flat and crawl at sneaking speed until there is room to stand. With both installed, crawling is on if either has it on.
 *   Fixed: crops, saplings and other randomly ticking blocks only grew within 8 chunks of a player, whatever the simulation distance. They now grow in the whole simulation distance, as in 1.21.5 and later. Lightning still needs a player within 8 chunks, as in current versions.
 *   Fixed: music did not keep playing while the game was paused (1.21.6 music options), and the debug log filled with "music could not go on while paused" every tick.
