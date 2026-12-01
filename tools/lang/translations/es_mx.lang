@@ -235,3 +235,7 @@ backportcore.general.features.chatdrafts.tooltip="Guardar msjs. sin enviar" de l
 backportcore.general.features.repeatrecipe.tooltip="Repetir receta" de la 26.4: R vuelve a colocar la última receta del libro de recetas. DEFAULT sigue la apariencia; ON y OFF la ignoran. Solo en el cliente.
 backportcore.general.features.otherplayers.tooltip=La pantalla Otros jugadores en P de la 26.4: silenciar el chat de los jugadores. DEFAULT sigue la apariencia; ON y OFF la ignoran. Solo en el cliente.
 backportcore.general.features.improvedfog.tooltip="Niebla mejorada" de la 26.4: la niebla toma el color del cielo (Opciones de gráficos). DEFAULT sigue la apariencia; ON y OFF la ignoran. Solo en el cliente.
+backportcore.general.lookandfeel.airaftersurfacing=Burbujas de aire al salir del agua
+backportcore.general.lookandfeel.hudmodsstepaside=Dejar las barras a los mods de HUD
+backportcore.general.lookandfeel.airaftersurfacing.tooltip=Las burbujas de aire siguen en pantalla al salir a la superficie, mientras se recupera el aire (desde la 1.13). Desactivado: solo se ven bajo el agua, como en la 1.12.2. Solo del cliente; el servidor lo ignora.
+backportcore.general.lookandfeel.hudmodsstepaside.tooltip=Cuando un mod de HUD dibuja una barra por su cuenta (Classic Bars, Better UX, RPG-Hud; Mantle para los corazones), la versión de los backports de esa barra se hace a un lado en lugar de dibujar una segunda: burbujas de aire, corazones congelados, la barra localizadora. Desactivado: los backports no los buscan. Solo del cliente; el servidor lo ignora.

@@ -127,6 +127,11 @@ final class PatchTests {
             {"net.minecraft.block.BlockPistonBase", "P85", new String[] {"destroyedByPiston"}},
             {"net.minecraft.world.WorldServer", "P86", new String[] {"decides", "enoughDeepSleeping", "sleepersChanged"}},
             {"net.minecraft.world.WorldEntitySpawner", "P90", new String[] {"allowed"}},
+            {"net.minecraft.client.gui.GuiButton", "P92", new String[] {"button"}},
+            {"net.minecraft.client.gui.GuiButtonImage", "P92", new String[] {"button"}},
+            {"net.minecraftforge.fml.client.config.GuiButtonExt", "P92", new String[] {"button"}},
+            {"net.minecraft.client.gui.GuiTextField", "P92", new String[] {"textField"}},
+            {"net.minecraft.client.gui.GuiSlot", "P92", new String[] {"list"}},
     };
 
     private PatchTests() {
@@ -348,7 +353,7 @@ final class PatchTests {
                         check("SRG P37: vanilla's spot check calls func_185331_a (isValidEmptySpawnBlock) twice", srgCalls == 2, srgCalls);
                         continue;
                     }
-                    if (name.endsWith(".GuiSlot")) {
+                    if (name.endsWith(".GuiSlot") && "P31".equals(c[1])) {
                         // The SRG jar is vanilla's, without Forge's binary patches; P31's list half swaps Forge's
                         // drawContainerBackground call, which a real game has (Forge patches before any transformer).
                         // On vanilla's bytes it must leave the class alone; the dev chain above checks the patch.
@@ -442,6 +447,7 @@ final class PatchTests {
             case "P84": case "P85": cls = "PistonTransformer"; break;
             case "P86": case "P87": cls = "SleepTransformer"; break;
             case "P90": cls = "SpawnPrecheckTransformer"; break;
+            case "P92": cls = "CursorShapesTransformer"; break;
             default: cls = "CameraHeightTransformer"; break;
         }
         return (IClassTransformer) Class.forName("com.exiledradio.backportcore.asm." + cls).newInstance();

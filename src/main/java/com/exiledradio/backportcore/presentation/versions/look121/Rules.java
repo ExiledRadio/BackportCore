@@ -95,15 +95,36 @@ public final class Rules {
         return rainLevel * light * (precipitation ? 1.0F : 0.5F);
     }
 
-    /** @return the fog start with rain fog {@code m} (0 to 1) */
-    public static float rainFogStart(float start, float m) {
-        return start + -160.0F * m;
+    /**
+     * 1.21.6's rain fog is its own fog, not the render distance's: the environmental fog ({@code fog_start_distance} 0,
+     * {@code fog_end_distance} 1024 in the overworld) starts 160 blocks nearer and ends 256 nearer (never nearer than
+     * 96) by {@code m}, and the shader takes the larger of it and the render-distance fog ({@code fog.glsl}).
+     *
+     * @return the environmental fog's value at the camera (0 to 1) with rain fog {@code m}
+     */
+    public static float rainFogAtCamera(float m) {
+        float start = RAIN_FOG_BASE_START + -160.0F * m;
+        float end = Math.max(Math.min(96.0F, RAIN_FOG_BASE_END), RAIN_FOG_BASE_END + -256.0F * m);
+        return start >= 0.0F ? 0.0F : -start / (end - start);
     }
 
-    /** @return the fog end with rain fog {@code m}: pulled in by up to 256 blocks, never nearer than 96 */
-    public static float rainFogEnd(float end, float m) {
-        return Math.max(Math.min(96.0F, end), end + -256.0F * m);
+    /**
+     * 1.12.2 has one linear fog, so the rain fog's haze goes into the render-distance fog: from vanilla's value at the
+     * camera ({@link #rainFogAtCamera}) to full at the render-distance fog's {@code end}, unchanged. It is never less
+     * fog than 1.21.6's larger-of-the-two (both lines meet or pass theirs at the camera and at the end).
+     *
+     * @return the fog start with rain fog {@code m} (0 to 1); {@code start} itself when that is already nearer
+     */
+    public static float rainFogStart(float start, float end, float m) {
+        float atCamera = rainFogAtCamera(m);
+        if (atCamera <= 0.0F) {
+            return start;
+        }
+        return Math.min(start, -atCamera * end / (1.0F - atCamera));
     }
+
+    static final float RAIN_FOG_BASE_START = 0.0F;
+    static final float RAIN_FOG_BASE_END = 1024.0F;
 
     // ---- 1.21.11: nether fog (the_nether's fog_start_distance and fog_end_distance) ----
 

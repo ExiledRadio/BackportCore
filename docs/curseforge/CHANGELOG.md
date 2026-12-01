@@ -1,3 +1,19 @@
+# 1.5.1
+
+*   **The debug stick**, as in 1.13, now comes with Backport Core: `/give @p backportcore:debug_stick`. In creative, for operators, attack a block to pick one of its properties and use the stick on it to change that property. It is in the Operator Utilities tab with the newer creative tabs. It was Update Aquatic Backport's; debug sticks in existing worlds carry over.
+*   **The mouse cursor changes shape over buttons and other clickable things**, as in 1.21.9, with a backport of 1.21.9 or later: a pointing hand over buttons, sliders, links in chat and books, creative tabs and enchantments, an I-beam over text fields, a left-right arrow while dragging a slider, and "not allowed" over greyed-out buttons. Uses your system's own cursors. Turn it off with Allow Cursor Changes in Mouse Settings.
+*   **Works with HUD mods**: when Classic Bars, Better UX or RPG-Hud (in any style but its default vanilla one) draws its own air bar, the 1.21.2 air bubbles step aside instead of drawing a second one on top. With Better UX or a styled RPG-Hud, which draw their own experience bar, the locator bar steps aside too. The log names each HUD mod found and what stepped aside. The new **Leave Bars to HUD Mods** switch (Look & Feel page) turns this off.
+*   Fixed: two rows of air bubbles after surfacing with a 1.21.2 or later look and Update Aquatic Backport. The 1.21.2 bubbles now cover the refill alone.
+*   **Air Bubbles After Surfacing** (Look & Feel page): off, the air bubbles show only under water, as 1.12.2.
+*   Fixed: the game crashed at startup with Quark (RotN Edition) unless its "Pistons move tile entities" option was off.
+*   **CraftTweaker support**: `mods.backport.*` scripts change the backports' stonecutter, fletching table (both tabs), smoker, blast furnace, campfire, composter, smithing upgrades, villager trades and wandering trader trades. `/backporttweaks` shows what each one does now. The guide is docs/CRAFTTWEAKER.md on GitHub.
+*   **Log lines that name the mod behind a problem.** Search your log or crash report for `Backport check` and send us that line instead of the whole log. Crash reports get a Backport Core section naming the mod the crash comes from and whether it's a backport. The log also names the mods near the 4096 block id limit, mods that replace vanilla blocks, items or mobs, the mod that changed code one of Core's patches needed, who generates the overworld, nether and end, and the missing mods behind a world's missing blocks. The list of phrases is in docs/TROUBLESHOOTING.md on GitHub.
+*   Fixed: thick fog in rain with a 1.21.6 or later look, worst under a roof and at low render distances (at 2 chunks the nearest blocks were 80% fog). Rain now adds 1.21.6's light haze: about 15% at your feet, fading into the normal fog at the render distance.
+*   **Core's supplied blocks can be crafted** with their vanilla recipes when every ingredient is in the game, such as an iron chain from two iron nuggets and an iron ingot. Smelting too, such as cobbled deepslate into deepslate. Blocks whose ingredients are missing stay decorative.
+*   For mod authors: `DynamicTrees.has(world, pos, feature)` says whether Dynamic Trees takes a tree at a spot, so worldgen can leave a spot it refuses empty instead of placing a static tree.
+*   **Armor trims on other mods' armor**, with Trails & Tales Backport (its Modded Armor Trims setting): icons show the trim, fitted to each piece, and armor with a model of its own (Ice and Fire's dragon scale and sea serpent armor, for one) shows it on the model, not on horns or spikes. Hats, crowns and masks take no trim. Checked piece by piece for RLCraft and RLCraft Dregora; other mods' armor follows 1.20 unless the setting is All.
+*   **Fixed: armor trims didn't show on players with Mo' Bends** installed. They now bend with its limbs.
+
 # 1.5.0
 
 *   **Less lag from simulation distance**: water, lava and falling-block ticks waiting outside the simulation distance are kept with their chunk instead of being checked again every tick, and come back gradually when you get near, so a big backlog (such as a frozen ocean's) no longer slows every tick or changes a whole area at once.
@@ -13,19 +29,18 @@
 *   **Today's block sounds** for the blocks Core and the backports add: the 55 sound types 1.12.2 lacks, with today's sounds.
 *   **More vibrations for sculk sensors and wardens**, as in 1.19: items and falling blocks landing, stripping and tilling, bows and tridents released, spawners spawning, chickens laying eggs, sheep eating, chorus fruit, eyes of ender, broken paintings and item frames, and more. With a 1.20 backport, 1.20.2's too.
 *   **Pistons move blocks that hold items** when the block allows it, such as Village & Pillage's composter, as in 1.14.
-*   **Armor trims on other mods' armor**, with Trails & Tales Backport (its Modded Armor Trims setting): icons show the trim, fitted to each piece, and armor with a model of its own (Ice and Fire's dragon scale and sea serpent armor, for one) shows it on the model, not on horns or spikes. Hats, crowns and masks take no trim. Checked piece by piece for RLCraft and RLCraft Dregora; other mods' armor follows 1.20 unless the setting is All.
 *   **Eating in Creative**, as in 1.15: any food can be eaten, and nothing is used up (a soup or stew stays a soup or stew). With a 1.15 or later backport installed.
 *   **Leashed boats**, as in 1.21.6: a lead ties a boat to you or to a fence, and it follows on a springy rope that snaps past 12 blocks.
 *   **The playersSleepingPercentage game rule**, as in 1.17 (with a 1.17 or later backport): how many players must sleep to skip the night, shown above the hotbar.
 *   **Click-to-copy chat text**, as in 1.15, for /tellraw and other text.
 *   **Monster Hunter and Monsters Hunted** count the backports' hostile mobs, and **Adventuring Time** counts the sulfur caves, dappled forest and ice caves.
 *   **26.4's look**: Improved Fog in Video Settings, the Repeat Recipe key, names on the recipe book's tabs, Other Players with Mute, and 26.4's creative tab order.
-*   **The player preview in the inventory stays in its box**, as in 1.20.2, so a flying or riding player no longer covers the armor slots. A gliding player in the preview banks as they really do, whichever way they face.
+*   **The player preview in the inventory stays in its box**, as in 1.20.2, so a flying or riding player no longer covers the armor slots.
+ A gliding player in the preview banks as they really do, whichever way they face.
 *   **Mod settings pages**: mods with their own config files can have a page on the settings screen too.
 *   **Fixed: gliding straight up with an elytra kicked you** ("Invalid move player packet received") with OptiFine's Fast Math on.
 *   A mod that replaces one of vanilla's block entities by its id (the cause of "is missing a mapping! This is a bug!" with spawners) is now named in the log.
 *   **The inventory key opens a chest boat's chest** while you ride it, as in 1.19.
-*   **Fixed: armor trims didn't show on players with Mo' Bends** installed. They now bend with its limbs.
 *   **Stone Age** counts blackstone (1.16) and cobbled deepslate (1.17), from whichever mod adds them.
 *   **The spawner**, as in 1.19.3: in the Spawn Eggs tab, pick block gives one, and it is called Monster Spawner again ("Spawner" from 1.13). From 1.20.3 its inside faces show.
 *   **How Did We Get Here?** asks for the newer effects the installed backports add (Darkness, Conduit Power, Dolphin's Grace, Slow Falling and the rest), as today's game does, and only for those: the advancement stays possible whichever backports you have.
@@ -38,6 +53,10 @@
 *   Fixed: with `/tick freeze`, particles that were moving (such as Dynamic Trees' potion sparkles) flickered back and forth. They hold still, as in today's game.
 *   Fixed: leaving a world with only 1.13 to 1.17 backports installed (Village & Pillage on its own, for one) showed "menu.savingLevel" instead of "Saving world".
 *   Fixed: in modpacks with their own mod list (Scrape and Run's), a backport's Configure button opened Forge's plain config screen instead of the backport's settings page.
+*   **The dragon egg and the ominous banner are in the creative menu**, as in 1.19.3 (the ominous banner with Village & Pillage Backport), and the spawner's tooltip says how to set its mob.
+*   **Fixed: with a resource pack that changes the creative tabs (Default Dark Mode, for one), the newer creative tabs looked squeezed and overlapped**, and Search and the inventory tab showed the pack's red and blue boxes. The pack's tabs are now drawn at the newer tabs' width.
+*   **Frozen hearts**, as in 1.17: fully frozen, your hearts turn to frozen ones (not while poisoned or withering).
+*   Grass Path is called Dirt Path from 1.17, and Grass is Short Grass from 1.20.3.
 
 # 1.4.9
 

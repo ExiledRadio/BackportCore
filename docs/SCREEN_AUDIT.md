@@ -131,7 +131,7 @@ the screen.
 
 | Element | 26.3 (first) | Ours | What differs | Size |
 |---|---|---|---|---|
-| Hearts, armor, food, air | 1.20.2 sprites; frozen 1.17; air bubbles 1.21.4 | partly | Tricky Trials draws 1.21.4's air bubbles. Frozen hearts are Caves & Cliffs' (powder snow, code). Nothing else differs in art except where `icons.png` comes from the texture layers. | – |
+| Hearts, armor, food, air | 1.20.2 sprites; frozen 1.17; air bubbles 1.21.4 | partly | Tricky Trials draws 1.21.4's air bubbles. Frozen hearts are Core's (`freeze.FrozenHearts`: 1.17's sprites from the 1.17 texture layer while fully frozen, with the textures look at 1.17 or later). Nothing else differs in art except where `icons.png` comes from the texture layers. | – |
 | Experience bar and level | 1.12.2 | matches | – | – |
 | Locator bar | 1.21.6 | matches | Tricky Trials' `LocatorBarHud`. | – |
 | Horse jump bar, camel cooldown | 1.12.2 / 1.20 | matches (code) | Trails & Tales' camel. | – |

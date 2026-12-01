@@ -80,6 +80,9 @@ dependencies {
 	deobfCompile 'curse.maven:fluidlogged-api-485654:8445863'
 	// Compile only: JEI is never required, and only JEI loads the class that uses it.
 	deobfProvided 'mezz.jei:jei_1.12.2:4.16.1.302:api'
+	// CraftTweaker 4.1.20 (maven.blamejared.com): compile only, for the mods.backport.* handlers (compat/crafttweaker),
+	// which CraftTweaker itself loads when it is installed. Nothing else refers to them.
+	deobfProvided 'CraftTweaker2:CraftTweaker2-MC1120-Main:1.12-4.1.20.718'
 	// Realistic Terrain Generation Unofficial 1.1.0 (CurseForge 648514, file 4696300): compile only, for
 	// terrain/rtg/RtgRealisticBiomes, the one class that links against it (RTG 6.1 has the same API there).
 	deobfProvided 'curse.maven:rtgu-648514:4696300'
@@ -171,7 +174,25 @@ if (project.hasProperty('selftest')) {
 			include 'com/exiledradio/backportcore/selftest/trimshots/**'
 		}
 	}
+	// The HUD beside HUD mods in a real instance: see selftest/hudshots/HudShotsMod.
+	// `gradlew hudShotsJar reobfHudShotsJar -Pselftest=all`.
+	task hudShotsJar(type: Jar) {
+		classifier = 'hudshots'
+		from(sourceSets.main.output) {
+			include 'com/exiledradio/backportcore/selftest/hudshots/**'
+		}
+	}
+	// Rain fog under a roof, in the open and under water: see selftest/fogshots/FogShotsMod.
+	// `gradlew fogShotsJar reobfFogShotsJar -Pselftest=all`.
+	task fogShotsJar(type: Jar) {
+		classifier = 'fogshots'
+		from(sourceSets.main.output) {
+			include 'com/exiledradio/backportcore/selftest/fogshots/**'
+		}
+	}
 	reobf {
+		hudShotsJar { mappingType = 'SEARGE' }
+		fogShotsJar { mappingType = 'SEARGE' }
 		trimShotsJar { mappingType = 'SEARGE' }
 		lookShotsJar { mappingType = 'SEARGE' }
 		monumentCheckJar { mappingType = 'SEARGE' }

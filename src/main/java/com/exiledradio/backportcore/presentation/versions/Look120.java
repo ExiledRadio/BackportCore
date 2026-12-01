@@ -72,7 +72,9 @@ public final class Look120 {
 
         // 1.20.3 (23w45a): the spawner renders its inner faces (cube_all_inner_faces, written out for 1.12.2's
         // mob_spawner; 1.12.2's spawner is already on the cutout layer, the item model inherits it).
-        Presentation.core("1.20.3").replaceAsset(SPAWNER_MODEL, rl("look/1.20.3/" + SPAWNER_MODEL));
+        // 23w40a: Grass is Short Grass (1.20.3's wording).
+        Presentation.core("1.20.3").replaceAsset(SPAWNER_MODEL, rl("look/1.20.3/" + SPAWNER_MODEL))
+                .vanillaText(rl("look/1.20.3/vanilla_text"));
 
         // 1.20.5 (24w09a): on Accessibility Settings after Auto-Jump, and last on Video Settings.
         MENU_BLUR.zeroKey("options.off");

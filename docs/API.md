@@ -198,6 +198,32 @@ Career keys are `"profession registry name/career name"`. Added villager trades 
 that have a 1.14 table in Village & Pillage (the 13 vanilla careers and the mason); 1.14 picks two per level
 from the pool. Override `available()` to drop a trade whose item is missing.
 
+## Script changes (`tweak.RecipeTweaks`, `tweak.TradeTweaks`, 1.5.1)
+
+CraftTweaker's `mods.backport.*` handlers (`compat/crafttweaker`, loaded only by CraftTweaker) fill one
+`TweakList` per system; the mod owning the system reads it. Pack makers' guide: docs/CRAFTTWEAKER.md.
+
+```java
+// pre-init: this mod applies the system's changes; the probe answers /backporttweaks
+RecipeTweaks.register(RecipeTweaks.STONECUTTER, MOD_ID, args -> lines);
+
+// a list built once: drop removed entries, then add the added ones; rebuild when changes() moves
+TweakList<TweakRecipe> t = RecipeTweaks.STONECUTTER_RECIPES;
+if (!t.keeps(TweakRecipe.of(input, output))) { ... }
+for (TweakRecipe r : t.added()) { ... }
+
+// one input at a time: an added recipe wins, a removed one gives empty (or 0)
+ItemStack out = RecipeTweaks.result(RecipeTweaks.SMOKER_RECIPES, input, ownResult);
+float chance = RecipeTweaks.value(RecipeTweaks.COMPOSTABLES, stack, ownChance);
+
+// trade pools: own entries plus TradeRegistry's, then the scripts'
+List<VillagerTrade> pool = TradeTweaks.villagerPool(careerKey, level, own);
+List<TraderTrade> traderPool = TradeTweaks.traderPool(TraderPool.SPECIAL, own);
+```
+
+A remove takes out the system's own entries and earlier adds; later adds stay. Smithing upgrades apply
+`SMITHING_UPGRADES` inside Core.
+
 ## Terrain (`terrain.TerrainHeights`, `terrain.WorldHeights`)
 
 For structures laid out ahead of generation:
@@ -487,6 +513,11 @@ in the game has. In the palette they come after 1.12.2's own blocks and before s
 - **Renames.** Copies use their owner's metadata layout. When the owner is added, `backportcore:<name>` becomes
   `<owner>:<name>`; when it is removed, its names become Core's copies (`MissingMappings` for blocks and items).
   Slabs carry their `_double_slab`.
+- **Recipes** (`SuppliedRecipes`, 1.5.1): today's crafting and smelting recipes of each row,
+  `assets/backportcore/supplied/recipes.txt` from `tools/supplied-blocks/recipes.py`. Added at `Register<IRecipe>` LOWEST
+  only for copies Core registered, and only when every ingredient resolves (another copy or its owner's block,
+  `ModernItems`, a family mod's item of the same name, a tag's items and ore name). A grid another recipe already takes
+  is left out. One log line counts recipes added and copies left decorative; the missing ingredients are at debug.
 
 ```java
 Block deepslate = SuppliedBlocks.block("deepslate");      // Core's copy in this game, or null
@@ -1405,8 +1436,8 @@ subclass, found by name; no Core type to implement. Other discs keep 1.12.2's an
 ## Freeze ticks (`freeze.FreezeTicks`, 1.5.0)
 
 1.17's frozen counter with 26.4's rules, shared by every backport that freezes things (Caves & Cliffs' powder snow,
-Game Drops' Freezing). Core does the counting, thawing, damage, slowness, frost overlay and shaking; a source only
-adds ticks.
+Game Drops' Freezing). Core does the counting, thawing, damage, slowness, frost overlay, shaking and 1.17's frozen hearts
+(`FrozenHearts`); a source only adds ticks.
 
 ```java
 FreezeTicks.markInFreezingBlock(entity);          // a freezing block holds it this tick: +1, no thawing (powder snow)

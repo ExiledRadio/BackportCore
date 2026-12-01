@@ -44,14 +44,18 @@ public final class PistonRules {
         return MOVABLE.contains(block);
     }
 
-    /** P84, in place of {@code canPush}'s {@code block.hasTileEntity(state)} (Forge's): true when the piston must refuse. */
-    public static boolean tileEntityStopsPiston(Block block, IBlockState state) {
-        return block.hasTileEntity(state) && !MOVABLE.contains(block);
+    /**
+     * P84, after {@code canPush}'s {@code block.hasTileEntity(state)} (Forge's), which stays in place so other mods'
+     * mixins on that call (Quark's "Pistons move tile entities") still find it: true when the piston must refuse.
+     * hasTileEntity: the call's result, as any such mixin left it.
+     */
+    public static boolean tileEntityStopsPiston(Block block, IBlockState state, boolean hasTileEntity) {
+        return hasTileEntity && !MOVABLE.contains(block);
     }
 
     /** P84 on vanilla's bytes ({@code block.hasTileEntity()}, without Forge). */
-    public static boolean tileEntityStopsPiston(Block block) {
-        return block.hasTileEntity() && !MOVABLE.contains(block);
+    public static boolean tileEntityStopsPiston(Block block, boolean hasTileEntity) {
+        return hasTileEntity && !MOVABLE.contains(block);
     }
 
     /** P85, in place of {@code doMove}'s drop of a destroyed block (Forge's {@code dropBlockAsItemWithChance}). */

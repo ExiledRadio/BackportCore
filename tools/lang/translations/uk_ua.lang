@@ -235,3 +235,7 @@ backportcore.general.features.chatdrafts.tooltip=«Збер. ненадісл. �
 backportcore.general.features.repeatrecipe.tooltip=«Повторити рецепт» з 26.4: R знову викладає останній рецепт із книги рецептів. DEFAULT слідує вигляду; ON і OFF його ігнорують. Лише на клієнті.
 backportcore.general.features.otherplayers.tooltip=Екран «Інші гравці» на P з 26.4: вимкнути чат гравців. DEFAULT слідує вигляду; ON і OFF його ігнорують. Лише на клієнті.
 backportcore.general.features.improvedfog.tooltip=«Покращений туман» з 26.4: туман набуває кольору неба (Налаштування відео). DEFAULT слідує вигляду; ON і OFF його ігнорують. Лише на клієнті.
+backportcore.general.lookandfeel.airaftersurfacing=Бульбашки повітря після спливання
+backportcore.general.lookandfeel.hudmodsstepaside=Залишати смуги модам HUD
+backportcore.general.lookandfeel.airaftersurfacing.tooltip=Бульбашки повітря залишаються на екрані після спливання, поки відновлюється повітря (з 1.13). Вимк.: видно лише під водою, як у 1.12.2. Лише клієнт; сервер це ігнорує.
+backportcore.general.lookandfeel.hudmodsstepaside.tooltip=Коли мод HUD сам малює смугу (Classic Bars, Better UX, RPG-Hud; Mantle для сердець), версія цієї смуги з бекпортів поступається замість малювати другу: бульбашки повітря, замерзлі серця, смуга локатора. Вимк.: бекпорти їх не шукають. Лише клієнт; сервер це ігнорує.

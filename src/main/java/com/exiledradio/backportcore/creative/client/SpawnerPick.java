@@ -8,17 +8,27 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.init.Blocks;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.entity.EntityList;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 1.19.3's pick block on a spawner (22w44a: "Pick block once again works on monster spawners"). 1.12.2's
@@ -31,7 +41,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * stack in hand, survival selects a spawner already in the inventory. Every other block is left to vanilla.
  *
  * <p>From 1.19.3, with the inventory's part of the look on ({@link Presentation#isAtLeast(LookArea, String)}), as the
- * spawner in 1.19.3's Spawn Eggs tab ({@link ModernTabs}).
+ * spawner in 1.19.3's Spawn Eggs tab ({@link ModernTabs}), and so is its tooltip ({@link #onTooltip}).
  *
  * @since 1.5.0
  */
@@ -59,6 +69,51 @@ public final class SpawnerPick {
     public static ItemStack stack() {
         Item item = Item.getItemFromBlock(Blocks.MOB_SPAWNER);
         return new ItemStack(item);
+    }
+
+    /**
+     * 1.19.3's spawner tooltip (22w44a, {@code SpawnerBlock.appendHoverText}): the mob it spawns, gray, when its stack
+     * holds one ({@code BlockEntityTag.SpawnData}, as Ctrl + pick block stores it); otherwise a blank line, "Interact
+     * with Spawn Egg:" in gray and " Sets Mob Type" in blue, which 1.12.2's spawn eggs do on a placed spawner too.
+     */
+    @SubscribeEvent
+    public void onTooltip(ItemTooltipEvent event) {
+        ItemStack stack = event.getItemStack();
+        if (!active() || stack.isEmpty() || stack.getItem() != Item.getItemFromBlock(Blocks.MOB_SPAWNER)) {
+            return;
+        }
+        List<String> lines = tooltip(stack);
+        List<String> tip = event.getToolTip();
+        tip.addAll(Math.min(1, tip.size()), lines);
+    }
+
+    /** @return the lines 1.19.3 adds under a spawner stack's name */
+    public static List<String> tooltip(ItemStack stack) {
+        List<String> out = new ArrayList<String>();
+        String mob = spawnedName(stack);
+        if (mob != null) {
+            out.add(TextFormatting.GRAY + mob);
+        } else {
+            out.add("");
+            out.add(TextFormatting.GRAY + I18n.format("backportcore.spawner.desc1"));
+            out.add(" " + TextFormatting.BLUE + I18n.format("backportcore.spawner.desc2"));
+        }
+        return out;
+    }
+
+    /** @return the name of the mob a spawner stack holds, or null when it holds none (1.19.3's getSpawnEntityDisplayName) */
+    @Nullable
+    static String spawnedName(ItemStack stack) {
+        NBTTagCompound tag = stack.getSubCompound("BlockEntityTag");
+        if (tag == null || !tag.hasKey("SpawnData", 10)) {
+            return null;
+        }
+        String id = tag.getCompoundTag("SpawnData").getString("id");
+        if (id.isEmpty()) {
+            return null;
+        }
+        String name = EntityList.getTranslationName(new ResourceLocation(id));
+        return name == null ? null : I18n.format("entity." + name + ".name");
     }
 
     @SubscribeEvent

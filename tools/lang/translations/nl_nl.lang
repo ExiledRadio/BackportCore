@@ -235,3 +235,7 @@ backportcore.general.features.chatdrafts.tooltip='Niet-verzonden chats opslaan' 
 backportcore.general.features.repeatrecipe.tooltip='Recept herhalen' uit 26.4: R plaatst het laatste recept van het receptenboek opnieuw. DEFAULT volgt het uiterlijk; ON en OFF negeren het. Alleen voor de client.
 backportcore.general.features.otherplayers.tooltip=Het scherm Andere spelers op P uit 26.4: de chat van spelers dempen. DEFAULT volgt het uiterlijk; ON en OFF negeren het. Alleen voor de client.
 backportcore.general.features.improvedfog.tooltip='Verbeterde mist' uit 26.4: de mist neemt de kleur van de lucht aan (Grafische instellingen). DEFAULT volgt het uiterlijk; ON en OFF negeren het. Alleen voor de client.
+backportcore.general.lookandfeel.airaftersurfacing=Luchtbellen na bovenkomen
+backportcore.general.lookandfeel.hudmodsstepaside=Balken aan HUD-mods overlaten
+backportcore.general.lookandfeel.airaftersurfacing.tooltip=De luchtbellen blijven na het bovenkomen in beeld terwijl je lucht weer aanvult (vanaf 1.13). Uit: alleen onder water zichtbaar, zoals in 1.12.2. Alleen client; een server negeert dit.
+backportcore.general.lookandfeel.hudmodsstepaside.tooltip=Als een HUD-mod zelf een balk tekent (Classic Bars, Better UX, RPG-Hud; Mantle voor de hartjes), stapt de versie van de backports opzij in plaats van een tweede te tekenen: luchtbellen, bevroren hartjes, de locatiebalk. Uit: de backports zoeken er niet naar. Alleen client; een server negeert dit.

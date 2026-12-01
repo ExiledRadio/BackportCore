@@ -235,3 +235,7 @@ backportcore.general.features.chatdrafts.tooltip=1.21.9의 '보내지 않은 대
 backportcore.general.features.repeatrecipe.tooltip=26.4의 '제작법 반복': R로 제작법 책의 마지막 제작법을 다시 놓습니다. DEFAULT는 외관을 따르고, ON과 OFF는 외관을 무시합니다. 클라이언트 전용입니다.
 backportcore.general.features.otherplayers.tooltip=26.4의 P 키 '다른 플레이어' 화면: 플레이어의 채팅을 음소거합니다. DEFAULT는 외관을 따르고, ON과 OFF는 외관을 무시합니다. 클라이언트 전용입니다.
 backportcore.general.features.improvedfog.tooltip=26.4의 '개선된 안개': 안개가 하늘의 색을 띱니다 (비디오 설정). DEFAULT는 외관을 따르고, ON과 OFF는 외관을 무시합니다. 클라이언트 전용입니다.
+backportcore.general.lookandfeel.airaftersurfacing=수면 위로 올라온 뒤의 공기 방울
+backportcore.general.lookandfeel.hudmodsstepaside=상태 바를 HUD 모드에 맡기기
+backportcore.general.lookandfeel.airaftersurfacing.tooltip=수면 위로 올라온 뒤에도 공기가 다시 찰 때까지 공기 방울이 화면에 남습니다(1.13부터). 끔: 1.12.2처럼 물속에서만 보입니다. 클라이언트 전용이며 서버는 무시합니다.
+backportcore.general.lookandfeel.hudmodsstepaside.tooltip=HUD 모드가 직접 바를 그리면(Classic Bars, Better UX, RPG-Hud, 하트는 Mantle) 백포트의 해당 바는 두 번째 바를 그리지 않고 비켜 줍니다: 공기 방울, 얼어붙은 하트, 위치 표시 바. 끔: 백포트가 그 모드들을 찾지 않습니다. 클라이언트 전용이며 서버는 무시합니다.

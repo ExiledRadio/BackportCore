@@ -126,6 +126,20 @@ final class Look116118Tests {
             check("look: 1.16.5's \"You Died!\"", "You Died!".equals(v116.get("deathScreen.title")), v116.get("deathScreen.title"));
             check("look: 1.18.2's \"Hide Lightning Flashes\" and \"Saving world\"",
                     "Hide Lightning Flashes".equals(v118.get("options.hideLightningFlashes")) && "Saving world".equals(v118.get("menu.savingLevel")));
+            // 1.17's "Dirt Path" and 1.20.3's "Short Grass", in every language.
+            for (String[] t : new String[][] {{"1.17", "tile.grassPath.name", "Dirt Path"},
+                    {"1.20.3", "tile.tallgrass.name", "Short Grass"}, {"1.20.3", "tile.tallgrass.grass.name", "Short Grass"}}) {
+                Map<String, String> en = lang("/assets/backportcore/look/" + t[0] + "/vanilla_text/en_us.lang");
+                check("look: " + t[0] + "'s \"" + t[2] + "\" (" + t[1] + ")", t[2].equals(en.get(t[1])), en.get(t[1]));
+                List<String> bad = new ArrayList<String>();
+                for (String code : CODES) {
+                    Map<String, String> l = lang("/assets/backportcore/look/" + t[0] + "/vanilla_text/" + code + ".lang");
+                    if (!l.keySet().equals(en.keySet()) || l.get(t[1]) == null || l.get(t[1]).isEmpty()) {
+                        bad.add(code);
+                    }
+                }
+                check("look: " + t[0] + " vanilla_text has " + t[1] + " in every language", bad.isEmpty(), bad);
+            }
             String[] keys = {"options.entityDistanceScaling", "options.screenEffectScale", "options.fovEffectScale",
                     "options.screenEffectScale.tooltip", "options.fovEffectScale.tooltip", "debug.gamemodes.help",
                     "debug.gamemodes.error", "debug.gamemodes.press_f4", "debug.gamemodes.select_next"};

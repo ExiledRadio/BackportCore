@@ -52,6 +52,10 @@ final class DynamicTreesTests {
             check("dt absent: no cactus answer", !DynamicTrees.replacesCactus(world, world.getSpawnPoint()));
             check("dt absent: grows nothing", !DynamicTrees.grow(world, world.getSpawnPoint().up(), new Random(1), "minecraft:oak_checked"));
             check("dt absent: grows no add-on tree", !DynamicTrees.grow(world, world.getSpawnPoint().up(), new Random(1), "dtbackport:cherry"));
+            // Without Dynamic Trees every caller places its own static tree.
+            check("dt absent: has no tree", !DynamicTrees.has(world, world.getSpawnPoint().up(), "minecraft:oak_checked"));
+            check("dt absent: has no add-on tree", !DynamicTrees.has(world, world.getSpawnPoint().up(), "dtbackport:azalea"));
+            check("dt absent: has nothing for a missing world", !DynamicTrees.has(null, world.getSpawnPoint(), "dtbackport:azalea"));
         });
     }
 }

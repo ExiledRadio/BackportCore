@@ -1457,3 +1457,53 @@ or passes an existing constant through a hook of the same type.
 *   **Tested**: `PatchTests` (applied; SRG names); `SimulationTests`: 100,000 waiting ticks held off the queue while the
     spawn's button still pops, a waiting tick in its chunk's save list, a player coming near puts the chunk's ticks back
     and the far water flows and the far button pops.
+## P92. Cursor shapes over widgets
+
+*   **Classes**: `net.minecraft.client.gui.GuiButton` (`drawButton`) and every class that overrides it, `GuiTextField`
+    (`drawTextBox`), `GuiSlot` (`drawScreen`). **Transformer**: `asm/CursorShapesTransformer`. **Hook**:
+    `presentation/client/CursorShapes`. **Since**: 1.5.1.
+*   **Vanilla change**: 1.21.9 (25w35a) changes the mouse cursor over UI elements, with Allow Cursor Changes in Mouse
+    Settings (on by default). Each frame starts at the default cursor; widgets drawn under the mouse call
+    `GuiGraphicsExtractor.requestCursor` (the last wins) and `Gui` hands it to `Window.selectCursor`. 26.3's callers:
+    `AbstractButton` (pointing hand, "not allowed" when inactive), `AbstractSliderButton` (left-right arrow while
+    dragged), `EditBox` (I-beam, "not allowed" when not editable), `AbstractScrollArea` (hand, up-down arrow while
+    dragged), clickable text (chat, with Shift insertions too; books), the creative menu's tabs and scroll bar, the
+    enchanting table's rows. Recipe book slots (`RecipeButton`) and the selected recipe book tab ask for nothing.
+*   **Why a patch**: 1.12.2 has no per-widget draw event; a button's hover is worked out inside `drawButton`, and mods'
+    buttons often override it without calling `super`. Text fields and lists have no event at all.
+*   **What changes**: a static call at the very start of each method, which then runs as before:
+    `button(this, mouseX, mouseY)` (any class with a `drawButton(Minecraft, int, int, float)`; the hook looks only at a
+    `GuiButton`), `textField(this, this.isEnabled)`, `list(this, visible, mouseX, mouseY, getScrollBarX(), initialClickY,
+    scrollMultiplier)`. Chat, books, creative tabs and the enchanting rows ask from `DrawScreenEvent.Post` (no patch).
+    The frame is Forge's `RenderTickEvent`: the cursor is reset at its start and given to the window at its end, only
+    when it differs; with no screen open nothing asks and the arrow comes back. Sliders are buttons with a `dragging`
+    flag (vanilla's two, Forge's, Core's, most mods'). Below a 1.21.9 look, or with the option off, no frame asks.
+*   **The cursors** (`presentation/client/CursorBackend`): Cleanroom (LWJGL 3 through lwjglx) uses GLFW's
+    `glfwCreateStandardCursor` on the game's window, the same system cursors SDL gives 26.3. LWJGL 2 (Forge) only makes
+    cursors from images, but on Windows its cursor handle is a buffer holding an `HCURSOR` that it passes to `SetCursor`
+    on every `WM_SETCURSOR`: Core puts Windows' own `LoadCursorW(NULL, IDC_HAND)` (and the others, through JNA, a 1.12.2
+    library) there, so the player's cursor scheme and size apply. macOS and Linux on LWJGL 2 get Core's drawn copies. A
+    shape the system lacks (GLFW before 3.4 has no "not allowed") stays the arrow, as 26.3's fallback.
+*   **Fails safe**: a method not found, or one that starts at a jump target (code before it would need a frame the
+    method lacks), is left alone. Any failure making or setting a cursor logs once and leaves the arrow for the session.
+*   **Tested**: transformer chain and SRG names (`PatchTests`: `GuiButton`, `GuiButtonImage`, Forge's `GuiButtonExt`,
+    `GuiTextField`, `GuiSlot`); `ClientCursorTests` in the client suite (applied, the option and its 1.21.9 gate, each
+    widget's shape, the death screen's greyed-out then live buttons, real draws through the hooks changing the window's
+    cursor and the arrow coming back).
+
+## P93. Which mod a crash comes from
+
+*   **Class**: `net.minecraft.crash.CrashReport` (`<init>(String, Throwable)`, `saveToFile`). **Transformer**:
+    `asm/CrashReportTransformer`. **Hook**: `util/CrashCheck`. **Since**: 1.5.1.
+*   **Not a vanilla change**: a diagnostic (docs/TROUBLESHOOTING.md). Core adds a `Backport Core` section to every crash
+    report (FML's `registerCrashCallable`) naming the mod of the first mod frame in the crash's deepest cause, a mixin
+    config named in its messages, Core-patched classes it names, and the block id limit.
+*   **Why a patch**: FML calls an `ICrashCallable` from the report's constructor without the report or its cause.
+*   **What changes**: right after `super()` in the constructor, `CrashCheck.cause(cause)` (a thread-local the callable
+    reads moments later). First thing in `saveToFile`, `CrashCheck.saved(this)`: a dedicated server logs the section's
+    lines then, since its log never gets the report and Forge builds throwaway reports at startup that are never saved.
+*   **Fails safe**: both hooks catch everything. Either site not found leaves the class alone and the section says
+    "no cause seen".
+*   **Tested**: G:/VBPTest/diaglogs, `-Dbackportcore.check.testcrash=mod,mixin,backport,vanilla,ids` with Quark, the
+    family and Biomes O' Plenty installed: each made-up report names the right mod, and a dedicated server logs each
+    line once, on save only.

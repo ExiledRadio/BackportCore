@@ -27,6 +27,7 @@ Its one block is today's jigsaw block, for operators building jigsaw structures.
 *   **Modern structures** in 1.12.2 blocks, for the backports' shipwrecks, ocean ruins and later structures. They are scattered the way today's game scatters them, placed chunk by chunk without loading neighbors, and the backports can find the nearest of a kind.
 *   **Data-driven structures**: jigsaw structures from today's data files (structure sets, template pools, `.nbt` templates, biome tags) generate without code. Drop them in `config/backportcore/structures/` or ship them in a mod jar. A guide for porting modern structure mods is in the GitHub repository's `docs/PORTING_STRUCTURES.md`.
 *   **Today's jigsaw block**, for building your own jigsaw structures. It has 26.3's look, its twelve orientations and its edit screen: Target Pool, Name, Target Name, Turns Into, Selection and Placement Priority, Joint Type, Levels 0 to 20, Keep Jigsaws and Generate. Generate assembles the structure right there from its pools. A structure block's saved templates keep their jigsaws, and templates and pools also load from the world's `structures/` folder and data packs. Like the structure block, it is for operators only: creative mode, permission level 2, unbreakable, no drops. Saving templates in today's format isn't supported yet.
+*   **The debug stick**, as in 1.13: `/give @p backportcore:debug_stick`. In creative, for operators, attack a block to pick one of its properties and use the stick on it to change that property, without updating the blocks around it. Only the properties 1.12.2 saves are offered.
 *   **1.14's player poses**: swimming players are 0.6 blocks tall, players with no room to stand crawl until there is room, and other players see both. A small coremod of the library's own adds the hooks 1.12.2 lacks, and does nothing until a backport that swims is installed.
 *   **Structures that fit the land**, planned on the surface or the sea floor of vanilla, superflat, Open Terrain Generator, Biomes O' Plenty, Realistic Terrain Generation and 1.18-height terrain.
 *   **One copy of each block.** Some blocks belong to one update but are needed by another: 1.14's villages are built from 1.13's stripped logs and blue ice, for example. Backport Core keeps the table of which backport owns each shared block, so whichever owner is installed provides it and the others use it. A world can move its blocks and items over from another mod's copies, on demand or when that mod is removed. When two mods add the same block, one of each pair keeps its recipe and creative tab.
@@ -68,9 +69,25 @@ In 18 languages, config screen included: English, Spanish (Spain and Latin Ameri
 *   [Fluidlogged API](https://www.curseforge.com/minecraft/mc-mods/fluidlogged-api) 3.3.3 or newer, for waterlogging. The CurseForge app installs it with Backport Core.
 *   Install both on the client and the server, beside the backports that use them
 
+**Recommended: [JustEnoughIDs](https://www.curseforge.com/minecraft/mc-mods/jeid) or [Roughly Enough IDs](https://www.curseforge.com/minecraft/mc-mods/reid).** Minecraft 1.12.2 has 4096 block ids, and the backports together register a lot of blocks and items. With several backports in a big pack the game can run out of ids and crash at startup ("Invalid id 4096 - maximum id range exceeded"). Either mod raises the limit.
+
 ## Install
 
 Drop this jar and Fluidlogged API's in `mods` on both sides. Delete any older version first, or the two copies will crash on startup with a duplicate mod id.
+
+## Troubleshooting: search your log for...
+
+Search `logs/latest.log` or the crash report for `Backport check`, and send us the line instead of the whole log. Each one names the mod and says what to do.
+
+*   `crash comes from`: the mod the crash is in, and whether it's a backport.
+*   `block ids used`: how close you are to the 4096 block limit, and which mods use the most.
+*   `is held by`: another mod took a vanilla block entity id, such as the spawner's.
+*   `vanilla entries replaced by`: a mod replaced vanilla blocks, items or mobs.
+*   `Backport check: patch`: a Core patch was skipped because another mod changed the same code.
+*   `generation (world type`: which mod generates the overworld, nether and end.
+*   `from mods that are not installed`: the world has blocks from mods that are gone.
+
+The full list is in the GitHub repository's `docs/TROUBLESHOOTING.md`.
 
 ***
 

@@ -235,3 +235,7 @@ backportcore.general.features.chatdrafts.tooltip=« Sauvegarder les brouillons �
 backportcore.general.features.repeatrecipe.tooltip=« Répéter la recette » de la 26.4 : R replace la dernière recette du livre de recettes. DEFAULT suit l'apparence ; ON et OFF l'ignorent. Côté client uniquement.
 backportcore.general.features.otherplayers.tooltip=L'écran Autres joueurs sur P de la 26.4 : couper le chat de joueurs. DEFAULT suit l'apparence ; ON et OFF l'ignorent. Côté client uniquement.
 backportcore.general.features.improvedfog.tooltip=« Brouillard amélioré » de la 26.4 : le brouillard prend la couleur du ciel (Options graphiques). DEFAULT suit l'apparence ; ON et OFF l'ignorent. Côté client uniquement.
+backportcore.general.lookandfeel.airaftersurfacing=Bulles d'air après la remontée
+backportcore.general.lookandfeel.hudmodsstepaside=Laisser les barres aux mods d'ATH
+backportcore.general.lookandfeel.airaftersurfacing.tooltip=Les bulles d'air restent à l'écran après la remontée, pendant que l'air se recharge (depuis la 1.13). Désactivé : elles ne s'affichent que sous l'eau, comme en 1.12.2. Client uniquement ; un serveur l'ignore.
+backportcore.general.lookandfeel.hudmodsstepaside.tooltip=Quand un mod d'ATH dessine lui-même une barre (Classic Bars, Better UX, RPG-Hud ; Mantle pour les cœurs), la version des backports de cette barre s'efface au lieu d'en dessiner une deuxième : bulles d'air, cœurs gelés, barre de localisation. Désactivé : les backports ne les cherchent pas. Client uniquement ; un serveur l'ignore.

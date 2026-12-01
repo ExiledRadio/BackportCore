@@ -53,7 +53,9 @@ public final class Look118 {
     static void register() {
         Presentation.core("1.17")
                 .addSplashes(rl("texts/splashes_added_1_17.txt"))
-                .removeSplashes(rl("texts/splashes_removed_1_17.txt"));
+                .removeSplashes(rl("texts/splashes_removed_1_17.txt"))
+                // 20w45a: Grass Path is Dirt Path (1.17.1's wording).
+                .vanillaText(new ResourceLocation("backportcore", "look/1.17/vanilla_text"));
 
         Contribution v118 = Presentation.core("1.18");
         // The single slots as 1.18.2's jar has them; every image is the same file as 1.16.5's, so 1.16's copy serves.

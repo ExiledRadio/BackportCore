@@ -1,6 +1,8 @@
 package com.exiledradio.backportcore.presentation.versions.look121.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.hud.HudCompat;
 import com.exiledradio.backportcore.presentation.versions.Look121;
 import com.exiledradio.backportcore.presentation.versions.look121.Rules;
 
@@ -14,6 +16,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.GuiIngameForge;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -26,7 +29,9 @@ import java.util.Random;
  * louder and higher as more are empty. Shown under water and while air is below full.
  *
  * <p>Drawn in place of Forge's air bar, at its place ({@code GuiIngameForge.right_height}); other mods still get
- * the bar's post event.
+ * the bar's post event. Update Aquatic Backport's refill bubbles leave the bar to this while it draws
+ * ({@link HudCompat#coreDrawsAir}). A HUD mod that draws its own air bar ({@link HudCompat}) keeps it: this runs at
+ * low priority and steps aside.
  */
 @SideOnly(Side.CLIENT)
 public final class AirBubbles {
@@ -44,10 +49,10 @@ public final class AirBubbles {
     private final Random random = new Random();
     private int lastPopSound;
 
-    @SubscribeEvent
+    @SubscribeEvent(priority = EventPriority.LOW)
     public void air(RenderGameOverlayEvent.Pre event) {
-        // 1.12.2's bar while the game does not look like 1.21.2 (Core's Look & Feel page).
-        if (event.getType() != RenderGameOverlayEvent.ElementType.AIR || !com.exiledradio.backportcore.presentation.Features.on(com.exiledradio.backportcore.presentation.Feature.AIR_BUBBLE_POP)) {
+        // 1.12.2's bar while the game does not look like 1.21.2 (Core's Look & Feel page), or a HUD mod's.
+        if (event.getType() != RenderGameOverlayEvent.ElementType.AIR || !HudCompat.coreDrawsAir()) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
@@ -63,7 +68,7 @@ public final class AirBubbles {
         int top = height - GuiIngameForge.right_height;
         int air = Math.max(0, Math.min(MAX_AIR, player.getAir()));
         boolean underWater = player.isInsideOfMaterial(Material.WATER);
-        if (underWater || air < MAX_AIR) {
+        if (underWater || air < MAX_AIR && CoreConfig.lookAndFeel.airAfterSurfacing) {
             if (!underWater) {
                 this.lastPopSound = 0;
             }

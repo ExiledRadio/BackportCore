@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.asm;
 import net.minecraft.launchwrapper.IClassTransformer;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 
@@ -13,7 +14,8 @@ import java.util.List;
  * call becoming a static call of {@code mechanics/PistonRules} with the same arguments, the receiver first:
  * <ul>
  *   <li>P84 {@code canPush}: {@code block.hasTileEntity(state)} (Forge's; vanilla's {@code block.hasTileEntity()})
- *       becomes {@code PistonRules.tileEntityStopsPiston}, so a registered block with a tile entity can move;</li>
+ *       is followed by {@code PistonRules.tileEntityStopsPiston}, which gets its result, so a registered block with a tile
+ *       entity can move (the call itself stays for other mods' mixins on it: Quark's "Pistons move tile entities");</li>
  *   <li>P85 {@code doMove}: the drop of each block the piston destroys ({@code dropBlockAsItemWithChance}, Forge's;
  *       vanilla's {@code dropBlockAsItem}) becomes {@code PistonRules.destroyedByPiston}, which drops it and adds
  *       1.21.5's breaking effects.</li>
@@ -54,9 +56,12 @@ public final class PistonTransformer implements IClassTransformer {
             Asm.skipped(patch, what, "unexpected shape (" + forge.size() + " + " + vanilla.size() + " hasTileEntity calls)");
             return false;
         }
-        String desc = forge.isEmpty() ? "(Lnet/minecraft/block/Block;)Z" : "(Lnet/minecraft/block/Block;" + STATE + ")Z";
+        // The call stays (other mods' mixins target it, Quark's among them); its receiver and arguments are copied
+        // before it and its result is passed on with them.
+        String desc = forge.isEmpty() ? "(Lnet/minecraft/block/Block;Z)Z" : "(Lnet/minecraft/block/Block;" + STATE + "Z)Z";
         MethodInsnNode call = forge.isEmpty() ? vanilla.get(0) : forge.get(0);
-        m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "tileEntityStopsPiston", desc, false));
+        m.instructions.insertBefore(call, new InsnNode(forge.isEmpty() ? Opcodes.DUP : Opcodes.DUP2));
+        m.instructions.insert(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "tileEntityStopsPiston", desc, false));
         Asm.applied(patch, what);
         return true;
     }

@@ -1,0 +1,166 @@
+# CraftTweaker
+
+CraftTweaker 4.1 (1.12.2) can change the backports' own recipe lists through `mods.backport.*`. Crafting, furnace,
+ore dictionary and brewing recipes already work through CraftTweaker's own handlers.
+
+Each handler has `add`, `remove` and `removeAll`. A remove takes out matching recipes and anything added before it.
+Anything added after a remove stays, so `removeAll()` then `add(...)` leaves only your recipes. Item counts in a
+remove don't matter.
+
+Changes apply in CraftTweaker's post-init, with its other late changes, and show in `crafttweaker.log`. Put the
+same scripts on the server and every client, as with any CraftTweaker script.
+
+To see what a system does now, run `/backporttweaks` (operators). With no arguments it lists the systems and the
+mods that apply them.
+
+```
+/backporttweaks stonecutter minecraft:stone
+/backporttweaks smoker minecraft:beef
+/backporttweaks villagertrades minecraft:farmer/farmer 1
+/backporttweaks wanderingtrader special
+```
+
+## Stonecutter, fletching table, smoker, blast furnace, campfire
+
+`mods.backport.Stonecutter`, `Fletching`, `Smoker`, `BlastFurnace` and `Campfire` all work the same way.
+
+```zenscript
+// add(output, input)
+mods.backport.Stonecutter.add(<minecraft:stone_slab:5> * 2, <minecraft:cobblestone>);
+mods.backport.Smoker.add(<minecraft:leather>, <minecraft:rotten_flesh>);
+mods.backport.Campfire.add(<minecraft:cooked_porkchop>, <minecraft:rotten_flesh>);
+
+// remove(output) or remove(output, input)
+mods.backport.Stonecutter.remove(<minecraft:stone_brick_stairs>);
+mods.backport.BlastFurnace.remove(<minecraft:gold_ingot>);
+mods.backport.Campfire.remove(<minecraft:baked_potato>, <minecraft:potato>);
+
+mods.backport.Fletching.removeAll();
+```
+
+- Stonecutter and fletching table: one input can have many outputs. An added cut joins the list.
+- Smoker and blast furnace: an added recipe doesn't need a furnace recipe. A removed one still works in a furnace.
+  Experience is what the furnace gives for that output.
+- Campfire covers every campfire and the soul campfire.
+
+`Fletching` is the fletching table's Saw tab. Its Arrows tab is `FletchingArrows`, below.
+
+## Fletching table arrows
+
+Village & Pillage Backport's fletching table, Arrows tab. A recipe is a tip, a shaft and an optional feather. An
+ingredient's amount is how many it takes.
+
+```zenscript
+// add(output, tip, shaft) or add(output, tip, shaft, feather)
+mods.backport.FletchingArrows.add(<minecraft:arrow> * 12, <minecraft:flint>, <ore:stickWood>, <minecraft:feather>);
+mods.backport.FletchingArrows.add(<minecraft:spectral_arrow> * 4, <minecraft:glowstone_dust>, <minecraft:arrow> * 4);
+
+// remove(output) or remove(output, tip)
+mods.backport.FletchingArrows.remove(<minecraft:spectral_arrow>);
+mods.backport.FletchingArrows.remove(<minecraft:tipped_arrow>);
+
+mods.backport.FletchingArrows.removeAll();
+```
+
+- An added recipe wins over the table's own for the same inputs.
+- Tipped arrows are one rule for every potion. Removing `<minecraft:tipped_arrow>` turns it off.
+
+## Composter
+
+```zenscript
+// add(input, chance): the chance from 0 to 1 that one item raises the level
+mods.backport.Composter.add(<minecraft:rotten_flesh>, 0.5);
+mods.backport.Composter.add(<ore:treeLeaves>, 0.3);
+
+mods.backport.Composter.remove(<minecraft:wheat_seeds>);
+mods.backport.Composter.removeAll();
+```
+
+An added item replaces its old chance.
+
+## Smithing
+
+The smithing table's upgrades, from Village & Pillage, Nether Update or Trails & Tales Backport.
+
+```zenscript
+// add(output, base, addition); no addition means any netherite ingot
+mods.backport.Smithing.add(<minecraft:golden_sword>, <minecraft:iron_sword>, <minecraft:gold_block>);
+mods.backport.Smithing.add(<mymod:netherite_hammer>, <mymod:diamond_hammer>);
+
+// remove(output) or remove(output, base)
+mods.backport.Smithing.remove(<futuremc:netherite_sword>);
+mods.backport.Smithing.removeAll();
+```
+
+The result keeps the base item's NBT. With the 1.20 table, the upgrade also takes a netherite upgrade template.
+Future MC's own `mods.futuremc.SmithingTable` recipes are still picked up.
+
+## Villager trades
+
+`mods.backport.VillagerTrades`, for careers with a 1.14 trade table (vanilla's, and any a backport adds). A
+career is `"profession/career"`. Levels are 1 (novice) to 5 (master). Each level draws two trades from its pool.
+
+```zenscript
+// add(career, level, output, input [, input2] [, maxUses = 12])
+mods.backport.VillagerTrades.add("minecraft:farmer/farmer", 1, <minecraft:diamond>, <minecraft:emerald> * 5);
+mods.backport.VillagerTrades.add("minecraft:smith/armor", 3, <minecraft:chainmail_chestplate>,
+                                 <minecraft:emerald> * 9, <minecraft:iron_ingot> * 4, 4);
+
+// remove(career, level, output [, input]); "*" for every career, 0 for every level
+mods.backport.VillagerTrades.remove("minecraft:farmer/farmer", 1, <minecraft:bread>);
+mods.backport.VillagerTrades.remove("*", 0, <minecraft:emerald>, <minecraft:wheat>);
+
+// removeAll(career [, level])
+mods.backport.VillagerTrades.removeAll("minecraft:librarian/librarian", 5);
+```
+
+A removed trade stays in the pool but is never offered, so the villager draws another. To buy something from the
+player, make the output emeralds. Prices, stock and villager experience follow the mod's pricing, as for its own
+trades. Run `/backporttweaks villagertrades` for the career names.
+
+## Wandering trader
+
+`mods.backport.WanderingTrader` has three pools: `"buying"` (two picked, 1.21 and later), `"special"` and
+`"ordinary"`.
+
+```zenscript
+// add(pool, output, input [, input2] [, maxUses = 12])
+mods.backport.WanderingTrader.add("ordinary", <minecraft:nether_star>, <minecraft:emerald> * 64, <minecraft:diamond>, 1);
+
+// remove(output [, input]) from every pool
+mods.backport.WanderingTrader.remove(<minecraft:dirt:2>);
+
+// removeAll([pool])
+mods.backport.WanderingTrader.removeAll("special");
+```
+
+## Loot tables
+
+These are loot tables, so use LootTweaker.
+
+| What | Table |
+|---|---|
+| Piglin bartering | `netherupdatebackport:gameplay/piglin_bartering`, pool `barter` |
+| Brushing suspicious sand and gravel | `trailsandtalesbackport:archaeology/*` |
+| Sniffer digging | `trailsandtalesbackport:gameplay/sniffer_digging` |
+| Brushing an armadillo, armadillo shedding | `trailsandtalesbackport:brush/armadillo`, `trailsandtalesbackport:gameplay/armadillo_shed` |
+| Trial chamber chests, vaults, dispensers and pots | `trickytrialsbackport:chambers/*` |
+| Backport mobs' drops | `<modid>:entities/*` |
+
+```zenscript
+import loottweaker.vanilla.loot.LootTables;
+
+val barter = LootTables.getTable("netherupdatebackport:gameplay/piglin_bartering").getPool("barter");
+barter.removeEntry("gravel_16");
+barter.addItemEntry(<minecraft:gold_nugget>, 20);
+```
+
+Trial spawner mobs come from Tricky Trials Backport's pack files, not scripts.
+
+## Not covered yet
+
+- Armor trim materials and patterns.
+- Loom patterns.
+- Copper waxing items (config `waxItems`).
+- Caves & Cliffs' raw ore recipes in other mods' machines. They are added after CraftTweaker runs, so those mods'
+  own CraftTweaker handlers can't remove them.

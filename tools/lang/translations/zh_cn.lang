@@ -235,3 +235,7 @@ backportcore.general.features.chatdrafts.tooltip=1.21.9的“保存未发送的�
 backportcore.general.features.repeatrecipe.tooltip=26.4的“重复配方”：按R再次放置配方书中的上一个配方。DEFAULT跟随外观；ON和OFF忽略外观。仅客户端生效。
 backportcore.general.features.otherplayers.tooltip=26.4的P键“其他玩家”界面：屏蔽玩家的聊天。DEFAULT跟随外观；ON和OFF忽略外观。仅客户端生效。
 backportcore.general.features.improvedfog.tooltip=26.4的“改进迷雾显示”：迷雾呈现天空的颜色（视频设置）。DEFAULT跟随外观；ON和OFF忽略外观。仅客户端生效。
+backportcore.general.lookandfeel.airaftersurfacing=浮出水面后的气泡
+backportcore.general.lookandfeel.hudmodsstepaside=将状态条交给 HUD 模组
+backportcore.general.lookandfeel.airaftersurfacing.tooltip=浮出水面后，气泡在氧气恢复期间仍显示在屏幕上（1.13 起）。关闭：仅在水下显示，与 1.12.2 相同。仅客户端；服务器会忽略。
+backportcore.general.lookandfeel.hudmodsstepaside.tooltip=当某个 HUD 模组自行绘制某条状态条时（Classic Bars、Better UX、RPG-Hud；心形由 Mantle 绘制），各移植模组中的该状态条会让位，而不是再绘制一条：气泡、冻结的心、定位栏。关闭：移植模组不会检测它们。仅客户端；服务器会忽略。
