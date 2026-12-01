@@ -1,6 +1,15 @@
 {
-  "_about": "Which boxes of armor models of their own take a trim: see TrimModelRules. Body parts are head, headwear, body, rightArm, leftArm, rightLeg, leftLeg; other names are the model's own fields; #n is one box. Without an entry: the body parts' own boxes take it, what hangs from them (horns, teeth, spikes, fins, crests) does not, flat planes never do, and only where the armor's own texture is drawn. Every armor model of its own in RLCraft Dregora was checked and needs no entry but Undead Rising's swine mask, a frame around glass on a hidden head.",
+  "_about": "Which boxes of armor models of their own take a trim: see TrimModelRules. Body parts are head, headwear, body, rightArm, leftArm, rightLeg, leftLeg; other names are the model's own fields; #n is one box. Without an entry: the body parts' own boxes take it, what hangs from them (horns, teeth, spikes, fins, crests) does not, flat planes never do, and only where the armor's own texture is drawn. Every armor model of its own in RLCraft Dregora was checked and needs no entry but Undead Rising's swine mask (a frame around glass on a hidden head) and Ice and Fire's dragon helmets (the snout and jaw are the helmet's front; the head behind them shows only slivers).",
   "com.Fishmod.mod_LavaCow.client.model.armor.ModelSwineMask": {
     "paint": ["Mask_Base", "Mask_ridge", "helmLeft", "helmRight", "Mask_glass_l", "Mask_glass_r"]
+  },
+  "com.github.alexthe666.iceandfire.client.model.ModelFireDragonArmor": {
+    "paint": ["HeadFront", "Jaw"]
+  },
+  "com.github.alexthe666.iceandfire.client.model.ModelIceDragonArmor": {
+    "paint": ["HeadFront", "Jaw"]
+  },
+  "com.github.alexthe666.iceandfire.client.model.ModelLightningDragonArmor": {
+    "paint": ["HeadFront", "Jaw"]
   }
 }

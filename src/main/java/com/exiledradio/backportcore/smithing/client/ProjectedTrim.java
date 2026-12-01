@@ -319,8 +319,12 @@ final class ProjectedTrim {
                 if (quads == null) {
                     continue;
                 }
+                // What hangs from a body part and takes the trim anyway (a snout, a jaw) can stand well off vanilla's
+                // box: seen from the box's middle its faces would take squeezed or edge-on parts of the pattern, so
+                // they take the pattern straight across from vanilla's face that looks the same way.
+                Vec3d middle = top ? null : middle(quads, toTop);
                 for (TexturedQuad q : quads) {
-                    face(q, toTop, ref, job);
+                    face(q, toTop, ref, job, middle);
                 }
             }
         }
@@ -335,7 +339,7 @@ final class ProjectedTrim {
      * One face, texel by texel of the baked texture: a texel takes the trim's color where the armor's own texture is
      * opaque and the trim's texel behind its point is too.
      */
-    private static void face(TexturedQuad q, float[] toTop, ModelBox ref, Job job) {
+    private static void face(TexturedQuad q, float[] toTop, ModelBox ref, Job job, @Nullable Vec3d middle) {
         PositionTextureVertex va = q.vertexPositions[0];
         PositionTextureVertex vb = q.vertexPositions[1];
         PositionTextureVertex vc = q.vertexPositions[2];
@@ -356,6 +360,18 @@ final class ProjectedTrim {
         Vec3d a = va.vector3D;
         Vec3d ab = vb.vector3D.subtract(a);
         Vec3d ad = vd.vector3D.subtract(a);
+        int axis = -1;
+        boolean positive = false;
+        if (middle != null) {
+            Vec3d n = rotate(toTop, ab.crossProduct(ad));
+            Vec3d out = apply(toTop, a.add(ab.scale(0.5D)).add(ad.scale(0.5D))).subtract(middle);
+            if (n.dotProduct(out) < 0) {
+                n = n.scale(-1.0D);
+            }
+            double ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
+            axis = ax >= ay && ax >= az ? 0 : ay >= az ? 1 : 2;
+            positive = (axis == 0 ? n.x : axis == 1 ? n.y : n.z) > 0;
+        }
         double minU = Math.min(Math.min(va.texturePositionX, vb.texturePositionX), Math.min(vc.texturePositionX, vd.texturePositionX));
         double maxU = Math.max(Math.max(va.texturePositionX, vb.texturePositionX), Math.max(vc.texturePositionX, vd.texturePositionX));
         double minV = Math.min(Math.min(va.texturePositionY, vb.texturePositionY), Math.min(vc.texturePositionY, vd.texturePositionY));
@@ -378,7 +394,7 @@ final class ProjectedTrim {
                     // Nothing of the armor is drawn there.
                     continue;
                 }
-                float[] uv = project(apply(toTop, a.add(ab.scale(s)).add(ad.scale(t))), ref);
+                float[] uv = project(apply(toTop, a.add(ab.scale(s)).add(ad.scale(t))), ref, axis, positive);
                 if (uv == null) {
                     continue;
                 }
@@ -401,7 +417,7 @@ final class ProjectedTrim {
      * @return its texture coordinates (0 to 1), or null for the box's very middle
      */
     @Nullable
-    private static float[] project(Vec3d p, ModelBox ref) {
+    private static float[] project(Vec3d p, ModelBox ref, int across, boolean positive) {
         TexturedQuad[] faces = quads(ref);
         if (faces == null) {
             return null;
@@ -419,18 +435,28 @@ final class ProjectedTrim {
                 z2 = Math.max(z2, v.vector3D.z);
             }
         }
-        Vec3d c = new Vec3d((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
-        Vec3d dir = p.subtract(c);
-        double tx = Math.abs(dir.x) < 1.0E-9 ? Double.MAX_VALUE : ((dir.x > 0 ? x2 : x1) - c.x) / dir.x;
-        double ty = Math.abs(dir.y) < 1.0E-9 ? Double.MAX_VALUE : ((dir.y > 0 ? y2 : y1) - c.y) / dir.y;
-        double tz = Math.abs(dir.z) < 1.0E-9 ? Double.MAX_VALUE : ((dir.z > 0 ? z2 : z1) - c.z) / dir.z;
-        double t = Math.min(tx, Math.min(ty, tz));
-        if (t == Double.MAX_VALUE) {
-            return null;
+        Vec3d hit;
+        int axis;
+        if (across >= 0) {
+            // Straight across onto the face looking the same way, kept inside it.
+            axis = across;
+            hit = new Vec3d(axis == 0 ? (positive ? x2 : x1) : clamp(p.x, x1, x2),
+                    axis == 1 ? (positive ? y2 : y1) : clamp(p.y, y1, y2),
+                    axis == 2 ? (positive ? z2 : z1) : clamp(p.z, z1, z2));
+        } else {
+            Vec3d c = new Vec3d((x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2);
+            Vec3d dir = p.subtract(c);
+            double tx = Math.abs(dir.x) < 1.0E-9 ? Double.MAX_VALUE : ((dir.x > 0 ? x2 : x1) - c.x) / dir.x;
+            double ty = Math.abs(dir.y) < 1.0E-9 ? Double.MAX_VALUE : ((dir.y > 0 ? y2 : y1) - c.y) / dir.y;
+            double tz = Math.abs(dir.z) < 1.0E-9 ? Double.MAX_VALUE : ((dir.z > 0 ? z2 : z1) - c.z) / dir.z;
+            double t = Math.min(tx, Math.min(ty, tz));
+            if (t == Double.MAX_VALUE) {
+                return null;
+            }
+            hit = c.add(dir.scale(t));
+            axis = t == tx ? 0 : t == ty ? 1 : 2;
         }
-        Vec3d hit = c.add(dir.scale(t));
         // The face whose plane the hit is on: the one with all four corners on that plane.
-        int axis = t == tx ? 0 : t == ty ? 1 : 2;
         double plane = axis == 0 ? hit.x : axis == 1 ? hit.y : hit.z;
         for (TexturedQuad f : faces) {
             boolean on = true;
@@ -454,6 +480,33 @@ final class ProjectedTrim {
             return new float[] {u, v};
         }
         return null;
+    }
+
+    private static double clamp(double x, double lo, double hi) {
+        return x < lo ? lo : x > hi ? hi : x;
+    }
+
+    /** The middle of a box's faces, in its top part's frame. */
+    private static Vec3d middle(TexturedQuad[] quads, float[] toTop) {
+        double x = 0, y = 0, z = 0;
+        int n = 0;
+        for (TexturedQuad q : quads) {
+            for (PositionTextureVertex v : q.vertexPositions) {
+                Vec3d w = apply(toTop, v.vector3D);
+                x += w.x;
+                y += w.y;
+                z += w.z;
+                n++;
+            }
+        }
+        return new Vec3d(x / n, y / n, z / n);
+    }
+
+    /** A direction turned by the matrix (no move). */
+    private static Vec3d rotate(float[] m, Vec3d d) {
+        return new Vec3d(m[0] * d.x + m[1] * d.y + m[2] * d.z,
+                m[4] * d.x + m[5] * d.y + m[6] * d.z,
+                m[8] * d.x + m[9] * d.y + m[10] * d.z);
     }
 
     private static double clamp(double x) {
