@@ -1485,3 +1485,22 @@ placer or feature should set, with its thickness worked out.
 ## Helpers
 
 `util.BlockStates.props/with/withOrSame` - states by property name, as blockstate and structure files write them.
+
+## Coremod helpers (`asm.AsmUtil`, `util.PatchCheck.verifyPatchedClasses`, 1.6.0)
+
+`asm.AsmUtil` is for a backport's coremod transformers: `read`/`write` (maximum stack and locals computed, frames
+never, so no class loads), `method` (first match) and `uniqueMethod` (the one non-bridge match), `isCall`, `isField`,
+`calls`, `privateCalls`, `constants`, `previous`/`next` (real instructions), `intConstant`, and the head guards
+`ifAtHead`, `guardAtHead` and `headReturnIf`, which add the `F_SAME` frame their jump needs. Every member matches by
+its MCP or SRG name plus descriptor.
+
+A transformer can call it while it runs: FML puts every coremod jar on the launch class path while it discovers
+coremods, before it registers any transformer, so the jar order does not matter (tested with Core's jar sorted first
+and last, on Forge and Cleanroom). The `asm` package is one of Core's transformer exclusions. A backport's loading
+plugin checks that `AsmUtil.RESOURCE` is on the class path without loading it, and registers no transformer when it
+is not (an older Core): FML then reaches its missing-dependency screen instead of failing on the first patched class.
+
+`util.PatchCheck.verifyPatchedClasses(modId, logger, targets[, optional, note])` is the release-jar check behind each
+backport's `tools/release/boot-server.sh`: with `-D<modId>.loadPatched=true` it loads every class the mod patches
+once the server has started, and logs `PATCHCHECK ok <n> patched classes loaded and verified (server).` or one
+`PATCHCHECK FAIL` line per class through the mod's logger.
