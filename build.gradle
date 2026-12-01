@@ -104,6 +104,7 @@ def coremodManifest = {
 			'FMLCorePluginContainsFMLMod': 'true'
 }
 jar {
+    baseName = release_jar_name
 	manifest coremodManifest
 }
 
@@ -260,7 +261,7 @@ task deployToInstance(type: Copy) {
 	doFirst {
 		if (deployDir && file(deployDir).isDirectory()) {
 			file(deployDir).listFiles()?.each { f ->
-				if (f.name ==~ /^${archivesBaseName}-[0-9].*\.jar$/ && !f.name.endsWith('-dev.jar')
+				if (f.name ==~ /^(${archivesBaseName}|${release_jar_name})-[0-9].*\.jar$/ && !f.name.endsWith('-dev.jar')
 						&& !f.name.endsWith('-sources.jar')) {
 					logger.lifecycle("Removing previous build: ${f.name}")
 					f.delete()
@@ -271,7 +272,7 @@ task deployToInstance(type: Copy) {
 
 	from jar.archivePath
 	into deployDir ?: "$buildDir/deploy"
-	rename { "${archivesBaseName}-${project.version}.jar" }
+	rename { "${release_jar_name}-${project.version}.jar" }
 }
 
 deployToInstance.dependsOn reobfJar
