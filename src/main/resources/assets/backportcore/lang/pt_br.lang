@@ -1247,6 +1247,13 @@ death.attack.freeze=%1$s congelou até à morte
 death.attack.freeze.player=%2$s congelou %1$s até à morte
 config.backportcore.freezing=Freezing
 config.backportcore.freezing.tooltip=Freeze ticks (1.17's frozen counter, with 26.4's rules), shared by the backports that freeze things.
+config.backportcore.waterlogging=Blocos com água
+backportcore.general.waterlogging.vanillablocks=Blocos vanilla na água
+backportcore.general.waterlogging.vanillablocks.vanilla=Vanilla
+backportcore.general.waterlogging.vanillablocks.sneak=Agachar para alagar
+backportcore.general.waterlogging.vanillablocks.always=Sempre
+backportcore.general.waterlogging.vanillablocks.tooltip=Como os blocos vanilla, e os blocos de outros mods baseados neles, guardam água. VANILLA: como na versão Java atual. Portas, portões, botões, placas de pressão, alavancas, redstone, cabeças e o resto ficam secos, e uma porta colocada na água deixa um bolsão de ar; escadas, lajes, cercas, muros, painéis, alçapões, placas, baús, escadas de mão, trilhos e folhas aceitam só fontes de água. SNEAK: igual, mas se você agachar ao colocar um dos blocos secos, ou ao esvaziar um balde nele, ele fica com a água. ALWAYS: a própria lista do Fluidlogged API decide. Os blocos dos backports seguem a versão Java atual de qualquer forma. Precisa do Fluidlogged API. Blocos que já guardam água continuam com ela.
+config.backportcore.waterlogging.tooltip=Quais blocos guardam água, com o Fluidlogged API instalado.
 
 # 1.5.0: speleothems
 death.attack.stalagmite=Uma estalagmite empalou %1$s

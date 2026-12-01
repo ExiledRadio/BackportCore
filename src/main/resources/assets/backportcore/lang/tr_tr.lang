@@ -1247,6 +1247,13 @@ death.attack.freeze=%1$s donarak öldü
 death.attack.freeze.player=%1$s, %2$s tarafından dondurularak öldürüldü
 config.backportcore.freezing=Freezing
 config.backportcore.freezing.tooltip=Freeze ticks (1.17's frozen counter, with 26.4's rules), shared by the backports that freeze things.
+config.backportcore.waterlogging=Suyla dolma
+backportcore.general.waterlogging.vanillablocks=Sudaki vanilla bloklar
+backportcore.general.waterlogging.vanillablocks.vanilla=Vanilla
+backportcore.general.waterlogging.vanillablocks.sneak=Eğilerek suyla doldur
+backportcore.general.waterlogging.vanillablocks.always=Her zaman
+backportcore.general.waterlogging.vanillablocks.tooltip=Vanilla blokların ve bunlara dayanan diğer modların bloklarının nasıl su tuttuğu. VANILLA: güncel Java sürümündeki gibi. Kapılar, çit kapıları, düğmeler, baskı plakaları, şalterler, kızıltaş, kafalar ve diğerleri kuru kalır ve suya yerleştirilen bir kapı bir hava cebi bırakır; merdivenler, basamaklar, çitler, duvarlar, camlar, tuzak kapılar, tabelalar, sandıklar, tırmanma merdivenleri, raylar ve yapraklar yalnızca su kaynağı alır. SNEAK: aynısı, ama kuru bloklardan birini eğilerek yerleştirir ya da içine eğilerek kova boşaltırsan suyu tutar. ALWAYS: Fluidlogged API'nin kendi listesi karar verir. Backport'ların kendi blokları her durumda güncel Java'yı izler. Fluidlogged API gerekir. Zaten su tutan bloklar suyu korur.
+config.backportcore.waterlogging.tooltip=Fluidlogged API kuruluyken hangi blokların su tuttuğu.
 
 # 1.5.0: speleothems
 death.attack.stalagmite=%1$s oyuncusuna bir dikit saplandı

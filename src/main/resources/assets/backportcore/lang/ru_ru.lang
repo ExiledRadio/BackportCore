@@ -1247,6 +1247,13 @@ death.attack.freeze=%1$s замёрз насмерть
 death.attack.freeze.player=%1$s замёрз насмерть благодаря %2$s
 config.backportcore.freezing=Freezing
 config.backportcore.freezing.tooltip=Freeze ticks (1.17's frozen counter, with 26.4's rules), shared by the backports that freeze things.
+config.backportcore.waterlogging=Заполнение водой
+backportcore.general.waterlogging.vanillablocks=Ванильные блоки в воде
+backportcore.general.waterlogging.vanillablocks.vanilla=Ваниль
+backportcore.general.waterlogging.vanillablocks.sneak=Красться для заполнения
+backportcore.general.waterlogging.vanillablocks.always=Всегда
+backportcore.general.waterlogging.vanillablocks.tooltip=Как ванильные блоки и блоки других модов на их основе содержат воду. VANILLA: как в текущей Java-версии. Двери, калитки, кнопки, нажимные плиты, рычаги, редстоун, головы и прочее остаются сухими, а дверь, поставленная в воду, оставляет воздушный карман; ступени, плиты, заборы, ограды, стёкла, люки, таблички, сундуки, лестницы, рельсы и листва принимают только источники воды. SNEAK: так же, но если красться, ставя один из сухих блоков или выливая в него ведро, вода остаётся. ALWAYS: решает собственный список Fluidlogged API. Собственные блоки бэкпортов в любом случае следуют текущей Java-версии. Нужен Fluidlogged API. Блоки, в которых уже есть вода, сохраняют её.
+config.backportcore.waterlogging.tooltip=Какие блоки могут содержать воду при установленном Fluidlogged API.
 
 # 1.5.0: speleothems
 death.attack.stalagmite=%1$s был пронзён сталагмитом

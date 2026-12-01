@@ -57,6 +57,8 @@ public final class SelfTestMod {
                 ClientPanoramaShots.register();
             } else if (ClientLocatorTests.active()) {
                 ClientLocatorTests.register();
+            } else if (ClientWaterShots.active()) {
+                ClientWaterShots.register();
             } else if (ClientSuppliedTests.active()) {
                 ClientSuppliedTests.register();
             } else if (ClientOptiFineTests.active()) {

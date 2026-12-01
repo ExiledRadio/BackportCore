@@ -1538,3 +1538,23 @@ or passes an existing constant through a hook of the same type.
     showing, Core's, holding both, drawn with the crafting table and then the furnace
     (`video-recipe-toast-one-first.png`, `-second.png`); with the toasts' look off, still one toast, no blocks
     (`video-recipe-toast-one-1.12.png`).
+
+## P95. Water stops at a dry door (Fluidlogged API's flow)
+
+*   **Class**: `git.jbredwards.fluidlogged_api.mod.common.fluid.util.ISpecializedFluidNeighborInfo$Vanilla`,
+    `canDisplaceI(III)Z` (Fluidlogged API 3.3.x; its own names, never obfuscated). **Transformer**:
+    `asm/FluidDisplaceTransformer`. **Hook**: none. **Since**: 1.5.2.
+*   **Vanilla change**: none; this puts 1.12.2's back. `BlockDynamicLiquid.isBlocked` stops water at a door, a standing
+    sign, a ladder and sugar cane (current Java: none of them is in `#washed_away_by_fluids`). Fluidlogged API replaces
+    vanilla's flow and has that check the wrong way round: those four are "displaceable", so flowing water breaks
+    them. Its own list waterlogs doors, signs and ladders, so it only shows for a block that holds no water: a family
+    door, a vanilla door under `waterlogging.vanillaBlocks` VANILLA (doors are dry in current Java) or SNEAK, and sugar cane.
+*   **Why a patch**: the check is a default method inside Fluidlogged API's flow; no event or config reaches it.
+*   **What changes**: the `return true` that the four blocks jump to becomes `return false`. Every other block is
+    answered as before. On whatever the setting: it fixes Fluidlogged API's flow, and a door Fluidlogged API waterlogs
+    never reaches the check.
+*   **Fails safe**: no `canDisplaceI(III)Z`, or no `instanceof BlockDoor` / `IFNE` to an `ICONST_1; IRETURN`: left as
+    it is, one log line. Without Fluidlogged API the class never loads.
+*   **Tested**: `VanillaWaterTests` (`-PselftestOnly=water`): P95 applied; a door placed in a pool of water sources is
+    dry and still there 2 s later, with all ten sources around and above it unchanged (before P95 the water broke it
+    within 2 s); a door a bucket was emptied in front of is dry with the water spread around it.

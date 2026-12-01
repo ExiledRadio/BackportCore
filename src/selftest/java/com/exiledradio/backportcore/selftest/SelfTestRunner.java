@@ -72,7 +72,7 @@ public final class SelfTestRunner {
             for (String group : only.split(",")) {
                 switch (group.trim()) {
                     case "deepwater": DeepWaterTests.schedule(); break;
-                    case "water": WaterTests.schedule(); WaterRuleTests.schedule(); break;
+                    case "water": WaterTests.schedule(); WaterRuleTests.schedule(); VanillaWaterTests.schedule(); break;
                     case "patches": PatchTests.schedule(); break;
                     case "poses": PoseTests.schedule(); CrawlTests.schedule(); MechanicsTests.schedule(); break;
                     case "requests": RequestTests.schedule(); TtRequestTests.schedule(); GdRequestTests.schedule(); GdWorldgenTests.schedule(); break;
@@ -110,6 +110,7 @@ public final class SelfTestRunner {
         }
         WaterTests.schedule();
         WaterRuleTests.schedule();
+        VanillaWaterTests.schedule();
         DeepWaterTests.schedule();
         DuplicateTests.schedule();
         StructureTests.schedule();

@@ -10,6 +10,7 @@
 *   **The newer horses**: horses, donkeys, mules, skeleton horses and zombie horses have 1.13's model and 1.14's textures with the modern textures on. Every coat and marking, saddles, chests, and horse armor drawn over the horse as in 1.14, leather in its dye color. With the modern textures off they stay 1.12.2's. A horse another mod draws keeps 1.12.2's.
 *   **The newer vex**: with Wild Update Backport (a 1.19 look) and the modern textures on, vexes have 1.19.3's model and textures. With the modern textures off they stay 1.12.2's. A vex another mod draws keeps 1.12.2's.
 *   **Startup screen**: the red Mojang Studios screen now shows for its full second and fade at the end of loading. In big packs it used to run out behind Forge's loading screen.
+*   **Doors placed underwater stay dry**, as in current Java: with Fluidlogged API, vanilla's doors, fence gates, buttons, pressure plates, levers, redstone and other blocks current Java never waterlogs now hold no water, other mods' blocks built on them too. A door placed in water leaves an air pocket, and the water around it no longer breaks it. Stairs, slabs, fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves still waterlog, with water sources only. The Vanilla Blocks in Water setting (`waterlogging.vanillaBlocks`) picks: Vanilla (default), Sneak to Waterlog (sneak while placing a door, or while emptying a bucket into one, and it keeps the water) or Always (Fluidlogged API's own list, as before). Blocks already holding water keep it.
 
 # 1.5.1
 

@@ -363,6 +363,12 @@ a full collision box answers false, as 26.3's `canPassThroughWall` (water kept i
 
 - Water only. A `REQUIRED` block that is drained is removed, with no drop. `onWaterChanged` runs after the
   water came or went (not when flowing water only changes level): buckets, flow, commands, the helpers below.
+- Vanilla's blocks (1.5.2, setting `waterlogging.vanillaBlocks`, VANILLA by default; SNEAK lets a sneaking player
+  keep the water when placing a dry one or emptying a bucket into it; ALWAYS is Fluidlogged API's list): the vanilla classes on Fluidlogged
+  API's built-in list follow current Java too, other mods' subclasses included, unless the block implements
+  `IFluidloggable` itself. Doors, fence gates, buttons, pressure plates, redstone and the rest hold no water; stairs,
+  slabs, fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves take water sources only
+  (`waterlog/fluidlogged/WaterRules`). Patch P95 keeps flowing water from breaking a dry door.
 - These answers win over the player's `allowDefaults` setting. A server's Fluidlogged API config files and
   other mods' `FluidloggableEvent` handlers win over them.
 - **Without Fluidlogged API** (`Waterlogging.isAvailable()` false): no block holds water, `onWaterChanged`
