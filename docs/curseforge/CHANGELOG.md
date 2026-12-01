@@ -1,9 +1,11 @@
-# 1.5.2
+# 1.6.0
 
 *   Fixed: crops, saplings and other randomly ticking blocks only grew within 8 chunks of a player, whatever the simulation distance. They now grow in the whole simulation distance, as in 1.21.5 and later. Lightning still needs a player within 8 chunks, as in current versions.
 *   Fixed: music did not keep playing while the game was paused (1.21.6 music options), and the debug log filled with "music could not go on while paused" every tick.
 *   Fixed: with OptiFine's Connected Textures on, placed glass, stained glass and glass panes showed 1.12.2's glass with the 1.14 or later look. OptiFine's connected glass is now made from the look's own glass (1.18's blue and red with a 1.18 or later look). Bookshelves and sandstone keep the newer textures too, unconnected, as in vanilla. With Connected Textures off, glass is the plain newer glass.
 *   The settings screen's list editor accepts `modid:*` entries (every biome or block of an installed mod), as Update Aquatic Backport's water color overrides use.
+*   For mod authors: wood sets (`wood.WoodSet`), boat items (`boat.BoatItems`), biome weights (`worldgen.BiomeWeights`) and the composter hand-over (`compat.Composting`) are now in Core. Game Drops, Trails & Tales, Tricky Trials, Caves & Cliffs, Wild Update, Nether Update and Update Aquatic use them instead of their own copies. Nothing changes in game.
+*   For mod authors: coremod helpers for the backports (`asm.AsmUtil`, `util.PatchCheck.verifyPatchedClasses`). The backports' patches use them instead of their own copies. No change in game.
 
 # 1.5.1
 

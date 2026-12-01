@@ -1122,6 +1122,20 @@ the defaults; another mod's biome answers null.
 
 `WaterColors.at` reads an underground biome (`UndergroundBiomes`, below) first, since 1.4.4.
 
+## Biome weights (`worldgen.BiomeWeights`, 1.6.0)
+
+Each backport's `biomes.weights` setting: `biome=number` lines, 1 the default share, 2 double, 0 off. The key may carry
+a namespace; a missing or unreadable entry is 1 (unreadable ones are logged). Each backport keeps its own config key.
+
+```java
+public static final BiomeWeights WEIGHTS = new BiomeWeights(() -> ModConfig.biomes.weights, LOGGER);
+double w = WEIGHTS.get("cherry_grove");                 // cached until the config array is replaced
+double v = BiomeWeights.parse(lines, "lush_caves", LOGGER);   // uncached
+boolean placed = BiomeWeights.hit(rand.nextInt(80) == 0, 80, w, BiomeWeights.unit(hash));
+```
+
+`hit` keeps today's map at weight 1: below 1 a subset of the default hits, above 1 every default hit and more.
+
 ## Underground biomes (`worldgen.UndergroundBiomes`, 1.4.4)
 
 A backport's biome under ground, by column and height, in 1.12.2's column biomes: F3's "Biome:" line (at the camera's
@@ -1435,6 +1449,52 @@ One boat and one boat with chest for the whole family (Wild Update's request 4, 
   that session; Forge 1.12.2 does not keep aliases, its bug 4894). A world with several old names logs Forge's
   "registered twice" warning once, the first time it loads.
 
+- Owners' items and recipes (`BoatItems`, 1.6.0): one per backport, with its woods in order. It registers each
+  present wood with Core and its items (`cherry_boat`, `bamboo_raft`, `cherry_chest_boat`, ... under the owner's
+  names), and the recipes: five planks in a U, and a boat plus a chest, shapeless. The owner keeps its event handlers,
+  switches and `Boats.renamed` calls.
+
+  ```java
+  static final BoatItems BOATS = new BoatItems(MOD_ID)
+          .wood("cherry", false, () -> planks("cherry_planks"), () -> ModConfig.cherry.enabled)
+          .wood("bamboo", true, () -> planks("bamboo_planks"), () -> ModConfig.bamboo.enabled);
+  BOATS.registerItems(event.getRegistry(), Content::item, chestBoats);  // RegistryEvent.Register<Item>
+  BOATS.registerRecipes(event.getRegistry());                          // RegistryEvent.Register<IRecipe>
+  Item raft = BOATS.item("bamboo", false);
+  BoatWood cherry = BOATS.core("cherry");
+  ```
+
+## Wood sets (`wood.*`, 1.6.0)
+
+Every block of one wood, in the owner's namespace: log, wood and their stripped forms (or bamboo's two blocks and its
+mosaic set), planks, stairs, slab, fence, fence gate, door, trapdoor, pressure plate, button and sign, with their
+items, 1.20's recipes, fuel times, flammability and ore names (`logWood`, `plankWood`, ...). Trails & Tales' cherry and
+bamboo, Tricky Trials' pale oak and Game Drops' poplar use it. These are the owner's blocks, not shared ones: see
+`docs/SHARED_BLOCKS.md` for blocks Core registers itself.
+
+```java
+public static final WoodKind CHERRY = new WoodKind(MOD_ID, "cherry", "cherry_wood", MapColor.PINK, MapColor.GRAY);
+public static final WoodKind POPLAR = new WoodKind(MOD_ID, "poplar", MapColor.SILVER, MapColor.OBSIDIAN); // vanilla's sounds
+
+set = WoodSet.tree(CHERRY).waterloggable().sign(SignTile.class, SignTile::new).build(Content.WOOD);
+set.registerBlocks(blocks); set.registerItems(items); set.registerRecipes(recipes);
+AxeStripping.add(set.stripping());                    // the owner's own stripping handler
+ClientRegistry.bindTileEntitySpecialRenderer(SignTile.class, new WoodSignRenderer());
+```
+
+- `WoodKind`: the namespace, the name, two map colors and the sounds: its own events (`<namespace>:block.cherry_wood.*`,
+  made eagerly; register `soundEvents()`) or vanilla's wooden ones. `WoodKind.soundType(namespace, sink, prefix, volume,
+  pitch)` makes any five-event sound type the same way.
+- `WoodRegistrar`: the owner's `Content` helpers (name, translation key, creative placement, models). Core names
+  nothing in the owner's namespace by itself.
+- `waterloggable()`: stairs, slabs, fences, trapdoors and signs are the `Wet*` classes, which are `Waterloggable`.
+  Without it they are the dry classes (Tricky Trials' pale oak).
+- `sign(tileClass, factory)`: required. An empty `public static final class SignTile extends WoodSign.Tile {}` of the
+  owner's, registered as `<namespace>:sign`. A tile entity's id is saved and one class has one id, so each owner keeps
+  its own. `client.WoodSignRenderer` draws `<namespace>:textures/entity/signs/<wood>.png`.
+- `VanillaWoodRecipes.narrowToOak`: vanilla's trapdoor, button, pressure plate and sign recipes become oak-only, as
+  1.14's, once per game and only without Village & Pillage. `registerRecipes` calls it.
+
 ## Jukebox signal (`mechanics.JukeboxSignal`, 1.4.4)
 
 Patch P41: a disc's comparator signal from its own `public int comparatorSignal()` (0 to 15) on the `ItemRecord`
@@ -1488,6 +1548,16 @@ public class BlockIcicle extends BlockSpeleothem {
 Static helpers read any speleothem: `isSpeleothem`, `isStalactite`, `isStalagmite`, `isTip`, `findTip`,
 `isStalactiteStart`, `spawnFallingStalactite`; `placementState(world, pos, direction, mergeTips)` gives the state a
 placer or feature should set, with its thickness worked out.
+
+## Composting (`compat.Composting`, 1.6.0)
+
+A backport's compostable items for Village & Pillage's composter, by reflection (no link to V&P):
+
+```java
+public static final Composting COMPOST = new Composting(LOGGER);
+COMPOST.add(0.3F, item);   // while registering items; null is ignored
+COMPOST.handOver();        // in init: passed to V&P when it is installed, dropped otherwise
+```
 
 ## Helpers
 

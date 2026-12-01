@@ -254,6 +254,13 @@ no wood buttons or pressure plates and no sea pickle.
   the older names and then under Core's again: 59/61. The 2 misses are the food on the two campfires. V&P 2.8.0 does
   not know the `backportcore:campfire` tile entity id, so going back to an older V&P empties the campfires while
   keeping them and their lit state. Buzzy Bees through 1.2.0 already documented the same loss for its reverse case.
+## Wood sets (1.6.0)
+
+Shared code, not shared blocks. Game Drops' poplar, Trails & Tales' cherry and bamboo and Tricky Trials' pale oak were
+built by three copies of one `WoodSet` class. Since Core 1.6.0 they are built by Core's `wood.WoodSet` builder, one
+call per wood, and the blocks stay the owner's: same names, states, metadata, sign tile ids and recipes. Each wood
+belongs to one backport, so there is no duplicate to move into `backportcore:` names. See API.md, "Wood sets".
+
 ## Not done here
 
 - **The other duplicate groups.** These are the "unchanged" rows above. Each owner is a single mod with real
