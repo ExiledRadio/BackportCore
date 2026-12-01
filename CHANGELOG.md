@@ -1,3 +1,15 @@
+# 1.6.0
+
+*   Crawling as its own rule (`PoseRules.enableCrawling(owner, switch)`, `pose.Crawling`): 1.14's crawling (the
+    swimming pose out of water where there is no room to stand or crouch, 1.14.4's `updatePose` / `isPoseClear`)
+    for a backport with no pose rules of its own. Crawling is on while any owner's switch is on; each switch is the
+    server's on its clients. The library slows crawlers to sneaking speed (`PoseClient.inputUpdate`), unless a
+    backport's own rules still answer `crawls()`. Village & Pillage Backport 2.8.2 and Update Aquatic Backport 1.3.2
+    use it. Self-tests: `CrawlTests` (two test owners, a trapdoor, either on, both off), `ClientCrawlTests`
+    (sneaking speed, the server agreeing, third-person shots `crawl-third-back.png` / `crawl-third-front.png`).
+*   1.5.2's fixes (random ticks in the whole simulation distance, music while paused, OptiFine's connected glass,
+    `modid:*` list entries) ship as 1.6.0.
+
 # 1.5.0
 
 In progress: see docs/PLAN_1_5_0.md.

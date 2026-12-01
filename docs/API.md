@@ -1172,7 +1172,18 @@ drawing does.
 *   `Poses.register(PoseRules)` (pre-init): `enabled()` (read every tick, so a live switch works);
     `tick(player)` first, once a tick per simulated player; `isSwimming(player)`, `isSpinAttacking(player)`;
     `crawls()` - a player with no room to stand or sneak drops into the swimming pose and stays down until
-    there is room. Several backports' rules are OR-ed.
+    there is room. Several backports' rules are OR-ed. A backport that only wants crawling uses
+    `enableCrawling` instead.
+*   `PoseRules.enableCrawling(owner, switch)` (pre-init, 1.6.0): 1.14's crawling with no rules of the backport's
+    own (`pose.Crawling`). Under a closed trapdoor or in a one-block gap, a player with no room to stand or
+    crouch drops into the swimming pose and crawls at sneaking speed (the library slows them, `Crawling.SPEED`).
+    **Crawling is on while any owner's switch is on**; it is off only when every installed backport that offers
+    it has it off. Each switch gives the server's value on a client while connected (each backport sends its
+    own setting at login), so the combination is the server's: the server checks movement against the crawl
+    box. `Crawling.on()`, `Crawling.on(owner)`, `Crawling.asked(owner)`. Rules that still answer `crawls()` keep
+    slowing their own crawlers; the library then leaves the slowdown to them (`Crawling.slowedHere()`).
+    Update Aquatic Backport (`swimming.crawling`, needs `swimming.enabled`) and Village & Pillage Backport
+    (`mechanics.crawling`) use it.
 *   `Poses.get(player)`, `Poses.isCrawling(player)` (swimming pose out of water), `Poses.swimAmount(player,
     partial)` (client: 1.14's swim animation, 0 to 1), `Poses.fits(player, pose)`, `Poses.box(player, pose)`,
     `Poses.active()`, `Poses.standsDown()`.

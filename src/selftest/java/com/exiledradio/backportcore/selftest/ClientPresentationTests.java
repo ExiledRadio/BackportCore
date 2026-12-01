@@ -155,6 +155,9 @@ final class ClientPresentationTests {
                             ClientCrouchTests.tick(mc);
                         }
                         if (ClientCrouchTests.done) {
+                            ClientCrawlTests.tick(mc);
+                        }
+                        if (ClientCrawlTests.done) {
                             ClientTickTests.tick(mc);
                         }
                         if (ClientTickTests.done) {
@@ -173,7 +176,7 @@ final class ClientPresentationTests {
                             ClientPreviewTests.tick(mc);
                         }
                     }
-                    if (mc.world != null && mc.player != null && ++this.worldTicks >= 60 && ClientLocateTests.done() && ClientCameraTests.done && ClientCrouchTests.done && ClientTickTests.done
+                    if (mc.world != null && mc.player != null && ++this.worldTicks >= 60 && ClientLocateTests.done() && ClientCameraTests.done && ClientCrouchTests.done && ClientCrawlTests.done && ClientTickTests.done
                             && ClientSwingTests.done && ClientLightTests.done && ClientGameRulesTests.inWorldDone && ClientEffectsTests.done && ClientPreviewTests.done && this.bookChecked(mc)) {
                         mc.gameSettings.showDebugInfo = false;
                         ClientCursorTests.deathScreen(mc);
