@@ -1,3 +1,10 @@
+# 1.6.0
+
+*   Coremod helpers for the backports (`asm.AsmUtil`): reading and writing classes, finding methods, calls, fields and
+    constants by MCP or SRG name, and the `if (...) return` heads the patches add, with the frame each needs. The
+    backports' transformers call these instead of their own copies. `util.PatchCheck.verifyPatchedClasses` is the
+    backports' release-jar check (`-D<modid>.loadPatched=true`, `PATCHCHECK ok <n>`). No behavior change.
+
 # 1.5.0
 
 In progress: see docs/PLAN_1_5_0.md.

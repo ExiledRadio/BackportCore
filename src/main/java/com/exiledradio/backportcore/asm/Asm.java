@@ -2,8 +2,6 @@ package com.exiledradio.backportcore.asm;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
-import org.objectweb.asm.ClassReader;
-import org.objectweb.asm.ClassWriter;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
@@ -16,10 +14,9 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * What the transformers share: reading and writing classes, and matching a method by its development
- * (MCP) or production (SRG) name. In production FML has already renamed every Minecraft member to its SRG
- * name when these transformers run (they sort after its deobfuscation transformer), and class names are
- * the readable ones in both.
+ * Core's own patches' bookkeeping (each patch's state, which classes were patched, the hook classes) and their
+ * call and constant rewrites. The plain helpers (reading and writing classes, matching members by MCP or SRG name)
+ * are {@link AsmUtil}, which the backports' transformers use too.
  */
 public final class Asm {
 
@@ -94,12 +91,11 @@ public final class Asm {
     }
 
     static boolean named(String actual, String mcp, String srg) {
-        return mcp.equals(actual) || srg.equals(actual);
+        return AsmUtil.named(actual, mcp, srg);
     }
 
     static ClassNode read(byte[] bytes) {
-        ClassNode node = new ClassNode();
-        new ClassReader(bytes).accept(node, 0);
+        ClassNode node = AsmUtil.read(bytes);
         if (node.name != null) {
             READING.set(node.name.replace('/', '.'));
         }
@@ -108,23 +104,12 @@ public final class Asm {
 
     /** Writes a class whose patches only add straight-line code: the existing frames stay valid. */
     static byte[] write(ClassNode node) {
-        ClassWriter writer = new ClassWriter(ClassWriter.COMPUTE_MAXS);
-        node.accept(writer);
-        return writer.toByteArray();
+        return AsmUtil.write(node);
     }
 
     /** @return the one non-bridge method with this name and descriptor, or null */
     static MethodNode method(ClassNode node, String mcp, String srg, String desc) {
-        MethodNode found = null;
-        for (MethodNode m : node.methods) {
-            if (named(m.name, mcp, srg) && desc.equals(m.desc) && (m.access & Opcodes.ACC_BRIDGE) == 0) {
-                if (found != null) {
-                    return null;
-                }
-                found = m;
-            }
-        }
-        return found;
+        return AsmUtil.uniqueMethod(node, mcp, srg, desc);
     }
 
     /**
@@ -166,13 +151,7 @@ public final class Asm {
 
     /** @return every {@code LDC} of exactly this constant in the method */
     static List<org.objectweb.asm.tree.LdcInsnNode> constants(MethodNode method, Object constant) {
-        List<org.objectweb.asm.tree.LdcInsnNode> out = new ArrayList<org.objectweb.asm.tree.LdcInsnNode>();
-        for (AbstractInsnNode insn : method.instructions.toArray()) {
-            if (insn instanceof org.objectweb.asm.tree.LdcInsnNode && constant.equals(((org.objectweb.asm.tree.LdcInsnNode) insn).cst)) {
-                out.add((org.objectweb.asm.tree.LdcInsnNode) insn);
-            }
-        }
-        return out;
+        return AsmUtil.constants(method, constant);
     }
 
     /**
@@ -189,28 +168,13 @@ public final class Asm {
         return found.size();
     }
 
-    /** @return every call in the method with this opcode, name and descriptor (any owner when owner is null) */
-    /**
-     * Calls to a private method of the class itself. Java 8's javac calls one with {@code INVOKESPECIAL}, Java 11's
-     * and later with {@code INVOKEVIRTUAL} (nestmates, JEP 181), and Cleanroom's patched classes are compiled by a
-     * modern javac, so both count.
-     */
+    /** Calls to a private method of the class itself, by {@code INVOKESPECIAL} or {@code INVOKEVIRTUAL} ({@link AsmUtil#privateCalls}). */
     static List<MethodInsnNode> privateCalls(MethodNode method, String owner, String mcp, String srg, String desc) {
-        List<MethodInsnNode> out = calls(method, Opcodes.INVOKESPECIAL, owner, mcp, srg, desc);
-        out.addAll(calls(method, Opcodes.INVOKEVIRTUAL, owner, mcp, srg, desc));
-        return out;
+        return AsmUtil.privateCalls(method, owner, mcp, srg, desc);
     }
 
+    /** @return every call in the method with this opcode, name and descriptor (any owner when owner is null) */
     static List<MethodInsnNode> calls(MethodNode method, int opcode, String owner, String mcp, String srg, String desc) {
-        List<MethodInsnNode> out = new ArrayList<MethodInsnNode>();
-        for (AbstractInsnNode insn : method.instructions.toArray()) {
-            if (insn instanceof MethodInsnNode && insn.getOpcode() == opcode) {
-                MethodInsnNode call = (MethodInsnNode) insn;
-                if ((owner == null || owner.equals(call.owner)) && named(call.name, mcp, srg) && desc.equals(call.desc)) {
-                    out.add(call);
-                }
-            }
-        }
-        return out;
+        return AsmUtil.calls(method, opcode, owner, mcp, srg, desc);
     }
 }

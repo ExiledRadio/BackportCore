@@ -17,6 +17,8 @@ import java.util.Map;
  * that change it before Core's (or, if that cannot be worked out, all that run before Core's), and the mixin configs
  * aimed at it. Logged at load complete and when a server starts, so the
  * mods are known by then; one line per skipped patch.
+ *
+ * <p>Also the backports' release-jar check ({@link #verifyPatchedClasses}), which loads every class a coremod patches.
  */
 public final class PatchCheck {
 
@@ -45,6 +47,59 @@ public final class PatchCheck {
                         + ". Mixin configs aimed at it: " + orNone(mixinConfigsFor(c)) + ". Send this line to the backports.");
             }
         });
+    }
+
+    /**
+     * The release-jar check behind each backport's {@code tools/release/boot-server.sh}: with
+     * {@code -D<modId>.loadPatched=true} it loads and initializes every class that mod's coremod patches, so the JVM
+     * verifies each one, and logs {@code PATCHCHECK ok <n>} or one {@code PATCHCHECK FAIL} line per class through the
+     * mod's own logger. Call it once the server has started. Without the property it does nothing.
+     *
+     * <p>Why: Mojang's classes that Forge does not patch keep ProGuard's stack-map frames, which mark a local TOP once
+     * vanilla stops reading it. A patch that loads such a local is a VerifyError only in the real game, and only once
+     * the class loads: the dev runs recompile Minecraft with javac and never show it, and some targets may never load
+     * during a short boot.
+     *
+     * @param targets  the mod's patched classes on a side (true for the client)
+     * @param optional other mods' patched classes, checked only when their bytes are on the class path
+     * @param note     added after the side in the ok line (", extended height on"), or ""
+     * @since 1.6.0
+     */
+    public static void verifyPatchedClasses(String modId, org.apache.logging.log4j.Logger log,
+                                            java.util.function.Function<Boolean, List<String>> targets,
+                                            List<String> optional, String note) {
+        if (!Boolean.getBoolean(modId + ".loadPatched")) {
+            return;
+        }
+        boolean client = net.minecraftforge.fml.common.FMLCommonHandler.instance().getSide().isClient();
+        ClassLoader loader = PatchCheck.class.getClassLoader();
+        int failed = 0;
+        int loaded = 0;
+        List<String> all = new ArrayList<String>(targets.apply(client));
+        for (String target : optional) {
+            // Ask for the bytes without loading: an absent mod is not a failure.
+            if (loader.getResource(target.replace('.', '/') + ".class") != null) {
+                all.add(target);
+            }
+        }
+        for (String target : all) {
+            try {
+                Class.forName(target, true, loader);
+                loaded++;
+            } catch (Throwable t) {
+                failed++;
+                log.error("PATCHCHECK FAIL {}: {}", target, t.toString().split("\n")[0], t);
+            }
+        }
+        if (failed == 0) {
+            log.info("PATCHCHECK ok {} patched classes loaded and verified ({}{}).", loaded, client ? "client" : "server", note);
+        }
+    }
+
+    /** {@link #verifyPatchedClasses(String, org.apache.logging.log4j.Logger, java.util.function.Function, List, String)} with no other mods' classes and no note. */
+    public static void verifyPatchedClasses(String modId, org.apache.logging.log4j.Logger log,
+                                            java.util.function.Function<Boolean, List<String>> targets) {
+        verifyPatchedClasses(modId, log, targets, java.util.Collections.<String>emptyList(), "");
     }
 
     private static String orNone(List<String> list) {
