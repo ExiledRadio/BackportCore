@@ -1247,6 +1247,10 @@ death.attack.freeze=%1$s被冻死了
 death.attack.freeze.player=%1$s被%2$s冻死了
 config.backportcore.freezing=Freezing
 config.backportcore.freezing.tooltip=Freeze ticks (1.17's frozen counter, with 26.4's rules), shared by the backports that freeze things.
+config.backportcore.waterlogging=含水
+backportcore.general.waterlogging.vanillarules=原版含水规则
+config.backportcore.waterlogging.tooltip=安装 Fluidlogged API 时哪些方块可以含水。
+backportcore.general.waterlogging.vanillarules.tooltip=原版方块以及基于它们的其他模组方块按当前 Java 版的规则含水。门、栅栏门、按钮、压力板、拉杆、红石、头颅等保持干燥：放进水里的门会留下一个空气泡。楼梯、台阶、栅栏、墙、玻璃板、活板门、告示牌、箱子、梯子、铁轨和树叶只接受水源。关闭：由 Fluidlogged API 自己的列表决定。移植模组自己的方块无论如何都遵循当前 Java 版。需要 Fluidlogged API。已经含水的方块保持不变。
 
 # 1.5.0: speleothems
 death.attack.stalagmite=%1$s被石笋刺穿了

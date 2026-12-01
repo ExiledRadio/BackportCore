@@ -1247,6 +1247,10 @@ death.attack.freeze=%1$s se congeló hasta morir
 death.attack.freeze.player=%1$s fue congelado hasta la muerte por %2$s
 config.backportcore.freezing=Freezing
 config.backportcore.freezing.tooltip=Freeze ticks (1.17's frozen counter, with 26.4's rules), shared by the backports that freeze things.
+config.backportcore.waterlogging=Anegamiento
+backportcore.general.waterlogging.vanillarules=Anegamiento como en vanilla
+config.backportcore.waterlogging.tooltip=Qué bloques contienen agua, con Fluidlogged API instalado.
+backportcore.general.waterlogging.vanillarules.tooltip=Los bloques vanilla, y los bloques de otros mods basados en ellos, contienen agua como en la versión actual de Java. Puertas, puertas de cerca, botones, placas de presión, palancas, redstone, cabezas y el resto quedan secos: una puerta colocada en el agua deja una bolsa de aire. Escaleras, losas, cercas, muros, paneles, trampillas, letreros, cofres, escaleras de mano, rieles y hojas solo admiten fuentes de agua. Desactivado: decide la propia lista de Fluidlogged API. Los bloques de los backports siguen la versión actual de Java de todos modos. Necesita Fluidlogged API. Los bloques que ya contienen agua la conservan.
 
 # 1.5.0: speleothems
 death.attack.stalagmite=%1$s fue empalado por una estalagmita

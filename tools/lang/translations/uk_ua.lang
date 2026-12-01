@@ -239,3 +239,7 @@ backportcore.general.lookandfeel.airaftersurfacing=Бульбашки повіт
 backportcore.general.lookandfeel.hudmodsstepaside=Залишати смуги модам HUD
 backportcore.general.lookandfeel.airaftersurfacing.tooltip=Бульбашки повітря залишаються на екрані після спливання, поки відновлюється повітря (з 1.13). Вимк.: видно лише під водою, як у 1.12.2. Лише клієнт; сервер це ігнорує.
 backportcore.general.lookandfeel.hudmodsstepaside.tooltip=Коли мод HUD сам малює смугу (Classic Bars, Better UX, RPG-Hud; Mantle для сердець), версія цієї смуги з бекпортів поступається замість малювати другу: бульбашки повітря, замерзлі серця, смуга локатора. Вимк.: бекпорти їх не шукають. Лише клієнт; сервер це ігнорує.
+config.backportcore.waterlogging=Заповнення водою
+backportcore.general.waterlogging.vanillarules=Заповнення водою як у ванілі
+config.backportcore.waterlogging.tooltip=Які блоки можуть містити воду зі встановленим Fluidlogged API.
+backportcore.general.waterlogging.vanillarules.tooltip=Ванільні блоки та блоки інших модів на їхній основі містять воду, як у поточній Java-версії. Двері, хвіртки, кнопки, натискні плити, важелі, редстоун, голови та решта лишаються сухими: двері, поставлені у воду, залишають повітряну кишеню. Сходи, плити, паркани, мури, шибки, люки, таблички, скрині, драбини, рейки та листя приймають лише джерела води. Вимк.: вирішує власний список Fluidlogged API. Власні блоки бекпортів у будь-якому разі дотримуються поточної Java-версії. Потрібен Fluidlogged API. Блоки, що вже містять воду, зберігають її.

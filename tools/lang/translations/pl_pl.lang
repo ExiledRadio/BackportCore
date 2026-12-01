@@ -239,3 +239,7 @@ backportcore.general.lookandfeel.airaftersurfacing=Bąbelki powietrza po wynurze
 backportcore.general.lookandfeel.hudmodsstepaside=Zostaw paski modom HUD
 backportcore.general.lookandfeel.airaftersurfacing.tooltip=Bąbelki powietrza zostają na ekranie po wynurzeniu, dopóki powietrze się uzupełnia (od 1.13). Wyłączone: widać je tylko pod wodą, jak w 1.12.2. Tylko klient; serwer to ignoruje.
 backportcore.general.lookandfeel.hudmodsstepaside.tooltip=Gdy mod HUD sam rysuje pasek (Classic Bars, Better UX, RPG-Hud; Mantle dla serc), wersja tego paska z backportów ustępuje zamiast rysować drugi: bąbelki powietrza, zamarznięte serca, pasek lokalizatora. Wyłączone: backporty ich nie szukają. Tylko klient; serwer to ignoruje.
+config.backportcore.waterlogging=Zalewanie
+backportcore.general.waterlogging.vanillarules=Zalewanie jak w wersji vanilla
+config.backportcore.waterlogging.tooltip=Które bloki zawierają wodę, gdy zainstalowano Fluidlogged API.
+backportcore.general.waterlogging.vanillarules.tooltip=Bloki vanilla oraz bloki innych modów na nich oparte zawierają wodę jak w obecnej wersji Java. Drzwi, furtki, przyciski, płyty naciskowe, dźwignie, czerwony kamień, głowy i reszta pozostają suche: drzwi postawione w wodzie zostawiają kieszeń powietrza. Schody, płyty, płoty, murki, szyby, klapy, tabliczki, skrzynie, drabiny, tory i liście przyjmują tylko źródła wody. Wyłączone: decyduje własna lista Fluidlogged API. Bloki samych backportów i tak działają jak w obecnej wersji Java. Wymaga Fluidlogged API. Bloki, które już zawierają wodę, zachowują ją.

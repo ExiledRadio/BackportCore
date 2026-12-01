@@ -4,6 +4,7 @@
 *   Fixed: music did not keep playing while the game was paused (1.21.6 music options), and the debug log filled with "music could not go on while paused" every tick.
 *   Fixed: with OptiFine's Connected Textures on, placed glass, stained glass and glass panes showed 1.12.2's glass with the 1.14 or later look. OptiFine's connected glass is now made from the look's own glass (1.18's blue and red with a 1.18 or later look). Bookshelves and sandstone keep the newer textures too, unconnected, as in vanilla. With Connected Textures off, glass is the plain newer glass.
 *   The settings screen's list editor accepts `modid:*` entries (every biome or block of an installed mod), as Update Aquatic Backport's water color overrides use.
+*   **Doors placed underwater stay dry**, as in current Java: with Fluidlogged API, vanilla's doors, fence gates, buttons, pressure plates, levers, redstone and other blocks current Java never waterlogs now hold no water, other mods' blocks built on them too. A door placed in water leaves an air pocket, and the water around it no longer breaks it. Stairs, slabs, fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves still waterlog, with water sources only. Packs that prefer Fluidlogged API's own list can turn off Vanilla Waterlogging (settings screen, `waterlogging.vanillaRules`). Blocks already holding water keep it.
 
 # 1.5.1
 

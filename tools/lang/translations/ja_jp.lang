@@ -239,3 +239,7 @@ backportcore.general.lookandfeel.airaftersurfacing=浮上後の空気の泡
 backportcore.general.lookandfeel.hudmodsstepaside=バーを HUD Mod に任せる
 backportcore.general.lookandfeel.airaftersurfacing.tooltip=浮上したあとも、空気が回復するまで泡が画面に残ります（1.13 以降）。オフ：1.12.2 と同じく水中でのみ表示されます。クライアントのみ。サーバーは無視します。
 backportcore.general.lookandfeel.hudmodsstepaside.tooltip=HUD Mod がバーを自分で描画する場合（Classic Bars、Better UX、RPG-Hud。ハートは Mantle）、移植 Mod 側のそのバーは 2 本目を描かずに譲ります：空気の泡、凍ったハート、ロケーターバー。オフ：移植 Mod はそれらを探しません。クライアントのみ。サーバーは無視します。
+config.backportcore.waterlogging=水浸し
+backportcore.general.waterlogging.vanillarules=バニラの水浸し
+config.backportcore.waterlogging.tooltip=Fluidlogged API が導入されているとき、どのブロックが水を含むか。
+backportcore.general.waterlogging.vanillarules.tooltip=バニラのブロックと、それを元にした他の Mod のブロックは、現在の Java 版と同じように水を含みます。ドア、フェンスゲート、ボタン、感圧板、レバー、レッドストーン、頭などは乾いたままです：水中に置いたドアは空気だまりを残します。階段、ハーフブロック、フェンス、塀、板ガラス、トラップドア、看板、チェスト、はしご、レール、葉は水源だけを受け入れます。オフ：Fluidlogged API 自身のリストで決まります。移植 Mod 自身のブロックはどちらでも現在の Java 版に従います。Fluidlogged API が必要です。すでに水を含むブロックはそのままです。

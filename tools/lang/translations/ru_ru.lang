@@ -239,3 +239,7 @@ backportcore.general.lookandfeel.airaftersurfacing=Пузырьки воздух
 backportcore.general.lookandfeel.hudmodsstepaside=Уступать полосы модам HUD
 backportcore.general.lookandfeel.airaftersurfacing.tooltip=Пузырьки воздуха остаются на экране после всплытия, пока восстанавливается воздух (с 1.13). Выкл.: видны только под водой, как в 1.12.2. Только клиент; сервер это игнорирует.
 backportcore.general.lookandfeel.hudmodsstepaside.tooltip=Когда мод HUD сам рисует полосу (Classic Bars, Better UX, RPG-Hud; Mantle для сердец), версия этой полосы из бэкпортов уступает ему, а не рисует вторую: пузырьки воздуха, замёрзшие сердца, полоса локатора. Выкл.: бэкпорты их не ищут. Только клиент; сервер это игнорирует.
+config.backportcore.waterlogging=Заполнение водой
+backportcore.general.waterlogging.vanillarules=Заполнение водой как в ванилле
+config.backportcore.waterlogging.tooltip=Какие блоки могут содержать воду при установленном Fluidlogged API.
+backportcore.general.waterlogging.vanillarules.tooltip=Ванильные блоки и блоки других модов на их основе содержат воду, как в текущей Java-версии. Двери, калитки, кнопки, нажимные плиты, рычаги, редстоун, головы и прочее остаются сухими: дверь, поставленная в воду, оставляет воздушный карман. Ступени, плиты, заборы, ограды, стёкла, люки, таблички, сундуки, лестницы, рельсы и листва принимают только источники воды. Выкл.: решает собственный список Fluidlogged API. Собственные блоки бэкпортов в любом случае следуют текущей Java-версии. Нужен Fluidlogged API. Блоки, в которых уже есть вода, сохраняют её.

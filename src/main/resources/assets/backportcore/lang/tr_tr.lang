@@ -1247,6 +1247,10 @@ death.attack.freeze=%1$s donarak öldü
 death.attack.freeze.player=%1$s, %2$s tarafından dondurularak öldürüldü
 config.backportcore.freezing=Freezing
 config.backportcore.freezing.tooltip=Freeze ticks (1.17's frozen counter, with 26.4's rules), shared by the backports that freeze things.
+config.backportcore.waterlogging=Suyla dolma
+backportcore.general.waterlogging.vanillarules=Vanilla gibi suyla dolma
+config.backportcore.waterlogging.tooltip=Fluidlogged API kuruluyken hangi blokların su tuttuğu.
+backportcore.general.waterlogging.vanillarules.tooltip=Vanilla bloklar ve bunlara dayanan diğer modların blokları, güncel Java sürümündeki gibi su tutar. Kapılar, çit kapıları, düğmeler, baskı plakaları, şalterler, kızıltaş, kafalar ve diğerleri kuru kalır: suya yerleştirilen bir kapı bir hava cebi bırakır. Merdivenler, basamaklar, çitler, duvarlar, camlar, tuzak kapılar, tabelalar, sandıklar, tırmanma merdivenleri, raylar ve yapraklar yalnızca su kaynağı alır. Kapalı: Fluidlogged API'nin kendi listesi karar verir. Backport'ların kendi blokları her durumda güncel Java'yı izler. Fluidlogged API gerekir. Zaten su tutan bloklar suyu korur.
 
 # 1.5.0: speleothems
 death.attack.stalagmite=%1$s oyuncusuna bir dikit saplandı

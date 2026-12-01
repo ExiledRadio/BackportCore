@@ -235,3 +235,7 @@ backportcore.general.features.chatdrafts.tooltip=1.21.9's Save Unsent Chats: a m
 backportcore.general.features.repeatrecipe.tooltip=26.4's Repeat Recipe: R places the recipe book's last recipe again. DEFAULT follows the look; ON and OFF ignore it. Client only.
 backportcore.general.features.otherplayers.tooltip=26.4's Other Players screen on P: mute players' chat. DEFAULT follows the look; ON and OFF ignore it. Client only.
 backportcore.general.features.improvedfog.tooltip=26.4's Improved Fog: the fog takes the sky's color (Video Settings). DEFAULT follows the look; ON and OFF ignore it. Client only.
+config.backportcore.waterlogging=Waterlogging
+backportcore.general.waterlogging.vanillarules=Vanilla Waterlogging
+config.backportcore.waterlogging.tooltip=Which blocks hold water, with Fluidlogged API installed.
+backportcore.general.waterlogging.vanillarules.tooltip=Vanilla's blocks, and other mods' blocks built on them, hold water as in current Java. Doors, fence gates, buttons, pressure plates, levers, redstone, heads and the rest stay dry: a door placed in water leaves an air pocket. Stairs, slabs, fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves take only water sources. Off: Fluidlogged API's own list decides. The backports' own blocks follow current Java either way. Needs Fluidlogged API. Blocks already holding water keep it.

@@ -64,6 +64,11 @@ public final class CoreConfig {
     @Config.Comment("Freeze ticks (1.17's frozen counter, with 26.4's rules), shared by the backports that freeze things.")
     public static final Freezing freezing = new Freezing();
 
+    @Setting.Feature(icon = "minecraft:water_bucket")
+    @Config.LangKey("config.backportcore.waterlogging")
+    @Config.Comment("Which blocks hold water, with Fluidlogged API installed.")
+    public static final WaterloggingSettings waterlogging = new WaterloggingSettings();
+
     private CoreConfig() {
     }
 
@@ -127,6 +132,20 @@ public final class CoreConfig {
         @Config.Comment("26.3's /swing: make entities swing an arm, with an animation and a duration (permission level 2).")
         @Setting.Server
         public boolean swing = true;
+    }
+
+    public static final class WaterloggingSettings {
+
+        @Config.Comment({
+                "Vanilla's blocks, and other mods' blocks built on them, hold water as in current Java.",
+                "Doors, fence gates, buttons, pressure plates, levers, redstone, heads and the rest stay dry:",
+                "a door placed in water leaves an air pocket. Stairs, slabs, fences, walls, panes, trapdoors,",
+                "signs, chests, ladders, rails and leaves take only water sources. Off: Fluidlogged API's own",
+                "list decides. The backports' own blocks follow current Java either way. Needs Fluidlogged API.",
+                "Blocks already holding water keep it."
+        })
+        @Setting.Server
+        public boolean vanillaRules = true;
     }
 
     public static final class Freezing {
