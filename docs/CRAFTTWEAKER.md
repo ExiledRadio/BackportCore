@@ -149,7 +149,8 @@ mods.backport.WaterColors.setFog("minecraft:river", 0x0A0A40);
 ```
 
 - Order: scripts, then the `water.colorOverrides` config list (same `biome=water,fog` form), then the mod's 1.14
-  colors, then a color made from the biome's own 1.12.2 tint. A biome's own entry wins over its mod's `*`.
+  colors and Biomes O' Plenty's (modern BoP's, with BoP loaded), then a color made from the biome's own 1.12.2
+  tint. A biome's own entry wins over its mod's `*`.
 - A color left out keeps what the biome would have had.
 - Needs the Biome Water Colors setting on. Colors apply as the script runs; put the script on the server and every
   client.
