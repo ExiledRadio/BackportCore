@@ -59,7 +59,6 @@ final class ClientTrimCatalog {
 
     private static final EntityEquipmentSlot[] SLOTS = {EntityEquipmentSlot.HEAD, EntityEquipmentSlot.CHEST,
             EntityEquipmentSlot.LEGS, EntityEquipmentSlot.FEET};
-    private static final String[][] TRIMS = {{"silence", "diamond"}, {"sentry", "gold"}};
 
     static boolean active() {
         try {
@@ -118,14 +117,15 @@ final class ClientTrimCatalog {
             this.out.mkdirs();
             mc.gameSettings.pauseOnLostFocus = false;
             size(mc, 1600, 900);
+            mc.gameSettings.guiScale = 1;
             return true;
         });
         // Icons: pages of plain and trimmed, at 4 times.
-        int perPage = 5 * 7;
+        int perPage = Icons.PER_PAGE;
         for (int p = 0; p * perPage < this.pieces.size(); p++) {
             final int page = p;
             add(null, () -> {
-                com.exiledradio.backportcore.smithing.ArmorTrims.moddedArmorSetting(() -> com.exiledradio.backportcore.smithing.ArmorTrims.ModdedArmor.ALL);
+                ArmorTrims.moddedArmorSetting(() -> ArmorTrims.ModdedArmor.CHECKED);
                 mc.displayGuiScreen(new Icons(this.pieces.subList(page * perPage, Math.min(this.pieces.size(), (page + 1) * perPage))));
                 this.shotName = "icons-" + page;
                 return true;
@@ -152,22 +152,66 @@ final class ClientTrimCatalog {
             return true;
         });
         add(null, () -> ++this.waited > 30);
+        add(null, () -> {
+            mc.gameSettings.fovSetting = 30.0F;
+            return true;
+        });
+        // Every pattern (and plain) on every set, PER_SHOT side by side: front, back, and sneaking from the side
+        // (where an animation mod, Mo' Bends, bends the knees and elbows). Then every material on every set.
+        List<ArmorTrims.Pattern> pats = new ArrayList<ArmorTrims.Pattern>(ArmorTrims.patterns());
+        List<ArmorTrims.Material> mats = new ArrayList<ArmorTrims.Material>(ArmorTrims.materials());
+        List<String> setKeys = new ArrayList<String>(this.sets.keySet());
+        final float[] yaws = {180.0F, 0.0F, 60.0F};
+        final String[] views = {"front", "back", "sneak"};
         for (int s = 0; s < this.sets.size(); s++) {
             final int n = s;
-            add(null, () -> this.dress(mc, n, null, 180.0F));
-            add("*", () -> true);
-            for (int t = 0; t < TRIMS.length; t++) {
-                final String[] trim = TRIMS[t];
-                // "sneak": sneaking, from the side, where an animation mod (Mo' Bends) bends the knees and elbows.
-                final float[] yaws = {180.0F, 0.0F, 90.0F, 60.0F};
-                final String[] views = {"front", "back", "side", "sneak"};
+            String key = setKeys.get(s);
+            ArmorTrims.Material one = material(mats, key.contains("gold") ? "diamond" : "gold");
+            List<Object[]> looks = new ArrayList<Object[]>();
+            looks.add(new Object[] {null, null});
+            for (ArmorTrims.Pattern p : pats) {
+                looks.add(new Object[] {p, one});
+            }
+            List<Object[]> colors = new ArrayList<Object[]>();
+            ArmorTrims.Pattern wide = pattern(pats, "silence");
+            for (ArmorTrims.Material m : mats) {
+                colors.add(new Object[] {wide, m});
+            }
+            boolean unchecked = false;
+            for (ItemStack piece : this.sets.get(key)) {
+                if (piece != null && !com.exiledradio.backportcore.smithing.client.TrimIcons.checked(piece.getItem().getRegistryName())) {
+                    unchecked = true;
+                }
+            }
+            ArmorTrims.ModdedArmor[] modes = unchecked
+                    ? new ArmorTrims.ModdedArmor[] {ArmorTrims.ModdedArmor.CHECKED, ArmorTrims.ModdedArmor.ALL}
+                    : new ArmorTrims.ModdedArmor[] {ArmorTrims.ModdedArmor.CHECKED};
+            for (ArmorTrims.ModdedArmor mode : modes) {
                 for (int v = 0; v < views.length; v++) {
-                    final int view = v;
-                    add(null, () -> this.dress(mc, n, trim, yaws[view]));
-                    add("*" + trim[0] + "-" + views[view], () -> true);
+                    for (int g = 0; g * PER_SHOT < looks.size(); g++) {
+                        final List<Object[]> group = looks.subList(g * PER_SHOT, Math.min(looks.size(), (g + 1) * PER_SHOT));
+                        final float yaw = yaws[v];
+                        final String name = key + "~" + mode.name().toLowerCase() + "~" + views[v] + "~" + g;
+                        add(null, () -> this.dress(mc, n, group, mode, yaw, name));
+                        add("*", () -> true);
+                    }
+                }
+                for (int g = 0; g * PER_SHOT < colors.size(); g++) {
+                    final List<Object[]> group = colors.subList(g * PER_SHOT, Math.min(colors.size(), (g + 1) * PER_SHOT));
+                    final String name = key + "~" + mode.name().toLowerCase() + "~materials~" + g;
+                    add(null, () -> this.dress(mc, n, group, mode, 180.0F, name));
+                    add("*", () -> true);
                 }
             }
         }
+        add(null, () -> {
+            try {
+                FileUtils.write(new File(this.out, "shots.tsv"), this.shotLog.toString(), "UTF-8");
+            } catch (java.io.IOException e) {
+                BackportCore.LOGGER.error("TRIM CATALOG shots", e);
+            }
+            return true;
+        });
         add(null, () -> {
             com.exiledradio.backportcore.smithing.ArmorTrims.moddedArmorSetting(() -> com.exiledradio.backportcore.smithing.ArmorTrims.ModdedArmor.OFF);
             mc.displayGuiScreen(null);
@@ -178,6 +222,28 @@ final class ClientTrimCatalog {
     }
 
     private String shotName;
+    /** Models side by side in one shot. */
+    private static final int PER_SHOT = 4;
+    /** Each shot: its file, the mode, then each model's look, left to right. */
+    private final StringBuilder shotLog = new StringBuilder();
+
+    private static ArmorTrims.Material material(List<ArmorTrims.Material> mats, String path) {
+        for (ArmorTrims.Material m : mats) {
+            if (m.id.getPath().equals(path)) {
+                return m;
+            }
+        }
+        return mats.get(0);
+    }
+
+    private static ArmorTrims.Pattern pattern(List<ArmorTrims.Pattern> pats, String path) {
+        for (ArmorTrims.Pattern p : pats) {
+            if (p.id.getPath().equals(path)) {
+                return p;
+            }
+        }
+        return pats.get(0);
+    }
     /** The client entity id of the player the armor is shot on. */
     private static final int MODEL_ID = -48211;
 
@@ -193,8 +259,9 @@ final class ClientTrimCatalog {
                 continue;
             }
             ResourceLocation id = item.getRegistryName();
-            if ("minecraft".equals(id.getNamespace()) ? !this.keep.contains("minecraft")
-                    : !this.keep.isEmpty() && !this.keep.contains(id.getNamespace())) {
+            boolean all = this.keep.contains("all");
+            if (!all && ("minecraft".equals(id.getNamespace()) ? !this.keep.contains("minecraft")
+                    : !this.keep.isEmpty() && !this.keep.contains(id.getNamespace()))) {
                 continue;
             }
             EntityEquipmentSlot slot = ((ItemArmor) item).armorType;
@@ -352,61 +419,62 @@ final class ClientTrimCatalog {
         world.getGameRules().setOrCreateGameRule("doMobSpawning", "false");
         world.getGameRules().setOrCreateGameRule("doWeatherCycle", "false");
         EntityPlayerMP player = server.getPlayerList().getPlayers().get(0);
-        player.connection.setPlayerLocation(this.px, this.py, this.pz, 0.0F, 12.0F);
+        player.connection.setPlayerLocation(this.px, this.py, this.pz, 0.0F,
+                (float) Math.toDegrees(Math.atan((1.62D - 0.95D) / DISTANCE)));
     }
 
-    /** Puts set n on the stand, trimmed or plain, turned to {@code yaw}. */
-    private boolean dress(Minecraft mc, int n, String[] trim, float yaw) {
+    /**
+     * Set n on a row of players, one look ({pattern, material}, or nulls for plain) each, left to right as seen, all
+     * turned to {@code yaw} (60: sneaking, seen from the side), with Trims on Modded Armor in {@code mode}.
+     */
+    private boolean dress(Minecraft mc, int n, List<Object[]> looks, ArmorTrims.ModdedArmor mode, float yaw, String name) {
         if (mc.currentScreen != null) {
             mc.displayGuiScreen(null);
         }
         mc.gameSettings.hideGUI = true;
         ItemStack[] set = new ArrayList<ItemStack[]>(this.sets.values()).get(n);
-        com.exiledradio.backportcore.smithing.ArmorTrims.moddedArmorSetting((trim != null) ? () -> com.exiledradio.backportcore.smithing.ArmorTrims.ModdedArmor.ALL : () -> com.exiledradio.backportcore.smithing.ArmorTrims.ModdedArmor.OFF);
-        ArmorTrims.Pattern pattern = null;
-        ArmorTrims.Material material = null;
-        if (trim != null) {
-            for (ArmorTrims.Pattern p : ArmorTrims.patterns()) {
-                if (p.id.getPath().equals(trim[0])) {
-                    pattern = p;
-                }
-            }
-            for (ArmorTrims.Material m : ArmorTrims.materials()) {
-                if (m.id.getPath().equals(trim[1])) {
-                    material = m;
-                }
-            }
-        }
-        final ArmorTrims.Pattern fp = pattern;
-        final ArmorTrims.Material fm = material;
-        this.shotName = new ArrayList<String>(this.sets.keySet()).get(n) + (trim == null ? "-plain" : "-");
-        // A player of the client's own (Steve's skin, arms down), as armor is seen in play; a new one for every shot,
-        // so it faces the right way at once.
+        ArmorTrims.moddedArmorSetting(() -> mode);
+        this.shotName = name;
+        StringBuilder log = new StringBuilder(name.replace(':', '.')).append('\t').append(mode.name());
         net.minecraft.client.multiplayer.WorldClient world = mc.world;
-        if (world.getEntityByID(MODEL_ID) != null) {
-            world.removeEntityFromWorld(MODEL_ID);
-        }
-        net.minecraft.client.entity.EntityOtherPlayerMP model = new net.minecraft.client.entity.EntityOtherPlayerMP(world,
-                new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-000000000000"), "Steve"));
-        model.setLocationAndAngles(this.px, this.py, this.pz + 2.4D, yaw, 0.0F);
-        model.setPositionAndRotationDirect(this.px, this.py, this.pz + 2.4D, yaw, 0.0F, 0, false);
-        model.prevRotationYaw = yaw;
-        model.rotationYawHead = yaw;
-        model.prevRotationYawHead = yaw;
-        model.renderYawOffset = yaw;
-        model.prevRenderYawOffset = yaw;
-        // The "sneak" view (the only one at 60 degrees).
-        model.setSneaking(yaw == 60.0F);
-        for (int i = 0; i < 4; i++) {
-            ItemStack s = set[i] == null ? ItemStack.EMPTY : set[i].copy();
-            if (!s.isEmpty() && fp != null && fm != null) {
-                s = ArmorTrims.apply(s, fp, fm);
+        for (int j = 0; j < 8; j++) {
+            if (world.getEntityByID(MODEL_ID - j) != null) {
+                world.removeEntityFromWorld(MODEL_ID - j);
             }
-            model.setItemStackToSlot(SLOTS[i], s);
         }
-        world.addEntityToWorld(MODEL_ID, model);
+        double spacing = 1.15D;
+        for (int j = 0; j < looks.size(); j++) {
+            ArmorTrims.Pattern fp = (ArmorTrims.Pattern) looks.get(j)[0];
+            ArmorTrims.Material fm = (ArmorTrims.Material) looks.get(j)[1];
+            log.append('\t').append(fp == null ? "plain" : fp.id.getPath() + " / " + fm.id.getPath());
+            // Seen looking south: screen left is +x.
+            double x = this.px + (j - (PER_SHOT - 1) / 2.0D) * -spacing;
+            double z = this.pz + DISTANCE;
+            net.minecraft.client.entity.EntityOtherPlayerMP model = new net.minecraft.client.entity.EntityOtherPlayerMP(world,
+                    new com.mojang.authlib.GameProfile(java.util.UUID.fromString("00000000-0000-0000-0000-000000000000"), "Steve"));
+            model.setLocationAndAngles(x, this.py, z, yaw, 0.0F);
+            model.setPositionAndRotationDirect(x, this.py, z, yaw, 0.0F, 0, false);
+            model.prevRotationYaw = yaw;
+            model.rotationYawHead = yaw;
+            model.prevRotationYawHead = yaw;
+            model.renderYawOffset = yaw;
+            model.prevRenderYawOffset = yaw;
+            model.setSneaking(yaw == 60.0F);
+            for (int i = 0; i < 4; i++) {
+                ItemStack s = set[i] == null ? ItemStack.EMPTY : set[i].copy();
+                if (!s.isEmpty() && fp != null && fm != null) {
+                    s = ArmorTrims.apply(s, fp, fm);
+                }
+                model.setItemStackToSlot(SLOTS[i], s);
+            }
+            world.addEntityToWorld(MODEL_ID - j, model);
+        }
+        this.shotLog.append(log).append('\n');
         return true;
     }
+
+    /** How far in front of the camera the row of players stands. */
+    private static final double DISTANCE = 5.0D;
 
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent event) {
@@ -480,8 +548,10 @@ final class ClientTrimCatalog {
         }
     }
 
-    /** A page of icons: each plain, then trimmed in gold, at 4 times, with its id. */
+    /** A page of icons: each plain, then in every material, at 3 times, with its id. */
     private static final class Icons extends GuiScreen {
+
+        static final int PER_PAGE = 2 * 16;
 
         private final List<ItemStack> items;
 
@@ -493,35 +563,27 @@ final class ClientTrimCatalog {
         public void drawScreen(int mouseX, int mouseY, float partialTicks) {
             drawRect(0, 0, this.width, this.height, 0xFF8B8B8B);
             ArmorTrims.Pattern pattern = ArmorTrims.patterns().iterator().next();
-            ArmorTrims.Material gold = null;
-            for (ArmorTrims.Material m : ArmorTrims.materials()) {
-                if (m.id.getPath().equals("gold")) {
-                    gold = m;
-                }
-            }
-            // A cell: two icons side by side and the id below. 5 columns by 7 rows on a 1600 x 900 window.
-            int cols = 5;
-            int cw = this.width / cols;
-            int ch = this.height / 7;
-            float icon = Math.min(ch - 10, cw / 2 - 4) / 16.0F;
+            List<ArmorTrims.Material> mats = new ArrayList<ArmorTrims.Material>(ArmorTrims.materials());
+            int cw = this.width / 2;
+            int ch = this.height / 16;
+            float icon = 2.5F;
             for (int i = 0; i < this.items.size(); i++) {
-                int x = (i % cols) * cw;
-                int y = (i / cols) * ch;
+                int x = (i / 16) * cw;
+                int y = (i % 16) * ch;
                 ItemStack plain = this.items.get(i);
-                ItemStack trimmed = gold == null ? plain : ArmorTrims.apply(plain, pattern, gold);
-                for (int j = 0; j < 2; j++) {
+                for (int j = 0; j <= mats.size(); j++) {
+                    ItemStack s = j == 0 ? plain : ArmorTrims.apply(plain, pattern, mats.get(j - 1));
                     GlStateManager.pushMatrix();
-                    GlStateManager.translate(x + 2 + j * (16 * icon + 2), y + 1, 0);
+                    GlStateManager.translate(x + 2 + j * (16 * icon + 1), y + 1, 0);
                     GlStateManager.scale(icon, icon, 1);
                     RenderHelper.enableGUIStandardItemLighting();
-                    this.itemRender.renderItemAndEffectIntoGUI(j == 0 ? plain : trimmed, 0, 0);
+                    this.itemRender.renderItemAndEffectIntoGUI(s, 0, 0);
                     RenderHelper.disableStandardItemLighting();
                     GlStateManager.popMatrix();
                 }
                 String id = plain.getItem().getRegistryName().toString();
                 GlStateManager.pushMatrix();
-                GlStateManager.translate(x + 2, y + 2 + 16 * icon, 0);
-                GlStateManager.scale(0.5F, 0.5F, 1);
+                GlStateManager.translate(x + 4 + (mats.size() + 1) * (16 * icon + 1), y + ch / 2 - 3, 0);
                 this.fontRenderer.drawString(id, 0, 0, 0xFFFFFF);
                 GlStateManager.popMatrix();
             }
