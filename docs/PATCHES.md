@@ -20,7 +20,7 @@ tasks name it with `-Dfml.coreMods.load`.
 *   A patch only adds calls into the library's hook classes (`pose/MovementHooks`, `pose/client/ClientHooks`,
     `presentation/client/PresentationHooks`, `worldgen/WorldgenHooks`, `render/client/ChunkRebuildHooks`, `creative/client/CreativeScreenHooks`,
     and from P50 `presentation/client/NotificationTime`, `QuitShortcuts` and `SoundDevices`, from P80
-    `gameevent/GameEventHooks`, and from P84 `mechanics/PistonRules` and `mechanics/SleepRules`).
+    `gameevent/GameEventHooks`, and from P84 `mechanics/PistonRules` and `mechanics/SleepRules`, and from P97 `structure/ModernExport`).
     Each hook does exactly what vanilla 1.12.2 does (returns vanilla's value, or nothing) until a backport
     has registered rules with `pose.Poses` and they are on, or (P6, P7) registered a presentation version
     with `presentation.Presentation`, or (P8, P9) a backport of 1.13 or later is installed, or (P10, P11) one of 1.16. With no backport
@@ -1558,3 +1558,26 @@ or passes an existing constant through a hook of the same type.
 *   **Tested**: `VanillaWaterTests` (`-PselftestOnly=water`): P95 applied; a door placed in a pool of water sources is
     dry and still there 2 s later, with all ten sources around and above it unchanged (before P95 the water broke it
     within 2 s); a door a bucket was emptied in front of is dry with the water spread around it.
+
+## P97. Today's copy of a saved structure
+
+*   **Class**: `net.minecraft.world.gen.structure.template.TemplateManager`,
+    `writeTemplate(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/util/ResourceLocation;)Z` (`func_186238_c`).
+    **Transformer**: `asm/StructureSaveTransformer`. **Hook**: `structure/ModernExport.afterWriteTemplate`.
+    **Since**: 1.6.0. (Numbered after P96 on `claude/gamerule-names`, unmerged when this was written.)
+*   **Vanilla change**: none to 1.12.2's file. After it is written, a second file in today's format
+    (26.3, DataVersion 5023) goes to `<world>/generated/<namespace>/structure/<path>.nbt`, where today's game keeps a
+    world's saved structures, so a structure built in 1.12.2 loads in today's Java Edition (docs/PORTING_STRUCTURES.md,
+    section 7).
+*   **Why a patch**: no event fires when a template is written. The structure block's Save (`TileEntityStructure.save`)
+    and every other caller (other mods, Core's tools) end in this one method.
+*   **What changes**: before each of the method's five `IRETURN`s, `DUP` the result and pass it with `this`, the server
+    and the id to the hook (`(ZLTemplateManager;LMinecraftServer;LResourceLocation;)V`). The return value is vanilla's.
+    The hook writes the copy only when the save succeeded, `structure.exportModern` is on and the manager is the
+    overworld's own (another mod's `TemplateManager` in its own folder is left alone); it catches everything, so the
+    1.12.2 save is never undone.
+*   **Fails safe**: no `writeTemplate`, or no `IRETURN` in it: left as it is, one log line; saves are then 1.12.2's
+    only, and `/backportcore export-structure` still converts them.
+*   **Tested**: `PatchTests` (`-PselftestOnly=patches`): five hook calls, every method verifies, dev and SRG chains.
+    `StructureExportTests` (`-PselftestOnly=structexport`): P97 applied; a structure block's save writes both files,
+    the 1.12.2 one equal to `Template.writeToNBT`; switched off, only the 1.12.2 file.

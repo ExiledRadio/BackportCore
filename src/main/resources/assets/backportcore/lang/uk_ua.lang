@@ -20,6 +20,7 @@ backportcore.general.commands.swing=/swing
 config.backportcore.structure=Споруди
 backportcore.general.structure.datastructures=Споруди з даних
 backportcore.general.structure.blacklist=Чорний список споруд
+backportcore.general.structure.exportmodern=Зберігати копії для теперішньої гри
 config.backportcore.rendering=Промальовування
 backportcore.general.rendering.blockupdates=Будівник чанків
 backportcore.general.rendering.blockupdates.none=Потоковий
@@ -414,6 +415,10 @@ key.debug.fpsCharts=Діаграми частоти кадрів
 key.debug.networkCharts=Діаграми мережі
 
 commands.backportcore.locate.usage=/locate structure <споруда>
+commands.backportcore.export.usage=/backportcore export-structure (<назва>|*) [<простір імен>]
+commands.backportcore.export.none=Немає збереженої структури, що відповідає %s
+commands.backportcore.export.more=... і ще %s (див. журнал)
+commands.backportcore.export.done=Збережено структур у форматі %2$s: %1$s
 commands.locate.structure.success=Найближча структура %s на %s (на відстані %s блоків)
 commands.locate.structure.not_found=Не вдалося знайти структуру типу «%s» поблизу
 commands.locate.structure.invalid=Немає структури типу «%s»
@@ -686,6 +691,7 @@ backportcore.general.commands.swing.tooltip=/swing з 26.3: істоти зма�
 config.backportcore.structure.tooltip=Споруди з файлів даних сучасної гри (data/<namespace>/worldgen), у JAR-файлах модів і в config/backportcore/structures.
 backportcore.general.structure.datastructures.tooltip=Створювати складені споруди, описані в сучасних файлах даних: кожен набір споруд із data/<namespace>/worldgen/structure_set у JAR-файлі мода або в пакеті споруд (тека, .zip чи .jar, влаштовані як набір даних) у config/backportcore/structures. Вимк.: жодна з них не з'являється.\n\nЗмінює лише чанки, створені після зміни. Діє з наступного запуску гри.
 backportcore.general.structure.blacklist.tooltip=ID споруд або наборів споруд, які не створюються, наприклад 'examplemod:tower' чи 'examplemod:towers'; 'examplemod:*' виключає всі з цього простору імен.\n\nДіє з наступного запуску гри.
+backportcore.general.structure.exportmodern.tooltip=Коли структурний блок зберігає структуру (<world>/structures/<name>.nbt), також зберігати копію в теперішньому форматі в <world>/generated/minecraft/structure/<name>.nbt, яку теперішня Java Edition завантажує структурним блоком. Файл 1.12.2 не змінюється. /backportcore export-structure перетворює структури, збережені раніше.
 # --- end config tooltips ---
 chat.copy.click=Натисніть, щоб скопіювати в буфер обміну
 item.minecraft.smithing_template.upgrade=Покращення: 

@@ -1,5 +1,16 @@
 # 1.6.0
 
+*   Structures built in 1.12.2 load in today's Java Edition (`structure/ModernExport`, P97): when the structure
+    block saves `<world>/structures/<name>.nbt`, a copy in 26.3's format (DataVersion 5023) goes to
+    `<world>/generated/minecraft/structure/<name>.nbt`, where 26.3 looks for a world's saved structures. Blocks through
+    the Flattening table forwards, with stair shapes, fence sides and door and tall-plant halves from the template, beds,
+    banners, skulls, flower pots and note blocks named from their tile data; Core's and the backports' blocks as
+    vanilla's (`cavesandcliffsbackport:deepslate` is `minecraft:deepslate`); chests' items with components, loot
+    tables, sign text, banner patterns, spawners, jigsaws and entities in today's form. The 1.12.2 file is unchanged.
+    `structure.exportModern` (on) switches it; `/backportcore export-structure (<name>|*)` converts files saved
+    before. Core's reader now reads such stacks and sign text back (items and `front_text` to 1.12.2's), and a tall
+    plant's upper half in any file of today's game is 1.12.2's upper half, not a second lower one. Checked in a vanilla
+    26.3 server, position by position (docs/PORTING_STRUCTURES.md, section 7). Self-tests: `StructureExportTests`.
 *   Coremod helpers for the backports (`asm.AsmUtil`): reading and writing classes, finding methods, calls, fields and
     constants by MCP or SRG name, and the `if (...) return` heads the patches add, with the frame each needs. The
     backports' transformers call these instead of their own copies. `util.PatchCheck.verifyPatchedClasses` is the

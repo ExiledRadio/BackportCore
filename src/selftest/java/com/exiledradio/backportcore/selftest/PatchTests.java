@@ -134,6 +134,8 @@ final class PatchTests {
             {"net.minecraftforge.fml.client.config.GuiButtonExt", "P92", new String[] {"button"}},
             {"net.minecraft.client.gui.GuiTextField", "P92", new String[] {"textField"}},
             {"net.minecraft.client.gui.GuiSlot", "P92", new String[] {"list"}},
+            // Every return of writeTemplate (five in 1.12.2's) hands its result on.
+            {"net.minecraft.world.gen.structure.template.TemplateManager", "P97", new String[] {"afterWriteTemplate*5"}},
     };
 
     private PatchTests() {
@@ -451,6 +453,7 @@ final class PatchTests {
             case "P86": case "P87": cls = "SleepTransformer"; break;
             case "P90": cls = "SpawnPrecheckTransformer"; break;
             case "P92": cls = "CursorShapesTransformer"; break;
+            case "P97": cls = "StructureSaveTransformer"; break;
             default: cls = "CameraHeightTransformer"; break;
         }
         return (IClassTransformer) Class.forName("com.exiledradio.backportcore.asm." + cls).newInstance();
@@ -534,7 +537,8 @@ final class PatchTests {
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/command/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/simulation/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/creative/")
-                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/gameevent/"))
+                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/gameevent/")
+                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/structure/"))
                         || ((MethodInsnNode) insn).owner.startsWith("git/jbredwards/"))) {
                     n++;
                 }

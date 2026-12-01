@@ -20,6 +20,7 @@ backportcore.general.commands.swing=/swing
 config.backportcore.structure=Bouwwerken
 backportcore.general.structure.datastructures=Bouwwerken uit data
 backportcore.general.structure.blacklist=Zwarte lijst voor bouwwerken
+backportcore.general.structure.exportmodern=Kopieën voor de huidige game opslaan
 config.backportcore.rendering=Weergave
 backportcore.general.rendering.blockupdates=Chunkbouwer
 backportcore.general.rendering.blockupdates.none=synchroon
@@ -414,6 +415,10 @@ key.debug.fpsCharts=FPS-grafieken
 key.debug.networkCharts=Netwerkgrafieken
 
 commands.backportcore.locate.usage=/locate structure <bouwwerk>
+commands.backportcore.export.usage=/backportcore export-structure (<naam>|*) [<naamruimte>]
+commands.backportcore.export.none=Geen opgeslagen bouwwerk komt overeen met %s
+commands.backportcore.export.more=... en nog %s (zie het logboek)
+commands.backportcore.export.done=%s bouwwerk(en) opgeslagen in het formaat van %s
 commands.locate.structure.success=Dichtstbijzijnde %s bevindt zich op %s (%s blokken afstand)
 commands.locate.structure.not_found=Constructietype '%s' in de buurt vinden mislukt
 commands.locate.structure.invalid=Constructietype '%s' bestaat niet
@@ -686,6 +691,7 @@ backportcore.general.commands.swing.tooltip=/swing uit 26.3: laat entiteiten een
 config.backportcore.structure.tooltip=Bouwwerken gelezen uit de databestanden van het huidige spel (data/<namespace>/worldgen), in mod-JAR's en in config/backportcore/structures.
 backportcore.general.structure.datastructures.tooltip=Genereert de puzzelbouwwerken die de huidige databestanden beschrijven: elke bouwwerkset in data/<namespace>/worldgen/structure_set van een mod-JAR of van een bouwwerkpakket (een map, .zip of .jar opgebouwd als een datapakket) in config/backportcore/structures. Uit: geen ervan ontstaat.\n\nVerandert alleen chunks die daarna worden gegenereerd. Werkt vanaf de volgende keer dat het spel start.
 backportcore.general.structure.blacklist.tooltip=ID's van bouwwerken of bouwwerksets die niet worden gegenereerd, zoals 'examplemod:tower' of 'examplemod:towers'; 'examplemod:*' laat alle van die naamruimte weg.\n\nWerkt vanaf de volgende keer dat het spel start.
+backportcore.general.structure.exportmodern.tooltip=Als het constructieblok een bouwwerk opslaat (<world>/structures/<name>.nbt), wordt ook een kopie in het huidige formaat opgeslagen in <world>/generated/minecraft/structure/<name>.nbt, die de huidige Java Edition met een constructieblok laadt. Het bestand van 1.12.2 verandert niet. /backportcore export-structure zet eerder opgeslagen bouwwerken om.
 # --- end config tooltips ---
 chat.copy.click=Klik om te kopiëren
 item.minecraft.smithing_template.upgrade=Upgrade(s): 

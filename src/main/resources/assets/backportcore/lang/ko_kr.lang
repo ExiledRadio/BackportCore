@@ -20,6 +20,7 @@ backportcore.general.commands.swing=/swing
 config.backportcore.structure=구조물
 backportcore.general.structure.datastructures=데이터 기반 구조물
 backportcore.general.structure.blacklist=구조물 차단 목록
+backportcore.general.structure.exportmodern=현재 게임용 사본 저장
 config.backportcore.rendering=렌더링
 backportcore.general.rendering.blockupdates=청크 구성기
 backportcore.general.rendering.blockupdates.none=스레드 활용
@@ -414,6 +415,10 @@ key.debug.fpsCharts=FPS 통계
 key.debug.networkCharts=네트워크 통계
 
 commands.backportcore.locate.usage=/locate structure <구조물>
+commands.backportcore.export.usage=/backportcore export-structure (<이름>|*) [<네임스페이스>]
+commands.backportcore.export.none=%s와(과) 일치하는 저장된 구조물이 없습니다
+commands.backportcore.export.more=... 그 외 %s개 (로그 참고)
+commands.backportcore.export.done=구조물 %1$s개를 %2$s 형식으로 저장했습니다
 commands.locate.structure.success=가장 가까운 %s은(는) %s에 있습니다 (%s블록 떨어져 있음)
 commands.locate.structure.not_found=근처에서 "%s" 종류의 구조물을 찾을 수 없습니다
 commands.locate.structure.invalid="%s" 종류의 구조물이 없습니다
@@ -686,6 +691,7 @@ backportcore.general.commands.swing.tooltip=26.3의 /swing: 개체가 팔을 휘
 config.backportcore.structure.tooltip=현재 게임의 데이터 파일(data/<namespace>/worldgen)에서 읽는 구조물로, 모드 JAR와 config/backportcore/structures에 있는 것입니다.
 backportcore.general.structure.datastructures.tooltip=현재 데이터 파일이 설명하는 직소 구조물을 생성합니다: 모드 JAR 또는 config/backportcore/structures 안의 구조물 팩(데이터 팩처럼 구성된 폴더, .zip, .jar)에 있는 data/<namespace>/worldgen/structure_set의 모든 구조물 세트. 끄면 어느 것도 생성되지 않습니다.\n\n변경 후 생성되는 청크만 바뀝니다. 다음에 게임을 시작할 때 적용됩니다.
 backportcore.general.structure.blacklist.tooltip=생성하지 않을 구조물 또는 구조물 세트 ID입니다. 예: 'examplemod:tower' 또는 'examplemod:towers'. 'examplemod:*'는 그 네임스페이스의 전부를 제외합니다.\n\n다음에 게임을 시작할 때 적용됩니다.
+backportcore.general.structure.exportmodern.tooltip=구조물 블록이 구조물을 저장할 때(<world>/structures/<name>.nbt) 현재 형식의 사본도 <world>/generated/minecraft/structure/<name>.nbt에 저장합니다. 현재 Java 에디션은 이를 구조물 블록으로 불러올 수 있습니다. 1.12.2 파일은 바뀌지 않습니다. /backportcore export-structure로 전에 저장한 구조물을 변환할 수 있습니다.
 # --- end config tooltips ---
 chat.copy.click=클립보드에 복사하려면 클릭
 item.minecraft.smithing_template.upgrade=강화: 

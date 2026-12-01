@@ -100,6 +100,8 @@ In `config/backportcore.cfg` (or Mod Options › Backport Core); both apply on t
 
 - `structure.dataStructures` (on by default): turns all data-driven structures on or off.
 - `structure.blacklist`: structure ids, set ids, or `namespace:*`, which are not generated.
+- `structure.exportModern` (on by default, Core 1.6.0): a structure the structure block saves gets a copy today's game
+  loads (section 7). Takes effect at once.
 
 A world keeps the structures it already started (saved as `BCData`, pieces as `BCDataPiece`) after their files are
 gone; no new ones start.
@@ -162,8 +164,62 @@ Core has today's jigsaw block, `backportcore:jigsaw` (Core 1.4.5), for building 
 - **Generate** builds the pool in front of the block as 26.3 does. Pools and templates come from the mods, then from
   the world: `<world>/structures/`, where 1.12.2's structure block saves, and folder data packs in
   `<world>/datapacks/<pack>/data/`.
-- 1.12.2's structure block saves jigsaw blocks with their data, and Core reads them back as jigsaws. Files saved in
-  game use 1.12.2's block names: Core reads them, but today's game doesn't.
+- 1.12.2's structure block saves jigsaw blocks with their data, and Core reads them back as jigsaws.
+
+### Saving for today's game (Core 1.6.0)
+
+A structure saved with the structure block is written twice:
+
+- `<world>/structures/<name>.nbt`: 1.12.2's own file, unchanged. Vanilla 1.12.2, other mods and Core read it.
+- `<world>/generated/minecraft/structure/<name>.nbt`: a copy in 26.3's format (DataVersion 5023), where 26.3 keeps a
+  world's saved structures. Copy it to the same place in a world of today's game (or into a data pack's
+  `data/<namespace>/structure/`) and load it with a structure block or `/place template minecraft:<name>`.
+
+`/backportcore export-structure <name>` (permission level 2) writes the copy for a structure saved before;
+`/backportcore export-structure *` for all of them, `<folder>/*` for one folder. `<namespace>:<name>` or a second
+argument puts the copy under that namespace. `structure.exportModern` off saves only the 1.12.2 file.
+
+What the copy holds:
+
+- **Blocks** as today's ids and properties: Minecraft's Flattening table forwards (the table Core reads backwards),
+  1.13's and later renames (`smooth_stone_slab`, `oak_sign`, `dirt_path`, `short_grass`). Every property is checked
+  against 26.3's block, and the ones 1.12.2 lacks get 26.3's defaults (`waterlogged=false`). What 1.12.2 works out from
+  neighbors (stair shapes, fence, pane and wall sides, the upper half of a door or a tall plant) is worked out from the
+  template. Beds, banners, skulls, flower pots and note blocks are named from their tile data (`blue_bed`,
+  `lime_banner`, `wither_skeleton_skull`, `potted_allium`, `note_block[note=5]`).
+- **Core's and the backports' blocks** as vanilla's, where Core reads that vanilla name back to the same block:
+  `cavesandcliffsbackport:deepslate` and Core's supplied `backportcore:deepslate` are `minecraft:deepslate`, family
+  slabs and double slabs are `type=bottom|top|double`, and `ModernPalette.map` mappings are followed backwards. Other
+  mods' blocks keep their id, with a log line.
+- **Block entities** as 26.3 saves them, without `x`/`y`/`z`: chest and container items (`count`, today's ids,
+  `components`: damage, enchantments, names, lore, potions, dyed colors, books, skull owners, banner patterns; the
+  rest of the old `tag` in `custom_data`), loot tables and seeds, sign text in `front_text`, banner `patterns`, skull
+  `profile`, spawner `SpawnData` and `SpawnPotentials`, furnace and beacon fields, jigsaw fields (a 1.12.2 final state
+  such as `minecraft:planks[variant=birch]` becomes `minecraft:birch_planks`). Beds, flower pots and note blocks have
+  no block entity in 26.3.
+- **Entities** with today's ids, `UUID`, `equipment`, item frame and painting fields and villager professions. One
+  today's game does not have is left out, with a log line; so are items and enchantments it does not have.
+
+Every block is read back through Core's own reader as the copy is made; one that would not come back as itself is
+logged. Checked in a vanilla 26.3 server with `/place template`, then `/execute if block` at every position and
+`/data get` for block entities: a test structure (stairs, slabs, fences, chests with loot and items, signs, a jigsaw,
+Core's deepslate and copper, a door, a rose bush, a bed, a potted flower, a skull, a banner, a note block, three
+entities) is right at all 243 positions with its entities, items and sign text; two of 26.3's own village houses,
+built in 1.12.2 by Core and saved again, at all 343 and 1870. The 1.12.2 file itself, which 26.3 upgrades with its
+own fixers, comes out wrong at 14 of the 243: Core's and the backports' blocks, the jigsaw, beds, flower pots, skulls,
+banners, note blocks and tall plants.
+
+Known differences:
+
+- 1.12.2 has no water inside blocks: everything is `waterlogged=false`.
+- Neighbor-dependent properties are worked out inside the saved box only; today's game updates them from the world
+  around when it places the structure.
+- A note block's instrument is `harp`; today's game sets it from the block below when it places the structure.
+- Entity attributes and Forge's data are left out; today's game gives the mob its defaults.
+- A file of today's game read by Core and saved again comes back the same, block for block and block entity for
+  block entity, but: blocks nothing in the 1.12.2 game provides (a lectern without a 1.14 backport) were left out when
+  Core built it, so the copy has air there; `waterlogged=true` comes back `false`; a jigsaw's priorities of 0 are
+  written out, as 26.3's own save does.
 
 ## 8. Mixing with 1.12.2 structures
 

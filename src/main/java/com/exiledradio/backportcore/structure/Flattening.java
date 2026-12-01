@@ -63,6 +63,11 @@ final class Flattening {
         return found == null ? Collections.<String, String>emptyMap() : found;
     }
 
+    /** @return the whole table, today's name to its entries, for {@link ModernExport}'s reverse index. Since 1.6.0. */
+    static Map<String, List<Entry>> all() {
+        return Collections.unmodifiableMap(table());
+    }
+
     /** @return true if 1.12.2 had this block under some name */
     static boolean has(String modernName) {
         return table().containsKey(modernName);

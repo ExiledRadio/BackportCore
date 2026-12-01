@@ -20,6 +20,7 @@ backportcore.general.commands.swing=/swing
 config.backportcore.structure=Strutture
 backportcore.general.structure.datastructures=Strutture da dati
 backportcore.general.structure.blacklist=Lista nera delle strutture
+backportcore.general.structure.exportmodern=Salva copie per il gioco attuale
 config.backportcore.rendering=Rendering
 backportcore.general.rendering.blockupdates=Compila chunk
 backportcore.general.rendering.blockupdates.none=In parallelo
@@ -414,6 +415,10 @@ key.debug.fpsCharts=Grafici di frequenza dei fotogrammi
 key.debug.networkCharts=Grafici di rete
 
 commands.backportcore.locate.usage=/locate structure <struttura>
+commands.backportcore.export.usage=/backportcore export-structure (<nome>|*) [<namespace>]
+commands.backportcore.export.none=Nessuna struttura salvata corrisponde a %s
+commands.backportcore.export.more=... e altre %s (vedi il registro)
+commands.backportcore.export.done=%s struttura/e salvata/e nel formato della %s
 commands.locate.structure.success=La struttura di tipo %s più vicina è in %s (blocchi di distanza: %s)
 commands.locate.structure.not_found=Impossibile trovare una struttura di tipo «%s» nelle vicinanze
 commands.locate.structure.invalid=Non esiste una struttura di tipo «%s»
@@ -686,6 +691,7 @@ backportcore.general.commands.swing.tooltip=Il /swing della 26.3: fa agitare un 
 config.backportcore.structure.tooltip=Strutture lette dai file di dati del gioco attuale (data/<namespace>/worldgen), nei JAR delle mod e in config/backportcore/structures.
 backportcore.general.structure.datastructures.tooltip=Genera le strutture a puzzle descritte dai file di dati attuali: ogni insieme di strutture in data/<namespace>/worldgen/structure_set di un JAR di mod o di un pacchetto di strutture (una cartella, .zip o .jar organizzato come un pacchetto dati) in config/backportcore/structures. Disattivato: non ne compare nessuna.\n\nCambia solo i chunk generati dopo. Ha effetto al prossimo avvio del gioco.
 backportcore.general.structure.blacklist.tooltip=ID di strutture o insiemi di strutture che non vengono generati, come 'examplemod:tower' o 'examplemod:towers'; 'examplemod:*' esclude tutti quelli di quel namespace.\n\nHa effetto al prossimo avvio del gioco.
+backportcore.general.structure.exportmodern.tooltip=Quando il blocco struttura salva una struttura (<world>/structures/<name>.nbt), salva anche una copia nel formato attuale in <world>/generated/minecraft/structure/<name>.nbt, che la Java Edition attuale carica con un blocco struttura. Il file della 1.12.2 non cambia. /backportcore export-structure converte le strutture salvate prima.
 # --- end config tooltips ---
 chat.copy.click=Clicca per copiare negli appunti.
 item.minecraft.smithing_template.upgrade=Miglioramento: 

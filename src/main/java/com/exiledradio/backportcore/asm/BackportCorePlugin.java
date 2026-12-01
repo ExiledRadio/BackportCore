@@ -86,6 +86,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             SleepTransformer.class.getName(),
             CursorShapesTransformer.class.getName(),
             CrashReportTransformer.class.getName(),
+            StructureSaveTransformer.class.getName(),
     };
 
     @Override

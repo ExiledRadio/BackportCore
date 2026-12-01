@@ -682,6 +682,7 @@ public final class ModernTemplate {
                     tile.setString("LootTable", ModernPalette.lootTable(tile.getString("LootTable")));
                 }
                 fixItems(tile);
+                ModernNbt.toLegacySign(tile);
                 te.readFromNBT(tile);
                 te.mirror(placement.mirror);
                 te.rotate(placement.rotation);
@@ -748,8 +749,9 @@ public final class ModernTemplate {
     }
 
     /**
-     * Item stacks in tile and entity data: 1.20.5 renamed {@code Count} to {@code count}. Stacks of
-     * items 1.12.2 does not have come out empty, as any unknown item does.
+     * Item stacks in tile and entity data: 1.20.5 renamed {@code Count} to {@code count}, and its stacks
+     * ({@code id}, {@code count}, {@code components}) are read as 1.12.2's ({@link ModernNbt#toLegacyStack}, since
+     * 1.6.0). Stacks of items 1.12.2 does not have come out empty, as any unknown item does.
      */
     private static void fixItems(NBTTagCompound tag) {
         if (tag.hasKey("Items", Constants.NBT.TAG_LIST)) {
@@ -764,6 +766,8 @@ public final class ModernTemplate {
     }
 
     private static void fixStack(NBTTagCompound stack) {
+        // Today's id and components (1.13, 1.20.5) to 1.12.2's id, metadata and tag, as ModernExport writes them.
+        ModernNbt.toLegacyStack(stack);
         if (!stack.hasKey("Count") && stack.hasKey("count")) {
             stack.setByte("Count", (byte) stack.getInteger("count"));
         }

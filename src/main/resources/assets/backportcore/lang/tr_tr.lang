@@ -20,6 +20,7 @@ backportcore.general.commands.swing=/swing
 config.backportcore.structure=Yapılar
 backportcore.general.structure.datastructures=Veriyle tanımlanan yapılar
 backportcore.general.structure.blacklist=Yapı kara listesi
+backportcore.general.structure.exportmodern=Bugünkü oyun için kopya kaydet
 config.backportcore.rendering=İşleme
 backportcore.general.rendering.blockupdates=Yığın Oluşturucu
 backportcore.general.rendering.blockupdates.none=İş Parçacıklı
@@ -414,6 +415,10 @@ key.debug.fpsCharts=FPS Grafikleri
 key.debug.networkCharts=Ağ Grafikleri
 
 commands.backportcore.locate.usage=/locate structure <yapı>
+commands.backportcore.export.usage=/backportcore export-structure (<ad>|*) [<ad alanı>]
+commands.backportcore.export.none=%s ile eşleşen kayıtlı yapı yok
+commands.backportcore.export.more=... ve %s tane daha (günlüğe bakın)
+commands.backportcore.export.done=%2$s biçiminde %1$s yapı kaydedildi
 commands.locate.structure.success=En yakın %s tam olarak %s konumunda (%s blok mesafede)
 commands.locate.structure.not_found=Yakında “%s” türünde bir yapı bulunamadı
 commands.locate.structure.invalid="%s” türünde bir yapı yok
@@ -686,6 +691,7 @@ backportcore.general.commands.swing.tooltip=26.3'ün /swing komutu: varlıkları
 config.backportcore.structure.tooltip=Günümüz oyununun veri dosyalarından (data/<namespace>/worldgen) okunan yapılar; mod JAR dosyalarında ve config/backportcore/structures içinde.
 backportcore.general.structure.datastructures.tooltip=Günümüz veri dosyalarının tarif ettiği yapboz yapılarını üretir: bir mod JAR dosyasındaki veya config/backportcore/structures içindeki bir yapı paketindeki (veri paketi gibi düzenlenmiş bir klasör, .zip ya da .jar) data/<namespace>/worldgen/structure_set altındaki her yapı seti. Kapalı: hiçbiri oluşmaz.\n\nYalnızca değişiklikten sonra üretilen yığınları etkiler. Oyun bir sonraki açılışında geçerli olur.
 backportcore.general.structure.blacklist.tooltip=Üretilmeyecek yapı veya yapı seti kimlikleri, örneğin 'examplemod:tower' ya da 'examplemod:towers'; 'examplemod:*' o ad alanındaki hepsini dışarıda bırakır.\n\nOyun bir sonraki açılışında geçerli olur.
+backportcore.general.structure.exportmodern.tooltip=Yapı bloğu bir yapıyı kaydettiğinde (<world>/structures/<name>.nbt), bugünkü biçimde bir kopyayı da <world>/generated/minecraft/structure/<name>.nbt konumuna kaydeder; bugünkü Java Sürümü bunu bir yapı bloğuyla yükler. 1.12.2 dosyası değişmez. /backportcore export-structure daha önce kaydedilmiş yapıları dönüştürür.
 # --- end config tooltips ---
 chat.copy.click=Panoya kopyalamak için tıkla
 item.minecraft.smithing_template.upgrade=Yükseltme: 
