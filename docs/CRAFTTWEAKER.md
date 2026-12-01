@@ -43,6 +43,28 @@ mods.backport.Fletching.removeAll();
   Experience is what the furnace gives for that output.
 - Campfire covers every campfire and the soul campfire.
 
+`Fletching` is the fletching table's Saw tab. Its Arrows tab is `FletchingArrows`, below.
+
+## Fletching table arrows
+
+Village & Pillage Backport's fletching table, Arrows tab. A recipe is a tip, a shaft and an optional feather. An
+ingredient's amount is how many it takes.
+
+```zenscript
+// add(output, tip, shaft) or add(output, tip, shaft, feather)
+mods.backport.FletchingArrows.add(<minecraft:arrow> * 12, <minecraft:flint>, <ore:stickWood>, <minecraft:feather>);
+mods.backport.FletchingArrows.add(<minecraft:spectral_arrow> * 4, <minecraft:glowstone_dust>, <minecraft:arrow> * 4);
+
+// remove(output) or remove(output, tip)
+mods.backport.FletchingArrows.remove(<minecraft:spectral_arrow>);
+mods.backport.FletchingArrows.remove(<minecraft:tipped_arrow>);
+
+mods.backport.FletchingArrows.removeAll();
+```
+
+- An added recipe wins over the table's own for the same inputs.
+- Tipped arrows are one rule for every potion. Removing `<minecraft:tipped_arrow>` turns it off.
+
 ## Composter
 
 ```zenscript

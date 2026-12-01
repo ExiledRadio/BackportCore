@@ -10,7 +10,7 @@ import stanhebben.zenscript.annotations.ZenClass;
 import stanhebben.zenscript.annotations.ZenMethod;
 
 /**
- * {@code mods.backport.Fletching}: Village &amp; Pillage Backport's fletching table, its saw for wood: as the stonecutter.
+ * {@code mods.backport.Fletching}: Village &amp; Pillage Backport's fletching table, Saw tab: as the stonecutter, for wood.
  */
 @ZenRegister
 @ZenClass("mods.backport.Fletching")
