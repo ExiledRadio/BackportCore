@@ -14,6 +14,8 @@ The update backports bring each Minecraft update to 1.12.2 in a mod of its own: 
 
 Its one block is today's jigsaw block, for operators building jigsaw structures. What it adds is what the backports have in common: 1.14's look for vanilla's blocks, items and mobs, 1.13's waterlogging, modern structures, structure placement on vanilla and modded terrain, and the rules that let the backports work side by side without two copies of the same block.
 
+![The title screen over Backport Core's panorama](https://media.forgecdn.net/attachments/2315/483/core-title-screen-jpg.jpg)
+
 > 💬 **[Join the Discord](https://discord.gg/kxQvMDJBTN)** for bug reports, questions and release pings.
 
 ***
@@ -34,6 +36,10 @@ Its one block is today's jigsaw block, for operators building jigsaw structures.
 *   **Dynamic Trees support**: with Dynamic Trees installed, each spot gets one kind of tree, Dynamic Trees' or the backport's, never both side by side; villages and camps grow its trees.
 *   **Trades and smithing for other mods**: a registry other mods can add villager and wandering trader trades to, and one for smithing table upgrades.
 
+![The world loading screen with its chunk map](https://media.forgecdn.net/attachments/2315/484/core-loading-screen-jpg.jpg)
+
+![The debug stick changing a carpet's color](https://media.forgecdn.net/attachments/2315/487/core-debug-stick-jpg.jpg)
+
 ***
 
 ## Which mods need it
@@ -50,7 +56,9 @@ Mod authors: the API the backports use is in [docs/API.md](https://github.com/Ex
 
 One settings screen for every installed backport, under Mod Options. Each backport has its own page. Features turn on and off with one switch, search finds any setting, and badges show which settings need a restart or only touch new chunks. On a server, operators can change server settings from it.
 
-![The settings screen](https://media.forgecdn.net/attachments/2174/565/core-settings-new-png.png)
+![The settings screen](https://media.forgecdn.net/attachments/2315/485/core-settings-jpg.jpg)
+
+![Tricky Trials' page in the settings screen](https://media.forgecdn.net/attachments/2315/486/core-settings-tricky-trials-jpg.jpg)
 
 The files in `config/` stay as they were, so existing configs and modpack configs keep working.
 
