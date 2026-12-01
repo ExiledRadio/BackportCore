@@ -1,6 +1,7 @@
 # 1.5.2
 
 *   Fixed: crops, saplings and other randomly ticking blocks only grew within 8 chunks of a player, whatever the simulation distance. They now grow in the whole simulation distance, as in 1.21.5 and later. Lightning still needs a player within 8 chunks, as in current versions.
+*   Fixed: music did not keep playing while the game was paused (1.21.6 music options), and the debug log filled with "music could not go on while paused" every tick.
 
 # 1.5.1
 
