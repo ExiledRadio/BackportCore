@@ -29,6 +29,10 @@ import org.lwjgl.opengl.GL14;
  * fades from it into the title screen, as 1.14's does) and every later one (F3+T, the resource packs screen).
  * 1.12.2 loads resources in one blocking call and Forge shows its own loading screen during the start, so the
  * screen appears as the load finishes, with the bar full, not during the load.
+ *
+ * <p>Its two seconds count from the first frame drawn after the load, not from the load's end: at the game's start
+ * the other mods' load-complete work (JEI's start, often many seconds in a big pack) runs after Core's, behind
+ * Forge's screen, and used up both seconds before the first frame (Core 1.6.0).
  */
 @SideOnly(Side.CLIENT)
 public final class StartupScreen implements IResourceManagerReloadListener {
@@ -37,6 +41,8 @@ public final class StartupScreen implements IResourceManagerReloadListener {
     private static final int BRAND_RED = 0xEF323D;
 
     private static long fadeOutStart = -1L;
+    /** A load ended: the fade starts on the next frame. */
+    private static volatile boolean pending;
     /** For the client self-test: frames drawn, and the revision last drawn. */
     public static volatile int frames;
     public static volatile VanillaRevisions.Startup lastDrawn;
@@ -47,18 +53,18 @@ public final class StartupScreen implements IResourceManagerReloadListener {
     @Override
     public void onResourceManagerReload(IResourceManager manager) {
         if (VanillaRevisions.startup() != VanillaRevisions.Startup.NONE) {
-            fadeOutStart = Minecraft.getSystemTime();
+            pending = true;
         }
     }
 
-    /** @return true while it covers the screen completely (its first second) */
+    /** @return true while it covers the screen completely (its first second, or waiting for its first frame) */
     public static boolean opaque() {
-        return fadeOutStart >= 0 && Minecraft.getSystemTime() - fadeOutStart < 1000L;
+        return pending || fadeOutStart >= 0 && Minecraft.getSystemTime() - fadeOutStart < 1000L;
     }
 
-    /** @return true while it is drawn at all */
+    /** @return true while it is drawn at all, or waits for its first frame */
     public static boolean showing() {
-        return fadeOutStart >= 0;
+        return pending || fadeOutStart >= 0;
     }
 
     /** @return the background color of the revision, 1.17's Monochrome Logo applied */
@@ -74,6 +80,10 @@ public final class StartupScreen implements IResourceManagerReloadListener {
     public static final class Events {
         @SubscribeEvent
         public void onRender(TickEvent.RenderTickEvent event) {
+            if (event.phase == TickEvent.Phase.START && pending) {
+                pending = false;
+                fadeOutStart = Minecraft.getSystemTime();
+            }
             if (event.phase == TickEvent.Phase.END && fadeOutStart >= 0) {
                 draw(Minecraft.getMinecraft());
             }
@@ -180,8 +190,23 @@ public final class StartupScreen implements IResourceManagerReloadListener {
         Gui.drawRect(x1 + 2, y1 + 2, x1 + fill, y2 - 2, color);
     }
 
-    /** For the self-test: starts the fade as a resource load's end would. */
+    /** For the self-test: starts the fade as a resource load's end would (on the next frame). */
     public static void startForTest() {
-        fadeOutStart = Minecraft.getSystemTime();
+        pending = true;
+    }
+
+    /** For the self-test: whether the fade waits for its first frame, and when it started (-1 when not). */
+    public static boolean pendingForTest() {
+        return pending;
+    }
+
+    public static long fadeStartForTest() {
+        return fadeOutStart;
+    }
+
+    /** For the self-test: takes it off the screen. */
+    public static void stopForTest() {
+        pending = false;
+        fadeOutStart = -1L;
     }
 }

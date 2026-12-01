@@ -1,4 +1,4 @@
-# Written by build.py. Layers: 1.15: 9 textures, 1.16: 17 textures, 1.17: 117 textures, 1.18: 38 textures, 1.19: 31 textures, 1.20: 12 textures, 1.21: 22 textures, 26.1: 0 textures, 26.2: 0 textures, 26.3: 5 textures
+# Written by build.py. Layers: 1.15: 9 textures, 1.16: 17 textures, 1.17: 117 textures, 1.18: 38 textures, 1.19: 33 textures, 1.20: 12 textures, 1.21: 22 textures, 26.1: 0 textures, 26.2: 0 textures, 26.3: 5 textures
 
 ## In the layers
 1.15  gui/advancements/backgrounds/adventure           <- 1.15.2 gui/advancements/backgrounds/adventure
@@ -192,6 +192,8 @@
 1.19  blocks/piston_top_normal                         <- 1.19.4 block/piston_top
 1.19  blocks/piston_top_sticky                         <- 1.19.4 block/piston_top_sticky
 1.19  entity/alex                                      <- 1.19.4 entity/player/slim/alex
+1.19  entity/illager/vex                               <- 1.19.4 entity/illager/vex
+1.19  entity/illager/vex_charging                      <- 1.19.4 entity/illager/vex_charging
 1.19  entity/illager/vindicator                        <- 1.19.4 entity/illager/vindicator
 1.19  entity/llama/llama_brown                         <- 1.19.4 entity/llama/brown
 1.19  entity/llama/llama_creamy                        <- 1.19.4 entity/llama/creamy
@@ -372,8 +374,6 @@
 1.19  entity/horse/horse_skeleton                      entity/horse/horse_skeleton: horses: the 1.14 layer has 1.14's textures for Core's 1.14 model (horse/client); 1.20 only cleared unused pixels, 1.21.5 moved the saddle to a model and texture of its own and 1.21.11 redrew the zombie horse, which that model does not draw yet
 1.19  entity/horse/horse_zombie                        entity/horse/horse_zombie: horses: the 1.14 layer has 1.14's textures for Core's 1.14 model (horse/client); 1.20 only cleared unused pixels, 1.21.5 moved the saddle to a model and texture of its own and 1.21.11 redrew the zombie horse, which that model does not draw yet
 1.19  entity/horse/mule                                entity/horse/mule: horses: the 1.14 layer has 1.14's textures for Core's 1.14 model (horse/client); 1.20 only cleared unused pixels, 1.21.5 moved the saddle to a model and texture of its own and 1.21.11 redrew the zombie horse, which that model does not draw yet
-1.19  entity/illager/vex                               entity/illager/vex: 51% of what 1.12.2's image paints is blank now (parts moved)
-1.19  entity/illager/vex_charging                      entity/illager/vex_charging: 51% of what 1.12.2's image paints is blank now (parts moved)
 1.19  entity/iron_golem                                entity/iron_golem/iron_golem: 5% of what 1.12.2's image paints is blank now (parts moved)
 1.19  gui/container/creative_inventory/tabs            gui/container/creative_inventory/tabs: 1% of what 1.12.2's image paints is blank now (parts moved)
 1.19  models/armor/leather_layer_1_overlay             models/armor/leather_layer_1_overlay: 8% of what 1.12.2's image paints is blank now (parts moved)

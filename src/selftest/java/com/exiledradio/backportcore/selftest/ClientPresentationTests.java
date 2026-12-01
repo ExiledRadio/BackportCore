@@ -491,6 +491,16 @@ final class ClientPresentationTests {
                         && com.exiledradio.backportcore.presentation.client.StartupScreen.lastDrawn == com.exiledradio.backportcore.presentation.VanillaRevisions.Startup.STUDIOS_1_16,
                 com.exiledradio.backportcore.presentation.client.StartupScreen.frames + " " + com.exiledradio.backportcore.presentation.client.StartupScreen.lastDrawn);
         check("client: and is gone after two seconds", !com.exiledradio.backportcore.presentation.client.StartupScreen.showing());
+        // A load whose end is followed by seconds of other mods' load-complete work (JEI's start) before a frame: the
+        // two seconds start with the first frame, not with the load's end (1.6.0).
+        com.exiledradio.backportcore.presentation.client.StartupScreen.startForTest();
+        Thread.sleep(2200L);
+        check("client: the startup screen still waits for its first frame after 2.2 s with none drawn",
+                com.exiledradio.backportcore.presentation.client.StartupScreen.pendingForTest()
+                        && com.exiledradio.backportcore.presentation.client.StartupScreen.opaque()
+                        && com.exiledradio.backportcore.presentation.client.StartupScreen.fadeStartForTest() < 0,
+                com.exiledradio.backportcore.presentation.client.StartupScreen.fadeStartForTest());
+        com.exiledradio.backportcore.presentation.client.StartupScreen.stopForTest();
         check("client: the first title screen faded in (1.13)", com.exiledradio.backportcore.presentation.client.TitleScreenExtras.fadeFrames > 0
                 && com.exiledradio.backportcore.presentation.client.TitleScreenExtras.fadeDone(), com.exiledradio.backportcore.presentation.client.TitleScreenExtras.fadeFrames);
         List<GuiButton> tb = buttons(mc.currentScreen);

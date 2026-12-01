@@ -132,6 +132,9 @@ ACCEPT = {
     ('1.18', 'entity/wither/wither'): 'blank only where 1.12.2\'s sheet is green filler no model part uses',
     ('1.18', 'entity/illager/vindicator'): 'blank only at the hat (32, 0), which 1.12.2\'s illager model never shows',
     ('1.19', 'entity/illager/vindicator'): 'as at 1.18: blank only at the hidden hat',
+    ('1.19', 'entity/illager/vex'): "not for 1.12.2's model: 1.19.3's 32x32 vex, drawn with 1.19.3's model "
+                                     '(vex.client.VexLook) whenever Core serves it',
+    ('1.19', 'entity/illager/vex_charging'): "as vex: 1.19.3's, for vex.client.VexLook's model",
     ('1.20', 'entity/blaze'): 'blank only below the rods\' 2x8x2 boxes (v 26 to 32), filler in 1.12.2\'s sheet',
     ('1.21', 'entity/blaze'): 'as at 1.20: blank only below the rods',
     ('1.20', 'environment/clouds'): 'a cloud map, not a model sheet: any pattern fits (vanilla\'s new clouds)',

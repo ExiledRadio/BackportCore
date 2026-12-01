@@ -1,6 +1,8 @@
 # 1.6.0
 
 *   **The newer horses**: horses, donkeys, mules, skeleton horses and zombie horses have 1.13's model and 1.14's textures with the modern textures on. Every coat and marking, saddles, chests, and horse armor drawn over the horse as in 1.14, leather in its dye color. With the modern textures off they stay 1.12.2's. A horse another mod draws keeps 1.12.2's.
+*   **The newer vex**: with Wild Update Backport (a 1.19 look) and the modern textures on, vexes have 1.19.3's model and textures. With the modern textures off they stay 1.12.2's. A vex another mod draws keeps 1.12.2's.
+*   **Startup screen**: the red Mojang Studios screen now shows for its full second and fade at the end of loading. In big packs it used to run out behind Forge's loading screen.
 
 # 1.5.1
 

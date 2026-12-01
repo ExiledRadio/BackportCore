@@ -35,6 +35,16 @@ public final class SelfTestMod {
             ClientHorseShots.register();
             return;
         }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientStartupShots.active()) {
+            // The startup screen at one look, on its own.
+            ClientStartupShots.register();
+            return;
+        }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientVexShots.active()) {
+            // 1.19.3's vexes in both looks, on their own.
+            ClientVexShots.register();
+            return;
+        }
         PoseTests.register();
         MechanicsTests.register();
         PresentationTests.register();

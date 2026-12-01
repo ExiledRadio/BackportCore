@@ -106,9 +106,10 @@ public final class TextureLayers {
      */
     @Nullable
     static Layer serving(String file, List<Layer> active) {
-        java.util.function.Predicate<String> held = withheld;
-        if (held != null && held.test(file)) {
-            return null;
+        for (java.util.function.Predicate<String> held : WITHHELD) {
+            if (held.test(file)) {
+                return null;
+            }
         }
         if (file.endsWith(".png.mcmeta")) {
             Layer image = serving(file.substring(0, file.length() - ".mcmeta".length()), active);
@@ -122,16 +123,17 @@ public final class TextureLayers {
         return null;
     }
 
-    @Nullable
-    private static volatile java.util.function.Predicate<String> withheld;
+    private static final List<java.util.function.Predicate<String>> WITHHELD =
+            new java.util.concurrent.CopyOnWriteArrayList<java.util.function.Predicate<String>>();
 
     /**
      * Holds back files no layer may serve while {@code test} says so ({@code assets/<domain>/<path>}), for textures
      * that fit only a model Core draws itself: horse.client.HorseLook withholds 1.14's horse textures from a horse
-     * another mod draws with 1.12.2's model. Asked at each lookup. Since Core 1.6.0.
+     * another mod draws with 1.12.2's model, vex.client.VexLook 1.19.3's vex textures. Each call adds a hold; a file
+     * any hold names is withheld. Asked at each lookup. Since Core 1.6.0.
      */
-    public static void withhold(@Nullable java.util.function.Predicate<String> test) {
-        withheld = test;
+    public static void withhold(java.util.function.Predicate<String> test) {
+        WITHHELD.add(test);
     }
 
     /** @return the resource domains any layer covers */

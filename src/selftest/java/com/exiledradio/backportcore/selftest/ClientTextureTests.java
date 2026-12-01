@@ -225,6 +225,12 @@ final class ClientTextureTests {
             String diff = compare(atlasSprite(mc, "minecraft:blocks/" + ore + "_ore"), want);
             check("client textures: the atlas's " + ore + " ore is layer " + layer + "'s at " + newest, diff == null, diff);
         }
+        // 1.19.3's vex model only while Core serves 1.19.3's textures (the 1.19 layer); 1.12.2's otherwise.
+        TextureLayers.Layer vexLayer = TextureLayers.layerFor("assets/minecraft/textures/entity/illager/vex.png",
+                Presentation.newest(com.exiledradio.backportcore.presentation.LookArea.TEXTURES));
+        boolean vexServed = vexLayer != null && vexLayer.since != null && vexLayer.since.isAtLeast("1.19");
+        check("client textures: the vex is " + (vexServed ? "1.19.3's" : "1.12.2's") + " model at " + newest,
+                com.exiledradio.backportcore.vex.client.VexLook.active() == vexServed, com.exiledradio.backportcore.vex.client.VexLook.active());
         TextureLayers.Layer catLayer = TextureLayers.layerFor("assets/minecraft/" + CAT, Presentation.newest());
         mc.getTextureManager().bindTexture(new ResourceLocation(CAT));
         String diff = compare(bound(), layerImage(catLayer, "assets/minecraft/" + CAT));
