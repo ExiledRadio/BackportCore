@@ -178,8 +178,8 @@ public final class PresentationHooks {
 
     /**
      * P66: in {@code RecipeToast.draw}, right before the recipe's output is drawn: from 1.13 the crafting table small in
-     * the corner behind it, as 1.13's toast draws a crafting recipe's icon (the smelting books' toast draws each book's
-     * block). At (3, 3) in the scaled space, as 1.13.2 and 1.14.4 draw it.
+     * the corner behind it, as 1.13's toast draws a crafting recipe's icon. With P94 vanilla's toast only shows for a mod
+     * that adds one itself; crafting recipes go to {@code RecipeUnlockToast}. At (3, 3) in the scaled space, as 1.13.2 and 1.14.4 draw it.
      */
     public static void recipeToastIcon(net.minecraft.client.gui.toasts.GuiToast toasts) {
         if (!com.exiledradio.backportcore.presentation.VanillaRevisions.recipeToastIcon()) {
@@ -196,6 +196,28 @@ public final class PresentationHooks {
     public static int recipeToastIcons;
 
     private static final net.minecraft.item.ItemStack CRAFTING_TABLE = new net.minecraft.item.ItemStack(net.minecraft.init.Blocks.CRAFTING_TABLE);
+
+    /**
+     * P94: the whole of {@code RecipeToast.addOrUpdate}: the crafting recipe joins Core's one recipe toast
+     * ({@code RecipeUnlockToast}) with the crafting table as its block, as 1.13 and 1.14 put every recipe in one
+     * {@code RecipeToast}. Should that fail, 1.12.2's own body runs.
+     */
+    public static void recipeUnlocked(net.minecraft.client.gui.toasts.GuiToast toasts, net.minecraft.item.crafting.IRecipe recipe) {
+        try {
+            com.exiledradio.backportcore.recipe.book.client.RecipeUnlockToast.addOrUpdate(toasts,
+                    com.exiledradio.backportcore.recipe.book.client.RecipeUnlockToast.CRAFTING_TABLE, recipe.getRecipeOutput());
+            return;
+        } catch (RuntimeException e) {
+            BackportCore.LOGGER.error("Recipe toast: Core's toast failed; vanilla's shows this recipe", e);
+        }
+        net.minecraft.client.gui.toasts.RecipeToast toast = toasts.getToast(net.minecraft.client.gui.toasts.RecipeToast.class,
+                net.minecraft.client.gui.toasts.IToast.NO_TOKEN);
+        if (toast == null) {
+            toasts.add(new net.minecraft.client.gui.toasts.RecipeToast(recipe.getRecipeOutput()));
+        } else {
+            toast.addRecipeOutput(recipe.getRecipeOutput());
+        }
+    }
 
     /** P26: right after {@link #cloudsBegin()}: true when 1.21.2's clouds were drawn instead of 1.12.2's. */
     public static boolean modernClouds(float partialTicks, double x, double y, double z) {

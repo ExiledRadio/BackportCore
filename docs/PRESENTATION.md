@@ -495,8 +495,9 @@ change one version made stays made when only a later backport is installed:
 * **System toasts** (`SystemToasts`): the family's one drawer, 26.3's `ToastManager` slots and `SystemToast` ids; one
   line each and the first text's width before 26.2, wrapped at 200 and refitted from 26.2.
 * **Recipe toasts** (1.13, the toasts' look, `VanillaRevisions.recipeToastIcon`, P66; Core 1.4.6): the crafting table
-  at 0.6 scale behind the output, its small block at (3, 3) as 1.13.2 and 1.14.4 draw it; `SmeltingToast` draws its
-  book's block the same way. 1.12.2 drew the output only.
+  at 0.6 scale behind the output, its small block at (3, 3) as 1.13.2 and 1.14.4 draw it; smelting recipes draw their
+  book's block the same way. 1.12.2 drew the output only. Crafting and cooking recipes share one toast
+  (`RecipeUnlockToast`, P94; Core 1.5.1), as in 1.13.
 * **F3 keys with no help line** (1.20.2): `v.debugKey(key, null, action)` puts a key in the map with no F3 + Q line, as
   1.20.2's F3 + 1, 2 and 3 have none.
 * **Narrator Hotkey** (1.20.2, P32): Core's own option `backportcore:narrator_hotkey`, last on Accessibility Settings, on

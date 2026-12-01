@@ -10,6 +10,7 @@
 *   **Log lines that name the mod behind a problem.** Search your log or crash report for `Backport check` and send us that line instead of the whole log. Crash reports get a Backport Core section naming the mod the crash comes from and whether it's a backport. The log also names the mods near the 4096 block id limit, mods that replace vanilla blocks, items or mobs, the mod that changed code one of Core's patches needed, who generates the overworld, nether and end, and the missing mods behind a world's missing blocks. The list of phrases is in docs/TROUBLESHOOTING.md on GitHub.
 *   Fixed: thick fog in rain with a 1.21.6 or later look, worst under a roof and at low render distances (at 2 chunks the nearest blocks were 80% fog). Rain now adds 1.21.6's light haze: about 15% at your feet, fading into the normal fog at the render distance.
 *   **Core's supplied blocks can be crafted** with their vanilla recipes when every ingredient is in the game, such as an iron chain from two iron nuggets and an iron ingot. Smelting too, such as cobbled deepslate into deepslate. Blocks whose ingredients are missing stay decorative.
+*   Fixed: two "New Recipes Unlocked!" toasts stacked when an item unlocked a crafting and a cooking recipe. One toast now shows them all, each with its block, as in 1.13.
 *   For mod authors: `DynamicTrees.has(world, pos, feature)` says whether Dynamic Trees takes a tree at a spot, so worldgen can leave a spot it refuses empty instead of placing a static tree.
 
 # 1.5.0

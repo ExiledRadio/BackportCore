@@ -18,6 +18,10 @@ import com.exiledradio.backportcore.presentation.LightmapColors;
 import com.exiledradio.backportcore.presentation.client.ModernClouds;
 import com.exiledradio.backportcore.presentation.client.ModernLightmap;
 import com.exiledradio.backportcore.presentation.client.OptionWidgets;
+import com.exiledradio.backportcore.recipe.book.SmeltingBook;
+import com.exiledradio.backportcore.recipe.book.SmeltingBooks;
+import com.exiledradio.backportcore.recipe.book.client.ClientBooks;
+import com.exiledradio.backportcore.recipe.book.client.RecipeUnlockToast;
 import com.exiledradio.backportcore.render.client.ChunkRebuildHooks;
 import com.exiledradio.backportcore.render.client.ImprovedTransparency;
 import com.exiledradio.backportcore.simulation.SimulationDistance;
@@ -80,6 +84,8 @@ final class ClientVideoShots {
     private int fail;
     private int waited;
     private int framesAt;
+    /** "block>output" of each recipe the one recipe toast was seen drawing. */
+    private final java.util.Set<String> toastSeen = new java.util.LinkedHashSet<String>();
     private String presetAt;
 
     private ClientVideoShots() {
@@ -380,51 +386,76 @@ final class ClientVideoShots {
             return true;
         });
         add(null, () -> {
-            // 1.13's recipe toast: the crafting table behind the output (P66); toasts miss 1.12.2's screenshots, so this
-            // draws a toast for a few frames (loading RecipeToast) and then checks the patch.
-            check("1.13: the recipe toast draws its crafting table", com.exiledradio.backportcore.presentation.VanillaRevisions.recipeToastIcon(), "off");
-            net.minecraft.item.crafting.IRecipe r = net.minecraft.item.crafting.CraftingManager.getRecipe(new net.minecraft.util.ResourceLocation("minecraft", "crafting_table"));
+            // 1.13's one recipe toast (P94): a crafting recipe and a smelting recipe unlocked together, through the real
+            // packets (the recipe book's, then the furnace book's), give one toast holding both, each with its block.
+            // Toasts miss 1.12.2's screenshots: the shots below read the back buffer.
+            check("1.13: the recipe toast draws each recipe's block", VanillaRevisions.recipeToastIcon(), "off");
+            if (SmeltingBooks.get(SmeltingBook.FURNACE) == null) {
+                SmeltingBooks.register(SmeltingBook.furnace());
+            }
+            ClientBooks.state(SmeltingBook.FURNACE).unlocked.remove("minecraft:iron_ingot");
+            mc.getToastGui().clear();
+            this.toastSeen.clear();
+            RecipeUnlockToast.lastCount = 0;
+            RecipeUnlockToast.lastIcon = net.minecraft.item.ItemStack.EMPTY;
+            RecipeUnlockToast.lastOutput = net.minecraft.item.ItemStack.EMPTY;
+            onServer(mc, () -> {
+                EntityPlayerMP p = mc.getIntegratedServer().getPlayerList().getPlayers().get(0);
+                List<net.minecraft.item.crafting.IRecipe> table = java.util.Collections.singletonList(
+                        net.minecraft.item.crafting.CraftingManager.getRecipe(new net.minecraft.util.ResourceLocation("minecraft", "crafting_table")));
+                p.resetRecipes(table);
+                SmeltingBook furnace = SmeltingBooks.get(SmeltingBook.FURNACE);
+                SmeltingBooks.data(p, furnace).lock("minecraft:iron_ingot");
+                p.unlockRecipes(table);
+                SmeltingBooks.unlock(p, furnace, java.util.Collections.singletonList("minecraft:iron_ingot"));
+            });
+            return true;
+        });
+        add(null, () -> {
+            sampleToast();
+            check("P94 applied", "applied".equals(Asm.state("P94")), Asm.state("P94"));
+            check("a crafting and a smelting unlock: exactly one toast, Core's, none of vanilla's",
+                    toastCount(mc) == 1 && mc.getToastGui().getToast(RecipeUnlockToast.class, net.minecraft.client.gui.toasts.IToast.NO_TOKEN) != null
+                            && mc.getToastGui().getToast(net.minecraft.client.gui.toasts.RecipeToast.class, net.minecraft.client.gui.toasts.IToast.NO_TOKEN) == null,
+                    toastCount(mc) + " toasts");
+            check("the one toast holds both recipes", RecipeUnlockToast.lastCount == 2, RecipeUnlockToast.lastCount);
+            return true;
+        });
+        add("!recipe-toast-one-first", () -> sampleToast());
+        add(null, () -> sampleToast());
+        add("!recipe-toast-one-second", () -> sampleToast());
+        add(null, () -> {
+            check("the toast cycled to the crafting recipe with its crafting table", this.toastSeen.contains("crafting_table>crafting_table"), this.toastSeen);
+            check("and to the smelting recipe with its furnace", this.toastSeen.contains("furnace>iron_ingot"), this.toastSeen);
+            check("still one toast", toastCount(mc) <= 1, toastCount(mc));
+            // P66: vanilla's own toast, which only a mod adding one itself now shows, keeps its crafting table.
+            mc.getToastGui().clear();
             this.framesAt = com.exiledradio.backportcore.presentation.client.PresentationHooks.recipeToastIcons;
-            net.minecraft.client.gui.toasts.RecipeToast.addOrUpdate(mc.getToastGui(), r);
+            mc.getToastGui().add(new net.minecraft.client.gui.toasts.RecipeToast(new net.minecraft.item.ItemStack(Blocks.CRAFTING_TABLE)));
             return true;
         });
         add(null, () -> pause(1));
-        add("!recipe-toast-crafting", () -> true);
         add(null, () -> {
             check("P66 applied", "applied".equals(Asm.state("P66")), Asm.state("P66"));
-            check("1.13: the crafting toast drew its crafting table",
+            check("1.13: vanilla's toast drew its crafting table",
                     com.exiledradio.backportcore.presentation.client.PresentationHooks.recipeToastIcons > this.framesAt,
                     com.exiledradio.backportcore.presentation.client.PresentationHooks.recipeToastIcons - this.framesAt);
-            mc.getToastGui().clear();
-            // 1.14's smelting toast: each book's block behind the output (a smoker's, a blast furnace's, a campfire's).
-            com.exiledradio.backportcore.recipe.book.client.SmeltingToast.lastIcon = net.minecraft.item.ItemStack.EMPTY;
-            com.exiledradio.backportcore.recipe.book.client.SmeltingToast.addOrUpdate(mc.getToastGui(),
-                    new net.minecraft.item.ItemStack(Blocks.FURNACE), new net.minecraft.item.ItemStack(net.minecraft.init.Items.IRON_INGOT));
-            return true;
-        });
-        add(null, () -> pause(1));
-        add("!recipe-toast-smelting", () -> true);
-        add(null, () -> {
-            net.minecraft.item.ItemStack icon = com.exiledradio.backportcore.recipe.book.client.SmeltingToast.lastIcon;
-            check("1.13: the smelting toast draws its block behind the output", icon.getItem() == net.minecraft.item.Item.getItemFromBlock(Blocks.FURNACE)
-                    && com.exiledradio.backportcore.recipe.book.client.SmeltingToast.lastOutput.getItem() == net.minecraft.init.Items.IRON_INGOT, icon);
-            // The toasts' look off: 1.12.2's toast, the output alone, for both.
+            // The toasts' look off: 1.12.2's toast, the outputs alone, for both kinds, still one toast.
             CoreConfig.lookAndFeel.toasts = false;
             mc.getToastGui().clear();
-            com.exiledradio.backportcore.recipe.book.client.SmeltingToast.addOrUpdate(mc.getToastGui(),
-                    new net.minecraft.item.ItemStack(Blocks.FURNACE), new net.minecraft.item.ItemStack(net.minecraft.init.Items.IRON_INGOT));
-            this.framesAt = com.exiledradio.backportcore.presentation.client.PresentationHooks.recipeToastIcons;
+            this.toastSeen.clear();
             net.minecraft.client.gui.toasts.RecipeToast.addOrUpdate(mc.getToastGui(),
                     net.minecraft.item.crafting.CraftingManager.getRecipe(new net.minecraft.util.ResourceLocation("minecraft", "crafting_table")));
+            RecipeUnlockToast.addOrUpdate(mc.getToastGui(),
+                    new net.minecraft.item.ItemStack(Blocks.FURNACE), new net.minecraft.item.ItemStack(net.minecraft.init.Items.IRON_INGOT));
             return true;
         });
         add(null, () -> pause(1));
+        add("!recipe-toast-one-1.12", () -> sampleToast());
         add(null, () -> {
-            check("toasts look off: no crafting table, no block",
-                    com.exiledradio.backportcore.presentation.client.PresentationHooks.recipeToastIcons == this.framesAt
-                    && com.exiledradio.backportcore.recipe.book.client.SmeltingToast.lastIcon.isEmpty(),
-                    (com.exiledradio.backportcore.presentation.client.PresentationHooks.recipeToastIcons - this.framesAt) + " "
-                    + com.exiledradio.backportcore.recipe.book.client.SmeltingToast.lastIcon);
+            check("toasts look off: one toast of both recipes, no block drawn", toastCount(mc) == 1 && RecipeUnlockToast.lastCount == 2
+                    && !this.toastSeen.isEmpty() && this.toastSeen.stream().allMatch(k -> k.startsWith(">")),
+                    toastCount(mc) + " toasts, " + RecipeUnlockToast.lastCount + " recipes, " + this.toastSeen);
             CoreConfig.lookAndFeel.toasts = true;
             mc.getToastGui().clear();
             return true;
@@ -695,6 +726,28 @@ final class ClientVideoShots {
     private static boolean show(net.minecraft.client.gui.GuiScreen screen) {
         Minecraft.getMinecraft().displayGuiScreen(screen);
         return true;
+    }
+
+    /** Notes the recipe the one recipe toast last drew. */
+    private boolean sampleToast() {
+        if (!RecipeUnlockToast.lastOutput.isEmpty()) {
+            this.toastSeen.add((RecipeUnlockToast.lastIcon.isEmpty() ? "" : RecipeUnlockToast.lastIcon.getItem().getRegistryName().getPath())
+                    + ">" + RecipeUnlockToast.lastOutput.getItem().getRegistryName().getPath());
+        }
+        return true;
+    }
+
+    /** Toasts showing and queued. */
+    private static int toastCount(Minecraft mc) {
+        Object[] visible = ReflectionHelper.getPrivateValue(net.minecraft.client.gui.toasts.GuiToast.class, mc.getToastGui(), "visible", "field_191791_g");
+        java.util.Deque<?> queue = ReflectionHelper.getPrivateValue(net.minecraft.client.gui.toasts.GuiToast.class, mc.getToastGui(), "toastsQueue", "field_191792_h");
+        int n = queue.size();
+        for (Object o : visible) {
+            if (o != null) {
+                n++;
+            }
+        }
+        return n;
     }
 
     /** @return true after {@code steps} calls, then starts over */

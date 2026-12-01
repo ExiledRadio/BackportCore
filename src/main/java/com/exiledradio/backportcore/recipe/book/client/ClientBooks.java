@@ -95,7 +95,7 @@ public final class ClientBooks implements BookNetwork.ClientSide {
                 if (s.unlocked.add(id) && book != null) {
                     SmeltingRecipe r = SmeltingBooks.recipe(book, id);
                     if (r != null) {
-                        SmeltingToast.addOrUpdate(mc.getToastGui(), book.toastIcon, r.output);
+                        RecipeUnlockToast.addOrUpdate(mc.getToastGui(), book.toastIcon, r.output);
                     }
                 }
             }

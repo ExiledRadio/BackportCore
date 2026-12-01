@@ -111,6 +111,8 @@ final class PatchTests {
             {"net.minecraft.client.gui.GuiSubtitleOverlay", "P59", new String[] {"subtitleBoxColor"}},
             {"net.minecraft.client.Minecraft", "P60", new String[] {"profilerPie"}},
             {"net.minecraft.client.renderer.EntityRenderer", "P65", new String[] {"modernLightmap"}},
+            // P66 (the icon on vanilla's toast) and P94 (crafting recipes to Core's one toast): one transformer.
+            {"net.minecraft.client.gui.toasts.RecipeToast", "P94", new String[] {"recipeToastIcon", "recipeUnlocked"}},
             {"net.minecraft.client.renderer.EntityRenderer", "P73", new String[] {"damageTilt"}},
             {"net.minecraft.client.renderer.RenderItem", "P74", new String[] {"glintTime*2", "glintColor*2"}},
             {"net.minecraft.client.renderer.entity.layers.LayerArmorBase", "P75", new String[] {"glintTicks", "glintComponent*3"}},
@@ -440,6 +442,7 @@ final class PatchTests {
             case "P52": cls = "SoundDeviceTransformer"; break;
             case "P57": case "P58": case "P59": case "P60": cls = "ScreenPatchesTransformer"; break;
             case "P65": cls = "LightmapTransformer"; break;
+            case "P66": case "P94": cls = "RecipeToastTransformer"; break;
             case "P73": case "P74": case "P75": case "P76": cls = "LookVersionsTransformer"; break;
             case "P78": cls = "InventoryPreviewTransformer"; break;
             case "P79": cls = "ElytraLookUpTransformer"; break;
