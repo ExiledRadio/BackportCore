@@ -60,8 +60,10 @@ public final class CrashCheck implements ICrashCallable {
                     BackportCheck.LOG.log(Level.ERROR, BackportCheck.PREFIX + line);
                 }
             }
-        } catch (Throwable ignored) {
-            // never in the way of a crash report
+        } catch (Throwable t) {
+            // never in the way of a crash report, but say why the section's lines are missing from the log
+            BackportCheck.failedOnce("crash:saved", "could not log Backport Core's crash report section; the report"
+                    + " itself is unaffected.", t);
         }
     }
 
@@ -241,9 +243,17 @@ public final class CrashCheck implements ICrashCallable {
         return new Frame(owner, where, ModOwner.isFamily(mod) || c.startsWith("com.exiledradio."));
     }
 
-    /** The mixin class a merged method came from, by Mixin's {@code @MixinMerged(mixin = ...)} on it, or null. */
+    /**
+     * The mixin class a merged method came from, by Mixin's {@code @MixinMerged(mixin = ...)} on it, or null. Only a
+     * class Mixin says it applied mixins to is reflected on: {@code getDeclaredMethods()} resolves every method's types,
+     * which on a dedicated server can reach a client-only class (Forge refuses it), so most frames never get there.
+     */
     @Nullable
     private static String mixinOf(String className, String method) {
+        Boolean mixed = hasAppliedMixins(className);
+        if (mixed != null && !mixed) {
+            return null;
+        }
         try {
             Class<?> c = Class.forName(className, false, net.minecraft.launchwrapper.Launch.classLoader);
             for (Method m : c.getDeclaredMethods()) {
@@ -256,10 +266,40 @@ public final class CrashCheck implements ICrashCallable {
                     }
                 }
             }
-        } catch (Throwable ignored) {
-            // no such class or no Mixin
+        } catch (ClassNotFoundException e) {
+            // not a class this loader knows: no mixin to name
+        } catch (Throwable t) {
+            BackportCheck.failedOnce("crash:mixinOf", "could not read the mixins merged into " + className
+                    + " for a crash report; frames in mixin code there are not credited to their mod.", t);
         }
         return null;
+    }
+
+    /**
+     * Whether Mixin applied any mixin to this class, from its own class cache ({@code ClassInfo.getAppliedMixins()}):
+     * false without Mixin or for a class it never changed, null when its cache could not be read.
+     */
+    @Nullable
+    private static Boolean hasAppliedMixins(String className) {
+        Class<?> classInfo;
+        try {
+            classInfo = Class.forName("org.spongepowered.asm.mixin.transformer.ClassInfo", false,
+                    net.minecraft.launchwrapper.Launch.classLoader);
+        } catch (Throwable e) {
+            return false;
+        }
+        try {
+            Object info = classInfo.getMethod("fromCache", String.class).invoke(null, className.replace('.', '/'));
+            if (info == null) {
+                return false;
+            }
+            java.util.Collection<?> applied = (java.util.Collection<?>) classInfo.getMethod("getAppliedMixins").invoke(info);
+            return applied != null && !applied.isEmpty();
+        } catch (Throwable t) {
+            BackportCheck.failedOnce("crash:mixinCache", "could not read Mixin's class cache for a crash report;"
+                    + " falling back to reading the class's methods.", t);
+            return null;
+        }
     }
 
     /**

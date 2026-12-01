@@ -34,6 +34,16 @@ public final class BackportCheck {
         LOG.log(level, text);
     }
 
+    /**
+     * Logs a failure that a feature falls back from, once per key for the whole run, at WARN with the exception, so a
+     * feature that stops working says why without repeating itself.
+     */
+    public static void failedOnce(String key, String line, Throwable t) {
+        if (LAST.putIfAbsent("failed-once:" + key, line) == null) {
+            LOG.log(Level.WARN, PREFIX + line, t);
+        }
+    }
+
     /** Runs a check; a failure is logged once (by what) and never reaches the caller. */
     public static void run(String what, Runnable check) {
         try {
