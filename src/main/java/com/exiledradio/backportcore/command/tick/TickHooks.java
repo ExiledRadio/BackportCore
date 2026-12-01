@@ -103,7 +103,25 @@ public final class TickHooks {
         }
         world.getChunkProvider().tick();
         world.getPlayerChunkMap().tick();
+        chunkHousekeeping(world);
         return true;
+    }
+
+    /**
+     * The part of {@code WorldServer.updateBlocks} that is chunk bookkeeping, not ticking: each loaded chunk's light
+     * checks and {@code Chunk.onTick(false)}. 1.12.2 sends a chunk to players only once {@code Chunk.isPopulated()}
+     * (ticked, terrain populated, light populated), and {@code onTick} is what sets the first and fills the last, so
+     * without it new chunks generated while frozen never reach anyone. 26.3 sends chunks while frozen; no block is
+     * ticked here.
+     */
+    private static void chunkHousekeeping(WorldServer world) {
+        java.util.Iterator<net.minecraft.world.chunk.Chunk> chunks =
+                world.getPersistentChunkIterable(world.getPlayerChunkMap().getChunkIterator());
+        while (chunks.hasNext()) {
+            net.minecraft.world.chunk.Chunk chunk = chunks.next();
+            chunk.enqueueRelightChecks();
+            chunk.onTick(false);
+        }
     }
 
     /**

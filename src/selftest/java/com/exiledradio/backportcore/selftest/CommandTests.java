@@ -148,6 +148,38 @@ final class CommandTests {
         return ((TileEntityFurnace) world.getTileEntity(furnace)).getField(0);
     }
 
+    /** A chunk generated while the game is frozen, kept loaded by a ticket as a player's view would keep it. */
+    private static net.minecraft.world.chunk.Chunk frozenChunk;
+    private static net.minecraftforge.common.ForgeChunkManager.Ticket frozenTicket;
+
+    /**
+     * Generates the 3 by 3 chunks around (cx, cz), so the middle one is decorated, and forces the middle one so the
+     * world's chunk loop sees it, as a watching player would make it. 1.12.2 sends only {@code isPopulated()} chunks.
+     */
+    private static net.minecraft.world.chunk.Chunk loadForcedChunk(WorldServer world, int cx, int cz) {
+        Object mod = net.minecraftforge.fml.common.Loader.instance().getIndexedModList().get("backportcore").getMod();
+        net.minecraftforge.common.ForgeChunkManager.setForcedChunkLoadingCallback(mod, (tickets, w) -> { });
+        frozenTicket = net.minecraftforge.common.ForgeChunkManager.requestTicket(mod, world,
+                net.minecraftforge.common.ForgeChunkManager.Type.NORMAL);
+        if (frozenTicket == null) {
+            return null;
+        }
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                world.getChunkProvider().provideChunk(cx + dx, cz + dz);
+            }
+        }
+        net.minecraftforge.common.ForgeChunkManager.forceChunk(frozenTicket, new net.minecraft.util.math.ChunkPos(cx, cz));
+        return world.getChunk(cx, cz);
+    }
+
+    private static void releaseForcedChunk() {
+        if (frozenTicket != null) {
+            net.minecraftforge.common.ForgeChunkManager.releaseTicket(frozenTicket);
+            frozenTicket = null;
+        }
+    }
+
     private static void record(WorldServer world) {
         pigTicks = pig.ticksExisted;
         burn = burnTime(world);
@@ -192,6 +224,7 @@ final class CommandTests {
             check("tick: running: the clock runs", world.getTotalWorldTime() > time, world.getTotalWorldTime() - time);
             Recorder ops = new Recorder(server(), 4, null);
             check("tick freeze: 'The game is frozen'", ops.run("tick freeze").contains("commands.tick.status.frozen"), ops.keys);
+            frozenChunk = loadForcedChunk(world, 400, 400);
             record(world);
         });
         then(5, "tick: frozen", world -> {
@@ -199,6 +232,11 @@ final class CommandTests {
             check("tick: frozen: the pig holds still", pig.ticksExisted == pigTicks, pig.ticksExisted - pigTicks);
             check("tick: frozen: the furnace holds", burnTime(world) == burn, burn - burnTime(world));
             check("tick: frozen: the clock holds", world.getTotalWorldTime() == time, world.getTotalWorldTime() - time);
+            net.minecraft.world.chunk.Chunk fresh = world.getChunk(400, 400);
+            check("tick: frozen: a chunk generated while frozen can be sent (ticked, populated, lit)",
+                    frozenChunk != null && fresh.isPopulated(),
+                    "ticked " + fresh.wasTicked() + ", terrain " + fresh.isTerrainPopulated() + ", light " + fresh.isLightPopulated());
+            releaseForcedChunk();
             ServerTickRateManager m = Ticks.server();
             // A fake player with no connection: dismounting must not teleport it.
             FakePlayer rider = new FakePlayer(world, new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), "[SelfTestRider]")) {
