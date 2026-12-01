@@ -513,6 +513,11 @@ in the game has. In the palette they come after 1.12.2's own blocks and before s
 - **Renames.** Copies use their owner's metadata layout. When the owner is added, `backportcore:<name>` becomes
   `<owner>:<name>`; when it is removed, its names become Core's copies (`MissingMappings` for blocks and items).
   Slabs carry their `_double_slab`.
+- **Recipes** (`SuppliedRecipes`, 1.5.1): today's crafting and smelting recipes of each row,
+  `assets/backportcore/supplied/recipes.txt` from `tools/supplied-blocks/recipes.py`. Added at `Register<IRecipe>` LOWEST
+  only for copies Core registered, and only when every ingredient resolves (another copy or its owner's block,
+  `ModernItems`, a family mod's item of the same name, a tag's items and ore name). A grid another recipe already takes
+  is left out. One log line counts recipes added and copies left decorative; the missing ingredients are at debug.
 
 ```java
 Block deepslate = SuppliedBlocks.block("deepslate");      // Core's copy in this game, or null
