@@ -15,6 +15,8 @@ import net.minecraft.world.gen.structure.StructureComponent;
 import net.minecraft.world.gen.structure.StructureStart;
 
 import javax.annotation.Nullable;
+import it.unimi.dsi.fastutil.objects.Reference2ByteOpenHashMap;
+
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -130,6 +132,11 @@ public final class CutTrees {
         byte[] kind = new byte[sx * sy * sz];
         ArrayDeque<Integer> queue = new ArrayDeque<Integer>();
         BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        // By identity in front of KINDS: a state's hashCode is its property map's, computed on every call, and every
+        // block without properties shares one (0), so KINDS' lookups walked a tree bin (0.56% of the server thread
+        // flying into new chunks, 2026-12-01 Spark profile). States are never equal unless identical.
+        Reference2ByteOpenHashMap<IBlockState> seen = new Reference2ByteOpenHashMap<IBlockState>();
+        seen.defaultReturnValue((byte) -1);
         for (int cx = x0 >> 4; cx <= x1 >> 4; ++cx) {
             for (int cz = z0 >> 4; cz <= z1 >> 4; ++cz) {
                 Chunk chunk = world.getChunkProvider().getLoadedChunk(cx, cz);
@@ -148,7 +155,11 @@ public final class CutTrees {
                             }
                             at.setPos(x, y, z);
                             IBlockState state = chunk.getBlockState(at);
-                            byte k = kind(world, at, state);
+                            byte k = seen.getByte(state);
+                            if (k < 0) {
+                                k = kind(world, at, state);
+                                seen.put(state, k);
+                            }
                             kind[i] = k;
                             boolean edge = x == x0 || x == x1 || z == z0 || z == z1 || y == y0 || y == y1;
                             if (k == LOG || (edge && k != OTHER)) {
