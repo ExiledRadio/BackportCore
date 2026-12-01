@@ -1,0 +1,12 @@
+{
+    "variants": {
+        "facing=north,lit=true": { "model": "backportcore:shared/campfire", "y": 180 },
+        "facing=south,lit=true": { "model": "backportcore:shared/campfire" },
+        "facing=east,lit=true": { "model": "backportcore:shared/campfire", "y": 270 },
+        "facing=west,lit=true": { "model": "backportcore:shared/campfire", "y": 90 },
+        "facing=north,lit=false": { "model": "backportcore:shared/campfire_off", "y": 180 },
+        "facing=south,lit=false": { "model": "backportcore:shared/campfire_off" },
+        "facing=east,lit=false": { "model": "backportcore:shared/campfire_off", "y": 270 },
+        "facing=west,lit=false": { "model": "backportcore:shared/campfire_off", "y": 90 }
+    }
+}

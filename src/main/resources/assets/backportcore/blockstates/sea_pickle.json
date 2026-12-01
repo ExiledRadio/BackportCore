@@ -1,0 +1,140 @@
+{
+  "variants": {
+    "pickles=1,waterlogged=false": [
+      {
+        "model": "backportcore:shared/dead_sea_pickle"
+      },
+      {
+        "model": "backportcore:shared/dead_sea_pickle",
+        "y": 90
+      },
+      {
+        "model": "backportcore:shared/dead_sea_pickle",
+        "y": 180
+      },
+      {
+        "model": "backportcore:shared/dead_sea_pickle",
+        "y": 270
+      }
+    ],
+    "pickles=2,waterlogged=false": [
+      {
+        "model": "backportcore:shared/two_dead_sea_pickles"
+      },
+      {
+        "model": "backportcore:shared/two_dead_sea_pickles",
+        "y": 90
+      },
+      {
+        "model": "backportcore:shared/two_dead_sea_pickles",
+        "y": 180
+      },
+      {
+        "model": "backportcore:shared/two_dead_sea_pickles",
+        "y": 270
+      }
+    ],
+    "pickles=3,waterlogged=false": [
+      {
+        "model": "backportcore:shared/three_dead_sea_pickles"
+      },
+      {
+        "model": "backportcore:shared/three_dead_sea_pickles",
+        "y": 90
+      },
+      {
+        "model": "backportcore:shared/three_dead_sea_pickles",
+        "y": 180
+      },
+      {
+        "model": "backportcore:shared/three_dead_sea_pickles",
+        "y": 270
+      }
+    ],
+    "pickles=4,waterlogged=false": [
+      {
+        "model": "backportcore:shared/four_dead_sea_pickles"
+      },
+      {
+        "model": "backportcore:shared/four_dead_sea_pickles",
+        "y": 90
+      },
+      {
+        "model": "backportcore:shared/four_dead_sea_pickles",
+        "y": 180
+      },
+      {
+        "model": "backportcore:shared/four_dead_sea_pickles",
+        "y": 270
+      }
+    ],
+    "pickles=1,waterlogged=true": [
+      {
+        "model": "backportcore:shared/sea_pickle"
+      },
+      {
+        "model": "backportcore:shared/sea_pickle",
+        "y": 90
+      },
+      {
+        "model": "backportcore:shared/sea_pickle",
+        "y": 180
+      },
+      {
+        "model": "backportcore:shared/sea_pickle",
+        "y": 270
+      }
+    ],
+    "pickles=2,waterlogged=true": [
+      {
+        "model": "backportcore:shared/two_sea_pickles"
+      },
+      {
+        "model": "backportcore:shared/two_sea_pickles",
+        "y": 90
+      },
+      {
+        "model": "backportcore:shared/two_sea_pickles",
+        "y": 180
+      },
+      {
+        "model": "backportcore:shared/two_sea_pickles",
+        "y": 270
+      }
+    ],
+    "pickles=3,waterlogged=true": [
+      {
+        "model": "backportcore:shared/three_sea_pickles"
+      },
+      {
+        "model": "backportcore:shared/three_sea_pickles",
+        "y": 90
+      },
+      {
+        "model": "backportcore:shared/three_sea_pickles",
+        "y": 180
+      },
+      {
+        "model": "backportcore:shared/three_sea_pickles",
+        "y": 270
+      }
+    ],
+    "pickles=4,waterlogged=true": [
+      {
+        "model": "backportcore:shared/four_sea_pickles"
+      },
+      {
+        "model": "backportcore:shared/four_sea_pickles",
+        "y": 90
+      },
+      {
+        "model": "backportcore:shared/four_sea_pickles",
+        "y": 180
+      },
+      {
+        "model": "backportcore:shared/four_sea_pickles",
+        "y": 270
+      }
+    ]
+  }
+}

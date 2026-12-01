@@ -96,7 +96,12 @@ final class SuppliedTests {
                     && ForgeRegistries.BLOCKS.containsKey(new ResourceLocation(row.owner, row.ownerName));
             Block mine = SuppliedBlocks.block(row.name);
             ModernPalette.Resolved r = ModernPalette.resolveUpToDate("minecraft:" + row.name, java.util.Collections.<String, String>emptyMap());
-            if (ownerHas) {
+            if (com.exiledradio.backportcore.shared.SharedBlocks.registers(row.name)) {
+                // Core's real block under the same name (shared/SharedBlocks), never a copy beside it.
+                owners++;
+                check("supplied: " + row.name + " is Core's shared block, not a copy", mine == null && r.state != null
+                        && r.state.getBlock().getRegistryName().equals(new ResourceLocation("backportcore", row.name)), r.via);
+            } else if (ownerHas) {
                 owners++;
                 check("supplied: " + row.name + " is left to " + row.owner, mine == null && r.state != null
                         && row.owner.equals(r.state.getBlock().getRegistryName().getNamespace()), r.via);

@@ -12,6 +12,7 @@
 *   **Core's supplied blocks can be crafted** with their vanilla recipes when every ingredient is in the game, such as an iron chain from two iron nuggets and an iron ingot. Smelting too, such as cobbled deepslate into deepslate. Blocks whose ingredients are missing stay decorative.
 *   Fixed: two "New Recipes Unlocked!" toasts stacked when an item unlocked a crafting and a cooking recipe. One toast now shows them all, each with its block, as in 1.13.
 *   For mod authors: `DynamicTrees.has(world, pos, feature)` says whether Dynamic Trees takes a tree at a spot, so worldgen can leave a spot it refuses empty instead of placing a static tree.
+*   **Stripped logs and wood, wood trapdoors, buttons and pressure plates, blue ice, sea pickles and the campfire now come with Backport Core**, in every game, under names that never change (`backportcore:stripped_oak_log` and so on). Village & Pillage, Update Aquatic and Buzzy Bees had them, and adding or removing one renamed them (a Buzzy Bees world stopped at the missing-blocks prompt once Village & Pillage was added). Blocks and items in existing worlds carry over, with no missing-blocks warning.
 
 # 1.5.0
 

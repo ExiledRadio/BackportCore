@@ -97,6 +97,11 @@ public final class SuppliedBlocks {
             if (!wanted) {
                 continue;
             }
+            if (com.exiledradio.backportcore.shared.SharedBlocks.registers(row.name)) {
+                // Core has the real block under this very name (shared/SharedBlocks): no copy.
+                owned++;
+                continue;
+            }
             if (ownerHas(row)) {
                 owned++;
                 continue;
@@ -191,33 +196,52 @@ public final class SuppliedBlocks {
         int states = 0;
         int bad = 0;
         for (SuppliedTable.Row row : SuppliedTable.rows().values()) {
-            Block owner = row.owner == null ? null : registered(new ResourceLocation(row.owner, row.ownerName));
+            // Core's own block for a name it shares (shared/SharedBlocks) is what a copy of that name becomes.
+            Block owner = com.exiledradio.backportcore.shared.SharedBlocks.registers(row.name)
+                    ? registered(new ResourceLocation(BackportCore.MOD_ID, row.name))
+                    : row.owner == null ? null : registered(new ResourceLocation(row.owner, row.ownerName));
             if (owner == null) {
                 continue;
             }
             rows++;
-            Block copy = SuppliedShapes.create(row);
-            for (net.minecraft.block.state.IBlockState state : copy.getBlockState().getValidStates()) {
-                net.minecraft.block.state.IBlockState mine = copy.getStateFromMeta(copy.getMetaFromState(state));
-                if (!mine.equals(state)) {
-                    // Not stored (a fence's connections): only the stored states are compared.
-                    continue;
-                }
-                net.minecraft.block.state.IBlockState theirs = owner.getDefaultState();
-                for (Map.Entry<net.minecraft.block.properties.IProperty<?>, Comparable<?>> e : state.getProperties().entrySet()) {
-                    theirs = com.exiledradio.backportcore.util.BlockStates.withOrSame(theirs, e.getKey().getName(), name(e.getKey(), e.getValue()));
-                }
-                states++;
-                int a = copy.getMetaFromState(state);
-                int b = owner.getMetaFromState(theirs);
-                if (a != b && !(row.shape.equals("leaves"))) {
-                    bad++;
-                    BackportCore.LOGGER.warn("Supplied block layout: {} {} is meta {}, {} has {} ({}).", row.name, state, a, owner.getRegistryName(), b, theirs);
-                }
-            }
+            int[] r = checkLayout(row, owner);
+            states += r[0];
+            bad += r[1];
         }
         BackportCore.LOGGER.info("Supplied block layouts: {} rows with their owner installed, {} states, {} differ.", rows, states, bad);
         return bad;
+    }
+
+    /**
+     * Builds (never registers) Core's copy of one row and compares every stored state's metadata with {@code owner}'s
+     * state of the same properties.
+     *
+     * @return {states compared, states that differ}
+     * @since 1.5.1
+     */
+    public static int[] checkLayout(SuppliedTable.Row row, Block owner) {
+        int states = 0;
+        int bad = 0;
+        Block copy = SuppliedShapes.create(row);
+        for (net.minecraft.block.state.IBlockState state : copy.getBlockState().getValidStates()) {
+            net.minecraft.block.state.IBlockState mine = copy.getStateFromMeta(copy.getMetaFromState(state));
+            if (!mine.equals(state)) {
+                // Not stored (a fence's connections): only the stored states are compared.
+                continue;
+            }
+            net.minecraft.block.state.IBlockState theirs = owner.getDefaultState();
+            for (Map.Entry<net.minecraft.block.properties.IProperty<?>, Comparable<?>> e : state.getProperties().entrySet()) {
+                theirs = com.exiledradio.backportcore.util.BlockStates.withOrSame(theirs, e.getKey().getName(), name(e.getKey(), e.getValue()));
+            }
+            states++;
+            int a = copy.getMetaFromState(state);
+            int b = owner.getMetaFromState(theirs);
+            if (a != b && !(row.shape.equals("leaves"))) {
+                bad++;
+                BackportCore.LOGGER.warn("Supplied block layout: {} {} is meta {}, {} has {} ({}).", row.name, state, a, owner.getRegistryName(), b, theirs);
+            }
+        }
+        return new int[] {states, bad};
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
@@ -321,7 +345,7 @@ public final class SuppliedBlocks {
         String ns = missing.getNamespace();
         String path = missing.getPath();
         for (SuppliedTable.Row row : SuppliedTable.rows().values()) {
-            if (row.owner == null) {
+            if (row.owner == null || com.exiledradio.backportcore.shared.SharedBlocks.registers(row.name)) {
                 continue;
             }
             boolean slab = "slab".equals(row.shape);

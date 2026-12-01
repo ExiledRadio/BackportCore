@@ -1,3 +1,3 @@
 {
- "parent": "backportcore:block/modern/birch_button_inventory"
+  "parent": "backportcore:block/shared/birch_button_inventory"
 }

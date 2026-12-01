@@ -6363,5 +6363,59 @@
    }
   ],
   "subtitle": "subtitles.block.generic.fall"
+ },
+ "item.axe.strip": {
+  "category": "block",
+  "sounds": [
+   {
+    "name": "backportcore:item/axe/strip1",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:item/axe/strip2",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:item/axe/strip3",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:item/axe/strip4",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:item/axe/strip1",
+    "volume": 0.9,
+    "pitch": 0.85
+   },
+   {
+    "name": "backportcore:item/axe/strip2",
+    "volume": 0.9,
+    "pitch": 0.85
+   },
+   {
+    "name": "backportcore:item/axe/strip3",
+    "volume": 0.9,
+    "pitch": 0.85
+   },
+   {
+    "name": "backportcore:item/axe/strip4",
+    "volume": 0.9,
+    "pitch": 0.85
+   }
+  ],
+  "subtitle": "subtitles.backportcore.item.axe.strip"
+ },
+ "block.campfire.crackle": {
+  "category": "block",
+  "sounds": [
+   "backportcore:block/campfire/crackle1",
+   "backportcore:block/campfire/crackle2",
+   "backportcore:block/campfire/crackle3",
+   "backportcore:block/campfire/crackle4",
+   "backportcore:block/campfire/crackle5",
+   "backportcore:block/campfire/crackle6"
+  ],
+  "subtitle": "subtitles.backportcore.block.campfire.crackle"
  }
 }
