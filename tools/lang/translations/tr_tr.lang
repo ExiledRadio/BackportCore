@@ -246,3 +246,23 @@ backportcore.general.waterlogging.vanillablocks.sneak=Eğilerek suyla doldur
 backportcore.general.waterlogging.vanillablocks.always=Her zaman
 backportcore.general.waterlogging.vanillablocks.tooltip=Vanilla blokların ve bunlara dayanan diğer modların bloklarının nasıl su tuttuğu. VANILLA: güncel Java sürümündeki gibi. Kapılar, çit kapıları, düğmeler, baskı plakaları, şalterler, kızıltaş, kafalar ve diğerleri kuru kalır ve suya yerleştirilen bir kapı bir hava cebi bırakır; merdivenler, basamaklar, çitler, duvarlar, camlar, tuzak kapılar, tabelalar, sandıklar, tırmanma merdivenleri, raylar ve yapraklar yalnızca su kaynağı alır. SNEAK: aynısı, ama kuru bloklardan birini eğilerek yerleştirir ya da içine eğilerek kova boşaltırsan suyu tutar. ALWAYS: Fluidlogged API'nin kendi listesi karar verir. Backport'ların kendi blokları her durumda güncel Java'yı izler. Fluidlogged API gerekir. Zaten su tutan bloklar suyu korur.
 config.backportcore.waterlogging.tooltip=Fluidlogged API kuruluyken hangi blokların su tuttuğu.
+
+# 1.6.0: the Biome Weights page and Core's biomes.weights.
+config.backportcore.biomes=Biyom Sıklığı
+config.backportcore.biomes.weights=Biyom sıklığı
+backportcore.settings.biomes.page=Biyom Sıklığı
+backportcore.settings.biomes.sub=Her backport'un biyomları
+backportcore.settings.biomes.note=Yalnızca yeni chunk'lar değişir.
+backportcore.settings.biomes.tooltip=Bu biyomun ne sıklıkla oluştuğu: 1 varsayılandır, 2 iki katına çıkarır, 0.5 yarıya indirir, 0 kapatır. Yalnızca bundan sonra oluşturulan chunk'lar değişir.
+backportcore.settings.biomes.times=%s×
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=1'de yeraltının yaklaşık %%9'u. Yalnızca Varsayılan ve diğer 1.12 dünyalarında.
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=1'de yeraltının yaklaşık %%9'u. Yalnızca Varsayılan ve diğer 1.12 dünyalarında.
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=1'de bataklık kadar yaygın. Caves & Cliffs dünyaları onu 1.19'un iklimine göre yerleştirir.
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove.short=Caves & Cliffs dünyaları onu 1.20'nin iklimine göre yerleştirir.
+backportcore.settings.biomes.trickytrialsbackport.pale_garden.short=Caves & Cliffs dünyaları onu 1.21.4'ün iklimine göre yerleştirir.
+backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Caves & Cliffs dünyaları onu iklime göre yerleştirir.
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=Caves & Cliffs dünyalarında yalnızca 0 onları değiştirir.
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=Caves & Cliffs dünyalarında yalnızca 0 onları değiştirir.
+config.backportcore.biomes.tooltip=Backport'ların biyomlarının ne sıklıkla oluştuğu. Biyom Sıklığı sayfasında da var.
+config.backportcore.biomes.weights.tooltip=Backport'ların her biyomunun ne sıklıkla oluştuğu, 'modid:biome=sayı' biçiminde: 1 varsayılandır, 2 iki katına çıkarır, 0.5 yarıya indirir, 0 kapatır. Yalnızca bundan sonra oluşturulan chunk'lar değişir; önceden oluşturulmuş chunk'lar biyomlarını korur. Yüklü olmayan bir modun satırı hiçbir şey yapmaz; eksik bir satır 1'dir. Caves & Cliffs'in gür mağaraları ve damlataş mağaraları yalnızca Varsayılan ve diğer 1.12 dünya türlerinde geçerlidir: Caves & Cliffs dünyaları (1.18 arazisi) her biyomu kendi sürümünün iklimine göre yerleştirir; orada Game Drops'un kükürt ve buz mağaralarını yalnızca 0 değiştirir. Backport Core 1.6.0'a kadar her backport'un kendi listesi vardı; Core onları bir kez bu listeye aktardı.
+backportcore.settings.biomes.gamedropsbackport.ice_caves=Buz Mağaraları

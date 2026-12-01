@@ -87,6 +87,8 @@ public final class BackportCore {
         // Not in the coremod's injectData: FMLCommonHandler loads EventBus, too early for mixins on it.
         com.exiledradio.backportcore.util.CrashCheck.register();
         ConfigImport.importOnce();
+        // The backports' own biomes.weights lists into Core's one list (1.6.0), once per backport.
+        com.exiledradio.backportcore.config.BiomeWeightsImport.run();
     }
 
     /**

@@ -101,6 +101,7 @@ public final class SelfTestRunner {
                     case "dynamictrees": DynamicTreesTests.schedule(); break;
                     case "supplied": SuppliedTests.schedule(); break;
                     case "freeze": FreezeTests.schedule(); break;
+                    case "biomeweights": BiomeWeightsTests.schedule(); break;
                     case "rideeffects": RideEffectsTests.schedule(); break;
                     case "features": FeatureTests.schedule(); break;
                     default: fail("unknown self-test group", group); break;
@@ -129,6 +130,7 @@ public final class SelfTestRunner {
         BiomeLocateTests.schedule();
         PoiLocateTests.schedule();
         SettingsTests.schedule();
+        BiomeWeightsTests.schedule();
         RecipeTests.schedule();
         GameEventTests.schedule();
         GameEventSourceTests.schedule();

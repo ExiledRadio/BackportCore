@@ -1293,3 +1293,30 @@ gui.player_options.unmute.feedback=As mensagens de %s serão mostradas no chat
 gui.player_options.status.muted=Silenciados – %s
 backportcore.general.presentation.lookversion=Versão do visual
 backportcore.general.presentation.lookversion.tooltip=Para modpacks: uma versão cujo visual o jogo assume mesmo sem um backport dela instalado, como 1.16 ou 26.4: as peças próprias do Backport Core de cada versão até ela (panorama, menus, telas de opções, frases, chat, F3). O conteúdo continua vindo apenas dos backports instalados. Um backport instalado mais novo ainda define o visual, e Visual mais recente e os interruptores de Aparência e estilo continuam valendo. Vazio: nenhuma.\n\nSomente cliente; um servidor ignora. Vale a partir da próxima vez que o jogo iniciar.
+
+# 1.6.0: the Biome Weights page and Core's biomes.weights.
+config.backportcore.biomes=Frequência dos biomas
+config.backportcore.biomes.weights=Frequência dos biomas
+backportcore.settings.biomes.page=Frequência dos biomas
+backportcore.settings.biomes.sub=Biomas de cada backport
+backportcore.settings.biomes.note=Só os chunks novos mudam.
+backportcore.settings.biomes.tooltip=Com que frequência este bioma é gerado: 1 é o padrão, 2 dobra, 0.5 corta pela metade, 0 desativa. Só mudam os chunks gerados de agora em diante.
+backportcore.settings.biomes.times=%s×
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves=Cavernas verdejantes
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=Com 1, cerca de 9%% do subsolo. Só em mundos Padrão e outros da 1.12.
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves=Cavernas de espeleotemas
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=Com 1, cerca de 9%% do subsolo. Só em mundos Padrão e outros da 1.12.
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp=Manguezal
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=Com 1, tão comum quanto o pântano. Mundos do Caves & Cliffs o posicionam pelo clima da 1.19.
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove=Cerejal
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove.short=Mundos do Caves & Cliffs o posicionam pelo clima da 1.20.
+backportcore.settings.biomes.trickytrialsbackport.pale_garden=Jardim pálido
+backportcore.settings.biomes.trickytrialsbackport.pale_garden.short=Mundos do Caves & Cliffs o posicionam pelo clima da 1.21.4.
+backportcore.settings.biomes.gamedropsbackport.dappled_forest=Floresta salpicada
+backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Mundos do Caves & Cliffs o posicionam pelo clima.
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves=Cavernas de enxofre
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=Em mundos do Caves & Cliffs, só o 0 as muda.
+backportcore.settings.biomes.gamedropsbackport.ice_caves=Cavernas de gelo
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=Em mundos do Caves & Cliffs, só o 0 as muda.
+config.backportcore.biomes.tooltip=Com que frequência os biomas dos backports são gerados. Também na página Frequência dos biomas.
+config.backportcore.biomes.weights.tooltip=Com que frequência cada bioma dos backports é gerado, como 'modid:bioma=número': 1 é o padrão, 2 dobra, 0.5 corta pela metade, 0 desativa. Só mudam os chunks gerados de agora em diante; os já gerados mantêm seus biomas. Uma linha de um mod que não está instalado não faz nada; uma linha ausente é 1. As cavernas verdejantes e de espeleotemas do Caves & Cliffs só contam no tipo de mundo Padrão e nos outros tipos da 1.12: mundos do Caves & Cliffs (terreno da 1.18) posicionam cada bioma pelo clima da sua versão, onde só o 0 muda as cavernas de enxofre e de gelo do Game Drops. Até o Backport Core 1.6.0 cada backport tinha sua própria lista; o Core as passou para esta uma vez.

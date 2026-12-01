@@ -1293,3 +1293,30 @@ gui.player_options.unmute.feedback=Les messages de %s seront affichés dans le t
 gui.player_options.status.muted=En sourdine - %s
 backportcore.general.presentation.lookversion=Version de l'apparence
 backportcore.general.presentation.lookversion.tooltip=Pour les modpacks : une version dont le jeu prend l'apparence même sans backport de cette version installé, comme 1.16 ou 26.4 : les éléments propres à Backport Core de chaque version jusqu'à elle (panorama, menus, écrans d'options, phrases d'accueil, chat, F3). Le contenu vient toujours uniquement des backports installés. Un backport installé plus récent fixe toujours l'apparence, et « Apparence jusqu'à » et les interrupteurs d'Apparence s'appliquent toujours. Vide : aucune.\n\nClient uniquement ; un serveur l'ignore. Prend effet au prochain démarrage du jeu.
+
+# 1.6.0: the Biome Weights page and Core's biomes.weights.
+config.backportcore.biomes=Fréquence des biomes
+config.backportcore.biomes.weights=Fréquence des biomes
+backportcore.settings.biomes.page=Fréquence des biomes
+backportcore.settings.biomes.sub=Biomes de chaque backport
+backportcore.settings.biomes.note=Seuls les nouveaux chunks changent.
+backportcore.settings.biomes.tooltip=La fréquence de ce biome : 1 est la valeur par défaut, 2 la double, 0.5 la divise par deux, 0 le désactive. Seuls les chunks générés à partir de maintenant changent.
+backportcore.settings.biomes.times=%s×
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves=Cavernes luxuriantes
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=À 1, environ 9 %% du sous-sol. Seulement dans les mondes Par défaut et les autres mondes 1.12.
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves=Cavernes de spéléothèmes
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=À 1, environ 9 %% du sous-sol. Seulement dans les mondes Par défaut et les autres mondes 1.12.
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp=Marais à mangroves
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=À 1, aussi courant que le marais. Les mondes Caves & Cliffs le placent selon le climat de 1.19.
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove=Bosquet de cerisiers
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove.short=Les mondes Caves & Cliffs le placent selon le climat de 1.20.
+backportcore.settings.biomes.trickytrialsbackport.pale_garden=Jardin pâle
+backportcore.settings.biomes.trickytrialsbackport.pale_garden.short=Les mondes Caves & Cliffs le placent selon le climat de 1.21.4.
+backportcore.settings.biomes.gamedropsbackport.dappled_forest=Forêt ambrée
+backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Les mondes Caves & Cliffs le placent selon le climat.
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves=Cavernes de soufre
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=Dans les mondes Caves & Cliffs, seul 0 les change.
+backportcore.settings.biomes.gamedropsbackport.ice_caves=Cavernes de glace
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=Dans les mondes Caves & Cliffs, seul 0 les change.
+config.backportcore.biomes.tooltip=La fréquence des biomes des backports. Aussi sur la page Fréquence des biomes.
+config.backportcore.biomes.weights.tooltip=La fréquence de chaque biome des backports, sous la forme 'modid:biome=nombre' : 1 est la valeur par défaut, 2 la double, 0.5 la divise par deux, 0 le désactive. Seuls les chunks générés à partir de maintenant changent ; les chunks déjà générés gardent leurs biomes. Une ligne pour un mod non installé ne fait rien ; une ligne absente vaut 1. Les grottes luxuriantes et à spéléothèmes de Caves & Cliffs ne comptent que dans le type de monde Par défaut et les autres types de 1.12 : les mondes Caves & Cliffs (terrain de 1.18) placent chaque biome selon le climat de sa version, où seul 0 change les grottes de soufre et de glace de Game Drops. Jusqu'à Backport Core 1.6.0, chaque backport avait sa propre liste ; Core les a reprises une fois dans celle-ci.

@@ -246,3 +246,23 @@ backportcore.general.waterlogging.vanillablocks.sneak=スニークで水浸し
 backportcore.general.waterlogging.vanillablocks.always=常に
 backportcore.general.waterlogging.vanillablocks.tooltip=バニラのブロックと、それを元にした他の Mod のブロックがどのように水を含むか。VANILLA：現在の Java 版と同じ。ドア、フェンスゲート、ボタン、感圧板、レバー、レッドストーン、頭などは乾いたままで、水中に置いたドアは空気だまりを残します。階段、ハーフブロック、フェンス、塀、板ガラス、トラップドア、看板、チェスト、はしご、レール、葉は水源だけを受け入れます。SNEAK：同じですが、乾いたブロックをスニークしながら置くか、スニークしながらバケツの水を入れると水が残ります。ALWAYS：Fluidlogged API 自身のリストで決まります。移植 Mod 自身のブロックはどちらでも現在の Java 版に従います。Fluidlogged API が必要です。すでに水を含むブロックはそのままです。
 config.backportcore.waterlogging.tooltip=Fluidlogged API が導入されているとき、どのブロックが水を含むか。
+
+# 1.6.0: the Biome Weights page and Core's biomes.weights.
+config.backportcore.biomes=バイオームの頻度
+config.backportcore.biomes.weights=バイオームの頻度
+backportcore.settings.biomes.page=バイオームの頻度
+backportcore.settings.biomes.sub=各 Backport のバイオーム
+backportcore.settings.biomes.note=新しく生成されるチャンクのみ変わります。
+backportcore.settings.biomes.tooltip=このバイオームの生成頻度：1 が既定、2 で 2 倍、0.5 で半分、0 でオフ。これから生成されるチャンクのみ変わります。
+backportcore.settings.biomes.times=%s倍
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=1 で地下の約 9%%。デフォルトなど 1.12 のワールドのみ。
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=1 で地下の約 9%%。デフォルトなど 1.12 のワールドのみ。
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=1 で沼地と同じくらい。Caves & Cliffs のワールドでは 1.19 の気候で配置されます。
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove.short=Caves & Cliffs のワールドでは 1.20 の気候で配置されます。
+backportcore.settings.biomes.trickytrialsbackport.pale_garden.short=Caves & Cliffs のワールドでは 1.21.4 の気候で配置されます。
+backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Caves & Cliffs のワールドでは気候で配置されます。
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=Caves & Cliffs のワールドでは 0 のみが影響します。
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=Caves & Cliffs のワールドでは 0 のみが影響します。
+config.backportcore.biomes.tooltip=Backport のバイオームの生成頻度。「バイオームの頻度」ページにもあります。
+config.backportcore.biomes.weights.tooltip=各 Backport のバイオームの生成頻度を 'modid:biome=数値' で指定します：1 が既定、2 で 2 倍、0.5 で半分、0 でオフ。これから生成されるチャンクのみ変わり、生成済みのチャンクはバイオームを保ちます。インストールされていない Mod の行は何もせず、行がなければ 1 です。Caves & Cliffs の繁茂した洞窟と鍾乳洞は、デフォルトなど 1.12 のワールドタイプでのみ有効です。Caves & Cliffs のワールド（1.18 の地形）では各バイオームがそのバージョンの気候で配置され、Game Drops の硫黄の洞窟と氷の洞窟には 0 のみが影響します。Backport Core 1.6.0 までは各 Backport が独自のリストを持っていました。Core はそれらを一度だけこのリストに移しました。
+backportcore.settings.biomes.gamedropsbackport.ice_caves=氷の洞窟

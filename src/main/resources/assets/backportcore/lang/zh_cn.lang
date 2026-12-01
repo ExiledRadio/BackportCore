@@ -1293,3 +1293,30 @@ gui.player_options.unmute.feedback=%s的聊天消息将会被显示
 gui.player_options.status.muted=已屏蔽消息 - %s
 backportcore.general.presentation.lookversion=外观版本
 backportcore.general.presentation.lookversion.tooltip=供整合包使用：即使未安装该版本的移植模组，游戏也呈现该版本的外观，例如 1.16 或 26.4：使用 Backport Core 自带的、直到该版本为止各版本的部分（全景图、菜单、选项界面、闪烁标语、聊天、F3）。内容仍只来自已安装的移植模组。已安装更新的移植模组时仍以其外观为准，“最新外观”和“外观与体验”开关仍然生效。留空：无。\n\n仅客户端；服务器会忽略此项。下次启动游戏时生效。
+
+# 1.6.0: the Biome Weights page and Core's biomes.weights.
+config.backportcore.biomes=生物群系频率
+config.backportcore.biomes.weights=生物群系频率
+backportcore.settings.biomes.page=生物群系频率
+backportcore.settings.biomes.sub=各 Backport 的生物群系
+backportcore.settings.biomes.note=只影响新生成的区块。
+backportcore.settings.biomes.tooltip=此生物群系的生成频率：1 为默认，2 加倍，0.5 减半，0 关闭。只有从现在起生成的区块会改变。
+backportcore.settings.biomes.times=%s倍
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves=繁茂洞穴
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=为 1 时约占地下的 9%%。仅限默认及其他 1.12 世界。
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves=溶洞
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=为 1 时约占地下的 9%%。仅限默认及其他 1.12 世界。
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp=红树林沼泽
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=为 1 时与沼泽一样常见。Caves & Cliffs 世界按 1.19 的气候放置它。
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove=樱花树林
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove.short=Caves & Cliffs 世界按 1.20 的气候放置它。
+backportcore.settings.biomes.trickytrialsbackport.pale_garden=苍白之园
+backportcore.settings.biomes.trickytrialsbackport.pale_garden.short=Caves & Cliffs 世界按 1.21.4 的气候放置它。
+backportcore.settings.biomes.gamedropsbackport.dappled_forest=斑驳森林
+backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Caves & Cliffs 世界按气候放置它。
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves=硫黄洞穴
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=在 Caves & Cliffs 世界中，只有 0 会改变它们。
+backportcore.settings.biomes.gamedropsbackport.ice_caves=冰封洞穴
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=在 Caves & Cliffs 世界中，只有 0 会改变它们。
+config.backportcore.biomes.tooltip=各 Backport 生物群系的生成频率。也在“生物群系频率”页面上。
+config.backportcore.biomes.weights.tooltip=各 Backport 每个生物群系的生成频率，格式为 'modid:biome=数值'：1 为默认，2 加倍，0.5 减半，0 关闭。只有从现在起生成的区块会改变；已生成的区块保留原有生物群系。未安装模组的行不起作用；缺少的行为 1。Caves & Cliffs 的繁茂洞穴和溶洞只在默认及其他 1.12 世界类型中生效：Caves & Cliffs 世界（1.18 地形）按各自版本的气候放置每个生物群系，在那里只有 0 会改变 Game Drops 的硫磺洞穴和冰封洞穴。在 Backport Core 1.6.0 之前，每个 Backport 都有自己的列表；Core 已将它们一次性并入此列表。

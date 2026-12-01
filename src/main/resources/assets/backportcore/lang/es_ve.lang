@@ -1293,3 +1293,30 @@ gui.player_options.unmute.feedback=Los mensajes del chat de %s se mostrarán
 gui.player_options.status.muted=Silenciado (%s)
 backportcore.general.presentation.lookversion=Versión de apariencia
 backportcore.general.presentation.lookversion.tooltip=Para modpacks: una versión cuya apariencia tendrá el juego aunque no haya un backport de ella instalado, como 1.16 o 26.4: las piezas propias de Backport Core de cada versión hasta ella (panorama, menús, pantallas de opciones, frases, chat, F3). El contenido sigue viniendo solo de los backports instalados. Un backport instalado más nuevo sigue marcando la apariencia, y «Apariencia hasta» y los interruptores de Apariencia siguen aplicándose. Vacío: ninguna.\n\nSolo cliente; un servidor lo ignora. Surte efecto la próxima vez que se inicie el juego.
+
+# 1.6.0: the Biome Weights page and Core's biomes.weights.
+config.backportcore.biomes=Frecuencia de biomas
+config.backportcore.biomes.weights=Frecuencia de biomas
+backportcore.settings.biomes.page=Frecuencia de biomas
+backportcore.settings.biomes.sub=Biomas de cada backport
+backportcore.settings.biomes.note=Solo cambian los chunks nuevos.
+backportcore.settings.biomes.tooltip=Qué tan seguido se genera este bioma: 1 es lo predeterminado, 2 lo duplica, 0.5 lo reduce a la mitad, 0 lo desactiva. Solo cambian los chunks generados a partir de ahora.
+backportcore.settings.biomes.times=%s×
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves=Cuevas frondosas
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=Con 1, cerca del 9 %% del subsuelo. Solo en mundos Predeterminado y otros de 1.12.
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves=Cuevas kársticas
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=Con 1, cerca del 9 %% del subsuelo. Solo en mundos Predeterminado y otros de 1.12.
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp=Manglar
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=Con 1, tan común como el pantano. Los mundos de Caves & Cliffs lo colocan según el clima de 1.19.
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove=Arboleda de cerezos
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove.short=Los mundos de Caves & Cliffs lo colocan según el clima de 1.20.
+backportcore.settings.biomes.trickytrialsbackport.pale_garden=Jardín pálido
+backportcore.settings.biomes.trickytrialsbackport.pale_garden.short=Los mundos de Caves & Cliffs lo colocan según el clima de 1.21.4.
+backportcore.settings.biomes.gamedropsbackport.dappled_forest=Bosque moteado
+backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Los mundos de Caves & Cliffs lo colocan según el clima.
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves=Cuevas de azufre
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=En los mundos de Caves & Cliffs, solo el 0 las cambia.
+backportcore.settings.biomes.gamedropsbackport.ice_caves=Cuevas de hielo
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=En los mundos de Caves & Cliffs, solo el 0 las cambia.
+config.backportcore.biomes.tooltip=Qué tan seguido se generan los biomas de los backports. También en la página Frecuencia de biomas.
+config.backportcore.biomes.weights.tooltip=Qué tan seguido se genera cada bioma de los backports, como 'modid:bioma=número': 1 es lo predeterminado, 2 lo duplica, 0.5 lo reduce a la mitad, 0 lo desactiva. Solo cambian los chunks generados a partir de ahora; los ya generados conservan sus biomas. Una línea de un mod que no está instalado no hace nada; una línea que falta es 1. Las cuevas frondosas y de espeleotemas de Caves & Cliffs solo cuentan en el tipo de mundo Predeterminado y los demás tipos de 1.12: los mundos de Caves & Cliffs (terreno de 1.18) colocan cada bioma según el clima de su versión, donde solo el 0 cambia las cuevas de azufre y de hielo de Game Drops. Hasta Backport Core 1.6.0 cada backport tenía su propia lista; Core las pasó a esta una vez.

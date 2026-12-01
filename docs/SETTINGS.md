@@ -50,6 +50,14 @@ Forge property), listed when it is Core's `lookAndFeel`, `textures.modernTexture
 setting is a Client setting wherever it shows. A row shows the versions its part comes from; with the master switch
 off, the others are dimmed and keep their values.
 
+## Biome Weights (Core 1.6.0)
+
+Under the Family page when an installed mod registered a biome with `worldgen.BiomeWeights` (docs/API.md): one slider
+and a reset per biome, grouped by mod, every group open, with "Only chunks generated from now on change" on top. Each
+row stands for its biome's line in Core's `biomes.weights` (`SettingsModel.Bound`): `apply` rewrites that line and syncs
+Core's config, so the page, the field and the `.cfg` agree. The raw list is left off Core's own page. Rows are Server
+settings with the New chunks and Rejoin badges, sent and set through `backportcore_set` as the others.
+
 ## Update notices (Core 1.4.5)
 
 `settings/Updates.newer(modid)`: Forge's update check first (each family mod's `@Mod(updateJSON)`, the files in this

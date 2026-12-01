@@ -246,3 +246,23 @@ backportcore.general.waterlogging.vanillablocks.sneak=潜行时含水
 backportcore.general.waterlogging.vanillablocks.always=总是
 backportcore.general.waterlogging.vanillablocks.tooltip=原版方块以及基于它们的其他模组方块如何含水。VANILLA：与当前 Java 版相同。门、栅栏门、按钮、压力板、拉杆、红石、头颅等保持干燥，放进水里的门会留下一个空气泡；楼梯、台阶、栅栏、墙、玻璃板、活板门、告示牌、箱子、梯子、铁轨和树叶只接受水源。SNEAK：相同，但潜行时放置干燥方块之一，或潜行时向其中倒一桶水，它会保留水。ALWAYS：由 Fluidlogged API 自己的列表决定。移植模组自己的方块无论如何都遵循当前 Java 版。需要 Fluidlogged API。已经含水的方块保持不变。
 config.backportcore.waterlogging.tooltip=安装 Fluidlogged API 时哪些方块可以含水。
+
+# 1.6.0: the Biome Weights page and Core's biomes.weights.
+config.backportcore.biomes=生物群系频率
+config.backportcore.biomes.weights=生物群系频率
+backportcore.settings.biomes.page=生物群系频率
+backportcore.settings.biomes.sub=各 Backport 的生物群系
+backportcore.settings.biomes.note=只影响新生成的区块。
+backportcore.settings.biomes.tooltip=此生物群系的生成频率：1 为默认，2 加倍，0.5 减半，0 关闭。只有从现在起生成的区块会改变。
+backportcore.settings.biomes.times=%s倍
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=为 1 时约占地下的 9%%。仅限默认及其他 1.12 世界。
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=为 1 时约占地下的 9%%。仅限默认及其他 1.12 世界。
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=为 1 时与沼泽一样常见。Caves & Cliffs 世界按 1.19 的气候放置它。
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove.short=Caves & Cliffs 世界按 1.20 的气候放置它。
+backportcore.settings.biomes.trickytrialsbackport.pale_garden.short=Caves & Cliffs 世界按 1.21.4 的气候放置它。
+backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Caves & Cliffs 世界按气候放置它。
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=在 Caves & Cliffs 世界中，只有 0 会改变它们。
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=在 Caves & Cliffs 世界中，只有 0 会改变它们。
+config.backportcore.biomes.tooltip=各 Backport 生物群系的生成频率。也在“生物群系频率”页面上。
+config.backportcore.biomes.weights.tooltip=各 Backport 每个生物群系的生成频率，格式为 'modid:biome=数值'：1 为默认，2 加倍，0.5 减半，0 关闭。只有从现在起生成的区块会改变；已生成的区块保留原有生物群系。未安装模组的行不起作用；缺少的行为 1。Caves & Cliffs 的繁茂洞穴和溶洞只在默认及其他 1.12 世界类型中生效：Caves & Cliffs 世界（1.18 地形）按各自版本的气候放置每个生物群系，在那里只有 0 会改变 Game Drops 的硫磺洞穴和冰封洞穴。在 Backport Core 1.6.0 之前，每个 Backport 都有自己的列表；Core 已将它们一次性并入此列表。
+backportcore.settings.biomes.gamedropsbackport.ice_caves=冰封洞穴

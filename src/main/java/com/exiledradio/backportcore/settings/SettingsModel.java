@@ -105,6 +105,12 @@ public final class SettingsModel {
         public final String lookSection;
         /** The value when the game started, to tell which changes still wait for a restart. */
         private final String[] startup;
+        /**
+         * Where the value really lives, for a row that stands for part of another setting (a biome's line in Core's
+         * {@code biomes.weights}); null for an ordinary setting, whose value is {@link #property}'s.
+         */
+        @javax.annotation.Nullable
+        public final Bound bound;
 
         /** The lang key the screen reads: Forge's, or for a plain Configuration {@code modid.category.name}. */
         private final String langKey;
@@ -114,7 +120,12 @@ public final class SettingsModel {
         }
 
         Entry(Group group, Property property, Hints hints, String langKey) {
+            this(group, property, hints, langKey, null);
+        }
+
+        Entry(Group group, Property property, Hints hints, String langKey, @javax.annotation.Nullable Bound bound) {
             this.group = group;
+            this.bound = bound;
             this.property = property;
             this.langKey = langKey;
             this.name = property.getName();
@@ -157,6 +168,9 @@ public final class SettingsModel {
 
         /** @return the current value; one element unless this is a list */
         public String[] get() {
+            if (this.bound != null) {
+                return new String[]{this.bound.get()};
+            }
             return this.property.isList() ? this.property.getStringList().clone() : new String[]{this.property.getString()};
         }
 
@@ -259,6 +273,27 @@ public final class SettingsModel {
                 return true;
             }
         }
+    }
+
+    /**
+     * The value of a row that is part of another setting. {@link BackportSettings#apply} calls {@link #set} in place
+     * of setting the row's own property, then saves and syncs {@link #owner()}'s config.
+     */
+    public interface Bound {
+        /** @return the value now, as the row shows it */
+        String get();
+
+        /** Sets it in the setting it is part of (not saved yet). */
+        void set(String value);
+
+        /** @return the mod whose config holds it */
+        String owner();
+
+        /** @return the slider's end, or 0 for no slider */
+        double sliderMax();
+
+        /** @return the slider's step */
+        double sliderStep();
     }
 
     /** What a setting's {@link Setting} annotations say, or a plain Configuration's {@link BackportSettings#hint}s. */

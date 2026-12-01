@@ -246,3 +246,23 @@ backportcore.general.waterlogging.vanillablocks.sneak=Skradanie zalewa
 backportcore.general.waterlogging.vanillablocks.always=Zawsze
 backportcore.general.waterlogging.vanillablocks.tooltip=Jak bloki vanilla oraz bloki innych modów na nich oparte zawierają wodę. VANILLA: jak w obecnej wersji Java. Drzwi, furtki, przyciski, płyty naciskowe, dźwignie, czerwony kamień, głowy i reszta pozostają suche, a drzwi postawione w wodzie zostawiają kieszeń powietrza; schody, płyty, płoty, murki, szyby, klapy, tabliczki, skrzynie, drabiny, tory i liście przyjmują tylko źródła wody. SNEAK: tak samo, ale jeśli skradasz się, stawiając jeden z suchych bloków albo wylewając do niego wiadro, zachowa wodę. ALWAYS: decyduje własna lista Fluidlogged API. Bloki samych backportów i tak działają jak w obecnej wersji Java. Wymaga Fluidlogged API. Bloki, które już zawierają wodę, zachowują ją.
 config.backportcore.waterlogging.tooltip=Które bloki zawierają wodę, gdy zainstalowano Fluidlogged API.
+
+# 1.6.0: the Biome Weights page and Core's biomes.weights.
+config.backportcore.biomes=Częstość biomów
+config.backportcore.biomes.weights=Częstość biomów
+backportcore.settings.biomes.page=Częstość biomów
+backportcore.settings.biomes.sub=Biomy każdego backportu
+backportcore.settings.biomes.note=Zmieniają się tylko nowe chunki.
+backportcore.settings.biomes.tooltip=Jak często generuje się ten biom: 1 to domyślnie, 2 podwaja, 0.5 zmniejsza o połowę, 0 wyłącza. Zmieniają się tylko chunki generowane od teraz.
+backportcore.settings.biomes.times=%s×
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=Przy 1 około 9%% podziemi. Tylko w światach Domyślny i innych z 1.12.
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=Przy 1 około 9%% podziemi. Tylko w światach Domyślny i innych z 1.12.
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=Przy 1 tak częsty jak bagno. Światy Caves & Cliffs umieszczają go według klimatu z 1.19.
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove.short=Światy Caves & Cliffs umieszczają go według klimatu z 1.20.
+backportcore.settings.biomes.trickytrialsbackport.pale_garden.short=Światy Caves & Cliffs umieszczają go według klimatu z 1.21.4.
+backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Światy Caves & Cliffs umieszczają go według klimatu.
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=W światach Caves & Cliffs zmienia je tylko 0.
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=W światach Caves & Cliffs zmienia je tylko 0.
+config.backportcore.biomes.tooltip=Jak często generują się biomy backportów. Także na stronie Częstość biomów.
+config.backportcore.biomes.weights.tooltip=Jak często generuje się każdy biom backportów, jako 'modid:biome=liczba': 1 to domyślnie, 2 podwaja, 0.5 zmniejsza o połowę, 0 wyłącza. Zmieniają się tylko chunki generowane od teraz; już wygenerowane chunki zachowują swoje biomy. Wiersz dla niezainstalowanego moda nic nie robi; brakujący wiersz to 1. Bujne jaskinie i jaskinie naciekowe z Caves & Cliffs liczą się tylko w typie świata Domyślny i innych typach z 1.12: światy Caves & Cliffs (teren z 1.18) umieszczają każdy biom według klimatu jego wersji, gdzie tylko 0 zmienia jaskinie siarkowe i lodowe z Game Drops. Do Backport Core 1.6.0 każdy backport miał własną listę; Core jednorazowo przeniósł je do tej.
+backportcore.settings.biomes.gamedropsbackport.ice_caves=Jaskinie lodowe

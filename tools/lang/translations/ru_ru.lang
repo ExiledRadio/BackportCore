@@ -246,3 +246,23 @@ backportcore.general.waterlogging.vanillablocks.sneak=Красться для з
 backportcore.general.waterlogging.vanillablocks.always=Всегда
 backportcore.general.waterlogging.vanillablocks.tooltip=Как ванильные блоки и блоки других модов на их основе содержат воду. VANILLA: как в текущей Java-версии. Двери, калитки, кнопки, нажимные плиты, рычаги, редстоун, головы и прочее остаются сухими, а дверь, поставленная в воду, оставляет воздушный карман; ступени, плиты, заборы, ограды, стёкла, люки, таблички, сундуки, лестницы, рельсы и листва принимают только источники воды. SNEAK: так же, но если красться, ставя один из сухих блоков или выливая в него ведро, вода остаётся. ALWAYS: решает собственный список Fluidlogged API. Собственные блоки бэкпортов в любом случае следуют текущей Java-версии. Нужен Fluidlogged API. Блоки, в которых уже есть вода, сохраняют её.
 config.backportcore.waterlogging.tooltip=Какие блоки могут содержать воду при установленном Fluidlogged API.
+
+# 1.6.0: the Biome Weights page and Core's biomes.weights.
+config.backportcore.biomes=Частота биомов
+config.backportcore.biomes.weights=Частота биомов
+backportcore.settings.biomes.page=Частота биомов
+backportcore.settings.biomes.sub=Биомы всех бэкпортов
+backportcore.settings.biomes.note=Меняются только новые чанки.
+backportcore.settings.biomes.tooltip=Как часто появляется этот биом: 1 — по умолчанию, 2 — вдвое чаще, 0.5 — вдвое реже, 0 — выключен. Меняются только чанки, созданные с этого момента.
+backportcore.settings.biomes.times=×%s
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=При 1 около 9%% подземелья. Только в мирах «Обычный» и других мирах 1.12.
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=При 1 около 9%% подземелья. Только в мирах «Обычный» и других мирах 1.12.
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=При 1 так же част, как болото. Миры Caves & Cliffs размещают его по климату 1.19.
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove.short=Миры Caves & Cliffs размещают его по климату 1.20.
+backportcore.settings.biomes.trickytrialsbackport.pale_garden.short=Миры Caves & Cliffs размещают его по климату 1.21.4.
+backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Миры Caves & Cliffs размещают его по климату.
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=В мирах Caves & Cliffs на них влияет только 0.
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=В мирах Caves & Cliffs на них влияет только 0.
+config.backportcore.biomes.tooltip=Как часто появляются биомы бэкпортов. Также на странице «Частота биомов».
+config.backportcore.biomes.weights.tooltip=Как часто появляется каждый биом бэкпортов, в виде 'modid:biome=число': 1 — по умолчанию, 2 — вдвое чаще, 0.5 — вдвое реже, 0 — выключен. Меняются только чанки, созданные с этого момента; уже созданные чанки сохраняют свои биомы. Строка для неустановленного мода ничего не делает; отсутствующая строка равна 1. Пышные пещеры и карстовые пещеры Caves & Cliffs учитываются только в типе мира «Обычный» и других типах 1.12: миры Caves & Cliffs (рельеф 1.18) размещают каждый биом по климату его версии, где на серные и ледяные пещеры Game Drops влияет только 0. До Backport Core 1.6.0 у каждого бэкпорта был свой список; Core однократно перенёс их в этот.
+backportcore.settings.biomes.gamedropsbackport.ice_caves=Ледяные пещеры

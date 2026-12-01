@@ -1293,3 +1293,30 @@ gui.player_options.unmute.feedback=%s이(가) 보낸 대화 메시지를 표시�
 gui.player_options.status.muted=대화 메시지 숨겨짐 - %s
 backportcore.general.presentation.lookversion=외관 버전
 backportcore.general.presentation.lookversion.tooltip=모드팩용: 해당 버전의 백포트가 설치되어 있지 않아도 게임이 그 버전처럼 보이게 합니다(예: 1.16, 26.4). 그 버전까지 각 버전의 Backport Core 자체 요소(파노라마, 메뉴, 설정 화면, 스플래시, 채팅, F3)를 사용합니다. 콘텐츠는 여전히 설치된 백포트에서만 추가됩니다. 더 새로운 백포트가 설치되어 있으면 그 외관을 따르며, '최신 외관'과 '외관과 느낌' 스위치도 계속 적용됩니다. 비어 있음: 없음.\n\n클라이언트 전용이며 서버는 무시합니다. 다음에 게임을 시작할 때 적용됩니다.
+
+# 1.6.0: the Biome Weights page and Core's biomes.weights.
+config.backportcore.biomes=생물 군계 빈도
+config.backportcore.biomes.weights=생물 군계 빈도
+backportcore.settings.biomes.page=생물 군계 빈도
+backportcore.settings.biomes.sub=각 백포트의 생물 군계
+backportcore.settings.biomes.note=새로 생성되는 청크만 바뀝니다.
+backportcore.settings.biomes.tooltip=이 생물 군계가 생성되는 빈도: 1이 기본값, 2는 두 배, 0.5는 절반, 0은 끕니다. 지금부터 생성되는 청크만 바뀝니다.
+backportcore.settings.biomes.times=%s배
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves=무성한 동굴
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=1일 때 지하의 약 9%%. 기본 및 다른 1.12 세계에서만.
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves=점적석 동굴
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=1일 때 지하의 약 9%%. 기본 및 다른 1.12 세계에서만.
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp=맹그로브 늪
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=1일 때 늪만큼 흔합니다. Caves & Cliffs 세계는 1.19의 기후로 배치합니다.
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove=벚나무 숲
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove.short=Caves & Cliffs 세계는 1.20의 기후로 배치합니다.
+backportcore.settings.biomes.trickytrialsbackport.pale_garden=창백한 정원
+backportcore.settings.biomes.trickytrialsbackport.pale_garden.short=Caves & Cliffs 세계는 1.21.4의 기후로 배치합니다.
+backportcore.settings.biomes.gamedropsbackport.dappled_forest=얼룩덜룩한 숲
+backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Caves & Cliffs 세계는 기후로 배치합니다.
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves=유황 동굴
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=Caves & Cliffs 세계에서는 0만 영향을 줍니다.
+backportcore.settings.biomes.gamedropsbackport.ice_caves=얼음 동굴
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=Caves & Cliffs 세계에서는 0만 영향을 줍니다.
+config.backportcore.biomes.tooltip=백포트의 생물 군계가 생성되는 빈도. 생물 군계 빈도 페이지에도 있습니다.
+config.backportcore.biomes.weights.tooltip=각 백포트의 생물 군계가 생성되는 빈도를 'modid:biome=숫자'로 지정합니다: 1이 기본값, 2는 두 배, 0.5는 절반, 0은 끕니다. 지금부터 생성되는 청크만 바뀌며, 이미 생성된 청크는 생물 군계를 유지합니다. 설치되지 않은 모드의 줄은 아무것도 하지 않으며, 없는 줄은 1입니다. Caves & Cliffs의 무성한 동굴과 점적석 동굴은 기본 및 다른 1.12 세계 유형에서만 적용됩니다. Caves & Cliffs 세계(1.18 지형)는 각 생물 군계를 해당 버전의 기후로 배치하며, 거기서는 0만 Game Drops의 유황 동굴과 얼음 동굴에 영향을 줍니다. Backport Core 1.6.0 전에는 각 백포트에 자체 목록이 있었으며, Core가 그것을 한 번 이 목록으로 옮겼습니다.

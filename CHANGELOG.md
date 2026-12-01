@@ -1,5 +1,19 @@
 # 1.6.0
 
+*   One `biomes.weights` list for the family (`CoreConfig.biomes`, lines `modid:biome=number`, a bare `biome=number`
+    for every mod's biome of that name), replacing each backport's own. `worldgen.BiomeWeights.of(modid)
+    .register(biome, default, icon)` lists a biome and `get(biome)` reads it (per-array cache, as before); the
+    Q3 per-mod `new BiomeWeights(supplier, logger)` is gone. `config.BiomeWeightsImport` (from Core's constructor,
+    after `ConfigImport`): for each of C&C 1.3.0, WU 1.3.0, T&T 1.1.0, TT 1.2.0 and GD 1.2.0 or later that is
+    installed and whose `.cfg` still has `general.biomes.weights`, every line goes into `backportcore.cfg` as
+    `modid:biome=number` and the old key is removed from that file: the removed key is the once-only record, and a
+    backport still at an older version keeps its own list until it is updated. The settings screen's **Biome
+    Weights** page (`settings.BiomeWeightsPage`, under the Family page): a slider (0 to 5 in steps of 0.25, a
+    larger typed number still shows) and a reset per registered biome of an installed mod, grouped by mod, a Server
+    setting with the New chunks and Rejoin badges. Each row is an `Entry` with a `Bound` (its line in the list), so
+    operators set it through `backportcore_set` like any server setting; the raw list leaves Core's own page.
+    Self-tests: `BiomeWeightsTests` (reading, the import on files in `selftest-biomeweights/`, the page and apply);
+    `BACKPORTCORE_SETTINGSSHOTS` adds `settings-biome-weights.png`.
 *   Coremod helpers for the backports (`asm.AsmUtil`): reading and writing classes, finding methods, calls, fields and
     constants by MCP or SRG name, and the `if (...) return` heads the patches add, with the frame each needs. The
     backports' transformers call these instead of their own copies. `util.PatchCheck.verifyPatchedClasses` is the

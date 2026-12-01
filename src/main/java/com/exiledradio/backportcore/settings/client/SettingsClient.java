@@ -261,6 +261,9 @@ public final class SettingsClient {
         if (com.exiledradio.backportcore.settings.LookFeelPage.ID.equals(modid)) {
             return I18n.format("backportcore.settings.look.page");
         }
+        if (com.exiledradio.backportcore.settings.BiomeWeightsPage.ID.equals(modid)) {
+            return I18n.format("backportcore.settings.biomes.page");
+        }
         Family.Member m = Family.get(modid);
         if (m != null) {
             return I18n.format(m.nameKey());

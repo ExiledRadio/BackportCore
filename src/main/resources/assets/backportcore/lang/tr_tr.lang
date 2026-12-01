@@ -1292,3 +1292,30 @@ gui.player_options.unmute.feedback=%s tarafından gönderilen sohbet mesajları 
 gui.player_options.status.muted=Susturulu - %s
 backportcore.general.presentation.lookversion=Görünüm sürümü
 backportcore.general.presentation.lookversion.tooltip=Mod paketleri için: o sürümün backport'u kurulu olmasa bile oyunun benzeyeceği sürüm, örneğin 1.16 veya 26.4: o sürüme kadar her sürümün Backport Core'a ait parçaları (panorama, menüler, seçenek ekranları, açılış yazıları, sohbet, F3). İçerik yine yalnızca kurulu backport'lardan gelir. Daha yeni kurulu bir backport görünümü yine belirler; En yeni görünüm ile Görünüm ve His anahtarları geçerli olmaya devam eder. Boş: yok.\n\nYalnızca istemci; sunucu bunu yok sayar. Oyunun bir sonraki açılışında etkili olur.
+
+# 1.6.0: the Biome Weights page and Core's biomes.weights.
+config.backportcore.biomes=Biyom Sıklığı
+config.backportcore.biomes.weights=Biyom sıklığı
+backportcore.settings.biomes.page=Biyom Sıklığı
+backportcore.settings.biomes.sub=Her backport'un biyomları
+backportcore.settings.biomes.note=Yalnızca yeni chunk'lar değişir.
+backportcore.settings.biomes.tooltip=Bu biyomun ne sıklıkla oluştuğu: 1 varsayılandır, 2 iki katına çıkarır, 0.5 yarıya indirir, 0 kapatır. Yalnızca bundan sonra oluşturulan chunk'lar değişir.
+backportcore.settings.biomes.times=%s×
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves=Yemyeşil Mağaralar
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=1'de yeraltının yaklaşık %%9'u. Yalnızca Varsayılan ve diğer 1.12 dünyalarında.
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves=Damla Taş Mağaraları
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=1'de yeraltının yaklaşık %%9'u. Yalnızca Varsayılan ve diğer 1.12 dünyalarında.
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp=Mangrov Bataklığı
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=1'de bataklık kadar yaygın. Caves & Cliffs dünyaları onu 1.19'un iklimine göre yerleştirir.
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove=Kiraz Ağacı Korusu
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove.short=Caves & Cliffs dünyaları onu 1.20'nin iklimine göre yerleştirir.
+backportcore.settings.biomes.trickytrialsbackport.pale_garden=Solgun Bahçe
+backportcore.settings.biomes.trickytrialsbackport.pale_garden.short=Caves & Cliffs dünyaları onu 1.21.4'ün iklimine göre yerleştirir.
+backportcore.settings.biomes.gamedropsbackport.dappled_forest=Alacalı Orman
+backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Caves & Cliffs dünyaları onu iklime göre yerleştirir.
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves=Sülfür Mağaraları
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=Caves & Cliffs dünyalarında yalnızca 0 onları değiştirir.
+backportcore.settings.biomes.gamedropsbackport.ice_caves=Buz Mağaraları
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=Caves & Cliffs dünyalarında yalnızca 0 onları değiştirir.
+config.backportcore.biomes.tooltip=Backport'ların biyomlarının ne sıklıkla oluştuğu. Biyom Sıklığı sayfasında da var.
+config.backportcore.biomes.weights.tooltip=Backport'ların her biyomunun ne sıklıkla oluştuğu, 'modid:biome=sayı' biçiminde: 1 varsayılandır, 2 iki katına çıkarır, 0.5 yarıya indirir, 0 kapatır. Yalnızca bundan sonra oluşturulan chunk'lar değişir; önceden oluşturulmuş chunk'lar biyomlarını korur. Yüklü olmayan bir modun satırı hiçbir şey yapmaz; eksik bir satır 1'dir. Caves & Cliffs'in gür mağaraları ve damlataş mağaraları yalnızca Varsayılan ve diğer 1.12 dünya türlerinde geçerlidir: Caves & Cliffs dünyaları (1.18 arazisi) her biyomu kendi sürümünün iklimine göre yerleştirir; orada Game Drops'un kükürt ve buz mağaralarını yalnızca 0 değiştirir. Backport Core 1.6.0'a kadar her backport'un kendi listesi vardı; Core onları bir kez bu listeye aktardı.

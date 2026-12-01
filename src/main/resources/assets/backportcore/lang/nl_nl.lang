@@ -1293,3 +1293,30 @@ gui.player_options.unmute.feedback=Chatberichten van %s worden getoond
 gui.player_options.status.muted=Gedempt - %s
 backportcore.general.presentation.lookversion=Uiterlijkversie
 backportcore.general.presentation.lookversion.tooltip=Voor modpacks: een versie waarop het spel lijkt, ook zonder geïnstalleerde backport van die versie, zoals 1.16 of 26.4: de eigen onderdelen van Backport Core van elke versie tot en met die versie (panorama, menu's, optieschermen, splashteksten, chat, F3). Inhoud komt nog steeds alleen van geïnstalleerde backports. Een nieuwere geïnstalleerde backport bepaalt nog steeds het uiterlijk, en Nieuwste uiterlijk en de schakelaars van Uiterlijk en gevoel blijven gelden. Leeg: geen.\n\nAlleen client; een server negeert het. Werkt bij de volgende keer dat het spel start.
+
+# 1.6.0: the Biome Weights page and Core's biomes.weights.
+config.backportcore.biomes=Biomenfrequentie
+config.backportcore.biomes.weights=Biomenfrequentie
+backportcore.settings.biomes.page=Biomenfrequentie
+backportcore.settings.biomes.sub=Biomen van elke backport
+backportcore.settings.biomes.note=Alleen nieuwe chunks veranderen.
+backportcore.settings.biomes.tooltip=Hoe vaak dit bioom ontstaat: 1 is de standaard, 2 verdubbelt het, 0.5 halveert het, 0 zet het uit. Alleen chunks die vanaf nu worden gegenereerd veranderen.
+backportcore.settings.biomes.times=%s×
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves=Weelderige grotten
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=Bij 1 ongeveer 9%% van de ondergrond. Alleen in Standaard- en andere 1.12-werelden.
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves=Druipsteengrotten
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=Bij 1 ongeveer 9%% van de ondergrond. Alleen in Standaard- en andere 1.12-werelden.
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp=Mangrovemoeras
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=Bij 1 even gewoon als het moeras. Caves & Cliffs-werelden plaatsen het volgens het klimaat van 1.19.
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove=Kersenboomgaard
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove.short=Caves & Cliffs-werelden plaatsen het volgens het klimaat van 1.20.
+backportcore.settings.biomes.trickytrialsbackport.pale_garden=Bleke tuin
+backportcore.settings.biomes.trickytrialsbackport.pale_garden.short=Caves & Cliffs-werelden plaatsen het volgens het klimaat van 1.21.4.
+backportcore.settings.biomes.gamedropsbackport.dappled_forest=Populierenbos
+backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Caves & Cliffs-werelden plaatsen het volgens het klimaat.
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves=Zwavelgrotten
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=In Caves & Cliffs-werelden verandert alleen 0 ze.
+backportcore.settings.biomes.gamedropsbackport.ice_caves=IJsgrotten
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=In Caves & Cliffs-werelden verandert alleen 0 ze.
+config.backportcore.biomes.tooltip=Hoe vaak de biomen van de backports ontstaan. Ook op de pagina Biomenfrequentie.
+config.backportcore.biomes.weights.tooltip=Hoe vaak elk bioom van de backports ontstaat, als 'modid:biome=getal': 1 is de standaard, 2 verdubbelt het, 0.5 halveert het, 0 zet het uit. Alleen chunks die vanaf nu worden gegenereerd veranderen; al gegenereerde chunks houden hun biomen. Een regel voor een mod die niet is geïnstalleerd doet niets; een ontbrekende regel is 1. De weelderige grotten en druipsteengrotten van Caves & Cliffs tellen alleen in het wereldtype Standaard en de andere wereldtypes van 1.12: Caves & Cliffs-werelden (terrein van 1.18) plaatsen elk bioom volgens het klimaat van zijn versie, waar alleen 0 de zwavel- en ijsgrotten van Game Drops verandert. Tot Backport Core 1.6.0 had elke backport zijn eigen lijst; Core heeft die eenmalig in deze overgenomen.

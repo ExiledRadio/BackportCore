@@ -246,3 +246,23 @@ backportcore.general.waterlogging.vanillablocks.sneak=웅크려서 물에 잠기
 backportcore.general.waterlogging.vanillablocks.always=항상
 backportcore.general.waterlogging.vanillablocks.tooltip=바닐라 블록과 이를 바탕으로 만든 다른 모드의 블록이 물을 담는 방식입니다. VANILLA: 현재 Java 에디션과 같습니다. 문, 울타리 문, 버튼, 압력판, 레버, 레드스톤, 머리 등은 마른 상태로 남고, 물속에 놓은 문은 공기 공간을 남깁니다. 계단, 반 블록, 울타리, 담장, 판유리, 다락문, 표지판, 상자, 사다리, 레일, 나뭇잎은 물 근원만 받습니다. SNEAK: 같지만, 마른 블록을 웅크린 채 놓거나 웅크린 채 양동이 물을 부으면 물이 남습니다. ALWAYS: Fluidlogged API 자체 목록이 정합니다. 백포트 자체 블록은 어느 쪽이든 현재 Java 에디션을 따릅니다. Fluidlogged API가 필요합니다. 이미 물을 담은 블록은 그대로 유지됩니다.
 config.backportcore.waterlogging.tooltip=Fluidlogged API가 설치되어 있을 때 어떤 블록이 물을 담는지 정합니다.
+
+# 1.6.0: the Biome Weights page and Core's biomes.weights.
+config.backportcore.biomes=생물 군계 빈도
+config.backportcore.biomes.weights=생물 군계 빈도
+backportcore.settings.biomes.page=생물 군계 빈도
+backportcore.settings.biomes.sub=각 백포트의 생물 군계
+backportcore.settings.biomes.note=새로 생성되는 청크만 바뀝니다.
+backportcore.settings.biomes.tooltip=이 생물 군계가 생성되는 빈도: 1이 기본값, 2는 두 배, 0.5는 절반, 0은 끕니다. 지금부터 생성되는 청크만 바뀝니다.
+backportcore.settings.biomes.times=%s배
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=1일 때 지하의 약 9%%. 기본 및 다른 1.12 세계에서만.
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=1일 때 지하의 약 9%%. 기본 및 다른 1.12 세계에서만.
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=1일 때 늪만큼 흔합니다. Caves & Cliffs 세계는 1.19의 기후로 배치합니다.
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove.short=Caves & Cliffs 세계는 1.20의 기후로 배치합니다.
+backportcore.settings.biomes.trickytrialsbackport.pale_garden.short=Caves & Cliffs 세계는 1.21.4의 기후로 배치합니다.
+backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Caves & Cliffs 세계는 기후로 배치합니다.
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=Caves & Cliffs 세계에서는 0만 영향을 줍니다.
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=Caves & Cliffs 세계에서는 0만 영향을 줍니다.
+config.backportcore.biomes.tooltip=백포트의 생물 군계가 생성되는 빈도. 생물 군계 빈도 페이지에도 있습니다.
+config.backportcore.biomes.weights.tooltip=각 백포트의 생물 군계가 생성되는 빈도를 'modid:biome=숫자'로 지정합니다: 1이 기본값, 2는 두 배, 0.5는 절반, 0은 끕니다. 지금부터 생성되는 청크만 바뀌며, 이미 생성된 청크는 생물 군계를 유지합니다. 설치되지 않은 모드의 줄은 아무것도 하지 않으며, 없는 줄은 1입니다. Caves & Cliffs의 무성한 동굴과 점적석 동굴은 기본 및 다른 1.12 세계 유형에서만 적용됩니다. Caves & Cliffs 세계(1.18 지형)는 각 생물 군계를 해당 버전의 기후로 배치하며, 거기서는 0만 Game Drops의 유황 동굴과 얼음 동굴에 영향을 줍니다. Backport Core 1.6.0 전에는 각 백포트에 자체 목록이 있었으며, Core가 그것을 한 번 이 목록으로 옮겼습니다.
+backportcore.settings.biomes.gamedropsbackport.ice_caves=얼음 동굴
