@@ -181,8 +181,10 @@ In progress: see docs/PLAN_1_5_0.md.
     the automatic fit is right, `"none"`, `"untrimmable"`; 277 items); ALL also on every other mod's armor. Icons get
     the fitted overlay, or vanilla's kept to the armor's body (`IconShapes.clip`). Armor with a model of its own shows
     the trim on that model's own boxes where its texture is drawn (`ProjectedTrim`), not on horns, spikes, teeth or
-    fins, nor on flat planes (`armor_trim_models.json` overrides per model: Undead Rising's swine mask). Hats, crowns,
-    masks, glasses and the like are untrimmable (`ArmorTrims.isTrimmable`, both sides). Fixed: RLMixins' parasite
+    fins, nor on flat planes (`armor_trim_models.json` overrides per model: Ice and Fire's dragon helmets also take
+    it on the snout and jaw, laid straight across). Hats, crowns, masks, glasses and the like are untrimmable (among
+    them Ice and Fire's blindfold and earplugs, Undead Rising's Crown of Rule and swine mask;
+    `ArmorTrims.isTrimmable`, both sides). Fixed: RLMixins' parasite
     armor and Undead Rising armor showed no trim, as asking for their model a second time hid all its parts.
 *   Fixed: with Mo' Bends, players (and the mobs it animates) showed no armor trims. It swaps the armor layer for its
     own (a `LayerArmorBase`, not a `LayerBipedArmor`) on first render, after Core's layers are in place. Core now checks
