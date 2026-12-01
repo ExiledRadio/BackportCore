@@ -329,9 +329,9 @@ final class ClientHoldShots {
         String file = "hold-" + this.label + "-" + this.shot + ".png";
         ScreenShotHelper.saveScreenshot(mc.gameDir, file, mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
         ItemStack held = mc.player.getHeldItemMainhand();
-        LOG.info("HOLD SHOT {}: held {} ({}), hand active {}, use count {}, in water {}, on ground {}",
+        LOG.info("HOLD SHOT {}: held {} ({}), hand active {}, use count {}, in water {}, on ground {}, particles {}",
                 file, held.getItem().getRegistryName(), held.getItem().getClass().getName(), mc.player.isHandActive(),
-                mc.player.getItemInUseCount(), mc.player.isInWater(), mc.player.onGround);
+                mc.player.getItemInUseCount(), mc.player.isInWater(), mc.player.onGround, mc.effectRenderer.getStatistics());
         this.shot = null;
         this.ticks = 0;
     }
