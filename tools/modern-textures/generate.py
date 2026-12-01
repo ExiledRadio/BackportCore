@@ -198,6 +198,10 @@ def main(jar112, jar114, jar115):
 
     for root, fl in ((modern, files), (classic, cfiles)):
         write(os.path.join(root, 'index.txt'), ('\n'.join(sorted(fl)) + '\n').encode())
+    # OptiFine's connected glass, from this layer's own glass (tools/textures/optifine_ctm.py)
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'textures'))
+    import optifine_ctm
+    optifine_ctm.add_to_layer('modern')
     write(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'textures-changed.txt'),('\n'.join(report) + '\n').encode())
     print('modern: %d textures (%d from 1.15), classic: %d' % (
         len(report), sum(' 1.15 ' in r for r in report), len(cfiles)))

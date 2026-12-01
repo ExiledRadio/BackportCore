@@ -69,6 +69,13 @@ are 1.12.2's. Both packs live in `src/main/resources/backportcore_packs`:
   - `modern-1.21.5/` (1.4.4): every spawn egg's own untinted texture, 1.12.2's mobs and the family's, from 26.3's jar.
     Written by `tools/textures/eggs.py`; drawn by `client.SpawnEggModels`.
 
+  - In any layer that changes glass, stained glass, bookshelves or sandstone (1.5.2): OptiFine's default connected
+    texture tiles (`assets/minecraft/mcpatcher/ctm/default/`) made from that layer's own textures, since OptiFine
+    counts a mod's pack as the default pack and otherwise joins placed glass with its 1.12.2 tiles. Glass gets
+    OptiFine's 47 tiles (its frame painted in the inside color, as OptiFine's own); bookshelves and sandstone get
+    their plain texture (no joining). Written by `tools/textures/optifine_ctm.py`, which `generate.py` and `build.py`
+    call for each layer; `--verify` checks its table against OptiFine's own tiles.
+
   A file comes from the newest layer that applies and has it, and its `.mcmeta` only from that same layer
   (`client.TextureLayers`, served by `client.LayeredPack`). The pack decides at each lookup, so the versions the
   backports register in pre-init reach the block atlas, which is stitched after pre-init.

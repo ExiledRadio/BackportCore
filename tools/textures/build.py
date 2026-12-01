@@ -31,6 +31,7 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from layers import REPO, ATLAS, load_jars, follow, pixel_hash  # noqa: E402
 from png_rgba import keyed_to_rgba  # noqa: E402
+import optifine_ctm  # noqa: E402  (OptiFine's connected glass, from each layer's own glass)
 from tables import ACCEPT, EGG_LINE, EXCLUDE, LAYOUT, LOST_MAX, LINES, MODELS, SHEETS  # noqa: E402
 
 PACKS = os.path.join(REPO, 'src', 'main', 'resources', 'backportcore_packs')
@@ -221,6 +222,7 @@ def main(check):
                 f.write(data)
         with open(os.path.join(d, 'index.txt'), 'w', encoding='utf-8', newline='\n') as f:
             f.write('\n'.join(sorted(layers[line])) + '\n')
+        optifine_ctm.add_to_layer('modern-' + line)
     with open(os.path.join(PACKS, 'layers.txt'), 'w', encoding='utf-8', newline='\n') as f:
         f.write('# The texture layers after 1.14\'s (modern/), by version. Written by tools/textures/build.py.\n')
         f.write(''.join(line + '\n' for line, _ in LINES[1:] if layers[line]))
