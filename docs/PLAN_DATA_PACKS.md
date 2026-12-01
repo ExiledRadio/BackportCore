@@ -199,9 +199,9 @@ pack sources ──► PackRepository ──► per-file version ──► Adapt
   adapter has golden tests: Mojang's own vanilla file of that version in, Mojang's next-version file out.
 - **Bridges** (`datapack.bridge.*`): model to 1.12.2. Recipes to `IRecipe` / `FurnaceRecipes` / `RecipeTweaks`
   lists; loot to `LootTable` objects; tags to Core's tag registry plus ore names; commands to Core's engine.
-- **Names**: every id goes through one `ModernNames` front for `ModernItems`, `ModernPalette` (blocks),
-  entities (new table), enchantments, potions, biomes. A name that resolves to nothing is a skip with a reason
-  ("minecraft:breeze needs Tricky Trials Backport").
+- **Names**: every block and item id goes through the catalog (Phase C), which also answers "what was id X at
+  pack format N". Entities, enchantments, potions and biomes get the same kind of table later. A name that resolves to
+  nothing is a skip with a reason ("minecraft:breeze needs Tricky Trials Backport").
 - **`PackReport`**: every file of every pack is loaded, translated (with notes), partly loaded (what was dropped) or
   skipped (why). `/datapack report [pack]` prints a summary and writes `<game>/backportcore/datapack-report.txt`.
   The log gets one line per pack plus one per skipped file at `debug`; at `info` only counts.
@@ -358,9 +358,73 @@ Each phase ships on its own, behind its own setting, and passes the rules in sec
 - `tools/datapacks/formats.py` (format table from the jars) and the corpus harness with measured grades for today.
 - Ships: dumps for testing, reports for users, the measured coverage numbers. No behavior change.
 
+### Phase C: the modern block and item catalog (9 days)
+
+The foundation for everything that names a block or item. It is information only: block code stays in the
+backports, Core's shared blocks stay as `SHARED_BLOCKS.md` has them, and no registry name changes.
+
+**What it is.** One generated, versioned table in Core of every Java block and item id from 1.13 to 26.x. For each:
+
+- Physical: shape family (cube, pillar, stairs, slab, wall, fence, fence gate, door, trapdoor, pane, plant, button,
+  pressure plate, sign, ...), material, sound, light, hardness, resistance, map color, flammability, tool and level.
+- Data: states and default state, and vanilla tags at each version.
+- Versions: the first and last version that has it, and the renames, so the data-pack loader asks
+  `Catalog.at(format).block("minecraft:grass")`.
+- Family: its owner (`ownership.BlockOwnership`, `ItemOwnership`), whether Core supplies it (`supplied/blocks.txt`),
+  and its creative place (`creative/order_26_*.txt`).
+- 1.12.2: its equivalent with metadata (`structure/flattening.txt`, `item_names.txt`, `defaults.txt`).
+
+**What it unifies.** Each of these keeps its public API as a thin view over the catalog, so callers don't change:
+
+| Today | Holds | Becomes |
+|---|---|---|
+| `ownership.BlockOwnership`, `ItemOwnership` | owners (in code) | the catalog's owner column; the code table stays the source until generated rows match it |
+| `supply.SuppliedBlocks`, `supplied/blocks.txt` | the physical columns of supplied blocks | rows of the catalog with `supplied=yes` |
+| `structure.Flattening`, `flattening.txt`, `defaults.txt` | 1.13 state to 1.12.2 state | the catalog's 1.12.2 column |
+| `structure.ModernItems`, `item_names.txt` | item renames and metadata | the same |
+| `structure.ModernBlockScan` | names structure files place | asks the catalog what each name becomes |
+| `wood.WoodSet` | wood set members | catalog shape families grouped by set |
+| `ores.OreMaterials` (Core `claude/ore-materials` 356aff5, not merged) | ore materials for Ore Unity | catalog rows tagged with a material; merges onto the catalog or the catalog adopts it, whichever lands second |
+
+**How it's built.** `tools/catalog/build.py`, never edited by hand.
+
+- From each version's server jar it reads `java -DbundlerMainClass=net.minecraft.data.Main -jar server.jar
+  --reports`: `blocks.json` (states, defaults), `registries.json` (every id), and `items.json` where the version has
+  it. Downloads are pre-approved. Most client jars are already in `G:/MCDownloads`.
+- Physical columns are read from 26.x's `Blocks.class` through javap, as `tools/supplied-blocks/generate.py` does
+  today (the reports don't carry them). That code moves into the tool.
+- Tags come from each jar's `data/minecraft/tags/`, and renames from the data fixers, as `items.py` does now.
+- Family columns come from the family's release jars and `owners.txt`.
+
+**Files.** `assets/backportcore/catalog/blocks.tsv`, `items.tsv`, `renames.tsv` (id, from data version, to id) and
+`versions.tsv` (version, data version, pack format), each a few thousand rows. The tool also writes a diff report
+against the previous build.
+
+**API** (`backportcore.catalog`, documented in API.md):
+
+- `Catalog.block(id)`, `item(id)`, `at(packFormat)`
+- `Entry.shape()`, `sound()`, `owner()`, `supplied()`, `legacy()`, `tags()`
+- `Catalog.byShape(shape)`, `byOwner(modid)`
+
+Other mods read it; nothing registers through it.
+
+**Users.** Supplied blocks, data-pack id and tag resolution (Phases 1-3), structure export (the structure-block save
+work), Ore Unity, creative tabs.
+
+**Proof.**
+
+- Every current consumer gives the same answer before and after. A dump test asks every API above for every id it
+  answers today, with the old code and the view, and diffs them.
+- The catalog's 1.12.2 column matches `flattening.txt` and `item_names.txt` row for row.
+- `supplied/blocks.txt`, regenerated from the catalog, is byte-identical.
+- Self-test counts are unchanged.
+
+**Deliverable.** Core minor release: tool, generated files, `backportcore.catalog` API, views over the old tables,
+`/backportdump catalog`. No backport changes. Days: tool 4, views and API 3, proof 2.
+
 ### Phase 1: tags (4 days)
 
-- Item, block, entity, fluid and function tags, merged as modern; Core's built-in vanilla tags (generated from 26.3).
+- Item, block, entity, fluid and function tags, merged as modern; Core's built-in vanilla tags (from the catalog).
 - Ore dictionary bridge both ways. `DataTags` becomes a view of the new registry (its API unchanged).
 - WU `SculkTags` and `GameEventTags` can read tags later (their own step).
 - `docs/DATA_PACKS.md`, the user guide with the support table.
@@ -480,6 +544,7 @@ W2 (12): configured and placed features, carvers. W3: noise terrain (research, n
 | Phase | Days |
 |---|---|
 | 0 foundation | 6 |
+| C block and item catalog | 9 |
 | 1 tags | 4 |
 | 2 loot | 10 |
 | 3 recipes | 10 |
@@ -490,7 +555,8 @@ W2 (12): configured and placed features, carvers. W3: noise terrain (research, n
 | 7 commands | 35-50 |
 | 8, 9, W2 | 30+ |
 
-**Best first target: Phase 0, then 1 and 2 (about 20 days).** Loot is server-only, so world packs work at once
+**Best first target: Phase 0, then C, 1 and 2 (about 29 days).** The catalog comes before the rest because every
+later phase resolves names through it, and it ships on its own (one table instead of seven). Loot is server-only, so world packs work at once
 without a sync. It replaces two evaluators the family already maintains (TT, GD), and LootTweaker gives a clear
 compatibility test. It also fills the chests of the structure packs Core already generates, which are the most
 popular packs. Recipes are next: more visible, but both sides must agree and the machines route through four mods.
@@ -583,4 +649,4 @@ Each line is one minor release of that mod, after the Core phase it needs. Dumps
 | C&C | Phase 1 tags for raw ores, axolotl variants stay int | `RawOreMachines` untouched (other mods' machines) |
 | BB | none needed | |
 | DTB | none needed | |
-| Core | `SuppliedRecipes` onto the recipe reader (Phase 3), `DataTags` onto the tag registry (Phase 1), `CampfireRecipes` pack layer | |
+| Core | Phase C views over `BlockOwnership`, `SuppliedBlocks`, `Flattening`, `ModernItems`, `ModernBlockScan`, `WoodSet`; `SuppliedRecipes` onto the recipe reader (Phase 3), `DataTags` onto the tag registry (Phase 1), `CampfireRecipes` pack layer | |
