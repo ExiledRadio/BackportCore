@@ -1,3 +1,10 @@
+# 1.6.0
+
+*   One mob-model and keyframe animation library for the family (`client.model`, `client.anim`; docs/API.md): 26.x's
+    `ModelPart` model system and `BabyModel`, and the keyframe animations with `AnimatedPart` for 1.12-style models,
+    replacing the copies in Update Aquatic, Village & Pillage, Buzzy Bees, Nether Update, Caves & Cliffs, Game Drops,
+    Tricky Trials and Wild Update Backports. Keyframes blend as 26.x does after an animation's last keyframe.
+
 # 1.5.0
 
 In progress: see docs/PLAN_1_5_0.md.
