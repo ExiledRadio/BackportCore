@@ -106,9 +106,9 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
 
     @Override
     public void injectData(Map<String, Object> data) {
-        // The "Backport Core" section of crash reports (util/CrashCheck, with patch P93), early enough for crashes
-        // while mods load.
-        com.exiledradio.backportcore.util.CrashCheck.register();
+        // Nothing here touches FMLCommonHandler: its class makes Forge's EventBus, and loading EventBus before mixins
+        // are prepared breaks mods with a mixin on it (Aqua Acrobatics: "MixinTargetAlreadyLoadedException", the
+        // game never starts). The crash report section is registered in the mod's constructor.
     }
 
     @Nullable

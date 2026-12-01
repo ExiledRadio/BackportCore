@@ -83,6 +83,9 @@ public final class BackportCore {
      * an older mod's setting can become this one's default (see {@link ConfigImport}).
      */
     public BackportCore() {
+        // The "Backport Core" section of crash reports (util/CrashCheck, with patch P93), for crashes while mods load.
+        // Not in the coremod's injectData: FMLCommonHandler loads EventBus, too early for mixins on it.
+        com.exiledradio.backportcore.util.CrashCheck.register();
         ConfigImport.importOnce();
     }
 
