@@ -1,3 +1,7 @@
+# 1.6.0
+
+*   For mod authors: wood sets (`wood.WoodSet`), boat items (`boat.BoatItems`), biome weights (`worldgen.BiomeWeights`) and the composter hand-over (`compat.Composting`) are now in Core. Game Drops, Trails & Tales, Tricky Trials, Caves & Cliffs, Wild Update, Nether Update and Update Aquatic use them instead of their own copies. Nothing changes in game.
+
 # 1.5.1
 
 *   **The debug stick**, as in 1.13, now comes with Backport Core: `/give @p backportcore:debug_stick`. In creative, for operators, attack a block to pick one of its properties and use the stick on it to change that property. It is in the Operator Utilities tab with the newer creative tabs. It was Update Aquatic Backport's; debug sticks in existing worlds carry over.
