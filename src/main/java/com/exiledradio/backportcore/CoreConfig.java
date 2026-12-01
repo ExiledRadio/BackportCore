@@ -173,7 +173,8 @@ public final class CoreConfig {
                 "Caves & Cliffs' lush and dripstone caves count only in Default and the other 1.12 world types:",
                 "Caves & Cliffs worlds (1.18 terrain) place every biome by its version's climate instead, where only 0",
                 "changes Game Drops' sulfur and ice caves. Until Backport Core 1.6.0 each backport had its own list;",
-                "Core read those into this one once."})
+                "Core read those into this one once. Nether Update's nether biomes: 1 is 1.16's map for the seed, more",
+                "grows a biome, less shrinks it, 0 removes it."})
         @Setting.NewChunks
         @Config.LangKey("config.backportcore.biomes.weights")
         public String[] weights = {
@@ -184,7 +185,12 @@ public final class CoreConfig {
                 "trickytrialsbackport:pale_garden=1",
                 "gamedropsbackport:dappled_forest=1",
                 "gamedropsbackport:sulfur_caves=1",
-                "gamedropsbackport:ice_caves=1"};
+                "gamedropsbackport:ice_caves=1",
+                "netherupdatebackport:nether_wastes=1",
+                "netherupdatebackport:crimson_forest=1",
+                "netherupdatebackport:warped_forest=1",
+                "netherupdatebackport:soul_sand_valley=1",
+                "netherupdatebackport:basalt_deltas=1"};
     }
 
     public static final class Freezing {

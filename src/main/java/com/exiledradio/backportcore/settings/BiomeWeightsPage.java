@@ -8,13 +8,17 @@ import net.minecraftforge.common.config.Property;
 import net.minecraftforge.fml.common.Loader;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * The Biome Weights page of the settings screen (Core 1.6.0): one slider for each biome an installed backport
- * registered with {@link BiomeWeights}, grouped by mod, each with its reset. Each row is that biome's line in Core's
+ * registered with {@link BiomeWeights}, each with its reset, in a tab per dimension the biome generates in
+ * ({@link BiomeWeights.Registered#dimension()}) and grouped by mod within it. The config keeps one list; the tabs are
+ * the screen's only. Each row is that biome's line in Core's
  * {@code biomes.weights}, so the page and the {@code .cfg} file always agree; the list itself is left off Core's own
  * page. A Server setting: on a server, operators change it there, as the other server settings.
  */
@@ -49,17 +53,19 @@ public final class BiomeWeightsPage {
         Property list = cfg.getCategory(CATEGORY).get(KEY);
         SettingsModel.Page page = new SettingsModel.Page(ID);
         Map<String, SettingsModel.Group> groups = new LinkedHashMap<String, SettingsModel.Group>();
-        // Family order on the page, then any other mod's in registration order.
-        for (Family.Member m : Family.MEMBERS) {
-            for (BiomeWeights.Registered r : BiomeWeights.registered()) {
-                if (r.modid.equals(m.modid)) {
-                    add(page, groups, list, r);
+        // By dimension (the tabs), then family order, then any other mod's in registration order.
+        for (BiomeWeights.Dimension d : BiomeWeights.Dimension.values()) {
+            for (Family.Member m : Family.MEMBERS) {
+                for (BiomeWeights.Registered r : BiomeWeights.registered()) {
+                    if (r.modid.equals(m.modid) && r.dimension() == d) {
+                        add(page, groups, list, r);
+                    }
                 }
             }
-        }
-        for (BiomeWeights.Registered r : BiomeWeights.registered()) {
-            if (Family.get(r.modid) == null) {
-                add(page, groups, list, r);
+            for (BiomeWeights.Registered r : BiomeWeights.registered()) {
+                if (Family.get(r.modid) == null && r.dimension() == d) {
+                    add(page, groups, list, r);
+                }
             }
         }
         if (page.groups.isEmpty()) {
@@ -84,12 +90,13 @@ public final class BiomeWeightsPage {
         if (!Loader.isModLoaded(r.modid)) {
             return;
         }
-        SettingsModel.Group g = groups.get(r.modid);
+        String path = "biomes." + r.dimension().name().toLowerCase(java.util.Locale.ENGLISH) + "." + r.modid;
+        SettingsModel.Group g = groups.get(path);
         if (g == null) {
             Family.Member m = Family.get(r.modid);
             String key = m != null ? m.nameKey() : "backportcore.settings.biomes.mod." + r.modid;
-            g = new SettingsModel.Group(page, "biomes." + r.modid, key, "", null, r.icon);
-            groups.put(r.modid, g);
+            g = new SettingsModel.Group(page, path, key, "", null, r.icon);
+            groups.put(path, g);
             page.groups.add(g);
         }
         g.entries.add(entry(g, list, r));
@@ -111,6 +118,27 @@ public final class BiomeWeightsPage {
     /** @return the row's lang key: {@code backportcore.settings.biomes.<modid>.<biome>} */
     public static String langKey(BiomeWeights.Registered r) {
         return "backportcore.settings.biomes." + r.modid + "." + r.biome;
+    }
+
+    /** @return the tab a group of this page is in */
+    public static BiomeWeights.Dimension dimension(SettingsModel.Group g) {
+        String[] parts = g.path.split("\\.");
+        try {
+            return BiomeWeights.Dimension.valueOf(parts[1].toUpperCase(java.util.Locale.ENGLISH));
+        } catch (RuntimeException e) {
+            return BiomeWeights.Dimension.OVERWORLD;
+        }
+    }
+
+    /** @return the page's tabs: each dimension with a biome, in order */
+    public static List<BiomeWeights.Dimension> dimensions(SettingsModel.Page page) {
+        List<BiomeWeights.Dimension> out = new ArrayList<BiomeWeights.Dimension>();
+        for (SettingsModel.Group g : page.groups) {
+            if (!out.contains(dimension(g))) {
+                out.add(dimension(g));
+            }
+        }
+        return out;
     }
 
     /** @return the biome of a row on this page, or null for any other row */

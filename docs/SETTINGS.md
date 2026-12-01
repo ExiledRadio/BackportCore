@@ -53,7 +53,9 @@ off, the others are dimmed and keep their values.
 ## Biome Weights (Core 1.6.0)
 
 Under the Family page when an installed mod registered a biome with `worldgen.BiomeWeights` (docs/API.md): one slider
-and a reset per biome, grouped by mod, every group open, with "Only chunks generated from now on change" on top. Each
+and a reset per biome, in a tab per dimension (the Features/All/Changed chips become Overworld/Nether/The End there,
+from each biome's registration) and grouped by mod, every group open, with "Only newly generated chunks change" on top.
+Reset Page resets the tab shown. Each
 row stands for its biome's line in Core's `biomes.weights` (`SettingsModel.Bound`): `apply` rewrites that line and syncs
 Core's config, so the page, the field and the `.cfg` agree. The raw list is left off Core's own page. Rows are Server
 settings with the New chunks and Rejoin badges, sent and set through `backportcore_set` as the others.

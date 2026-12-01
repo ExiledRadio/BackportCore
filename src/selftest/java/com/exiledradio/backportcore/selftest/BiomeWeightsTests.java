@@ -38,7 +38,10 @@ final class BiomeWeightsTests {
             return; // the client shots show only real mods
         }
         BiomeWeights.register(SelfTestMod.MOD_ID, BIOME, 1.0D, "minecraft:sapling");
+        BiomeWeights.register(SelfTestMod.MOD_ID, NETHER_BIOME, 1.0D, "minecraft:netherrack", BiomeWeights.Dimension.NETHER);
     }
+
+    static final String NETHER_BIOME = "test_nether_biome";
 
     static void schedule() {
         then(1, "biome weights: reading", world -> reading());
@@ -81,6 +84,20 @@ final class BiomeWeightsTests {
         }
         check("biome weights: the hit rule at 1 is the roll", BiomeWeights.hit(true, 38, 1.0D, 0.99D) && !BiomeWeights.hit(false, 38, 1.0D, 0.0D));
         check("biome weights: the hit rule at 0 is never", !BiomeWeights.hit(true, 38, 0.0D, 0.0D));
+        try {
+            CoreConfig.biomes.weights = new String[] {"crimson_forest=0.3", SelfTestMod.MOD_ID + ":crimson_forest=nope", "x:crimson_forest=9"};
+            check("biome weights: text() is the last valid line's own number text", "0.3".equals(BiomeWeights.of(SelfTestMod.MOD_ID).text("crimson_forest")));
+            check("biome weights: text() is null with no line", BiomeWeights.of(SelfTestMod.MOD_ID).text("basalt_deltas") == null);
+        } finally {
+            CoreConfig.biomes.weights = saved;
+        }
+        check("biome weights: the dimension is read from the registered biome",
+                BiomeWeights.dimensionOf("minecraft", "hell") == BiomeWeights.Dimension.NETHER
+                        && BiomeWeights.dimensionOf("minecraft", "sky") == BiomeWeights.Dimension.END
+                        && BiomeWeights.dimensionOf("minecraft", "plains") == BiomeWeights.Dimension.OVERWORLD
+                        && BiomeWeights.dimensionOf("nomod", "nothing") == BiomeWeights.Dimension.OVERWORLD);
+        check("biome weights: Nether Update's five nether biomes are in the defaults",
+                Arrays.asList(new CoreConfig.BiomeSettings().weights).contains("netherupdatebackport:basalt_deltas=1"));
     }
 
     private static void importing() throws Exception {
@@ -92,23 +109,28 @@ final class BiomeWeightsTests {
         oldFile(dir, "cavesandcliffsbackport", new String[] {"lush_caves=0.5", "cavesandcliffsbackport:dripstone_caves=0", "nonsense"});
         oldFile(dir, "gamedropsbackport", new String[] {"dappled_forest=1", "sulfur_caves=3", "ice_caves=1"});
         oldFile(dir, "wildupdatebackport", new String[] {"mangrove_swamp=0"});
+        // Nether Update's list skipped namespaced lines: that one stays out.
+        oldFile(dir, "netherupdatebackport", new String[] {"crimson_forest=2.5", "netherupdatebackport:warped_forest=3", "basalt_deltas=0"});
         // Core's file already there (Core 1.5.x), with a line a player set by hand.
         Configuration core = new Configuration(new File(dir, "backportcore.cfg"));
         core.get("general.textures", "modernTextures", false);
-        core.get("general.biomes", "weights", CoreConfig.biomes.weights).set(
-                BiomeWeights.with(CoreConfig.biomes.weights, "trickytrialsbackport", "pale_garden", "4"));
+        String[] defaults = new CoreConfig.BiomeSettings().weights;
+        core.get("general.biomes", "weights", defaults).set(BiomeWeights.with(defaults, "trickytrialsbackport", "pale_garden", "4"));
         core.save();
 
         // Wild Update is still the old version: its list stays its own.
         List<String> moved = BiomeWeightsImport.run(dir, Arrays.asList("trailsandtalesbackport", "cavesandcliffsbackport",
-                "gamedropsbackport", "trickytrialsbackport"));
-        check("biome weights import: the three old lists of updated mods moved",
-                moved.equals(Arrays.asList("trailsandtalesbackport", "cavesandcliffsbackport", "gamedropsbackport")), moved);
+                "gamedropsbackport", "trickytrialsbackport", "netherupdatebackport"));
+        check("biome weights import: the four old lists of updated mods moved",
+                moved.equals(Arrays.asList("trailsandtalesbackport", "cavesandcliffsbackport", "gamedropsbackport", "netherupdatebackport")), moved);
         String[] list = read(dir, "backportcore").getCategory("general.biomes").get("weights").getStringList();
         List<String> l = Arrays.asList(list);
         check("biome weights import: cherry_grove=2 is Core's", l.contains("trailsandtalesbackport:cherry_grove=2"), l);
         check("biome weights import: C&C's 0.5 and a namespaced 0", l.contains("cavesandcliffsbackport:lush_caves=0.5")
                 && l.contains("cavesandcliffsbackport:dripstone_caves=0"), l);
+        check("biome weights import: Nether Update's lines, the namespaced one left out", l.contains("netherupdatebackport:crimson_forest=2.5")
+                && l.contains("netherupdatebackport:basalt_deltas=0") && l.contains("netherupdatebackport:warped_forest=1")
+                && !hasOld(dir, "netherupdatebackport"), l);
         check("biome weights import: Game Drops' three", l.contains("gamedropsbackport:sulfur_caves=3")
                 && l.contains("gamedropsbackport:dappled_forest=1") && l.contains("gamedropsbackport:ice_caves=1"), l);
         check("biome weights import: one line per biome", count(l, "cavesandcliffsbackport:lush_caves") == 1
@@ -171,6 +193,10 @@ final class BiomeWeightsTests {
         if (!check("biome weights page: the test biome has a row", e != null)) {
             return;
         }
+        check("biome weights page: a tab per dimension, overworld first", BiomeWeightsPage.dimensions(page).equals(
+                Arrays.asList(BiomeWeights.Dimension.OVERWORLD, BiomeWeights.Dimension.NETHER)), BiomeWeightsPage.dimensions(page));
+        check("biome weights page: the unregistered test biome is in the overworld tab, the nether one in the nether tab",
+                BiomeWeightsPage.dimension(e.group) == BiomeWeights.Dimension.OVERWORLD && nether(page) == BiomeWeights.Dimension.NETHER);
         check("biome weights page: a server setting for new chunks", e.side == SettingsModel.Side.SERVER && e.newChunks && e.worldRestart);
         check("biome weights page: the row has a slider", e.bound != null && e.bound.sliderMax() > 1.0D && e.bound.sliderStep() > 0.0D);
         check("biome weights page: default 1", "1".equals(e.defaults()[0]) && e.isDefault(e.get()), e.get()[0]);
@@ -201,6 +227,15 @@ final class BiomeWeightsTests {
         change.put(e, e.defaults());
         BackportSettings.apply(change, true);
         check("biome weights page: reset is 1 again", "1".equals(e.get()[0]) && BiomeWeights.of(SelfTestMod.MOD_ID).get(BIOME) == 1.0D);
+    }
+
+    private static BiomeWeights.Dimension nether(SettingsModel.Page page) {
+        for (SettingsModel.Entry x : page.entries) {
+            if (BiomeWeightsPage.biome(x) != null && NETHER_BIOME.equals(BiomeWeightsPage.biome(x).biome)) {
+                return BiomeWeightsPage.dimension(x.group);
+            }
+        }
+        return null;
     }
 
     private static int count(List<String> lines, String key) {

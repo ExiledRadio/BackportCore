@@ -1318,5 +1318,18 @@ backportcore.settings.biomes.gamedropsbackport.sulfur_caves=Сірчані пе�
 backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=У світах Caves & Cliffs на них впливає лише 0.
 backportcore.settings.biomes.gamedropsbackport.ice_caves=Крижані печери
 backportcore.settings.biomes.gamedropsbackport.ice_caves.short=У світах Caves & Cliffs на них впливає лише 0.
+backportcore.settings.biomes.dimension.overworld=Верхній світ
+backportcore.settings.biomes.dimension.nether=Незер
+backportcore.settings.biomes.dimension.end=Енд
+backportcore.settings.biomes.netherupdatebackport.nether_wastes=Незерська пустка
+backportcore.settings.biomes.netherupdatebackport.nether_wastes.short=При 1 мапа 1.16 для зерна. Більше — біом росте, менше — зменшується.
+backportcore.settings.biomes.netherupdatebackport.crimson_forest=Багряний ліс
+backportcore.settings.biomes.netherupdatebackport.crimson_forest.short=При 1 мапа 1.16 для зерна. Більше — біом росте, менше — зменшується.
+backportcore.settings.biomes.netherupdatebackport.warped_forest=Химерний ліс
+backportcore.settings.biomes.netherupdatebackport.warped_forest.short=При 1 мапа 1.16 для зерна. Більше — біом росте, менше — зменшується.
+backportcore.settings.biomes.netherupdatebackport.soul_sand_valley=Долина піску душ
+backportcore.settings.biomes.netherupdatebackport.soul_sand_valley.short=При 1 мапа 1.16 для зерна. Більше — біом росте, менше — зменшується.
+backportcore.settings.biomes.netherupdatebackport.basalt_deltas=Базальтові дельти
+backportcore.settings.biomes.netherupdatebackport.basalt_deltas.short=При 1 мапа 1.16 для зерна. Більше — біом росте, менше — зменшується.
 config.backportcore.biomes.tooltip=Як часто з'являються біоми бекпортів. Також на сторінці «Частота біомів».
-config.backportcore.biomes.weights.tooltip=Як часто з'являється кожен біом бекпортів, у вигляді 'modid:biome=число': 1 — за замовчуванням, 2 — удвічі частіше, 0.5 — удвічі рідше, 0 — вимкнено. Змінюються лише чанки, створені відтепер; уже створені чанки зберігають свої біоми. Рядок для невстановленого мода нічого не робить; відсутній рядок дорівнює 1. Пишні печери та карстові печери Caves & Cliffs враховуються лише в типі світу «Звичайний» та інших типах 1.12: світи Caves & Cliffs (рельєф 1.18) розміщують кожен біом за кліматом його версії, де на сірчані й крижані печери Game Drops впливає лише 0. До Backport Core 1.6.0 кожен бекпорт мав власний список; Core одноразово переніс їх у цей.
+config.backportcore.biomes.weights.tooltip=Як часто з'являється кожен біом бекпортів, у вигляді 'modid:biome=число': 1 — за замовчуванням, 2 — удвічі частіше, 0.5 — удвічі рідше, 0 — вимкнено. Змінюються лише чанки, створені відтепер; уже створені чанки зберігають свої біоми. Рядок для невстановленого мода нічого не робить; відсутній рядок дорівнює 1. Пишні печери та карстові печери Caves & Cliffs враховуються лише в типі світу «Звичайний» та інших типах 1.12: світи Caves & Cliffs (рельєф 1.18) розміщують кожен біом за кліматом його версії, де на сірчані й крижані печери Game Drops впливає лише 0. До Backport Core 1.6.0 кожен бекпорт мав власний список; Core одноразово переніс їх у цей. Біоми Незеру з Nether Update: 1 — мапа 1.16 для зерна, більше — біом росте, менше — зменшується, 0 — прибирає його.

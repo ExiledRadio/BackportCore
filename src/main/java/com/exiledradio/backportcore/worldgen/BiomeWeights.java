@@ -36,6 +36,16 @@ import java.util.Map;
  */
 public final class BiomeWeights {
 
+    /** Where a biome generates: the Biome Weights page has a tab for each one that has a biome. */
+    public enum Dimension {
+        OVERWORLD, NETHER, END;
+
+        /** @return its lang key on the settings page */
+        public String langKey() {
+            return "backportcore.settings.biomes.dimension." + name().toLowerCase(java.util.Locale.ENGLISH);
+        }
+    }
+
     /** One biome a backport registered: the Biome Weights page lists these. */
     public static final class Registered {
         public final String modid;
@@ -43,18 +53,45 @@ public final class BiomeWeights {
         public final double defaultWeight;
         /** The item shown beside the biome's mod on the settings page, as {@code modid:name}; may be empty. */
         public final String icon;
+        /** As registered, or null: read from the biome registry ({@link #dimension()}). */
+        @Nullable
+        private final Dimension dimension;
 
-        Registered(String modid, String biome, double defaultWeight, String icon) {
+        Registered(String modid, String biome, double defaultWeight, String icon, @Nullable Dimension dimension) {
             this.modid = modid;
             this.biome = biome;
             this.defaultWeight = defaultWeight;
             this.icon = icon == null ? "" : icon;
+            this.dimension = dimension;
+        }
+
+        /**
+         * @return the dimension it was registered for; else, once biomes are registered, the registered biome
+         *         {@code modid:biome}'s Forge dictionary types (NETHER, END); else the overworld
+         */
+        public Dimension dimension() {
+            return this.dimension != null ? this.dimension : dimensionOf(this.modid, this.biome);
         }
 
         /** @return {@code modid:biome}, as the list writes it */
         public String key() {
             return this.modid + ":" + this.biome;
         }
+    }
+
+    /** @return the registered biome {@code modid:biome}'s dimension by its Forge dictionary types; the overworld otherwise */
+    public static Dimension dimensionOf(String modid, String biome) {
+        net.minecraft.world.biome.Biome b = net.minecraftforge.fml.common.registry.ForgeRegistries.BIOMES.getValue(
+                new net.minecraft.util.ResourceLocation(modid, biome));
+        if (b != null) {
+            if (net.minecraftforge.common.BiomeDictionary.hasType(b, net.minecraftforge.common.BiomeDictionary.Type.NETHER)) {
+                return Dimension.NETHER;
+            }
+            if (net.minecraftforge.common.BiomeDictionary.hasType(b, net.minecraftforge.common.BiomeDictionary.Type.END)) {
+                return Dimension.END;
+            }
+        }
+        return Dimension.OVERWORLD;
     }
 
     /** Every registered biome, by {@code modid:biome}, in registration order. */
@@ -92,8 +129,17 @@ public final class BiomeWeights {
 
     /** As {@link #register(String, String, double)}, with the item the page shows beside the mod's biomes. */
     public static synchronized Registered register(String modid, String biome, double defaultWeight, String icon) {
+        return register(modid, biome, defaultWeight, icon, null);
+    }
+
+    /**
+     * As {@link #register(String, String, double, String)}, in a given dimension's tab. Without one, the page reads the
+     * dimension from the registered biome {@code modid:biome} (its NETHER or END dictionary type), else the overworld.
+     */
+    public static synchronized Registered register(String modid, String biome, double defaultWeight, String icon,
+            @Nullable Dimension dimension) {
         String key = modid + ":" + biome;
-        Registered r = new Registered(modid, biome, defaultWeight, icon);
+        Registered r = new Registered(modid, biome, defaultWeight, icon, dimension);
         REGISTERED.put(key, r);
         // A new default changes what a missing line means.
         of(modid).clear();
@@ -102,8 +148,42 @@ public final class BiomeWeights {
 
     /** {@link #register(String, String, double, String)} for this mod; returns this, to chain. */
     public BiomeWeights register(String biome, double defaultWeight, String icon) {
-        register(this.modid, biome, defaultWeight, icon);
+        register(this.modid, biome, defaultWeight, icon, null);
         return this;
+    }
+
+    /** {@link #register(String, String, double, String, Dimension)} for this mod; returns this, to chain. */
+    public BiomeWeights register(String biome, double defaultWeight, String icon, Dimension dimension) {
+        register(this.modid, biome, defaultWeight, icon, dimension);
+        return this;
+    }
+
+    /**
+     * @return the number text of this mod's biome's line in Core's list (the last valid one), or null when there is
+     *         none: for a mod that reads the number its own way (Nether Update parses a float)
+     */
+    @Nullable
+    public String text(String name) {
+        String out = null;
+        String[] current = lines();
+        if (current == null) {
+            return null;
+        }
+        for (String line : current) {
+            String value = valueFor(line, this.modid, name);
+            if (value == null) {
+                continue;
+            }
+            try {
+                double w = Double.parseDouble(value);
+                if (w >= 0.0D && !Double.isNaN(w) && !Double.isInfinite(w)) {
+                    out = value;
+                }
+            } catch (NumberFormatException ignored) {
+                // get() logs it
+            }
+        }
+        return out;
     }
 
     /** @return every registered biome, in registration order */

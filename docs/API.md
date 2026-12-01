@@ -1147,17 +1147,22 @@ boolean placed = BiomeWeights.hit(rand.nextInt(80) == 0, 80, w, BiomeWeights.uni
 ```
 
 `hit` keeps today's map at weight 1: below 1 a subset of the default hits, above 1 every default hit and more.
-`BiomeWeights.register(modid, biome, default)` is the same without an icon; `registered()` lists them.
+`BiomeWeights.register(modid, biome, default)` is the same without an icon; `registered()` lists them. A fourth argument,
+`BiomeWeights.Dimension.NETHER` (or `OVERWORLD`, `END`), puts the biome in that tab of the page; without it the page reads
+the registered biome `modid:biome`'s Forge dictionary type (NETHER, END), else the overworld (`dimensionOf`).
+`text(biome)` is the number's own text, for a mod that parses it its own way (Nether Update's floats).
 
-**The settings page** (`settings.BiomeWeightsPage`): one slider (0 to 5, steps of 0.25) and a reset per registered biome
-of an installed mod, under the mod's name, with "Only chunks generated from now on change". Row names are
+**The settings page** (`settings.BiomeWeightsPage`): a tab per dimension (Overworld, Nether, The End, each shown when it
+has a biome; the view chips become the tabs on this page), then one slider (0 to 5, steps of 0.25) and a reset per
+registered biome of an installed mod, under the mod's name. The config keeps one list; the tabs are the screen's only, with "Only chunks generated from now on change". Row names are
 `backportcore.settings.biomes.<modid>.<biome>` (Core's lang has the family's; another mod's biome shows its id in
 words), the row's own line `<that key>.short`. A Server setting: operators change it on a server.
 
 **The import** (`config.BiomeWeightsImport.run()`, Core's constructor): for each backport in `OWNERS` that is installed at
-its first version reading Core's list (C&C 1.3.0, WU 1.3.0, T&T 1.1.0, TT 1.2.0, GD 1.2.0) and whose `.cfg` still has
+its first version reading Core's list (C&C 1.3.0, WU 1.3.0, T&T 1.1.0, TT 1.2.0, GD 1.2.0, NU 1.3.0) and whose `.cfg` still has
 `general.biomes.weights`, each `biome=number` becomes `modid:biome=number` in `backportcore.cfg` (replacing that biome's
-line), then the key is removed from the backport's file. A removed key means it was read: it never happens twice. A
+line), then the key is removed from the backport's file. Nether Update's old list skipped namespaced lines, so those are
+not carried over (`NAMESPACE_SKIPPED`). A removed key means it was read: it never happens twice. A
 backport still at its older version keeps reading its own list, and moves when it is updated. A new backport with its own
 old list adds itself to `OWNERS`.
 

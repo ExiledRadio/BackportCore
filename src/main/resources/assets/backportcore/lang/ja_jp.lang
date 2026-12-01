@@ -1318,5 +1318,18 @@ backportcore.settings.biomes.gamedropsbackport.sulfur_caves=硫黄の洞窟
 backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=Caves & Cliffs のワールドでは 0 のみが影響します。
 backportcore.settings.biomes.gamedropsbackport.ice_caves=氷の洞窟
 backportcore.settings.biomes.gamedropsbackport.ice_caves.short=Caves & Cliffs のワールドでは 0 のみが影響します。
+backportcore.settings.biomes.dimension.overworld=オーバーワールド
+backportcore.settings.biomes.dimension.nether=ネザー
+backportcore.settings.biomes.dimension.end=ジ・エンド
+backportcore.settings.biomes.netherupdatebackport.nether_wastes=ネザーの荒地
+backportcore.settings.biomes.netherupdatebackport.nether_wastes.short=1 でシードに対する 1.16 のマップ。大きくすると広がり、小さくすると狭まります。
+backportcore.settings.biomes.netherupdatebackport.crimson_forest=真紅の森
+backportcore.settings.biomes.netherupdatebackport.crimson_forest.short=1 でシードに対する 1.16 のマップ。大きくすると広がり、小さくすると狭まります。
+backportcore.settings.biomes.netherupdatebackport.warped_forest=歪んだ森
+backportcore.settings.biomes.netherupdatebackport.warped_forest.short=1 でシードに対する 1.16 のマップ。大きくすると広がり、小さくすると狭まります。
+backportcore.settings.biomes.netherupdatebackport.soul_sand_valley=ソウルサンドの谷
+backportcore.settings.biomes.netherupdatebackport.soul_sand_valley.short=1 でシードに対する 1.16 のマップ。大きくすると広がり、小さくすると狭まります。
+backportcore.settings.biomes.netherupdatebackport.basalt_deltas=玄武岩の三角州
+backportcore.settings.biomes.netherupdatebackport.basalt_deltas.short=1 でシードに対する 1.16 のマップ。大きくすると広がり、小さくすると狭まります。
 config.backportcore.biomes.tooltip=Backport のバイオームの生成頻度。「バイオームの頻度」ページにもあります。
-config.backportcore.biomes.weights.tooltip=各 Backport のバイオームの生成頻度を 'modid:biome=数値' で指定します：1 が既定、2 で 2 倍、0.5 で半分、0 でオフ。これから生成されるチャンクのみ変わり、生成済みのチャンクはバイオームを保ちます。インストールされていない Mod の行は何もせず、行がなければ 1 です。Caves & Cliffs の繁茂した洞窟と鍾乳洞は、デフォルトなど 1.12 のワールドタイプでのみ有効です。Caves & Cliffs のワールド（1.18 の地形）では各バイオームがそのバージョンの気候で配置され、Game Drops の硫黄の洞窟と氷の洞窟には 0 のみが影響します。Backport Core 1.6.0 までは各 Backport が独自のリストを持っていました。Core はそれらを一度だけこのリストに移しました。
+config.backportcore.biomes.weights.tooltip=各 Backport のバイオームの生成頻度を 'modid:biome=数値' で指定します：1 が既定、2 で 2 倍、0.5 で半分、0 でオフ。これから生成されるチャンクのみ変わり、生成済みのチャンクはバイオームを保ちます。インストールされていない Mod の行は何もせず、行がなければ 1 です。Caves & Cliffs の繁茂した洞窟と鍾乳洞は、デフォルトなど 1.12 のワールドタイプでのみ有効です。Caves & Cliffs のワールド（1.18 の地形）では各バイオームがそのバージョンの気候で配置され、Game Drops の硫黄の洞窟と氷の洞窟には 0 のみが影響します。Backport Core 1.6.0 までは各 Backport が独自のリストを持っていました。Core はそれらを一度だけこのリストに移しました。Nether Update のネザーのバイオーム：1 はシードに対する 1.16 のマップで、大きくすると広がり、小さくすると狭まり、0 で消えます。

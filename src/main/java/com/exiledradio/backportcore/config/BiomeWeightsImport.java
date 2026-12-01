@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * Moves each backport's own {@code biomes.weights} list into Core's one list ({@link BiomeWeights}), once.
  *
- * <p>Until Core 1.6.0, Caves &amp; Cliffs, Wild Update, Trails &amp; Tales, Tricky Trials and Game Drops each had
+ * <p>Until Core 1.6.0, Caves &amp; Cliffs, Wild Update, Trails &amp; Tales, Tricky Trials, Game Drops and Nether Update each had
  * {@code biomes.weights} in their own config, as {@code biome=number}. From the versions in {@link #OWNERS} they read
  * Core's list instead and no longer declare their key. The first time Core loads beside such a version while that
  * mod's {@code .cfg} still has the old key, every line is written into {@code config/backportcore.cfg} as
@@ -40,7 +40,14 @@ public final class BiomeWeightsImport {
             {"trailsandtalesbackport", "1.1.0"},
             {"trickytrialsbackport", "1.2.0"},
             {"gamedropsbackport", "1.2.0"},
+            {"netherupdatebackport", "1.3.0"},
     };
+
+    /**
+     * Owners whose old list skipped a line with a namespace ({@code netherupdatebackport:crimson_forest=2} did nothing
+     * in Nether Update's): such a line is not carried over, so nothing starts counting that did not before.
+     */
+    static final java.util.Set<String> NAMESPACE_SKIPPED = java.util.Collections.singleton("netherupdatebackport");
 
     /** Where {@code @Config} put the old key: every category sits under {@code general}. */
     static final String CATEGORY = "general.biomes";
@@ -156,6 +163,7 @@ public final class BiomeWeightsImport {
      */
     public static String[] merge(String[] lines, String modid, String[] old) {
         String[] out = lines;
+        boolean skipNamespaced = NAMESPACE_SKIPPED.contains(modid);
         for (String line : old) {
             if (line == null) {
                 continue;
@@ -168,6 +176,11 @@ public final class BiomeWeightsImport {
             String name = line.substring(0, eq).trim();
             int colon = name.indexOf(':');
             if (colon >= 0) {
+                if (skipNamespaced) {
+                    BackportCore.LOGGER.info("Biome weights: {}'s line '{}' did nothing there (a namespace), so it is not carried over.",
+                            modid, line);
+                    continue;
+                }
                 name = name.substring(colon + 1).trim();
             }
             if (name.isEmpty()) {

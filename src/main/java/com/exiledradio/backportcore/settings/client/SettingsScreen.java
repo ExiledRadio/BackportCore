@@ -60,6 +60,8 @@ public class SettingsScreen extends GuiScreen {
     private final List<String> side = new ArrayList<String>();
     private String selected;
     private View view = View.FEATURES;
+    /** The Biome Weights page's tab; null for its first. */
+    private com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension biomeTab;
     final Map<Entry, String[]> staged = new LinkedHashMap<Entry, String[]>();
     private final Set<Group> expanded = new HashSet<Group>();
     private final List<Row> rows = new ArrayList<Row>();
@@ -254,7 +256,17 @@ public class SettingsScreen extends GuiScreen {
     private void updateButtons() {
         boolean installed = page() != null;
         boolean searching = !this.query.isEmpty();
+        String[] views = {"backportcore.settings.view.features", "backportcore.settings.view.all", "backportcore.settings.view.changed"};
+        List<com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension> tabs = biomeTabs();
         for (int i = 0; i < 3; i++) {
+            if (tabs != null) {
+                // The Biome Weights page: the chips are its dimension tabs.
+                this.chips[i].visible = !searching && i < tabs.size();
+                this.chips[i].enabled = i < tabs.size() && tabs.get(i) != biomeTab();
+                this.chips[i].displayString = i < tabs.size() ? I18n.format(tabs.get(i).langKey()) : "";
+                continue;
+            }
+            this.chips[i].displayString = I18n.format(views[i]);
             this.chips[i].visible = installed && !searching;
             this.chips[i].enabled = this.view.ordinal() != i;
         }
@@ -262,6 +274,28 @@ public class SettingsScreen extends GuiScreen {
         this.resetPage.visible = installed || searching;
         this.done.displayString = this.staged.isEmpty() ? I18n.format("gui.done")
                 : I18n.format("backportcore.settings.doneCount", this.staged.size());
+    }
+
+    /** @return the Biome Weights page's tabs while it is shown, else null */
+    private List<com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension> biomeTabs() {
+        Page page = page();
+        return page != null && BiomeWeightsPage.ID.equals(page.modid) && this.query.isEmpty() ? BiomeWeightsPage.dimensions(page) : null;
+    }
+
+    /** @return the Biome Weights tab shown */
+    com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension biomeTab() {
+        List<com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension> tabs = biomeTabs();
+        if (tabs == null || tabs.isEmpty()) {
+            return this.biomeTab;
+        }
+        return this.biomeTab != null && tabs.contains(this.biomeTab) ? this.biomeTab : tabs.get(0);
+    }
+
+    /** Shows a Biome Weights tab (the settings shots use it). */
+    public void showBiomeTab(com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension d) {
+        this.biomeTab = d;
+        this.scroll = 0;
+        rebuild();
     }
 
     // --- rows -------------------------------------------------------------------------------------------------
@@ -308,7 +342,7 @@ public class SettingsScreen extends GuiScreen {
         if (biomes) {
             this.rows.add(new MessageRow(I18n.format("backportcore.settings.biomes.note"), SettingsStyle.MUTED));
         }
-        if (this.view == View.CHANGED) {
+        if (this.view == View.CHANGED && !biomes) {
             int before = this.rows.size();
             for (Entry e : page.entries) {
                 if (!e.isDefault(value(e)) || this.staged.containsKey(e)) {
@@ -322,6 +356,9 @@ public class SettingsScreen extends GuiScreen {
         }
         for (Group g : page.groups) {
             if (g.toggle == null && g.entries.isEmpty()) {
+                continue;
+            }
+            if (biomes && BiomeWeightsPage.dimension(g) != biomeTab()) {
                 continue;
             }
             this.rows.add(new GroupRow(g, null));
@@ -599,7 +636,8 @@ public class SettingsScreen extends GuiScreen {
             rebuild();
         } else if (button.id == ID_RESET_PAGE) {
             List<Entry> entries = new ArrayList<Entry>();
-            if (this.query.isEmpty() && page() != null) {
+            // The Biome Weights page resets the tab shown, as the rows show it.
+            if (this.query.isEmpty() && page() != null && biomeTabs() == null) {
                 entries.addAll(page().entries);
             } else {
                 for (Row r : this.rows) {
@@ -613,6 +651,10 @@ public class SettingsScreen extends GuiScreen {
                     stage(e, e.defaults());
                 }
             }
+            rebuild();
+        } else if (button.id >= ID_VIEW && button.id < ID_VIEW + 3 && biomeTabs() != null) {
+            this.biomeTab = biomeTabs().get(button.id - ID_VIEW);
+            this.scroll = 0;
             rebuild();
         } else if (button.id >= ID_VIEW && button.id < ID_VIEW + 3) {
             this.view = View.values()[button.id - ID_VIEW];

@@ -264,5 +264,13 @@ backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Миры Cav
 backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=В мирах Caves & Cliffs на них влияет только 0.
 backportcore.settings.biomes.gamedropsbackport.ice_caves.short=В мирах Caves & Cliffs на них влияет только 0.
 config.backportcore.biomes.tooltip=Как часто появляются биомы бэкпортов. Также на странице «Частота биомов».
-config.backportcore.biomes.weights.tooltip=Как часто появляется каждый биом бэкпортов, в виде 'modid:biome=число': 1 — по умолчанию, 2 — вдвое чаще, 0.5 — вдвое реже, 0 — выключен. Меняются только чанки, созданные с этого момента; уже созданные чанки сохраняют свои биомы. Строка для неустановленного мода ничего не делает; отсутствующая строка равна 1. Пышные пещеры и карстовые пещеры Caves & Cliffs учитываются только в типе мира «Обычный» и других типах 1.12: миры Caves & Cliffs (рельеф 1.18) размещают каждый биом по климату его версии, где на серные и ледяные пещеры Game Drops влияет только 0. До Backport Core 1.6.0 у каждого бэкпорта был свой список; Core однократно перенёс их в этот.
+config.backportcore.biomes.weights.tooltip=Как часто появляется каждый биом бэкпортов, в виде 'modid:biome=число': 1 — по умолчанию, 2 — вдвое чаще, 0.5 — вдвое реже, 0 — выключен. Меняются только чанки, созданные с этого момента; уже созданные чанки сохраняют свои биомы. Строка для неустановленного мода ничего не делает; отсутствующая строка равна 1. Пышные пещеры и карстовые пещеры Caves & Cliffs учитываются только в типе мира «Обычный» и других типах 1.12: миры Caves & Cliffs (рельеф 1.18) размещают каждый биом по климату его версии, где на серные и ледяные пещеры Game Drops влияет только 0. До Backport Core 1.6.0 у каждого бэкпорта был свой список; Core однократно перенёс их в этот. Биомы Незера из Nether Update: 1 — карта 1.16 для зерна, больше — биом растёт, меньше — сжимается, 0 — убирает его.
 backportcore.settings.biomes.gamedropsbackport.ice_caves=Ледяные пещеры
+backportcore.settings.biomes.dimension.overworld=Верхний мир
+backportcore.settings.biomes.dimension.nether=Незер
+backportcore.settings.biomes.dimension.end=Энд
+backportcore.settings.biomes.netherupdatebackport.nether_wastes.short=При 1 карта 1.16 для зерна. Больше — биом растёт, меньше — сжимается.
+backportcore.settings.biomes.netherupdatebackport.crimson_forest.short=При 1 карта 1.16 для зерна. Больше — биом растёт, меньше — сжимается.
+backportcore.settings.biomes.netherupdatebackport.warped_forest.short=При 1 карта 1.16 для зерна. Больше — биом растёт, меньше — сжимается.
+backportcore.settings.biomes.netherupdatebackport.soul_sand_valley.short=При 1 карта 1.16 для зерна. Больше — биом растёт, меньше — сжимается.
+backportcore.settings.biomes.netherupdatebackport.basalt_deltas.short=При 1 карта 1.16 для зерна. Больше — биом растёт, меньше — сжимается.
