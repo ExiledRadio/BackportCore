@@ -46,6 +46,15 @@ final class SimulationTests {
     private static int crowdStart;
     private static FakePlayer simPlayer;
     private static long heldReleased;
+    /** Random ticks: a player 6,000 blocks east of the spawn, cacti 6 and 10 chunks further east. */
+    private static final int RANDOM_FAR = 6000;
+    private static net.minecraft.entity.player.EntityPlayerMP tickPlayer;
+    private static int tickPlayerChunkX;
+    private static int tickPlayerChunkZ;
+    private static BlockPos cactus6;
+    private static BlockPos cactus10;
+    private static String tickSpeed;
+    private static int fartherStart;
 
     private SimulationTests() {
     }
@@ -204,6 +213,46 @@ final class SimulationTests {
                 SimulationDistance.set(0);
             }
         });
+        then(1, "simulation distance: random ticks past 128 blocks (set up)", world -> {
+            BlockPos spawn = world.getSpawnPoint();
+            tickPlayerChunkX = (spawn.getX() + RANDOM_FAR) >> 4;
+            tickPlayerChunkZ = spawn.getZ() >> 4;
+            cactus6 = cactus(world, tickPlayerChunkX + 6, tickPlayerChunkZ);
+            cactus10 = cactus(world, tickPlayerChunkX + 10, tickPlayerChunkZ);
+            tickPlayer = PoseTests.player(world, "SimTicks");
+            tickPlayer.setPosition(tickPlayerChunkX * 16 + 8.5, 120, tickPlayerChunkZ * 16 + 8.5);
+            tickPlayer.chunkCoordX = tickPlayerChunkX;
+            tickPlayer.chunkCoordZ = tickPlayerChunkZ;
+            world.getPlayerChunkMap().addPlayer(tickPlayer);
+            world.playerEntities.add(tickPlayer);
+            tickSpeed = world.getGameRules().getString("randomTickSpeed");
+            world.getGameRules().setOrCreateGameRule("randomTickSpeed", "1024");
+            SimulationDistance.set(4);
+        });
+        then(200, "simulation distance 4: no random ticks 6 chunks out", world -> {
+            try {
+                check("random ticks: P46 hooked the lightning check", System.getProperty(SimulationDistance.LIGHTNING_HOOKED) != null, "");
+                check("random ticks at 4: the cactus 6 chunks out (inside 128 blocks) stays short", !grew(world, cactus6), "");
+                check("random ticks at 4: its chunk is not in the random-tick list", !inRandomTickList(world, tickPlayerChunkX + 6, tickPlayerChunkZ), "");
+            } catch (RuntimeException e) {
+                endRandomTicks(world);
+                throw e;
+            }
+            fartherStart = SimulationDistance.fartherChunks;
+            SimulationDistance.set(12);
+        });
+        then(200, "simulation distance 12: random ticks 10 chunks out", world -> {
+            try {
+                check("random ticks at 12: the chunk 10 out (160 blocks) is in the random-tick list", inRandomTickList(world, tickPlayerChunkX + 10, tickPlayerChunkZ), "");
+                check("random ticks at 12: the cactus 10 chunks out grows", grew(world, cactus10), "");
+                check("random ticks at 12: chunks past 128 blocks were ticked", SimulationDistance.fartherChunks > fartherStart,
+                        SimulationDistance.fartherChunks - fartherStart);
+                check("random ticks at 12: the chunk 14 out (past 12 + 1) is not", !inRandomTickList(world, tickPlayerChunkX + 14, tickPlayerChunkZ)
+                        || !SimulationDistance.blockTicking(world, tickPlayerChunkX + 14, tickPlayerChunkZ), "");
+            } finally {
+                endRandomTicks(world);
+            }
+        });
         then(1, "simulation distance: server.properties", world -> {
             SimulationDistance.serverAboutToStart(FMLCommonHandler.instance().getMinecraftServerInstance());
             int d = SimulationDistance.distance();
@@ -217,6 +266,56 @@ final class SimulationTests {
                     !modern || props.getProperty(SimulationDistance.PROPERTY) != null && d == Math.max(2, Integer.parseInt(props.getProperty(SimulationDistance.PROPERTY))),
                     modern + " " + props.getProperty(SimulationDistance.PROPERTY) + " -> " + d);
         });
+    }
+
+    /** A cactus on sand on stone at the chunk's middle, high in the air: grows only by random ticks. */
+    private static BlockPos cactus(WorldServer world, int cx, int cz) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                world.getChunk(cx + dx, cz + dz);
+            }
+        }
+        BlockPos pos = new BlockPos(cx * 16 + 8, 200, cz * 16 + 8);
+        world.setBlockState(pos.down(2), Blocks.STONE.getDefaultState(), 2);
+        world.setBlockState(pos.down(), Blocks.SAND.getDefaultState(), 2);
+        world.setBlockState(pos, Blocks.CACTUS.getDefaultState(), 2);
+        world.setBlockToAir(pos.up());
+        return pos;
+    }
+
+    private static boolean grew(WorldServer world, BlockPos cactus) {
+        return world.getBlockState(cactus.up()).getBlock() == Blocks.CACTUS
+                || world.getBlockState(cactus).getValue(net.minecraft.block.BlockCactus.AGE) > 0;
+    }
+
+    /** Whether P46's list for {@code updateBlocks} (built as the patched method builds it) has the chunk. */
+    private static boolean inRandomTickList(WorldServer world, int cx, int cz) {
+        java.util.Iterator<net.minecraft.world.chunk.Chunk> it = SimulationDistance.randomTickChunks(world, world.getPlayerChunkMap().getChunkIterator());
+        while (it.hasNext()) {
+            net.minecraft.world.chunk.Chunk c = it.next();
+            if (c.x == cx && c.z == cz) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void endRandomTicks(WorldServer world) {
+        SimulationDistance.set(0);
+        if (tickSpeed != null) {
+            world.getGameRules().setOrCreateGameRule("randomTickSpeed", tickSpeed);
+            tickSpeed = null;
+        }
+        if (tickPlayer != null) {
+            world.playerEntities.remove(tickPlayer);
+            world.getPlayerChunkMap().removePlayer(tickPlayer);
+            tickPlayer = null;
+        }
+        for (BlockPos c : new BlockPos[] {cactus6, cactus10}) {
+            for (int dy = -2; dy <= 3; dy++) {
+                world.setBlockState(c.up(dy), Blocks.AIR.getDefaultState(), 2);
+            }
+        }
     }
 
     private static EntityPig pig(WorldServer world, BlockPos at) {

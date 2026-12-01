@@ -21,7 +21,9 @@ import java.util.List;
  * <li>{@code WorldServer.tickUpdates}: {@code isAreaLoaded(BlockPos, BlockPos)} becomes
  * {@code scheduledTickLoaded(World, BlockPos, BlockPos)}.</li>
  * <li>{@code WorldServer.updateBlocks}: Forge's {@code getPersistentChunkIterable(Iterator)} becomes
- * {@code randomTickChunks(World, Iterator)}.</li>
+ * {@code randomTickChunks(World, Iterator)}, and {@code WorldProvider.canDoLightning(Chunk)} becomes
+ * {@code lightning(WorldProvider, Chunk)}. Without that one lightning call (another mod changed it) random ticks keep
+ * 1.12.2's 128 blocks of a player, so lightning never reaches farther than before.</li>
  * </ul>
  * Every change keeps the stack as it was and adds no branch, so the frames stay valid.
  */
@@ -33,6 +35,8 @@ public final class SimulationTransformer implements IClassTransformer {
     private static final String WORLD_SERVER = "net.minecraft.world.WorldServer";
     private static final String HOOKS = "com/exiledradio/backportcore/simulation/SimulationDistance";
     private static final String POS = "Lnet/minecraft/util/math/BlockPos;";
+    /** {@code SimulationDistance.LIGHTNING_HOOKED}. */
+    private static final String LIGHTNING_HOOKED = "backportcore.p46.lightning";
 
     private static boolean worldDone;
     private static boolean worldServerDone;
@@ -93,6 +97,17 @@ public final class SimulationTransformer implements IClassTransformer {
                 "(Lnet/minecraft/world/World;" + POS + POS + ")Z", false));
         blocks.instructions.set(persistent.get(0), new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "randomTickChunks",
                 "(Lnet/minecraft/world/World;Ljava/util/Iterator;)Ljava/util/Iterator;", false));
+        List<MethodInsnNode> lightning = Asm.calls(blocks, Opcodes.INVOKEVIRTUAL, null, "canDoLightning", "canDoLightning",
+                "(Lnet/minecraft/world/chunk/Chunk;)Z");
+        if (lightning.size() == 1) {
+            blocks.instructions.set(lightning.get(0), new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "lightning",
+                    "(Lnet/minecraft/world/WorldProvider;Lnet/minecraft/world/chunk/Chunk;)Z", false));
+            // A property, not a field: the hooks class must not load from the transformer.
+            System.setProperty(LIGHTNING_HOOKED, "true");
+        } else {
+            Asm.skipped(PATCH + "-lightning", "random ticks past 128 blocks of a player (WorldServer.updateBlocks lightning)",
+                    lightning.size() + " lightning checks in updateBlocks");
+        }
         if (failure == null) {
             heldTicks(node, ticks);
         }

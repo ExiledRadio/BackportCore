@@ -7,10 +7,14 @@ import com.google.common.collect.AbstractIterator;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.management.PlayerChunkMap;
+import net.minecraft.server.management.PlayerChunkMapEntry;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldProvider;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.event.world.WorldEvent;
@@ -36,9 +40,11 @@ import java.util.List;
  * Entities outside still get their despawn check ({@code ServerLevel.tick} calls {@code checkDespawn} first).
  *
  * <p>What 1.12.2 keeps loaded and ticking for other reasons ticks as before: chunks a mod keeps loaded (Forge's chunk
- * tickets, as 1.18's forced chunks) and the spawn chunks (1.18 keeps them ticking too). Random ticks stay within 1.12.2's
- * 128 blocks of a player ({@code PlayerChunkMap.getChunkIterator}) when the distance reaches further: a larger area
- * would cost more than 1.12.2 ever spent.
+ * tickets, as 1.18's forced chunks) and the spawn chunks (1.18 keeps them ticking too). Random ticks reach the whole
+ * block-ticking area, as 26.3 (since 1.21.5 every fully loaded chunk is random-ticked, with no player needed nearby):
+ * 1.12.2's {@code PlayerChunkMap.getChunkIterator} keeps only chunks within 128 blocks of a player, so P46 builds the
+ * list from the player chunk map itself ({@link #randomTickChunks}). Lightning still needs a player within 128 blocks
+ * (26.3's 8 chunks), as before.
  *
  * <p>Where the distance comes from: the game's own world (and a LAN world it opens) from the Video Settings option, as
  * 1.18's {@code IntegratedServer} ({@code max(2, option)}), once the newest version shows it; a dedicated server from
@@ -266,15 +272,18 @@ public final class SimulationDistance {
     }
 
     /**
-     * P46, in place of {@code WorldServer.updateBlocks}' {@code getPersistentChunkIterable(iterator)}: chunks outside
-     * the distance get only their lighting work (what the loop does first: {@code enqueueRelightChecks} and
-     * {@code onTick}); thunder, ice and snow and random ticks are left to the chunks inside.
+     * P46, in place of {@code WorldServer.updateBlocks}' {@code getPersistentChunkIterable(iterator)}: the chunks that
+     * random-tick are those inside the distance ({@link #blockTicking}), not 1.12.2's 128 blocks of a player, so with the
+     * distance the list comes from the player chunk map itself ({@link #simulatedChunks}); Forge's force-loaded chunks
+     * still join it. Chunks outside the distance get only their lighting work (what the loop does first:
+     * {@code enqueueRelightChecks} and {@code onTick}); thunder, ice and snow and random ticks are left to the chunks
+     * inside.
      */
     public static Iterator<Chunk> randomTickChunks(World world, Iterator<Chunk> chunks) {
-        Iterator<Chunk> all = world.getPersistentChunkIterable(chunks);
         if (!applies(world)) {
-            return all;
+            return world.getPersistentChunkIterable(chunks);
         }
+        Iterator<Chunk> all = world.getPersistentChunkIterable(simulatedChunks(world, chunks));
         return new AbstractIterator<Chunk>() {
             @Override
             protected Chunk computeNext() {
@@ -290,6 +299,91 @@ public final class SimulationDistance {
                 return endOfData();
             }
         };
+    }
+
+    /** Set (as a system property) by P46 when {@code updateBlocks}' lightning check goes through {@link #lightning}. */
+    public static final String LIGHTNING_HOOKED = "backportcore.p46.lightning";
+
+    private static java.lang.reflect.Field entries;
+    private static boolean entriesBroken;
+    /** For the self-test: chunks the list took that 1.12.2's 128 blocks would have left out. */
+    public static volatile int fartherChunks;
+
+    /**
+     * {@code PlayerChunkMap.getChunkIterator} with its 128-block test replaced by {@link #blockTicking}: every entry's
+     * loaded chunk, the ones waiting for light or never ticked as before (their lighting runs wherever they are), the
+     * rest when inside the distance. Only when P46 also hooked the lightning (so a chunk past 128 blocks gets no
+     * lightning, as before); otherwise, or if the entries cannot be read, 1.12.2's own list.
+     */
+    @SuppressWarnings("unchecked")
+    private static Iterator<Chunk> simulatedChunks(final World world, Iterator<Chunk> vanilla) {
+        if (entriesBroken || !(world instanceof WorldServer) || System.getProperty(LIGHTNING_HOOKED) == null) {
+            return vanilla;
+        }
+        PlayerChunkMap map = ((WorldServer) world).getPlayerChunkMap();
+        List<PlayerChunkMapEntry> list;
+        try {
+            if (entries == null) {
+                entries = ReflectionHelper.findField(PlayerChunkMap.class, "entries", "field_111193_e");
+            }
+            list = (List<PlayerChunkMapEntry>) entries.get(map);
+        } catch (Exception e) {
+            entriesBroken = true;
+            BackportCore.LOGGER.warn("Simulation distance: random ticks stay within 128 blocks of a player ({})", e.toString());
+            return vanilla;
+        }
+        final Iterator<PlayerChunkMapEntry> it = list.iterator();
+        return new AbstractIterator<Chunk>() {
+            @Override
+            protected Chunk computeNext() {
+                while (it.hasNext()) {
+                    PlayerChunkMapEntry entry = it.next();
+                    Chunk chunk = entry.getChunk();
+                    if (chunk == null) {
+                        continue;
+                    }
+                    if (!chunk.isLightPopulated() && chunk.isTerrainPopulated() || !chunk.wasTicked()) {
+                        return chunk;
+                    }
+                    if (blockTicking(world, chunk.x, chunk.z)) {
+                        if (!entry.hasPlayerMatchingInRange(128.0D, NOT_SPECTATOR)) {
+                            fartherChunks++;
+                        }
+                        return chunk;
+                    }
+                }
+                return endOfData();
+            }
+        };
+    }
+
+    /** 1.12.2's {@code PlayerChunkMap.NOT_SPECTATOR} (private there). */
+    private static final com.google.common.base.Predicate<EntityPlayerMP> NOT_SPECTATOR = new com.google.common.base.Predicate<EntityPlayerMP>() {
+        @Override
+        public boolean apply(@javax.annotation.Nullable EntityPlayerMP player) {
+            return player != null && !player.isSpectator();
+        }
+    };
+
+    /**
+     * P46, in place of {@code WorldServer.updateBlocks}' {@code provider.canDoLightning(chunk)}: lightning needs a
+     * player within 128 blocks of the chunk (26.3's 8 chunks) or a force-loaded chunk, as 1.12.2's list had it, so the
+     * farther chunks {@link #simulatedChunks} adds get random ticks, ice and snow but no lightning.
+     */
+    public static boolean lightning(WorldProvider provider, Chunk chunk) {
+        if (!provider.canDoLightning(chunk)) {
+            return false;
+        }
+        World world = chunk.getWorld();
+        if (!applies(world) || !(world instanceof WorldServer)) {
+            return true;
+        }
+        PlayerChunkMapEntry entry = ((WorldServer) world).getPlayerChunkMap().getEntry(chunk.x, chunk.z);
+        if (entry != null && entry.hasPlayerMatchingInRange(128.0D, NOT_SPECTATOR)) {
+            return true;
+        }
+        com.google.common.collect.ImmutableSetMultimap<ChunkPos, ?> forced = persistentChunks(world);
+        return !forced.isEmpty() && forced.containsKey(chunk.getPos());
     }
 
     // ---- Natural spawning ------------------------------------------------------------------------------------------

@@ -914,8 +914,8 @@ or passes an existing constant through a hook of the same type.
 
 *   **Classes**: `net.minecraft.world.World` (`updateEntityWithOptionalForce`, `updateEntities`) and
     `net.minecraft.world.WorldServer` (`tickUpdates`, `updateBlocks`). **Transformer**: `asm/SimulationTransformer`.
-    **Hooks**: `simulation/SimulationDistance.entityArea`, `tileLoaded`, `scheduledTickLoaded`, `randomTickChunks`.
-    **Since**: 1.4.5.
+    **Hooks**: `simulation/SimulationDistance.entityArea`, `tileLoaded`, `scheduledTickLoaded`, `randomTickChunks`,
+    `lightning`. **Since**: 1.4.5 (random ticks in the whole distance and `lightning` since 1.5.2).
 *   **Vanilla change**: 1.18 split Simulation Distance from Render Distance. 26.3's `DistanceManager` gives each player's
     chunk a ticket at level `31 - simulationDistance` that rises by one a chunk: entities, scheduled block and fluid
     ticks and spawning run where the level is 31 or lower (`inEntityTickingRange`), block entities and random ticks
@@ -933,7 +933,13 @@ or passes an existing constant through a hook of the same type.
     `isAreaLoaded(BlockPos, BlockPos)` becomes `scheduledTickLoaded` (false: 1.12.2 schedules the tick again for the
     next tick, as for an unloaded area); in `updateBlocks` Forge's `getPersistentChunkIterable(Iterator)` becomes
     `randomTickChunks`, which still does the loop's lighting work (`enqueueRelightChecks`, `onTick`) for chunks outside
-    and hands only the chunks inside to thunder, ice and snow and random ticks. Spawn chunks and chunks with Forge
+    and hands only the chunks inside to thunder, ice and snow and random ticks. With a distance set it builds that list
+    from `PlayerChunkMap`'s entries itself (`entries`, by reflection), as `getChunkIterator` does but with the distance
+    in place of its 128 blocks of a player, so random ticks reach the whole distance (1.21.5 random-ticks every fully
+    loaded chunk, no player needed). The same method's `WorldProvider.canDoLightning(Chunk)` becomes `lightning`, which
+    also needs a non-spectator player within 128 blocks or a force-loaded chunk, as before (26.3's lightning needs a
+    player within 8 chunks). Without exactly one lightning call (logged as P46-lightning skipped) random ticks keep
+    1.12.2's 128 blocks. Spawn chunks and chunks with Forge
     chunk tickets always tick. With no distance set (the option hidden, a dedicated server without a 1.18 backport)
     every hook answers as vanilla. Client worlds are never limited.
 *   **Fails safe**: a method missing, or not exactly one of its call: that class is left alone and the patch is
@@ -941,7 +947,8 @@ or passes an existing constant through a hook of the same type.
     block and random ticks are not).
 *   **Tested**: transformer chain and SRG names (`PatchTests`); `SimulationTests` (distance 3, no players: a pig, a
     burning furnace and a pressed button at the spawn tick, the same far away hold until the distance is off; the
-    square edges at 4 and 5 chunks with a stand-in player; spawning denied outside; server.properties);
+    square edges at 4 and 5 chunks with a stand-in player; spawning denied outside; random ticks with a stand-in player
+    in the player chunk map: at 4 a cactus 6 chunks out stays short, at 12 one 10 chunks out grows; server.properties);
     `ClientVideoShots` (the option reaches the game's own server).
 
 ## P47. 1.19.3's creative tabs
