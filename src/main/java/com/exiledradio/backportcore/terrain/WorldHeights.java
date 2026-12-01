@@ -124,8 +124,11 @@ public final class WorldHeights {
                 if (scope instanceof AutoCloseable) {
                     return (AutoCloseable) scope;
                 }
-            } catch (Exception ignored) {
-                // Fall through.
+            } catch (Exception e) {
+                // Fall through: generation stays inside that mod's 0 to 255 scope.
+                com.exiledradio.backportcore.util.BackportCheck.failedOnce("heights:fullHeight", "could not open"
+                        + " Farmer's Future Delight's full-height scope; structures placed in its legacy scope stay"
+                        + " within y 0 to 255.", e);
             }
         }
         return NOTHING;

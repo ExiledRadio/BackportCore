@@ -96,8 +96,10 @@ public final class PatchCheck {
                 if (next != null) {
                     bytes = next;
                 }
-            } catch (Throwable ignored) {
-                // that transformer keeps its secrets
+            } catch (Throwable ex) {
+                // that transformer keeps its secrets: it is left out of the list, the rest still run
+                BackportCheck.failedOnce("patch:transform:" + name, "could not run " + name + " again on " + className
+                        + " to see whether it changes it; it is left out of the skipped-patch report.", ex);
             }
         }
         return out;
@@ -139,8 +141,10 @@ public final class PatchCheck {
                 parent.setAccessible(true);
                 return String.valueOf(parent.invoke(t));
             }
-        } catch (Throwable ignored) {
-            // not a wrapper
+        } catch (Throwable ex) {
+            // a wrapper that would not name its class: report the wrapper's own name
+            BackportCheck.failedOnce("patch:wrapper:" + name, "could not read which transformer " + name
+                    + " wraps; the skipped-patch report names the wrapper instead.", ex);
         }
         return name.startsWith("$wrapper.") ? name.substring("$wrapper.".length()) : name;
     }
@@ -160,7 +164,12 @@ public final class PatchCheck {
     static List<String> mixinConfigsFor(String className) {
         List<String> out = new ArrayList<String>();
         try {
-            Class<?> mixins = Class.forName("org.spongepowered.asm.mixin.Mixins", false, Launch.classLoader);
+            Class<?> mixins;
+            try {
+                mixins = Class.forName("org.spongepowered.asm.mixin.Mixins", false, Launch.classLoader);
+            } catch (ClassNotFoundException e) {
+                return out; // no Mixin
+            }
             Collection<?> configs = (Collection<?>) mixins.getMethod("getConfigs").invoke(null);
             for (Object config : configs) {
                 Object info = config.getClass().getMethod("getConfig").invoke(config);
@@ -170,8 +179,10 @@ public final class PatchCheck {
                     out.add(name + " (" + ModOwner.ofResource(name) + ")");
                 }
             }
-        } catch (Throwable ignored) {
-            // no Mixin, or another version of its API
+        } catch (Throwable ex) {
+            // another version of Mixin's API: the configs found so far are reported
+            BackportCheck.failedOnce("patch:mixinConfigs", "could not list Mixin's configs for the skipped-patch"
+                    + " report; mixin configs aimed at a skipped patch's class may be missing from it.", ex);
         }
         return out;
     }
