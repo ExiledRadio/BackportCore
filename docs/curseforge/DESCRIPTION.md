@@ -62,6 +62,10 @@ In 18 languages, config screen included: English, Spanish (Spain and Latin Ameri
 
 ***
 
+## Tested with
+
+Mods tested with the backports, with versions: [COMPATIBILITY.md](https://github.com/ExiledRadio/BackportCore/blob/main/docs/COMPATIBILITY.md). Report others in the Discord.
+
 ## Requirements
 
 *   Minecraft 1.12.2, Forge 14.23.5.2847 or newer
