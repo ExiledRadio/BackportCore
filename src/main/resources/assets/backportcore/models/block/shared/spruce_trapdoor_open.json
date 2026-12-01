@@ -1,0 +1,6 @@
+{
+  "parent": "block/trapdoor_open",
+  "textures": {
+    "texture": "backportcore:blocks/shared/spruce_trapdoor"
+  }
+}

@@ -104,6 +104,8 @@ public final class BackportCore {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         MinecraftForge.EVENT_BUS.register(new CoreConfig.EventHandler());
+        // Blocks more than one backport needs, owned here since 1.5.1 (shared/, docs/SHARED_BLOCKS.md).
+        com.exiledradio.backportcore.shared.SharedBlocks.preInit();
         // Names the mods behind a world's missing blocks and items ("Backport check:", util/MissingModsCheck).
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.util.MissingModsCheck());
         PoseNetwork.init();

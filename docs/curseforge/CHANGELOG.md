@@ -10,6 +10,7 @@
 *   **Log lines that name the mod behind a problem.** Search your log or crash report for `Backport check` and send us that line instead of the whole log. Crash reports get a Backport Core section naming the mod the crash comes from and whether it's a backport. The log also names the mods near the 4096 block id limit, mods that replace vanilla blocks, items or mobs, the mod that changed code one of Core's patches needed, who generates the overworld, nether and end, and the missing mods behind a world's missing blocks. The list of phrases is in docs/TROUBLESHOOTING.md on GitHub.
 *   Fixed: thick fog in rain with a 1.21.6 or later look, worst under a roof and at low render distances (at 2 chunks the nearest blocks were 80% fog). Rain now adds 1.21.6's light haze: about 15% at your feet, fading into the normal fog at the render distance.
 *   For mod authors: `DynamicTrees.has(world, pos, feature)` says whether Dynamic Trees takes a tree at a spot, so worldgen can leave a spot it refuses empty instead of placing a static tree.
+*   **Stripped logs and wood, wood trapdoors, buttons and pressure plates, blue ice and sea pickles now come with Backport Core**, in every game, under names that never change (`backportcore:stripped_oak_log` and so on). Village & Pillage and Update Aquatic both had them, and adding or removing either one renamed them. Blocks and items in existing worlds carry over, with no missing-blocks warning.
 
 # 1.5.0
 

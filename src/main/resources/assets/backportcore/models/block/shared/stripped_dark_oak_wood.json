@@ -1,0 +1,6 @@
+{
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "backportcore:blocks/shared/stripped_dark_oak_log"
+  }
+}

@@ -6363,5 +6363,47 @@
    }
   ],
   "subtitle": "subtitles.block.generic.fall"
+ },
+ "item.axe.strip": {
+  "category": "block",
+  "sounds": [
+   {
+    "name": "backportcore:item/axe/strip1",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:item/axe/strip2",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:item/axe/strip3",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:item/axe/strip4",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:item/axe/strip1",
+    "volume": 0.9,
+    "pitch": 0.85
+   },
+   {
+    "name": "backportcore:item/axe/strip2",
+    "volume": 0.9,
+    "pitch": 0.85
+   },
+   {
+    "name": "backportcore:item/axe/strip3",
+    "volume": 0.9,
+    "pitch": 0.85
+   },
+   {
+    "name": "backportcore:item/axe/strip4",
+    "volume": 0.9,
+    "pitch": 0.85
+   }
+  ],
+  "subtitle": "subtitles.backportcore.item.axe.strip"
  }
 }

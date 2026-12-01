@@ -229,8 +229,13 @@ final class WaterTests {
             saved.setTag("Level", new NBTTagCompound());
             MigrationAccess.save(chunk, saved);
             NBTTagList list = saved.getCompoundTag("Level").getTagList(MigrationAccess.tag(), 8);
-            check("9 a saved chunk records what it was checked for", list.tagCount() == 1
-                    && "backportcore_selftest:legacy".equals(list.getStringTagAt(0)), list);
+            // The sea pickle (Core's shared block since 1.5.1) asks for the same migration.
+            int expected = com.exiledradio.backportcore.shared.SharedBlocks.seaPickle() != null ? 2 : 1;
+            boolean legacy = false;
+            for (int i = 0; i < list.tagCount(); i++) {
+                legacy |= "backportcore_selftest:legacy".equals(list.getStringTagAt(i));
+            }
+            check("9 a saved chunk records what it was checked for", list.tagCount() == expected && legacy, list);
             MigrationAccess.load(chunk, saved);
             check("9 a chunk loaded with the record is not checked again", !MigrationAccess.waiting(world, chunk));
             NBTTagCompound old = new NBTTagCompound();

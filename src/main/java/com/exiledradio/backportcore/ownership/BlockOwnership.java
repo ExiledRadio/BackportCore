@@ -48,23 +48,23 @@ public final class BlockOwnership {
     private static final Map<String, BooleanSupplier> PROVIDES_NAME = new HashMap<String, BooleanSupplier>();
 
     static {
-        // Village & Pillage Backport (1.14) - 1.13's blocks its villages are built from.
-        String vp = "villagerbackport";
+        // Backport Core (since 1.5.1): 1.13's blocks Village & Pillage shipped first for its villages, that Update
+        // Aquatic and Trails & Tales copy, and the sea pickle (V&P's first, Update Aquatic's until 1.3.0). Core registers
+        // them in every game under names that never change (shared/SharedBlocks); with an older V&P or Update Aquatic
+        // installed, SharedBlocks.preInit hands each group back to that mod as Core 1.5.0's table had it.
+        String core = "backportcore";
         for (String wood : new String[] {"oak", "spruce", "birch", "jungle", "acacia", "dark_oak"}) {
-            own(vp, "stripped_" + wood + "_log", "stripped_" + wood + "_wood");
+            own(core, "stripped_" + wood + "_log", "stripped_" + wood + "_wood");
             if (!"oak".equals(wood)) {
                 // 1.12.2 already has oak's.
-                own(vp, wood + "_trapdoor", wood + "_button", wood + "_pressure_plate");
+                own(core, wood + "_trapdoor", wood + "_button", wood + "_pressure_plate");
             }
         }
-        own(vp, "blue_ice");
-        // The smithing table (1.14), which Nether Update (netherite) and Trails & Tales (templates) copy.
-        own(vp, "smithing_table");
+        own(core, "blue_ice", "sea_pickle");
 
-        // Update Aquatic Backport (1.13). When two backports need the same block, it belongs to the one it
-        // fits best: sea pickles are an ocean block, moved here from Village & Pillage on 2026-11-08. V&P's
-        // villages and wandering trader use Update Aquatic's when it is installed.
-        own("updateaquaticbackport", "sea_pickle");
+        // Village & Pillage Backport (1.14): the smithing table, which Nether Update (netherite) and Trails & Tales
+        // (templates) copy.
+        own("villagerbackport", "smithing_table");
 
         // Caves & Cliffs Backport (1.17): tuff and the copper set, which Tricky Trials (1.21) copies.
         String cc = "cavesandcliffsbackport";
@@ -116,6 +116,16 @@ public final class BlockOwnership {
             }
         }
         return all;
+    }
+
+    /**
+     * Backport Core's own: gives these blocks to {@code ownerModId}, whoever had them. Only for the blocks Core
+     * shares ({@code shared/SharedBlocks}), from Core's pre-init, before anything asks.
+     */
+    public static synchronized void reassign(String ownerModId, String... paths) {
+        for (String path : paths) {
+            OWNERS.put(path, ownerModId);
+        }
     }
 
     /**

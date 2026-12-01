@@ -164,12 +164,17 @@ final class StructureTests {
             checkState("glazed terracotta", "minecraft:purple_glazed_terracotta[facing=south]", 5023,
                     Blocks.PURPLE_GLAZED_TERRACOTTA, "facing", "south");
             checkState("chest", "minecraft:chest[facing=west,type=single,waterlogged=false]", 5023, Blocks.CHEST, "facing", "west");
-            // Core 1.5.0 supplies spruce trapdoors when a structure uses them; else the stand-in is oak's.
-            Block spruceTrapdoor = com.exiledradio.backportcore.supply.SuppliedBlocks.block("spruce_trapdoor");
+            // Core's own since 1.5.1 (shared/SharedBlocks); an older V&P or Update Aquatic keeps them otherwise.
+            Block spruceTrapdoor = com.exiledradio.backportcore.shared.SharedBlocks.trapdoor(com.exiledradio.backportcore.shared.Wood.SPRUCE);
             checkState("fallback trapdoor", "minecraft:spruce_trapdoor[facing=north,half=top,open=true]", 5023,
                     spruceTrapdoor != null ? spruceTrapdoor : Blocks.TRAPDOOR,
                     "half", "top", "open", "true");
-            checkState("fallback stripped log", "minecraft:stripped_birch_log[axis=z]", 5023, Blocks.LOG, "variant", "birch", "axis", "z");
+            Block strippedBirch = com.exiledradio.backportcore.shared.SharedBlocks.strippedLog(com.exiledradio.backportcore.shared.Wood.BIRCH);
+            if (strippedBirch != null) {
+                checkState("shared stripped log", "minecraft:stripped_birch_log[axis=z]", 5023, strippedBirch, "axis", "z");
+            } else {
+                checkState("fallback stripped log", "minecraft:stripped_birch_log[axis=z]", 5023, Blocks.LOG, "variant", "birch", "axis", "z");
+            }
             checkState("registered fallback", "minecraft:polished_tuff_wall", 5023, Blocks.STONEBRICK);
             checkState("registered mapping", "backportcore_selftest:mapped", 5023, Blocks.GOLD_BLOCK);
 
