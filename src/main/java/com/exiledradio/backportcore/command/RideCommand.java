@@ -38,9 +38,9 @@ public final class RideCommand extends CommandBase {
     @Override
     public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
         if (args.length == 3 && "mount".equals(args[1])) {
-            mount(sender, getEntity(server, sender, args[0]), getEntity(server, sender, args[2]));
+            mount(sender, Args.entity(server, sender, args[0]), Args.entity(server, sender, args[2]));
         } else if (args.length == 2 && "dismount".equals(args[1])) {
-            Entity target = getEntity(server, sender, args[0]);
+            Entity target = Args.entity(server, sender, args[0]);
             Entity vehicle = target.getRidingEntity();
             if (vehicle == null) {
                 throw new CommandException("commands.ride.not_riding", target.getDisplayName());
@@ -83,8 +83,9 @@ public final class RideCommand extends CommandBase {
         return Collections.emptyList();
     }
 
+    /** None: 26.3's {@code EntityArgument.entity()} takes one entity ({@link Args#entity}), not one run per match. */
     @Override
     public boolean isUsernameIndex(String[] args, int index) {
-        return index == 0;
+        return false;
     }
 }

@@ -410,6 +410,11 @@ final class CommandTests {
             check("ride dismount again: not riding", gm.run("ride " + z + " dismount").contains("commands.ride.not_riding"), gm.keys);
             Recorder none = new Recorder(server(), 0, null);
             check("ride needs level 2", none.run("ride " + z + " dismount").contains("commands.generic.permission"), none.keys);
+            check("ride @e dismount: one entity only (26.3's argument.entity.toomany, not one run per match)",
+                    gm.run("ride @e dismount").equals(java.util.Collections.singletonList("argument.entity.toomany")), gm.keys);
+            check("ride with no match: 'No entity was found'", gm.run("ride @e[type=minecraft:ghast] dismount").contains("argument.entity.notfound.entity")
+                    && gm.run("ride Nobody_Here dismount").contains("argument.entity.notfound.entity"), gm.keys);
+            check("rotate @e: one entity only", gm.run("rotate @e 0 0").contains("argument.entity.toomany"), gm.keys);
 
             check("rotate <pig> 90 45", gm.run("rotate " + p + " 90 45").contains("commands.rotate.success")
                     && pig.rotationYaw == 90.0F && pig.rotationPitch == 45.0F && pig.getRotationYawHead() == 90.0F, pig.rotationYaw + "/" + pig.rotationPitch);
@@ -426,8 +431,8 @@ final class CommandTests {
             RotateCommand.lookAt(pig, new Vec3d(pig.posX, pig.posY - 5, pig.posZ + 0.0001));
             check("rotate: looking straight down is pitch 90", Math.abs(pig.rotationPitch - 90.0F) < 0.1F, pig.rotationPitch);
 
-            check("spectate from the console: needs a player", !gm.run("spectate").isEmpty()
-                    && !gm.keys.contains("commands.spectate.success.stopped"), gm.keys);
+            check("spectate from the console: 'A player is required to run this command here'", gm.run("spectate").contains("permissions.requires.player"), gm.keys);
+            check("spectate <pig> Nobody_Here: 'No player was found'", gm.run("spectate " + p + " Nobody_Here").contains("argument.entity.notfound.player"), gm.keys);
 
             Recorder pigSource = new Recorder(server(), 0, pig);
             check("teammsg off any team: 'You must be on a team'", pigSource.run("teammsg hello").contains("commands.teammsg.failed.noteam"), pigSource.keys);

@@ -128,6 +128,7 @@ final class PatchTests {
             {"net.minecraft.block.BlockPistonBase", "P84", new String[] {"tileEntityStopsPiston"}},
             {"net.minecraft.block.BlockPistonBase", "P85", new String[] {"destroyedByPiston"}},
             {"net.minecraft.world.WorldServer", "P86", new String[] {"decides", "enoughDeepSleeping", "sleepersChanged"}},
+            {"net.minecraft.world.GameRules", "P96", new String[] {"isAlias*7", "getString", "getBoolean", "getInt", "hasRule", "areSameType", "setOrCreateGameRule", "addGameRule"}},
             {"net.minecraft.world.WorldEntitySpawner", "P90", new String[] {"allowed"}},
             {"net.minecraft.client.gui.GuiButton", "P92", new String[] {"button"}},
             {"net.minecraft.client.gui.GuiButtonImage", "P92", new String[] {"button"}},
@@ -449,6 +450,7 @@ final class PatchTests {
             case "P80": case "P81": case "P82": case "P83": cls = "GameEventSourcesTransformer"; break;
             case "P84": case "P85": cls = "PistonTransformer"; break;
             case "P86": case "P87": cls = "SleepTransformer"; break;
+            case "P96": cls = "GameRuleNamesTransformer"; break;
             case "P90": cls = "SpawnPrecheckTransformer"; break;
             case "P92": cls = "CursorShapesTransformer"; break;
             default: cls = "CameraHeightTransformer"; break;
@@ -531,6 +533,7 @@ final class PatchTests {
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/render/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/map/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/mechanics/")
+                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/gamerules/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/command/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/simulation/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/creative/")

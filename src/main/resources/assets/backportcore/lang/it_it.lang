@@ -413,7 +413,7 @@ key.debug.profilingChart=Grafico di profilatura
 key.debug.fpsCharts=Grafici di frequenza dei fotogrammi
 key.debug.networkCharts=Grafici di rete
 
-commands.backportcore.locate.usage=/locate structure <struttura>
+commands.backportcore.locate.usage=/locate (biome|poi|structure) ...
 commands.locate.structure.success=La struttura di tipo %s più vicina è in %s (blocchi di distanza: %s)
 commands.locate.structure.not_found=Impossibile trovare una struttura di tipo «%s» nelle vicinanze
 commands.locate.structure.invalid=Non esiste una struttura di tipo «%s»
@@ -1293,3 +1293,12 @@ gui.player_options.unmute.feedback=I messaggi da %s sono ora mostrati
 gui.player_options.status.muted=Silenziati — %s
 backportcore.general.presentation.lookversion=Versione dell'aspetto
 backportcore.general.presentation.lookversion.tooltip=Per i modpack: una versione di cui il gioco assume l'aspetto anche senza un suo backport installato, come 1.16 o 26.4: i pezzi propri di Backport Core di ogni versione fino a essa (panorama, menu, schermate delle opzioni, frasi, chat, F3). I contenuti vengono sempre solo dai backport installati. Un backport installato più recente determina comunque l'aspetto, e «Aspetto fino a» e gli interruttori di Aspetto restano validi. Vuoto: nessuna.\n\nSolo client; un server lo ignora. Ha effetto al prossimo avvio del gioco.
+
+# 1.6.0: 1.21.11's game rule names (gamerules/GameRuleNames) and 26.3's one-entity argument errors.
+backportcore.general.commands.gamerulenames=Nomi delle regole di gioco
+backportcore.general.commands.gamerulenames.tooltip=I nomi delle regole di gioco della 1.21.11: /gamerule suggerisce, elenca e risponde con advance_time, spawn_phantoms e le altre dall'aspetto 1.21.11 in poi. I vecchi nomi (doDaylightCycle) funzionano ancora se digitati, e i mondi li mantengono. Disattivato: vengono mostrati i vecchi nomi; i nuovi funzionano comunque.
+permissions.requires.player=Questo comando deve essere eseguito da un giocatore
+argument.entity.toomany=È consentita una sola entità, ma il selettore specificato può selezionarne più di una
+argument.player.toomany=È consentito un solo giocatore, ma il selettore specificato può selezionarne più di uno
+argument.entity.notfound.entity=Nessun'entità trovata
+argument.entity.notfound.player=Nessun giocatore trovato

@@ -413,7 +413,7 @@ key.debug.profilingChart=프로파일링 통계
 key.debug.fpsCharts=FPS 통계
 key.debug.networkCharts=네트워크 통계
 
-commands.backportcore.locate.usage=/locate structure <구조물>
+commands.backportcore.locate.usage=/locate (biome|poi|structure) ...
 commands.locate.structure.success=가장 가까운 %s은(는) %s에 있습니다 (%s블록 떨어져 있음)
 commands.locate.structure.not_found=근처에서 "%s" 종류의 구조물을 찾을 수 없습니다
 commands.locate.structure.invalid="%s" 종류의 구조물이 없습니다
@@ -1293,3 +1293,12 @@ gui.player_options.unmute.feedback=%s이(가) 보낸 대화 메시지를 표시�
 gui.player_options.status.muted=대화 메시지 숨겨짐 - %s
 backportcore.general.presentation.lookversion=외관 버전
 backportcore.general.presentation.lookversion.tooltip=모드팩용: 해당 버전의 백포트가 설치되어 있지 않아도 게임이 그 버전처럼 보이게 합니다(예: 1.16, 26.4). 그 버전까지 각 버전의 Backport Core 자체 요소(파노라마, 메뉴, 설정 화면, 스플래시, 채팅, F3)를 사용합니다. 콘텐츠는 여전히 설치된 백포트에서만 추가됩니다. 더 새로운 백포트가 설치되어 있으면 그 외관을 따르며, '최신 외관'과 '외관과 느낌' 스위치도 계속 적용됩니다. 비어 있음: 없음.\n\n클라이언트 전용이며 서버는 무시합니다. 다음에 게임을 시작할 때 적용됩니다.
+
+# 1.6.0: 1.21.11's game rule names (gamerules/GameRuleNames) and 26.3's one-entity argument errors.
+backportcore.general.commands.gamerulenames=게임 규칙 이름
+backportcore.general.commands.gamerulenames.tooltip=1.21.11의 게임 규칙 이름: 1.21.11 모습부터 /gamerule이 advance_time, spawn_phantoms 등으로 제안하고 목록을 보여 주고 응답합니다. 옛 이름(doDaylightCycle)도 입력하면 여전히 작동하며, 월드는 옛 이름을 유지합니다. 끔: 옛 이름을 표시하며, 새 이름도 계속 작동합니다.
+permissions.requires.player=여기서 이 명령어를 실행하려면 플레이어가 필요합니다
+argument.entity.toomany=개체 한 개만 허용되는 곳에, 결과가 두 개 이상일 수 있는 선택자를 사용했습니다
+argument.player.toomany=플레이어 한 명만 허용되는 곳에, 결과가 두 명 이상일 수 있는 선택자를 사용했습니다
+argument.entity.notfound.entity=개체를 찾을 수 없습니다
+argument.entity.notfound.player=플레이어를 찾을 수 없습니다

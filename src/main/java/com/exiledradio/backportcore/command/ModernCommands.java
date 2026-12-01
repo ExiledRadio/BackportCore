@@ -18,6 +18,9 @@ public final class ModernCommands {
 
     public static void serverStarting(FMLServerStartingEvent event) {
         CoreConfig.Commands on = CoreConfig.commands;
+        // Always: it takes 1.21.11's names and tells other mods of a change under the old name (gamerules/GameRuleNames).
+        event.registerServerCommand(new GameRuleCommand());
+        com.exiledradio.backportcore.gamerules.GameRuleNames.logCheck(event.getServer().getWorld(0).getGameRules());
         if (on.tick) {
             TickEvents.serverStarting(event);
         }

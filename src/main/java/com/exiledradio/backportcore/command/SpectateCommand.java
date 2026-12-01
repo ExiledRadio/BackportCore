@@ -42,8 +42,8 @@ public final class SpectateCommand extends CommandBase {
         if (args.length > 2) {
             throw new WrongUsageException(getUsage(sender));
         }
-        Entity target = args.length >= 1 ? getEntity(server, sender, args[0]) : null;
-        EntityPlayerMP player = args.length == 2 ? getPlayer(server, sender, args[1]) : getCommandSenderAsPlayer(sender);
+        Entity target = args.length >= 1 ? Args.entity(server, sender, args[0]) : null;
+        EntityPlayerMP player = args.length == 2 ? Args.player(server, sender, args[1]) : Args.self(sender);
         if (player == target) {
             throw new CommandException("commands.spectate.self");
         }
@@ -68,6 +68,7 @@ public final class SpectateCommand extends CommandBase {
 
     @Override
     public boolean isUsernameIndex(String[] args, int index) {
-        return index == 1;
+        // None: 26.3's EntityArgument.player() takes one player (Args.player), not one run per match.
+        return false;
     }
 }

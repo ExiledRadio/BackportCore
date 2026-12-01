@@ -1,5 +1,20 @@
 # 1.6.0
 
+*   1.21.11's game rule names (`gamerules.GameRuleNames`, patch P96): `advance_time`, `spawn_phantoms`,
+    `keep_inventory` and the rest, also as `minecraft:advance_time`, are the same rules as `doDaylightCycle`,
+    `doInsomnia` and `keepInventory`. Either name reads and sets one value, from `/gamerule`, command blocks and any
+    mod's code; worlds keep saving the old names, so they open without the family. `raids` and
+    `elytra_movement_check` are turned around; `fire_spread_radius_around_player` stands for `doFireTick` and
+    `allowFireTicksAwayFromPlayer` (0, -1 or a radius). From the 1.21.11 look on, Core's `/gamerule`
+    (`command.GameRuleCommand`) suggests, lists and answers with the current names, keeps an old name only where
+    current Java has no rule for it, checks 26.3's number bounds, and announces a change under the old name. Setting
+    Game Rule Names (`commands.gameRuleNames`). Game Drops - Backport's 26.3 messages now come through
+    `GameRuleCommand.modernMessages`. The Game Rules screen's tooltip shows the current id. `docs/COMMANDS.md` lists
+    every command and rule against 26.3.
+*   `/ride`, `/rotate` and `/spectate` take one entity or player, as 26.3's: a selector matching several fails with
+    "Only one entity is allowed..." instead of running the command once per match, and the not-found and
+    player-required errors are 26.3's (`command.Args.entity`, `player`, `self`). `/teammsg` sets its result.
+    `/locate`'s usage names `biome` and `poi`. The chat queue line is 26.3's "[+%s pending line(s)]".
 *   Coremod helpers for the backports (`asm.AsmUtil`): reading and writing classes, finding methods, calls, fields and
     constants by MCP or SRG name, and the `if (...) return` heads the patches add, with the frame each needs. The
     backports' transformers call these instead of their own copies. `util.PatchCheck.verifyPatchedClasses` is the

@@ -81,6 +81,8 @@ public final class TeamMsgCommand extends CommandBase {
                 receivers.add(player);
             }
         }
+        // 26.3's result: the players told.
+        sender.setCommandStat(net.minecraft.command.CommandResultStats.Type.QUERY_RESULT, receivers.size());
         if (receivers.isEmpty()) {
             return;
         }
