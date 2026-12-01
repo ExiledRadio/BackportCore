@@ -2,7 +2,9 @@ package com.exiledradio.backportcore.selftest;
 
 import com.exiledradio.backportcore.structure.ModernBlockScan;
 import com.exiledradio.backportcore.structure.ModernPalette;
+import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.supply.SuppliedBlocks;
+import com.exiledradio.backportcore.supply.SuppliedRecipes;
 import com.exiledradio.backportcore.supply.SuppliedShapes;
 import com.exiledradio.backportcore.supply.SuppliedTable;
 
@@ -10,7 +12,14 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockSlab;
 import net.minecraft.block.BlockStairs;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.inventory.Container;
+import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.FurnaceRecipes;
+import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -20,6 +29,9 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import java.io.File;
 import java.io.PrintWriter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.Random;
 
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
@@ -41,6 +53,7 @@ final class SuppliedTests {
      */
     static void preInit() {
         if (!System.getProperty("backportcore.selftest.only", "").contains("supplied")) {
+            listIronChain();
             return;
         }
         File f = SuppliedBlocks.listFile();
@@ -48,6 +61,22 @@ final class SuppliedTests {
         try (PrintWriter w = new PrintWriter(f, "UTF-8")) {
             for (String name : SuppliedTable.rows().keySet()) {
                 w.println(name);
+            }
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /** The full suite: iron_chain in the list, so its recipe is checked whatever the structure files use. */
+    private static void listIronChain() {
+        File f = SuppliedBlocks.listFile();
+        try {
+            if (f.isFile() && java.nio.file.Files.readAllLines(f.toPath()).contains("iron_chain")) {
+                return;
+            }
+            f.getParentFile().mkdirs();
+            try (PrintWriter w = new PrintWriter(new java.io.FileWriter(f, true))) {
+                w.println("iron_chain");
             }
         } catch (Exception e) {
             throw new RuntimeException(e);
@@ -132,6 +161,7 @@ final class SuppliedTests {
                     .equals(targetOf(new ResourceLocation("backportcore", "iron_chain"))));
             check("supplied: a chain is thin", chain instanceof SuppliedShapes.Chain && !chain.getDefaultState().isOpaqueCube());
         }
+        recipes();
         check("supplied: other mods' names are left alone", targetOf(new ResourceLocation("somemod", "deepslate")) == null);
         // Placed and read back: Core's copies are real blocks in a world.
         if (deepslate != null) {
@@ -140,6 +170,70 @@ final class SuppliedTests {
             check("supplied: placed in the world", world.getBlockState(at).getBlock() == deepslate, world.getBlockState(at));
             world.setBlockToAir(at);
         }
+    }
+
+    /** 1.5.1: vanilla's recipes for Core's copies, only for copies Core registered and only with every ingredient. */
+    private static void recipes() {
+        Map<String, String> added = SuppliedRecipes.added();
+        check("supplied: recipes are added", SuppliedBlocks.blocks().isEmpty() || !added.isEmpty(), added.size());
+        for (Map.Entry<String, String> e : added.entrySet()) {
+            check("supplied: recipe " + e.getKey() + " makes a copy Core registered", SuppliedBlocks.block(e.getValue()) != null, e.getValue());
+        }
+        int ownerRows = 0;
+        for (SuppliedTable.Row row : SuppliedTable.rows().values()) {
+            if (row.owner == null || !Loader.isModLoaded(row.owner) || !ForgeRegistries.BLOCKS.containsKey(new ResourceLocation(row.owner, row.ownerName))) {
+                continue;
+            }
+            ownerRows++;
+            check("supplied: no recipe for " + row.name + ", which " + row.owner + " has", !added.containsValue(row.name)
+                    && makers(new ResourceLocation(BackportCore.MOD_ID, row.name)).isEmpty());
+        }
+        Block chain = SuppliedBlocks.block("iron_chain");
+        boolean netherUpdate = Loader.isModLoaded("netherupdatebackport");
+        check("supplied: iron_chain is Core's exactly when Nether Update is absent", (chain != null) != netherUpdate, chain);
+        if (chain != null) {
+            List<IRecipe> makers = makers(chain.getRegistryName());
+            check("supplied: iron_chain has its recipe", makers.size() == 1, makers.size());
+            if (makers.size() == 1) {
+                IRecipe r = makers.get(0);
+                InventoryCrafting grid = new InventoryCrafting(new Container() {
+                    @Override
+                    public boolean canInteractWith(EntityPlayer player) {
+                        return false;
+                    }
+                }, 3, 3);
+                grid.setInventorySlotContents(1, new ItemStack(Items.IRON_NUGGET));
+                grid.setInventorySlotContents(4, new ItemStack(Items.IRON_INGOT));
+                grid.setInventorySlotContents(7, new ItemStack(Items.IRON_NUGGET));
+                ItemStack out = r.matches(grid, null) ? r.getCraftingResult(grid) : ItemStack.EMPTY;
+                check("supplied: nugget, ingot, nugget makes one iron chain", out.getCount() == 1 && out.getItem() == SuppliedBlocks.itemOf(chain), out);
+                IRecipe found = net.minecraft.item.crafting.CraftingManager.findMatchingRecipe(grid, null);
+                check("supplied: the chain grid crafts Core's chain", found == r, found == null ? null : found.getRegistryName());
+                grid.setInventorySlotContents(4, new ItemStack(Items.GOLD_INGOT));
+                check("supplied: a gold ingot does not", !r.matches(grid, null));
+            }
+        } else {
+            check("supplied: no Core recipe makes a chain while Nether Update has it", !SuppliedRecipes.added().containsValue("iron_chain"));
+        }
+        Block deepslate = SuppliedBlocks.block("deepslate");
+        Block cobbled = SuppliedBlocks.block("cobbled_deepslate");
+        if (deepslate != null && cobbled != null) {
+            ItemStack smelted = FurnaceRecipes.instance().getSmeltingResult(new ItemStack(SuppliedBlocks.itemOf(cobbled)));
+            check("supplied: cobbled deepslate smelts to deepslate", smelted.getItem() == SuppliedBlocks.itemOf(deepslate), smelted);
+        }
+        check("supplied: recipe counts", true, SuppliedRecipes.added + " added, " + SuppliedRecipes.decorative + " decorative, "
+                + ownerRows + " owner rows, missing " + SuppliedRecipes.missing());
+    }
+
+    private static List<IRecipe> makers(ResourceLocation item) {
+        List<IRecipe> out = new ArrayList<IRecipe>();
+        for (IRecipe r : ForgeRegistries.RECIPES.getValuesCollection()) {
+            ItemStack o = r.getRecipeOutput();
+            if (!o.isEmpty() && item.equals(o.getItem().getRegistryName())) {
+                out.add(r);
+            }
+        }
+        return out;
     }
 
     /** Slice 3's shapes, where Core has them in this game (with -PselftestOnly=supplied, every row). */

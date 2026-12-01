@@ -27,6 +27,7 @@ public final class RecipeTweaks {
 
     public static final String STONECUTTER = "Stonecutter";
     public static final String FLETCHING = "Fletching";
+    public static final String FLETCHING_ARROWS = "FletchingArrows";
     public static final String SMOKER = "Smoker";
     public static final String BLAST_FURNACE = "BlastFurnace";
     public static final String CAMPFIRE = "Campfire";
@@ -39,6 +40,8 @@ public final class RecipeTweaks {
     public static final TweakList<TweakRecipe> STONECUTTER_RECIPES = new TweakList<TweakRecipe>();
     /** Village &amp; Pillage Backport's wood saw, the fletching table: as the stonecutter. */
     public static final TweakList<TweakRecipe> FLETCHING_RECIPES = new TweakList<TweakRecipe>();
+    /** The fletching table's Arrows tab: tip, shaft and feather to an arrow. */
+    public static final TweakList<TweakArrowRecipe> FLETCHING_ARROW_RECIPES = new TweakList<TweakArrowRecipe>();
     public static final TweakList<TweakRecipe> SMOKER_RECIPES = new TweakList<TweakRecipe>();
     public static final TweakList<TweakRecipe> BLAST_FURNACE_RECIPES = new TweakList<TweakRecipe>();
     /** Every campfire, soul campfire too, as in vanilla's {@code campfire_cooking}. */
