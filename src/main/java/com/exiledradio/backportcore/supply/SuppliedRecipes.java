@@ -300,6 +300,13 @@ public final class SuppliedRecipes {
 
     /** @return this game's stack for today's item id (no namespace), or EMPTY */
     static ItemStack stack(String id) {
+        if (com.exiledradio.backportcore.shared.SharedBlocks.registers(id)) {
+            // Core's own real block (shared/SharedBlocks), never a supplied copy.
+            ItemStack shared = registered(new ResourceLocation(BackportCore.MOD_ID, id));
+            if (!shared.isEmpty()) {
+                return shared;
+            }
+        }
         SuppliedTable.Row row = SuppliedTable.rows().get(id);
         if (row != null) {
             Block copy = SuppliedBlocks.block(id);
