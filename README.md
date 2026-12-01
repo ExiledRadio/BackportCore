@@ -56,6 +56,25 @@ dev server (port and world in `eclipse/server.properties`), logs `SELFTEST DONE 
 that world (`level-name`) first for a fresh one. Never `cleanRunServer` (it deletes `eclipse/`), and build again
 afterwards: a run task leaves an unobfuscated jar in `build/libs`.
 
+## The family
+
+Each repository has an `ARCHITECTURE.md`: its layout, where each feature lives, what it takes from Core, its
+patches, self-tests and tools. Start with [Core's](ARCHITECTURE.md).
+
+| Mod | Version it backports | Map |
+|---|---|---|
+| Backport Core | the library | [ARCHITECTURE.md](ARCHITECTURE.md) |
+| Update Aquatic Backport | 1.13 | [ARCHITECTURE.md](https://github.com/ExiledRadio/UpdateAquaticBackport/blob/main/ARCHITECTURE.md) |
+| Village & Pillage Backport | 1.14 | [ARCHITECTURE.md](https://github.com/ExiledRadio/VillagerBackport/blob/main/ARCHITECTURE.md) |
+| Buzzy Bees Backport | 1.15 | [ARCHITECTURE.md](https://github.com/ExiledRadio/BuzzyBeesBackport/blob/main/ARCHITECTURE.md) |
+| Nether Update Backport | 1.16 | [ARCHITECTURE.md](https://github.com/ExiledRadio/NetherUpdateBackport/blob/main/ARCHITECTURE.md) |
+| Caves & Cliffs Backport | 1.17 and 1.18 | [ARCHITECTURE.md](https://github.com/ExiledRadio/CavesCliffsBackport/blob/main/ARCHITECTURE.md) |
+| Wild Update Backport | 1.19 | [ARCHITECTURE.md](https://github.com/ExiledRadio/WildUpdateBackport/blob/main/ARCHITECTURE.md) |
+| Trails & Tales Backport | 1.20 | [ARCHITECTURE.md](https://github.com/ExiledRadio/TrailsAndTalesBackport/blob/main/ARCHITECTURE.md) |
+| Tricky Trials Backport | 1.21-1.21.11 | [ARCHITECTURE.md](https://github.com/ExiledRadio/TrickyTrialsBackport/blob/main/ARCHITECTURE.md) |
+| Game Drops Backport | 26.1-26.4 | [ARCHITECTURE.md](https://github.com/ExiledRadio/GameDropsBackport/blob/main/ARCHITECTURE.md) |
+| Dynamic Trees - Backport | Dynamic Trees add-on | [ARCHITECTURE.md](https://github.com/ExiledRadio/DynamicTreesBackport/blob/main/ARCHITECTURE.md) |
+
 API for the backports: [docs/API.md](docs/API.md). Releasing Core or a backport, update notices first:
 [docs/RELEASING.md](docs/RELEASING.md).
 
