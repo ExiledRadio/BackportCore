@@ -1,0 +1,7 @@
+{
+ "parent": "backportcore:block/modern/template_shelf_left",
+ "textures": {
+  "all": "backportcore:blocks/modern/acacia_shelf",
+  "particle": "backportcore:blocks/modern/stripped_acacia_log"
+ }
+}

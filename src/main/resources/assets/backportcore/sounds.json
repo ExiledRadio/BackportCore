@@ -5,6 +5,74 @@
   ],
   "subtitle": "subtitles.ui.hud.bubble_pop"
  },
+ "item.axe.strip": {
+  "category": "block",
+  "sounds": [
+   {
+    "name": "backportcore:item/axe/strip1",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:item/axe/strip2",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:item/axe/strip3",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:item/axe/strip4",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:item/axe/strip1",
+    "volume": 0.9,
+    "pitch": 0.85
+   },
+   {
+    "name": "backportcore:item/axe/strip2",
+    "volume": 0.9,
+    "pitch": 0.85
+   },
+   {
+    "name": "backportcore:item/axe/strip3",
+    "volume": 0.9,
+    "pitch": 0.85
+   },
+   {
+    "name": "backportcore:item/axe/strip4",
+    "volume": 0.9,
+    "pitch": 0.85
+   }
+  ],
+  "subtitle": "subtitles.backportcore.item.axe.strip"
+ },
+ "item.book.put": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/item/book/close_put1"
+   },
+   {
+    "name": "backportcore:modern/item/book/close_put2"
+   }
+  ]
+ },
+ "item.book.page_turn": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/item/book/open_flip1",
+    "volume": 2.0
+   },
+   {
+    "name": "backportcore:modern/item/book/open_flip2",
+    "volume": 2.0
+   },
+   {
+    "name": "backportcore:modern/item/book/open_flip3",
+    "volume": 2.0
+   }
+  ]
+ },
  "block.amethyst_block.break": {
   "sounds": [
    {
@@ -607,6 +675,107 @@
    },
    {
     "name": "backportcore:modern/block/bamboo_wood/step6"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.fall"
+ },
+ "block.bamboo_wood_hanging_sign.break": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/break1",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/break2",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/break3",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/break4",
+    "volume": 0.8
+   }
+  ],
+  "subtitle": "subtitles.block.generic.break"
+ },
+ "block.bamboo_wood_hanging_sign.step": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/step1"
+   },
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/step2"
+   },
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/step3"
+   },
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/step4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.footsteps"
+ },
+ "block.bamboo_wood_hanging_sign.place": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/break1",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/break2",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/break3",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/break4",
+    "volume": 0.8
+   }
+  ],
+  "subtitle": "subtitles.block.generic.place"
+ },
+ "block.bamboo_wood_hanging_sign.hit": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/step1",
+    "pitch": 1.1,
+    "volume": 0.7
+   },
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/step2",
+    "pitch": 1.1,
+    "volume": 0.7
+   },
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/step3",
+    "pitch": 1.1,
+    "volume": 0.7
+   },
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/step4",
+    "pitch": 1.1,
+    "volume": 0.7
+   }
+  ],
+  "subtitle": "subtitles.block.generic.hit"
+ },
+ "block.bamboo_wood_hanging_sign.fall": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/step1"
+   },
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/step2"
+   },
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/step3"
+   },
+   {
+    "name": "backportcore:modern/block/bamboo_wood_hanging_sign/step4"
    }
   ],
   "subtitle": "subtitles.block.generic.fall"
@@ -1305,6 +1474,197 @@
   ],
   "subtitle": "subtitles.block.generic.fall"
  },
+ "block.cherry_wood_hanging_sign.break": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/break1"
+   },
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/break2"
+   },
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/break3"
+   },
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/break4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.break"
+ },
+ "block.cherry_wood_hanging_sign.step": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/step1"
+   },
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/step2"
+   },
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/step3"
+   },
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/step4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.footsteps"
+ },
+ "block.cherry_wood_hanging_sign.place": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/break1"
+   },
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/break2"
+   },
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/break3"
+   },
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/break4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.place"
+ },
+ "block.cherry_wood_hanging_sign.hit": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/step1"
+   },
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/step2"
+   },
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/step3"
+   },
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/step4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.hit"
+ },
+ "block.cherry_wood_hanging_sign.fall": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/step1"
+   },
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/step2"
+   },
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/step3"
+   },
+   {
+    "name": "backportcore:modern/block/cherry_wood_hanging_sign/step4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.fall"
+ },
+ "block.chiseled_bookshelf.break": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break1"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break2"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break3"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break4"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break5"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break6"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.break"
+ },
+ "block.chiseled_bookshelf.step": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step1"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step2"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step3"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step4"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step5"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.footsteps"
+ },
+ "block.chiseled_bookshelf.place": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break1"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break2"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break3"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break4"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break5"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break6"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.place"
+ },
+ "block.chiseled_bookshelf.hit": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step1"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step2"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step3"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step4"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step5"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.hit"
+ },
+ "block.chiseled_bookshelf.fall": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step1"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step2"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step3"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step4"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step5"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.fall"
+ },
  "block.cinnabar.break": {
   "sounds": [
    {
@@ -1744,6 +2104,100 @@
    },
    {
     "name": "backportcore:modern/step/coral6"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.fall"
+ },
+ "block.decorated_pot.break": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/decorated_pot/break1"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/break2"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/break3"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/break4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.break"
+ },
+ "block.decorated_pot.step": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/decorated_pot/step1"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/step2"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/step3"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/step4"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/step5"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.footsteps"
+ },
+ "block.decorated_pot.place": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/decorated_pot/break1"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/break2"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/break3"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/break4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.place"
+ },
+ "block.decorated_pot.hit": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/decorated_pot/step1"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/step2"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/step3"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/step4"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/step5"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.hit"
+ },
+ "block.decorated_pot.fall": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/decorated_pot/step1"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/step2"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/step3"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/step4"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/step5"
    }
   ],
   "subtitle": "subtitles.block.generic.fall"
@@ -2668,6 +3122,91 @@
    },
    {
     "name": "backportcore:modern/block/hanging_roots/step6"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.fall"
+ },
+ "block.hanging_sign.break": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/hanging_sign/break1"
+   },
+   {
+    "name": "backportcore:modern/block/hanging_sign/break2"
+   },
+   {
+    "name": "backportcore:modern/block/hanging_sign/break3"
+   },
+   {
+    "name": "backportcore:modern/block/hanging_sign/break4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.break"
+ },
+ "block.hanging_sign.step": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/hanging_sign/step1"
+   },
+   {
+    "name": "backportcore:modern/block/hanging_sign/step2"
+   },
+   {
+    "name": "backportcore:modern/block/hanging_sign/step3"
+   },
+   {
+    "name": "backportcore:modern/block/hanging_sign/step4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.footsteps"
+ },
+ "block.hanging_sign.place": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/hanging_sign/break1"
+   },
+   {
+    "name": "backportcore:modern/block/hanging_sign/break2"
+   },
+   {
+    "name": "backportcore:modern/block/hanging_sign/break3"
+   },
+   {
+    "name": "backportcore:modern/block/hanging_sign/break4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.place"
+ },
+ "block.hanging_sign.hit": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/hanging_sign/step1"
+   },
+   {
+    "name": "backportcore:modern/block/hanging_sign/step2"
+   },
+   {
+    "name": "backportcore:modern/block/hanging_sign/step3"
+   },
+   {
+    "name": "backportcore:modern/block/hanging_sign/step4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.hit"
+ },
+ "block.hanging_sign.fall": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/hanging_sign/step1"
+   },
+   {
+    "name": "backportcore:modern/block/hanging_sign/step2"
+   },
+   {
+    "name": "backportcore:modern/block/hanging_sign/step3"
+   },
+   {
+    "name": "backportcore:modern/block/hanging_sign/step4"
    }
   ],
   "subtitle": "subtitles.block.generic.fall"
@@ -4372,6 +4911,95 @@
   ],
   "subtitle": "subtitles.block.generic.fall"
  },
+ "block.nether_wood_hanging_sign.break": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/break1"
+   },
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/break2"
+   },
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/break3"
+   },
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/break4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.break"
+ },
+ "block.nether_wood_hanging_sign.step": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/step1"
+   },
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/step2"
+   },
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/step3"
+   },
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/step4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.footsteps"
+ },
+ "block.nether_wood_hanging_sign.place": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/break1"
+   },
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/break2"
+   },
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/break3"
+   },
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/break4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.place"
+ },
+ "block.nether_wood_hanging_sign.hit": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/step1",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/step2",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/step3",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/step4",
+    "volume": 0.8
+   }
+  ],
+  "subtitle": "subtitles.block.generic.hit"
+ },
+ "block.nether_wood_hanging_sign.fall": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/step1"
+   },
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/step2"
+   },
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/step3"
+   },
+   {
+    "name": "backportcore:modern/block/nether_wood_hanging_sign/step4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.fall"
+ },
  "block.nylium.break": {
   "sounds": [
    {
@@ -5531,6 +6159,112 @@
   ],
   "subtitle": "subtitles.block.generic.fall"
  },
+ "block.shelf.break": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break1"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break2"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break3"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break4"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break5"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break6"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.break"
+ },
+ "block.shelf.step": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step1"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step2"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step3"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step4"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step5"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.footsteps"
+ },
+ "block.shelf.place": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break1"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break2"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break3"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break4"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break5"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/break6"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.place"
+ },
+ "block.shelf.hit": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step1"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step2"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step3"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step4"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step5"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.hit"
+ },
+ "block.shelf.fall": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step1"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step2"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step3"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step4"
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/step5"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.fall"
+ },
  "block.shroomlight.break": {
   "sounds": [
    {
@@ -6029,6 +6763,204 @@
   ],
   "subtitle": "subtitles.block.generic.fall"
  },
+ "block.suspicious_gravel.break": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/break1"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/break2"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/break3"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/break4"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/break5"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/break6"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.break"
+ },
+ "block.suspicious_gravel.step": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/step1"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/step2"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/step3"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/step4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.footsteps"
+ },
+ "block.suspicious_gravel.place": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/place1"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/place2"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/place3"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/place4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.place"
+ },
+ "block.suspicious_gravel.hit": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/step1",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/step2",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/step3",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/step4",
+    "volume": 0.8
+   }
+  ],
+  "subtitle": "subtitles.block.generic.hit"
+ },
+ "block.suspicious_gravel.fall": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/step1"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/step2"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/step3"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_gravel/step4"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.fall"
+ },
+ "block.suspicious_sand.break": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/suspicious_sand/break1"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/break2"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/break3"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/break4"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/break5"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/break6"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.break"
+ },
+ "block.suspicious_sand.step": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/suspicious_sand/step1"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/step2"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/step3"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/step4"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/step5"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.footsteps"
+ },
+ "block.suspicious_sand.place": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/suspicious_sand/place1"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/place2"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/place3"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/place4"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/place5"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.place"
+ },
+ "block.suspicious_sand.hit": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/suspicious_sand/step1"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/step2"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/step3"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/step4"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/step5"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.hit"
+ },
+ "block.suspicious_sand.fall": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/suspicious_sand/step1"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/step2"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/step3"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/step4"
+   },
+   {
+    "name": "backportcore:modern/block/suspicious_sand/step5"
+   }
+  ],
+  "subtitle": "subtitles.block.generic.fall"
+ },
  "block.tuff.break": {
   "sounds": [
    {
@@ -6364,58 +7296,509 @@
   ],
   "subtitle": "subtitles.block.generic.fall"
  },
- "item.axe.strip": {
-  "category": "block",
+ "block.barrel.open": {
   "sounds": [
    {
-    "name": "backportcore:item/axe/strip1",
-    "volume": 0.9
+    "name": "backportcore:modern/block/barrel/open1"
    },
    {
-    "name": "backportcore:item/axe/strip2",
-    "volume": 0.9
-   },
-   {
-    "name": "backportcore:item/axe/strip3",
-    "volume": 0.9
-   },
-   {
-    "name": "backportcore:item/axe/strip4",
-    "volume": 0.9
-   },
-   {
-    "name": "backportcore:item/axe/strip1",
-    "volume": 0.9,
-    "pitch": 0.85
-   },
-   {
-    "name": "backportcore:item/axe/strip2",
-    "volume": 0.9,
-    "pitch": 0.85
-   },
-   {
-    "name": "backportcore:item/axe/strip3",
-    "volume": 0.9,
-    "pitch": 0.85
-   },
-   {
-    "name": "backportcore:item/axe/strip4",
-    "volume": 0.9,
-    "pitch": 0.85
+    "name": "backportcore:modern/block/barrel/open2"
    }
-  ],
-  "subtitle": "subtitles.backportcore.item.axe.strip"
+  ]
  },
- "block.campfire.crackle": {
-  "category": "block",
+ "block.barrel.close": {
   "sounds": [
-   "backportcore:block/campfire/crackle1",
-   "backportcore:block/campfire/crackle2",
-   "backportcore:block/campfire/crackle3",
-   "backportcore:block/campfire/crackle4",
-   "backportcore:block/campfire/crackle5",
-   "backportcore:block/campfire/crackle6"
-  ],
-  "subtitle": "subtitles.backportcore.block.campfire.crackle"
+   {
+    "name": "backportcore:modern/block/barrel/close"
+   }
+  ]
+ },
+ "block.copper_chest.open": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_open1"
+   },
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_open2"
+   },
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_open3"
+   }
+  ]
+ },
+ "block.copper_chest.close": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_close1"
+   },
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_close2"
+   },
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_close3"
+   }
+  ]
+ },
+ "block.copper_chest_weathered.open": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_weathered_open1"
+   },
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_weathered_open2"
+   },
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_weathered_open3"
+   }
+  ]
+ },
+ "block.copper_chest_weathered.close": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_weathered_close1"
+   },
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_weathered_close2"
+   },
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_weathered_close3"
+   }
+  ]
+ },
+ "block.copper_chest_oxidized.open": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_oxidized_open1"
+   },
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_oxidized_open2"
+   },
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_oxidized_open3"
+   }
+  ]
+ },
+ "block.copper_chest_oxidized.close": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_oxidized_close1"
+   },
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_oxidized_close2"
+   },
+   {
+    "name": "backportcore:modern/block/copper_chest/copper_chest_oxidized_close3"
+   }
+  ]
+ },
+ "block.bell.use": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/bell/bell_use01",
+    "pitch": 0.93,
+    "volume": 12.0
+   },
+   {
+    "name": "backportcore:modern/block/bell/bell_use01",
+    "pitch": 0.95,
+    "volume": 12.0
+   },
+   {
+    "name": "backportcore:modern/block/bell/bell_use01",
+    "pitch": 0.97,
+    "volume": 12.0
+   },
+   {
+    "name": "backportcore:modern/block/bell/bell_use02",
+    "pitch": 0.93,
+    "volume": 12.0
+   },
+   {
+    "name": "backportcore:modern/block/bell/bell_use02",
+    "pitch": 0.95,
+    "volume": 12.0
+   },
+   {
+    "name": "backportcore:modern/block/bell/bell_use02",
+    "pitch": 0.97,
+    "volume": 12.0
+   }
+  ]
+ },
+ "block.bell.resonate": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/bell/resonate"
+   },
+   {
+    "name": "backportcore:modern/block/bell/resonate",
+    "pitch": 0.85
+   },
+   {
+    "name": "backportcore:modern/block/bell/resonate",
+    "pitch": 0.9
+   }
+  ]
+ },
+ "block.chiseled_bookshelf.insert": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert1",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert1",
+    "pitch": 0.85,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert1",
+    "pitch": 1.1,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert2",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert2",
+    "pitch": 0.85,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert2",
+    "pitch": 1.1,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert3",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert3",
+    "pitch": 0.85,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert3",
+    "pitch": 1.1,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert4",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert4",
+    "pitch": 0.85,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert4",
+    "pitch": 1.1,
+    "volume": 0.8
+   }
+  ]
+ },
+ "block.chiseled_bookshelf.insert.enchanted": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert_enchanted1",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert_enchanted1",
+    "pitch": 0.85,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert_enchanted1",
+    "pitch": 1.1,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert_enchanted2",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert_enchanted2",
+    "pitch": 0.85,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert_enchanted2",
+    "pitch": 1.1,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert_enchanted3",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert_enchanted3",
+    "pitch": 0.85,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert_enchanted3",
+    "pitch": 1.1,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert_enchanted4",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert_enchanted4",
+    "pitch": 0.85,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/insert_enchanted4",
+    "pitch": 1.1,
+    "volume": 0.8
+   }
+  ]
+ },
+ "block.chiseled_bookshelf.pickup": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup1",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup1",
+    "pitch": 0.8,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup1",
+    "pitch": 1.1,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup2",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup2",
+    "pitch": 0.8,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup2",
+    "pitch": 1.1,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup3",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup3",
+    "pitch": 0.8,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup3",
+    "pitch": 1.1,
+    "volume": 0.8
+   }
+  ]
+ },
+ "block.chiseled_bookshelf.pickup.enchanted": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup_enchanted1",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup_enchanted1",
+    "pitch": 0.8,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup_enchanted1",
+    "pitch": 1.1,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup_enchanted2",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup_enchanted2",
+    "pitch": 0.8,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup_enchanted2",
+    "pitch": 1.1,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup_enchanted3",
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup_enchanted3",
+    "pitch": 0.8,
+    "volume": 0.8
+   },
+   {
+    "name": "backportcore:modern/block/chiseled_bookshelf/pickup_enchanted3",
+    "pitch": 1.1,
+    "volume": 0.8
+   }
+  ]
+ },
+ "block.decorated_pot.insert": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/decorated_pot/insert1",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/insert2",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/insert3",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/insert4",
+    "volume": 0.9
+   }
+  ]
+ },
+ "block.decorated_pot.insert_fail": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/decorated_pot/insert_fail1",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/insert_fail2",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/insert_fail3",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/insert_fail4",
+    "volume": 0.9
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/insert_fail5",
+    "volume": 0.9
+   }
+  ]
+ },
+ "block.decorated_pot.shatter": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/decorated_pot/shatter1"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/shatter2"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/shatter3"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/shatter4"
+   },
+   {
+    "name": "backportcore:modern/block/decorated_pot/shatter5"
+   }
+  ]
+ },
+ "block.shelf.place_item": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/shelf/place_item1"
+   },
+   {
+    "name": "backportcore:modern/block/shelf/place_item2"
+   },
+   {
+    "name": "backportcore:modern/block/shelf/place_item3"
+   },
+   {
+    "name": "backportcore:modern/block/shelf/place_item4"
+   }
+  ]
+ },
+ "block.shelf.take_item": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/shelf/single_swap1"
+   },
+   {
+    "name": "backportcore:modern/block/shelf/single_swap2"
+   },
+   {
+    "name": "backportcore:modern/block/shelf/single_swap3"
+   },
+   {
+    "name": "backportcore:modern/block/shelf/single_swap4"
+   }
+  ]
+ },
+ "block.shelf.single_swap": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/shelf/single_swap1"
+   },
+   {
+    "name": "backportcore:modern/block/shelf/single_swap2"
+   },
+   {
+    "name": "backportcore:modern/block/shelf/single_swap3"
+   },
+   {
+    "name": "backportcore:modern/block/shelf/single_swap4"
+   }
+  ]
+ },
+ "block.smoker.smoke": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/smoker/smoker1"
+   },
+   {
+    "name": "backportcore:modern/block/smoker/smoker2"
+   },
+   {
+    "name": "backportcore:modern/block/smoker/smoker3"
+   },
+   {
+    "name": "backportcore:modern/block/smoker/smoker4"
+   },
+   {
+    "name": "backportcore:modern/block/smoker/smoker5"
+   }
+  ]
+ },
+ "block.blastfurnace.fire_crackle": {
+  "sounds": [
+   {
+    "name": "backportcore:modern/block/blastfurnace/blastfurnace1"
+   },
+   {
+    "name": "backportcore:modern/block/blastfurnace/blastfurnace2"
+   },
+   {
+    "name": "backportcore:modern/block/blastfurnace/blastfurnace3"
+   },
+   {
+    "name": "backportcore:modern/block/blastfurnace/blastfurnace4"
+   },
+   {
+    "name": "backportcore:modern/block/blastfurnace/blastfurnace5"
+   }
+  ]
  }
 }

@@ -1,1 +1,3 @@
 # Blocks never supplied, though the generator could: one modern name per line.
+# campfire: Core's real block since 1.5.1 (shared/campfire), never a copy.
+campfire

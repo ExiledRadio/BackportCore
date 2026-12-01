@@ -99,7 +99,8 @@ public final class SelfTestRunner {
                     case "debugstick": DebugStickTests.schedule(); break;
                     case "shared": SharedBlocksTests.schedule(); break;
                     case "dynamictrees": DynamicTreesTests.schedule(); break;
-                    case "supplied": SuppliedTests.schedule(); break;
+                    case "supplied": SuppliedTests.schedule(); SuppliedTileTests.schedule(); break;
+                    case "suppliedtiles": SuppliedTileTests.schedule(); break;
                     case "freeze": FreezeTests.schedule(); break;
                     case "rideeffects": RideEffectsTests.schedule(); break;
                     case "features": FeatureTests.schedule(); break;
@@ -151,6 +152,7 @@ public final class SelfTestRunner {
         RideEffectsTests.schedule();
         DynamicTreesTests.schedule();
         SuppliedTests.schedule();
+        SuppliedTileTests.schedule();
         FreezeTests.schedule();
         FeatureTests.schedule();
         LookFeelTests.schedule();

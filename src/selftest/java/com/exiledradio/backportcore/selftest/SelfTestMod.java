@@ -40,6 +40,11 @@ public final class SelfTestMod {
             ClientStartupShots.register();
             return;
         }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientSuppliedTileShots.active()) {
+            // Core 1.6.0's supplied tile blocks, on their own.
+            ClientSuppliedTileShots.register();
+            return;
+        }
         if (FMLCommonHandler.instance().getSide().isClient() && ClientVexShots.active()) {
             // 1.19.3's vexes in both looks, on their own.
             ClientVexShots.register();
@@ -122,6 +127,7 @@ public final class SelfTestMod {
     public void preInit(net.minecraftforge.fml.common.event.FMLPreInitializationEvent event) {
         DataStructureTests.preInit();
         SuppliedTests.preInit();
+        SuppliedTileTests.preInit();
     }
 
     @Mod.EventHandler

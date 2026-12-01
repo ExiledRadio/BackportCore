@@ -1,0 +1,7 @@
+{
+ "parent": "backportcore:block/modern/template_shelf_left",
+ "textures": {
+  "all": "backportcore:blocks/modern/birch_shelf",
+  "particle": "backportcore:blocks/modern/stripped_birch_log"
+ }
+}

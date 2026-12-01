@@ -238,6 +238,15 @@ public final class ModernPalette {
 
         String path = new ResourceLocation(modern).getPath();
         boolean vanilla = modern.startsWith("minecraft:");
+        if (vanilla && path.endsWith("_wall_torch") && !Flattening.has(modern)) {
+            // Today's soul and copper wall torches are one block with their floor torch in 1.12.2's way (its
+            // facing), as 1.12.2's torch is and every family torch follows; the facing carries over.
+            String floor = "minecraft:" + path.substring(0, path.length() - "_wall_torch".length()) + "_torch";
+            Resolved r = resolve(floor, props, water, depth + 1);
+            if (r.state != null) {
+                return r;
+            }
+        }
         if (vanilla) {
             Block owned = BlockOwnership.block(path);
             if (owned != null) {
@@ -262,7 +271,8 @@ public final class ModernPalette {
             // A decorative copy Core supplies (supply/SuppliedBlocks), when nothing above has the block.
             Block supplied = com.exiledradio.backportcore.supply.SuppliedBlocks.block(path);
             if (supplied != null) {
-                return new Resolved(family(supplied, com.exiledradio.backportcore.supply.SuppliedBlocks.props(supplied, props)), null, water, "supplied");
+                return new Resolved(family(supplied, com.exiledradio.backportcore.supply.SuppliedBlocks.props(supplied, props)),
+                        com.exiledradio.backportcore.supply.tile.SuppliedTiles.tileFromProps(supplied, props), water, "supplied");
             }
         } else {
             Block block = registered(modern);
@@ -495,6 +505,10 @@ public final class ModernPalette {
                     }
                     return new Resolved(state, tile, water);
                 }
+            }
+            if ("shulker_box".equals(path)) {
+                // 1.13's undyed box; 1.12.2's purple one is the nearest look (today's undyed box is a lighter purple).
+                return new Resolved(withProps(Blocks.PURPLE_SHULKER_BOX.getDefaultState(), props), null, water);
             }
             if ("flower_pot".equals(path)) {
                 return new Resolved(Blocks.FLOWER_POT.getDefaultState(), new NBTTagCompound(), water);

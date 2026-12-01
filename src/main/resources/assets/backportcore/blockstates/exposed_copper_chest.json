@@ -1,0 +1,10 @@
+{
+ "variants": {
+  "normal": {
+   "model": "backportcore:modern/exposed_copper_chest"
+  },
+  "inventory": {
+   "model": "backportcore:modern/exposed_copper_chest"
+  }
+ }
+}

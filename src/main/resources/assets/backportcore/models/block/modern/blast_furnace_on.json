@@ -1,0 +1,8 @@
+{
+ "parent": "backportcore:block/modern/orientable",
+ "textures": {
+  "front": "backportcore:blocks/modern/blast_furnace_front_on",
+  "side": "backportcore:blocks/modern/blast_furnace_side",
+  "top": "backportcore:blocks/modern/blast_furnace_top"
+ }
+}

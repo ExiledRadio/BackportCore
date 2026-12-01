@@ -402,6 +402,47 @@ SHAPES = {
     'LanternBlock': 'lantern', 'LeavesBlock': 'leaves', 'CarpetBlock': 'carpet', 'IronBarsBlock': 'pane',
     'TransparentBlock': 'glass', 'HalfTransparentBlock': 'glass', 'FlowerPotBlock': 'potted',
 }
+# Blocks with a tile entity, and torches, that Core 1.6.0 supplies (supply/tile/SuppliedTiles): the class's shape.
+# Wall signs and wall torches are not in Blocks' registrations the interpreter follows; walls() adds them.
+TILE_SHAPES = {
+    'StandingSignBlock': 'sign', 'CeilingHangingSignBlock': 'hanging_sign', 'BarrelBlock': 'barrel',
+    'SmokerBlock': 'furnace', 'BlastFurnaceBlock': 'furnace', 'LecternBlock': 'lectern', 'BellBlock': 'bell',
+    'BeehiveBlock': 'beehive', 'ChiseledBookShelfBlock': 'chiseled_bookshelf', 'ShelfBlock': 'shelf',
+    'DecoratedPotBlock': 'decorated_pot', 'BrushableBlock': 'brushable', 'WeatheringCopperChestBlock': 'copper_chest',
+    'CopperChestBlock': 'copper_chest', 'CampfireBlock': 'campfire', 'TorchBlock': 'torch',
+}
+# Drawn by a tile entity renderer (no block model with elements): a particle-only model, the item drawn by its renderer.
+# Sound events the supplied tile blocks play beyond their sound types (supply/tile), registered in every game.
+TILE_EVENTS = ['block.barrel.open', 'block.barrel.close', 'block.copper_chest.open', 'block.copper_chest.close',
+               'block.copper_chest_weathered.open', 'block.copper_chest_weathered.close', 'block.copper_chest_oxidized.open',
+               'block.copper_chest_oxidized.close', 'block.bell.use', 'block.bell.resonate', 'block.chiseled_bookshelf.insert',
+               'block.chiseled_bookshelf.insert.enchanted', 'block.chiseled_bookshelf.pickup',
+               'block.chiseled_bookshelf.pickup.enchanted', 'block.decorated_pot.insert', 'block.decorated_pot.insert_fail',
+               'block.decorated_pot.shatter', 'block.shelf.place_item', 'block.shelf.take_item', 'block.shelf.single_swap',
+               'item.book.put', 'item.book.page_turn', 'block.smoker.smoke', 'block.blastfurnace.fire_crackle']
+# Textures the supplied tile renderers draw (supply/tile/client): 26.3's, under the same path in Core's assets;
+# particles under particle/modern/.
+TILE_TEXTURES = ['entity/chest/copper', 'entity/decorated_pot/', 'entity/bell/bell_body.png',
+                 'entity/enchantment/enchanting_table_book.png', 'particle/soul_fire_flame.png', 'particle/copper_fire_flame.png']
+
+def tile_textures(jar):
+    n = 0
+    for name in names_of(jar):
+        if not name.startswith('assets/minecraft/textures/') or not (name.endswith('.png') or name.endswith('.png.mcmeta')):
+            continue
+        rel = name[len('assets/minecraft/textures/'):]
+        if not any(rel.startswith(t) for t in TILE_TEXTURES):
+            continue
+        out = rel.replace('particle/', 'particle/modern/').replace('entity/enchantment/', 'entity/')
+        write(os.path.join(RES, 'textures', out), jar.read(name))
+        n += 1
+    return n
+
+TESR_SHAPES = {'copper_chest', 'decorated_pot'}
+# Today's sign sounds by wood (Blocks gives them through WoodType, which the interpreter does not follow).
+SIGN_SOUNDS = {'crimson': 'NETHER_WOOD', 'warped': 'NETHER_WOOD', 'bamboo': 'BAMBOO_WOOD', 'cherry': 'CHERRY_WOOD'}
+HANGING_SOUNDS = {'crimson': 'NETHER_WOOD_HANGING_SIGN', 'warped': 'NETHER_WOOD_HANGING_SIGN',
+                  'bamboo': 'BAMBOO_WOOD_HANGING_SIGN', 'cherry': 'CHERRY_WOOD_HANGING_SIGN'}
 # Classes with behavior or state Core's decorative shapes cannot show: the block is skipped.
 NOT_SUPPORTED = {'BaseEntityBlock', 'MultifaceBlock', 'LiquidBlock', 'GrowingPlantBlock', 'FallingBlock', 'BaseTorchBlock',
                  'MossyCarpetBlock', 'AbstractCandleBlock', 'DoublePlantBlock', 'CropBlock', 'StemBlock', 'PowderSnowBlock',
@@ -424,8 +465,14 @@ PROPS = {
     'pane': {'north', 'east', 'south', 'west'}, 'fence_gate': {'facing', 'in_wall', 'open'},
     'door': {'facing', 'half', 'hinge', 'open'}, 'trapdoor': {'facing', 'half', 'open'}, 'button': {'facing', 'powered'},
     'pressure_plate': {'powered'}, 'lantern': {'hanging'},
+    'sign': {'rotation'}, 'wall_sign': {'facing'}, 'hanging_sign': {'rotation', 'attached'}, 'wall_hanging_sign': {'facing'},
+    'barrel': {'facing', 'open'}, 'furnace': {'facing', 'lit'}, 'lectern': {'facing', 'has_book', 'powered'},
+    'bell': {'facing', 'attachment'}, 'beehive': {'facing', 'honey_level'}, 'shelf': {'facing', 'powered', 'side_chain'},
+    'chiseled_bookshelf': {'facing'} | {'slot_%d_occupied' % i for i in range(6)}, 'decorated_pot': {'facing', 'cracked'},
+    'brushable': {'dusted'}, 'copper_chest': {'facing'}, 'campfire': {'facing', 'lit', 'signal_fire'}, 'torch': {'facing'},
 }
-CUTOUT = {'grate', 'chain', 'lantern', 'plant', 'potted', 'door', 'trapdoor', 'pane', 'leaves'}
+CUTOUT = {'grate', 'chain', 'lantern', 'plant', 'potted', 'door', 'trapdoor', 'pane', 'leaves', 'sign', 'wall_sign', 'hanging_sign',
+          'wall_hanging_sign', 'bell', 'campfire', 'torch', 'shelf', 'copper_chest', 'decorated_pot', 'lectern'}
 TRANSLUCENT = {'glass'}
 
 def superchain(jar, tmp, exe, cls, cache):
@@ -451,6 +498,8 @@ def superchain(jar, tmp, exe, cls, cache):
 
 def shape_of(chain, props):
     for c in chain:
+        if c in TILE_SHAPES:
+            return TILE_SHAPES[c]
         if c in SHAPES:
             return SHAPES[c]
         if c in NOT_SUPPORTED:
@@ -467,7 +516,9 @@ SOUNDS_112 = {'STONE': 'STONE', 'WOOD': 'WOOD', 'GRAVEL': 'GROUND', 'GRASS': 'PL
               'WOOL': 'CLOTH', 'SAND': 'SAND', 'SNOW': 'SNOW', 'LADDER': 'LADDER', 'ANVIL': 'ANVIL', 'SLIME_BLOCK': 'SLIME'}
 SOUNDS_METAL = {'METAL', 'COPPER', 'COPPER_GRATE', 'COPPER_BULB', 'CHAIN', 'ANVIL', 'LANTERN', 'NETHERITE_BLOCK', 'HEAVY_CORE',
                 'IRON', 'COPPER_CHAIN', 'COPPER_LANTERN', 'IRON_CHAIN'}
-SOUNDS_WOOD = {'WOOD', 'NETHER_WOOD', 'CHERRY_WOOD', 'BAMBOO_WOOD', 'STEM', 'NETHER_STEM', 'NETHER_WOOD_HANGING_SIGN'}
+SOUNDS_WOOD = {'WOOD', 'NETHER_WOOD', 'CHERRY_WOOD', 'BAMBOO_WOOD', 'STEM', 'NETHER_STEM', 'NETHER_WOOD_HANGING_SIGN', 'HANGING_SIGN',
+               'BAMBOO_WOOD_HANGING_SIGN', 'CHERRY_WOOD_HANGING_SIGN', 'CHISELED_BOOKSHELF', 'SHELF'}
+SOUNDS_SAND = {'SUSPICIOUS_SAND': 'SAND', 'SUSPICIOUS_GRAVEL': 'GROUND'}
 SOUNDS_PLANT = {'GRASS', 'ROOTS', 'NETHER_SPROUTS', 'FUNGUS', 'CHERRY_LEAVES', 'AZALEA_LEAVES', 'HANGING_ROOTS', 'MOSS',
                 'MOSS_CARPET', 'CROP', 'WEEPING_VINES', 'TWISTING_VINES', 'SWEET_BERRY_BUSH', 'AZALEA', 'FLOWERING_AZALEA',
                 'SPORE_BLOSSOM', 'BIG_DRIPLEAF', 'SMALL_DRIPLEAF', 'PINK_PETALS', 'LEAF_LITTER', 'CAVE_VINES', 'GLOW_LICHEN',
@@ -483,6 +534,8 @@ def sound_112(s):
         return 'WOOD'
     if s in SOUNDS_PLANT:
         return 'PLANT'
+    if s in SOUNDS_SAND:
+        return SOUNDS_SAND[s]
     return 'STONE'
 
 def material_112(sound, shape):
@@ -723,8 +776,32 @@ def copy_model(jar, ref, done, textures):
             copy_texture(jar, v, textures)
             m['textures'][k] = ref112(v, 'texture')
     m.pop('render_type', None)
+    snap_rotations(m)
+    # 1.12.2 cannot follow a texture variable to another variable of the same file ("upward reference", 26.3's
+    # chiseled bookshelf's particle is #top): the texture itself.
+    tex = m.get('textures', {})
+    for k, v in list(tex.items()):
+        if v.startswith('#') and not tex.get(v[1:], '#').startswith('#'):
+            tex[k] = tex[v[1:]]
     top, rest = path.split('/', 1)
     write(os.path.join(RES, 'models', top, 'modern', rest + '.json'), json.dumps(m, indent=1) + '\n')
+
+ANGLES_112 = (-45.0, -22.5, 0.0, 22.5, 45.0)
+
+def snap_rotations(m):
+    """1.12.2 takes an element rotation of -45, -22.5, 0, 22.5 or 45 only; today's models use any angle (26.3's signs
+    turn by 0.0001 to break ties). The nearest one, and none at all for 0."""
+    for e in m.get('elements', []):
+        r = e.get('rotation')
+        if not r or 'angle' not in r:
+            continue
+        if float(r['angle']) in ANGLES_112:
+            continue
+        a = min(ANGLES_112, key=lambda x: abs(x - float(r['angle'])))
+        if a == 0.0:
+            del e['rotation']
+        else:
+            r['angle'] = a
 
 def first_model(bs):
     if 'variants' in bs:
@@ -766,6 +843,12 @@ def convert_key(props, shape, half):
             props['facing'] = BUTTON_FACE[face]
     if shape in ('fence_gate', 'door'):
         props.pop('powered', None)
+    if shape == 'bell':
+        props.pop('powered', None)
+    if shape == 'copper_chest':
+        # 1.12.2 pairs chests by their neighbors, not a stored type.
+        if props.pop('type', 'single') != 'single':
+            return None
     return props
 
 # Blocks Backport Core registers for real (shared/SharedBlocks, docs/SHARED_BLOCKS.md). Their rows stay, for a game
@@ -812,6 +895,67 @@ def blockstate(jar, name, out_name, shape, models, textures, half=None):
     if 'normal' in variants:
         variants['inventory'] = variants['normal']
     write(os.path.join(RES, 'blockstates', out_name + '.json'), json.dumps({'variants': variants}, indent=1) + '\n')
+
+WALLS = {'sign': 'wall_sign', 'hanging_sign': 'wall_hanging_sign'}
+
+def wall_name(name, shape):
+    return name[:-len('_hanging_sign')] + '_wall_hanging_sign' if shape == 'hanging_sign' else name[:-len('_sign')] + '_wall_sign'
+
+# A tile-drawn block's item: 1.12.2's chest item transforms, drawn by the block's item renderer.
+BUILTIN_ITEM = {
+    'parent': 'builtin/entity',
+    'display': {
+        'gui': {'rotation': [30, 45, 0], 'translation': [0, 0, 0], 'scale': [0.625, 0.625, 0.625]},
+        'ground': {'rotation': [0, 0, 0], 'translation': [0, 3, 0], 'scale': [0.25, 0.25, 0.25]},
+        'head': {'rotation': [0, 180, 0], 'translation': [0, 0, 0], 'scale': [1, 1, 1]},
+        'fixed': {'rotation': [0, 180, 0], 'translation': [0, 0, 0], 'scale': [0.5, 0.5, 0.5]},
+        'thirdperson_righthand': {'rotation': [75, 315, 0], 'translation': [0, 2.5, 0], 'scale': [0.375, 0.375, 0.375]},
+        'firstperson_righthand': {'rotation': [0, 315, 0], 'translation': [0, 0, 0], 'scale': [0.4, 0.4, 0.4]},
+        'firstperson_lefthand': {'rotation': [0, 315, 0], 'translation': [0, 0, 0], 'scale': [0.4, 0.4, 0.4]},
+    },
+}
+
+def torch_blockstate(jar, name, models, textures):
+    """Today's floor and wall torch, one block in 1.12.2's way: the floor torch is facing=up, the wall torch's facings
+    stay (1.12.2's torch facing is the side it points to, as today's wall torch's is)."""
+    wall = name[:-len('_torch')] + '_wall_torch'
+    variants = {}
+    for src, floor in ((name, True), (wall, False)):
+        bs = json.loads(jar.read('assets/minecraft/blockstates/%s.json' % src))
+        for key, v in bs['variants'].items():
+            props = dict(kv.split('=') for kv in key.split(',') if kv)
+            e = dict(v[0] if isinstance(v, list) else v)
+            copy_model(jar, e['model'], models, textures)
+            e['model'] = ref112(e['model'], 'model').replace('backportcore:block/', 'backportcore:')
+            variants['facing=up' if floor else 'facing=' + props['facing']] = e
+    write(os.path.join(RES, 'blockstates', name + '.json'), json.dumps({'variants': variants}, indent=1) + '\n')
+
+def rotation_blockstate(jar, name, models, textures):
+    """A standing or ceiling sign's 16 rotations in Forge's blockstate format: today's rotation-0 model turned by the
+    rotation's angle (22.5 degrees a step, as 1.12.2's sign renderer turns). Today's _rot_1 to _rot_3 models turn their
+    elements by 22.5, 45 and 67.5 degrees, some on three axes, where 1.12.2's element rotations stop at 45 on one."""
+    bs = json.loads(jar.read('assets/minecraft/blockstates/%s.json' % name))
+    zero = {}
+    for key, v in bs['variants'].items():
+        props = dict(kv.split('=') for kv in key.split(',') if kv)
+        props.pop('waterlogged', None)
+        if props.get('rotation') == '0':
+            rest = tuple(sorted((k, x) for k, x in props.items() if k != 'rotation'))
+            e = v[0] if isinstance(v, list) else v
+            copy_model(jar, e['model'], models, textures)
+            zero[rest] = ref112(e['model'], 'model').replace('backportcore:block/', 'backportcore:')
+    variants = {}
+    for key in bs['variants']:
+        props = dict(kv.split('=') for kv in key.split(',') if kv)
+        props.pop('waterlogged', None)
+        r = int(props['rotation'])
+        rest = tuple(sorted((k, x) for k, x in props.items() if k != 'rotation'))
+        k = ','.join('%s=%s' % kv for kv in sorted(props.items()))
+        entry = {'model': zero[rest]}
+        if r:
+            entry['transform'] = {'rotation': {'y': -22.5 * r}}
+        variants[k] = entry
+    write(os.path.join(RES, 'blockstates', name + '.json'), json.dumps({'forge_marker': 1, 'variants': variants}, indent=1) + '\n')
 
 def item_model(jar, name, models, textures):
     src = 'assets/minecraft/items/%s.json' % name
@@ -937,7 +1081,7 @@ def main():
         shape = shape_of(chain, p)
         tinted, box, model_names = tint_and_box(jar, bs)
         chain_models = model_chain(jar, first_model(bs))
-        if not model_names or not any('elements' in m for _p, m in chain_models):
+        if shape not in TESR_SHAPES and (not model_names or not any('elements' in m for _p, m in chain_models)):
             # Drawn by a tile entity renderer (copper chests): no block model to copy, or one with only a particle.
             skipped.append((name, 'no block model'))
             continue
@@ -951,8 +1095,10 @@ def main():
             keys = (keys - {'type'}) | {'half', 'variant'}
         if shape == 'button':
             keys.discard('face')
-        if shape in ('fence_gate', 'door'):
+        if shape in ('fence_gate', 'door', 'bell'):
             keys.discard('powered')
+        if shape == 'copper_chest':
+            keys.discard('type')
         if not keys <= PROPS[shape]:
             skipped.append((name, '%s with properties %s' % (shape, ', '.join(sorted(keys - PROPS[shape])))))
             continue
@@ -962,6 +1108,11 @@ def main():
             owner, owner_name = next(((m, name) for m in FAMILY_ORDER if name in family.get(m, ())), ('-', name))
         layout = 'axis_ordinal' if shape == 'chain' and owner == 'trickytrialsbackport' else 'vanilla'
         snd = p.get('sound', 'STONE')
+        if shape in ('sign', 'hanging_sign'):
+            wood = name[:-len('_hanging_sign')] if shape == 'hanging_sign' else name[:-len('_sign')]
+            snd = (HANGING_SOUNDS.get(wood, 'HANGING_SIGN') if shape == 'hanging_sign' else SIGN_SOUNDS.get(wood, 'WOOD'))
+        if shape == 'decorated_pot' and 'sound' not in p:
+            snd = 'DECORATED_POT'
         layer = 'translucent' if shape in TRANSLUCENT else 'cutout' if shape in CUTOUT else 'solid'
         tint = TINTS.get(name, '-')
         if shape == 'plant':
@@ -978,12 +1129,29 @@ def main():
             blockstate(jar, name, base + '_double_slab', shape, models, textures, half='double')
         elif name in SHARED:
             pass  # Core's real block (shared/SharedBlocks) has its own blockstate and item model: tools/shared-blocks.
+        elif shape == 'torch':
+            torch_blockstate(jar, name, models, textures)
+        elif shape in ('sign', 'hanging_sign'):
+            rotation_blockstate(jar, name, models, textures)
         else:
             blockstate(jar, name, name, shape, models, textures)
-        if name not in SHARED:
+        if shape in TESR_SHAPES:
+            write(os.path.join(RES, 'models', 'item', name + '.json'), json.dumps(BUILTIN_ITEM, indent=1) + '\n')
+        elif name not in SHARED:
             item_model(jar, name, models, textures)
         lang[name] = en.get('block.minecraft.' + name, name.replace('_', ' ').title())
+        if shape in WALLS:
+            # The wall block of the same sign: the floor's numbers, sound and owner, its own blockstate, no item.
+            wshape, wname = WALLS[shape], wall_name(name, shape)
+            wowner, wowner_name = (overrides[wname] if wname in overrides else
+                                   next(((m, wname) for m in FAMILY_ORDER if wname in family.get(m, ())), ('-', wname)))
+            wrow = list(rows[-1])
+            wrow[0], wrow[1], wrow[12], wrow[13], wrow[14] = wname, wshape, name, wowner, wowner_name
+            rows.append(wrow)
+            blockstate(jar, wname, wname, wshape, models, textures)
+            lang[wname] = en.get('block.minecraft.' + wname, wname.replace('_', ' ').title())
 
+    print('copied %d tile renderer textures' % tile_textures(jar))
     header = ('# Backport Core supplied blocks, generated by tools/supplied-blocks/generate.py from %s. Do not edit.\n'
               '# name shape material hardness resistance sound(1.12.2) sound(today) light mapcolor(1.12.2 id) tool level '
               'needs_tool drop owner owner_name layer layout tint box(sixteenths)\n') % os.path.basename(jarpath)
@@ -997,9 +1165,13 @@ def main():
     sj = {k: v for k, v in sj.items() if not k.startswith('block.')}
     modern_sounds = json.loads(fetch_object(objects, cache, 'minecraft/sounds.json') or b'{}')
     lines, files, missing_sounds = [], set(), []
-    for t in used:
-        vol, pitch, evs = types[t]
-        lines.append('%s\t%g\t%g\t%s\n' % (t, vol, pitch, '\t'.join(evs)))
+    for t in used + ['']:
+        if t:
+            vol, pitch, evs = types[t]
+            lines.append('%s\t%g\t%g\t%s\n' % (t, vol, pitch, '\t'.join(evs)))
+        else:
+            # The tile blocks' own events, after the sound types' (supply/tile).
+            evs = TILE_EVENTS
         for ev in evs:
             if ev in sj:
                 continue
@@ -1031,6 +1203,8 @@ def main():
                 e['subtitle'] = sub
             sj[ev] = e
     write(os.path.join(RES, 'supplied', 'sounds.txt'), '# Today\'s sound types: volume pitch break step place hit fall.\n' + ''.join(lines))
+    write(os.path.join(RES, 'supplied', 'events.txt'), '# Today\'s sound events the supplied tile blocks play (supply/tile).\n'
+          + ''.join(e + '\n' for e in TILE_EVENTS))
     with open(sounds_json_path, 'w', encoding='utf-8', newline='\n') as f:
         f.write(json.dumps(sj, indent=1) + '\n')
     total = 0

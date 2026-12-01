@@ -3,6 +3,7 @@ AMETHYST	1	1	block.amethyst_block.break	block.amethyst_block.step	block.amethyst
 ANCIENT_DEBRIS	1	1	block.ancient_debris.break	block.ancient_debris.step	block.ancient_debris.place	block.ancient_debris.hit	block.ancient_debris.fall
 AZALEA_LEAVES	1	1	block.azalea_leaves.break	block.azalea_leaves.step	block.azalea_leaves.place	block.azalea_leaves.hit	block.azalea_leaves.fall
 BAMBOO_WOOD	1	1	block.bamboo_wood.break	block.bamboo_wood.step	block.bamboo_wood.place	block.bamboo_wood.hit	block.bamboo_wood.fall
+BAMBOO_WOOD_HANGING_SIGN	1	1	block.bamboo_wood_hanging_sign.break	block.bamboo_wood_hanging_sign.step	block.bamboo_wood_hanging_sign.place	block.bamboo_wood_hanging_sign.hit	block.bamboo_wood_hanging_sign.fall
 BASALT	1	1	block.basalt.break	block.basalt.step	block.basalt.place	block.basalt.hit	block.basalt.fall
 CACTUS_FLOWER	1	1	block.cactus_flower.break	intentionally_empty	block.cactus_flower.place	intentionally_empty	intentionally_empty
 CALCITE	1	1	block.calcite.break	block.calcite.step	block.calcite.place	block.calcite.hit	block.calcite.fall
@@ -10,10 +11,13 @@ CHAIN	1	1	block.chain.break	block.chain.step	block.chain.place	block.chain.hit	b
 CHERRY_LEAVES	1	1	block.cherry_leaves.break	block.cherry_leaves.step	block.cherry_leaves.place	block.cherry_leaves.hit	block.cherry_leaves.fall
 CHERRY_SAPLING	1	1	block.cherry_sapling.break	block.cherry_sapling.step	block.cherry_sapling.place	block.cherry_sapling.hit	block.cherry_sapling.fall
 CHERRY_WOOD	1	1	block.cherry_wood.break	block.cherry_wood.step	block.cherry_wood.place	block.cherry_wood.hit	block.cherry_wood.fall
+CHERRY_WOOD_HANGING_SIGN	1	1	block.cherry_wood_hanging_sign.break	block.cherry_wood_hanging_sign.step	block.cherry_wood_hanging_sign.place	block.cherry_wood_hanging_sign.hit	block.cherry_wood_hanging_sign.fall
+CHISELED_BOOKSHELF	1	1	block.chiseled_bookshelf.break	block.chiseled_bookshelf.step	block.chiseled_bookshelf.place	block.chiseled_bookshelf.hit	block.chiseled_bookshelf.fall
 CINNABAR	1	1	block.cinnabar.break	block.cinnabar.step	block.cinnabar.place	block.cinnabar.hit	block.cinnabar.fall
 COPPER	1	1	block.copper.break	block.copper.step	block.copper.place	block.copper.hit	block.copper.fall
 COPPER_GRATE	1	1	block.copper_grate.break	block.copper_grate.step	block.copper_grate.place	block.copper_grate.hit	block.copper_grate.fall
 CORAL_BLOCK	1	1	block.coral_block.break	block.coral_block.step	block.coral_block.place	block.coral_block.hit	block.coral_block.fall
+DECORATED_POT	1	1	block.decorated_pot.break	block.decorated_pot.step	block.decorated_pot.place	block.decorated_pot.hit	block.decorated_pot.fall
 DEEPSLATE	1	1	block.deepslate.break	block.deepslate.step	block.deepslate.place	block.deepslate.hit	block.deepslate.fall
 DEEPSLATE_BRICKS	1	1	block.deepslate_bricks.break	block.deepslate_bricks.step	block.deepslate_bricks.place	block.deepslate_bricks.hit	block.deepslate_bricks.fall
 DEEPSLATE_TILES	1	1	block.deepslate_tiles.break	block.deepslate_tiles.step	block.deepslate_tiles.place	block.deepslate_tiles.hit	block.deepslate_tiles.fall
@@ -22,6 +26,7 @@ FROGLIGHT	1	1	block.froglight.break	block.froglight.step	block.froglight.place	b
 FUNGUS	1	1	block.fungus.break	block.fungus.step	block.fungus.place	block.fungus.hit	block.fungus.fall
 GILDED_BLACKSTONE	1	1	block.gilded_blackstone.break	block.gilded_blackstone.step	block.gilded_blackstone.place	block.gilded_blackstone.hit	block.gilded_blackstone.fall
 HANGING_ROOTS	1	1	block.hanging_roots.break	block.hanging_roots.step	block.hanging_roots.place	block.hanging_roots.hit	block.hanging_roots.fall
+HANGING_SIGN	1	1	block.hanging_sign.break	block.hanging_sign.step	block.hanging_sign.place	block.hanging_sign.hit	block.hanging_sign.fall
 HEAVY_CORE	1	1	block.heavy_core.break	block.heavy_core.step	block.heavy_core.place	block.heavy_core.hit	block.heavy_core.fall
 HONEY_BLOCK	1	1	block.honey_block.break	block.honey_block.step	block.honey_block.place	block.honey_block.hit	block.honey_block.fall
 LANTERN	1	1	block.lantern.break	block.lantern.step	block.lantern.place	block.lantern.hit	block.lantern.fall
@@ -36,6 +41,7 @@ NETHER_BRICKS	1	1	block.nether_bricks.break	block.nether_bricks.step	block.nethe
 NETHER_GOLD_ORE	1	1	block.nether_gold_ore.break	block.nether_gold_ore.step	block.nether_gold_ore.place	block.nether_gold_ore.hit	block.nether_gold_ore.fall
 NETHER_SPROUTS	1	1	block.nether_sprouts.break	block.nether_sprouts.step	block.nether_sprouts.place	block.nether_sprouts.hit	block.nether_sprouts.fall
 NETHER_WOOD	1	1	block.nether_wood.break	block.nether_wood.step	block.nether_wood.place	block.nether_wood.hit	block.nether_wood.fall
+NETHER_WOOD_HANGING_SIGN	1	1	block.nether_wood_hanging_sign.break	block.nether_wood_hanging_sign.step	block.nether_wood_hanging_sign.place	block.nether_wood_hanging_sign.hit	block.nether_wood_hanging_sign.fall
 NYLIUM	1	1	block.nylium.break	block.nylium.step	block.nylium.place	block.nylium.hit	block.nylium.fall
 PACKED_MUD	1	1	block.packed_mud.break	block.packed_mud.step	block.packed_mud.place	block.packed_mud.hit	block.packed_mud.fall
 POLISHED_DEEPSLATE	1	1	block.polished_deepslate.break	block.polished_deepslate.step	block.polished_deepslate.place	block.polished_deepslate.hit	block.polished_deepslate.fall
@@ -47,10 +53,13 @@ RESIN_BRICKS	1	1	block.resin_bricks.break	block.resin_bricks.step	block.resin_br
 ROOTED_DIRT	1	1	block.rooted_dirt.break	block.rooted_dirt.step	block.rooted_dirt.place	block.rooted_dirt.hit	block.rooted_dirt.fall
 ROOTS	1	1	block.roots.break	block.roots.step	block.roots.place	block.roots.hit	block.roots.fall
 SCULK	1	1	block.sculk.break	block.sculk.step	block.sculk.place	block.sculk.hit	block.sculk.fall
+SHELF	1	1	block.shelf.break	block.shelf.step	block.shelf.place	block.shelf.hit	block.shelf.fall
 SHROOMLIGHT	1	1	block.shroomlight.break	block.shroomlight.step	block.shroomlight.place	block.shroomlight.hit	block.shroomlight.fall
 SOUL_SOIL	1	1	block.soul_soil.break	block.soul_soil.step	block.soul_soil.place	block.soul_soil.hit	block.soul_soil.fall
 STEM	1	1	block.stem.break	block.stem.step	block.stem.place	block.stem.hit	block.stem.fall
 SULFUR	1	1	block.sulfur.break	block.sulfur.step	block.sulfur.place	block.sulfur.hit	block.sulfur.fall
+SUSPICIOUS_GRAVEL	1	1	block.suspicious_gravel.break	block.suspicious_gravel.step	block.suspicious_gravel.place	block.suspicious_gravel.hit	block.suspicious_gravel.fall
+SUSPICIOUS_SAND	1	1	block.suspicious_sand.break	block.suspicious_sand.step	block.suspicious_sand.place	block.suspicious_sand.hit	block.suspicious_sand.fall
 TUFF	1	1	block.tuff.break	block.tuff.step	block.tuff.place	block.tuff.hit	block.tuff.fall
 TUFF_BRICKS	1	1	block.tuff_bricks.break	block.tuff_bricks.step	block.tuff_bricks.place	block.tuff_bricks.hit	block.tuff_bricks.fall
 WART_BLOCK	1	1	block.wart_block.break	block.wart_block.step	block.wart_block.place	block.wart_block.hit	block.wart_block.fall

@@ -106,6 +106,8 @@ public final class BackportCore {
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
+        // The supplied blocks decide after every mod's lowest-priority block registration (supply/SuppliedBlocks.Late).
+        com.exiledradio.backportcore.supply.SuppliedBlocks.subscribeLate();
         MinecraftForge.EVENT_BUS.register(new CoreConfig.EventHandler());
         // Blocks more than one backport needs, owned here since 1.5.1 (shared/, docs/SHARED_BLOCKS.md).
         com.exiledradio.backportcore.shared.SharedBlocks.preInit();
@@ -258,6 +260,8 @@ public final class BackportCore {
         com.exiledradio.backportcore.structure.DataStructures.load();
         // What this game makes of each of those names (config/backportcore/modern_blocks_report.txt).
         com.exiledradio.backportcore.structure.ModernBlockScan.report();
+        // Supplied tiles saved under Core's or an owner's id load as the block they belong to now (supply/tile, P97).
+        com.exiledradio.backportcore.supply.tile.SuppliedTiles.renames();
         if (Boolean.getBoolean("backportcore.suppliedcheck")) {
             com.exiledradio.backportcore.supply.SuppliedBlocks.checkLayouts();
         }

@@ -1,0 +1,9 @@
+{
+ "parent": "backportcore:block/modern/orientable_with_bottom",
+ "textures": {
+  "bottom": "backportcore:blocks/modern/smoker_bottom",
+  "front": "backportcore:blocks/modern/smoker_front_on",
+  "side": "backportcore:blocks/modern/smoker_side",
+  "top": "backportcore:blocks/modern/smoker_top"
+ }
+}

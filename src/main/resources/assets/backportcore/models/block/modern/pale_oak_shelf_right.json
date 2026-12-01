@@ -1,0 +1,7 @@
+{
+ "parent": "backportcore:block/modern/template_shelf_right",
+ "textures": {
+  "all": "backportcore:blocks/modern/pale_oak_shelf",
+  "particle": "backportcore:blocks/modern/stripped_pale_oak_log"
+ }
+}

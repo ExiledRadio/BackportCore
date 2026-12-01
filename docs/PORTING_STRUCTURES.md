@@ -66,20 +66,68 @@ Core reads every mod jar's `data/` folder at load complete, after every backport
 4. **Read the block report** (Core 1.5.0): `config/backportcore/modern_blocks_report.txt` lists every block name the
    structure files use, how many blocks, and what this game places for it. `missing` names are left out.
 
-### Supplied blocks (Core 1.5.0)
+### Supplied blocks (Core 1.5.0; tile blocks and torches 1.6.0)
 
-Core supplies decorative copies of modern blocks the structures use when no installed mod has them: about 440
-blocks from 1.13 to 26.3, with today's models, textures and sounds (deepslate, tuff and blackstone sets, copper,
-mud bricks, new woods with their doors, fences and trapdoors, walls, lanterns, chains, leaves, flowers and roots;
-`assets/backportcore/supplied/blocks.txt`). Only the blocks your files name are registered. Blocks with a tile
-entity (chests, signs, decorated pots, suspicious sand), torches and multi-block plants are not supplied:
-`tools/supplied-blocks/skipped.txt` has the list.
+Core supplies copies of modern blocks the structures use when no installed mod has them: about 520 blocks from 1.13
+to 26.3, with today's models, textures and sounds (deepslate, tuff and blackstone sets, copper, mud bricks, new woods
+with their doors, fences and trapdoors, walls, lanterns, chains, leaves, flowers and roots; since 1.6.0 signs and
+hanging signs, barrels, copper chests, decorated pots, suspicious sand and gravel and the other blocks with a tile
+entity below, and the soul and copper torches; `assets/backportcore/supplied/blocks.txt`). Only the blocks your files
+name are registered. `tools/supplied-blocks/skipped.txt` lists what is not supplied; the reasons are below.
 
-- They look and break like vanilla's and do nothing else. With the backport that owns a block installed, structures
-  get its real block instead, with its behavior (Caves & Cliffs' copper oxidizes).
+- The decorative ones look and break like vanilla's and do nothing else. With the backport that owns a block
+  installed, structures get its real block instead, with its behavior (Caves & Cliffs' copper oxidizes).
 - Blocks Core supplied once stay registered (`config/backportcore/supplied_blocks.txt`), so removing a pack does
   not remove them from worlds.
 - Installing the owning backport later turns Core's copies in a world into its blocks; removing it turns them back.
+  A block with a tile keeps its tile and contents both ways: each of Core's tiles reads and writes its owner's keys,
+  and the saved tile id follows the block (patch P97, docs/PATCHES.md).
+
+#### Blocks with a tile entity and torches (1.6.0)
+
+The structure file's block-entity data goes into the tile, in the form the owning backport reads too:
+
+- items and loot tables (`Items`, `LootTable`, `LootTableSeed`), with 1.20.5's `count` and today's item names
+  1.12.2 has under another name (`minecraft:oak_planks` is planks:0);
+- sign text, both sides: the front lines are 1.12.2's `Text1`-`Text4`, the front color Village & Pillage's dye key,
+  the back side, the glow and the wax Trails & Tales' sign data. 1.20's `front_text`/`back_text` (JSON lines before
+  1.21.5, text components after) and 1.19's `Text1`/`Color` all read. 1.12.2's own oak signs get today's text too;
+- the decorated pot's `sherds` and `item`, suspicious sand's `LootTable`, `item` and `hit_direction`, the lectern's
+  `Book` and `Page`, the beehive's bees (1.20.5's `bees` becomes Buzzy Bees' `Bees`) and `honey_level`, the hanging
+  sign's `attached`.
+
+| Block | Owner | Works | Decorative only |
+|---|---|---|---|
+| Signs, wall signs (spruce, birch, jungle, acacia, dark oak, crimson, warped, mangrove, cherry, bamboo, pale oak, poplar) | V&P, Nether Update, Wild Update, T&T, Tricky Trials, Game Drops | Both sides shown, colors, glowing text; 1.12.2's edit screen (front); pop off without support | Dyeing, glow ink, wax, editing the back (Trails & Tales) |
+| Hanging signs, wall hanging signs (every wood, pale oak too) | Trails & Tales | Both sides shown; hang under a block or between two; drop without support | as signs |
+| Barrel | V&P | Opens (1.12.2's chest screen), holds 27 stacks, loot fills on opening, open lid and sounds | |
+| Copper chests (4 stages, waxed or not) | Tricky Trials | Opens, holds items, pairs into a double chest with the same block, loot fills, today's model and sounds | No aging, waxing or copper golem |
+| Smoker, blast furnace | V&P | 1.12.2's furnace screen, cook twice as fast, food only or ores and metal only | |
+| Decorated pot | Trails & Tales | Holds a stack (same item only), loot fills, wobbles, shatters with a tool, keeps its faces as an item | Shatters into bricks (no sherd items) |
+| Suspicious sand and gravel | Trails & Tales | Keep their loot; broken, drop it; break when they fall | No brushing (Trails & Tales' brush) |
+| Lectern | V&P | Holds a book (shown open), comparator | Using it takes the book back: no reading screen, pages or redstone |
+| Bell | V&P | Rings and swings when hit or powered | Raiders not shown |
+| Beehive, bee nest | Buzzy Bees | Keep their bees and honey level (shown) | No bees come out, no honey or combs |
+| Chiseled bookshelf | Trails & Tales | Books in and out by slot, today's sounds, comparator | |
+| Shelves (13 woods) | Tricky Trials | Hold three items, shown; using a slot swaps the held item | No redstone hotbar swap |
+| Soul campfire | Nether Update | Core's campfire: cooks, lights, hurts (2), smoke, put out and lit | |
+| Soul torch, copper torch | Nether Update, Tricky Trials | Face the way the file says (`*_wall_torch` is the torch with its facing), light 10 and 14, pop off without support, today's flames | |
+
+Today's `torch`, `wall_torch`, `redstone_torch` and `redstone_wall_torch` are 1.12.2's torches with their facing;
+skulls and heads are 1.12.2's skull with its type; `chest` and `trapped_chest` are 1.12.2's (today has no wood
+chests); the undyed `shulker_box` is 1.12.2's purple one.
+
+#### Still not supplied
+
+- **Trial spawner, vault, crafter, creaking heart** (Tricky Trials), **sculk sensor, calibrated sculk sensor, sculk
+  catalyst, sculk shrieker** (Wild Update and Trails & Tales), **potent sulfur** (Game Drops): the block is its behavior
+  (waves of mobs, keys and rewards, crafting, the creaking, vibrations and the warden). A copy would look like a
+  working one and do nothing.
+- **Copper golem statues** (Tricky Trials), **conduit** (Update Aquatic), **piglin head** (Trails & Tales): drawn
+  by an entity-style model that comes with their backport.
+- **Test blocks** (`test_block`, `test_instance_block`): game-test blocks, never in a structure.
+- **Plants and blocks with more than one part or with growth**: crops, double plants, kelp, vines, bamboo, coral,
+  candles, amethyst buds, dripleaves, glow lichen and the rest of `skipped.txt` (each line says which class).
 
 Blocks that need their behavior are never supplied. Two of them share Core 1.5.0 code with their backports:
 

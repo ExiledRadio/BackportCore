@@ -56,7 +56,8 @@ public final class SuppliedBlocksClient {
                 ModelLoader.setCustomStateMapper(block, new StateMap.Builder().ignore(BlockDoor.POWERED).build());
             }
             Item item = SuppliedBlocks.itemOf(block);
-            if (item != net.minecraft.init.Items.AIR && block.getRegistryName() != null) {
+            // A wall sign's item is its floor sign's (supply/tile): only the block of the item's own name sets its model.
+            if (item != net.minecraft.init.Items.AIR && block.getRegistryName() != null && block.getRegistryName().equals(item.getRegistryName())) {
                 ModelLoader.setCustomModelResourceLocation(item, 0, new ModelResourceLocation(block.getRegistryName(), "inventory"));
             }
         }

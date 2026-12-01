@@ -1,0 +1,7 @@
+{
+ "parent": "backportcore:block/modern/template_wall_sign",
+ "textures": {
+  "all": "backportcore:blocks/modern/warped_sign",
+  "particle": "backportcore:blocks/modern/warped_planks"
+ }
+}

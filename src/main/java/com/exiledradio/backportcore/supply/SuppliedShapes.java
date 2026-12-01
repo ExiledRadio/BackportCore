@@ -84,7 +84,9 @@ public final class SuppliedShapes {
             case "glass":
                 return setup(new Glass(row), row);
             default:
-                return setup(new Cube(row), row);
+                // Since 1.6.0: blocks with a tile entity, and torches (supply/tile).
+                Block tile = com.exiledradio.backportcore.supply.tile.SuppliedTiles.create(row, sound(row));
+                return setup(tile != null ? tile : new Cube(row), row);
         }
     }
 
@@ -183,7 +185,23 @@ public final class SuppliedShapes {
             case "carpet":
             case "pane":
             case "leaves":
+            case "sign":
+            case "hanging_sign":
+            case "barrel":
+            case "furnace":
+            case "lectern":
+            case "bell":
+            case "beehive":
+            case "chiseled_bookshelf":
+            case "shelf":
+            case "decorated_pot":
+            case "copper_chest":
+            case "campfire":
+            case "torch":
                 return CreativeTabs.DECORATIONS;
+            case "wall_sign":
+            case "wall_hanging_sign":
+                return null;
             case "door":
             case "trapdoor":
             case "button":
