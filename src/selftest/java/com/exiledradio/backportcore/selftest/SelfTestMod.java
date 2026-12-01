@@ -30,6 +30,21 @@ public final class SelfTestMod {
             com.exiledradio.backportcore.selftest.lookshots.ClientLookShots.register();
             return;
         }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientHorseShots.active()) {
+            // 1.14's horses in both looks, on their own (the tests' dummy versions would change the look).
+            ClientHorseShots.register();
+            return;
+        }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientStartupShots.active()) {
+            // The startup screen at one look, on its own.
+            ClientStartupShots.register();
+            return;
+        }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientVexShots.active()) {
+            // 1.19.3's vexes in both looks, on their own.
+            ClientVexShots.register();
+            return;
+        }
         PoseTests.register();
         MechanicsTests.register();
         PresentationTests.register();

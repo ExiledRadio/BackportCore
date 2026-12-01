@@ -116,6 +116,10 @@ public final class BackportCore {
         com.exiledradio.backportcore.speleothem.Speleothems.preInit();
         if (event.getSide().isClient()) {
             com.exiledradio.backportcore.speleothem.client.SpeleothemClient.preInit();
+            // 1.14's horse model with Core's 1.14 textures (horse/client/HorseLook).
+            com.exiledradio.backportcore.horse.client.HorseLook.preInit();
+            // 1.19.3's vex model with Core's 1.19 textures (vex/client/VexLook).
+            com.exiledradio.backportcore.vex.client.VexLook.preInit();
         }
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.freeze.FreezeEvents());
         com.exiledradio.backportcore.settings.SettingsNetwork.init();
@@ -261,6 +265,8 @@ public final class BackportCore {
             com.exiledradio.backportcore.presentation.client.PresentationClient.loadComplete();
             com.exiledradio.backportcore.creative.client.CreativeTabsClient.loadComplete();
             com.exiledradio.backportcore.smithing.client.ArmorTrimsClient.loadComplete();
+            com.exiledradio.backportcore.horse.client.HorseLook.loadComplete();
+            com.exiledradio.backportcore.vex.client.VexLook.loadComplete();
             // Which HUD mods draw bars the backports then leave alone.
             com.exiledradio.backportcore.hud.HudCompat.log();
         }

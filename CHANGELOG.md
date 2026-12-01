@@ -4,6 +4,21 @@
     constants by MCP or SRG name, and the `if (...) return` heads the patches add, with the frame each needs. The
     backports' transformers call these instead of their own copies. `util.PatchCheck.verifyPatchedClasses` is the
     backports' release-jar check (`-D<modid>.loadPatched=true`, `PATCHCHECK ok <n>`). No behavior change.
+*   The newer horses (`horse.client`): with Core's modern textures on, horses, donkeys, mules, skeleton horses and
+    zombie horses use 1.13's model (one-box legs, new head, neck and tail, saddle and bridle parts) with 1.14's 64x64
+    textures, every coat and marking, which the modern pack now serves. Horse armor is 1.14's layer with a 1.14
+    backport (Village & Pillage Backport's `mechanics.horseArmorLayer` decides), leather in its dye color, and baked
+    into the horse's texture before. Textures off keeps 1.12.2's horses. A horse another mod draws keeps 1.12.2's
+    model and textures (`Backport check: horse look`).
+*   The newer vex (`vex.client`): from a 1.19 look with Core's modern textures on, vexes use 1.19.3's model (22w45a:
+    small head, two-box body, thin arms, flat wings, full size where 1.12.2 drew a biped at 0.4) with its 32x32
+    textures, now in the 1.19 texture layer (`tools/textures/build.py` had left them out: 1.12.2's model cannot use
+    them). Charging arms as 1.19.4 has them (both reach forward when empty-handed); 1.19.3's at a 1.19.3 look. A vex
+    another mod draws, or a resource pack's own vex texture, keeps 1.12.2's (`Backport check: vex look`).
+    `TextureLayers.withhold` adds a hold instead of replacing the last one.
+*   The startup screen's two seconds start with the first frame after the resource load, not at the load's end. At
+    the game's start the other mods' load-complete work (JEI's start, seconds in a big pack) runs after Core's behind
+    Forge's loading screen and used them up, so the 1.16 Mojang Studios screen was barely seen or not at all.
 
 # 1.5.0
 

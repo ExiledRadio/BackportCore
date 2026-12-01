@@ -8,6 +8,8 @@ assets/minecraft/textures/blocks/piston_side.png
 assets/minecraft/textures/blocks/piston_top_normal.png
 assets/minecraft/textures/blocks/piston_top_sticky.png
 assets/minecraft/textures/entity/alex.png
+assets/minecraft/textures/entity/illager/vex.png
+assets/minecraft/textures/entity/illager/vex_charging.png
 assets/minecraft/textures/entity/illager/vindicator.png
 assets/minecraft/textures/entity/llama/llama_brown.png
 assets/minecraft/textures/entity/llama/llama_creamy.png

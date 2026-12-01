@@ -50,6 +50,13 @@ final class TextureLayerTests {
                 check("textures: layers at " + e.getKey(), got.equals(e.getValue()), got);
             }
 
+            String vex = "assets/minecraft/textures/entity/illager/vex.png";
+            check("textures: 1.19.3's vex (for vex.client's model) in the 1.19 layer with Wild Update", "1.19".equals(String.valueOf(
+                    TextureLayers.layerFor(vex, GameVersion.parse("1.19.4")))) && "1.19".equals(String.valueOf(TextureLayers.layerFor(
+                    "assets/minecraft/textures/entity/illager/vex_charging.png", GameVersion.parse("26.3")))),
+                    TextureLayers.layerFor(vex, GameVersion.parse("1.19.4")));
+            check("textures: 1.14's vex (1.12.2's layout) before 1.19", "1.14".equals(String.valueOf(
+                    TextureLayers.layerFor(vex, GameVersion.parse("1.18.2")))), TextureLayers.layerFor(vex, GameVersion.parse("1.18.2")));
             check("textures: coal ore stays 1.14's with only Village & Pillage", "1.14".equals(String.valueOf(
                     TextureLayers.layerFor(COAL_ORE, GameVersion.BASE))));
             check("textures: coal ore stays 1.14's at 1.16.4", "1.14".equals(String.valueOf(

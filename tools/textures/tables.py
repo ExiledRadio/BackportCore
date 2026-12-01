@@ -105,7 +105,9 @@ EXCLUDE = [
     ('entity/villager/', 'villagers: 1.14 split them into biome and profession layers; Village & Pillage draws its own'),
     ('entity/zombie_villager/', 'zombie villagers: as villagers'),
     ('entity/zombie/zombie_villager', 'zombie villagers: as villagers'),
-    ('entity/horse/', 'horses: 1.14 remade the model; its 64x64 textures do not fit 1.12.2\'s 128x128 UVs'),
+    ('entity/horse/', 'horses: the 1.14 layer has 1.14\'s textures for Core\'s 1.14 model (horse/client); 1.20 only cleared '
+                      'unused pixels, 1.21.5 moved the saddle to a model and texture of its own and 1.21.11 redrew the '
+                      'zombie horse, which that model does not draw yet'),
     ('blocks/water_', 'water: grayscale since 1.13, tinted by a per-biome water color 1.12.2 does not have'),
     ('entity/explosion', 'a particle sheet, split into particle/ files in 1.14'),
     ('entity/sweep', 'a particle sheet, split into particle/ files in 1.14'),
@@ -130,6 +132,9 @@ ACCEPT = {
     ('1.18', 'entity/wither/wither'): 'blank only where 1.12.2\'s sheet is green filler no model part uses',
     ('1.18', 'entity/illager/vindicator'): 'blank only at the hat (32, 0), which 1.12.2\'s illager model never shows',
     ('1.19', 'entity/illager/vindicator'): 'as at 1.18: blank only at the hidden hat',
+    ('1.19', 'entity/illager/vex'): "not for 1.12.2's model: 1.19.3's 32x32 vex, drawn with 1.19.3's model "
+                                     '(vex.client.VexLook) whenever Core serves it',
+    ('1.19', 'entity/illager/vex_charging'): "as vex: 1.19.3's, for vex.client.VexLook's model",
     ('1.20', 'entity/blaze'): 'blank only below the rods\' 2x8x2 boxes (v 26 to 32), filler in 1.12.2\'s sheet',
     ('1.21', 'entity/blaze'): 'as at 1.20: blank only below the rods',
     ('1.20', 'environment/clouds'): 'a cloud map, not a model sheet: any pattern fits (vanilla\'s new clouds)',

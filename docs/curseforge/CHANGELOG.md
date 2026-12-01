@@ -6,6 +6,9 @@
 *   The settings screen's list editor accepts `modid:*` entries (every biome or block of an installed mod), as Update Aquatic Backport's water color overrides use.
 *   For mod authors: wood sets (`wood.WoodSet`), boat items (`boat.BoatItems`), biome weights (`worldgen.BiomeWeights`) and the composter hand-over (`compat.Composting`) are now in Core. Game Drops, Trails & Tales, Tricky Trials, Caves & Cliffs, Wild Update, Nether Update and Update Aquatic use them instead of their own copies. Nothing changes in game.
 *   For mod authors: coremod helpers for the backports (`asm.AsmUtil`, `util.PatchCheck.verifyPatchedClasses`). The backports' patches use them instead of their own copies. No change in game.
+*   **The newer horses**: horses, donkeys, mules, skeleton horses and zombie horses have 1.13's model and 1.14's textures with the modern textures on. Every coat and marking, saddles, chests, and horse armor drawn over the horse as in 1.14, leather in its dye color. With the modern textures off they stay 1.12.2's. A horse another mod draws keeps 1.12.2's.
+*   **The newer vex**: with Wild Update Backport (a 1.19 look) and the modern textures on, vexes have 1.19.3's model and textures. With the modern textures off they stay 1.12.2's. A vex another mod draws keeps 1.12.2's.
+*   **Startup screen**: the red Mojang Studios screen now shows for its full second and fade at the end of loading. In big packs it used to run out behind Forge's loading screen.
 
 # 1.5.1
 
