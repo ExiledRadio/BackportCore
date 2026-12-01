@@ -31,7 +31,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
-import java.util.Set;
 
 /**
  * 1.21.6's music changes, once a backport of 1.21.6 or later is installed (their options are Core's:
@@ -125,7 +124,8 @@ public final class MusicClient {
     private static void resumeMusic(SoundHandler handler) {
         try {
             SoundManager manager = ObfuscationReflectionHelper.getPrivateValue(SoundHandler.class, handler, "field_147694_f");
-            Set<String> paused = ObfuscationReflectionHelper.getPrivateValue(SoundManager.class, manager, "field_189000_p");
+            // 1.12.2 keeps the paused channels in a List (SoundManager.pausedChannels), not a Set.
+            Collection<String> paused = ObfuscationReflectionHelper.getPrivateValue(SoundManager.class, manager, "field_189000_p");
             if (paused == null || paused.isEmpty()) {
                 return;
             }
