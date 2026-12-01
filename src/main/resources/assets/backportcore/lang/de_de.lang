@@ -1248,9 +1248,12 @@ death.attack.freeze.player=%1$s erfror durch %2$s
 config.backportcore.freezing=Freezing
 config.backportcore.freezing.tooltip=Freeze ticks (1.17's frozen counter, with 26.4's rules), shared by the backports that freeze things.
 config.backportcore.waterlogging=Wasserfüllung
-backportcore.general.waterlogging.vanillarules=Wasserfüllung wie in Vanilla
+backportcore.general.waterlogging.vanillablocks=Vanilla-Blöcke im Wasser
+backportcore.general.waterlogging.vanillablocks.vanilla=Vanilla
+backportcore.general.waterlogging.vanillablocks.sneak=Schleichen zum Füllen
+backportcore.general.waterlogging.vanillablocks.always=Immer
+backportcore.general.waterlogging.vanillablocks.tooltip=Wie Vanilla-Blöcke und darauf aufbauende Blöcke anderer Mods Wasser enthalten. VANILLA: wie im aktuellen Java. Türen, Zauntore, Knöpfe, Druckplatten, Hebel, Redstone, Köpfe und der Rest bleiben trocken, und eine ins Wasser gesetzte Tür hinterlässt eine Lufttasche; Treppen, Stufen, Zäune, Mauern, Scheiben, Falltüren, Schilder, Truhen, Leitern, Schienen und Laub nehmen nur Wasserquellen auf. SNEAK: genauso, aber wer beim Platzieren eines der trockenen Blöcke oder beim Ausleeren eines Eimers hinein schleicht, behält das Wasser. ALWAYS: die eigene Liste von Fluidlogged API entscheidet. Die eigenen Blöcke der Backports folgen in jedem Fall dem aktuellen Java. Benötigt Fluidlogged API. Blöcke, die schon Wasser enthalten, behalten es.
 config.backportcore.waterlogging.tooltip=Welche Blöcke Wasser enthalten, wenn Fluidlogged API installiert ist.
-backportcore.general.waterlogging.vanillarules.tooltip=Vanilla-Blöcke und darauf aufbauende Blöcke anderer Mods enthalten Wasser wie im aktuellen Java. Türen, Zauntore, Knöpfe, Druckplatten, Hebel, Redstone, Köpfe und der Rest bleiben trocken: eine ins Wasser gesetzte Tür hinterlässt eine Lufttasche. Treppen, Stufen, Zäune, Mauern, Scheiben, Falltüren, Schilder, Truhen, Leitern, Schienen und Laub nehmen nur Wasserquellen auf. Aus: die eigene Liste von Fluidlogged API entscheidet. Die eigenen Blöcke der Backports folgen in jedem Fall dem aktuellen Java. Benötigt Fluidlogged API. Blöcke, die schon Wasser enthalten, behalten es.
 
 # 1.5.0: speleothems
 death.attack.stalagmite=%1$s wurde von einem Stalagmiten aufgespießt

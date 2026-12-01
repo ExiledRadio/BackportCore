@@ -134,18 +134,29 @@ public final class CoreConfig {
         public boolean swing = true;
     }
 
+    /** How vanilla's blocks hold water with Fluidlogged API ({@code waterlog.fluidlogged.WaterRules}). */
+    public enum WaterloggingMode {
+        /** Current Java: doors, fence gates, buttons, pressure plates and the rest stay dry. */
+        VANILLA,
+        /** As VANILLA, but a player who sneaks while placing one (or emptying a bucket into one) keeps the water. */
+        SNEAK,
+        /** Fluidlogged API's own list decides, as without Backport Core. */
+        ALWAYS
+    }
+
     public static final class WaterloggingSettings {
 
         @Config.Comment({
-                "Vanilla's blocks, and other mods' blocks built on them, hold water as in current Java.",
-                "Doors, fence gates, buttons, pressure plates, levers, redstone, heads and the rest stay dry:",
-                "a door placed in water leaves an air pocket. Stairs, slabs, fences, walls, panes, trapdoors,",
-                "signs, chests, ladders, rails and leaves take only water sources. Off: Fluidlogged API's own",
-                "list decides. The backports' own blocks follow current Java either way. Needs Fluidlogged API.",
-                "Blocks already holding water keep it."
+                "How vanilla's blocks, and other mods' blocks built on them, hold water. VANILLA: as in current",
+                "Java. Doors, fence gates, buttons, pressure plates, levers, redstone, heads and the rest stay dry,",
+                "and a door placed in water leaves an air pocket; stairs, slabs, fences, walls, panes, trapdoors,",
+                "signs, chests, ladders, rails and leaves take only water sources. SNEAK: the same, but sneak while",
+                "placing one of the dry blocks, or while emptying a bucket into it, and it keeps the water. ALWAYS:",
+                "Fluidlogged API's own list decides. The backports' own blocks follow current Java either way.",
+                "Needs Fluidlogged API. Blocks already holding water keep it."
         })
         @Setting.Server
-        public boolean vanillaRules = true;
+        public WaterloggingMode vanillaBlocks = WaterloggingMode.VANILLA;
     }
 
     public static final class Freezing {

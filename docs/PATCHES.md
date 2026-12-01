@@ -1548,7 +1548,7 @@ or passes an existing constant through a hook of the same type.
     sign, a ladder and sugar cane (current Java: none of them is in `#washed_away_by_fluids`). Fluidlogged API replaces
     vanilla's flow and has that check the wrong way round: those four are "displaceable", so flowing water breaks
     them. Its own list waterlogs doors, signs and ladders, so it only shows for a block that holds no water: a family
-    door, a vanilla door under `waterlogging.vanillaRules` (doors are dry in current Java), and sugar cane.
+    door, a vanilla door under `waterlogging.vanillaBlocks` VANILLA (doors are dry in current Java) or SNEAK, and sugar cane.
 *   **Why a patch**: the check is a default method inside Fluidlogged API's flow; no event or config reaches it.
 *   **What changes**: the `return true` that the four blocks jump to becomes `return false`. Every other block is
     answered as before. On whatever the setting: it fixes Fluidlogged API's flow, and a door Fluidlogged API waterlogs

@@ -1248,9 +1248,12 @@ death.attack.freeze.player=%1$s이(가) %2$s 때문에 얼어 죽었습니다
 config.backportcore.freezing=Freezing
 config.backportcore.freezing.tooltip=Freeze ticks (1.17's frozen counter, with 26.4's rules), shared by the backports that freeze things.
 config.backportcore.waterlogging=물에 잠김
-backportcore.general.waterlogging.vanillarules=바닐라식 물에 잠김
+backportcore.general.waterlogging.vanillablocks=물속의 바닐라 블록
+backportcore.general.waterlogging.vanillablocks.vanilla=바닐라
+backportcore.general.waterlogging.vanillablocks.sneak=웅크려서 물에 잠기게
+backportcore.general.waterlogging.vanillablocks.always=항상
+backportcore.general.waterlogging.vanillablocks.tooltip=바닐라 블록과 이를 바탕으로 만든 다른 모드의 블록이 물을 담는 방식입니다. VANILLA: 현재 Java 에디션과 같습니다. 문, 울타리 문, 버튼, 압력판, 레버, 레드스톤, 머리 등은 마른 상태로 남고, 물속에 놓은 문은 공기 공간을 남깁니다. 계단, 반 블록, 울타리, 담장, 판유리, 다락문, 표지판, 상자, 사다리, 레일, 나뭇잎은 물 근원만 받습니다. SNEAK: 같지만, 마른 블록을 웅크린 채 놓거나 웅크린 채 양동이 물을 부으면 물이 남습니다. ALWAYS: Fluidlogged API 자체 목록이 정합니다. 백포트 자체 블록은 어느 쪽이든 현재 Java 에디션을 따릅니다. Fluidlogged API가 필요합니다. 이미 물을 담은 블록은 그대로 유지됩니다.
 config.backportcore.waterlogging.tooltip=Fluidlogged API가 설치되어 있을 때 어떤 블록이 물을 담는지 정합니다.
-backportcore.general.waterlogging.vanillarules.tooltip=바닐라 블록과 이를 바탕으로 만든 다른 모드의 블록은 현재 Java 에디션처럼 물을 담습니다. 문, 울타리 문, 버튼, 압력판, 레버, 레드스톤, 머리 등은 마른 상태로 남습니다: 물속에 놓은 문은 공기 공간을 남깁니다. 계단, 반 블록, 울타리, 담장, 판유리, 다락문, 표지판, 상자, 사다리, 레일, 나뭇잎은 물 근원만 받습니다. 끔: Fluidlogged API 자체 목록이 정합니다. 백포트 자체 블록은 어느 쪽이든 현재 Java 에디션을 따릅니다. Fluidlogged API가 필요합니다. 이미 물을 담은 블록은 그대로 유지됩니다.
 
 # 1.5.0: speleothems
 death.attack.stalagmite=%1$s이(가) 석순에 찔렸습니다

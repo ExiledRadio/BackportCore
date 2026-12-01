@@ -1248,9 +1248,12 @@ death.attack.freeze.player=%2$s заморозив %1$s до смерти
 config.backportcore.freezing=Freezing
 config.backportcore.freezing.tooltip=Freeze ticks (1.17's frozen counter, with 26.4's rules), shared by the backports that freeze things.
 config.backportcore.waterlogging=Заповнення водою
-backportcore.general.waterlogging.vanillarules=Заповнення водою як у ванілі
+backportcore.general.waterlogging.vanillablocks=Ванільні блоки у воді
+backportcore.general.waterlogging.vanillablocks.vanilla=Ваніль
+backportcore.general.waterlogging.vanillablocks.sneak=Крастися для заповнення
+backportcore.general.waterlogging.vanillablocks.always=Завжди
+backportcore.general.waterlogging.vanillablocks.tooltip=Як ванільні блоки та блоки інших модів на їхній основі містять воду. VANILLA: як у поточній Java-версії. Двері, хвіртки, кнопки, натискні плити, важелі, редстоун, голови та решта лишаються сухими, а двері, поставлені у воду, залишають повітряну кишеню; сходи, плити, паркани, мури, шибки, люки, таблички, скрині, драбини, рейки та листя приймають лише джерела води. SNEAK: так само, але якщо крастися, ставлячи один із сухих блоків або виливаючи в нього відро, вода лишається. ALWAYS: вирішує власний список Fluidlogged API. Власні блоки бекпортів у будь-якому разі дотримуються поточної Java-версії. Потрібен Fluidlogged API. Блоки, що вже містять воду, зберігають її.
 config.backportcore.waterlogging.tooltip=Які блоки можуть містити воду зі встановленим Fluidlogged API.
-backportcore.general.waterlogging.vanillarules.tooltip=Ванільні блоки та блоки інших модів на їхній основі містять воду, як у поточній Java-версії. Двері, хвіртки, кнопки, натискні плити, важелі, редстоун, голови та решта лишаються сухими: двері, поставлені у воду, залишають повітряну кишеню. Сходи, плити, паркани, мури, шибки, люки, таблички, скрині, драбини, рейки та листя приймають лише джерела води. Вимк.: вирішує власний список Fluidlogged API. Власні блоки бекпортів у будь-якому разі дотримуються поточної Java-версії. Потрібен Fluidlogged API. Блоки, що вже містять воду, зберігають її.
 
 # 1.5.0: speleothems
 death.attack.stalagmite=%1$s проткнуто сталагмітом

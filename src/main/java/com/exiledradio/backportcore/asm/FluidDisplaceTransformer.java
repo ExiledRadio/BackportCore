@@ -14,7 +14,7 @@ import org.objectweb.asm.tree.TypeInsnNode;
  * ({@code BlockDynamicLiquid.isBlocked}) and current Java. Fluidlogged API 3.3.3's flow ({@code
  * ISpecializedFluidNeighborInfo$Vanilla.canDisplaceI}) has vanilla's check the wrong way round: those four answer
  * "displaceable". Its own list waterlogs doors, signs and ladders, so that only shows for one that holds no water: a
- * family door, a vanilla door under {@code waterlogging.vanillaRules}, and sugar cane. The patch turns that one {@code
+ * family door, a vanilla door under {@code waterlogging.vanillaBlocks} VANILLA or SNEAK, and sugar cane. The patch turns that one {@code
  * return true} into {@code return false}; every other block is answered as before.
  */
 public final class FluidDisplaceTransformer implements IClassTransformer {

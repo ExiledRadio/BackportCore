@@ -48,10 +48,19 @@ import net.minecraft.block.BlockTrapDoor;
 import net.minecraft.block.BlockTripWire;
 import net.minecraft.block.BlockTripWireHook;
 import net.minecraft.block.BlockWall;
+import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.common.ForgeHooks;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fluids.FluidRegistry;
+import net.minecraftforge.fluids.IFluidBlock;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.eventhandler.Event;
@@ -80,7 +89,7 @@ import java.util.concurrent.ConcurrentHashMap;
  *       a plant) are dry in vanilla too, whatever Fluidlogged API's list says about their vanilla superclass.
  *       "Family" means a mod that requires Backport Core.</li>
  * </ul>
- * <p>With {@code waterlogging.vanillaRules} on (the default), the vanilla classes on that list follow current Java too,
+ * <p>With {@code waterlogging.vanillaBlocks} at VANILLA (the default) or SNEAK, the vanilla classes on that list follow current Java too,
  * other mods' subclasses included (Mojang's 26.4 code: a block holds water only if it is a {@code
  * SimpleWaterloggedBlock}):
  * <ul>
@@ -91,8 +100,10 @@ import java.util.concurrent.ConcurrentHashMap;
  *       redstone or a head, as 1.12.2's own flow does with Fluidlogged API out of the way (and as 26.4's {@code
  *       #washed_away_by_fluids} does; patch P95 puts back the door's half of that).</li>
  * </ul>
- * A block that implements Fluidlogged API's {@link IFluidloggable} itself chose its own rules and keeps them. Off,
- * those blocks are left to Fluidlogged API's list again.
+ * A block that implements Fluidlogged API's {@link IFluidloggable} itself chose its own rules and keeps them. SNEAK
+ * lets a {@link #VANILLA_DRY} block take a water source from a player who sneaks while placing it or emptying a bucket
+ * into it ({@link Placer}: the server's own view of that player), and keeps water such a block already holds, so a
+ * waterlogged door stays waterlogged when it opens. ALWAYS leaves those blocks to Fluidlogged API's list again.
  *
  * <p>Every other block is left to Fluidlogged API and its config. The block's own {@link
  * Waterloggable#canHoldWater} (a double slab) is asked afterwards by Fluidlogged API as usual.
@@ -155,6 +166,7 @@ public final class WaterRules {
 
     @SubscribeEvent
     public static void serverTick(net.minecraftforge.fml.common.gameevent.TickEvent.ServerTickEvent event) {
+        Placer.clear();
         if (event.phase == net.minecraftforge.fml.common.gameevent.TickEvent.Phase.START && flowOverridesPending) {
             flowOverridesPending = false;
             clearFlowOverrides();
@@ -186,7 +198,7 @@ public final class WaterRules {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void fluidloggable(FluidloggableEvent event) {
-        if (decide(event.state, event.fluidState) == Boolean.FALSE) {
+        if (decide(event.state, event.fluidState, event.access, event.pos) == Boolean.FALSE) {
             event.setCanceled(true);
             event.setResult(Event.Result.DENY);
         }
@@ -198,6 +210,15 @@ public final class WaterRules {
      */
     @Nullable
     public static Boolean decide(IBlockState state, FluidState fluid) {
+        return decide(state, fluid, null, null);
+    }
+
+    /**
+     * {@link #decide(IBlockState, FluidState)} at a position: in SNEAK mode, a sneaking placer there or water the block
+     * already holds lets a {@link #VANILLA_DRY} block keep a water source.
+     */
+    @Nullable
+    public static Boolean decide(IBlockState state, FluidState fluid, @Nullable IBlockAccess access, @Nullable BlockPos pos) {
         Block block = state.getBlock();
         if (block instanceof Waterloggable) {
             if (fluid.isEmpty()) {
@@ -214,7 +235,98 @@ public final class WaterRules {
         if (isFamily(block)) {
             return Boolean.FALSE;
         }
-        return CoreConfig.waterlogging.vanillaRules ? vanilla(state, fluid) : null;
+        CoreConfig.WaterloggingMode mode = CoreConfig.waterlogging.vanillaBlocks;
+        if (mode == CoreConfig.WaterloggingMode.ALWAYS) {
+            return null;
+        }
+        Boolean rule = vanilla(state, fluid);
+        if (rule == Boolean.FALSE && mode == CoreConfig.WaterloggingMode.SNEAK && pos != null && isAny(block, VANILLA_DRY)
+                && !fluid.isEmpty() && fluid.isSource() && FluidloggedUtils.isCompatibleFluid(fluid.getFluid(), FluidRegistry.WATER)
+                && (Placer.sneakingAt(pos) || holdsWater(access, pos))) {
+            return null;
+        }
+        return rule;
+    }
+
+    /** @return true when the block at the position is not a fluid itself and keeps water beside it */
+    private static boolean holdsWater(@Nullable IBlockAccess access, BlockPos pos) {
+        if (access == null) {
+            return false;
+        }
+        Block here = access.getBlockState(pos).getBlock();
+        if (here instanceof BlockLiquid || here instanceof IFluidBlock) {
+            return false;
+        }
+        FluidState kept = FluidloggedUtils.getFluidState(access, pos);
+        return !kept.isEmpty() && FluidloggedUtils.isCompatibleFluid(kept.getFluid(), FluidRegistry.WATER);
+    }
+
+    /**
+     * Who is placing a block or emptying a bucket right now, for SNEAK: set from the right-click events on each logical
+     * side's own thread, from that side's player (on a server, the server's player and its sneaking flag, never what a
+     * client says it predicted), and only for the clicked block, the block placed into and the block above it (a
+     * door's upper half). Cleared before the worlds tick and at the end of every tick, so water flowing elsewhere,
+     * generation and commands never see it.
+     */
+    public static final class Placer {
+
+        private static final ThreadLocal<BlockPos[]> AT = new ThreadLocal<BlockPos[]>();
+
+        private Placer() {
+        }
+
+        public static boolean sneakingAt(BlockPos pos) {
+            BlockPos[] at = AT.get();
+            if (at == null) {
+                return false;
+            }
+            for (BlockPos p : at) {
+                if (p.equals(pos)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        static void set(EntityPlayer player, @Nullable BlockPos clicked, @Nullable EnumFacing face) {
+            if (clicked == null || !player.isSneaking()) {
+                AT.remove();
+                return;
+            }
+            BlockPos placed = face == null ? clicked : clicked.offset(face);
+            AT.set(new BlockPos[] {clicked.toImmutable(), placed.toImmutable(), placed.up().toImmutable(), clicked.up().toImmutable()});
+        }
+
+        static void clear() {
+            AT.remove();
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void rightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        Placer.set(event.getEntityPlayer(), event.getPos(), event.getFace());
+    }
+
+    /** A bucket: the block the player looks at, as {@code ItemBucket} finds it (no liquids). */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void rightClickItem(PlayerInteractEvent.RightClickItem event) {
+        EntityPlayer player = event.getEntityPlayer();
+        if (!player.isSneaking()) {
+            Placer.clear();
+            return;
+        }
+        RayTraceResult hit = ForgeHooks.rayTraceEyes(player, player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue() + 1);
+        Placer.set(player, hit != null && hit.typeOfHit == RayTraceResult.Type.BLOCK ? hit.getBlockPos() : null, hit == null ? null : hit.sideHit);
+    }
+
+    @SubscribeEvent
+    public static void worldTick(net.minecraftforge.fml.common.gameevent.TickEvent.WorldTickEvent event) {
+        Placer.clear();
+    }
+
+    @SubscribeEvent
+    public static void clientTick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent event) {
+        Placer.clear();
     }
 
     /** Current Java's rule for a class on Fluidlogged API's built-in list, or null for any other block. */

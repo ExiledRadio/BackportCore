@@ -10,6 +10,8 @@ import git.jbredwards.fluidlogged_api.api.util.FluidState;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.block.BlockDoor;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -25,9 +27,11 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Vanilla's blocks under {@code waterlogging.vanillaRules} (current Java's rules over Fluidlogged API's built-in list):
+ * Vanilla's blocks under each {@code waterlogging.vanillaBlocks} mode (current Java's rules over Fluidlogged API's built-in list):
  * a door or fence gate placed in water is dry and the water around it stays, a bucket cannot waterlog them, a
- * trapdoor still waterlogs, a button is washed away; off, Fluidlogged API's own list decides again.
+ * trapdoor still waterlogs, a button is washed away; SNEAK keeps the water for a player who sneaks while placing or
+ * emptying a bucket (through the server's own interaction path, so the sneak flag is the server player's); ALWAYS
+ * gives Fluidlogged API's own list back.
  */
 final class VanillaWaterTests {
 
@@ -88,6 +92,31 @@ final class VanillaWaterTests {
         player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
     }
 
+    /** A right click on the floor under {@code pos} through the server's interaction manager, as a player's packet. */
+    private static void clickAsPlayer(World world, BlockPos pos, ItemStack stack, boolean sneaking) {
+        EntityPlayerMP player = (EntityPlayerMP) player(world);
+        player.setSneaking(sneaking);
+        player.setHeldItem(EnumHand.MAIN_HAND, stack);
+        player.interactionManager.processRightClickBlock(player, world, stack, EnumHand.MAIN_HAND, pos.down(), EnumFacing.UP, 0.5F, 1.0F, 0.5F);
+        player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setSneaking(false);
+    }
+
+    /** {@link #bucketAt} through the server's RightClickItem path, sneaking or not. */
+    private static void bucketAsPlayer(World world, BlockPos target, boolean sneaking) {
+        EntityPlayerMP player = (EntityPlayerMP) player(world);
+        player.setLocationAndAngles(target.getX() + 0.5, target.getY() + 0.1 - player.getEyeHeight(), target.getZ() + 2.5, 180.0F, 0.0F);
+        player.setSneaking(sneaking);
+        ItemStack bucket = new ItemStack(Items.WATER_BUCKET);
+        player.setHeldItem(EnumHand.MAIN_HAND, bucket);
+        // processRightClick's own order (it then syncs the container, which a fake player cannot take): the event, then the item.
+        if (net.minecraftforge.common.ForgeHooks.onItemRightClick(player, EnumHand.MAIN_HAND) == null) {
+            bucket.useItemRightClick(world, player, EnumHand.MAIN_HAND);
+        }
+        player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+        player.setSneaking(false);
+    }
+
     private static boolean source(World world, BlockPos pos) {
         IBlockState s = world.getBlockState(pos);
         return s.getBlock() == Blocks.WATER && s.getValue(BlockLiquid.LEVEL) == 0;
@@ -113,7 +142,7 @@ final class VanillaWaterTests {
 
     static void schedule() {
         then(1, "vanilla water rules", world -> {
-            check("vanilla rules: on by default", CoreConfig.waterlogging.vanillaRules);
+            check("vanilla rules: VANILLA by default", CoreConfig.waterlogging.vanillaBlocks == CoreConfig.WaterloggingMode.VANILLA);
             check("P95 applied (water stops at a dry door, as 1.12.2's isBlocked)", "applied".equals(Asm.state("P95")), Asm.state("P95"));
             FluidState water = FluidState.of(FluidRegistry.WATER);
             FluidState lava = FluidState.of(FluidRegistry.LAVA);
@@ -144,14 +173,14 @@ final class VanillaWaterTests {
             check("vanilla rules: a double slab holds no water", WaterRules.decide(Blocks.DOUBLE_STONE_SLAB.getDefaultState(), water) == Boolean.FALSE);
             check("vanilla rules: a block off Fluidlogged API's list is left to it", WaterRules.decide(Blocks.STONE.getDefaultState(), water) == null
                     && WaterRules.decide(Blocks.TORCH.getDefaultState(), water) == null);
-            CoreConfig.waterlogging.vanillaRules = false;
+            CoreConfig.waterlogging.vanillaBlocks = CoreConfig.WaterloggingMode.ALWAYS;
             try {
-                check("vanilla rules off: a door is left to Fluidlogged API", WaterRules.decide(Blocks.OAK_DOOR.getDefaultState(), water) == null);
-                check("vanilla rules off: a stair takes lava again (Fluidlogged API's list)", WaterRules.decide(Blocks.OAK_STAIRS.getDefaultState(), lava) == null);
-                check("vanilla rules off: a family block still follows the family rule",
+                check("ALWAYS: a door is left to Fluidlogged API", WaterRules.decide(Blocks.OAK_DOOR.getDefaultState(), water) == null);
+                check("ALWAYS: a stair takes lava again (Fluidlogged API's list)", WaterRules.decide(Blocks.OAK_STAIRS.getDefaultState(), lava) == null);
+                check("ALWAYS: a family block still follows the family rule",
                         WaterRules.decide(TestBlocks.dryStairs.getDefaultState(), water) == Boolean.FALSE);
             } finally {
-                CoreConfig.waterlogging.vanillaRules = true;
+                CoreConfig.waterlogging.vanillaBlocks = CoreConfig.WaterloggingMode.VANILLA;
             }
 
             BlockPos spawn = world.getSpawnPoint();
@@ -187,13 +216,13 @@ final class VanillaWaterTests {
             check("placed: a button goes into the water", world.getBlockState(button).getBlock() == Blocks.STONE_BUTTON, world.getBlockState(button));
 
             BlockPos off = base.add(32, 0, 0);
-            CoreConfig.waterlogging.vanillaRules = false;
+            CoreConfig.waterlogging.vanillaBlocks = CoreConfig.WaterloggingMode.ALWAYS;
             try {
                 placeOnFloor(world, off, new ItemStack(Items.OAK_DOOR));
-                check("setting off: a door placed in water keeps it (Fluidlogged API's list)",
+                check("ALWAYS: a door placed in water keeps it (Fluidlogged API's list)",
                         world.getBlockState(off).getBlock() == Blocks.OAK_DOOR && Waterlogging.hasWater(world, off), world.getBlockState(off));
             } finally {
-                CoreConfig.waterlogging.vanillaRules = true;
+                CoreConfig.waterlogging.vanillaBlocks = CoreConfig.WaterloggingMode.VANILLA;
             }
             // Back on: the door it waterlogged is told its neighbors changed; the check below sees what it keeps.
             world.notifyNeighborsOfStateChange(off, Blocks.OAK_DOOR, false);
@@ -220,11 +249,11 @@ final class VanillaWaterTests {
                     && Waterlogging.hasWater(world, button), world.getBlockState(button));
 
             BlockPos off = base.add(32, 0, 0);
-            check("setting back on: a door already holding water keeps it (nothing in a world is changed)",
+            check("VANILLA again: a door already holding water keeps it (nothing in a world is changed)",
                     world.getBlockState(off).getBlock() == Blocks.OAK_DOOR && Waterlogging.hasWater(world, off), world.getBlockState(off));
 
             // Buckets, in dry trays.
-            CoreConfig.waterlogging.vanillaRules = true;
+            CoreConfig.waterlogging.vanillaBlocks = CoreConfig.WaterloggingMode.VANILLA;
             placeOnFloor(world, base.add(0, 0, 8), new ItemStack(Items.OAK_DOOR));
             placeOnFloor(world, base.add(8, 0, 8), new ItemStack(Blocks.OAK_FENCE_GATE));
             placeOnFloor(world, base.add(16, 0, 8), new ItemStack(Blocks.TRAPDOOR));
@@ -253,6 +282,83 @@ final class VanillaWaterTests {
             check("bucket, 2 s on: the door is dry with water spread around it", world.getBlockState(door).getBlock() == Blocks.OAK_DOOR
                     && !Waterlogging.hasWater(world, door) && Waterlogging.hasWater(world, door.east()), world.getBlockState(door.east()));
             check("bucket, 2 s on: the fence gate is dry", world.getBlockState(gate).getBlock() == Blocks.OAK_FENCE_GATE && !Waterlogging.hasWater(world, gate));
+        });
+
+        // SNEAK: pools at x 40 to 56, trays behind them.
+        then(1, "sneak water setup", world -> {
+            for (int i = 0; i < 3; i++) {
+                pool(world, base.add(40 + 8 * i, 0, 0));
+            }
+            tray(world, base.add(40, 0, 8));
+            tray(world, base.add(48, 0, 8));
+            CoreConfig.waterlogging.vanillaBlocks = CoreConfig.WaterloggingMode.SNEAK;
+            FluidState water = FluidState.of(FluidRegistry.WATER);
+            check("SNEAK: with no one placing, a door still holds no water", WaterRules.decide(Blocks.OAK_DOOR.getDefaultState(), water) == Boolean.FALSE);
+            check("SNEAK: a trapdoor still refuses lava", WaterRules.decide(Blocks.TRAPDOOR.getDefaultState(), FluidState.of(FluidRegistry.LAVA)) == Boolean.FALSE);
+        });
+        then(2, "sneak water placing", world -> {
+            CoreConfig.waterlogging.vanillaBlocks = CoreConfig.WaterloggingMode.SNEAK;
+            try {
+                BlockPos plain = base.add(40, 0, 0);
+                clickAsPlayer(world, plain, new ItemStack(Items.OAK_DOOR), false);
+                check("SNEAK: a door placed normally (server player not sneaking) is dry", world.getBlockState(plain).getBlock() == Blocks.OAK_DOOR
+                        && !Waterlogging.hasWater(world, plain) && !Waterlogging.hasWater(world, plain.up()), world.getBlockState(plain));
+
+                BlockPos sneaked = base.add(48, 0, 0);
+                clickAsPlayer(world, sneaked, new ItemStack(Items.OAK_DOOR), true);
+                check("SNEAK: a door placed while the server player sneaks keeps the water (both halves)",
+                        world.getBlockState(sneaked).getBlock() == Blocks.OAK_DOOR && Waterlogging.hasWaterSource(world, sneaked)
+                                && Waterlogging.hasWaterSource(world, sneaked.up()), world.getBlockState(sneaked));
+                check("SNEAK: the sneak is only for the clicked spot", !WaterRules.Placer.sneakingAt(base.add(40, 0, 0)));
+
+                BlockPos gate = base.add(56, 0, 0);
+                clickAsPlayer(world, gate, new ItemStack(Blocks.OAK_FENCE_GATE), true);
+                check("SNEAK: a fence gate placed while sneaking keeps the water", world.getBlockState(gate).getBlock() == Blocks.OAK_FENCE_GATE
+                        && Waterlogging.hasWaterSource(world, gate), world.getBlockState(gate));
+
+                clickAsPlayer(world, base.add(40, 0, 8), new ItemStack(Items.OAK_DOOR), false);
+                clickAsPlayer(world, base.add(48, 0, 8), new ItemStack(Items.OAK_DOOR), false);
+            } finally {
+                CoreConfig.waterlogging.vanillaBlocks = CoreConfig.WaterloggingMode.VANILLA;
+            }
+        });
+        then(1, "sneak water next tick", world -> {
+            check("SNEAK: the sneak is forgotten by the next tick", !WaterRules.Placer.sneakingAt(base.add(48, 0, 0)));
+            CoreConfig.waterlogging.vanillaBlocks = CoreConfig.WaterloggingMode.SNEAK;
+            try {
+                BlockPos sneaked = base.add(48, 0, 0);
+                ((BlockDoor) Blocks.OAK_DOOR).toggleDoor(world, sneaked, true);
+                check("SNEAK: opening the waterlogged door keeps its water", world.getBlockState(sneaked).getValue(BlockDoor.OPEN)
+                        && Waterlogging.hasWaterSource(world, sneaked) && Waterlogging.hasWaterSource(world, sneaked.up()), world.getBlockState(sneaked));
+                BlockPos plainBucket = base.add(40, 0, 8);
+                BlockPos sneakBucket = base.add(48, 0, 8);
+                check("SNEAK bucket setup: two doors on dry floors", world.getBlockState(plainBucket).getBlock() == Blocks.OAK_DOOR
+                        && world.getBlockState(sneakBucket).getBlock() == Blocks.OAK_DOOR, world.getBlockState(plainBucket) + " " + world.getBlockState(sneakBucket));
+                bucketAsPlayer(world, plainBucket, false);
+                check("SNEAK: a bucket emptied at a door without sneaking leaves it dry", !Waterlogging.hasWater(world, plainBucket)
+                        && Waterlogging.hasWater(world, plainBucket.south()), world.getBlockState(plainBucket.south()));
+                bucketAsPlayer(world, sneakBucket, true);
+                check("SNEAK: a bucket emptied at a door while sneaking waterlogs it", Waterlogging.hasWaterSource(world, sneakBucket)
+                        && world.getBlockState(sneakBucket).getBlock() == Blocks.OAK_DOOR, world.getBlockState(sneakBucket));
+            } finally {
+                CoreConfig.waterlogging.vanillaBlocks = CoreConfig.WaterloggingMode.VANILLA;
+            }
+        });
+        then(40, "sneak water after", world -> {
+            CoreConfig.waterlogging.vanillaBlocks = CoreConfig.WaterloggingMode.SNEAK;
+            try {
+                BlockPos plain = base.add(40, 0, 0);
+                check("SNEAK, 2 s on: the normally placed door is still there and dry", world.getBlockState(plain).getBlock() == Blocks.OAK_DOOR
+                        && !Waterlogging.hasWater(world, plain), world.getBlockState(plain));
+                BlockPos sneaked = base.add(48, 0, 0);
+                check("SNEAK, 2 s on: the sneak-placed door is still waterlogged", world.getBlockState(sneaked).getBlock() == Blocks.OAK_DOOR
+                        && Waterlogging.hasWaterSource(world, sneaked), world.getBlockState(sneaked));
+                BlockPos sneakBucket = base.add(48, 0, 8);
+                check("SNEAK, 2 s on: the bucket-waterlogged door keeps its water", world.getBlockState(sneakBucket).getBlock() == Blocks.OAK_DOOR
+                        && Waterlogging.hasWaterSource(world, sneakBucket), world.getBlockState(sneakBucket));
+            } finally {
+                CoreConfig.waterlogging.vanillaBlocks = CoreConfig.WaterloggingMode.VANILLA;
+            }
         });
     }
 }

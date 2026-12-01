@@ -6,7 +6,7 @@ import com.exiledradio.backportcore.waterlog.Waterlogging;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
-import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -30,9 +30,10 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 
 /**
- * An oak door placed in a pool of water, seen from above the pool's glass side, with {@code waterlogging.vanillaRules} on
- * (dry: an air pocket, as current Java) and off (Fluidlogged API waterlogs it). Screenshots {@code
- * eclipse/screenshots/waterlog_door_vanilla.png} and {@code waterlog_door_fluidlogged.png}. Run with {@code
+ * An oak door placed in a pool of water, seen from above the pool's glass side, in each {@code waterlogging.vanillaBlocks}
+ * mode: VANILLA (dry: an air pocket, as current Java), ALWAYS (Fluidlogged API waterlogs it) and SNEAK with the door
+ * placed by a sneaking player (waterlogged). Screenshots {@code eclipse/screenshots/waterlog_door_vanilla.png},
+ * {@code waterlog_door_fluidlogged.png} and {@code waterlog_door_sneak.png}. Run with {@code
  * BACKPORTCORE_WATERSHOTS=1 ./gradlew runClient -Pselftest=all}; it closes the game.
  */
 @SideOnly(Side.CLIENT)
@@ -43,6 +44,7 @@ final class ClientWaterShots {
     private static final int Y = 4;
     private static final BlockPos A = new BlockPos(8, Y, 8);
     private static final BlockPos B = A.add(10, 0, 0);
+    private static final BlockPos C = A.add(20, 0, 0);
 
     private int stage;
     private int ticks;
@@ -120,11 +122,29 @@ final class ClientWaterShots {
                     if (this.ticks == 80) {
                         shot(mc, "waterlog_door_fluidlogged.png");
                         next();
+                    }
+                    break;
+                case 4:
+                    if (this.ticks == 1) {
+                        teleport(mc, C);
+                    }
+                    camera(mc);
+                    if (this.ticks == 40) {
+                        mc.renderGlobal.loadRenderers();
+                        server(mc, s -> {
+                            WorldServer w = s.getWorld(0);
+                            check("water shots: SNEAK, the door a sneaking player placed is waterlogged", w.getBlockState(C).getBlock() == Blocks.OAK_DOOR
+                                    && Waterlogging.hasWater(w, C), w.getBlockState(C));
+                        });
+                    }
+                    if (this.ticks == 80) {
+                        shot(mc, "waterlog_door_sneak.png");
+                        next();
                         mc.loadWorld(null);
                         mc.displayGuiScreen(new GuiMainMenu());
                     }
                     break;
-                case 4:
+                case 5:
                     if (this.ticks >= 40) {
                         BackportCore.LOGGER.info("CLIENT SELFTEST DONE pass={} fail={}", SelfTestRunner.pass, SelfTestRunner.fail);
                         mc.shutdown();
@@ -137,7 +157,7 @@ final class ClientWaterShots {
         } catch (Throwable t) {
             SelfTestRunner.fail("water shots stage " + this.stage + " threw", t.toString());
             BackportCore.LOGGER.error("CLIENT SELFTEST water shots stage {} threw", this.stage, t);
-            this.stage = 4;
+            this.stage = 5;
             this.ticks = 0;
             mc.loadWorld(null);
             mc.displayGuiScreen(new GuiMainMenu());
@@ -176,8 +196,10 @@ final class ClientWaterShots {
         world.getWorldInfo().setRaining(false);
         pool(world, A);
         pool(world, B);
-        place(world, A, true);
-        place(world, B, false);
+        pool(world, C);
+        place(world, A, CoreConfig.WaterloggingMode.VANILLA, false);
+        place(world, B, CoreConfig.WaterloggingMode.ALWAYS, false);
+        place(world, C, CoreConfig.WaterloggingMode.SNEAK, true);
     }
 
     /** Water two deep, 5 wide and 3 long around {@code c}, stone floor and walls, glass on the south side. */
@@ -194,19 +216,22 @@ final class ClientWaterShots {
         }
     }
 
-    private static void place(WorldServer world, BlockPos pos, boolean vanillaRules) {
-        boolean was = CoreConfig.waterlogging.vanillaRules;
-        CoreConfig.waterlogging.vanillaRules = vanillaRules;
+    /** A right click through the server's interaction manager, as a player's packet, sneaking or not. */
+    private static void place(WorldServer world, BlockPos pos, CoreConfig.WaterloggingMode mode, boolean sneaking) {
+        CoreConfig.WaterloggingMode was = CoreConfig.waterlogging.vanillaBlocks;
+        CoreConfig.waterlogging.vanillaBlocks = mode;
         try {
-            EntityPlayer player = FakePlayerFactory.getMinecraft(world);
+            EntityPlayerMP player = FakePlayerFactory.getMinecraft(world);
+            player.setSneaking(sneaking);
             // Facing north, as the camera does: the door is hung on the pool's far side of its block.
             player.setLocationAndAngles(pos.getX() + 0.5, pos.getY(), pos.getZ() + 2.5, 180.0F, 0.0F);
             ItemStack door = new ItemStack(Items.OAK_DOOR);
             player.setHeldItem(EnumHand.MAIN_HAND, door);
-            door.onItemUse(player, world, pos.down(), EnumHand.MAIN_HAND, EnumFacing.UP, 0.5F, 1.0F, 0.5F);
+            player.interactionManager.processRightClickBlock(player, world, door, EnumHand.MAIN_HAND, pos.down(), EnumFacing.UP, 0.5F, 1.0F, 0.5F);
             player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setSneaking(false);
         } finally {
-            CoreConfig.waterlogging.vanillaRules = was;
+            CoreConfig.waterlogging.vanillaBlocks = was;
         }
     }
 
