@@ -45,7 +45,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  */
 final class SharedBlocksTests {
 
-    private static final String[] FAMILY = {"villagerbackport", "updateaquaticbackport", "trailsandtalesbackport"};
+    private static final String[] FAMILY = {"villagerbackport", "updateaquaticbackport", "trailsandtalesbackport", "buzzybeesbackport"};
 
     private SharedBlocksTests() {
     }
@@ -102,10 +102,30 @@ final class SharedBlocksTests {
             }
         }
         int n = SharedBlocks.names().size();
-        check("shared blocks: all 29 registered under backportcore, each with its item", n == 29 && registered == n, registered + "/" + n);
+        check("shared blocks: all 30 registered under backportcore, each with its item", n == 30 && registered == n, registered + "/" + n);
         check("shared blocks: Core owns them all; Trails & Tales copies none", owned == n, owned);
-        check("shared blocks: every V&P, Update Aquatic and Trails & Tales block name becomes Core's", remaps == 3 * n, remaps);
-        check("shared blocks: and every item name", itemRemaps == 3 * n, itemRemaps);
+        check("shared blocks: every V&P, Update Aquatic, Trails & Tales and Buzzy Bees block name becomes Core's", remaps == FAMILY.length * n, remaps);
+        check("shared blocks: and every item name", itemRemaps == FAMILY.length * n, itemRemaps);
+
+        // The campfire: one tile entity, older ids loading as Core's and saving under Core's id.
+        ResourceLocation te = net.minecraft.tileentity.TileEntity.getKey(com.exiledradio.backportcore.shared.campfire.TileEntityCampfire.class);
+        ResourceLocation vp = net.minecraft.tileentity.TileEntity.getKey(com.exiledradio.backportcore.shared.campfire.CampfireContent.LegacyVillagerBackport.class);
+        ResourceLocation bb = net.minecraft.tileentity.TileEntity.getKey(com.exiledradio.backportcore.shared.campfire.CampfireContent.LegacyBuzzyBees.class);
+        check("shared blocks: campfire tile entity, and both older ids registered to load as it",
+                new ResourceLocation("backportcore", "campfire").equals(te) && new ResourceLocation("villagerbackport", "campfire").equals(vp)
+                        && new ResourceLocation("buzzybeesbackport", "campfire").equals(bb), te + " " + vp + " " + bb);
+        net.minecraft.nbt.NBTTagCompound old = new net.minecraft.nbt.NBTTagCompound();
+        old.setString("id", "buzzybeesbackport:campfire");
+        old.setInteger("x", 0);
+        old.setInteger("y", 0);
+        old.setInteger("z", 0);
+        net.minecraft.tileentity.TileEntity loaded = net.minecraft.tileentity.TileEntity.create(world, old);
+        String savedId = loaded == null ? null : loaded.writeToNBT(new net.minecraft.nbt.NBTTagCompound()).getString("id");
+        check("shared blocks: a Buzzy Bees campfire tile entity loads and saves as Core's",
+                loaded instanceof com.exiledradio.backportcore.shared.campfire.TileEntityCampfire && "backportcore:campfire".equals(savedId), savedId);
+        IRecipe campfire = ForgeRegistries.RECIPES.getValue(new ResourceLocation("backportcore", "campfire"));
+        check("shared blocks: campfire recipe", campfire != null && campfire.getRecipeOutput().getItem()
+                == Item.getItemFromBlock(com.exiledradio.backportcore.shared.campfire.CampfireContent.campfire));
         check("shared blocks: Core's supplied copies had the same metadata (a world's copies become the real blocks)",
                 layoutRows == 28 && layoutStates > 100 && layoutBad == 0, layoutRows + " rows, " + layoutStates + " states, " + layoutBad + " differ");
         check("shared blocks: smithing table stays Village & Pillage's", "villagerbackport".equals(BlockOwnership.owner("smithing_table")));

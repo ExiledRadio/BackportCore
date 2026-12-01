@@ -11,7 +11,7 @@
 *   Fixed: thick fog in rain with a 1.21.6 or later look, worst under a roof and at low render distances (at 2 chunks the nearest blocks were 80% fog). Rain now adds 1.21.6's light haze: about 15% at your feet, fading into the normal fog at the render distance.
 *   **Core's supplied blocks can be crafted** with their vanilla recipes when every ingredient is in the game, such as an iron chain from two iron nuggets and an iron ingot. Smelting too, such as cobbled deepslate into deepslate. Blocks whose ingredients are missing stay decorative.
 *   For mod authors: `DynamicTrees.has(world, pos, feature)` says whether Dynamic Trees takes a tree at a spot, so worldgen can leave a spot it refuses empty instead of placing a static tree.
-*   **Stripped logs and wood, wood trapdoors, buttons and pressure plates, blue ice and sea pickles now come with Backport Core**, in every game, under names that never change (`backportcore:stripped_oak_log` and so on). Village & Pillage and Update Aquatic both had them, and adding or removing either one renamed them. Blocks and items in existing worlds carry over, with no missing-blocks warning.
+*   **Stripped logs and wood, wood trapdoors, buttons and pressure plates, blue ice, sea pickles and the campfire now come with Backport Core**, in every game, under names that never change (`backportcore:stripped_oak_log` and so on). Village & Pillage, Update Aquatic and Buzzy Bees had them, and adding or removing one renamed them (a Buzzy Bees world stopped at the missing-blocks prompt once Village & Pillage was added). Blocks and items in existing worlds carry over, with no missing-blocks warning.
 
 # 1.5.0
 

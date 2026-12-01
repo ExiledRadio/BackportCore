@@ -1,7 +1,8 @@
 # Shared blocks
 
 Blocks more than one backport needs. Since Core 1.5.1, Core registers the ones Village & Pillage Backport and Update
-Aquatic Backport both had, once, under `backportcore:` names that never change. Code: `shared/` (`SharedBlocks`).
+Aquatic Backport both had, and the campfire V&P and Buzzy Bees Backport both had, once, under `backportcore:` names that
+never change. Code: `shared/` (`SharedBlocks`).
 Everything else stays in its own backport.
 
 ## Why
@@ -35,7 +36,8 @@ stand-ins, registered only when no backport has the block.
 | `sea_pickle` | UA, V&P (placeholder) | UA owned; V&P kept a placeholder without UA | **Core** |
 | `smithing_table` | V&P, Nether Update, T&T | V&P owns; the others copy | unchanged |
 | `lantern`, `mossy_stone_brick_{slab,stairs,wall}`, `smooth_quartz_slab`, `stone_brick_wall` | Nether Update, V&P | copy while the other is absent | unchanged |
-| `campfire` | V&P, Buzzy Bees | V&P owns; Buzzy Bees copies | unchanged |
+| `campfire` | V&P, Buzzy Bees | V&P's; Buzzy Bees copied it without V&P, with no remap between them (a Buzzy Bees world stopped at the missing-blocks prompt once V&P was added) | **Core** |
+| `soul_campfire` | Nether Update | Nether Update's alone (Buzzy Bees only reads it, through `BeeSmoke.addSource`) | unchanged, not a duplicate |
 | `bamboo`, `bamboo_sapling` | V&P, T&T | V&P owns; T&T copies | unchanged |
 | `chain` | Nether Update, T&T | Nether Update owns; T&T copies | unchanged |
 | `tuff`, the copper set (47 blocks), `copper_ore`, `raw_copper_block` | Caves & Cliffs, Tricky Trials (tuff: also Game Drops) | C&C owns; the others copy | unchanged |
@@ -59,8 +61,9 @@ Each block keeps its vanilla-matching path under `backportcore:`, for example `b
 `backportcore:spruce_trapdoor` and `backportcore:sea_pickle`. These are the same names Core's supplied decorative
 copies already used, so a world that holds those copies gets the real blocks under the same names.
 
-There are 29 blocks, each with an item: 12 stripped logs and woods, 15 trapdoors, buttons and pressure plates, blue
-ice, and the sea pickle. That is 29 block ids, and the 28 non-pickle names stop using a supplied-copy slot.
+There are 30 blocks, each with an item: 12 stripped logs and woods, 15 trapdoors, buttons and pressure plates, blue
+ice, the sea pickle and the campfire. That is 30 block ids, and the 28 wood and ice names stop using a supplied-copy
+slot.
 
 ### Registered in every game
 
@@ -90,6 +93,22 @@ Block models and textures live under `shared/`. Blockstates and item models repl
 same names, and `tools/supplied-blocks/generate.py` now skips those names. The supplied table rows stay, for a game
 where an older backport still has the blocks.
 
+### The campfire
+
+`shared/campfire/` is V&P's campfire, moved unchanged. That includes the block, tile entity, cooking recipes, events,
+the dowsing packet (now on Core's `backportcore_fire` channel), smoke particles and renderer. It also brings the crackle
+sound, the crafting recipe (now in code) and the assets. Two things stay with the mods:
+
+- **Cook time, extra foods and excluded foods** stay in V&P's and Buzzy Bees' `campfire.*` config. Each mod hands its
+  values to `CampfireContent.settings`; V&P's win when both are installed.
+- **V&P's interact-with-campfire statistic** stays with V&P (`CampfireContent.cookStat`).
+
+Both mods' `campfire.enabled` switches are gone.
+
+Tile entities have no missing-mapping event in 1.12.2, so the old tile entity ids `villagerbackport:campfire` and
+`buzzybeesbackport:campfire` are registered to subclasses (`CampfireContent.Legacy*`). These load the old campfire's
+food and cook times, then save it under `backportcore:campfire`.
+
 ### Remaps
 
 The owner table now says `backportcore` for all 29 names. Two handlers rename old names:
@@ -100,6 +119,10 @@ The owner table now says `backportcore` for all 29 names. Two handlers rename ol
   carries over unchanged.
 - **Back:** `SharedBlocks.missingBlocks` and `missingItems` handle a world saved with Core's names and opened beside
   an older backport (next section). They turn Core's names into that backport's.
+- **Sounds:** Forge saves sound event ids in the world too, so the first upgrade test stopped at the prompt over
+  `villagerbackport:item.axe.strip`. `SharedBlocks.missingSounds` renames V&P's and UA's `item.axe.strip`, and V&P's
+  and Buzzy Bees' `block.campfire.crackle`, to Core's. Beside an older V&P or Buzzy Bees it renames Core's crackle back
+  to theirs.
 
 `SuppliedBlocks` never registers a copy of a shared name, and its own two-way rename skips those names.
 
@@ -114,6 +137,9 @@ V&P 2.8.1 and UA 1.3.1 need Core 1.5.1. Core 1.5.1 can still meet an older V&P o
 | UA < 1.3.1, no V&P | UA's copies (owner `villagerbackport`, absent, as in 1.5.0) | UA's |
 | UA < 1.3.1 with V&P ≥ 2.8.1 | Core's (UA 1.3.0 never copies beside V&P) | UA's |
 | anything else | Core's | Core's |
+
+The campfire follows the same rule. V&P before 2.8.1 keeps its own campfire, and Buzzy Bees before 1.2.1 without V&P
+keeps its copy. In every other case the campfire is Core's.
 
 When Core steps aside, it logs a `Backport check:` warning that names the mod to update. This follows the same rule
 as the debug stick's move.
@@ -137,6 +163,15 @@ It dropped `woodset/`, `migrate/UpdateAquaticPickles`, `BlockSeaPickleKept`, `It
 - frozen-ocean blue ice through the owner table.
 
 It dropped `woodset/`, `pickle/`, `tools/woodset`, and the blocks' assets, lang keys and sound.
+
+**Buzzy Bees 1.2.1** keeps:
+
+- `BeeSmoke` and the dispenser's fire charge, which read Core's campfire by name and `lit`, as before;
+- the campfire's cooking settings.
+
+It dropped `campfire/`, `tools/campfire`, the copy's assets, lang keys, sound and recipe, and `campfire.enabled`. V&P
+2.8.1 also gives Core its cooking settings and the statistic hook, and points villages, trades, Future MC pairs and
+conversion, and the campfire recipe book at Core's campfire.
 
 **The other backports:**
 

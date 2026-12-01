@@ -6405,5 +6405,17 @@
    }
   ],
   "subtitle": "subtitles.backportcore.item.axe.strip"
+ },
+ "block.campfire.crackle": {
+  "category": "block",
+  "sounds": [
+   "backportcore:block/campfire/crackle1",
+   "backportcore:block/campfire/crackle2",
+   "backportcore:block/campfire/crackle3",
+   "backportcore:block/campfire/crackle4",
+   "backportcore:block/campfire/crackle5",
+   "backportcore:block/campfire/crackle6"
+  ],
+  "subtitle": "subtitles.backportcore.block.campfire.crackle"
  }
 }

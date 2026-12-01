@@ -72,6 +72,7 @@ public final class SharedBlocks {
 
     public static final String VILLAGE_AND_PILLAGE = "villagerbackport";
     public static final String UPDATE_AQUATIC = "updateaquaticbackport";
+    public static final String BUZZY_BEES = "buzzybeesbackport";
 
     /** 1.14's burn time for a wooden button. Trapdoors, plates and logs get 300 from their material. */
     private static final int BUTTON_BURN_TIME = 100;
@@ -98,6 +99,8 @@ public final class SharedBlocks {
     private static String woodLegacy;
     @Nullable
     private static String pickleLegacy;
+    @Nullable
+    private static String campfireLegacy;
 
     /** Switches other mods keep for axe stripping ({@link #axeStripping}); any one off turns it off. */
     private static final List<BooleanSupplier> STRIPPING = new ArrayList<BooleanSupplier>();
@@ -136,11 +139,15 @@ public final class SharedBlocks {
     public static Set<String> names() {
         Set<String> out = new LinkedHashSet<String>(woodNames());
         out.add("sea_pickle");
+        out.add("campfire");
         return out;
     }
 
     /** @return true if Core registers this path ({@code backportcore:<path>}) in this game */
     public static boolean registers(String path) {
+        if ("campfire".equals(path)) {
+            return com.exiledradio.backportcore.shared.campfire.CampfireContent.active();
+        }
         return "sea_pickle".equals(path) ? pickleActive : woodActive && woodNames().contains(path);
     }
 
@@ -164,16 +171,30 @@ public final class SharedBlocks {
         if (ua && older(UPDATE_AQUATIC, "1.3.1")) {
             pickleLegacy = UPDATE_AQUATIC;
         }
+        if (vp && older(VILLAGE_AND_PILLAGE, "2.8.1")) {
+            campfireLegacy = VILLAGE_AND_PILLAGE;
+        } else if (!vp && Loader.isModLoaded(BUZZY_BEES) && older(BUZZY_BEES, "1.2.1")) {
+            // Buzzy Bees before 1.2.1 registers its copy whenever V&P is absent.
+            campfireLegacy = BUZZY_BEES;
+        }
         woodActive = woodLegacy == null;
         pickleActive = pickleLegacy == null;
+        com.exiledradio.backportcore.shared.campfire.CampfireContent.setActive(campfireLegacy == null);
+        com.exiledradio.backportcore.shared.campfire.CampfireContent.initNetwork();
 
         // Core 1.5.0's table, for the group an older backport still registers: V&P owned the wood blocks (Update
         // Aquatic only ever copied them), Update Aquatic the sea pickle.
         BlockOwnership.reassign(woodActive ? BackportCore.MOD_ID : VILLAGE_AND_PILLAGE, woodNames().toArray(new String[0]));
         BlockOwnership.reassign(pickleActive ? BackportCore.MOD_ID : UPDATE_AQUATIC, "sea_pickle");
+        // The campfire was V&P's, Buzzy Bees' copy only without it; nothing owned it in Core 1.5.0's table.
+        BlockOwnership.reassign(campfireLegacy == null ? BackportCore.MOD_ID : VILLAGE_AND_PILLAGE, "campfire");
         if (woodLegacy != null) {
             BackportCore.LOGGER.warn("Backport check: {} {} still registers its own stripped logs, wood trapdoors and blue ice;"
                     + " Backport Core leaves them to it. Update it to use Backport Core's.", woodLegacy, version(woodLegacy));
+        }
+        if (campfireLegacy != null) {
+            BackportCore.LOGGER.warn("Backport check: {} {} still registers its own campfire; Backport Core leaves it to it."
+                    + " Update it to use Backport Core's.", campfireLegacy, version(campfireLegacy));
         }
         if (pickleLegacy != null) {
             BackportCore.LOGGER.warn("Backport check: {} {} still registers its own sea pickle; Backport Core leaves it to it."
@@ -384,13 +405,42 @@ public final class SharedBlocks {
         }
     }
 
+    /**
+     * Sound events are saved in a world too: V&amp;P's and Update Aquatic's {@code item.axe.strip}, V&amp;P's and Buzzy Bees'
+     * {@code block.campfire.crackle}, become Core's; beside an older backport that still has the campfire, Core's crackle
+     * becomes its.
+     */
+    @SubscribeEvent
+    public static void missingSounds(RegistryEvent.MissingMappings<SoundEvent> event) {
+        for (RegistryEvent.MissingMappings.Mapping<SoundEvent> m : event.getAllMappings()) {
+            String path = m.key.getPath();
+            String ns = m.key.getNamespace();
+            ResourceLocation to = null;
+            if ("item.axe.strip".equals(path) && (VILLAGE_AND_PILLAGE.equals(ns) || UPDATE_AQUATIC.equals(ns))) {
+                to = new ResourceLocation(BackportCore.MOD_ID, path);
+            } else if ("block.campfire.crackle".equals(path)) {
+                if (BackportCore.MOD_ID.equals(ns) && campfireLegacy != null) {
+                    to = new ResourceLocation(campfireLegacy, path);
+                } else if (VILLAGE_AND_PILLAGE.equals(ns) || BUZZY_BEES.equals(ns)) {
+                    to = new ResourceLocation(BackportCore.MOD_ID, path);
+                }
+            }
+            SoundEvent sound = to == null ? null : ForgeRegistries.SOUND_EVENTS.getValue(to);
+            if (sound != null && to.equals(sound.getRegistryName())) {
+                m.remap(sound);
+                log(m.key, to);
+            }
+        }
+    }
+
     @Nullable
     static ResourceLocation legacy(ResourceLocation missing) {
         if (!BackportCore.MOD_ID.equals(missing.getNamespace())) {
             return null;
         }
         String path = missing.getPath();
-        String mod = "sea_pickle".equals(path) ? pickleLegacy : woodNames().contains(path) ? woodLegacy : null;
+        String mod = "sea_pickle".equals(path) ? pickleLegacy : "campfire".equals(path) ? campfireLegacy
+                : woodNames().contains(path) ? woodLegacy : null;
         return mod == null ? null : new ResourceLocation(mod, path);
     }
 
