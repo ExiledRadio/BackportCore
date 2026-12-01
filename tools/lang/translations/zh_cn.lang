@@ -246,3 +246,4 @@ backportcore.general.waterlogging.vanillablocks.sneak=潜行时含水
 backportcore.general.waterlogging.vanillablocks.always=总是
 backportcore.general.waterlogging.vanillablocks.tooltip=原版方块以及基于它们的其他模组方块如何含水。VANILLA：与当前 Java 版相同。门、栅栏门、按钮、压力板、拉杆、红石、头颅等保持干燥，放进水里的门会留下一个空气泡；楼梯、台阶、栅栏、墙、玻璃板、活板门、告示牌、箱子、梯子、铁轨和树叶只接受水源。SNEAK：相同，但潜行时放置干燥方块之一，或潜行时向其中倒一桶水，它会保留水。ALWAYS：由 Fluidlogged API 自己的列表决定。移植模组自己的方块无论如何都遵循当前 Java 版。需要 Fluidlogged API。已经含水的方块保持不变。
 config.backportcore.waterlogging.tooltip=安装 Fluidlogged API 时哪些方块可以含水。
+jei.backportcore.smithing=锻造

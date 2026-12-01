@@ -1260,6 +1260,7 @@ death.attack.stalagmite=%1$s проткнуто сталагмітом
 death.attack.stalagmite.player=%1$s проткнуто сталагмітом під час битви з %2$s
 death.attack.fallingStalactite=%1$s проткнуто падучим сталактитом
 death.attack.fallingStalactite.player=%1$s проткнуто падучим сталактитом під час битви з %2$s
+jei.backportcore.smithing=Ковальство
 
 # 1.5.0: 26.4's look and feel (versions.Look264)
 key.repeatRecipeOrTrade=Повторити рецепт / торг

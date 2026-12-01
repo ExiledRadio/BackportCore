@@ -1260,6 +1260,7 @@ death.attack.stalagmite=%1$s이(가) 석순에 찔렸습니다
 death.attack.stalagmite.player=%1$s이(가) %2$s과(와) 싸우다가 석순에 찔렸습니다
 death.attack.fallingStalactite=%1$s이(가) 떨어지는 종유석에 찔렸습니다
 death.attack.fallingStalactite.player=%1$s이(가) %2$s과(와) 싸우다가 떨어지는 종유석에 찔렸습니다
+jei.backportcore.smithing=대장일
 
 # 1.5.0: 26.4's look and feel (versions.Look264)
 key.repeatRecipeOrTrade=제작법/거래 반복

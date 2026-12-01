@@ -1260,6 +1260,7 @@ death.attack.stalagmite=%1$s oyuncusuna bir dikit saplandı
 death.attack.stalagmite.player=%1$s, %2$s ile savaşırken bir dikit tarafından şişlendi
 death.attack.fallingStalactite=%1$s düşen bir sarkıt tarafından şişlendi
 death.attack.fallingStalactite.player=%1$s, %2$s ile savaşırken düşen bir sarkıt tarafından şişlendi
+jei.backportcore.smithing=Demircilik
 
 # 1.5.0: 26.4's look and feel (versions.Look264)
 key.repeatRecipeOrTrade=Tarif/Takası tekrarla

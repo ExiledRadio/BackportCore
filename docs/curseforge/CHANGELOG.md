@@ -1,5 +1,7 @@
 # 1.6.0
 
+*   **Smithing in JEI and HEI**: a Smithing category for 1.20's smithing table, as in modern JEI. Each trim template has one page that steps through every armor piece in every trim material, with an armor stand wearing the result beside it, slowly turning, so you can see a trim before you make it. Looking up a template, an armor piece, a material or a trimmed piece finds its pages. Other mods' armor is included, except what takes no trim (hats, crowns, masks). Netherite upgrades with the template have pages too. Needs a smithing table with the template slot (Trails & Tales Backport).
+
 *   Fixed: while the game was frozen with `/tick freeze`, new chunks generated but never appeared: flying into new terrain showed empty sky. They now load and show as in current Java, while blocks and mobs stay frozen.
 *   **Crawling for any backport**: Village & Pillage Backport can now turn on 1.14's crawling without Update Aquatic Backport. Under a closed trapdoor or in a one-block gap you lie flat and crawl at sneaking speed until there is room to stand. With both installed, crawling is on if either has it on.
 *   Fixed: crops, saplings and other randomly ticking blocks only grew within 8 chunks of a player, whatever the simulation distance. They now grow in the whole simulation distance, as in 1.21.5 and later. Lightning still needs a player within 8 chunks, as in current versions.

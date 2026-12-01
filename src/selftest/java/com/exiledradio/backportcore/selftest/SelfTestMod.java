@@ -45,6 +45,12 @@ public final class SelfTestMod {
             ClientVexShots.register();
             return;
         }
+        if (FMLCommonHandler.instance().getSide().isClient()
+                && com.exiledradio.backportcore.smithing.client.jei.ClientSmithingJeiTests.active()) {
+            // The Smithing category in JEI or HEI, with Trails & Tales and modded armor on the class path.
+            com.exiledradio.backportcore.smithing.client.jei.ClientSmithingJeiTests.register();
+            return;
+        }
         PoseTests.register();
         CrawlTests.register();
         MechanicsTests.register();

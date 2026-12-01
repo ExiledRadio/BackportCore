@@ -1260,6 +1260,7 @@ death.attack.stalagmite=Uma estalagmite empalou %1$s
 death.attack.stalagmite.player=Uma estalagmite empalou %1$s enquanto lutava com %2$s
 death.attack.fallingStalactite=Uma estalactite atingiu %1$s
 death.attack.fallingStalactite.player=Uma estalactite atingiu %1$s enquanto lutava com %2$s
+jei.backportcore.smithing=Ferraria
 
 # 1.5.0: 26.4's look and feel (versions.Look264)
 key.repeatRecipeOrTrade=Repetir receita/troca

@@ -1,5 +1,15 @@
 # 1.6.0
 
+*   Smithing in JEI and HEI (`smithing.client.jei.SmithingJei`, category `backportcore.smithing`, catalyst: whichever
+    family smithing table is not hidden): modern JEI's Smithing category with 1.20's armor stand preview of the result
+    (`smithing.client.ArmorStandPreview`, shared with Trails & Tales Backport's smithing screen). One page per trim
+    pattern steps through every `ArmorTrims.isTrimmable` piece (so `armor_trim_icons.json`'s untrimmable items stay
+    out) in every material, a second each, the four slots in step (`CyclingPage` sets them: JEI 1.12's own cycling
+    keeps slots apart and stops at 100 entries); the stand turns once in 16 seconds; shift pauses both. Look-ups:
+    template, armor piece, material, trimmed result (its own trim). Template upgrades and transforms
+    (`SmithingTemplates.list`) get pages too. Shown only with `SmithingTemplates.templateSlot()`. Self-test:
+    `ClientSmithingJeiTests` (`BACKPORTCORE_SMITHINGJEI=1`).
+
 *   Coremod helpers for the backports (`asm.AsmUtil`): reading and writing classes, finding methods, calls, fields and
     constants by MCP or SRG name, and the `if (...) return` heads the patches add, with the frame each needs. The
     backports' transformers call these instead of their own copies. `util.PatchCheck.verifyPatchedClasses` is the

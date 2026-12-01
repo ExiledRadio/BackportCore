@@ -1260,6 +1260,7 @@ death.attack.stalagmite=%1$s wurde von einem Stalagmiten aufgespießt
 death.attack.stalagmite.player=%1$s wurde im Kampf gegen %2$s von einem Stalagmiten aufgespießt
 death.attack.fallingStalactite=%1$s wurde von einem fallenden Stalaktiten aufgespießt
 death.attack.fallingStalactite.player=%1$s wurde im Kampf gegen %2$s von einem fallenden Stalaktiten aufgespießt
+jei.backportcore.smithing=Schmieden
 
 # 1.5.0: 26.4's look and feel (versions.Look264)
 key.repeatRecipeOrTrade=Rezept/Handel wiederholen
