@@ -50,8 +50,8 @@ Dynamic Trees Backport registers none of these.
 
 No two backports register the same block in one game today: a copier always gives way to an installed owner. The
 "unchanged" rows can still rename blocks when their owner is removed from a world. They are left for a later step,
-because each one carries behavior that lives in its backport: oxidation, vibrations, amethyst growth, the smithing
-screen, campfire cooking. See "Not done here" below.
+because each one carries behavior that lives in its backport: oxidation, vibrations, amethyst growth and the smithing
+screen. See "Not done here" below.
 
 ## Design
 
@@ -198,41 +198,70 @@ no wood buttons or pressure plates and no sea pickle.
   before.
 - `FutureMcPairs` renames Future MC's names to Core's for `/futuremc convert` and for worlds that removed Future MC.
 - Axe stripping still gives way to a handler that already took the click.
-- With T&T or UA but no V&P, Core's and Future MC's stripped logs both show. Before 1.5.1 that only happened in a
-  T&T-only pack. See "Not done here".
+- T&T does the same for Core's stripped logs when V&P is absent, using its own `compat.duplicates` setting, and its
+  Future MC table renames to Core's names. With UA alone, which never had Future MC pairs, both stripped logs show,
+  as before.
 
 ## Tests
 
 - **Core self-tests** (`-Pselftest=all`, group `shared`, `SharedBlocksTests`):
-  - 29 blocks, each with its item;
+  - 30 blocks, each with its item;
   - Core owns every name, and T&T copies none;
-  - all 87 V&P, UA and T&T block names, and their items, rename to Core's;
+  - every V&P, UA, T&T and Buzzy Bees block name, and their items, rename to Core's;
   - the 28 supplied rows have the same metadata, state by state, as the real blocks, with no copy registered beside
     them;
   - structure palette resolution;
-  - recipes, the oak-only vanilla trapdoor, smelting, fuel, ore names and the sound;
+  - recipes (with the campfire's), the oak-only vanilla trapdoor, smelting, fuel, ore names and the sound;
   - sea pickle metadata;
+  - the campfire's tile entity id, both older ids registered, and a Buzzy Bees campfire tile entity loading and saving
+    as Core's;
   - axe stripping, including axis, bark and damage.
 
-  `StructureTests`, `SuppliedTests` and `WaterTests` changed to match.
+  `StructureTests`, `SuppliedTests` and `WaterTests` changed to match. The last full run passed 3158 and failed 1:
+  "Adventuring Time reads the underground biome" (`GdWorldgenTests`). That code is unrelated, and the check depends on
+  the world: its group passed 176/0 on a fresh world.
 - **UA self-tests:** UA's woodset test now runs on Core's blocks in UA's game. It covers crafting for all woods,
   smelting, fuel, fire and ore names, stripping every vanilla log state through the server's click path with UA's
   switch off and on, placement, trapdoors, buttons and plates against oak's, blue ice, sea pickles, and the renames.
-- **V&P self-tests:** `PickleMoveSelfTest` was removed; the upgrade rig covers what it checked.
+  16630 passed, 0 failed.
+- **V&P self-tests:** `PickleMoveSelfTest` was removed; the upgrade rig covers what it checked. The waterlog test
+  runs on Core's campfire. 796 passed, 0 failed.
+- **Buzzy Bees self-tests:** `CampfireSelfTest` runs on Core's campfire: registration, states, lighting, cooking,
+  breaking, the signal fire, damage, projectiles, the renames and bees.
 - **T&T self-tests:** `StrippedLogSelfTest` checks the Core case: no copies, hanging signs on Core's logs, and its
-  copies' names renaming to Core's.
-- **Upgrade rig** at `G:/VBPTest/sharedblocks`: worlds are built with the released jars, then opened with the new
-  ones. The results, with evidence, are in the session notes.
+  copies' names renaming to Core's. `FutureMcSelfTest` expects Future MC's stripped logs to become Core's.
+- **Nether Update** passed 8829/0 and **C&C** 5607/0.
+- **Upgrade rig** at `G:/VBPTest/sharedblocks` (Forge 2860, MixinBooter, Fluidlogged API 3.3.3; `phase.sh`,
+  `gen_cmds.py`). Each world was built with the released jars: every shared block got a non-default metadata value,
+  two campfires got food (one out, one lit), and chests got every item. Each world was checked with `testforblock`
+  and then opened with the new jars. None of the upgrades stopped at the missing-entries prompt, and every check
+  passed:
 
+  | World (old jars) | Opened with | Checks |
+  |---|---|---|
+  | Core 1.5.0 + V&P 2.8.0 + UA 1.3.0 | Core 1.5.1 + V&P 2.8.1 + UA 1.3.1 | 61/61 |
+  | Core 1.5.0 + V&P 2.8.0 (V&P's kept sea pickle) | Core 1.5.1 + V&P 2.8.1 | 61/61 |
+  | Core 1.5.0 + UA 1.3.0 | Core 1.5.1 + UA 1.3.1 | 58/58 |
+  | Core 1.5.0 + Buzzy Bees 1.2.0 (campfires) | Core 1.5.1 + Buzzy Bees 1.2.1 + **V&P 2.8.1 added** | 3/3 |
+  | the same | Core 1.5.1 + Buzzy Bees 1.2.1 | 3/3 |
+  | Core 1.5.0 alone, supplied copies (`supplied_blocks.txt`) | Core 1.5.1 | 56/56 |
+
+  The first try stopped at the prompt over the sound event `villagerbackport:item.axe.strip`; that led to
+  `missingSounds`.
+
+  The upgraded first world was then opened with Core 1.5.1 beside V&P 2.8.0 and UA 1.3.0, and again with the new
+  jars. Core stepped aside, as its `Backport check:` lines said. Every block, metadata value and item came back under
+  the older names and then under Core's again: 59/61. The 2 misses are the food on the two campfires. V&P 2.8.0 does
+  not know the `backportcore:campfire` tile entity id, so going back to an older V&P empties the campfires while
+  keeping them and their lit state. Buzzy Bees through 1.2.0 already documented the same loss for its reverse case.
 ## Not done here
 
 - **The other duplicate groups.** These are the "unchanged" rows above. Each owner is a single mod with real
   behavior, and copies give way to it, so there is no duplicate in a game. The remaining problem is that removing an
   owner from a world renames its blocks, and only some copiers rename them back. Moving those groups into Core would
-  also move oxidation, the vibration system (already partly in Core: `gameevent/`), amethyst growth, the smithing
-  screen and campfire cooking. That is a separate decision per group.
-- **Future MC beside T&T or UA without V&P:** the pairs for Core's stripped logs are only registered by V&P. Making
-  Core register them itself would need a Core setting for which side to keep.
-- **The `claude/supplied-recipes` branch** adds vanilla recipes to supplied copies. Its rows for the 28 shared names
-  never register a copy while Core's blocks exist, so those recipes do not apply. If it keys recipes by name, it
-  should skip `SharedBlocks.names()`.
+  also move oxidation, the vibration system (already partly in Core: `gameevent/`), amethyst growth and the smithing
+  screen. That is a separate decision per group.
+- **Downgrading** to V&P < 2.8.1 or Buzzy Bees < 1.2.1 after a world was saved with Core's campfire keeps the
+  campfires but not their food (above). A redirecting tile entity could fix it if that case matters.
+- **Supplied recipes** (merged into release-1128 from `claude/supplied-recipes`) are only for copies Core registers, so
+  none apply to the shared names. Their ingredient lookup now finds Core's shared blocks (`SuppliedRecipes.stack`).
