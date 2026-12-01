@@ -178,6 +178,10 @@ public final class Poses {
     // The engine
     // ------------------------------------------------------------------------------------------------
 
+    static List<PoseRules> rules() {
+        return RULES;
+    }
+
     static List<PlayerMovement> movement() {
         return MOVEMENT;
     }

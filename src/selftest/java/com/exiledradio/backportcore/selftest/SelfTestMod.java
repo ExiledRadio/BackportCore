@@ -46,6 +46,7 @@ public final class SelfTestMod {
             return;
         }
         PoseTests.register();
+        CrawlTests.register();
         MechanicsTests.register();
         PresentationTests.register();
         SettingsTests.register();

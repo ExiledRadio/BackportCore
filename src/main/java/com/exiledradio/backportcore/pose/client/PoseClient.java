@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.pose.client;
 
 import com.exiledradio.backportcore.asm.Asm;
+import com.exiledradio.backportcore.pose.Crawling;
 import com.exiledradio.backportcore.pose.Pose;
 import com.exiledradio.backportcore.pose.PoseAccess;
 import com.exiledradio.backportcore.pose.Poses;
@@ -183,6 +184,11 @@ public final class PoseClient {
         if (!input.sneak && Poses.shortCrouch() && Poses.get(player) == Pose.SNEAKING && !player.capabilities.isFlying) {
             input.moveStrafe *= 0.3F;
             input.moveForward *= 0.3F;
+        } else if (!input.sneak && Poses.active() && Poses.isCrawling(player) && Crawling.slowedHere()) {
+            // 1.14 slows by pose: a crawler moves at sneaking speed with the sneak key up (vanilla has already
+            // applied its own 0.3 when the key is down).
+            input.moveStrafe *= Crawling.SPEED;
+            input.moveForward *= Crawling.SPEED;
         }
     }
 

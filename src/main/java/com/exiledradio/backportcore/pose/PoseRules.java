@@ -2,12 +2,27 @@ package com.exiledradio.backportcore.pose;
 
 import net.minecraft.entity.player.EntityPlayer;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * A backport's rules for when a player takes a pose, handed to {@link Poses#register}. The library asks
  * them once a tick for every player it simulates (each server player, and a client's own player) and
  * works the pose out from the answers the way 1.14's {@code PlayerEntity.updatePose} does.
  */
 public interface PoseRules {
+
+    /**
+     * Switches on 1.14's crawling for a backport, with no pose rules of its own needed: a player with no room to
+     * stand or crouch drops into the swimming pose and crawls (see {@link Crawling}). Call once, in pre-init.
+     * With several backports, crawling is on while any owner's switch is on.
+     *
+     * @param owner the backport's modid
+     * @param on    its switch; on a client, the connected server's value (the server checks movement against the
+     *              crawl box)
+     */
+    static void enableCrawling(String owner, BooleanSupplier on) {
+        Crawling.enable(owner, on);
+    }
 
     /** @return false while the rules are switched off; the player then stands as in vanilla 1.12.2 */
     boolean enabled();
@@ -31,7 +46,8 @@ public interface PoseRules {
 
     /**
      * @return true if a player who has no room to stand or sneak drops into the swimming pose and crawls,
-     * as 1.14 does
+     * as 1.14 does. Rules that answer yes here slow their own crawlers; new backports call
+     * {@link #enableCrawling} instead, and the library slows them.
      */
     default boolean crawls() {
         return false;
