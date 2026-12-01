@@ -1167,8 +1167,8 @@ or passes an existing constant through a hook of the same type.
     `asm/RecipeToastTransformer`. **Hook**: `PresentationHooks.recipeToastIcon`. **Since**: 1.4.5.
 *   **Vanilla change**: 1.13's "New Recipes Unlocked!" toast draws the recipe's workstation (the crafting table for a
     crafting recipe) at 0.6 scale at (3, 3), then the output at (8, 8); 1.14 does the same with each recipe's
-    `getToastSymbol()`. 1.12.2 draws the output only. Core's smelting books' toast (`SmeltingToast`) draws each book's
-    block the same way, under the same look.
+    `getToastSymbol()`. 1.12.2 draws the output only. Core's one recipe toast (`RecipeUnlockToast`, P94) draws each
+    recipe's block the same way, under the same look; with P94 vanilla's toast shows only for a mod that adds one itself.
 *   **Why a patch**: vanilla adds the toast from the recipe book packet; no event lets a mod change how it draws.
 *   **What changes**: before the one `renderItemAndEffectIntoGUI` call, `aload 1` and the hook, which leaves the stack
     as it was. From 1.13 (the toasts' look, `VanillaRevisions.recipeToastIcon`) it draws the crafting table.
@@ -1507,3 +1507,27 @@ or passes an existing constant through a hook of the same type.
 *   **Tested**: G:/VBPTest/diaglogs, `-Dbackportcore.check.testcrash=mod,mixin,backport,vanilla,ids` with Quark, the
     family and Biomes O' Plenty installed: each made-up report names the right mod, and a dedicated server logs each
     line once, on save only.
+
+## P94. One recipe toast for every recipe (1.13)
+
+*   **Class**: `net.minecraft.client.gui.toasts.RecipeToast`, `addOrUpdate(GuiToast, IRecipe)` (`func_193665_a`).
+    **Transformer**: `asm/RecipeToastTransformer` (with P66). **Hook**: `PresentationHooks.recipeUnlocked`. **Since**: 1.5.1.
+*   **Vanilla change**: from 1.13 one `RecipeToast` holds every recipe unlocked, crafting and cooking, cycles through them
+    over 5000 ms and takes in recipes unlocked while it shows, each drawn with its own `getToastSymbol()`. 1.12.2's
+    toast takes crafting recipes only, so Core's smelting books needed a toast of their own, and an item that unlocked
+    a crafting and a cooking recipe showed two toasts stacked.
+*   **Why a patch**: the recipe book packet's handler calls `addOrUpdate` for each crafting recipe; no event comes
+    between the packet and the toast.
+*   **What changes**: the whole body becomes `PresentationHooks.recipeUnlocked(toasts, recipe)`, which adds the recipe's
+    output to Core's `RecipeUnlockToast` with the crafting table as its block. The smelting books (the furnace, 1.14's
+    smoker, blast furnace, campfire) add theirs to the same toast. The block is drawn from the toasts' 1.13 look
+    (`VanillaRevisions.recipeToastIcon`); older, the toast is 1.12.2's, the outputs only. On for every game: with no
+    backport the toast is 1.12.2's to the pixel.
+*   **Fails safe**: the method missing, not static, or not exactly one `getToast`, one `new RecipeToast` and one
+    `addRecipeOutput`: left as 1.12.2's, one log line (vanilla's toast then keeps P66's icon). Should Core's toast
+    throw, the hook runs 1.12.2's own body.
+*   **Tested**: transformer chain and SRG names (`PatchTests`, with P66); `ClientVideoShots` unlocks the crafting
+    table's recipe and the furnace's iron ingot on the integrated server through the real packets: exactly one toast
+    showing, Core's, holding both, drawn with the crafting table and then the furnace
+    (`video-recipe-toast-one-first.png`, `-second.png`); with the toasts' look off, still one toast, no blocks
+    (`video-recipe-toast-one-1.12.png`).

@@ -197,7 +197,7 @@ the screen.
 | System toast | 26.3 | matches | Core's `SystemToasts` is the one drawer (Core 1.4.5): 26.3's ids and five slots, one line before 26.2. Trails & Tales' toasts use it with Core 1.4.5 (its own drawer stays for Core 1.4.4). | – |
 | Now Playing (Music Toast) | 1.21.6 | matches | Core. | – |
 | Narrator toast | 1.13 | matches | 1.12.2 shows it. | – |
-| Smelting recipe toast | 1.13 | matches | Core's `SmeltingToast`. | – |
+| Smelting recipe toast | 1.13 | matches | Core's `RecipeUnlockToast`, shared with crafting recipes (P94). | – |
 | Friend toast | 26.2 | n/a | Friends. | – |
 | Notification Time | 1.19.4 | missing | Section 2, Accessibility. | M |
 

@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -14,22 +15,29 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 1.13's "New Recipes Unlocked!" toast for smelting recipes: 1.12.2's recipe toast with the recipe's block (each book's
- * {@code toastIcon}: the furnace, 1.14's smoker, blast furnace and campfire) small in the corner, as 1.13 and 1.14 draw
- * each recipe's {@code getToastSymbol()}. Recipes unlocked while it shows join it, from every book.
+ * 1.13's one "New Recipes Unlocked!" toast for every recipe: crafting recipes (vanilla's {@code RecipeToast.addOrUpdate}
+ * comes here, P94) and every smelting book's (the furnace, 1.14's smoker, blast furnace and campfire). Each recipe
+ * keeps its block, drawn small behind its output as 1.13 and 1.14 draw {@code getToastSymbol()}: the crafting table,
+ * or the book's {@code toastIcon}. Recipes unlocked while it shows join it, and it cycles through them (1.14's
+ * {@code RecipeToast}). Under the toasts' 1.12.2 look it is 1.12.2's toast: the outputs only.
  */
 @SideOnly(Side.CLIENT)
-public final class SmeltingToast implements IToast {
+public final class RecipeUnlockToast implements IToast {
 
-    /** Self-tests: the block and output last drawn (the block empty when the toasts' look draws none). */
+    /** A crafting recipe's block (1.14's {@code IRecipe.getIcon}). */
+    public static final ItemStack CRAFTING_TABLE = new ItemStack(Blocks.CRAFTING_TABLE);
+
+    /** Self-tests: the block and output last drawn (the block empty when the toasts' look draws none), and how many
+     * recipes the toast held. */
     public static ItemStack lastIcon = ItemStack.EMPTY;
     public static ItemStack lastOutput = ItemStack.EMPTY;
+    public static int lastCount;
 
     private final List<ItemStack[]> shown = new ArrayList<ItemStack[]>();
     private long firstDrawTime;
     private boolean hasNew;
 
-    private SmeltingToast(ItemStack icon, ItemStack output) {
+    private RecipeUnlockToast(ItemStack icon, ItemStack output) {
         this.shown.add(new ItemStack[] {icon, output});
     }
 
@@ -47,9 +55,10 @@ public final class SmeltingToast implements IToast {
         toastGui.drawTexturedModalRect(0, 0, 0, 32, 160, 32);
         toastGui.getMinecraft().fontRenderer.drawString(I18n.format("recipe.toast.title"), 30, 7, -11534256);
         toastGui.getMinecraft().fontRenderer.drawString(I18n.format("recipe.toast.description"), 30, 18, -16777216);
+        // 1.14: delta / (5000 / size) % size; Forge's 1.12.2 form, which cannot divide by 0.
         ItemStack[] pair = this.shown.get((int) (delta * (long) this.shown.size() / 5000L % (long) this.shown.size()));
         RenderHelper.enableGUIStandardItemLighting();
-        // The block, from the toasts' 1.13 look as P66's crafting table (a 1.12.2 toast draws the output only).
+        // The block, from the toasts' 1.13 look (a 1.12.2 toast draws the output only).
         if (com.exiledradio.backportcore.presentation.VanillaRevisions.recipeToastIcon()) {
             GlStateManager.pushMatrix();
             GlStateManager.scale(0.6F, 0.6F, 1.0F);
@@ -60,14 +69,16 @@ public final class SmeltingToast implements IToast {
             lastIcon = ItemStack.EMPTY;
         }
         lastOutput = pair[1];
+        lastCount = this.shown.size();
         toastGui.getMinecraft().getRenderItem().renderItemAndEffectIntoGUI((EntityLivingBase) null, pair[1], 8, 8);
         return delta - this.firstDrawTime >= 5000L ? Visibility.HIDE : Visibility.SHOW;
     }
 
+    /** Adds a recipe to the toast showing or queued, or shows a new one (1.14's {@code RecipeToast.addOrUpdate}). */
     public static void addOrUpdate(GuiToast toasts, ItemStack icon, ItemStack output) {
-        SmeltingToast toast = toasts.getToast(SmeltingToast.class, NO_TOKEN);
+        RecipeUnlockToast toast = toasts.getToast(RecipeUnlockToast.class, NO_TOKEN);
         if (toast == null) {
-            toasts.add(new SmeltingToast(icon, output));
+            toasts.add(new RecipeUnlockToast(icon, output));
         } else {
             toast.shown.add(new ItemStack[] {icon, output});
             toast.hasNew = true;
