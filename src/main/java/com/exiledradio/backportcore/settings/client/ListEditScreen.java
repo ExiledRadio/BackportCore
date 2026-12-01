@@ -235,6 +235,9 @@ final class ListEditScreen extends GuiScreen {
         if (!"minecraft".equals(rl.getNamespace()) && !Loader.isModLoaded(rl.getNamespace())) {
             return "backportcore.settings.list.notInstalled";
         }
+        if ("*".equals(rl.getPath())) {
+            return null; // modid:*, every entry of an installed mod
+        }
         return reg.containsKey(rl) ? null : "backportcore.settings.list.unknown";
     }
 

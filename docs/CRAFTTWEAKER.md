@@ -134,6 +134,27 @@ mods.backport.WanderingTrader.remove(<minecraft:dirt:2>);
 mods.backport.WanderingTrader.removeAll("special");
 ```
 
+## Water colors
+
+`mods.backport.WaterColors`, from Update Aquatic Backport 1.3.2: a biome's water color and underwater fog color.
+A biome is its id, or `"modid:*"` for every biome of a mod. Colors are `0xRRGGBB`.
+
+```zenscript
+// set(biome, water) or set(biome, water, fog)
+mods.backport.WaterColors.set("biomesoplenty:bayou", 0x4C6559, 0x232317);
+mods.backport.WaterColors.set("biomesoplenty:*", 0x3F76E4);
+
+// setFog(biome, fog)
+mods.backport.WaterColors.setFog("minecraft:river", 0x0A0A40);
+```
+
+- Order: scripts, then the `water.colorOverrides` config list (same `biome=water,fog` form), then the mod's 1.14
+  colors and Biomes O' Plenty's (modern BoP's, with BoP loaded), then a color made from the biome's own 1.12.2
+  tint. A biome's own entry wins over its mod's `*`.
+- A color left out keeps what the biome would have had.
+- Needs the Biome Water Colors setting on. Colors apply as the script runs; put the script on the server and every
+  client.
+
 ## Loot tables
 
 These are loot tables, so use LootTweaker.
