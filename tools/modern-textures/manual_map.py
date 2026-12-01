@@ -69,12 +69,11 @@ MANUAL.update({'entity/' + k: 'entity/' + v for k, v in E.items()})
 # 1.12.2 textures never replaced, whatever 1.14 did to them:
 #  villagers and zombie villagers - 1.14 split them into biome + profession layers. This mod draws its
 #    own villager skins, and a 1.14 base texture on 1.12's renderer would lose the clothes.
-#  horses - 1.14 remade the horse model; its 64x64 textures don't fit 1.12's 128x128 UV layout.
 #  water - 1.13 made it grayscale and tints it with a per-biome water color 1.12.2 doesn't have,
 #    so it would render gray.
 #  explosion, sweep - particle sheets, not blocks, items or mobs.
 #  banner_overlay, flower_paeonia, llama/llama - unused in 1.12.2, with nothing in 1.14 to map to.
-EXCLUDE = ('entity/villager/', 'entity/zombie_villager/', 'entity/zombie/zombie_villager', 'entity/horse/',
+EXCLUDE = ('entity/villager/', 'entity/zombie_villager/', 'entity/zombie/zombie_villager',
            'blocks/water_', 'entity/explosion', 'entity/sweep', 'items/banner_overlay', 'blocks/flower_paeonia')
 EXCLUDE_EXACT = ('entity/llama/llama',)
 

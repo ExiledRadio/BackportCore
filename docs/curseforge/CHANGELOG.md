@@ -1,3 +1,7 @@
+# 1.6.0
+
+*   **The newer horses**: horses, donkeys, mules, skeleton horses and zombie horses have 1.13's model and 1.14's textures with the modern textures on. Every coat and marking, saddles, chests, and horse armor drawn over the horse as in 1.14, leather in its dye color. With the modern textures off they stay 1.12.2's. A horse another mod draws keeps 1.12.2's.
+
 # 1.5.1
 
 *   **The debug stick**, as in 1.13, now comes with Backport Core: `/give @p backportcore:debug_stick`. In creative, for operators, attack a block to pick one of its properties and use the stick on it to change that property. It is in the Operator Utilities tab with the newer creative tabs. It was Update Aquatic Backport's; debug sticks in existing worlds carry over.

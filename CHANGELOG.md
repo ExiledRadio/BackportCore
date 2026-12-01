@@ -1,3 +1,12 @@
+# 1.6.0
+
+*   The newer horses (`horse.client`): with Core's modern textures on, horses, donkeys, mules, skeleton horses and
+    zombie horses use 1.13's model (one-box legs, new head, neck and tail, saddle and bridle parts) with 1.14's 64x64
+    textures, every coat and marking, which the modern pack now serves. Horse armor is 1.14's layer with a 1.14
+    backport (Village & Pillage Backport's `mechanics.horseArmorLayer` decides), leather in its dye color, and baked
+    into the horse's texture before. Textures off keeps 1.12.2's horses. A horse another mod draws keeps 1.12.2's
+    model and textures (`Backport check: horse look`).
+
 # 1.5.0
 
 In progress: see docs/PLAN_1_5_0.md.

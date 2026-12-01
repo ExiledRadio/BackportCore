@@ -106,6 +106,10 @@ public final class TextureLayers {
      */
     @Nullable
     static Layer serving(String file, List<Layer> active) {
+        java.util.function.Predicate<String> held = withheld;
+        if (held != null && held.test(file)) {
+            return null;
+        }
         if (file.endsWith(".png.mcmeta")) {
             Layer image = serving(file.substring(0, file.length() - ".mcmeta".length()), active);
             return image != null && image.has(file) ? image : null;
@@ -116,6 +120,18 @@ public final class TextureLayers {
             }
         }
         return null;
+    }
+
+    @Nullable
+    private static volatile java.util.function.Predicate<String> withheld;
+
+    /**
+     * Holds back files no layer may serve while {@code test} says so ({@code assets/<domain>/<path>}), for textures
+     * that fit only a model Core draws itself: horse.client.HorseLook withholds 1.14's horse textures from a horse
+     * another mod draws with 1.12.2's model. Asked at each lookup. Since Core 1.6.0.
+     */
+    public static void withhold(@Nullable java.util.function.Predicate<String> test) {
+        withheld = test;
     }
 
     /** @return the resource domains any layer covers */

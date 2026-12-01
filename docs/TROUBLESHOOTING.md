@@ -17,6 +17,8 @@ Each line is written once, and again only if what it says changes.
 | `is held by` | log, at startup | Another mod took a vanilla block entity id, such as `minecraft:mob_spawner` (Apotheosis). Those blocks lose their contents on reload. Remove or update that mod. |
 | `vanilla entries replaced by` | log, at startup | A mod replaced vanilla blocks, items or entities. If one of them acts wrong with a backport, try without that mod. |
 | `Backport check: patch` | log, at startup | One of Core's patches was skipped because another mod changed the same class first. That feature keeps 1.12.2's behavior. Lists the mods that change classes before Core and the mixin configs aimed at that class. |
+| `horse look` | log, at startup | Another mod draws horses, donkeys, mules or skeleton or zombie horses (its own renderer, or a render layer on vanilla's). Backport Core leaves that animal 1.12.2's model and textures instead of the newer ones. |
+| `has a texture for 1.12.2's horse model` | log, when a horse wears it | Another mod's horse armor is drawn for 1.12.2's horse model, so the newer model does not show it. Turn off Core's modern textures to see it. |
 | `generation (world type` | log, when a server starts | Who generates the overworld, the nether and the end. A backport's biomes or structures missing in a dimension usually means another mod generates it. |
 | `from mods that are not installed` | log, when a world loads | The world has blocks or items from mods that are gone, or that a mod renamed. Put the mod back, or loading anyway deletes them. |
 

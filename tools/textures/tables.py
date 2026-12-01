@@ -105,7 +105,9 @@ EXCLUDE = [
     ('entity/villager/', 'villagers: 1.14 split them into biome and profession layers; Village & Pillage draws its own'),
     ('entity/zombie_villager/', 'zombie villagers: as villagers'),
     ('entity/zombie/zombie_villager', 'zombie villagers: as villagers'),
-    ('entity/horse/', 'horses: 1.14 remade the model; its 64x64 textures do not fit 1.12.2\'s 128x128 UVs'),
+    ('entity/horse/', 'horses: the 1.14 layer has 1.14\'s textures for Core\'s 1.14 model (horse/client); 1.20 only cleared '
+                      'unused pixels, 1.21.5 moved the saddle to a model and texture of its own and 1.21.11 redrew the '
+                      'zombie horse, which that model does not draw yet'),
     ('blocks/water_', 'water: grayscale since 1.13, tinted by a per-biome water color 1.12.2 does not have'),
     ('entity/explosion', 'a particle sheet, split into particle/ files in 1.14'),
     ('entity/sweep', 'a particle sheet, split into particle/ files in 1.14'),

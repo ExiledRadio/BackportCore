@@ -161,6 +161,14 @@ public final class ModernTextures {
         }
     }
 
+    /**
+     * @return true while the modern pack is in place, so its 1.14 layer serves (whatever the newest version): for a
+     *         model drawn only with those textures (horse.client.HorseLook). Since Core 1.6.0.
+     */
+    public static boolean isActive() {
+        return modern != null && active;
+    }
+
     /** @return whether the modern textures should be served: Core's switch, and the newer look on */
     static boolean wanted() {
         return CoreConfig.textures.modernTextures && CoreConfig.lookAndFeel.newerLook;

@@ -85,7 +85,7 @@ refuses after a look shows only unused parts are blank. Keyed-transparency PNGs 
 name is checked).
 
 Textures that never changed, or changed only in a way 1.12.2 can't show, stay as the layers below have them.
-Examples: the GUI sheets 1.20.2 split into sprites, 1.21.5's cow, pig and chicken models, the horses, villagers,
+Examples: the GUI sheets 1.20.2 split into sprites, 1.21.5's cow, pig and chicken models, the horses after 1.14, villagers,
 water, banner and shield patterns, chests and the dragon. The title screen's textures, the buttons and the ghast are
 the presentation module's (`Contribution.replaceAsset`), so they are never in these layers.
 
