@@ -275,6 +275,7 @@ backportcore.settings.biomes.villagerbackport.bamboo_jungle.short=1'de 1.14'teki
 config.backportcore.biomes.tooltip=Backport'ların biyomlarının ne sıklıkla oluştuğu. Biyom Sıklığı sayfasında da var.
 config.backportcore.biomes.weights.tooltip=Backport'ların her biyomunun ne sıklıkla oluştuğu, 'modid:biome=sayı' biçiminde: 1 varsayılandır, 2 iki katına çıkarır, 0.5 yarıya indirir, 0 kapatır. Yalnızca bundan sonra oluşturulan chunk'lar değişir; önceden oluşturulmuş chunk'lar biyomlarını korur. Yüklü olmayan bir modun satırı hiçbir şey yapmaz; eksik bir satır 1'dir. Backport Core 1.6.0'a kadar her backport'un kendi listesi vardı; Core onları bir kez bu listeye aktardı. Nether Update'in Nether biyomları: 1, tohum için 1.16'nın haritasıdır; fazlası biyomu büyütür, azı küçültür, 0 kaldırır.
 backportcore.settings.biomes.gamedropsbackport.ice_caves=Buz Mağaraları
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=1'de 26.1'deki kadar yaygın.
 backportcore.settings.biomes.dimension.overworld=Üst Dünya
 backportcore.settings.biomes.dimension.nether=Nether
 backportcore.settings.biomes.dimension.end=End

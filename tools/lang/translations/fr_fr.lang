@@ -275,6 +275,7 @@ backportcore.settings.biomes.villagerbackport.bamboo_jungle.short=À 1, aussi co
 config.backportcore.biomes.tooltip=La fréquence des biomes des backports. Aussi sur la page Fréquence des biomes.
 config.backportcore.biomes.weights.tooltip=La fréquence de chaque biome des backports, sous la forme 'modid:biome=nombre' : 1 est la valeur par défaut, 2 la double, 0.5 la divise par deux, 0 le désactive. Seuls les chunks générés à partir de maintenant changent ; les chunks déjà générés gardent leurs biomes. Une ligne pour un mod non installé ne fait rien ; une ligne absente vaut 1. Jusqu'à Backport Core 1.6.0, chaque backport avait sa propre liste ; Core les a reprises une fois dans celle-ci. Les biomes du Nether de Nether Update : 1 est la carte de la 1.16 pour la graine, plus agrandit un biome, moins le réduit, 0 le supprime.
 backportcore.settings.biomes.gamedropsbackport.ice_caves=Cavernes de glace
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=À 1, aussi courant qu'en 26.1.
 backportcore.settings.biomes.dimension.overworld=Surface
 backportcore.settings.biomes.dimension.nether=Nether
 backportcore.settings.biomes.dimension.end=L'End

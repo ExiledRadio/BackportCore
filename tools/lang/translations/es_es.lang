@@ -277,6 +277,7 @@ backportcore.settings.biomes.villagerbackport.bamboo_jungle.short=Con 1, tan com
 config.backportcore.biomes.tooltip=Con qué frecuencia se generan los biomas de los backports. También en la página Frecuencia de biomas.
 config.backportcore.biomes.weights.tooltip=Con qué frecuencia se genera cada bioma de los backports, como 'modid:bioma=número': 1 es lo predeterminado, 2 lo duplica, 0.5 lo reduce a la mitad, 0 lo desactiva. Solo cambian los chunks generados a partir de ahora; los ya generados conservan sus biomas. Una línea de un mod que no está instalado no hace nada; una línea que falta es 1. Hasta Backport Core 1.6.0 cada backport tenía su propia lista; Core las pasó a esta una vez. Los biomas del Nether de Nether Update: 1 es el mapa de la 1.16 para la semilla, más hace crecer un bioma, menos lo encoge y 0 lo elimina.
 backportcore.settings.biomes.gamedropsbackport.ice_caves=Cuevas heladas
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=Con 1, tan común como en 26.1.
 backportcore.settings.biomes.dimension.overworld=Superficie
 backportcore.settings.biomes.dimension.nether=Nether
 backportcore.settings.biomes.dimension.end=El End

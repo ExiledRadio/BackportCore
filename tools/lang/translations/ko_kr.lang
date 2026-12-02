@@ -275,6 +275,7 @@ backportcore.settings.biomes.villagerbackport.bamboo_jungle.short=1일 때 1.14�
 config.backportcore.biomes.tooltip=백포트의 생물 군계가 생성되는 빈도. 생물 군계 빈도 페이지에도 있습니다.
 config.backportcore.biomes.weights.tooltip=각 백포트의 생물 군계가 생성되는 빈도를 'modid:biome=숫자'로 지정합니다: 1이 기본값, 2는 두 배, 0.5는 절반, 0은 끕니다. 지금부터 생성되는 청크만 바뀌며, 이미 생성된 청크는 생물 군계를 유지합니다. 설치되지 않은 모드의 줄은 아무것도 하지 않으며, 없는 줄은 1입니다. Backport Core 1.6.0 전에는 각 백포트에 자체 목록이 있었으며, Core가 그것을 한 번 이 목록으로 옮겼습니다. Nether Update의 네더 생물 군계: 1은 시드에 대한 1.16의 지도이며, 높이면 커지고 낮추면 작아지고 0이면 사라집니다.
 backportcore.settings.biomes.gamedropsbackport.ice_caves=얼음 동굴
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=1일 때 26.1만큼 흔합니다.
 backportcore.settings.biomes.dimension.overworld=오버월드
 backportcore.settings.biomes.dimension.nether=네더
 backportcore.settings.biomes.dimension.end=엔드

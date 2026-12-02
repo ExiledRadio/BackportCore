@@ -275,6 +275,7 @@ backportcore.settings.biomes.villagerbackport.bamboo_jungle.short=為 1 時與 1
 config.backportcore.biomes.tooltip=各 Backport 生態域的生成頻率。也在「生態域頻率」頁面上。
 config.backportcore.biomes.weights.tooltip=各 Backport 每個生態域的生成頻率，格式為 'modid:biome=數值'：1 為預設，2 加倍，0.5 減半，0 關閉。只有從現在起生成的區塊會改變；已生成的區塊保留原有生態域。未安裝模組的行不起作用；缺少的行為 1。在 Backport Core 1.6.0 之前，每個 Backport 都有自己的清單；Core 已將它們一次性併入此清單。Nether Update 的地獄生態域：1 與 1.16 中該種子的地圖相同，更大會擴大，更小會縮小，0 會移除。
 backportcore.settings.biomes.gamedropsbackport.ice_caves=寒冰洞窟
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=為 1 時與 26.1 一樣常見。
 backportcore.settings.biomes.dimension.overworld=主世界
 backportcore.settings.biomes.dimension.nether=地獄
 backportcore.settings.biomes.dimension.end=終界

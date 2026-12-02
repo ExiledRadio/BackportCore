@@ -275,6 +275,7 @@ backportcore.settings.biomes.villagerbackport.bamboo_jungle.short=Bei 1 so häuf
 config.backportcore.biomes.tooltip=Wie oft die Biome der Backports entstehen. Auch auf der Seite Biom-Gewichtung.
 config.backportcore.biomes.weights.tooltip=Wie oft jedes Biom der Backports entsteht, als 'modid:biome=Zahl': 1 ist der Standard, 2 verdoppelt es, 0.5 halbiert es, 0 schaltet es ab. Nur ab jetzt erzeugte Chunks ändern sich; bereits erzeugte Chunks behalten ihre Biome. Eine Zeile für eine nicht installierte Mod bewirkt nichts; eine fehlende Zeile ist 1. Bis Backport Core 1.6.0 hatte jeder Backport seine eigene Liste; Core hat diese einmal in diese übernommen. Die Netherbiome von Nether Update: 1 ist die Karte von 1.16 für den Startwert, mehr lässt ein Biom wachsen, weniger schrumpfen, 0 entfernt es.
 backportcore.settings.biomes.gamedropsbackport.ice_caves=Eishöhlen
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=Bei 1 so häufig wie in 26.1.
 backportcore.settings.biomes.dimension.overworld=Oberwelt
 backportcore.settings.biomes.dimension.nether=Nether
 backportcore.settings.biomes.dimension.end=Das Ende
