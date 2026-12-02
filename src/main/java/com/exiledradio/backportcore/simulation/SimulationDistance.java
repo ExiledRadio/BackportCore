@@ -375,6 +375,12 @@ public final class SimulationDistance {
             return false;
         }
         World world = chunk.getWorld();
+        // updateBlocks strikes only while it thunders (its own flag1, read before the loop), so without thunder the
+        // answer is never used: skip the player search, asked for every chunk every tick (0.25% of the server thread
+        // flying into new chunks, 2026-12-01 Spark profile). Weather only changes in updateWeather, before the loop.
+        if (!world.isThundering()) {
+            return false;
+        }
         if (!applies(world) || !(world instanceof WorldServer)) {
             return true;
         }

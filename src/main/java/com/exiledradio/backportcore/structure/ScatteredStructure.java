@@ -112,7 +112,31 @@ public abstract class ScatteredStructure extends MapGenStructure {
         if (this.world == null || this.kind == null) {
             return null;
         }
-        return StartRules.of(this.world, this.kind);
+        // Asked for every candidate chunk around every populated chunk: StartRules' synchronized WeakHashMap lookup was
+        // 0.8% of the server thread flying into new chunks (2026-12-01 Spark profile). Its answer for a world never
+        // changes once it has one (StartRules.settled), so this instance keeps it.
+        KnownRule known = this.knownRule;
+        if (known != null && known.world == this.world) {
+            return known.rule;
+        }
+        StartRule rule = StartRules.of(this.world, this.kind);
+        if (StartRules.settled(this.world, this.kind)) {
+            this.knownRule = new KnownRule(this.world, rule);
+        }
+        return rule;
+    }
+
+    private volatile KnownRule knownRule;
+
+    private static final class KnownRule {
+        final World world;
+        @Nullable
+        final StartRule rule;
+
+        KnownRule(World world, @Nullable StartRule rule) {
+            this.world = world;
+            this.rule = rule;
+        }
     }
 
     /**

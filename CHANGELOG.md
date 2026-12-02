@@ -1,5 +1,11 @@
 # 1.6.0
 
+*   Performance, from a Spark profile flying into new chunks (2026-12-01), same output: `ScatteredStructure.rule()`
+    keeps its world's `StartRules` answer once settled (`StartRules.settled`); the synchronized WeakHashMap lookup per
+    candidate chunk was 0.8% of the server thread. `CutTrees.box` looks block kinds up by identity first (a state's
+    hashCode is its property map's, so every property-less block shared one `KINDS` bin: 0.56%).
+    `SimulationDistance.lightning` answers false without thunder before its player search (updateBlocks strikes only
+    while thundering; 0.25%).
 *   Coremod helpers for the backports (`asm.AsmUtil`): reading and writing classes, finding methods, calls, fields and
     constants by MCP or SRG name, and the `if (...) return` heads the patches add, with the frame each needs. The
     backports' transformers call these instead of their own copies. `util.PatchCheck.verifyPatchedClasses` is the

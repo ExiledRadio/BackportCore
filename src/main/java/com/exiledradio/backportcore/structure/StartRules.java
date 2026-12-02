@@ -80,6 +80,12 @@ public final class StartRules {
         return rule == NONE ? null : rule;
     }
 
+    /** @return true once {@link #of} has its lasting answer for the kind in this world (it asked the generator) */
+    static synchronized boolean settled(World world, String kind) {
+        Map<String, StartRule> known = BY_WORLD.get(world);
+        return known != null && known.containsKey(kind);
+    }
+
     /** @return true if the world's chunk generator decides where this kind starts */
     public static boolean ruled(World world, String kind) {
         return of(world, kind) != null;
