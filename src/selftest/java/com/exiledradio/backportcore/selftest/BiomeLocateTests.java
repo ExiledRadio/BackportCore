@@ -65,6 +65,12 @@ final class BiomeLocateTests {
             check("a mod's biome under today's name is today's id", BiomeLocate.id(named("backportcore:cherry_grove"))
                     .equals("minecraft:cherry_grove"));
             check("a mod's own biome keeps its name", BiomeLocate.id(named("backportcore:glade")).equals("backportcore:glade"));
+            // Biomes O' Plenty's meadow (spruce) and grove (temperate forest) are not today's: /locate biome
+            // minecraft:meadow found BoP's meadows in a Caves & Cliffs world (C&C 1.2.1, Core 1.5.1).
+            check("a biome of a mod outside the family keeps its own id under today's name",
+                    BiomeLocate.id(named("biomesoplenty:meadow")).equals("biomesoplenty:meadow")
+                            && BiomeLocate.id(named("somemod:grove")).equals("somemod:grove"),
+                    BiomeLocate.id(named("biomesoplenty:meadow")));
             List<String> ids = BiomeLocate.ids();
             check("ids list today's names, each once", ids.contains("minecraft:windswept_hills") && !ids.contains("minecraft:extreme_hills")
                     && ids.size() == new java.util.HashSet<String>(ids).size(), ids);

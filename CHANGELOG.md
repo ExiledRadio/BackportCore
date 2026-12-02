@@ -1,5 +1,12 @@
 # 1.6.0
 
+*   `/locate biome`: another mod's biome under one of today's names keeps its own id. Only the family's backports (mods
+    that need Core) get today's `minecraft:` id for a biome of today's name (`BiomeLocate.family`). Before, Biomes O'
+    Plenty's `meadow` (spruce) and `grove` (temperate forest) answered `minecraft:meadow` and `minecraft:grove`, so in a
+    Caves & Cliffs world with BoP `/locate biome minecraft:meadow` led to BoP's meadows. Water colors, Adventuring Time
+    and structure biome checks read the same id. `BiomeLocate.Sampler.possible()`: a sampler can list the ids it can
+    answer in its world (26.x's `possibleBiomes`), and an id outside it is not searched for; Caves & Cliffs 1.3.0's
+    sampler answers every 1.18 biome from its own biome source.
 *   Performance, from a Spark profile flying into new chunks (2026-12-01), same output: `ScatteredStructure.rule()`
     keeps its world's `StartRules` answer once settled (`StartRules.settled`); the synchronized WeakHashMap lookup per
     candidate chunk was 0.8% of the server thread. `CutTrees.box` looks block kinds up by identity first (a state's

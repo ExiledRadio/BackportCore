@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.locate;
 
+import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.terrain.WorldHeights;
 
 import net.minecraft.util.ResourceLocation;
@@ -7,7 +8,10 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeProvider;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.fml.common.versioning.ArtifactVersion;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -32,9 +36,10 @@ import java.util.TreeSet;
  * <ul>
  *   <li>vanilla's 1.12.2 biomes to the biome a world upgraded to today becomes (1.13's renames, then 1.18's merges:
  *       {@code extreme_hills} is {@code minecraft:windswept_hills}, {@code desert_hills} is {@code minecraft:desert});</li>
- *   <li>a biome another mod registers under one of today's vanilla names, in any namespace (the family's backports
- *       register theirs so), to that name in {@code minecraft:} ({@code trailsandtalesbackport:cherry_grove} is
- *       {@code minecraft:cherry_grove});</li>
+ *   <li>a biome one of the family's backports (a mod that needs Backport Core) registers under one of today's vanilla
+ *       names, to that name in {@code minecraft:} ({@code trailsandtalesbackport:cherry_grove} is
+ *       {@code minecraft:cherry_grove}); another mod's biome of the same name keeps its own id (Biomes O' Plenty's
+ *       {@code biomesoplenty:meadow} is a spruce meadow, not today's meadow, and its grove is a temperate forest);</li>
  *   <li>a biome a backport names with {@link #biome}, to that id;</li>
  *   <li>any other biome to its own registry name.</li>
  * </ul>
@@ -102,6 +107,17 @@ public final class BiomeLocate {
     public interface Sampler {
         @Nullable
         String biome(int x, int y, int z);
+
+        /**
+         * 26.x's {@code BiomeSource.possibleBiomes}: every id this sampler can answer in this world, or null for
+         * unknown. A wanted id outside it is not searched for (the search would read every column for nothing).
+         *
+         * @since 1.6.0
+         */
+        @Nullable
+        default Set<String> possible() {
+            return null;
+        }
     }
 
     /** A world's own sampler, or null for a world it does not generate. */
@@ -181,7 +197,37 @@ public final class BiomeLocate {
             }
             return name.toString();
         }
-        return TODAY.contains(name.getPath()) ? "minecraft:" + name.getPath() : name.toString();
+        return TODAY.contains(name.getPath()) && family(name.getNamespace()) ? "minecraft:" + name.getPath() : name.toString();
+    }
+
+    private static final Map<String, Boolean> FAMILY = new HashMap<String, Boolean>();
+
+    /** Whether a mod is one of the family's backports: Core itself, or a mod that needs Core. */
+    static synchronized boolean family(String modId) {
+        Boolean known = FAMILY.get(modId);
+        if (known == null) {
+            known = BackportCore.MOD_ID.equals(modId) || needsCore(modId);
+            FAMILY.put(modId, known);
+        }
+        return known;
+    }
+
+    private static boolean needsCore(String modId) {
+        ModContainer mod = Loader.instance().getIndexedModList().get(modId);
+        if (mod == null) {
+            return false;
+        }
+        for (ArtifactVersion v : mod.getRequirements()) {
+            if (BackportCore.MOD_ID.equals(v.getLabel())) {
+                return true;
+            }
+        }
+        for (ArtifactVersion v : mod.getDependencies()) {
+            if (BackportCore.MOD_ID.equals(v.getLabel())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** @return every id that names a registered biome or a sampler's biome, sorted */
@@ -242,6 +288,9 @@ public final class BiomeLocate {
             }
             wanted = new HashSet<String>(wanted);
             wanted.retainAll(possible);
+        } else if (sampler.possible() != null) {
+            wanted = new HashSet<String>(wanted);
+            wanted.retainAll(sampler.possible());
         }
         if (wanted.isEmpty()) {
             return null;

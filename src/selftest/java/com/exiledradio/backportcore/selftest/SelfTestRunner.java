@@ -93,6 +93,7 @@ public final class SelfTestRunner {
                     case "boats": BoatTests.schedule(); break;
                     case "teids": TileEntityIdTests.schedule(); break;
                     case "poi": PoiLocateTests.schedule(); break;
+                    case "locatebiome": BiomeLocateTests.schedule(); break;
                     case "simulation": SimulationTests.schedule(); break;
                     case "datastructures": DataStructureTests.schedule(); break;
                     case "jigsaw": JigsawBlockTests.schedule(); break;
