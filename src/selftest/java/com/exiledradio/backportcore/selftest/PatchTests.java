@@ -137,6 +137,8 @@ final class PatchTests {
             {"net.minecraft.client.gui.GuiSlot", "P92", new String[] {"list"}},
             // Every return of writeTemplate (five in 1.12.2's) hands its result on.
             {"net.minecraft.world.gen.structure.template.TemplateManager", "P98", new String[] {"beforeWriteTemplate", "afterWriteTemplate*5"}},
+            // launchIntegratedServer's one Thread.sleep(200L) between loading-screen frames.
+            {"net.minecraft.client.Minecraft", "P99", new String[] {"worldLoadWait"}},
     };
 
     private PatchTests() {
@@ -456,6 +458,7 @@ final class PatchTests {
             case "P90": cls = "SpawnPrecheckTransformer"; break;
             case "P92": cls = "CursorShapesTransformer"; break;
             case "P98": cls = "StructureSaveTransformer"; break;
+            case "P99": cls = "WorldLoadWaitTransformer"; break;
             default: cls = "CameraHeightTransformer"; break;
         }
         return (IClassTransformer) Class.forName("com.exiledradio.backportcore.asm." + cls).newInstance();

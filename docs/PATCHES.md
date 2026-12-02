@@ -1631,3 +1631,23 @@ or passes an existing constant through a hook of the same type.
 *   **Tested**: `PatchTests` (`-PselftestOnly=patches`): the head call and five return calls, every method verifies, dev and SRG chains.
     `StructureExportTests` (`-PselftestOnly=structexport`): P98 applied; a structure block's save writes both files,
     the 1.12.2 one equal to `Template.writeToNBT`; switched off, only the 1.12.2 file.
+
+## P99. The world-loading screen's frame rate
+
+*   **Class**: `net.minecraft.client.Minecraft`, `launchIntegratedServer(Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/WorldSettings;)V`
+    (`func_71371_a`). **Transformer**: `asm/WorldLoadWaitTransformer`. **Hook**: `presentation/client/PresentationHooks.worldLoadWait`.
+    **Since**: 1.6.0.
+*   **Vanilla change**: 1.14 replaced the text screen with the chunk grid and redraws it every 16 ms while the integrated
+    server starts (`Thread.sleep(16L)` in the loop that waits for it, `doWorldLoad` in later versions), so the grid fills
+    chunk by chunk. 1.12.2's loop waits 200 ms between frames: five a second, while Trails & Tales' 5 by 5 spawn area is
+    ready in a fraction of that.
+*   **Why a patch**: the wait is a constant inside the loop; the loading screen is only called between waits.
+*   **What changes**: the loop's one `200L` goes through `worldLoadWait(long)`, which answers 16 while Core's world-loading
+    screen is the one in place, is loading a singleplayer world and draws a grid revision (1.14 on), and 200 otherwise
+    (1.12.2's and 1.13's screens, another mod's loading screen). The loop still checks Forge's `StartupQuery` and the
+    server's message each time round, as before. No frame is held back: the screen draws a grid frame whenever it is
+    called, at most every 10 ms.
+*   **Fails safe**: no `launchIntegratedServer`, or not exactly one `200L` in it: left as it is, one log line; the grid then
+    fills five times a second.
+*   **Tested**: `PatchTests` (`-PselftestOnly=patches`): one hook call, dev and SRG chains. `ClientPresentationTests`: P99
+    applied; creating a world, the grid's frames come under 60 ms apart and show at least 20 steps of filling.

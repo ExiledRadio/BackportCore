@@ -440,9 +440,22 @@ final class ClientPresentationTests {
 
     private void loadWorld(Minecraft mc) throws Exception {
         FileUtils.deleteDirectory(new File(mc.gameDir, "saves/" + WORLD));
-        check("client: the loading revision is 1.16's", Presentation.loadingRevision() == LoadingRevision.DATA_1_16);
+        check("client: the loading revision is 1.16's", Presentation.loadingRevision() == LoadingRevision.DATA_1_16,
+                Presentation.loadingRevision() + " at " + Presentation.newest(com.exiledradio.backportcore.presentation.LookArea.LOADING));
+        WorldLoadingScreen.resetStats();
         mc.launchIntegratedServer(WORLD, WORLD, new WorldSettings(20261107L, GameType.CREATIVE, true, false, WorldType.DEFAULT));
         check("client: the world-loading screen drew frames", WorldLoadingScreen.frames > 0, WorldLoadingScreen.frames);
+        // 1.14 on: the grid from the moment the overworld exists, filled chunk by chunk at 1.14's 16 ms a frame (P99), and
+        // the whole square at 100% once the spawn area is ready.
+        String grid = "shown=" + WorldLoadingScreen.gridShown + " steps=" + WorldLoadingScreen.fillSteps + " beforeSpawn="
+                + WorldLoadingScreen.gridBeforeSpawn + " last=" + WorldLoadingScreen.lastTracked + "@" + WorldLoadingScreen.lastPercent
+                + "% over " + WorldLoadingScreen.gridSpanMs + " ms";
+        check("client: the grid showed before the spawn was set", WorldLoadingScreen.gridBeforeSpawn > 0, grid);
+        check("client: the grid filled chunk by chunk", WorldLoadingScreen.fillSteps >= 20, grid);
+        check("client: its frames came about every 16 ms, not 1.12.2's 200",
+                WorldLoadingScreen.gridShown > 1 && WorldLoadingScreen.gridSpanMs / (WorldLoadingScreen.gridShown - 1) < 60, grid);
+        check("client: the last frame showed the whole spawn square at 100%",
+                WorldLoadingScreen.lastTracked >= 625 && WorldLoadingScreen.lastPercent == 100, grid);
         check("client: it drew 1.16's revision", WorldLoadingScreen.lastRevision == LoadingRevision.DATA_1_16, WorldLoadingScreen.lastRevision);
         check("client: it drew the chunk grid", WorldLoadingScreen.gridFrames > 0,
                 "grid=" + WorldLoadingScreen.gridFrames + " data=" + WorldLoadingScreen.dataFrames);
@@ -463,7 +476,7 @@ final class ClientPresentationTests {
 
     private static void finishTitle(Minecraft mc) throws Exception {
         Class.forName("net.minecraft.client.gui.inventory.GuiContainer");
-        for (String p : new String[] {"P12", "P13", "P14", "P15", "P16", "P17", "P18", "P22", "P23", "P24", "P25"}) {
+        for (String p : new String[] {"P12", "P13", "P14", "P15", "P16", "P17", "P18", "P22", "P23", "P24", "P25", "P99"}) {
             check("client: " + p + " applied", "applied".equals(Asm.state(p)), Asm.state(p));
         }
         com.exiledradio.backportcore.CoreConfig.BlockUpdates mode = com.exiledradio.backportcore.CoreConfig.rendering.blockUpdates;

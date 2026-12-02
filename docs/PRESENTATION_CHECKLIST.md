@@ -72,6 +72,8 @@ Create a new world and load an existing one, each with these installed:
 - [ ] 1.16 backport: first "Reading world data..." near the top for a moment (it can be very short on a
       fast machine), then the same grid.
 - [ ] Loading an existing world: the grid turns white almost at once.
+- [ ] 1.20.5 or later (Trails & Tales Backport): the grid fills its 5 by 5 square cell by cell over the panorama,
+      and stays filled until the world shows; with Tricky Trials Backport (no spawn chunks), the bar is full at once.
 - [ ] Leaving a world ("Saving world") and any other mod's progress screens look as before.
 
 ## Versioned defaults

@@ -125,6 +125,16 @@
     The trim layer asks the armor layer for the model it drew (`getArmorModelHook`) and its part visibility, and
     painted trims are baked into a texture in the armor's own layout (`ProjectedTrim`, once per model, trim and armor
     texture) and drawn with that model, as leather's overlay is: trims bend with Mo' Bends' cut limbs.
+*   Fixed: the world-loading grid never filled in a real game. Trails & Tales Backport prepares 1.20.5's 5 by 5 spawn
+    chunks and Tricky Trials Backport none (1.21.9), but the grid and its percentage assumed 1.12.2's 25 by 25, so it
+    showed a black square with an empty bar. `SpawnProgress` now asks the backport that resizes `initialWorldChunkLoad`
+    (`prepareBlocks()`) and is at 100% when nothing is prepared. The grid shows from the moment the server makes the
+    overworld (black, 0%), as 1.14 on show it while the levels are created, and keeps the final picture until the screen
+    closes (it went black between "server started" and the client joining). From the 1.14 revision on, the loading screen
+    redraws every 16 ms, as 1.14's `doWorldLoad` loop does, instead of 1.12.2's 200 (patch P99,
+    `PresentationHooks.worldLoadWait`), so the grid fills chunk by chunk. Self-tests: `ClientPresentationTests` (the grid
+    before the spawn is set, at least 20 fill steps, frames under 60 ms apart, the whole square at 100% at the end),
+    `PresentationTests` (the prepared radius, the final picture kept), `PatchTests` (P99).
 
 # 1.5.0
 

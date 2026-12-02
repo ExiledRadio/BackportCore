@@ -180,7 +180,10 @@ Core places it by that name on 1.21.11's Video Settings, moves it as vanilla mov
   1.21.9's "Loading terrain..." with a progress bar and a 33 by 33 grid (`LoadingScreen1219`), both Core's since
   1.4.7. 1.21's has no drawer and shows 1.20.5's. 1.20.5's dimension change screens (`DimensionScreen1205`) fill the
   screen with the nether or end portal. 1.12.2 generates a chunk in fewer steps than 1.14, so the grid shows generated, populated,
-  ready-to-light and full (`SpawnProgress`); the percentage is 1.12.2's own spawn-area count.
+  ready-to-light and full (`SpawnProgress`); the percentage is 1.12.2's own count of the area prepared: 25 by 25, or
+  5 by 5 with Trails & Tales Backport's spawn chunks, none with Tricky Trials Backport's (100% at once). The grid shows
+  from the moment the server makes the overworld, redraws every 16 ms from 1.14 on (patch P99), and keeps the final
+  picture until the screen closes.
 * **Options** show while the newest version is at or after their `since` (and before `until`), on their
   screen, or on its fallback when that screen does not exist at the newest version (`OptionScreen.resolve`).
   Where they go:
