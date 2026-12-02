@@ -182,8 +182,12 @@ public final class Rules {
 
     // ---- 1.21.9: the loading screen (LevelLoadingScreen) ----
 
-    /** {@code MinecraftServer.createChunkLoadStatusView}'s radius: max(5, 3) + RADIUS_AROUND_FULL_CHUNK (10) + 1. */
-    public static final int LOADING_VIEW_RADIUS = 16;
+    /**
+     * {@code Minecraft.doWorldLoad}'s {@code createChunkLoadStatusView} radius: max(5, 3) + {@code RADIUS_AROUND_FULL_CHUNK}
+     * + 1, a 35 by 35 grid. {@code RADIUS_AROUND_FULL_CHUNK} is the generation pyramid's reach for a full chunk, 11
+     * (light 1, then features' terrain 1, terrain's biomes 1, biomes' structure starts 8).
+     */
+    public static final int LOADING_VIEW_RADIUS = 17;
 
     /** @return the y of "Loading terrain..." for a screen of this height, with the grid shown or not */
     public static int loadingTextY(int height, boolean grid) {

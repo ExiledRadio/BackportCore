@@ -1,0 +1,282 @@
+package com.exiledradio.backportcore.presentation.client;
+
+import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.presentation.LoadingRevision;
+import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.presentation.SpawnProgress;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiDownloadTerrain;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiScreenWorking;
+import net.minecraft.client.renderer.RenderGlobal;
+import net.minecraft.client.renderer.ViewFrustum;
+import net.minecraft.client.renderer.chunk.CompiledChunk;
+import net.minecraft.client.renderer.chunk.RenderChunk;
+import net.minecraft.client.resources.I18n;
+import net.minecraft.entity.Entity;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraftforge.client.event.GuiOpenEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.relauncher.ReflectionHelper;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+
+/**
+ * 1.21.9's world-loading screen through the join, for a singleplayer world that prepared no spawn chunks (1.21.9's
+ * rule; {@link SpawnProgress}'s player stage). 1.21.9's {@code LevelLoadingScreen} stays up from the server's start
+ * until the player's own chunk section is ready on the client ({@code LevelLoadTracker}), the grid following the chunks
+ * loading around the player. 1.12.2's {@code launchIntegratedServer} instead opens {@code GuiScreenWorking} as soon as
+ * the server runs, then {@code GuiDownloadTerrain}, which closes on the player's position packet, before the server has
+ * sent a chunk. So this takes {@code GuiScreenWorking}'s place, keeps {@code GuiDownloadTerrain} and the close away, and
+ * draws the same frames as {@link WorldLoadingScreen} until {@code LevelLoadTracker} would let the player in:
+ *
+ * <ul>
+ * <li>every chunk of the player's 7 by 7 is full on the server ({@code PrepareSpawnTask}, before 1.21.9 places the
+ * player), and</li>
+ * <li>the camera's 16 by 16 by 16 section has been built on the client ({@code isSectionCompiled}), or the camera is
+ * outside the build height, the player a spectator or dead; or 30 seconds have passed ({@code CLIENT_WAIT_TIMEOUT_MS});</li>
+ * <li>then 500 ms more ({@code LEVEL_LOAD_CLOSE_DELAY_MS}, as {@code doWorldLoad} makes its tracker).</li>
+ * </ul>
+ *
+ * <p>It never pauses the game (the server must go on loading) and Escape does nothing, as 1.21.9's. Another screen
+ * opened meanwhile (a disconnect, a death screen, a mod's) takes over as usual.
+ */
+@SideOnly(Side.CLIENT)
+public final class JoinLoadingScreen extends GuiScreen {
+
+    /** {@code LevelLoadTracker.CLIENT_WAIT_TIMEOUT_MS}. */
+    static final long WAIT_TIMEOUT_MS = 30000L;
+    /** {@code LevelLoadTracker.LEVEL_LOAD_CLOSE_DELAY_MS}, which singleplayer's {@code doWorldLoad} uses. */
+    static final long CLOSE_DELAY_MS = 500L;
+
+    /** For the client self-test. */
+    public static volatile int opened;
+    public static volatile int framesDrawn;
+    public static volatile int framesInWorld;
+    public static volatile boolean timedOut;
+    public static volatile boolean closedReady;
+    /** At the close: the grid's center, the chunks of the player's 7 by 7 tracked, the percentage, how long it was up. */
+    public static volatile ChunkPos centerAtClose;
+    public static volatile int playerAreaAtClose;
+    public static volatile int percentAtClose;
+    /** At the close: the chunks of the 7 by 7 full, the cells drawn in all, and the cells drawn outside the square. */
+    public static volatile int fullAtClose;
+    public static volatile int shownAtClose;
+    public static volatile int outsideAtClose;
+    public static volatile long upMs;
+
+    private static Field viewFrustum;
+    private static Method renderChunkAt;
+    private static boolean sectionsUnreadable;
+
+    private final String title = I18n.format("menu.loadingLevel");
+    private final long openedAt = Minecraft.getSystemTime();
+    private long timeoutAt = -1L;
+    private long readyAt = -1L;
+    private boolean closing;
+
+    private JoinLoadingScreen() {
+    }
+
+    public static void resetStats() {
+        opened = 0;
+        framesDrawn = 0;
+        framesInWorld = 0;
+        timedOut = false;
+        closedReady = false;
+        centerAtClose = null;
+        playerAreaAtClose = 0;
+        percentAtClose = 0;
+        fullAtClose = 0;
+        shownAtClose = 0;
+        outsideAtClose = 0;
+        upMs = 0L;
+    }
+
+    /** @return true while a singleplayer world is loading and Core's screen should stay up through the join */
+    static boolean wanted(Minecraft mc) {
+        return SpawnProgress.isPlayerStage() && (mc.loadingScreen instanceof WorldLoadingScreen || WorldLoadingScreen.drawnThisLoad)
+                && mc.getIntegratedServer() != null
+                && Presentation.loadingRevision().ordinal() >= LoadingRevision.GRID_1_14.ordinal()
+                && LoadingScreens.drawer(Presentation.loadingRevision()) != null;
+    }
+
+    @Override
+    public boolean doesGuiPauseGame() {
+        return false;
+    }
+
+    @Override
+    protected void keyTyped(char typedChar, int keyCode) {
+        // LevelLoadingScreen.shouldCloseOnEsc: false.
+    }
+
+    @Override
+    public void updateScreen() {
+        if (this.mc.player == null || this.mc.world == null) {
+            return;
+        }
+        long now = Minecraft.getSystemTime();
+        if (this.timeoutAt < 0L) {
+            // WaitingForServer's deadline, set as the client's level is made (handleJoinGame).
+            this.timeoutAt = now + WAIT_TIMEOUT_MS;
+        }
+        if (this.readyAt < 0L) {
+            if (now > this.timeoutAt) {
+                BackportCore.LOGGER.warn("Timed out while waiting for the client to load chunks, letting the player into the world anyway");
+                timedOut = true;
+                this.readyAt = now;
+            } else if (SpawnProgress.playerAreaLoaded() && this.playerSectionReady()) {
+                closedReady = true;
+                this.readyAt = now;
+            }
+        }
+        if (this.readyAt >= 0L && now >= this.readyAt + CLOSE_DELAY_MS) {
+            this.close();
+        }
+    }
+
+    /** {@code WaitingForPlayerChunk.isReady} without the timeout. */
+    private boolean playerSectionReady() {
+        Entity camera = this.mc.getRenderViewEntity() != null ? this.mc.getRenderViewEntity() : this.mc.player;
+        BlockPos pos = new BlockPos(camera);
+        if (pos.getY() < 0 || pos.getY() >= 256 || this.mc.player.isSpectator() || !this.mc.player.isEntityAlive()) {
+            return true;
+        }
+        if (this.mc.world.getChunkProvider().getLoadedChunk(pos.getX() >> 4, pos.getZ() >> 4) == null) {
+            return false;
+        }
+        return sectionCompiled(this.mc.renderGlobal, pos);
+    }
+
+    /**
+     * 1.12.2's {@code RenderChunk} at the position has been built ({@code isSectionCompiled}). A renderer that replaces
+     * 1.12.2's (Celeritas, Nothirium) has no view frustum to read: the chunk having arrived then counts.
+     */
+    private static boolean sectionCompiled(RenderGlobal renderGlobal, BlockPos pos) {
+        if (sectionsUnreadable) {
+            return true;
+        }
+        try {
+            if (viewFrustum == null) {
+                viewFrustum = ReflectionHelper.findField(RenderGlobal.class, "viewFrustum", "field_175008_n");
+                renderChunkAt = ReflectionHelper.findMethod(ViewFrustum.class, "getRenderChunk", "func_178161_a", BlockPos.class);
+            }
+            Object frustum = viewFrustum.get(renderGlobal);
+            if (frustum == null) {
+                return false;
+            }
+            RenderChunk chunk = (RenderChunk) renderChunkAt.invoke(frustum, pos);
+            return chunk == null || chunk.getCompiledChunk() != CompiledChunk.DUMMY;
+        } catch (Throwable t) {
+            sectionsUnreadable = true;
+            BackportCore.LOGGER.debug("Loading screen: no chunk sections to read ({}); the player's chunk arriving counts", t.toString());
+            return true;
+        }
+    }
+
+    private void close() {
+        centerAtClose = SpawnProgress.center();
+        playerAreaAtClose = playerAreaTracked();
+        percentAtClose = SpawnProgress.percent();
+        countCells();
+        upMs = Minecraft.getSystemTime() - this.openedAt;
+        BackportCore.LOGGER.info("Loading screen: the player's chunks are ready after {} ms ({} of the 7 by 7 full, {} cells shown, {}%{})",
+                upMs, fullAtClose, shownAtClose, percentAtClose, timedOut ? ", timed out" : "");
+        this.closing = true;
+        SpawnProgress.release();
+        this.mc.displayGuiScreen(null);
+    }
+
+    @Override
+    public void onGuiClosed() {
+        // Another screen took over: the player stage is over all the same.
+        SpawnProgress.release();
+    }
+
+    /** Counts, for the self-test, the 7 by 7's full chunks and the cells drawn in and outside the player's square. */
+    private static void countCells() {
+        int full = 0;
+        int shown = 0;
+        int outside = 0;
+        int r = SpawnProgress.GRID_RADIUS;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                com.exiledradio.backportcore.presentation.LoadingStatus s = SpawnProgress.status(dx, dz);
+                if (s == null) {
+                    continue;
+                }
+                shown++;
+                int d = Math.max(Math.abs(dx), Math.abs(dz));
+                if (d > SpawnProgress.PLAYER_VIEW_RADIUS) {
+                    outside++;
+                }
+                if (d <= SpawnProgress.PLAYER_RADIUS && s == com.exiledradio.backportcore.presentation.LoadingStatus.FULL) {
+                    full++;
+                }
+            }
+        }
+        fullAtClose = full;
+        shownAtClose = shown;
+        outsideAtClose = outside;
+    }
+
+    /** @return how many of the 7 by 7 around the grid's center have loaded */
+    static int playerAreaTracked() {
+        int r = SpawnProgress.PLAYER_RADIUS;
+        int tracked = 0;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                if (SpawnProgress.status(dx, dz) != null) {
+                    tracked++;
+                }
+            }
+        }
+        return tracked;
+    }
+
+    @Override
+    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        LoadingScreens.Drawer drawer = LoadingScreens.drawer(Presentation.loadingRevision());
+        if (drawer == null) {
+            drawDefaultBackground();
+            return;
+        }
+        LoadingScreens.Frame frame = LoadingScreens.frame(this.title, "");
+        drawer.draw(this.mc, this.width, this.height, frame);
+        WorldLoadingScreen.countFrame(frame);
+        framesDrawn++;
+        if (this.mc.world != null) {
+            framesInWorld++;
+        }
+    }
+
+    /** Registered on Forge's event bus by Core's client. */
+    public static final class Events {
+
+        @SubscribeEvent(priority = EventPriority.LOW)
+        public void onOpen(GuiOpenEvent event) {
+            Minecraft mc = Minecraft.getMinecraft();
+            GuiScreen gui = event.getGui();
+            GuiScreen current = mc.currentScreen;
+            if (current instanceof JoinLoadingScreen && !((JoinLoadingScreen) current).closing) {
+                // handleJoinGame's "Loading terrain..." and handlePlayerPosLook's close: 1.21.9's screen stays.
+                if (gui == null || gui instanceof GuiDownloadTerrain) {
+                    event.setCanceled(true);
+                }
+                return;
+            }
+            if (gui != null && gui.getClass() == GuiScreenWorking.class && wanted(mc)) {
+                opened++;
+                BackportCore.LOGGER.info("Loading screen: no spawn chunks prepared, so it stays up through the join (1.21.9)");
+                event.setGui(new JoinLoadingScreen());
+            }
+        }
+    }
+}

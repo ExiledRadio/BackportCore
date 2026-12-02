@@ -28,6 +28,8 @@ public final class PresentationClient {
         MinecraftForge.EVENT_BUS.register(new MenuMusicPlayer());
         MinecraftForge.EVENT_BUS.register(new FogPipeline.Events());
         MinecraftForge.EVENT_BUS.register(new ModernLightmap.Events());
+        // 1.21.9: the world-loading screen stays up through the join when no spawn chunks were prepared.
+        MinecraftForge.EVENT_BUS.register(new JoinLoadingScreen.Events());
         MinecraftForge.EVENT_BUS.register(new ChatRenderer.Events());
         MinecraftForge.EVENT_BUS.register(new StartupScreen.Events());
         MinecraftForge.EVENT_BUS.register(new TitleScreenExtras());

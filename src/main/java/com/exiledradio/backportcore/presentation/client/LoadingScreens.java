@@ -40,7 +40,10 @@ public final class LoadingScreens {
         public final String title;
         /** The server's current step ("Building terrain"), translated. */
         public final String message;
-        /** True once the server is preparing the spawn area (the grid has a center). */
+        /**
+         * True once the grid shows: from the moment the server has made the overworld (black until the spawn is set,
+         * as 1.14 on show it while the server creates its levels) until the loading screen closes.
+         */
         public final boolean preparingSpawn;
         /** The share of the spawn area loaded, 0 to 100. */
         public final int percent;
@@ -82,7 +85,7 @@ public final class LoadingScreens {
 
     /** @return the frame as it stands now */
     static Frame frame(String title, String message) {
-        return new Frame(title, message, SpawnProgress.center() != null, SpawnProgress.percent());
+        return new Frame(title, message, SpawnProgress.showsGrid(), SpawnProgress.percent());
     }
 
     // ---- 1.13 ----

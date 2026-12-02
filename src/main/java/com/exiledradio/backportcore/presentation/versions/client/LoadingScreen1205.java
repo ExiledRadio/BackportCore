@@ -44,8 +44,8 @@ import java.util.List;
  *
  * <p>The loading screen draws into its own framebuffer, not the main one Core's menu blur reads, so the panorama is
  * drawn and blurred in a framebuffer of this class: the same six passes ({@code backportcore:shaders/post/menu_blur.json})
- * at the same radius as {@link MenuBackground}. The grid keeps 1.12.2's spawn area: 1.20.5 shows fewer chunks because
- * it prepares fewer (its spawn chunk radius of 2), and this game still prepares 1.12.2's 25 by 25.
+ * at the same radius as {@link MenuBackground}. The grid shows what this game prepares: 1.20.5's 5 by 5 (its spawn chunk
+ * radius of 2) with Trails &amp; Tales Backport's spawn chunks, 1.12.2's 25 by 25 without ({@link SpawnProgress}).
  */
 @SideOnly(Side.CLIENT)
 public final class LoadingScreen1205 implements LoadingScreens.Drawer {

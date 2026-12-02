@@ -89,6 +89,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             GameRuleNamesTransformer.class.getName(),
             TileIdsTransformer.class.getName(),
             StructureSaveTransformer.class.getName(),
+            WorldLoadWaitTransformer.class.getName(),
     };
 
     @Override

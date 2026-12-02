@@ -177,10 +177,17 @@ Core places it by that name on 1.21.11's Video Settings, moves it as vanilla mov
 * **Loading screen**: vanilla's revision at the newest version (`LoadingRevision.forVersion`): 1.13's
   "Preparing spawn area: N%", 1.14's chunk-status grid (43 by 43, 1.14.4's colors, `LoadingStatus`), 1.16's
   "Reading world data..." then the grid; 1.20.5's over the blurred, darkened panorama (`LoadingScreen1205`) and
-  1.21.9's "Loading terrain..." with a progress bar and a 33 by 33 grid (`LoadingScreen1219`), both Core's since
+  1.21.9's "Loading terrain..." with a progress bar and a 35 by 35 grid (`LoadingScreen1219`), both Core's since
   1.4.7. 1.21's has no drawer and shows 1.20.5's. 1.20.5's dimension change screens (`DimensionScreen1205`) fill the
   screen with the nether or end portal. 1.12.2 generates a chunk in fewer steps than 1.14, so the grid shows generated, populated,
-  ready-to-light and full (`SpawnProgress`); the percentage is 1.12.2's own spawn-area count.
+  ready-to-light and full (`SpawnProgress`); the percentage is 1.12.2's own count of the area prepared: 25 by 25, or
+  5 by 5 with Trails & Tales Backport's spawn chunks. The grid shows from the moment the server makes the overworld,
+  redraws every 16 ms from 1.14 on (patch P100), and keeps the final picture until the screen closes.
+  With no spawn chunks (Tricky Trials Backport's default, 1.21.9's rule) the screen works as 1.21.9's: it stays up
+  through the join (`JoinLoadingScreen`), the grid centered on the joining player's chunk and filling as a square from
+  the 11 by 11 chunks the player's 7 by 7 needs, the bar 10 of 59 for the server's start plus one per full chunk of the
+  7 by 7. It closes once all 49 are full and the player's section is built on the client (30 seconds at most), then
+  500 ms later.
 * **Options** show while the newest version is at or after their `since` (and before `until`), on their
   screen, or on its fallback when that screen does not exist at the newest version (`OptionScreen.resolve`).
   Where they go:

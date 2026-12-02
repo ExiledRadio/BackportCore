@@ -385,6 +385,9 @@ final class PresentationTests {
             BlockPos spawn = world.getSpawnPoint();
             check("its center is the spawn chunk", s.center != null && s.center.x == spawn.getX() >> 4 && s.center.z == spawn.getZ() >> 4, s.center);
             check("43 by 43 cells", s.side == 43 && s.cells.length == 43 * 43, s.side);
+            check("1.12.2's prepared square with no backport resizing it (radius 12)", s.prepared == SpawnProgress.SPAWN_RADIUS, s.prepared);
+            check("the grid keeps showing the final picture", SpawnProgress.showsGrid() && SpawnProgress.percent() == 100
+                    && SpawnProgress.status(0, 0) == LoadingStatus.FULL);
             check("the whole spawn area loaded: 100%", s.percent == 100, s.percent);
             check("the spawn chunk is FULL", s.at(0, 0) == LoadingStatus.FULL, s.at(0, 0));
             int full = 0;

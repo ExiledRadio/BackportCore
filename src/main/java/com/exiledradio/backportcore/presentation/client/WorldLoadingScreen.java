@@ -37,6 +37,66 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
     public static volatile int gridFrames;
     public static volatile int dataFrames;
     public static volatile LoadingRevision lastRevision;
+    /**
+     * For the client self-test, of the frames that showed the grid: how many showed more chunks than the one before,
+     * how many showed it before the spawn was set, the chunks and percentage the last one showed, and the time
+     * between the first and the last.
+     */
+    public static volatile int fillSteps;
+    public static volatile int gridBeforeSpawn;
+    public static volatile int lastTracked;
+    public static volatile int lastPercent;
+    public static volatile int gridShown;
+    public static volatile long gridSpanMs;
+    private static long firstGridAt;
+
+    /** Clears the counters above, for a self-test about to load a world. */
+    public static void resetStats() {
+        frames = 0;
+        gridFrames = 0;
+        dataFrames = 0;
+        fillSteps = 0;
+        gridBeforeSpawn = 0;
+        lastTracked = 0;
+        lastPercent = 0;
+        gridShown = 0;
+        gridSpanMs = 0L;
+        firstGridAt = 0L;
+    }
+
+    static void countFrame(LoadingScreens.Frame frame) {
+        if (!frame.preparingSpawn) {
+            return;
+        }
+        long now = Minecraft.getSystemTime();
+        if (gridShown++ == 0) {
+            firstGridAt = now;
+        }
+        gridSpanMs = now - firstGridAt;
+        if (com.exiledradio.backportcore.presentation.SpawnProgress.center() == null) {
+            gridBeforeSpawn++;
+        }
+        int tracked = 0;
+        int r = com.exiledradio.backportcore.presentation.SpawnProgress.GRID_RADIUS;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                if (com.exiledradio.backportcore.presentation.SpawnProgress.status(dx, dz) != null) {
+                    tracked++;
+                }
+            }
+        }
+        if (tracked > lastTracked) {
+            fillSteps++;
+        }
+        lastTracked = tracked;
+        lastPercent = frame.percent;
+    }
+
+    /**
+     * True once this screen has drawn a frame of the singleplayer world now loading: Core's screen is the one showing,
+     * also when another mod wraps it (a capture tool) and so is what {@code Minecraft.loadingScreen} holds.
+     */
+    static volatile boolean drawnThisLoad;
 
     private static boolean warned;
     private static Field running;
@@ -68,9 +128,20 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
         }
     }
 
+    /**
+     * @return true while {@link JoinLoadingScreen} is up: {@code Minecraft.loadWorld} then draws 1.12.2's empty loading
+     * frame over it, which 1.21.9 has no such frame for
+     */
+    private boolean joinScreenUp() {
+        return this.mc.currentScreen instanceof JoinLoadingScreen;
+    }
+
     @Override
     public void resetProgressAndMessage(String message) {
         this.title = message;
+        if (joinScreenUp()) {
+            return;
+        }
         if (message != null && !message.isEmpty()) {
             this.saving = false;
         }
@@ -84,12 +155,20 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
     @Override
     public void displaySavingString(String message) {
         this.title = message;
+        if (message != null && message.equals(I18n.format("menu.loadingLevel"))) {
+            // launchIntegratedServer, right after it starts the server thread: the last world's grid is gone.
+            com.exiledradio.backportcore.presentation.SpawnProgress.loadBegins();
+            drawnThisLoad = false;
+        }
         super.displaySavingString(message);
     }
 
     @Override
     public void displayLoadingString(String message) {
         this.message = message;
+        if (joinScreenUp()) {
+            return;
+        }
         if (loadingWorld()) {
             draw();
             return;
@@ -155,6 +234,9 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
 
     @Override
     public void setLoadingProgress(int progress) {
+        if (joinScreenUp()) {
+            return;
+        }
         if (loadingWorld()) {
             draw();
             return;
@@ -164,6 +246,16 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
             return;
         }
         super.setLoadingProgress(progress);
+    }
+
+    /**
+     * @return true while Core's world-loading screen draws a revision with the chunk grid (1.14 on) for a singleplayer
+     * world: {@code launchIntegratedServer} then redraws it every 16 ms, as 1.14 on do (P100)
+     */
+    static boolean drawsGrid() {
+        Minecraft mc = Minecraft.getMinecraft();
+        return mc.loadingScreen instanceof WorldLoadingScreen && ((WorldLoadingScreen) mc.loadingScreen).loadingWorld()
+                && Presentation.loadingRevision().ordinal() >= LoadingRevision.GRID_1_14.ordinal();
     }
 
     /** @return true while {@code launchIntegratedServer} waits for the server it started */
@@ -189,14 +281,18 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
         }
     }
 
-    /** As 1.12.2's {@code setLoadingProgress} sets up a frame, with the revision's drawer in place of its text. */
+    /**
+     * As 1.12.2's {@code setLoadingProgress} sets up a frame, with the revision's drawer in place of its text. A grid
+     * revision draws every call (P100 calls every 16 ms, as 1.14's loop renders a frame each time round); the text
+     * revisions at most every 50 ms, as 1.12.2's own screen.
+     */
     private void draw() {
+        LoadingRevision revision = Presentation.loadingRevision();
         long now = Minecraft.getSystemTime();
-        if (now - this.lastDraw < 50L) {
+        if (now - this.lastDraw < (revision.ordinal() >= LoadingRevision.GRID_1_14.ordinal() ? 10L : 50L)) {
             return;
         }
         this.lastDraw = now;
-        LoadingRevision revision = Presentation.loadingRevision();
         LoadingScreens.Drawer drawer = LoadingScreens.drawer(revision);
         ScaledResolution resolution = new ScaledResolution(this.mc);
         int scale = resolution.getScaleFactor();
@@ -227,7 +323,10 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
         }
         try {
             if (!FMLClientHandler.instance().handleLoadingScreen(resolution)) {
-                drawer.draw(this.mc, width, height, LoadingScreens.frame(this.title, this.message));
+                LoadingScreens.Frame frame = LoadingScreens.frame(this.title, this.message);
+                drawer.draw(this.mc, width, height, frame);
+                countFrame(frame);
+                drawnThisLoad = true;
                 frames++;
                 lastRevision = revision;
             }
