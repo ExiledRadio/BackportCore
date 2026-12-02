@@ -17,6 +17,8 @@ Its one block is today's jigsaw block, for operators building jigsaw structures.
 ![The title screen panorama turning](https://media.forgecdn.net/attachments/description/1788299/description_24b9f0a6-2e10-4650-8011-6acbc1b5deb6.gif)
 
 > 💬 **[Join the Discord](https://discord.gg/kxQvMDJBTN)** for bug reports, questions and release pings.
+>
+> 🧩 [Tested mods and known conflicts](https://github.com/ExiledRadio/BackportCore/blob/main/docs/COMPATIBILITY.md): what works with the backports, by version.
 
 ***
 
