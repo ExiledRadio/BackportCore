@@ -283,3 +283,7 @@ commands.backportcore.export.none=Нет сохранённой структур
 commands.backportcore.export.more=... и ещё %s (см. журнал)
 commands.backportcore.export.done=Сохранено структур в формате %2$s: %1$s
 jei.backportcore.smithing=Кузнечное дело
+config.backportcore.movement=Движение
+config.backportcore.movement.tooltip=Как двигаются игроки, как в более поздних версиях, в играх без бэкпорта со своей настройкой.
+backportcore.general.movement.swimming=Плавание
+backportcore.general.movement.swimming.tooltip=Плавание из 1.13: бегите, опустив голову под воду, чтобы плыть. Вы ложитесь горизонтально в фигуру высотой 0.6 блока, двигаетесь быстрее, плывёте туда, куда смотрите, и пролезаете в проёмы высотой в один блок. Если установлен Update Aquatic Backport, решает его swimming.enabled. На сервере действует настройка сервера.

@@ -64,6 +64,11 @@ public final class CoreConfig {
     @Config.Comment("Freeze ticks (1.17's frozen counter, with 26.4's rules), shared by the backports that freeze things.")
     public static final Freezing freezing = new Freezing();
 
+    @Setting.Feature(icon = "minecraft:fish")
+    @Config.LangKey("config.backportcore.movement")
+    @Config.Comment("How players move, as later versions have it, for games without a backport that brings its own setting.")
+    public static final Movement movement = new Movement();
+
     @Setting.Feature(icon = "minecraft:water_bucket")
     @Config.LangKey("config.backportcore.waterlogging")
     @Config.Comment("Which blocks hold water, with Fluidlogged API installed.")
@@ -227,6 +232,17 @@ public final class CoreConfig {
         @Config.Comment("Armor items that keep their wearer from freezing, by id, besides every piece of leather armor.")
         @Setting.Server
         public String[] freezeImmuneWearables = new String[0];
+    }
+
+    public static final class Movement {
+
+        @Config.Comment({
+                "1.13's swimming: sprint with your head under water to swim, lying flat in a 0.6-block-tall shape,",
+                "moving faster and following where you look, through one-block gaps. With Update Aquatic Backport",
+                "installed, its swimming.enabled decides instead. On a server, the server's setting counts."
+        })
+        @Setting.Server
+        public boolean swimming = true;
     }
 
     public static final class Recipes {

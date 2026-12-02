@@ -283,3 +283,7 @@ commands.backportcore.export.none=Aucune structure enregistrée ne correspond à
 commands.backportcore.export.more=... et %s de plus (voir le journal)
 commands.backportcore.export.done=%s structure(s) enregistrée(s) au format de la %s
 jei.backportcore.smithing=Forge
+config.backportcore.movement=Déplacement
+config.backportcore.movement.tooltip=Comment les joueurs se déplacent, comme dans les versions suivantes, pour les parties sans backport ayant son propre réglage.
+backportcore.general.movement.swimming=Nage
+backportcore.general.movement.swimming.tooltip=La nage de la 1.13 : courez la tête sous l'eau pour nager. Vous êtes allongé dans une forme de 0.6 bloc de haut, allez plus vite, suivez la direction de votre regard et passez par les ouvertures d'un bloc. Avec Update Aquatic Backport installé, c'est son swimming.enabled qui décide. Sur un serveur, c'est le réglage du serveur qui compte.

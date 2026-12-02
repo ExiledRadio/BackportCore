@@ -1256,6 +1256,17 @@ drawing does.
     slowing their own crawlers; the library then leaves the slowdown to them (`Crawling.slowedHere()`).
     Update Aquatic Backport (`swimming.crawling`, needs `swimming.enabled`) and Village & Pillage Backport
     (`mechanics.crawling`) use it.
+*   `PoseRules.enableSwimming(owner, switch)` (pre-init, 1.6.0): 1.13's swimming with no rules of the backport's
+    own (`pose.Swimming`, moved from Update Aquatic Backport). Sprinting with the eyes under water swims in the
+    swimming pose; `pose.SwimMovement` gives 1.13's movement in water (follow the look, 0.9 slowdown sprinting, a
+    sixteenth of gravity, none sprinting; Dolphin's Grace and Slow Falling when Update Aquatic Backport has them) and
+    `pose.client.SwimmingClient` 1.14's sprint rules on the own client (patch P2). **Swimming is on while any owner's
+    switch is on**, each the server's value on a client, as with crawling. While no backport asks, Core's own
+    `movement.swimming` (default on) decides: the server sends it at login (pose channel, message 1) to clients with
+    Core 1.6.0 or later, and only those players swim by it. `Swimming.on()`, `on(owner)` (`Swimming.CORE` for
+    Core's switch), `asked(owner)`, `byCore()`, `isSwimming(player)`, `eyesInWater(player)`, `canSwim(player)`.
+    An Update Aquatic Backport before 1.4.0 swims by its own rules and this one stands aside. Update Aquatic Backport
+    1.4.0 (`swimming.enabled`) uses it.
 *   `Poses.get(player)`, `Poses.isCrawling(player)` (swimming pose out of water), `Poses.swimAmount(player,
     partial)` (client: 1.14's swim animation, 0 to 1), `Poses.fits(player, pose)`, `Poses.box(player, pose)`,
     `Poses.active()`, `Poses.standsDown()`.

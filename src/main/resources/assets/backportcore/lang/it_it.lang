@@ -1482,3 +1482,9 @@ backportcore.settings.biomes.netherupdatebackport.basalt_deltas=Delta di basalto
 backportcore.settings.biomes.netherupdatebackport.basalt_deltas.short=A 1, la mappa di 1.16 per il seme. Di più lo ingrandisce, di meno lo riduce.
 config.backportcore.biomes.tooltip=Quanto spesso si generano i biomi dei backport. Anche nella pagina Frequenza dei biomi.
 config.backportcore.biomes.weights.tooltip=Quanto spesso si genera ogni bioma dei backport, come 'modid:bioma=numero': 1 è il valore predefinito, 2 lo raddoppia, 0.5 lo dimezza, 0 lo disattiva. Cambiano solo i chunk generati da ora in poi; quelli già generati mantengono i loro biomi. Una riga per una mod non installata non fa nulla; una riga mancante vale 1. Le grotte lussureggianti e di speleotemi di Caves & Cliffs contano solo nel tipo di mondo Predefinito e negli altri tipi di 1.12: i mondi di Caves & Cliffs (terreno di 1.18) collocano ogni bioma secondo il clima della sua versione, dove solo 0 cambia le grotte di zolfo e di ghiaccio di Game Drops. Fino a Backport Core 1.6.0 ogni backport aveva la sua lista; Core le ha riportate in questa una volta. I biomi del Nether di Nether Update: 1 è la mappa di 1.16 per il seme, di più fa crescere un bioma, di meno lo riduce, 0 lo rimuove.
+
+# 1.6.0: 1.13 swimming as a shared rule (pose.Swimming), moved from Update Aquatic Backport.
+config.backportcore.movement=Movimento
+backportcore.general.movement.swimming=Nuoto
+config.backportcore.movement.tooltip=Come si muovono i giocatori, come nelle versioni successive, per le partite senza un backport con una propria impostazione.
+backportcore.general.movement.swimming.tooltip=Il nuoto della 1.13: corri con la testa sott'acqua per nuotare. Ti distendi in una forma alta 0.6 blocchi, vai più veloce, segui la direzione dello sguardo e passi per aperture di un blocco. Con Update Aquatic Backport installato decide il suo swimming.enabled. Su un server vale l'impostazione del server.

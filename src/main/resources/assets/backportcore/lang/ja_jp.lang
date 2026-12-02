@@ -1482,3 +1482,9 @@ backportcore.settings.biomes.netherupdatebackport.basalt_deltas=玄武岩の三�
 backportcore.settings.biomes.netherupdatebackport.basalt_deltas.short=1 でシードに対する 1.16 のマップ。大きくすると広がり、小さくすると狭まります。
 config.backportcore.biomes.tooltip=Backport のバイオームの生成頻度。「バイオームの頻度」ページにもあります。
 config.backportcore.biomes.weights.tooltip=各 Backport のバイオームの生成頻度を 'modid:biome=数値' で指定します：1 が既定、2 で 2 倍、0.5 で半分、0 でオフ。これから生成されるチャンクのみ変わり、生成済みのチャンクはバイオームを保ちます。インストールされていない Mod の行は何もせず、行がなければ 1 です。Caves & Cliffs の繁茂した洞窟と鍾乳洞は、デフォルトなど 1.12 のワールドタイプでのみ有効です。Caves & Cliffs のワールド（1.18 の地形）では各バイオームがそのバージョンの気候で配置され、Game Drops の硫黄の洞窟と氷の洞窟には 0 のみが影響します。Backport Core 1.6.0 までは各 Backport が独自のリストを持っていました。Core はそれらを一度だけこのリストに移しました。Nether Update のネザーのバイオーム：1 はシードに対する 1.16 のマップで、大きくすると広がり、小さくすると狭まり、0 で消えます。
+
+# 1.6.0: 1.13 swimming as a shared rule (pose.Swimming), moved from Update Aquatic Backport.
+config.backportcore.movement=移動
+backportcore.general.movement.swimming=水泳
+config.backportcore.movement.tooltip=プレイヤーの移動を後のバージョンと同じにします。独自の設定を持つバックポートがない場合に使われます。
+backportcore.general.movement.swimming.tooltip=1.13の水泳：頭が水中にある状態でダッシュすると泳ぎます。高さ0.6ブロックの姿勢で横になり、速く移動し、視線の方向へ進み、1ブロックの隙間を通れます。Update Aquatic Backportが入っている場合は、そのswimming.enabledが優先されます。サーバーではサーバーの設定が優先されます。

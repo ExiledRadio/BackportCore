@@ -283,3 +283,7 @@ commands.backportcore.export.none=%s와(과) 일치하는 저장된 구조물이
 commands.backportcore.export.more=... 그 외 %s개 (로그 참고)
 commands.backportcore.export.done=구조물 %1$s개를 %2$s 형식으로 저장했습니다
 jei.backportcore.smithing=대장일
+config.backportcore.movement=이동
+config.backportcore.movement.tooltip=플레이어가 이후 버전처럼 움직이는 방식입니다. 자체 설정이 있는 백포트가 없을 때 사용됩니다.
+backportcore.general.movement.swimming=수영
+backportcore.general.movement.swimming.tooltip=1.13의 수영: 머리가 물속에 있을 때 달리면 수영합니다. 높이 0.6블록의 자세로 엎드려 더 빠르게 움직이고, 바라보는 방향으로 나아가며, 한 블록 높이의 틈을 지나갈 수 있습니다. Update Aquatic Backport가 설치되어 있으면 그 swimming.enabled가 대신 결정합니다. 서버에서는 서버의 설정이 적용됩니다.
