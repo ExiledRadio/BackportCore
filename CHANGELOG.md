@@ -37,6 +37,20 @@
     operators set it through `backportcore_set` like any server setting; the raw list leaves Core's own page.
     Self-tests: `BiomeWeightsTests` (reading, the import on files in `selftest-biomeweights/`, the page and apply);
     `BACKPORTCORE_SETTINGSSHOTS` adds `settings-biome-weights.png`.
+*   Supplied blocks with a tile entity, and torches (`supply/tile`): 85 more rows of `supplied/blocks.txt`, each
+    with its owner's states, metadata and tile keys. Signs and wall signs of the twelve newer woods, hanging and wall
+    hanging signs of thirteen, barrel, smoker, blast furnace, lectern, bell, beehive, bee nest, chiseled bookshelf,
+    thirteen shelves, eight copper chests, decorated pot, suspicious sand and gravel, soul campfire, soul and copper
+    torches (`*_wall_torch` is the torch with its facing, as for the family's). Templates' block-entity data reaches
+    the tiles (`supply/tile/ModernTileData`): items with 1.20.5's counts and today's names, loot tables, both sign
+    sides (1.19, 1.20 JSON and 1.21.5 component forms, also for 1.12.2's oak signs), sherds, the pot's and
+    suspicious sand's item, the lectern's book, 1.20.5's bees, a hive's honey and a hanging sign's `attached`. What
+    each one does and what is decorative only: docs/PORTING_STRUCTURES.md. Boards are 26.3's block models; sign text,
+    copper chests, the pot, the bell, the lectern's book and shelf items have renderers (the family's, ported).
+    Tile ids follow their block's rename to and from the owner (patch P97, `supply/tile/TileIds`). The tiles' own
+    sounds are registered in every game (`supplied/events.txt`). `tools/supplied-blocks/generate.py` builds the rows,
+    the wall rows, the merged torch blockstates and the renderers' textures. Self-tests: `SuppliedTileTests`
+    (`-PselftestOnly=suppliedtiles`).
 *   Coremod helpers for the backports (`asm.AsmUtil`): reading and writing classes, finding methods, calls, fields and
     constants by MCP or SRG name, and the `if (...) return` heads the patches add, with the frame each needs. The
     backports' transformers call these instead of their own copies. `util.PatchCheck.verifyPatchedClasses` is the

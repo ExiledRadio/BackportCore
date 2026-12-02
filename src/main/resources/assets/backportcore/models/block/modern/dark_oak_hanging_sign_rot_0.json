@@ -1,0 +1,7 @@
+{
+ "parent": "backportcore:block/modern/template_hanging_sign_rot_0",
+ "textures": {
+  "all": "backportcore:blocks/modern/dark_oak_hanging_sign",
+  "particle": "backportcore:blocks/modern/stripped_dark_oak_log"
+ }
+}

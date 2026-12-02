@@ -509,17 +509,26 @@ in the game has. In the palette they come after 1.12.2's own blocks and before s
 - **Table.** `assets/backportcore/supplied/blocks.txt` (`SuppliedTable`), written by
   `tools/supplied-blocks/generate.py` from today's jar: shape, hardness, resistance, sound, light, map color, tool and
   level, drop, owner and the owner's name for it, the owner's metadata layout, tint, outline. It holds every block
-  newer than 1.12.2 that one of Core's shapes can show: about 440 of today's 626 (`tools/supplied-blocks/skipped.txt`
-  lists the rest and why: tile entities, signs, shelves, coral, torches, candles, bulbs, multi-part plants).
+  newer than 1.12.2 that one of Core's shapes can show: 521 of today's 626 since 1.6.0 (`tools/supplied-blocks/skipped.txt`
+  lists the rest and why: the tile blocks whose behavior is the block, coral, candles, bulbs, multi-part plants).
 - **Shapes** (`SuppliedShapes`): cube, grate, glass, pillar, chain, stairs, slab, wall (`block.ModernWall`), fence,
   fence gate, door, trapdoor, button, pressure plate, lantern, leaves, plant, carpet, bars. Each has the owner's
   metadata: vanilla 1.12.2's for its class, a lantern's `hanging` at 1, leaves stored as not decaying (meta 4),
   Tricky Trials' chains with the axis as its ordinal. A button's `face=floor|ceiling` is `facing=up|down`
   (`SuppliedBlocks.props`).
+- **Tile blocks and torches** (1.6.0, `supply/tile`): signs, wall signs, hanging and wall hanging signs, barrel,
+  copper chests, smoker, blast furnace, lectern, bell, beehive, bee nest, chiseled bookshelf, shelves, decorated pot,
+  suspicious sand and gravel, soul campfire, soul and copper torches, each with its owner's metadata and tile keys
+  (`SuppliedTiles`). Each owner's tile id has one Core class, `backportcore:supplied/<owner>/<id>`, registered in
+  every game; `TileIds` (patch P97) renames saved ids to and from the owner's. A structure's block-entity data is
+  brought to those keys by `ModernTileData` (also for 1.12.2's own signs). Signs' boards are today's models (standing
+  and ceiling rotations as Forge blockstate transforms); text, copper chests, the pot, the bell body, the lectern's
+  book and shelf items are drawn by `supply/tile/client`. What each does: PORTING_STRUCTURES.md, "Supplied blocks".
 - **Sounds** (`SuppliedSounds`): today's sound types 1.12.2 lacks (deepslate, tuff, copper, nether wood, roots and
   the rest, 55 of them) are Core's own events, `backportcore:block.<name>.<action>`, with today's files in
   `sounds/modern/` and their volume and pitch; types 1.12.2 has stay 1.12.2's.
-- **Registration** (`Register<Block>` at LOWEST): a row is registered when a structure file names it or
+- **Registration** (`Register<Block>` at LOWEST, subscribed from Core's pre-init since 1.6.0 so it runs after the
+  other mods' lowest-priority registrations): a row is registered when a structure file names it or
   `config/backportcore/supplied_blocks.txt` lists it, and its owner has not registered the block. A row Core has
   never supplied is also skipped when another source already gives it. Every registered row is added to
   `supplied_blocks.txt` and stays registered from then on.

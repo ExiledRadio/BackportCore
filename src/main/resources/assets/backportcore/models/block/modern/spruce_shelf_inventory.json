@@ -1,0 +1,7 @@
+{
+ "parent": "backportcore:block/modern/template_shelf_inventory",
+ "textures": {
+  "all": "backportcore:blocks/modern/spruce_shelf",
+  "particle": "backportcore:blocks/modern/stripped_spruce_log"
+ }
+}

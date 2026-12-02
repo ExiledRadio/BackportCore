@@ -1,7 +1,10 @@
 # Vanilla recipes of Backport Core's supplied blocks, from client.jar by tools/supplied-blocks/recipes.py. Do not edit.
 # shaped recipe result count group pattern key... | shapeless recipe result count group ingredient... | smelting recipe result count xp ingredient | tag name items
 shapeless	acacia_button	acacia_button	1	wooden_button	acacia_planks
+shaped	acacia_hanging_sign	acacia_hanging_sign	6	wooden_hanging_sign	X_X|###|###	#=stripped_acacia_log	X=iron_chain
 shaped	acacia_pressure_plate	acacia_pressure_plate	1	wooden_pressure_plate	##	#=acacia_planks
+shaped	acacia_shelf	acacia_shelf	6	shelf	###|___|###	#=stripped_acacia_log
+shaped	acacia_sign	acacia_sign	3	wooden_sign	###|###|_X_	#=acacia_planks	X=stick
 shaped	acacia_trapdoor	acacia_trapdoor	2	wooden_trapdoor	###|###	#=acacia_planks
 shaped	amethyst_block	amethyst_block	1	-	##|##	#=amethyst_shard
 shaped	andesite_slab	andesite_slab	6	-	###	#=andesite
@@ -12,20 +15,29 @@ shapeless	bamboo_button	bamboo_button	1	wooden_button	bamboo_planks
 shaped	bamboo_door	bamboo_door	3	wooden_door	##|##|##	#=bamboo_planks
 shaped	bamboo_fence	bamboo_fence	3	wooden_fence	W#W|W#W	#=stick	W=bamboo_planks
 shaped	bamboo_fence_gate	bamboo_fence_gate	1	wooden_fence_gate	#W#|#W#	#=stick	W=bamboo_planks
+shaped	bamboo_hanging_sign	bamboo_hanging_sign	6	wooden_hanging_sign	X_X|###|###	#=stripped_bamboo_block	X=iron_chain
 shaped	bamboo_mosaic	bamboo_mosaic	1	-	#|#	#=bamboo_slab
 shaped	bamboo_mosaic_slab	bamboo_mosaic_slab	6	-	###	#=bamboo_mosaic
 shaped	bamboo_mosaic_stairs	bamboo_mosaic_stairs	4	-	#__|##_|###	#=bamboo_mosaic
 shapeless	bamboo_planks	bamboo_planks	2	planks	#bamboo_blocks
 shaped	bamboo_pressure_plate	bamboo_pressure_plate	1	wooden_pressure_plate	##	#=bamboo_planks
+shaped	bamboo_shelf	bamboo_shelf	6	shelf	###|___|###	#=stripped_bamboo_block
+shaped	bamboo_sign	bamboo_sign	3	wooden_sign	###|###|_X_	#=bamboo_planks	X=stick
 shaped	bamboo_slab	bamboo_slab	6	wooden_slab	###	#=bamboo_planks
 shaped	bamboo_stairs	bamboo_stairs	4	wooden_stairs	#__|##_|###	#=bamboo_planks
 shaped	bamboo_trapdoor	bamboo_trapdoor	2	wooden_trapdoor	###|###	#=bamboo_planks
+shaped	barrel	barrel	1	-	PSP|P_P|PSP	P=#planks	S=#wooden_slabs
+shaped	beehive	beehive	1	-	PPP|HHH|PPP	H=honeycomb	P=#planks
 shapeless	birch_button	birch_button	1	wooden_button	birch_planks
+shaped	birch_hanging_sign	birch_hanging_sign	6	wooden_hanging_sign	X_X|###|###	#=stripped_birch_log	X=iron_chain
 shaped	birch_pressure_plate	birch_pressure_plate	1	wooden_pressure_plate	##	#=birch_planks
+shaped	birch_shelf	birch_shelf	6	shelf	###|___|###	#=stripped_birch_log
+shaped	birch_sign	birch_sign	3	wooden_sign	###|###|_X_	#=birch_planks	X=stick
 shaped	birch_trapdoor	birch_trapdoor	2	wooden_trapdoor	###|###	#=birch_planks
 shaped	blackstone_slab	blackstone_slab	6	-	###	#=blackstone
 shaped	blackstone_stairs	blackstone_stairs	4	-	#__|##_|###	#=blackstone
 shaped	blackstone_wall	blackstone_wall	6	-	###|###	#=blackstone
+shaped	blast_furnace	blast_furnace	1	-	III|IXI|###	#=smooth_stone	I=iron_ingot	X=furnace
 shapeless	blue_ice	blue_ice	1	-	packed_ice	packed_ice	packed_ice	packed_ice	packed_ice	packed_ice	packed_ice	packed_ice	packed_ice
 shaped	brick_wall	brick_wall	6	-	###|###	#=bricks
 shaped	cartography_table	cartography_table	1	-	@@|##|##	#=#planks	@=paper
@@ -33,12 +45,16 @@ shapeless	cherry_button	cherry_button	1	wooden_button	cherry_planks
 shaped	cherry_door	cherry_door	3	wooden_door	##|##|##	#=cherry_planks
 shaped	cherry_fence	cherry_fence	3	wooden_fence	W#W|W#W	#=stick	W=cherry_planks
 shaped	cherry_fence_gate	cherry_fence_gate	1	wooden_fence_gate	#W#|#W#	#=stick	W=cherry_planks
+shaped	cherry_hanging_sign	cherry_hanging_sign	6	wooden_hanging_sign	X_X|###|###	#=stripped_cherry_log	X=iron_chain
 shapeless	cherry_planks	cherry_planks	4	planks	#cherry_logs
 shaped	cherry_pressure_plate	cherry_pressure_plate	1	wooden_pressure_plate	##	#=cherry_planks
+shaped	cherry_shelf	cherry_shelf	6	shelf	###|___|###	#=stripped_cherry_log
+shaped	cherry_sign	cherry_sign	3	wooden_sign	###|###|_X_	#=cherry_planks	X=stick
 shaped	cherry_slab	cherry_slab	6	wooden_slab	###	#=cherry_planks
 shaped	cherry_stairs	cherry_stairs	4	wooden_stairs	#__|##_|###	#=cherry_planks
 shaped	cherry_trapdoor	cherry_trapdoor	2	wooden_trapdoor	###|###	#=cherry_planks
 shaped	cherry_wood	cherry_wood	3	bark	##|##	#=cherry_log
+shaped	chiseled_bookshelf	chiseled_bookshelf	1	-	###|XXX|###	#=#planks	X=#wooden_slabs
 shaped	chiseled_cinnabar	chiseled_cinnabar	1	-	#|#	#=cinnabar_slab
 shaped	chiseled_copper	chiseled_copper	1	-	#|#	#=cut_copper_slab
 shaped	chiseled_deepslate	chiseled_deepslate	1	-	#|#	#=cobbled_deepslate_slab
@@ -61,9 +77,11 @@ shaped	cobbled_deepslate_wall	cobbled_deepslate_wall	6	-	###|###	#=cobbled_deeps
 shaped	copper_bars	copper_bars	16	-	###|###	#=copper_ingot
 shaped	copper_block	copper_block	1	-	###|###|###	#=copper_ingot
 shaped	copper_chain	copper_chain	1	-	N|I|N	I=copper_ingot	N=copper_nugget
+shaped	copper_chest	copper_chest	1	-	###|#X#|###	#=copper_ingot	X=chest
 shaped	copper_door	copper_door	3	-	##|##|##	#=copper_ingot
 shaped	copper_grate	copper_grate	4	copper_grate	_M_|M_M|_M_	M=copper_block
 shaped	copper_lantern	copper_lantern	1	-	XXX|X#X|XXX	#=copper_torch	X=copper_nugget
+shaped	copper_torch	copper_torch	4	-	C|X|#	#=stick	C=copper_nugget	X=coal,charcoal
 shaped	copper_trapdoor	copper_trapdoor	1	-	##|##	#=copper_ingot
 smelting	cracked_deepslate_bricks	cracked_deepslate_bricks	1	0.1	deepslate_bricks
 smelting	cracked_deepslate_tiles	cracked_deepslate_tiles	1	0.1	deepslate_tiles
@@ -73,9 +91,12 @@ shapeless	crimson_button	crimson_button	1	wooden_button	crimson_planks
 shaped	crimson_door	crimson_door	3	wooden_door	##|##|##	#=crimson_planks
 shaped	crimson_fence	crimson_fence	3	wooden_fence	W#W|W#W	#=stick	W=crimson_planks
 shaped	crimson_fence_gate	crimson_fence_gate	1	wooden_fence_gate	#W#|#W#	#=stick	W=crimson_planks
+shaped	crimson_hanging_sign	crimson_hanging_sign	6	wooden_hanging_sign	X_X|###|###	#=stripped_crimson_stem	X=iron_chain
 shaped	crimson_hyphae	crimson_hyphae	3	bark	##|##	#=crimson_stem
 shapeless	crimson_planks	crimson_planks	4	planks	#crimson_stems
 shaped	crimson_pressure_plate	crimson_pressure_plate	1	wooden_pressure_plate	##	#=crimson_planks
+shaped	crimson_shelf	crimson_shelf	6	shelf	###|___|###	#=stripped_crimson_stem
+shaped	crimson_sign	crimson_sign	3	wooden_sign	###|###|_X_	#=crimson_planks	X=stick
 shaped	crimson_slab	crimson_slab	6	wooden_slab	###	#=crimson_planks
 shaped	crimson_stairs	crimson_stairs	4	wooden_stairs	#__|##_|###	#=crimson_planks
 shaped	crimson_trapdoor	crimson_trapdoor	2	wooden_trapdoor	###|###	#=crimson_planks
@@ -85,10 +106,14 @@ shaped	cut_copper_stairs	cut_copper_stairs	4	-	#__|##_|###	#=cut_copper
 shaped	cut_red_sandstone_slab	cut_red_sandstone_slab	6	-	###	#=cut_red_sandstone
 shaped	cut_sandstone_slab	cut_sandstone_slab	6	-	###	#=cut_sandstone
 shapeless	dark_oak_button	dark_oak_button	1	wooden_button	dark_oak_planks
+shaped	dark_oak_hanging_sign	dark_oak_hanging_sign	6	wooden_hanging_sign	X_X|###|###	#=stripped_dark_oak_log	X=iron_chain
 shaped	dark_oak_pressure_plate	dark_oak_pressure_plate	1	wooden_pressure_plate	##	#=dark_oak_planks
+shaped	dark_oak_shelf	dark_oak_shelf	6	shelf	###|___|###	#=stripped_dark_oak_log
+shaped	dark_oak_sign	dark_oak_sign	3	wooden_sign	###|###|_X_	#=dark_oak_planks	X=stick
 shaped	dark_oak_trapdoor	dark_oak_trapdoor	2	wooden_trapdoor	###|###	#=dark_oak_planks
 shaped	dark_prismarine_slab	dark_prismarine_slab	6	-	###	#=dark_prismarine
 shaped	dark_prismarine_stairs	dark_prismarine_stairs	4	-	#__|##_|###	#=dark_prismarine
+shaped	decorated_pot_simple	decorated_pot	1	-	_#_|#_#|_#_	#=brick
 smelting	deepslate	deepslate	1	0.1	cobbled_deepslate
 shaped	deepslate_brick_slab	deepslate_brick_slab	6	-	###	#=deepslate_bricks
 shaped	deepslate_brick_stairs	deepslate_brick_stairs	4	-	#__|##_|###	#=deepslate_bricks
@@ -120,16 +145,23 @@ shaped	honey_block	honey_block	1	-	##|##	#=honey_bottle
 shaped	honeycomb_block	honeycomb_block	1	-	##|##	#=honeycomb
 shaped	iron_chain	iron_chain	1	-	N|I|N	I=iron_ingot	N=iron_nugget
 shapeless	jungle_button	jungle_button	1	wooden_button	jungle_planks
+shaped	jungle_hanging_sign	jungle_hanging_sign	6	wooden_hanging_sign	X_X|###|###	#=stripped_jungle_log	X=iron_chain
 shaped	jungle_pressure_plate	jungle_pressure_plate	1	wooden_pressure_plate	##	#=jungle_planks
+shaped	jungle_shelf	jungle_shelf	6	shelf	###|___|###	#=stripped_jungle_log
+shaped	jungle_sign	jungle_sign	3	wooden_sign	###|###|_X_	#=jungle_planks	X=stick
 shaped	jungle_trapdoor	jungle_trapdoor	2	wooden_trapdoor	###|###	#=jungle_planks
 shaped	lantern	lantern	1	-	XXX|X#X|XXX	#=torch	X=iron_nugget
+shaped	lectern	lectern	1	-	SSS|_B_|_S_	B=bookshelf	S=#wooden_slabs
 shaped	lodestone	lodestone	1	-	SSS|S#S|SSS	#=iron_ingot	S=chiseled_stone_bricks
 shapeless	mangrove_button	mangrove_button	1	wooden_button	mangrove_planks
 shaped	mangrove_door	mangrove_door	3	wooden_door	##|##|##	#=mangrove_planks
 shaped	mangrove_fence	mangrove_fence	3	wooden_fence	W#W|W#W	#=stick	W=mangrove_planks
 shaped	mangrove_fence_gate	mangrove_fence_gate	1	wooden_fence_gate	#W#|#W#	#=stick	W=mangrove_planks
+shaped	mangrove_hanging_sign	mangrove_hanging_sign	6	wooden_hanging_sign	X_X|###|###	#=stripped_mangrove_log	X=iron_chain
 shapeless	mangrove_planks	mangrove_planks	4	planks	#mangrove_logs
 shaped	mangrove_pressure_plate	mangrove_pressure_plate	1	wooden_pressure_plate	##	#=mangrove_planks
+shaped	mangrove_shelf	mangrove_shelf	6	shelf	###|___|###	#=stripped_mangrove_log
+shaped	mangrove_sign	mangrove_sign	3	wooden_sign	###|###|_X_	#=mangrove_planks	X=stick
 shaped	mangrove_slab	mangrove_slab	6	wooden_slab	###	#=mangrove_planks
 shaped	mangrove_stairs	mangrove_stairs	4	wooden_stairs	#__|##_|###	#=mangrove_planks
 shaped	mangrove_trapdoor	mangrove_trapdoor	2	wooden_trapdoor	###|###	#=mangrove_planks
@@ -147,6 +179,8 @@ shaped	mud_bricks	mud_bricks	4	-	##|##	#=packed_mud
 shapeless	muddy_mangrove_roots	muddy_mangrove_roots	1	-	mud	mangrove_roots
 shaped	nether_brick_wall	nether_brick_wall	6	-	###|###	#=nether_bricks
 shaped	netherite_block	netherite_block	1	-	###|###|###	#=netherite_ingot
+shaped	oak_hanging_sign	oak_hanging_sign	6	wooden_hanging_sign	X_X|###|###	#=stripped_oak_log	X=iron_chain
+shaped	oak_shelf	oak_shelf	6	shelf	###|___|###	#=stripped_oak_log
 shaped	oxidized_chiseled_copper	oxidized_chiseled_copper	1	-	#|#	#=oxidized_cut_copper_slab
 shaped	oxidized_copper_grate	oxidized_copper_grate	4	oxidized_copper_grate	_M_|M_M|_M_	M=oxidized_copper
 shaped	oxidized_cut_copper	oxidized_cut_copper	4	-	##|##	#=oxidized_copper
@@ -157,8 +191,11 @@ shapeless	pale_oak_button	pale_oak_button	1	wooden_button	pale_oak_planks
 shaped	pale_oak_door	pale_oak_door	3	wooden_door	##|##|##	#=pale_oak_planks
 shaped	pale_oak_fence	pale_oak_fence	3	wooden_fence	W#W|W#W	#=stick	W=pale_oak_planks
 shaped	pale_oak_fence_gate	pale_oak_fence_gate	1	wooden_fence_gate	#W#|#W#	#=stick	W=pale_oak_planks
+shaped	pale_oak_hanging_sign	pale_oak_hanging_sign	6	wooden_hanging_sign	X_X|###|###	#=stripped_pale_oak_log	X=iron_chain
 shapeless	pale_oak_planks	pale_oak_planks	4	planks	#pale_oak_logs
 shaped	pale_oak_pressure_plate	pale_oak_pressure_plate	1	wooden_pressure_plate	##	#=pale_oak_planks
+shaped	pale_oak_shelf	pale_oak_shelf	6	shelf	###|___|###	#=stripped_pale_oak_log
+shaped	pale_oak_sign	pale_oak_sign	3	wooden_sign	###|###|_X_	#=pale_oak_planks	X=stick
 shaped	pale_oak_slab	pale_oak_slab	6	wooden_slab	###	#=pale_oak_planks
 shaped	pale_oak_stairs	pale_oak_stairs	4	wooden_stairs	#__|##_|###	#=pale_oak_planks
 shaped	pale_oak_trapdoor	pale_oak_trapdoor	2	wooden_trapdoor	###|###	#=pale_oak_planks
@@ -200,8 +237,11 @@ shapeless	poplar_button	poplar_button	1	wooden_button	poplar_planks
 shaped	poplar_door	poplar_door	3	wooden_door	##|##|##	#=poplar_planks
 shaped	poplar_fence	poplar_fence	3	wooden_fence	W#W|W#W	#=stick	W=poplar_planks
 shaped	poplar_fence_gate	poplar_fence_gate	1	wooden_fence_gate	#W#|#W#	#=stick	W=poplar_planks
+shaped	poplar_hanging_sign	poplar_hanging_sign	6	wooden_hanging_sign	X_X|###|###	#=stripped_poplar_log	X=iron_chain
 shapeless	poplar_planks	poplar_planks	4	planks	#poplar_logs
 shaped	poplar_pressure_plate	poplar_pressure_plate	1	wooden_pressure_plate	##	#=poplar_planks
+shaped	poplar_shelf	poplar_shelf	6	shelf	###|___|###	#=stripped_poplar_log
+shaped	poplar_sign	poplar_sign	3	wooden_sign	###|###|_X_	#=poplar_planks	X=stick
 shaped	poplar_slab	poplar_slab	6	wooden_slab	###	#=poplar_planks
 shaped	poplar_stairs	poplar_stairs	4	wooden_stairs	#__|##_|###	#=poplar_planks
 shaped	poplar_trapdoor	poplar_trapdoor	2	wooden_trapdoor	###|###	#=poplar_planks
@@ -226,6 +266,7 @@ shaped	resin_brick_wall	resin_brick_wall	6	-	###|###	#=resin_bricks
 shaped	resin_bricks	resin_bricks	1	-	##|##	#=resin_brick
 shaped	sandstone_wall	sandstone_wall	6	-	###|###	#=sandstone
 shaped	smithing_table	smithing_table	1	-	@@|##|##	#=#planks	@=iron_ingot
+shaped	smoker	smoker	1	-	_#_|#X#|_#_	#=#logs	X=furnace
 smelting	smooth_basalt	smooth_basalt	1	0.1	basalt
 shaped	smooth_quartz_slab	smooth_quartz_slab	6	-	###	#=smooth_quartz
 shaped	smooth_quartz_stairs	smooth_quartz_stairs	4	-	#__|##_|###	#=smooth_quartz
@@ -233,9 +274,14 @@ shaped	smooth_red_sandstone_slab	smooth_red_sandstone_slab	6	-	###	#=smooth_red_
 shaped	smooth_red_sandstone_stairs	smooth_red_sandstone_stairs	4	-	#__|##_|###	#=smooth_red_sandstone
 shaped	smooth_sandstone_slab	smooth_sandstone_slab	6	-	###	#=smooth_sandstone
 shaped	smooth_sandstone_stairs	smooth_sandstone_stairs	4	-	#__|##_|###	#=smooth_sandstone
+shaped	soul_campfire	soul_campfire	1	-	_S_|S#S|LLL	#=#soul_fire_base_blocks	L=#logs	S=stick
 shaped	soul_lantern	soul_lantern	1	-	XXX|X#X|XXX	#=soul_torch	X=iron_nugget
+shaped	soul_torch	soul_torch	4	-	X|#|S	#=stick	S=#soul_fire_base_blocks	X=coal,charcoal
 shapeless	spruce_button	spruce_button	1	wooden_button	spruce_planks
+shaped	spruce_hanging_sign	spruce_hanging_sign	6	wooden_hanging_sign	X_X|###|###	#=stripped_spruce_log	X=iron_chain
 shaped	spruce_pressure_plate	spruce_pressure_plate	1	wooden_pressure_plate	##	#=spruce_planks
+shaped	spruce_shelf	spruce_shelf	6	shelf	###|___|###	#=stripped_spruce_log
+shaped	spruce_sign	spruce_sign	3	wooden_sign	###|###|_X_	#=spruce_planks	X=stick
 shaped	spruce_trapdoor	spruce_trapdoor	2	wooden_trapdoor	###|###	#=spruce_planks
 shaped	stone_brick_wall	stone_brick_wall	6	-	###|###	#=stone_bricks
 shaped	stone_stairs	stone_stairs	4	-	#__|##_|###	#=stone
@@ -272,9 +318,12 @@ shapeless	warped_button	warped_button	1	wooden_button	warped_planks
 shaped	warped_door	warped_door	3	wooden_door	##|##|##	#=warped_planks
 shaped	warped_fence	warped_fence	3	wooden_fence	W#W|W#W	#=stick	W=warped_planks
 shaped	warped_fence_gate	warped_fence_gate	1	wooden_fence_gate	#W#|#W#	#=stick	W=warped_planks
+shaped	warped_hanging_sign	warped_hanging_sign	6	wooden_hanging_sign	X_X|###|###	#=stripped_warped_stem	X=iron_chain
 shaped	warped_hyphae	warped_hyphae	3	bark	##|##	#=warped_stem
 shapeless	warped_planks	warped_planks	4	planks	#warped_stems
 shaped	warped_pressure_plate	warped_pressure_plate	1	wooden_pressure_plate	##	#=warped_planks
+shaped	warped_shelf	warped_shelf	6	shelf	###|___|###	#=stripped_warped_stem
+shaped	warped_sign	warped_sign	3	wooden_sign	###|###|_X_	#=warped_planks	X=stick
 shaped	warped_slab	warped_slab	6	wooden_slab	###	#=warped_planks
 shaped	warped_stairs	warped_stairs	4	wooden_stairs	#__|##_|###	#=warped_planks
 shaped	warped_trapdoor	warped_trapdoor	2	wooden_trapdoor	###|###	#=warped_planks
@@ -283,6 +332,7 @@ shapeless	waxed_chiseled_copper_from_honeycomb	waxed_chiseled_copper	1	waxed_chi
 shapeless	waxed_copper_bars_from_honeycomb	waxed_copper_bars	1	waxed_copper_bar	copper_bars	honeycomb
 shapeless	waxed_copper_block_from_honeycomb	waxed_copper_block	1	waxed_copper_block	copper_block	honeycomb
 shapeless	waxed_copper_chain_from_honeycomb	waxed_copper_chain	1	waxed_copper_chain	copper_chain	honeycomb
+shapeless	waxed_copper_chest_from_honeycomb	waxed_copper_chest	1	waxed_copper_chest	copper_chest	honeycomb
 shapeless	waxed_copper_door_from_honeycomb	waxed_copper_door	1	waxed_copper_door	copper_door	honeycomb
 shaped	waxed_copper_grate	waxed_copper_grate	4	waxed_copper_grate	_M_|M_M|_M_	M=waxed_copper_block
 shapeless	waxed_copper_grate_from_honeycomb	waxed_copper_grate	1	waxed_copper_grate	copper_grate	honeycomb
@@ -298,6 +348,7 @@ shaped	waxed_exposed_chiseled_copper	waxed_exposed_chiseled_copper	1	waxed_expos
 shapeless	waxed_exposed_chiseled_copper_from_honeycomb	waxed_exposed_chiseled_copper	1	waxed_exposed_chiseled_copper	exposed_chiseled_copper	honeycomb
 shapeless	waxed_exposed_copper_bars_from_honeycomb	waxed_exposed_copper_bars	1	waxed_copper_bar	exposed_copper_bars	honeycomb
 shapeless	waxed_exposed_copper_chain_from_honeycomb	waxed_exposed_copper_chain	1	waxed_copper_chain	exposed_copper_chain	honeycomb
+shapeless	waxed_exposed_copper_chest_from_honeycomb	waxed_exposed_copper_chest	1	waxed_copper_chest	exposed_copper_chest	honeycomb
 shapeless	waxed_exposed_copper_door_from_honeycomb	waxed_exposed_copper_door	1	waxed_copper_door	exposed_copper_door	honeycomb
 shapeless	waxed_exposed_copper_from_honeycomb	waxed_exposed_copper	1	waxed_copper_block	exposed_copper	honeycomb
 shaped	waxed_exposed_copper_grate	waxed_exposed_copper_grate	4	waxed_exposed_copper_grate	_M_|M_M|_M_	M=waxed_exposed_copper
@@ -314,6 +365,7 @@ shaped	waxed_oxidized_chiseled_copper	waxed_oxidized_chiseled_copper	1	waxed_oxi
 shapeless	waxed_oxidized_chiseled_copper_from_honeycomb	waxed_oxidized_chiseled_copper	1	waxed_oxidized_chiseled_copper	oxidized_chiseled_copper	honeycomb
 shapeless	waxed_oxidized_copper_bars_from_honeycomb	waxed_oxidized_copper_bars	1	waxed_copper_bar	oxidized_copper_bars	honeycomb
 shapeless	waxed_oxidized_copper_chain_from_honeycomb	waxed_oxidized_copper_chain	1	waxed_copper_chain	oxidized_copper_chain	honeycomb
+shapeless	waxed_oxidized_copper_chest_from_honeycomb	waxed_oxidized_copper_chest	1	waxed_copper_chest	oxidized_copper_chest	honeycomb
 shapeless	waxed_oxidized_copper_door_from_honeycomb	waxed_oxidized_copper_door	1	waxed_copper_door	oxidized_copper_door	honeycomb
 shapeless	waxed_oxidized_copper_from_honeycomb	waxed_oxidized_copper	1	waxed_copper_block	oxidized_copper	honeycomb
 shaped	waxed_oxidized_copper_grate	waxed_oxidized_copper_grate	4	waxed_oxidized_copper_grate	_M_|M_M|_M_	M=waxed_oxidized_copper
@@ -330,6 +382,7 @@ shaped	waxed_weathered_chiseled_copper	waxed_weathered_chiseled_copper	1	waxed_w
 shapeless	waxed_weathered_chiseled_copper_from_honeycomb	waxed_weathered_chiseled_copper	1	waxed_weathered_chiseled_copper	weathered_chiseled_copper	honeycomb
 shapeless	waxed_weathered_copper_bars_from_honeycomb	waxed_weathered_copper_bars	1	waxed_copper_bar	weathered_copper_bars	honeycomb
 shapeless	waxed_weathered_copper_chain_from_honeycomb	waxed_weathered_copper_chain	1	waxed_copper_chain	weathered_copper_chain	honeycomb
+shapeless	waxed_weathered_copper_chest_from_honeycomb	waxed_weathered_copper_chest	1	waxed_copper_chest	weathered_copper_chest	honeycomb
 shapeless	waxed_weathered_copper_door_from_honeycomb	waxed_weathered_copper_door	1	waxed_copper_door	weathered_copper_door	honeycomb
 shapeless	waxed_weathered_copper_from_honeycomb	waxed_weathered_copper	1	waxed_copper_block	weathered_copper	honeycomb
 shaped	waxed_weathered_copper_grate	waxed_weathered_copper_grate	4	waxed_weathered_copper_grate	_M_|M_M|_M_	M=waxed_weathered_copper
@@ -350,8 +403,11 @@ shaped	weathered_cut_copper_stairs	weathered_cut_copper_stairs	4	-	#__|##_|###	#
 tag	bamboo_blocks	bamboo_block,stripped_bamboo_block
 tag	cherry_logs	cherry_log,cherry_wood,stripped_cherry_log,stripped_cherry_wood
 tag	crimson_stems	crimson_hyphae,crimson_stem,stripped_crimson_hyphae,stripped_crimson_stem
+tag	logs	acacia_log,acacia_wood,birch_log,birch_wood,cherry_log,cherry_wood,crimson_hyphae,crimson_stem,dark_oak_log,dark_oak_wood,jungle_log,jungle_wood,mangrove_log,mangrove_wood,oak_log,oak_wood,pale_oak_log,pale_oak_wood,poplar_log,poplar_wood,spruce_log,spruce_wood,stripped_acacia_log,stripped_acacia_wood,stripped_birch_log,stripped_birch_wood,stripped_cherry_log,stripped_cherry_wood,stripped_crimson_hyphae,stripped_crimson_stem,stripped_dark_oak_log,stripped_dark_oak_wood,stripped_jungle_log,stripped_jungle_wood,stripped_mangrove_log,stripped_mangrove_wood,stripped_oak_log,stripped_oak_wood,stripped_pale_oak_log,stripped_pale_oak_wood,stripped_poplar_log,stripped_poplar_wood,stripped_spruce_log,stripped_spruce_wood,stripped_warped_hyphae,stripped_warped_stem,warped_hyphae,warped_stem
 tag	mangrove_logs	mangrove_log,mangrove_wood,stripped_mangrove_log,stripped_mangrove_wood
 tag	pale_oak_logs	pale_oak_log,pale_oak_wood,stripped_pale_oak_log,stripped_pale_oak_wood
 tag	planks	acacia_planks,bamboo_planks,birch_planks,cherry_planks,crimson_planks,dark_oak_planks,jungle_planks,mangrove_planks,oak_planks,pale_oak_planks,poplar_planks,spruce_planks,warped_planks
 tag	poplar_logs	poplar_log,poplar_wood,stripped_poplar_log,stripped_poplar_wood
+tag	soul_fire_base_blocks	soul_sand,soul_soil
 tag	warped_stems	stripped_warped_hyphae,stripped_warped_stem,warped_hyphae,warped_stem
+tag	wooden_slabs	acacia_slab,bamboo_slab,birch_slab,cherry_slab,crimson_slab,dark_oak_slab,jungle_slab,mangrove_slab,oak_slab,pale_oak_slab,poplar_slab,spruce_slab,warped_slab

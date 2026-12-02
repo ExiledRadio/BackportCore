@@ -83,17 +83,38 @@ public final class SuppliedBlocks {
 
     // ---- registering
 
+    /**
+     * Since 1.6.0, subscribed from Core's pre-init ({@link #subscribeLate}), after every mod's subscriber classes: at the
+     * lowest priority among those, so an owner that registers its blocks at the lowest priority too (Tricky Trials'
+     * shelves) has them in before Core asks.
+     */
+    public static final class Late {
+        private Late() {
+        }
+
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        public static void registerBlocks(RegistryEvent.Register<Block> event) {
+            SuppliedBlocks.registerBlocks(event);
+        }
+    }
+
+    /** Called once from Core's pre-init. */
+    public static void subscribeLate() {
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(Late.class);
+    }
+
     /** Late, so every other mod's blocks are in and the owners' are known. */
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static synchronized void registerBlocks(RegistryEvent.Register<Block> event) {
+    static synchronized void registerBlocks(RegistryEvent.Register<Block> event) {
         long start = System.nanoTime();
         BLOCKS.clear();
+        // Since 1.6.0: every supplied tile's id, in every game (supply/tile/SuppliedTiles).
+        com.exiledradio.backportcore.supply.tile.SuppliedTiles.registerTiles();
         Set<String> listed = readList();
         Map<String, ModernBlockScan.Use> used = ModernBlockScan.uses();
         Set<String> kept = new LinkedHashSet<String>(listed);
         int owned = 0;
         for (SuppliedTable.Row row : SuppliedTable.rows().values()) {
-            boolean wanted = listed.contains(row.name) || used.containsKey("minecraft:" + row.name);
+            boolean wanted = listed.contains(row.name) || used.containsKey("minecraft:" + row.name) || wantedWith(row, listed, used);
             if (!wanted) {
                 continue;
             }
@@ -130,12 +151,54 @@ public final class SuppliedBlocks {
         }
     }
 
+    /**
+     * Since 1.6.0: a block wanted for another's sake. A floor sign goes with its wall sign (the wall sign's item is the
+     * floor sign's) and the other way round; a torch with today's wall torch of the same kind, which is the torch with
+     * its facing.
+     */
+    private static boolean wantedWith(SuppliedTable.Row row, Set<String> listed, Map<String, ModernBlockScan.Use> used) {
+        String other;
+        switch (row.shape) {
+            case "sign":
+                other = row.name.substring(0, row.name.length() - "_sign".length()) + "_wall_sign";
+                break;
+            case "hanging_sign":
+                other = row.name.substring(0, row.name.length() - "_hanging_sign".length()) + "_wall_hanging_sign";
+                break;
+            case "wall_sign":
+            case "wall_hanging_sign":
+                other = row.drop;
+                break;
+            case "torch":
+                other = row.name.substring(0, row.name.length() - "_torch".length()) + "_wall_torch";
+                break;
+            default:
+                return false;
+        }
+        return listed.contains(other) || used.containsKey("minecraft:" + other);
+    }
+
     @SubscribeEvent
     public static synchronized void registerItems(RegistryEvent.Register<Item> event) {
+        java.util.List<Block[]> walls = new java.util.ArrayList<Block[]>();
         for (Map.Entry<String, Block> e : BLOCKS.entrySet()) {
             Block block = e.getValue();
             Item item;
-            if (block instanceof SuppliedShapes.DoubleSlab) {
+            SuppliedTable.Row tileRow = row(block);
+            Item tileItem = tileRow == null || !com.exiledradio.backportcore.supply.tile.SuppliedTiles.handles(tileRow.shape) ? null
+                    : com.exiledradio.backportcore.supply.tile.SuppliedTiles.item(tileRow, block, BLOCKS::get);
+            if (tileItem == com.exiledradio.backportcore.supply.tile.SuppliedTiles.NO_ITEM) {
+                // A wall sign: its floor sign's item, once that is registered.
+                String floor = com.exiledradio.backportcore.supply.tile.SuppliedTiles.floorOf(tileRow);
+                if (floor != null && BLOCKS.get(floor) != null) {
+                    walls.add(new Block[] {block, BLOCKS.get(floor)});
+                }
+                continue;
+            }
+            if (tileItem != null) {
+                item = tileItem;
+                item.setTranslationKey(block.getTranslationKey().substring("tile.".length()));
+            } else if (block instanceof SuppliedShapes.DoubleSlab) {
                 continue;
             } else if (block instanceof SuppliedShapes.HalfSlab) {
                 SuppliedTable.Row row = ((SuppliedShapes.Slab) block).row;
@@ -150,6 +213,12 @@ public final class SuppliedBlocks {
             item.setRegistryName(block.getRegistryName());
             event.getRegistry().register(item);
             ITEMS.put(block, item);
+        }
+        for (Block[] wall : walls) {
+            Item floor = ITEMS.get(wall[1]);
+            if (floor != null) {
+                ITEMS.put(wall[0], floor);
+            }
         }
     }
 

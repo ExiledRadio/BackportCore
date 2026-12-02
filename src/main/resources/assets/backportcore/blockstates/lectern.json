@@ -1,0 +1,19 @@
+{
+ "variants": {
+  "facing=east": {
+   "model": "backportcore:modern/lectern",
+   "y": 90
+  },
+  "facing=north": {
+   "model": "backportcore:modern/lectern"
+  },
+  "facing=south": {
+   "model": "backportcore:modern/lectern",
+   "y": 180
+  },
+  "facing=west": {
+   "model": "backportcore:modern/lectern",
+   "y": 270
+  }
+ }
+}

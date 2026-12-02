@@ -67,6 +67,33 @@ public final class SuppliedSounds {
         } catch (Exception e) {
             BackportCore.LOGGER.error("Could not read the supplied blocks' sound types.", e);
         }
+        // Since 1.6.0: the tile blocks' own events (a barrel opening), supplied/events.txt.
+        try (InputStream in = SuppliedSounds.class.getResourceAsStream("/assets/backportcore/supplied/events.txt")) {
+            if (in == null) {
+                return;
+            }
+            BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            String line;
+            while ((line = r.readLine()) != null) {
+                if (!line.isEmpty() && !line.startsWith("#")) {
+                    event(line.trim());
+                }
+            }
+        } catch (Exception e) {
+            BackportCore.LOGGER.error("Could not read the supplied blocks' sound events.", e);
+        }
+    }
+
+    /**
+     * @return Core's event of today's name ({@code block.barrel.open}), registered in every game whatever Core supplies,
+     * since worlds save sound ids; 1.12.2's {@code SoundEvents} names are not these
+     * @since 1.6.0
+     */
+    public static synchronized SoundEvent sound(String modernName) {
+        if (types == null) {
+            load();
+        }
+        return event(modernName);
     }
 
     private static SoundEvent event(String id) {

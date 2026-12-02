@@ -1,0 +1,25 @@
+# Today's sound events the supplied tile blocks play (supply/tile).
+block.barrel.open
+block.barrel.close
+block.copper_chest.open
+block.copper_chest.close
+block.copper_chest_weathered.open
+block.copper_chest_weathered.close
+block.copper_chest_oxidized.open
+block.copper_chest_oxidized.close
+block.bell.use
+block.bell.resonate
+block.chiseled_bookshelf.insert
+block.chiseled_bookshelf.insert.enchanted
+block.chiseled_bookshelf.pickup
+block.chiseled_bookshelf.pickup.enchanted
+block.decorated_pot.insert
+block.decorated_pot.insert_fail
+block.decorated_pot.shatter
+block.shelf.place_item
+block.shelf.take_item
+block.shelf.single_swap
+item.book.put
+item.book.page_turn
+block.smoker.smoke
+block.blastfurnace.fire_crackle

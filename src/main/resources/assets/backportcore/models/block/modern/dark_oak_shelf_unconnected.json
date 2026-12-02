@@ -1,0 +1,7 @@
+{
+ "parent": "backportcore:block/modern/template_shelf_unconnected",
+ "textures": {
+  "all": "backportcore:blocks/modern/dark_oak_shelf",
+  "particle": "backportcore:blocks/modern/stripped_dark_oak_log"
+ }
+}

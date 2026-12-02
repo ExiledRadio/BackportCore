@@ -1,0 +1,7 @@
+{
+ "parent": "backportcore:block/modern/template_shelf_unpowered",
+ "textures": {
+  "all": "backportcore:blocks/modern/poplar_shelf",
+  "particle": "backportcore:blocks/modern/stripped_poplar_log"
+ }
+}

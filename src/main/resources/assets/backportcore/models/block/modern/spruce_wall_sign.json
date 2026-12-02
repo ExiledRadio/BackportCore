@@ -1,0 +1,7 @@
+{
+ "parent": "backportcore:block/modern/template_wall_sign",
+ "textures": {
+  "all": "backportcore:blocks/modern/spruce_sign",
+  "particle": "backportcore:blocks/modern/spruce_planks"
+ }
+}

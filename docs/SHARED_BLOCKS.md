@@ -261,6 +261,37 @@ built by three copies of one `WoodSet` class. Since Core 1.6.0 they are built by
 call per wood, and the blocks stay the owner's: same names, states, metadata, sign tile ids and recipes. Each wood
 belongs to one backport, so there is no duplicate to move into `backportcore:` names. See API.md, "Wood sets".
 
+## Supplied tile blocks (1.6.0)
+
+Not shared blocks either: Core's supplied copies (`supply/`) of blocks with a tile entity and of the soul and copper
+torches, registered only when no installed backport has the block and a structure names it, as every supplied copy.
+They follow this page's save rules:
+
+- **Names stay.** Each is `backportcore:<today's name>` and stays registered once used (`supplied_blocks.txt`).
+- **Same states and metadata as the owner's block**, block by block (V&P's barrel, bell, lectern, smoker, blast
+  furnace and signs; Buzzy Bees' hives; Nether Update's soul torch, crimson and warped signs and soul campfire; Wild
+  Update's mangrove signs; Trails & Tales' pot, suspicious blocks, chiseled bookshelf, hanging signs and cherry and
+  bamboo signs; Tricky Trials' copper chests, shelves, copper torch and pale oak signs; Game Drops' poplar signs), so
+  `SuppliedBlocks.missingBlocks` renames them both ways without a conversion. Properties those blocks keep in the tile
+  (a hive's honey, a hanging sign's `attached`, the bookshelf's slots) are kept in the tile the same way.
+- **Tiles follow.** Each owner's tile id has one Core class (`backportcore:supplied/<owner>/<id>`), registered in
+  every game, reading and writing the owner's keys. 1.12.2 has no missing-mapping event for tiles, so patch P97 renames
+  the saved id as the chunk loads (`supply/tile/TileIds`): the owner's id becomes Core's while the owner's tile is not
+  registered, and Core's becomes the owner's while the owner has every block of that tile. This replaces the
+  subclass-per-old-id way the campfire uses (`CampfireContent.Legacy*`), which only goes one way.
+- **Sounds** the tiles play are Core's own events (`supplied/events.txt`), registered in every game, since worlds save
+  sound ids.
+
+The soul campfire copy is Core's shared campfire (`shared/campfire`) with Nether Update's tile id and soul look.
+
+Tested (2026-12-01) on a dedicated server, rig `G:/VBPTest/suppliedtiles` (`phase.sh`, `gen_cmds.py`): 23 of these
+blocks with their data (a barrel's items, both sides of a spruce sign, the other woods' signs, a hanging sign's
+`Attached`, a pot's sherds and item, suspicious sand's item, a lectern's book, a hive's bees and honey, the bookshelf's
+and shelf's items, a copper chest's, smoker's, blast furnace's and soul campfire's contents, the torches). Core alone,
+then all nine family backports added, then removed, then added again: 23/23 in each phase, no tile dropped. Each phase
+changes a block in every chunk of the row, so the chunks are saved by that game's own tiles. A Core pot's
+`minecraft:` sherd ids become Trails & Tales' on the way (`TileIds.fix`), as Trails & Tales reads only its own.
+
 ## Not done here
 
 - **The other duplicate groups.** These are the "unchanged" rows above. Each owner is a single mod with real

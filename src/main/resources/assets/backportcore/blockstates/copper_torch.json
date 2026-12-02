@@ -1,0 +1,22 @@
+{
+ "variants": {
+  "facing=up": {
+   "model": "backportcore:modern/copper_torch"
+  },
+  "facing=east": {
+   "model": "backportcore:modern/copper_wall_torch"
+  },
+  "facing=north": {
+   "model": "backportcore:modern/copper_wall_torch",
+   "y": 270
+  },
+  "facing=south": {
+   "model": "backportcore:modern/copper_wall_torch",
+   "y": 90
+  },
+  "facing=west": {
+   "model": "backportcore:modern/copper_wall_torch",
+   "y": 180
+  }
+ }
+}

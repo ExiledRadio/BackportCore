@@ -1,0 +1,7 @@
+{
+ "parent": "backportcore:block/modern/template_shelf_center",
+ "textures": {
+  "all": "backportcore:blocks/modern/warped_shelf",
+  "particle": "backportcore:blocks/modern/stripped_warped_stem"
+ }
+}

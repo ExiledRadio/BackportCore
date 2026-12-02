@@ -1,0 +1,7 @@
+{
+ "parent": "backportcore:block/modern/template_shelf_unconnected",
+ "textures": {
+  "all": "backportcore:blocks/modern/crimson_shelf",
+  "particle": "backportcore:blocks/modern/stripped_crimson_stem"
+ }
+}

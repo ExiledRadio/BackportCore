@@ -1583,3 +1583,26 @@ or passes an existing constant through a hook of the same type.
     `/gamerule`, turned-around rules, `addGameRule` under a current name, the fire radius, `level.dat` written with
     the old names and read back, Tab and the list with current names only, old names typed, before 1.21.11, and a
     paired mod rule when one is installed.
+
+## P97. Supplied tiles follow their blocks (tile entity ids)
+
+*   **Class**: `net.minecraft.tileentity.TileEntity`, `create(World, NBTTagCompound)` (`func_190200_a`, static).
+    **Transformer**: `asm/TileIdsTransformer`. **Hook**: `supply.tile.TileIds.rename`. **Since**: 1.6.0.
+*   **Vanilla change**: none. 1.12.2 has no missing-mapping event for tile entities: a tile saved under an id nothing
+    registers is dropped with its contents ("Skipping BlockEntity with id"). Core's supplied blocks with a tile (signs,
+    barrels, chests, pots, hives and the rest, docs/PORTING_STRUCTURES.md "Supplied blocks") are renamed to their
+    owning backport's blocks when it is added and back when it is removed (`SuppliedBlocks.missingBlocks`); their
+    tiles have to follow, or a chest keeps its block and loses its items.
+*   **Why a patch**: the id is looked up inside `create`, after the chunk's tile list is read and before any event;
+    registering one class under two ids is not possible in 1.12.2's tile registry (a class maps to one id).
+*   **What changes**: `TileIds.rename(nbt)` runs first and rewrites the saved `id` when `SuppliedTiles.renames` (at
+    load complete) maps it: an owner's tile id to Core's class for it while the owner's tile is not registered, Core's
+    id to the owner's while the owner has every block of that tile. Core's tiles read and write their owner's keys, so
+    the id is all that changes. Any other id is untouched; with no supplied tile kinds the map is empty and the hook
+    returns at once.
+*   **Fails safe**: no static `create` of that descriptor: left as it is, one log line. Then Core's supplied tiles
+    still load under Core's ids; only a rename between Core and an owner loses the tile.
+*   **Tested**: `SuppliedTileTests` (`-PselftestOnly=suppliedtiles`): every owner tile id whose owner is absent creates
+    Core's class through `TileEntity.create`; Village & Pillage's saved barrel keeps its five diamonds and saves under
+    Core's id; Trails & Tales' saved hanging sign keeps both sides; `minecraft:chest` is left alone. The world round
+    trip (Core alone, the owners added, removed) is in docs/PORTING_STRUCTURES.md.

@@ -681,7 +681,7 @@ public final class ModernTemplate {
                 if (tile.hasKey("LootTable", Constants.NBT.TAG_STRING)) {
                     tile.setString("LootTable", ModernPalette.lootTable(tile.getString("LootTable")));
                 }
-                fixItems(tile);
+                com.exiledradio.backportcore.supply.tile.ModernTileData.upgrade(tile, te, this.dataVersion);
                 te.readFromNBT(tile);
                 te.mirror(placement.mirror);
                 te.rotate(placement.rotation);
@@ -764,12 +764,7 @@ public final class ModernTemplate {
     }
 
     private static void fixStack(NBTTagCompound stack) {
-        if (!stack.hasKey("Count") && stack.hasKey("count")) {
-            stack.setByte("Count", (byte) stack.getInteger("count"));
-        }
-        if (!stack.hasKey("Slot") && stack.hasKey("slot")) {
-            stack.setByte("Slot", (byte) stack.getInteger("slot"));
-        }
+        com.exiledradio.backportcore.supply.tile.ModernTileData.stack(stack);
     }
 
     @Nullable
