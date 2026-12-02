@@ -124,6 +124,8 @@ public final class BackportCore {
             com.exiledradio.backportcore.horse.client.HorseLook.preInit();
             // 1.19.3's vex model with Core's 1.19 textures (vex/client/VexLook).
             com.exiledradio.backportcore.vex.client.VexLook.preInit();
+            // The goat's renderer (goat/, since 1.6.0; registered only when a backport asks for the goat).
+            com.exiledradio.backportcore.goat.client.GoatClient.preInit();
         }
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.freeze.FreezeEvents());
         com.exiledradio.backportcore.settings.SettingsNetwork.init();
@@ -222,6 +224,8 @@ public final class BackportCore {
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
         DuplicateBlocks.hideFromCreative();
+        // The goat's natural spawning, with the settings of the backport that asked (goat/Goats).
+        com.exiledradio.backportcore.goat.Goats.init();
         if (event.getSide().isClient()) {
             com.exiledradio.backportcore.presentation.client.PresentationClient.initLate();
             // The backports' items in vanilla's tabs, each by its vanilla neighbor (creative/).

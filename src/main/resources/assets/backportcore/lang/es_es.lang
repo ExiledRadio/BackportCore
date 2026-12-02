@@ -1482,3 +1482,15 @@ backportcore.settings.biomes.netherupdatebackport.basalt_deltas=Deltas de basalt
 backportcore.settings.biomes.netherupdatebackport.basalt_deltas.short=Con 1, el mapa de la 1.16 para la semilla. Más lo agranda, menos lo encoge.
 config.backportcore.biomes.tooltip=Con qué frecuencia se generan los biomas de los backports. También en la página Frecuencia de biomas.
 config.backportcore.biomes.weights.tooltip=Con qué frecuencia se genera cada bioma de los backports, como 'modid:bioma=número': 1 es lo predeterminado, 2 lo duplica, 0.5 lo reduce a la mitad, 0 lo desactiva. Solo cambian los chunks generados a partir de ahora; los ya generados conservan sus biomas. Una línea de un mod que no está instalado no hace nada; una línea que falta es 1. Las cuevas frondosas y de espeleotemas de Caves & Cliffs solo cuentan en el tipo de mundo Predeterminado y los demás tipos de 1.12: los mundos de Caves & Cliffs (terreno de 1.18) colocan cada bioma según el clima de su versión, donde solo el 0 cambia las cuevas de azufre y de hielo de Game Drops. Hasta Backport Core 1.6.0 cada backport tenía su propia lista; Core las pasó a esta una vez. Los biomas del Nether de Nether Update: 1 es el mapa de la 1.16 para la semilla, más hace crecer un bioma, menos lo encoge y 0 lo elimina.
+
+# --- goat (since 1.6.0; Caves & Cliffs' until then) ---
+entity.backportcore.goat.name=Cabra
+subtitles.backportcore.entity.goat.ambient=Balido de cabra
+subtitles.backportcore.entity.goat.death=Cabra muere
+subtitles.backportcore.entity.goat.eat=Cabra come
+subtitles.backportcore.entity.goat.hurt=Cabra herida
+subtitles.backportcore.entity.goat.long_jump=Cabra salta
+subtitles.backportcore.entity.goat.milk=Cabra ordeñada
+subtitles.backportcore.entity.goat.prepare_ram=Cabra se prepara
+subtitles.backportcore.entity.goat.ram_impact=Cabra embiste
+subtitles.backportcore.entity.goat.screaming.ambient=Bramido de cabra

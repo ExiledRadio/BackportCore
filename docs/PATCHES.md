@@ -1631,3 +1631,23 @@ or passes an existing constant through a hook of the same type.
 *   **Tested**: `PatchTests` (`-PselftestOnly=patches`): the head call and five return calls, every method verifies, dev and SRG chains.
     `StructureExportTests` (`-PselftestOnly=structexport`): P98 applied; a structure block's save writes both files,
     the 1.12.2 one equal to `Template.writeToNBT`; switched off, only the 1.12.2 file.
+
+## P100. Spawn eggs follow renamed entities
+
+*   **Class**: `net.minecraft.item.ItemMonsterPlacer`, `getNamedIdFrom(ItemStack)` (`func_190908_h`, static).
+    **Transformer**: `asm/SpawnEggAliasTransformer`. **Hook**: `ownership.EntityAliases.eggId`. **Since**: 1.6.0.
+    (Numbered 100, not 99: other unmerged branches use P99.)
+*   **Vanilla change**: none. 1.12.2 hatches, colors and names a spawn egg only by an id in `EntityList.ENTITY_EGGS`,
+    which holds each entity's current name. When a world remaps an entity (Core's goat since 1.6.0, for
+    `cavesandcliffsbackport:goat` and `wildupdatebackport:goat`), Forge keeps the old name as an alias, so the saved
+    goats load, but an egg in a chest or an inventory still names the old id: a blank egg that hatches nothing.
+*   **Why a patch**: every egg path (use on a block, use in the air, dispensers, the item's name and color) reads the id
+    through `getNamedIdFrom`; registering a second egg under the old name would show a second goat egg in creative
+    and JEI. Rewriting the egg's tag would change saved items.
+*   **What changes**: each return passes its id through `eggId`: a name with an egg, or with no entity behind it, comes
+    back as it is; a name the entity registry resolves (through an alias) to an entity with another name becomes that
+    name. The egg's tag is not changed.
+*   **Fails safe**: no static `getNamedIdFrom` of that descriptor: left as it is, one log line. Old eggs then stay blank.
+*   **Tested**: `PatchTests` (four hook calls, every method verifies, dev and SRG); `GoatTests` (`-PselftestOnly=goat`):
+    applied, registered and unknown names left alone; Caves & Cliffs' and Wild Update's `goatcarry` (an egg saved
+    with the old goat in a chest hatches Core's goat after the update).

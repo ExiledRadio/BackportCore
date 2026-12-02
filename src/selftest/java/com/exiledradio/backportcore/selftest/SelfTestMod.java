@@ -25,6 +25,8 @@ public final class SelfTestMod {
 
     public SelfTestMod() {
         MinecraftForge.EVENT_BUS.register(this);
+        // Asks for Core's goat as Caves & Cliffs and Wild Update do (GoatTests).
+        GoatTests.request();
         if (FMLCommonHandler.instance().getSide().isClient() && com.exiledradio.backportcore.selftest.lookshots.ClientLookShots.active()) {
             // The look gallery shows only what a pack gets: none of the tests' dummy versions.
             com.exiledradio.backportcore.selftest.lookshots.ClientLookShots.register();

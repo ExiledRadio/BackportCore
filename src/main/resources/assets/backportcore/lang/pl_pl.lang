@@ -1482,3 +1482,15 @@ backportcore.settings.biomes.netherupdatebackport.basalt_deltas=Bazaltowe delty
 backportcore.settings.biomes.netherupdatebackport.basalt_deltas.short=Przy 1 mapa z 1.16 dla ziarna. Więcej powiększa, mniej zmniejsza.
 config.backportcore.biomes.tooltip=Jak często generują się biomy backportów. Także na stronie Częstość biomów.
 config.backportcore.biomes.weights.tooltip=Jak często generuje się każdy biom backportów, jako 'modid:biome=liczba': 1 to domyślnie, 2 podwaja, 0.5 zmniejsza o połowę, 0 wyłącza. Zmieniają się tylko chunki generowane od teraz; już wygenerowane chunki zachowują swoje biomy. Wiersz dla niezainstalowanego moda nic nie robi; brakujący wiersz to 1. Bujne jaskinie i jaskinie naciekowe z Caves & Cliffs liczą się tylko w typie świata Domyślny i innych typach z 1.12: światy Caves & Cliffs (teren z 1.18) umieszczają każdy biom według klimatu jego wersji, gdzie tylko 0 zmienia jaskinie siarkowe i lodowe z Game Drops. Do Backport Core 1.6.0 każdy backport miał własną listę; Core jednorazowo przeniósł je do tej. Biomy Netheru z Nether Update: 1 to mapa z 1.16 dla ziarna, więcej powiększa biom, mniej go zmniejsza, 0 go usuwa.
+
+# --- goat (since 1.6.0; Caves & Cliffs' until then) ---
+entity.backportcore.goat.name=Koza
+subtitles.backportcore.entity.goat.ambient=Koza beczy
+subtitles.backportcore.entity.goat.death=Koza ginie
+subtitles.backportcore.entity.goat.eat=Koza je
+subtitles.backportcore.entity.goat.hurt=Koza cierpi
+subtitles.backportcore.entity.goat.long_jump=Koza skacze
+subtitles.backportcore.entity.goat.milk=Dojenie kozy
+subtitles.backportcore.entity.goat.prepare_ram=Koza stąpa
+subtitles.backportcore.entity.goat.ram_impact=Koza bodzie
+subtitles.backportcore.entity.goat.screaming.ambient=Koza ryczy

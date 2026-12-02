@@ -1482,3 +1482,15 @@ backportcore.settings.biomes.netherupdatebackport.basalt_deltas=Basaltdelta's
 backportcore.settings.biomes.netherupdatebackport.basalt_deltas.short=Bij 1 de kaart van 1.16 voor het zaad. Meer laat het groeien, minder krimpen.
 config.backportcore.biomes.tooltip=Hoe vaak de biomen van de backports ontstaan. Ook op de pagina Biomenfrequentie.
 config.backportcore.biomes.weights.tooltip=Hoe vaak elk bioom van de backports ontstaat, als 'modid:biome=getal': 1 is de standaard, 2 verdubbelt het, 0.5 halveert het, 0 zet het uit. Alleen chunks die vanaf nu worden gegenereerd veranderen; al gegenereerde chunks houden hun biomen. Een regel voor een mod die niet is geïnstalleerd doet niets; een ontbrekende regel is 1. De weelderige grotten en druipsteengrotten van Caves & Cliffs tellen alleen in het wereldtype Standaard en de andere wereldtypes van 1.12: Caves & Cliffs-werelden (terrein van 1.18) plaatsen elk bioom volgens het klimaat van zijn versie, waar alleen 0 de zwavel- en ijsgrotten van Game Drops verandert. Tot Backport Core 1.6.0 had elke backport zijn eigen lijst; Core heeft die eenmalig in deze overgenomen. De Netherbiomen van Nether Update: 1 is de kaart van 1.16 voor het zaad, meer laat een bioom groeien, minder krimpen, 0 verwijdert het.
+
+# --- goat (since 1.6.0; Caves & Cliffs' until then) ---
+entity.backportcore.goat.name=Geit
+subtitles.backportcore.entity.goat.ambient=Geit blaat
+subtitles.backportcore.entity.goat.death=Geit sterft
+subtitles.backportcore.entity.goat.eat=Geit eet
+subtitles.backportcore.entity.goat.hurt=Geit raakt gewond
+subtitles.backportcore.entity.goat.long_jump=Geit springt
+subtitles.backportcore.entity.goat.milk=Geit wordt gemolken
+subtitles.backportcore.entity.goat.prepare_ram=Geit stompt
+subtitles.backportcore.entity.goat.ram_impact=Geit ramt
+subtitles.backportcore.entity.goat.screaming.ambient=Geit brult

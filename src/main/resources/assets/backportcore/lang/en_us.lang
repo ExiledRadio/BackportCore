@@ -1441,3 +1441,15 @@ tile.backportcore.polished_deepslate_double_slab.name=Polished Deepslate Slab
 tile.backportcore.deepslate_tile_double_slab.name=Deepslate Tile Slab
 tile.backportcore.deepslate_brick_double_slab.name=Deepslate Brick Slab
 # ---- end of supplied blocks ----
+
+# --- goat (since 1.6.0; Caves & Cliffs' until then) ---
+entity.backportcore.goat.name=Goat
+subtitles.backportcore.entity.goat.ambient=Goat bleats
+subtitles.backportcore.entity.goat.death=Goat dies
+subtitles.backportcore.entity.goat.eat=Goat eats
+subtitles.backportcore.entity.goat.hurt=Goat hurts
+subtitles.backportcore.entity.goat.long_jump=Goat leaps
+subtitles.backportcore.entity.goat.milk=Goat gets milked
+subtitles.backportcore.entity.goat.prepare_ram=Goat stomps
+subtitles.backportcore.entity.goat.ram_impact=Goat rams
+subtitles.backportcore.entity.goat.screaming.ambient=Goat bellows
