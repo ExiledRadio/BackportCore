@@ -148,6 +148,7 @@ public final class SelfTestMod {
         SuppliedTests.preInit();
         SuppliedTileTests.preInit();
         StructureExportTests.preInit();
+        AttachmentTests.preInit();
     }
 
     @Mod.EventHandler

@@ -34,6 +34,13 @@
     resizes the box (centered, never 1.12.2's growing shift), the eyes and the drawn model, synced to clients. Reach is
     checked by the server; creative adds today's +0.5 and +2, so creative players reach entities 5 blocks away (today's)
     instead of 1.12.2's 6. Otherwise nothing changes at the defaults. Patches PA1-PA10.
+*   Data attachments (`attachment.*`), in the spirit of NeoForge's: `Attachments.register(id, AttachmentType.ofInt(0)
+    .copyOnDeath().sync(SyncMode.TRACKING))` declares a typed value, and `get`, `set`, `has`, `remove` and `update`
+    read and write it on entities, players, tile entities, chunks and worlds. Core saves it (one capability,
+    `backportcore:attachments`, attached through `AttachCapabilitiesEvent`), copies it to a respawned player when
+    asked, keeps saved values of unregistered types, and sends synced values on its `backportcore_att` channel once
+    per tick, and in full on login, dimension change, respawn, start tracking and chunk watch. Self-test group
+    `attachments` and `ClientAttachmentTests`.
 *   Performance, from a Spark profile flying into new chunks (2026-12-01), same output: `ScatteredStructure.rule()`
     keeps its world's `StartRules` answer once settled (`StartRules.settled`); the synchronized WeakHashMap lookup per
     candidate chunk was 0.8% of the server thread. `CutTrees.box` looks block kinds up by identity first (a state's

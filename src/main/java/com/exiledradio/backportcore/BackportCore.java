@@ -117,6 +117,8 @@ public final class BackportCore {
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.util.MissingModsCheck());
         PoseNetwork.init();
         com.exiledradio.backportcore.freeze.FreezeNetwork.init();
+        // 1.6.0 data attachments: Core's capability on every entity, tile entity, chunk and world (attachment/).
+        com.exiledradio.backportcore.attachment.Attachments.init();
         com.exiledradio.backportcore.speleothem.Speleothems.preInit();
         if (event.getSide().isClient()) {
             com.exiledradio.backportcore.speleothem.client.SpeleothemClient.preInit();

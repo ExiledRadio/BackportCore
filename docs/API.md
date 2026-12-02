@@ -2012,6 +2012,47 @@ IAttributeInstance hp = CoreAttributes.byName(entity, "minecraft:max_health"); /
 *   Not covered: the shadow and third-person camera distance at a scale, today's push out of walls after growing, and
     slow blocks other than soul sand.
 *   Patches PA1-PA10 (`asm/AttributesTransformer`, docs/PATCHES.md).
+## Data attachments (`attachment.*`, 1.6.0)
+
+Typed data on entities (players too), tile entities, chunks and worlds, in the spirit of NeoForge's data
+attachments. Declare a type once; Core saves it with its holder, copies it to a respawned player when asked, and sends
+it to clients when it syncs. No capability, storage, provider or packet of your own.
+
+public static final AttachmentType<Integer> MANA = Attachments.register(
+        new ResourceLocation("mymod", "mana"),
+        AttachmentType.ofInt(100).copyOnDeath().sync(SyncMode.OWNER));
+public static final AttachmentType<List<String>> VISITED = Attachments.register("mymod:visited",
+        AttachmentType.ofList(NbtCodec.STRING));
+
+MANA.get(player);                     // 100 until set
+MANA.set(player, MANA.get(player) - 5);
+MANA.update(player, m -> m + 1);
+VISITED.get(chunk).add("alex");       // a mutable value: change it in place, then
+VISITED.markChanged(chunk);           // so it is saved (and sent, if it syncs)
+MANA.has(player); MANA.remove(player); MANA.getExisting(player);   // null when unset
+
+- **Types.** `AttachmentType.ofInt/ofLong/ofFloat/ofDouble/ofBoolean/ofString(default)`, `ofNbt()` (a compound),
+  `ofList(elementCodec)`, `ofSerializable(factory)` (an `INBTSerializable`), or `builder(defaultSupplier, codec)`
+  for anything else. `NbtCodec` has `INT`, `LONG`, `FLOAT`, `DOUBLE`, `BOOLEAN`, `STRING`, `COMPOUND`, `BLOCK_POS`,
+  `UUID`, `RESOURCE_LOCATION`, `ITEM_STACK`, `list(codec)`, `enumOf(class)`, `serializable(factory)` and
+  `of(write, read)`. A codec's `write` may return null to save nothing.
+- **Reading.** `get` creates and stores the default the first time, so a mutable default can be changed in place.
+  `getExisting` and `has` store nothing. The same calls are on `Attachments` (`Attachments.get(holder, TYPE)`) and on
+  the holder itself (`Attachments.holder(entity).get(TYPE)`); `Attachments.holder` is null for anything that is not
+  an entity, tile entity, chunk or world.
+- **Saving.** One Forge capability, `Attachments.CAPABILITY`, attached to every holder through
+  `AttachCapabilitiesEvent` and saved under `ForgeCaps/backportcore:attachments` (a world's in
+  `data/capabilities.dat`). Setting a value marks a chunk or tile entity's chunk for saving. Saved values are read the
+  first time they are asked for, so a type may be registered at any time; values of types nobody registers (their mod
+  removed) are kept and saved back unchanged. A value whose tag does not read (the codec throws) becomes the default,
+  with a warning.
+- **Death.** On `PlayerEvent.Clone` after a death, only `copyOnDeath()` types move to the new player (copied through
+  their codec); after leaving the End everything does. Mods' own clone handlers at normal priority see the copies.
+- **Sync.** `sync(SyncMode.TRACKING)`: everyone who sees the holder (an entity's trackers and the player itself; a
+  chunk's or tile entity's watchers; everyone in a world's dimension). `sync(SyncMode.OWNER)`: only the player who is
+  the holder (nothing is sent for other holders). Changes go out once at the end of each server tick on the
+  `backportcore_att` channel; a client gets everything again when it logs in, changes dimension, respawns, starts
+  tracking an entity or starts watching a chunk. Client-side sets stay on the client.
 
 ## Helpers
 
