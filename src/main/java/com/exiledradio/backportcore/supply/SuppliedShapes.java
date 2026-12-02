@@ -294,6 +294,9 @@ public final class SuppliedShapes {
             this.row = row;
             this.color = color(row.mapColor);
             setSoundType(sound(row));
+            // 1.12's BlockRotatedPillar sets no default (axis=x, the property's first value), so /fill, /setblock and
+            // getDefaultState() laid deepslate on its side. Vanilla's pillars default to axis=y.
+            setDefaultState(this.blockState.getBaseState().withProperty(AXIS, EnumFacing.Axis.Y));
         }
 
         @Override
