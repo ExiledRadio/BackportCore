@@ -20,9 +20,7 @@ tasks name it with `-Dfml.coreMods.load`.
 *   A patch only adds calls into the library's hook classes (`pose/MovementHooks`, `pose/client/ClientHooks`,
     `presentation/client/PresentationHooks`, `worldgen/WorldgenHooks`, `render/client/ChunkRebuildHooks`, `creative/client/CreativeScreenHooks`,
     and from P50 `presentation/client/NotificationTime`, `QuitShortcuts` and `SoundDevices`, from P80
-    `gameevent/GameEventHooks`, and from P84 `mechanics/PistonRules` and `mechanics/SleepRules`, and from P98 `structure/ModernExport`, and from P99 `shape/ShapeHooks`).
-
-    `gameevent/GameEventHooks`, and from P84 `mechanics/PistonRules` and `mechanics/SleepRules`, and from P98 `structure/ModernExport`, and from PA1 `attribute/AttributeHooks` and `attribute/client/AttributeClient`).
+    `gameevent/GameEventHooks`, and from P84 `mechanics/PistonRules` and `mechanics/SleepRules`, and from P98 `structure/ModernExport`, and from P99 `shape/ShapeHooks`, and from PA1 `attribute/AttributeHooks` and `attribute/client/AttributeClient`).
     Each hook does exactly what vanilla 1.12.2 does (returns vanilla's value, or nothing) until a backport
     has registered rules with `pose.Poses` and they are on, or (P6, P7) registered a presentation version
     with `presentation.Presentation`, or (P8, P9) a backport of 1.13 or later is installed, or (P10, P11) one of 1.16. With no backport
@@ -1634,7 +1632,6 @@ or passes an existing constant through a hook of the same type.
     `StructureExportTests` (`-PselftestOnly=structexport`): P98 applied; a structure block's save writes both files,
     the 1.12.2 one equal to `Template.writeToNBT`; switched off, only the 1.12.2 file.
 
-<<<<<<< HEAD
 ## P99. Arrows and multi-box block shapes
 
 *   **Class**: `net.minecraft.entity.projectile.EntityArrow`, `onUpdate()V` (`func_70071_h_`).
@@ -1682,7 +1679,7 @@ or passes an existing constant through a hook of the same type.
     fills five times a second.
 *   **Tested**: `PatchTests` (`-PselftestOnly=patches`): one hook call, dev and SRG chains. `ClientPresentationTests`: P100
     applied; creating a world, the grid's frames come under 60 ms apart and show at least 20 steps of filling.
-=======
+
 ## PA1-PA10. Today's attributes (1.20.5-1.21)
 
 *   **Transformer**: `asm/AttributesTransformer` (one for the stream; numbered PA so it merges beside the other 1.6.0
@@ -1715,4 +1712,3 @@ or passes an existing constant through a hook of the same type.
     patched method (sizes, eyes, gravity in `travel`, Depth Strider's drag in water, air, fire ticks, soul sand,
     an attack 8 blocks away). `ClientAttributeShots` (client): PA9 and PA10 applied, the drawn scale, and the
     screenshot of a scaled mob and player.
->>>>>>> claude/core-attributes
