@@ -85,7 +85,7 @@ public final class GameRulesClient {
         }
     }
 
-    static boolean mainPage(java.util.List<GuiButton> buttons) {
+    public static boolean mainPage(java.util.List<GuiButton> buttons) {
         for (GuiButton b : buttons) {
             if (b.id == 2) {
                 return b.visible;
@@ -123,7 +123,7 @@ public final class GameRulesClient {
 
     @Nullable
     @SuppressWarnings("unchecked")
-    private static java.util.List<GuiButton> buttons(GuiScreen gui) {
+    public static java.util.List<GuiButton> buttons(GuiScreen gui) {
         try {
             if (buttonList == null) {
                 buttonList = ReflectionHelper.findField(GuiScreen.class, "buttonList", "field_146292_n");

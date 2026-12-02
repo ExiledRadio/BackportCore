@@ -317,6 +317,12 @@ final class ClientGameRulesTests {
         check("client rules: Create World has Game Rules at 1.16's place, More World Options beside it", rulesButton != null && rulesButton.visible
                 && rulesButton.x == w / 2 - 155 && rulesButton.y == 187 && rulesButton.width == 150 && more != null && more.x == w / 2 + 5,
                 rulesButton == null ? "none" : rulesButton.x + "," + rulesButton.y + " more " + (more == null ? "none" : more.x));
+        boolean weights = false;
+        for (GuiButton b : buttons) {
+            weights |= b instanceof com.exiledradio.backportcore.settings.client.CreateWorldBiomeWeights.BiomeWeightsButton;
+        }
+        check("client rules: no Biome Weights button when no backport registered a biome",
+                weights == com.exiledradio.backportcore.settings.client.CreateWorldBiomeWeights.available(), weights);
         GameRulesClient.open(createWorld);
         check("client rules: Game Rules opens the screen", mc.currentScreen instanceof GameRulesScreen);
         GameRulesScreen rules = (GameRulesScreen) mc.currentScreen;
