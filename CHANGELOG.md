@@ -125,6 +125,14 @@
     The trim layer asks the armor layer for the model it drew (`getArmorModelHook`) and its part visibility, and
     painted trims are baked into a texture in the armor's own layout (`ProjectedTrim`, once per model, trim and armor
     texture) and drawn with that model, as leather's overlay is: trims bend with Mo' Bends' cut limbs.
+*   Block shapes made of several boxes (`shape.*`, API "Block shapes"), today's `VoxelShape`: `Shapes.box`/`pixels`,
+    `or`, `join` with a `BooleanOp`, rotation per facing (`rotateHorizontal`, `rotateAll`), `StateShapes` (one shape
+    per state, worked out once). A block implements `ShapedBlock` (outline, collision and crosshair shapes) and extends
+    `BlockShaped` or routes six 1.12.2 methods through `ShapedBlocks`: entities stand on each box, pistons push and
+    carry it box by box, the crosshair picks the box it reaches (`subHit`), and Core draws every edge of the outline
+    (`shape.client.ShapeOutlines`, Forge's highlight event; the high contrast outline too). Patch P99: arrows trace
+    the collision shape and stick only inside one of its boxes, so they fly through a shape's gaps. Core's supplied
+    lectern and bell have today's `LecternBlock` and `BellBlock` shapes (the lectern's stepped top, the bell's bar).
 
 # 1.5.0
 

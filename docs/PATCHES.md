@@ -20,7 +20,7 @@ tasks name it with `-Dfml.coreMods.load`.
 *   A patch only adds calls into the library's hook classes (`pose/MovementHooks`, `pose/client/ClientHooks`,
     `presentation/client/PresentationHooks`, `worldgen/WorldgenHooks`, `render/client/ChunkRebuildHooks`, `creative/client/CreativeScreenHooks`,
     and from P50 `presentation/client/NotificationTime`, `QuitShortcuts` and `SoundDevices`, from P80
-    `gameevent/GameEventHooks`, and from P84 `mechanics/PistonRules` and `mechanics/SleepRules`, and from P98 `structure/ModernExport`).
+    `gameevent/GameEventHooks`, and from P84 `mechanics/PistonRules` and `mechanics/SleepRules`, and from P98 `structure/ModernExport`, and from P99 `shape/ShapeHooks`).
     Each hook does exactly what vanilla 1.12.2 does (returns vanilla's value, or nothing) until a backport
     has registered rules with `pose.Poses` and they are on, or (P6, P7) registered a presentation version
     with `presentation.Presentation`, or (P8, P9) a backport of 1.13 or later is installed, or (P10, P11) one of 1.16. With no backport
@@ -1631,3 +1631,31 @@ or passes an existing constant through a hook of the same type.
 *   **Tested**: `PatchTests` (`-PselftestOnly=patches`): the head call and five return calls, every method verifies, dev and SRG chains.
     `StructureExportTests` (`-PselftestOnly=structexport`): P98 applied; a structure block's save writes both files,
     the 1.12.2 one equal to `Template.writeToNBT`; switched off, only the 1.12.2 file.
+
+## P99. Arrows and multi-box block shapes
+
+*   **Class**: `net.minecraft.entity.projectile.EntityArrow`, `onUpdate()V` (`func_70071_h_`).
+    **Transformer**: `asm/ArrowShapesTransformer`. **Hooks**: `shape/ShapeHooks.arrowTrace`, `arrowStuckBox`.
+    **Since**: 1.6.0 (API "Block shapes").
+*   **Vanilla change**: for a block with a multi-box shape (`shape.ShapedBlock`) only. Today's projectiles trace a
+    block's collision shape (`ClipContext.Block.COLLIDER`), and an arrow sticks only where it hit. 1.12.2 traces the
+    block's one ray-trace answer, and at the start of each tick sticks an arrow whose position is inside the block's
+    one collision box; for a shaped block that box is the bounds of all its boxes, so an arrow flying through a gap
+    (a lectern's open front, above a stair's step) would stop in the air.
+*   **Why a patch**: the stuck check reads `IBlockState.getCollisionBoundingBox` directly, one box, with no event;
+    and nothing tells a block's `collisionRayTrace` that an arrow is asking.
+*   **What changes**: the method's one `World.rayTraceBlocks(Vec3d, Vec3d, boolean, boolean, boolean)` call becomes
+    `arrowTrace(world, start, end, ..., this)`, which sets a thread-local while it calls the same method (so
+    `ShapedBlocks.rayTrace` traces the collision shape); the one `IBlockState.getCollisionBoundingBox(IBlockAccess,
+    BlockPos)` call becomes `arrowStuckBox(state, world, pos, this)`: for a `ShapedBlock`, the one collision box
+    holding the arrow, or `NULL_AABB` (null) when none does; for any other block, the same call. Each is an
+    `ALOAD 0` and the owner changed: straight-line code. `EntityArrow` is one of the classes Forge patches (its
+    projectile impact event), so the shipped class is javac's, and `this` is read on the next line at both places.
+*   **Who it reaches**: arrows and every subclass that keeps `EntityArrow.onUpdate` (spectral and tipped arrows,
+    most modded arrows), at shaped blocks only.
+*   **Fails safe**: method missing, or not exactly one of each call: skipped; arrows stick in a shaped block's bounds
+    and trace its ray-trace shape, as 1.12.2 does for stairs.
+*   **Tested**: `PatchTests` (`-PselftestOnly=patches`): one call to each hook, every method verifies, dev and SRG
+    chains. `ShapeTests` (`-PselftestOnly=shapes`): P99 applied; an arrow flies through a stair-shaped block's empty
+    quarter (1.12.2's box held its position there) and sticks in the high half's face; the stuck box is the box
+    holding the arrow, none in the gap, and a plain block keeps 1.12.2's box.

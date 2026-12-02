@@ -137,6 +137,7 @@ final class PatchTests {
             {"net.minecraft.client.gui.GuiSlot", "P92", new String[] {"list"}},
             // Every return of writeTemplate (five in 1.12.2's) hands its result on.
             {"net.minecraft.world.gen.structure.template.TemplateManager", "P98", new String[] {"beforeWriteTemplate", "afterWriteTemplate*5"}},
+            {"net.minecraft.entity.projectile.EntityArrow", "P99", new String[] {"arrowTrace", "arrowStuckBox"}},
     };
 
     private PatchTests() {
@@ -456,6 +457,7 @@ final class PatchTests {
             case "P90": cls = "SpawnPrecheckTransformer"; break;
             case "P92": cls = "CursorShapesTransformer"; break;
             case "P98": cls = "StructureSaveTransformer"; break;
+            case "P99": cls = "ArrowShapesTransformer"; break;
             default: cls = "CameraHeightTransformer"; break;
         }
         return (IClassTransformer) Class.forName("com.exiledradio.backportcore.asm." + cls).newInstance();
@@ -541,7 +543,8 @@ final class PatchTests {
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/simulation/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/creative/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/gameevent/")
-                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/structure/"))
+                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/structure/")
+                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/shape/"))
                         || ((MethodInsnNode) insn).owner.startsWith("git/jbredwards/"))) {
                     n++;
                 }

@@ -48,16 +48,26 @@ public final class HighContrastOutline {
         double x = player.lastTickPosX + (player.posX - player.lastTickPosX) * partial;
         double y = player.lastTickPosY + (player.posY - player.lastTickPosY) * partial;
         double z = player.lastTickPosZ + (player.posZ - player.lastTickPosZ) * partial;
-        AxisAlignedBB box = state.getSelectedBoundingBox(world, pos).grow(0.002D).offset(-x, -y, -z);
+        // A multi-box block (shape.ShapedBlock, Core 1.6.0): every edge of its shape, as today.
+        com.exiledradio.backportcore.shape.Shape shape = com.exiledradio.backportcore.shape.client.ShapeOutlines.outline(world, pos);
+        AxisAlignedBB box = shape != null ? null : state.getSelectedBoundingBox(world, pos).grow(0.002D).offset(-x, -y, -z);
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
                 GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         GlStateManager.disableTexture2D();
         GlStateManager.depthMask(false);
         GlStateManager.glLineWidth(7.0F);
-        RenderGlobal.drawSelectionBoundingBox(box, 0.0F, 0.0F, 0.0F, 1.0F);
+        if (shape != null) {
+            com.exiledradio.backportcore.shape.client.ShapeOutlines.drawEdges(shape, pos, x, y, z, 0.0F, 0.0F, 0.0F, 1.0F);
+        } else {
+            RenderGlobal.drawSelectionBoundingBox(box, 0.0F, 0.0F, 0.0F, 1.0F);
+        }
         GlStateManager.glLineWidth(2.0F);
-        RenderGlobal.drawSelectionBoundingBox(box, 0x57 / 255.0F, 0xFF / 255.0F, 0xE1 / 255.0F, 1.0F);
+        if (shape != null) {
+            com.exiledradio.backportcore.shape.client.ShapeOutlines.drawEdges(shape, pos, x, y, z, 0x57 / 255.0F, 0xFF / 255.0F, 0xE1 / 255.0F, 1.0F);
+        } else {
+            RenderGlobal.drawSelectionBoundingBox(box, 0x57 / 255.0F, 0xFF / 255.0F, 0xE1 / 255.0F, 1.0F);
+        }
         GlStateManager.depthMask(true);
         GlStateManager.enableTexture2D();
         GlStateManager.disableBlend();

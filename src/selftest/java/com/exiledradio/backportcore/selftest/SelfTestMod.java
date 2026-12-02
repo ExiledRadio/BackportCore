@@ -45,6 +45,11 @@ public final class SelfTestMod {
             ClientSuppliedTileShots.register();
             return;
         }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientShapeShots.active()) {
+            // Core 1.6.0's multi-box outlines, on their own.
+            ClientShapeShots.register();
+            return;
+        }
         if (FMLCommonHandler.instance().getSide().isClient() && ClientVexShots.active()) {
             // 1.19.3's vexes in both looks, on their own.
             ClientVexShots.register();
@@ -110,6 +115,7 @@ public final class SelfTestMod {
         com.exiledradio.backportcore.mechanics.PistonRules.allowTileEntity(TestBlocks.bin);
         RequestTests.blocks(event.getRegistry());
         FreezeTests.blocks(event.getRegistry());
+        ShapeTests.blocks(event.getRegistry());
     }
 
     @SubscribeEvent

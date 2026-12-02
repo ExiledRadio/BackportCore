@@ -51,6 +51,7 @@ Then one package per feature. Each backport's `ARCHITECTURE.md` lists its packag
 | `hud`, `locator`, `map`, `light`, `render`, `simulation` | HUD mod compat, the locator bar, map icons, light resends, threaded chunk rebuilds, simulation distance | [HUD_COMPAT.md](docs/HUD_COMPAT.md) |
 | `advancement`, `command`, `gamerules`, `item`, `block` | Newer advancements, commands, game rules, the debug stick, the jigsaw block | API |
 | `config` | `ConfigImport`: reads moved config keys once from their old place; `BiomeWeightsImport`: the backports' own `biomes.weights` into Core's list, once (1.6.0) | API "Biome weights" |
+| `shape` | Multi-box block shapes, today's VoxelShape (`Shape`, `Shapes`, `ShapedBlock`, `BlockShaped`, `ShapedBlocks`, `StateShapes`), the outline (`client/ShapeOutlines`), P99's hooks (`ShapeHooks`), 1.6.0 | API "Block shapes" |
 | `util` | `PatchCheck`, `BackportCheck` log lines, crash and missing-mod checks | API "Helpers", [TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) |
 | `seedcheck`, `worldupgrade` | Overworld dump for seed parity; 1.13's Optimize World | |
 

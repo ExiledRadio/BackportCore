@@ -1663,6 +1663,67 @@ COMPOST.add(0.3F, item);   // while registering items; null is ignored
 COMPOST.handOver();        // in init: passed to V&P when it is installed, dropped otherwise
 ```
 
+## Block shapes (`shape.*`, 1.6.0)
+
+Today's `VoxelShape` on 1.12.2: a block's collision, outline and crosshair made of several boxes. 1.12.2 gives a block
+one `AxisAlignedBB`; with this, entities stand on each box, the crosshair and arrows hit the box they reach, and the
+outline draws every edge of the shape (not the lines between its boxes), as today's stairs and lecterns.
+
+`Shape` is immutable and in block units (0 to 1; it may reach past the block, as the lectern's top does). Build shapes
+once, in static fields:
+
+```java
+static final Shape BASE = Shapes.pixels(0, 0, 0, 16, 2, 16);          // today's Block.box (pixels)
+static final Shape POST = Shapes.box(0.25, 0.125, 0.25, 0.75, 0.875, 0.75); // today's Shapes.box (block units)
+static final Shape COMMON = Shapes.or(BASE, POST);
+static final Map<EnumFacing, Shape> TOP = Shapes.rotateHorizontal(Shapes.or(COMMON, SLOPE_NORTH)); // drawn facing north
+
+public class BlockDesk extends BlockShaped {                           // or implement ShapedBlock, below
+    private final StateShapes shapes;                                  // one shape per state, worked out once
+    public BlockDesk() {
+        super(Material.WOOD);
+        setDefaultState(blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
+        shapes = StateShapes.of(this, s -> TOP.get(s.getValue(FACING)));
+    }
+    @Override public Shape getShape(IBlockState s, IBlockAccess w, BlockPos p) { return shapes.get(s); }        // outline
+    @Override public Shape getCollisionShape(IBlockState s, IBlockAccess w, BlockPos p, @Nullable Entity e) { return COMMON; }
+}
+```
+
+*   **Making shapes** (`Shapes`): `empty()`, `block()`, `box`, `pixels`, `of(AxisAlignedBB)`, `fromBoxes`, `or(a, b...)`,
+    `join(a, b, BooleanOp)` with `OR`, `AND`, `ONLY_FIRST` (cut b out of a), `ONLY_SECOND`, `NOT_SAME`, `FIRST`,
+    `SECOND`, `joinIsNotEmpty`, `rotateHorizontal(north)` and `rotateAll(north)` (unmodifiable maps). A box thinner than
+    1.0E-7 is empty, as today (the lectern's flat top plate).
+*   **On a shape** (`Shape`): `isEmpty`, `bounds()` (null when empty, 1.12.2's `NULL_AABB`), `toBoxes()` (the fewest
+    boxes the merge finds), `contains`, `isFaceFull`/`faceShape(face)`, `clip(start, end, pos)` (nearest hit; its
+    `subHit` is the box's index in `toBoxes()`), `addBoxes(pos, area, list)`, `forAllEdges`, `move`,
+    `rotate(Rotation)`, `mirror(Mirror)`, `facing(EnumFacing)` (a north-drawn shape turned to any of six; up and down
+    turn the north side to the top and to the bottom). Shapes covering the same space are `equals`, however built.
+*   **The block** (`ShapedBlock`): `getShape` is the outline (drawn, and what the crosshair picks unless
+    `getRaytraceShape` says otherwise); `getCollisionShape(state, world, pos, entity)` defaults to it. Each gets the
+    actual state. `BlockShaped` is a `Block` with 1.12.2's six shape methods answered from them (not a full cube, not
+    opaque). With another base class, implement `ShapedBlock` and route the six methods through `ShapedBlocks`, one line
+    each (the Javadoc lists them): `addCollisionBoxToList`, `getCollisionBoundingBox`, `getBoundingBox`,
+    `getSelectedBoundingBox`, `collisionRayTrace`, `getBlockFaceShape`.
+*   **Where each reaches**: collision is every entity's movement (walking, falling, stepping), a piston pushing
+    entities and the moving block's own collision; the trace is the crosshair, thrown items and arrows; the face
+    shape is `SOLID` where the collision shape covers the whole face (torches, buttons). The single boxes
+    (`getBoundingBox` and the rest) are the shapes' bounds, for code that still wants one box (mob path finding,
+    other mods).
+*   **Outline**: drawn by Core for any `ShapedBlock` through Forge's `DrawBlockHighlightEvent` at low priority, in
+    1.12.2's color and width, a hair toward the camera as today's line layer. OptiFine keeps the event. A mod
+    drawing its own outline cancels the event first and can draw a shaped block's edges with
+    `shape.client.ShapeOutlines.outline` and `drawEdges` (Core's high contrast outline does).
+*   **Arrows** (patch P99): an arrow traces the collision shape, as today's projectiles; and where 1.12.2 sticks an
+    arrow whose position is inside the block's one collision box, a shaped block sticks it only inside one of its
+    boxes, so arrows fly through a shape's gaps.
+*   **Limits of 1.12.2**: one trace serves the crosshair and other rays, so `getRaytraceShape` is the crosshair's and
+    thrown items' (arrows aside). 1.12.2's `World.rayTraceBlocks` hands each block the ray from where it enters that
+    block's own space, so a part reaching past the block (the lectern's top, 18 px high) is picked only by a ray that
+    passes through the block's space.
+*   **Core's own**: the supplied lectern and bell (`supply.tile.SuppliedFurniture`) have today's `LecternBlock` and
+    `BellBlock` shapes.
+
 ## Helpers
 
 `util.BlockStates.props/with/withOrSame` - states by property name, as blockstate and structure files write them.
