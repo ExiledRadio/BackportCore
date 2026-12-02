@@ -7,6 +7,16 @@
     and structure biome checks read the same id. `BiomeLocate.Sampler.possible()`: a sampler can list the ids it can
     answer in its world (26.x's `possibleBiomes`), and an id outside it is not searched for; Caves & Cliffs 1.3.0's
     sampler answers every 1.18 biome from its own biome source.
+*   Loot modifiers (`loot.LootModifiers`), today's Forge and NeoForge global loot modifiers: conditions plus a
+    function over the generated stacks, for any loot table (containers, mob deaths, fishing, any mod's tables), block
+    drops (`HarvestDropsEvent`, table id `<ns>:blocks/<block>`) and mobs without a table (`LivingDropsEvent`).
+    Registered in code, or from `data/<ns>/loot_modifiers/*.json` in any jar and packs in
+    `config/backportcore/loot_modifiers/` (`DataPacks.listJson`). Built-in types `add_item`, `remove_item`,
+    `replace_item`, `add_table` (also `neoforge:add_table`), `multiply_count`, `none`; `"enabled": false`. Newer
+    loot conditions registered with 1.12.2's `LootConditionManager`, so plain loot tables get them too:
+    `minecraft:match_tool`, `backportcore:table_id` (and `forge:`/`neoforge:loot_table_id`), `minecraft:inverted`,
+    `any_of`, `alternative`, `all_of`, `block_state_property`. Tables are wrapped at the lowest-priority
+    `LootTableLoadEvent`, no coremod. Self-tests: `LootModifierTests` (group `lootmods`). docs/API.md "Loot modifiers".
 *   Performance, from a Spark profile flying into new chunks (2026-12-01), same output: `ScatteredStructure.rule()`
     keeps its world's `StartRules` answer once settled (`StartRules.settled`); the synchronized WeakHashMap lookup per
     candidate chunk was 0.8% of the server thread. `CutTrees.box` looks block kinds up by identity first (a state's

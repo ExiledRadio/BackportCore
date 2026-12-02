@@ -44,6 +44,7 @@ Then one package per feature. Each backport's `ARCHITECTURE.md` lists its packag
 | `client` | Modern textures (`ModernTextures`, `TextureLayers`) | API "Textures" |
 | `ownership` | Which backport owns each shared block or item | API "Ownership" |
 | `duplicate`, `migrate` | Hiding duplicate blocks; moving worlds off Future MC | API "Duplicate blocks", "Future MC migration" |
+| `loot` | Global loot modifiers: loot tables, block and mob drops, from code and `loot_modifiers` JSON (`LootModifiers`, 1.6.0) | API "Loot modifiers" |
 | `trade`, `smithing`, `recipe`, `tweak` | Trades, smithing upgrades and trims, recipe unlocks and smelting books, script changes | API sections of the same names, [CRAFTTWEAKER.md](docs/CRAFTTWEAKER.md) |
 | `compat` | Dynamic Trees, JEI, Quark, CraftTweaker, `Composting` (1.6.0) | API "Dynamic Trees", "Composting" |
 | `gameevent`, `freeze`, `speleothem`, `copper`, `mechanics` | Shared mechanics: vibrations, freeze ticks, dripstone-style blocks, oxidation, block and sleep rules | API sections of the same names |

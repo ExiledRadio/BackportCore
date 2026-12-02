@@ -215,24 +215,9 @@ public final class DataPacks {
         }
         Arrays.sort(packs);
         for (File pack : packs) {
-            String n = pack.getName().toLowerCase(Locale.ROOT);
-            try {
-                if (pack.isDirectory()) {
-                    String base = "";
-                    if (!new File(pack, "data").isDirectory()) {
-                        File[] inner = pack.listFiles(f -> f.isDirectory() && new File(f, "data").isDirectory());
-                        if (inner == null || inner.length != 1) {
-                            BackportCore.LOGGER.warn("Structure pack {} has no data folder; it is left out.", pack);
-                            continue;
-                        }
-                        base = inner[0].getName() + "/";
-                    }
-                    DROP_INS.add(new FolderRoot(pack, base));
-                } else if (n.endsWith(".zip") || n.endsWith(".jar")) {
-                    DROP_INS.add(new ArchiveRoot(pack));
-                }
-            } catch (IOException | RuntimeException e) {
-                BackportCore.LOGGER.error("Could not read structure pack {}.", pack, e);
+            Root root = openPack(pack, "Structure pack");
+            if (root != null) {
+                DROP_INS.add(root);
             }
         }
         if (!DROP_INS.isEmpty()) {
@@ -252,6 +237,91 @@ public final class DataPacks {
         List<String> out = new ArrayList<String>();
         for (Root r : dropIns()) {
             out.add(r.name);
+        }
+        return out;
+    }
+
+    /**
+     * One pack of a drop-in folder: a folder or a {@code .zip} or {@code .jar}, its {@code data/} at its root or inside
+     * one top folder.
+     *
+     * @return the pack, or null when it is none (logged when it looks like one but cannot be read)
+     */
+    @Nullable
+    private static Root openPack(File pack, String what) {
+        String n = pack.getName().toLowerCase(Locale.ROOT);
+        try {
+            if (pack.isDirectory()) {
+                String base = "";
+                if (!new File(pack, "data").isDirectory()) {
+                    File[] inner = pack.listFiles(f -> f.isDirectory() && new File(f, "data").isDirectory());
+                    if (inner == null || inner.length != 1) {
+                        BackportCore.LOGGER.warn("{} {} has no data folder; it is left out.", what, pack);
+                        return null;
+                    }
+                    base = inner[0].getName() + "/";
+                }
+                return new FolderRoot(pack, base);
+            } else if (n.endsWith(".zip") || n.endsWith(".jar")) {
+                return new ArchiveRoot(pack);
+            }
+        } catch (IOException | RuntimeException e) {
+            BackportCore.LOGGER.error("Could not read {} {}.", what.toLowerCase(Locale.ROOT), pack, e);
+        }
+        return null;
+    }
+
+    /**
+     * Every {@code data/<ns>/<folder>/...json} that {@link #list} finds (mod jars, class path folders, the structure
+     * packs), then the packs of a feature's own drop-in folder, laid out the same way, whose files replace earlier
+     * ones of the same id. Used by {@code loot.LootModifierFiles} for {@code config/backportcore/loot_modifiers/}.
+     *
+     * @param dropIns the feature's drop-in folder; created, empty, when it is missing
+     * @param what    how log lines name one of its packs ({@code "Loot modifier pack"})
+     * @return id ({@code <ns>:<path>} without {@code .json}) to the file's JSON, in the order found; unreadable files
+     *         are logged and left out
+     * @since 1.6.0
+     */
+    public static Map<ResourceLocation, JsonElement> listJson(String folder, File dropIns, String what) {
+        Map<ResourceLocation, JsonElement> out = new LinkedHashMap<ResourceLocation, JsonElement>();
+        for (Map.Entry<ResourceLocation, String> e : list(folder, ".json").entrySet()) {
+            JsonElement json = json(e.getValue());
+            if (json != null) {
+                out.put(e.getKey(), json);
+            }
+        }
+        if (!dropIns.isDirectory() && !dropIns.mkdirs()) {
+            return out;
+        }
+        File[] packs = dropIns.listFiles();
+        if (packs == null) {
+            return out;
+        }
+        Arrays.sort(packs);
+        for (File pack : packs) {
+            Root r = openPack(pack, what);
+            if (r == null) {
+                continue;
+            }
+            Map<ResourceLocation, String> found = new LinkedHashMap<ResourceLocation, String>();
+            try {
+                collect(r, folder, ".json", found);
+            } catch (IOException | RuntimeException e) {
+                BackportCore.LOGGER.error("Could not look through {} {}.", what.toLowerCase(Locale.ROOT), r, e);
+                continue;
+            }
+            for (Map.Entry<ResourceLocation, String> e : found.entrySet()) {
+                try {
+                    InputStream in = r.open(e.getValue());
+                    JsonElement json = in == null ? null : parse(in, r + ": " + e.getValue());
+                    if (json != null) {
+                        out.remove(e.getKey());
+                        out.put(e.getKey(), json);
+                    }
+                } catch (IOException ex) {
+                    BackportCore.LOGGER.error("Could not read {} from {} {}.", e.getValue(), what.toLowerCase(Locale.ROOT), r, ex);
+                }
+            }
         }
         return out;
     }

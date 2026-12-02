@@ -231,6 +231,114 @@ List<TraderTrade> traderPool = TradeTweaks.traderPool(TraderPool.SPECIAL, own);
 A remove takes out the system's own entries and earlier adds; later adds stay. Smithing upgrades apply
 `SMITHING_UPGRADES` inside Core.
 
+## Loot modifiers (`loot.LootModifiers`, 1.6.0)
+
+Today's Forge and NeoForge global loot modifiers on 1.12.2: change what any loot table gives, vanilla's or any
+mod's, and what blocks and mobs drop, from code or from JSON files. A modifier is a list of 1.12.2 loot conditions
+plus a function. When every condition passes, the function gets the stacks generated so far and the context, and
+returns the new stacks.
+
+```java
+// pre-init or later; applies from the next loot generated
+LootModifiers.register(new ResourceLocation(MOD_ID, "zombie_star"), LootTableList.ENTITIES_ZOMBIE,
+        LootModifiers.addItem(new ItemStack(Items.NETHER_STAR), new RandomValueRange(1), 0.05F));
+
+LootModifiers.register(new ResourceLocation(MOD_ID, "golden_stone"),
+        new LootCondition[] {
+            new ModernConditions.TableId("minecraft:blocks/stone"),
+            new RandomChance(0.5F)                       // any 1.12.2 condition
+        },
+        (stacks, ctx) -> {                              // or your own LootModifier
+            if (ctx.tool().getItem() == Items.GOLDEN_PICKAXE) {
+                stacks.add(new ItemStack(Items.GOLD_NUGGET, 1 + ctx.fortune()));
+            }
+            return stacks;
+        });
+
+// a "type" data files can use
+LootModifiers.registerType(new ResourceLocation(MOD_ID, "smelt"), json -> new SmeltModifier(json));
+```
+
+Built-in modifiers: `addItem(stack, count, chance, functions...)`, `removeItems(predicate)`,
+`replaceItems(predicate, with, count or null to keep each count)`, `addTable(table, rolls)`,
+`multiplyCount(predicate, factor)`. `ItemMatch.of(item)`, `of(stack)`, `ore(name)` and `fromJson` build the
+predicates. `LootModifierContext` gives `source()` (`CHEST`, `ENTITY`, `BLOCK`, `FISHING`, `OTHER`), `tableId()`,
+1.12.2's `lootContext()`, `random()`, `pos()`, `blockState()`, `tool()`, `entity()`, `player()`, `fortune()` (looting
+for mobs), `silkTouch()`. `LootModifiers.current()` is that context while modifiers run, so your own 1.12.2
+`LootCondition` can read it. `ids()` lists what runs, in order, and `failed()` lists files that did not load.
+`reload()` reads the files again.
+
+### Data files
+
+`data/<ns>/loot_modifiers/<path>.json`, id `<ns>:<path>`, in any mod jar, or in a pack in
+`config/backportcore/loot_modifiers/`. A pack is a folder, `.zip` or `.jar` laid out like a data pack (`data/` at
+its root or inside one top folder), as structure packs are (`DataPacks`). A pack's file replaces a jar's file of
+the same id. Files are read when each server first needs them, and again on `LootModifiers.reload()`.
+
+```json
+{
+  "type": "backportcore:replace_item",
+  "conditions": [
+    { "condition": "backportcore:table_id", "table_id": "minecraft:blocks/stone" },
+    { "condition": "minecraft:match_tool", "predicate": { "items": ["minecraft:golden_pickaxe"] } },
+    { "condition": "minecraft:random_chance", "chance": 0.25 }
+  ],
+  "match": "minecraft:cobblestone",
+  "with": { "item": "minecraft:gold_ingot", "count": { "min": 1, "max": 3 } }
+}
+```
+
+| `type` | Fields |
+|---|---|
+| `backportcore:add_item` | `item`, `data`, `nbt` (SNBT), `count` (default 1), `chance` (default 1), `functions` (1.12.2 loot functions) |
+| `backportcore:remove_item` | `match` |
+| `backportcore:replace_item` | `match`, `with` (`item`, `data`, `nbt`, `count`; no count keeps each stack's) |
+| `backportcore:add_table`, `neoforge:add_table` | `table`, `rolls` (default 1) |
+| `backportcore:multiply_count` | `match` (default every stack), `factor` (a fraction rounds up with that chance) |
+| `backportcore:none` | nothing (to switch off a jar's file from a pack) |
+
+- Every file may have `"enabled": false`: it does nothing, and a code modifier of the same id is off too.
+- Item names are today's (`minecraft:red_wool`, through `ModernItems`) or 1.12.2's (`minecraft:wool` with
+  `"data": 14`). A 1.12.2 name without `data` matches every metadata.
+- `match`: a name, a list of names, or `{"item" | "items", "data", "ore", "nbt"}` (`ore` is an ore dictionary
+  name; `nbt` is SNBT the stack's tag must contain).
+- Counts: a number, `{"min", "max"}`, or today's `{"type": "minecraft:uniform", "min", "max"}` and
+  `{"type": "minecraft:constant", "value"}`.
+- Order: code modifiers in the order registered, then files by id. A file with a code modifier's id replaces it.
+- Forge's and NeoForge's `global_loot_modifiers.json` index files are skipped; every other file is a modifier.
+
+Conditions are 1.12.2's own (`random_chance`, `random_chance_with_looting`, `killed_by_player`,
+`entity_properties`, `entity_scores`, any a mod registers), plus these, registered with 1.12.2's
+`LootConditionManager`, so they also work in ordinary loot tables (`loot.ModernConditions`):
+
+- `minecraft:match_tool` `{"predicate": ...}`: 1.12.2's item predicate (`item`, `data`, `count`, `durability`,
+  `enchantments`, `potion`, `nbt`) plus today's `items` (a name or a list) and
+  `predicates."minecraft:enchantments"`. Item tags (`#...`) are not supported yet.
+- `backportcore:table_id` `{"table_id": ...}`, also as `forge:loot_table_id` and `neoforge:loot_table_id`
+  (`loot_table_id`). An id ending in `*` matches every id it begins (`minecraft:chests/*`).
+- `minecraft:inverted` `{"term"}`, `minecraft:any_of` (and `minecraft:alternative`), `minecraft:all_of` `{"terms"}`.
+- `minecraft:block_state_property` `{"block", "properties": {"name": "value"}}` (block drops only).
+
+### What a modifier reaches
+
+| Loot | Hook | Table id | `tool()` |
+|---|---|---|---|
+| Chests and other containers with a loot table | `LootTableLoadEvent`: the table is wrapped | the table's | empty |
+| Mob deaths with a table | the same | the table's (`minecraft:entities/zombie`) | killer's main hand |
+| Fishing | the same | `minecraft:gameplay/fishing` | the rod |
+| Any other table use (gift tables, archaeology, a mod's own call) | the same | the table's | empty |
+| Block drops | `BlockEvent.HarvestDropsEvent` | `<ns>:blocks/<block path>` (1.12.2 name, any metadata) | breaker's main hand |
+| Mob deaths without a loaded table (code drops, missing table) | `LivingDropsEvent` | `<ns>:entities/<entity path>` | killer's main hand |
+
+- Only the outermost table is modified, as today: tables rolled inside it (`loot_table` entries, `add_table`) are
+  not modified again.
+- The hooks run at the lowest priority, after other mods' `LootTableLoadEvent` and drop handlers. A wrapped table
+  shares its pool list with the original, so later pool edits still count.
+- Not reached: tables in a world's `data/loot_tables` folder (Forge fires no load event for them), a table another
+  mod replaced with its own `LootTable` subclass (logged once; its mobs' drops still come through
+  `LivingDropsEvent`), and items a mod spawns without a table or a drop event. Through `LivingDropsEvent` the list
+  includes equipment drops. Players' deaths are never touched.
+
 ## Terrain (`terrain.TerrainHeights`, `terrain.WorldHeights`)
 
 For structures laid out ahead of generation:

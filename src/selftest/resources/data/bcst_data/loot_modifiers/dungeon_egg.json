@@ -1,0 +1,9 @@
+{
+  "type": "backportcore:add_item",
+  "conditions": [
+    { "condition": "backportcore:table_id", "table_id": "minecraft:chests/simple_dungeon" }
+  ],
+  "item": "minecraft:dragon_egg",
+  "count": { "type": "minecraft:uniform", "min": 2, "max": 2 },
+  "chance": 1.0
+}
