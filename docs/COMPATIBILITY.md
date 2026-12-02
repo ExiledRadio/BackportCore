@@ -101,6 +101,9 @@ usually work too.
 | Extra Utilities 2, XU2 Patcher | 1.0.3 |
 | Extreme Reactors, Zero CORE | 0.4.5.68, 0.1.2.9 |
 | Mekanism | 9.8.3.390 |
+| Draconic Evolution | 2.3.28.193 |
+| IndustrialCraft 2 | 2.8.222-ex112 |
+| Advanced Rocketry (reworked) | 2.2.20 |
 | Tech Reborn, Reborn Core | 2.27.3.1084, 3.19.5 |
 | PneumaticCraft: Repressurized | 0.11.15-398 |
 | Compact Machines 3 | 3.0.18-b278 |
