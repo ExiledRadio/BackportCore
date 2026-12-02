@@ -413,7 +413,7 @@ key.debug.profilingChart=Ayrımlama Grafiği
 key.debug.fpsCharts=FPS Grafikleri
 key.debug.networkCharts=Ağ Grafikleri
 
-commands.backportcore.locate.usage=/locate structure <yapı>
+commands.backportcore.locate.usage=/locate (biome|poi|structure) ...
 commands.locate.structure.success=En yakın %s tam olarak %s konumunda (%s blok mesafede)
 commands.locate.structure.not_found=Yakında “%s” türünde bir yapı bulunamadı
 commands.locate.structure.invalid="%s” türünde bir yapı yok
@@ -1292,3 +1292,12 @@ gui.player_options.unmute.feedback=%s tarafından gönderilen sohbet mesajları 
 gui.player_options.status.muted=Susturulu - %s
 backportcore.general.presentation.lookversion=Görünüm sürümü
 backportcore.general.presentation.lookversion.tooltip=Mod paketleri için: o sürümün backport'u kurulu olmasa bile oyunun benzeyeceği sürüm, örneğin 1.16 veya 26.4: o sürüme kadar her sürümün Backport Core'a ait parçaları (panorama, menüler, seçenek ekranları, açılış yazıları, sohbet, F3). İçerik yine yalnızca kurulu backport'lardan gelir. Daha yeni kurulu bir backport görünümü yine belirler; En yeni görünüm ile Görünüm ve His anahtarları geçerli olmaya devam eder. Boş: yok.\n\nYalnızca istemci; sunucu bunu yok sayar. Oyunun bir sonraki açılışında etkili olur.
+
+# 1.6.0: 1.21.11's game rule names (gamerules/GameRuleNames) and 26.3's one-entity argument errors.
+backportcore.general.commands.gamerulenames=Oyun kuralı adları
+backportcore.general.commands.gamerulenames.tooltip=1.21.11'in oyun kuralı adları: /gamerule 1.21.11 görünümünden itibaren advance_time, spawn_phantoms ve diğerlerini önerir, listeler ve bunlarla yanıt verir. Eski adlar (doDaylightCycle) yazıldığında hâlâ çalışır ve dünyalar onları korur. Kapalı: eski adlar gösterilir; yeniler yine çalışır.
+permissions.requires.player=Bu komutu bir oyuncunun yürütmesi gerek
+argument.entity.toomany=Sadece bir varlığa izin veriliyor ama girilen seçici birden fazlasına izin veriyor
+argument.player.toomany=Sadece bir oyuncuya izin veriliyor ama girilen seçici birden fazlasına izin veriyor
+argument.entity.notfound.entity=Hiçbir varlık bulunamadı
+argument.entity.notfound.player=Hiçbir oyuncu bulunamadı

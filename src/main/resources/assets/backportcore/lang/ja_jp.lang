@@ -413,7 +413,7 @@ key.debug.profilingChart=プロファイラグラフ
 key.debug.fpsCharts=FPSグラフ
 key.debug.networkCharts=ネットワークグラフ
 
-commands.backportcore.locate.usage=/locate structure <構造物>
+commands.backportcore.locate.usage=/locate (biome|poi|structure) ...
 commands.locate.structure.success=最寄りの%sは%s（直線距離で%sブロック）にあります
 commands.locate.structure.not_found=近くに「%s」という種類の構造物は見つかりませんでした
 commands.locate.structure.invalid=「%s」という種類の構造物は存在しません
@@ -1293,3 +1293,12 @@ gui.player_options.unmute.feedback=%sからのチャットは表示されるよ�
 gui.player_options.status.muted=ミュート済み - %s
 backportcore.general.presentation.lookversion=見た目のバージョン
 backportcore.general.presentation.lookversion.tooltip=Modパック向け：そのバージョンのバックポートが入っていなくても、ゲームの見た目をそのバージョンにします（例：1.16、26.4）。そのバージョンまでの Backport Core 自身の各バージョンの要素（パノラマ、メニュー、設定画面、スプラッシュ、チャット、F3）を使います。コンテンツはこれまで通り、導入済みのバックポートからのみ追加されます。より新しいバックポートが導入されていればそちらの見た目になり、「最新の見た目」と「見た目と操作感」のスイッチも引き続き有効です。空欄：なし。\n\nクライアントのみ。サーバーでは無視されます。次回のゲーム起動時に反映されます。
+
+# 1.6.0: 1.21.11's game rule names (gamerules/GameRuleNames) and 26.3's one-entity argument errors.
+backportcore.general.commands.gamerulenames=ゲームルール名
+backportcore.general.commands.gamerulenames.tooltip=1.21.11 のゲームルール名：1.21.11 の見た目以降、/gamerule は advance_time や spawn_phantoms などで候補表示・一覧・応答する。古い名前（doDaylightCycle）も入力すれば使え、ワールドは古い名前で保存する。オフ：古い名前を表示する。新しい名前も使える。
+permissions.requires.player=このコマンドを実行するためにはプレイヤーが必要です
+argument.entity.toomany=単体のエンティティを指定してください、そのセレクタは複数体指定しています
+argument.player.toomany=単体のプレイヤーを指定してください、そのセレクタは複数体指定しています
+argument.entity.notfound.entity=エンティティが見つかりませんでした
+argument.entity.notfound.player=プレイヤーが見つかりませんでした

@@ -46,11 +46,11 @@ public final class RotateCommand extends CommandBase {
         if (args.length < 3) {
             throw new WrongUsageException(getUsage(sender));
         }
-        Entity target = getEntity(server, sender, args[0]);
+        Entity target = Args.entity(server, sender, args[0]);
         if ("facing".equals(args[1])) {
             Vec3d at;
             if ("entity".equals(args[2]) && (args.length == 4 || args.length == 5)) {
-                Entity facing = getEntity(server, sender, args[3]);
+                Entity facing = Args.entity(server, sender, args[3]);
                 String anchor = args.length == 5 ? args[4] : "feet";
                 if (!"feet".equals(anchor) && !"eyes".equals(anchor)) {
                     throw new CommandException("argument.anchor.invalid", anchor);
@@ -132,6 +132,7 @@ public final class RotateCommand extends CommandBase {
 
     @Override
     public boolean isUsernameIndex(String[] args, int index) {
-        return index == 0;
+        // None: 26.3's EntityArgument.entity() takes one entity (Args.entity), not one run per match.
+        return false;
     }
 }

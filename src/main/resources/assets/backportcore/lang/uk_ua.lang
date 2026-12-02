@@ -413,7 +413,7 @@ key.debug.profilingChart=Діаграма профілювання
 key.debug.fpsCharts=Діаграми частоти кадрів
 key.debug.networkCharts=Діаграми мережі
 
-commands.backportcore.locate.usage=/locate structure <споруда>
+commands.backportcore.locate.usage=/locate (biome|poi|structure) ...
 commands.locate.structure.success=Найближча структура %s на %s (на відстані %s блоків)
 commands.locate.structure.not_found=Не вдалося знайти структуру типу «%s» поблизу
 commands.locate.structure.invalid=Немає структури типу «%s»
@@ -1293,3 +1293,12 @@ gui.player_options.unmute.feedback=Повідомлення в чаті від %
 gui.player_options.status.muted=Заглушені - %s
 backportcore.general.presentation.lookversion=Версія вигляду
 backportcore.general.presentation.lookversion.tooltip=Для збірок: версія, на яку схожа гра навіть без установленого бекпорту цієї версії, наприклад 1.16 або 26.4: власні елементи Backport Core кожної версії аж до неї (панорама, меню, екрани налаштувань, сплеші, чат, F3). Вміст і далі додають лише встановлені бекпорти. Новіший установлений бекпорт і далі визначає вигляд, а «Найновіший вигляд» і перемикачі «Вигляду й відчуття» далі діють. Порожньо: немає.\n\nЛише клієнт; сервер це ігнорує. Діє з наступного запуску гри.
+
+# 1.6.0: 1.21.11's game rule names (gamerules/GameRuleNames) and 26.3's one-entity argument errors.
+backportcore.general.commands.gamerulenames=Назви ігрових правил
+backportcore.general.commands.gamerulenames.tooltip=Назви ігрових правил із 1.21.11: /gamerule пропонує, перелічує та відповідає з advance_time, spawn_phantoms та іншими, починаючи з вигляду 1.21.11. Старі назви (doDaylightCycle) і далі працюють, якщо їх ввести, і світи їх зберігають. Вимк.: показуються старі назви; нові все одно працюють.
+permissions.requires.player=Для виконання цієї команди потрібен гравець
+argument.entity.toomany=Дозволена тільки одна сутність, а даний селектор дозволяє більше
+argument.player.toomany=Тільки один гравець дозволений, а даний селектор дозволяє більше
+argument.entity.notfound.entity=Жодної сутности не знайдено
+argument.entity.notfound.player=Жодного гравця не знайдено

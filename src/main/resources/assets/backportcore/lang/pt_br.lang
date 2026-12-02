@@ -413,7 +413,7 @@ key.debug.profilingChart=Gráfico de desempenho
 key.debug.fpsCharts=Gráficos de FPS
 key.debug.networkCharts=Gráficos de rede
 
-commands.backportcore.locate.usage=/locate structure <estrutura>
+commands.backportcore.locate.usage=/locate (biome|poi|structure) ...
 commands.locate.structure.success=A estrutura do tipo %s mais próxima está em %s (a %s blocos de distância)
 commands.locate.structure.not_found=Não foi possível encontrar uma estrutura do tipo "%s" por perto
 commands.locate.structure.invalid=Nenhuma estrutura encontrada do tipo "%s"
@@ -1293,3 +1293,12 @@ gui.player_options.unmute.feedback=As mensagens de %s serão mostradas no chat
 gui.player_options.status.muted=Silenciados – %s
 backportcore.general.presentation.lookversion=Versão do visual
 backportcore.general.presentation.lookversion.tooltip=Para modpacks: uma versão cujo visual o jogo assume mesmo sem um backport dela instalado, como 1.16 ou 26.4: as peças próprias do Backport Core de cada versão até ela (panorama, menus, telas de opções, frases, chat, F3). O conteúdo continua vindo apenas dos backports instalados. Um backport instalado mais novo ainda define o visual, e Visual mais recente e os interruptores de Aparência e estilo continuam valendo. Vazio: nenhuma.\n\nSomente cliente; um servidor ignora. Vale a partir da próxima vez que o jogo iniciar.
+
+# 1.6.0: 1.21.11's game rule names (gamerules/GameRuleNames) and 26.3's one-entity argument errors.
+backportcore.general.commands.gamerulenames=Nomes das regras do jogo
+backportcore.general.commands.gamerulenames.tooltip=Nomes das regras do jogo da 1.21.11: /gamerule sugere, lista e responde com advance_time, spawn_phantoms e as demais a partir da aparência da 1.21.11. Os nomes antigos (doDaylightCycle) continuam funcionando quando digitados, e os mundos os mantêm. Desativado: os nomes antigos são mostrados; os novos continuam funcionando.
+permissions.requires.player=É necessário um jogador para executar esse comando aqui
+argument.entity.toomany=Só é permitida uma entidade, mas o seletor usado permite mais de uma
+argument.player.toomany=Só é permitido um jogador, mas o seletor usado permite mais de um
+argument.entity.notfound.entity=Nenhuma entidade foi encontrada
+argument.entity.notfound.player=Nenhum jogador foi encontrado

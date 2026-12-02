@@ -413,7 +413,7 @@ key.debug.profilingChart=分析图表
 key.debug.fpsCharts=FPS图表
 key.debug.networkCharts=网络图表
 
-commands.backportcore.locate.usage=/locate structure <结构>
+commands.backportcore.locate.usage=/locate (biome|poi|structure) ...
 commands.locate.structure.success=最近的%s位于%s（%s个方块外）
 commands.locate.structure.not_found=无法在附近找到类型为“%s”的结构
 commands.locate.structure.invalid=没有类型为“%s”的结构
@@ -1293,3 +1293,12 @@ gui.player_options.unmute.feedback=%s的聊天消息将会被显示
 gui.player_options.status.muted=已屏蔽消息 - %s
 backportcore.general.presentation.lookversion=外观版本
 backportcore.general.presentation.lookversion.tooltip=供整合包使用：即使未安装该版本的移植模组，游戏也呈现该版本的外观，例如 1.16 或 26.4：使用 Backport Core 自带的、直到该版本为止各版本的部分（全景图、菜单、选项界面、闪烁标语、聊天、F3）。内容仍只来自已安装的移植模组。已安装更新的移植模组时仍以其外观为准，“最新外观”和“外观与体验”开关仍然生效。留空：无。\n\n仅客户端；服务器会忽略此项。下次启动游戏时生效。
+
+# 1.6.0: 1.21.11's game rule names (gamerules/GameRuleNames) and 26.3's one-entity argument errors.
+backportcore.general.commands.gamerulenames=游戏规则名称
+backportcore.general.commands.gamerulenames.tooltip=1.21.11 的游戏规则名称：从 1.21.11 外观起，/gamerule 以 advance_time、spawn_phantoms 等名称提示、列出和回应。旧名称（doDaylightCycle）输入后仍然有效，世界也保留旧名称。关闭：显示旧名称；新名称依然有效。
+permissions.requires.player=需要一名玩家来执行此命令
+argument.entity.toomany=只允许一个实体，但提供的选择器允许多个实体
+argument.player.toomany=只允许一名玩家，但提供的选择器允许多名玩家
+argument.entity.notfound.entity=未找到实体
+argument.entity.notfound.player=未找到玩家

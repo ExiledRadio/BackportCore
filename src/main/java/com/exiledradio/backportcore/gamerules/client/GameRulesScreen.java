@@ -263,6 +263,19 @@ public final class GameRulesScreen extends GuiScreen {
                 || I18n.hasKey(rule.descriptionKey()) && I18n.format(rule.descriptionKey()).toLowerCase(Locale.ROOT).contains(lower);
     }
 
+    /**
+     * 26.3's yellow id: the rule's 1.21.11 name while {@code /gamerule} shows them ({@code GameRuleNames}); the two
+     * fire rules keep theirs, as the screen edits them as two switches, not 26.1's radius.
+     */
+    static String shownId(GameRuleTable.Rule rule) {
+        String current = com.exiledradio.backportcore.gamerules.GameRuleNames.currentOf(rule.id);
+        if (current == null || com.exiledradio.backportcore.gamerules.GameRuleNames.FIRE.equals(current)
+                || !com.exiledradio.backportcore.gamerules.GameRuleNames.showCurrent()) {
+            return rule.id;
+        }
+        return current;
+    }
+
     static String name(GameRuleTable.Rule rule) {
         return I18n.hasKey(rule.nameKey) ? I18n.format(rule.nameKey) : rule.id;
     }
@@ -603,7 +616,7 @@ public final class GameRulesScreen extends GuiScreen {
         /** The id in yellow, the description (wrapped at 150), "Default: x" in gray. */
         List<String> tooltip() {
             List<String> out = new ArrayList<String>();
-            out.add(TextFormatting.YELLOW + this.rule.id);
+            out.add(TextFormatting.YELLOW + shownId(this.rule));
             if (I18n.hasKey(this.rule.descriptionKey())) {
                 out.addAll(GameRulesScreen.this.fontRenderer.listFormattedStringToWidth(I18n.format(this.rule.descriptionKey()), 150));
             }

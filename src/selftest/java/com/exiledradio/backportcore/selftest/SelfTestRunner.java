@@ -89,7 +89,7 @@ public final class SelfTestRunner {
                     case "boatleash": BoatLeashTests.schedule(); break;
                     case "snow": SnowTests.schedule(); break;
                     case "commands": CommandTests.schedule(); ClickActionTests.schedule(); break;
-                    case "gamerules": GameRulesTests.schedule(); break;
+                    case "gamerules": GameRulesTests.schedule(); GameRuleNamesTests.schedule(); break;
                     case "boats": BoatTests.schedule(); break;
                     case "teids": TileEntityIdTests.schedule(); break;
                     case "poi": PoiLocateTests.schedule(); break;
@@ -138,6 +138,7 @@ public final class SelfTestRunner {
         ClickActionTests.schedule();
         CommandTests.schedule();
         GameRulesTests.schedule();
+        GameRuleNamesTests.schedule();
         SimulationTests.schedule();
         SuggestionTests.schedule();
         SmeltingBookTests.schedule();

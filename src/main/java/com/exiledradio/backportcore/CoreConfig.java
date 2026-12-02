@@ -132,6 +132,14 @@ public final class CoreConfig {
         @Config.Comment("26.3's /swing: make entities swing an arm, with an animation and a duration (permission level 2).")
         @Setting.Server
         public boolean swing = true;
+
+        @Config.Comment({
+                "1.21.11's game rule names: /gamerule suggests, lists and answers with advance_time,",
+                "spawn_phantoms and the rest from the 1.21.11 look on. The old names (doDaylightCycle) still",
+                "work when typed, and worlds keep them. Off: the old names are shown; the new ones still work."
+        })
+        @Setting.Server
+        public boolean gameRuleNames = true;
     }
 
     /** How vanilla's blocks hold water with Fluidlogged API ({@code waterlog.fluidlogged.WaterRules}). */

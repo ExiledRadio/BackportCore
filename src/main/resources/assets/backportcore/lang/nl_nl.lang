@@ -413,7 +413,7 @@ key.debug.profilingChart=Profileringsgrafiek
 key.debug.fpsCharts=FPS-grafieken
 key.debug.networkCharts=Netwerkgrafieken
 
-commands.backportcore.locate.usage=/locate structure <bouwwerk>
+commands.backportcore.locate.usage=/locate (biome|poi|structure) ...
 commands.locate.structure.success=Dichtstbijzijnde %s bevindt zich op %s (%s blokken afstand)
 commands.locate.structure.not_found=Constructietype '%s' in de buurt vinden mislukt
 commands.locate.structure.invalid=Constructietype '%s' bestaat niet
@@ -1293,3 +1293,12 @@ gui.player_options.unmute.feedback=Chatberichten van %s worden getoond
 gui.player_options.status.muted=Gedempt - %s
 backportcore.general.presentation.lookversion=Uiterlijkversie
 backportcore.general.presentation.lookversion.tooltip=Voor modpacks: een versie waarop het spel lijkt, ook zonder geïnstalleerde backport van die versie, zoals 1.16 of 26.4: de eigen onderdelen van Backport Core van elke versie tot en met die versie (panorama, menu's, optieschermen, splashteksten, chat, F3). Inhoud komt nog steeds alleen van geïnstalleerde backports. Een nieuwere geïnstalleerde backport bepaalt nog steeds het uiterlijk, en Nieuwste uiterlijk en de schakelaars van Uiterlijk en gevoel blijven gelden. Leeg: geen.\n\nAlleen client; een server negeert het. Werkt bij de volgende keer dat het spel start.
+
+# 1.6.0: 1.21.11's game rule names (gamerules/GameRuleNames) and 26.3's one-entity argument errors.
+backportcore.general.commands.gamerulenames=Namen van spelregels
+backportcore.general.commands.gamerulenames.tooltip=Spelregelnamen uit 1.21.11: /gamerule stelt advance_time, spawn_phantoms en de rest voor, toont ze in de lijst en antwoordt ermee vanaf het uiterlijk van 1.21.11. De oude namen (doDaylightCycle) werken nog als je ze typt, en werelden houden ze. Uit: de oude namen worden getoond; de nieuwe werken nog steeds.
+permissions.requires.player=Een speler moet deze opdracht uitvoeren
+argument.entity.toomany=Eén entiteit is toegestaan, maar de gebruikte selecteerder staat meer dan één toe
+argument.player.toomany=Eén speler is toegestaan, maar de gebruikte selecteerder staat meer dan één toe
+argument.entity.notfound.entity=Geen entiteit gevonden
+argument.entity.notfound.player=Geen speler gevonden

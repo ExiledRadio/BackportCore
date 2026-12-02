@@ -413,7 +413,7 @@ key.debug.profilingChart=Gráfica de perfilado
 key.debug.fpsCharts=Gráficas de FPS
 key.debug.networkCharts=Gráficas de red
 
-commands.backportcore.locate.usage=/locate structure <estructura>
+commands.backportcore.locate.usage=/locate (biome|poi|structure) ...
 commands.locate.structure.success=La estructura de tipo %s más cercana está en %s. (A %s bloques de distancia)
 commands.locate.structure.not_found=No se ha encontrado una estructura del tipo «%s» cerca
 commands.locate.structure.invalid=No hay ninguna estructura de tipo «%s»
@@ -1293,3 +1293,12 @@ gui.player_options.unmute.feedback=Los mensajes del chat de %s se mostrarán
 gui.player_options.status.muted=Silenciado (%s)
 backportcore.general.presentation.lookversion=Versión de apariencia
 backportcore.general.presentation.lookversion.tooltip=Para modpacks: una versión cuya apariencia tendrá el juego aunque no haya un backport de ella instalado, como 1.16 o 26.4: las piezas propias de Backport Core de cada versión hasta ella (panorama, menús, pantallas de opciones, frases, chat, F3). El contenido sigue viniendo solo de los backports instalados. Un backport instalado más nuevo sigue marcando la apariencia, y «Apariencia hasta» y los interruptores de Apariencia siguen aplicándose. Vacío: ninguna.\n\nSolo cliente; un servidor lo ignora. Surte efecto la próxima vez que se inicie el juego.
+
+# 1.6.0: 1.21.11's game rule names (gamerules/GameRuleNames) and 26.3's one-entity argument errors.
+backportcore.general.commands.gamerulenames=Nombres de reglas del juego
+backportcore.general.commands.gamerulenames.tooltip=Nombres de reglas del juego de la 1.21.11: /gamerule sugiere, lista y responde con advance_time, spawn_phantoms y el resto desde el aspecto de la 1.21.11. Los nombres antiguos (doDaylightCycle) siguen funcionando al escribirlos, y los mundos los conservan. Desactivado: se muestran los nombres antiguos; los nuevos siguen funcionando.
+permissions.requires.player=Se requiere un jugador para ejecutar este comando aquí
+argument.entity.toomany=Solo se permite una entidad, pero el selector utilizado permite más de una
+argument.player.toomany=Solo se permite un jugador, pero el selector utilizado permite más de uno
+argument.entity.notfound.entity=No se han encontrado entidades
+argument.entity.notfound.player=No se han encontrado jugadores

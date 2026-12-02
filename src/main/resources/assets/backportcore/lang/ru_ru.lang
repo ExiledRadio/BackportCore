@@ -413,7 +413,7 @@ key.debug.profilingChart=Диаграмма профилирования
 key.debug.fpsCharts=Графики FPS
 key.debug.networkCharts=Сетевые графики
 
-commands.backportcore.locate.usage=/locate structure <сооружение>
+commands.backportcore.locate.usage=/locate (biome|poi|structure) ...
 commands.locate.structure.success=Ближайшее строение с типом %s находится по координатам %s (в %s блоках отсюда)
 commands.locate.structure.not_found=Не удалось найти строение «%s» поблизости
 commands.locate.structure.invalid=Не существует строения «%s»
@@ -1293,3 +1293,12 @@ gui.player_options.unmute.feedback=Сообщения игрока %s будут
 gui.player_options.status.muted=Заглушён — %s
 backportcore.general.presentation.lookversion=Версия облика
 backportcore.general.presentation.lookversion.tooltip=Для сборок: версия, на которую похожа игра даже без установленного бэкпорта этой версии, например 1.16 или 26.4: собственные элементы Backport Core каждой версии вплоть до неё (панорама, меню, экраны настроек, сплэши, чат, F3). Содержимое по-прежнему добавляют только установленные бэкпорты. Более новый установленный бэкпорт по-прежнему задаёт облик, а «Самый новый облик» и переключатели «Облика и стиля» продолжают действовать. Пусто: нет.\n\nТолько клиент; сервер это игнорирует. Действует со следующего запуска игры.
+
+# 1.6.0: 1.21.11's game rule names (gamerules/GameRuleNames) and 26.3's one-entity argument errors.
+backportcore.general.commands.gamerulenames=Названия игровых правил
+backportcore.general.commands.gamerulenames.tooltip=Названия игровых правил из 1.21.11: /gamerule предлагает, перечисляет и отвечает с advance_time, spawn_phantoms и остальными, начиная с облика 1.21.11. Старые названия (doDaylightCycle) по-прежнему работают при вводе, и миры сохраняют их. Выкл.: показываются старые названия; новые всё равно работают.
+permissions.requires.player=Для выполнения этой команды необходим игрок
+argument.entity.toomany=Нужно указать только одну сущность. Однако, используемый селектор может найти несколько
+argument.player.toomany=Нужно указать только одного игрока. Однако, используемый селектор может найти несколько
+argument.entity.notfound.entity=Сущность не обнаружена
+argument.entity.notfound.player=Игрок не обнаружен

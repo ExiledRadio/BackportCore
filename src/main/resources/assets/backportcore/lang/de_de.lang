@@ -413,7 +413,7 @@ key.debug.profilingChart=Profildiagramm
 key.debug.fpsCharts=FPS‐Diagramme
 key.debug.networkCharts=Netzwerkdiagramme
 
-commands.backportcore.locate.usage=/locate structure <Bauwerk>
+commands.backportcore.locate.usage=/locate (biome|poi|structure) ...
 commands.locate.structure.success=Nächstgelegene Bauwerk %s ist bei %s (%s Blöcke entfernt)
 commands.locate.structure.not_found=Es konnte in der Nähe kein Bauwerk des Typs „%s“ gefunden werden
 commands.locate.structure.invalid=Es gibt kein Bauwerk des Typs „%s“
@@ -1293,3 +1293,12 @@ gui.player_options.unmute.feedback=Chatnachrichten von %s werden nun wieder ange
 gui.player_options.status.muted=Stummgeschaltet – %s
 backportcore.general.presentation.lookversion=Erscheinungsbild-Version
 backportcore.general.presentation.lookversion.tooltip=Für Modpacks: eine Version, wie die das Spiel aussieht, auch ohne installierten Backport dieser Version, etwa 1.16 oder 26.4: die eigenen Teile von Backport Core jeder Version bis dahin (Panorama, Menüs, Optionsbildschirme, Sprüche, Chat, F3). Inhalte kommen weiterhin nur von installierten Backports. Ein neuerer installierter Backport bestimmt weiterhin das Aussehen, und „Erscheinungsbild bis“ sowie die Schalter von Erscheinungsbild gelten weiter. Leer: keine.\n\nNur Client; ein Server ignoriert es. Wirkt beim nächsten Spielstart.
+
+# 1.6.0: 1.21.11's game rule names (gamerules/GameRuleNames) and 26.3's one-entity argument errors.
+backportcore.general.commands.gamerulenames=Spielregelnamen
+backportcore.general.commands.gamerulenames.tooltip=Spielregelnamen aus 1.21.11: /gamerule schlägt advance_time, spawn_phantoms und die übrigen ab dem Aussehen von 1.21.11 vor, listet und antwortet mit ihnen. Die alten Namen (doDaylightCycle) funktionieren weiterhin beim Eintippen, und Welten behalten sie. Aus: die alten Namen werden angezeigt; die neuen funktionieren trotzdem.
+permissions.requires.player=Dieser Befehl kann nur von einem Spieler ausgeführt werden
+argument.entity.toomany=Nur ein Objekt ist erlaubt, aber der angegebene Selektor könnte mehrere liefern
+argument.player.toomany=Nur ein Spieler ist erlaubt, aber der angegebene Selektor könnte mehrere liefern
+argument.entity.notfound.entity=Es wurde kein Objekt gefunden
+argument.entity.notfound.player=Es wurde kein Spieler gefunden

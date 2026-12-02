@@ -1558,3 +1558,28 @@ or passes an existing constant through a hook of the same type.
 *   **Tested**: `VanillaWaterTests` (`-PselftestOnly=water`): P95 applied; a door placed in a pool of water sources is
     dry and still there 2 s later, with all ten sources around and above it unchanged (before P95 the water broke it
     within 2 s); a door a bucket was emptied in front of is dry with the water spread around it.
+
+## P96. 1.21.11's game rule names
+
+*   **Class**: `net.minecraft.world.GameRules`. **Transformer**: `asm/GameRuleNamesTransformer`. **Hooks**:
+    `gamerules/GameRuleNames`. **Since**: 1.6.0.
+*   **Vanilla change**: 1.21.11 renamed every game rule (`doDaylightCycle` to `minecraft:advance_time`, Mojang's
+    `GameRuleRegistryFix`); 26.1 folded `doFireTick` and `allowFireTicksAwayFromPlayer` into
+    `fire_spread_radius_around_player`. `docs/COMMANDS.md` has the table.
+*   **What changes**: `getString`, `getBoolean`, `getInt`, `hasRule`, `areSameType`, `setOrCreateGameRule` and
+    `addGameRule` each start with `if (GameRuleNames.isAlias(name)) return GameRuleNames.<method>(this, name, ...);`
+    (one branch, an `F_SAME` frame at the head). A current name, unqualified or `minecraft:`, is answered from the
+    old name in the same `GameRules`, turned around for `raids` and the two movement checks. Old names, and every
+    name that is not a current one, run vanilla's code untouched.
+*   **Why a patch**: 1.12.2's rules are a map keyed by the typed string. A second entry would be written to
+    `level.dat` beside the first and read back in hash order; one shared `Value` breaks when a mod calls
+    `addGameRule` again, and cannot turn a rule around. At the method heads, every caller (vanilla's own code, other
+    mods, command blocks) reads and sets one value, and saves keep the old names only.
+*   **Who it reaches**: everyone, always (typing a current name always works). What `/gamerule` shows is
+    `command/GameRuleCommand`'s, from the 1.21.11 look on.
+*   **Fails safe**: all seven methods or none: one missing and the class is left as it is, one log line.
+*   **Tested**: `PatchTests` (both chains: seven `isAlias` calls, one call to each hook, the class verifies);
+    `GameRuleNamesTests` (`-PselftestOnly=gamerules`): either name sets the one value from code and from
+    `/gamerule`, turned-around rules, `addGameRule` under a current name, the fire radius, `level.dat` written with
+    the old names and read back, Tab and the list with current names only, old names typed, before 1.21.11, and a
+    paired mod rule when one is installed.
