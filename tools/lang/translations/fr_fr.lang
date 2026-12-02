@@ -282,3 +282,4 @@ commands.backportcore.export.usage=/backportcore export-structure (<nom>|*) [<es
 commands.backportcore.export.none=Aucune structure enregistrée ne correspond à %s
 commands.backportcore.export.more=... et %s de plus (voir le journal)
 commands.backportcore.export.done=%s structure(s) enregistrée(s) au format de la %s
+jei.backportcore.smithing=Forge

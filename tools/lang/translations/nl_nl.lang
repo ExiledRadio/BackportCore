@@ -282,3 +282,4 @@ commands.backportcore.export.usage=/backportcore export-structure (<naam>|*) [<n
 commands.backportcore.export.none=Geen opgeslagen bouwwerk komt overeen met %s
 commands.backportcore.export.more=... en nog %s (zie het logboek)
 commands.backportcore.export.done=%s bouwwerk(en) opgeslagen in het formaat van %s
+jei.backportcore.smithing=Smeden

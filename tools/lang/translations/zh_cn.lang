@@ -282,3 +282,4 @@ commands.backportcore.export.usage=/backportcore export-structure (<名称>|*) [
 commands.backportcore.export.none=没有与 %s 匹配的已保存结构
 commands.backportcore.export.more=……还有 %s 个（见日志）
 commands.backportcore.export.done=已以 %2$s 的格式保存 %1$s 个结构
+jei.backportcore.smithing=锻造

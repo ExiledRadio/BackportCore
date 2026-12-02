@@ -282,3 +282,4 @@ commands.backportcore.export.usage=/backportcore export-structure (<назва>|
 commands.backportcore.export.none=Немає збереженої структури, що відповідає %s
 commands.backportcore.export.more=... і ще %s (див. журнал)
 commands.backportcore.export.done=Збережено структур у форматі %2$s: %1$s
+jei.backportcore.smithing=Ковальство

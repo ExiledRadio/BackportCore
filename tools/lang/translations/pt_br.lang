@@ -282,3 +282,4 @@ commands.backportcore.export.usage=/backportcore export-structure (<nome>|*) [<n
 commands.backportcore.export.none=Nenhuma estrutura salva corresponde a %s
 commands.backportcore.export.more=... e mais %s (veja o registro)
 commands.backportcore.export.done=%s estrutura(s) salva(s) no formato da %s
+jei.backportcore.smithing=Ferraria

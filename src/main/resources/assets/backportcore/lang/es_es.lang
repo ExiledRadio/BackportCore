@@ -1400,6 +1400,7 @@ death.attack.stalagmite=%1$s fue empalado por una estalagmita
 death.attack.stalagmite.player=%1$s fue empalado por una estalagmita mientras luchaba contra %2$s
 death.attack.fallingStalactite=%1$s ha sido atravesado por una estalactita
 death.attack.fallingStalactite.player=%1$s ha sido atravesado por una estalactita mientras luchaba contra %2$s
+jei.backportcore.smithing=Herrería
 
 # 1.5.0: 26.4's look and feel (versions.Look264)
 key.repeatRecipeOrTrade=Repetir receta/comercio

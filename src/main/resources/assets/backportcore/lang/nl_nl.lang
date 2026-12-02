@@ -1400,6 +1400,7 @@ death.attack.stalagmite=Een stalagmiet spietste %1$s
 death.attack.stalagmite.player=Een stalagmiet spietste %1$s tijdens een gevecht met %2$s
 death.attack.fallingStalactite=Een vallende stalactiet spietste %1$s
 death.attack.fallingStalactite.player=Een vallende stalactiet spietste %1$s tijdens een gevecht met %2$s
+jei.backportcore.smithing=Smeden
 
 # 1.5.0: 26.4's look and feel (versions.Look264)
 key.repeatRecipeOrTrade=Recept of ruiloptie herhalen

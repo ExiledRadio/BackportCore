@@ -1400,6 +1400,7 @@ death.attack.stalagmite=%1$sは鍾乳石に突き刺さった
 death.attack.stalagmite.player=%1$sは%2$sと戦いながら鍾乳石に突き刺さった
 death.attack.fallingStalactite=%1$sは落ちてきた鍾乳石に串刺しにされた
 death.attack.fallingStalactite.player=%1$sは%2$sと戦いながら落ちてきた鍾乳石に串刺しにされた
+jei.backportcore.smithing=鍛冶
 
 # 1.5.0: 26.4's look and feel (versions.Look264)
 key.repeatRecipeOrTrade=レシピ/取引の繰り返し

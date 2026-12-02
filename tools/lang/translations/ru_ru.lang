@@ -282,3 +282,4 @@ commands.backportcore.export.usage=/backportcore export-structure (<имя>|*) [
 commands.backportcore.export.none=Нет сохранённой структуры, подходящей под %s
 commands.backportcore.export.more=... и ещё %s (см. журнал)
 commands.backportcore.export.done=Сохранено структур в формате %2$s: %1$s
+jei.backportcore.smithing=Кузнечное дело

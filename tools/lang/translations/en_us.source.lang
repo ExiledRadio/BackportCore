@@ -288,3 +288,4 @@ commands.backportcore.export.usage=/backportcore export-structure (<name>|*) [<n
 commands.backportcore.export.none=No saved structure matches %s
 commands.backportcore.export.more=... and %s more (see the log)
 commands.backportcore.export.done=Saved %s structure(s) in %s's format
+jei.backportcore.smithing=Smithing

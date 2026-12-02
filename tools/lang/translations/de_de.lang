@@ -282,3 +282,4 @@ commands.backportcore.export.usage=/backportcore export-structure (<Name>|*) [<N
 commands.backportcore.export.none=Kein gespeichertes Bauwerk passt zu %s
 commands.backportcore.export.more=... und %s weitere (siehe Log)
 commands.backportcore.export.done=%s Bauwerk(e) im Format von %s gespeichert
+jei.backportcore.smithing=Schmieden

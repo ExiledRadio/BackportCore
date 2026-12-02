@@ -282,3 +282,4 @@ commands.backportcore.export.usage=/backportcore export-structure (<ad>|*) [<ad 
 commands.backportcore.export.none=%s ile eşleşen kayıtlı yapı yok
 commands.backportcore.export.more=... ve %s tane daha (günlüğe bakın)
 commands.backportcore.export.done=%2$s biçiminde %1$s yapı kaydedildi
+jei.backportcore.smithing=Demircilik

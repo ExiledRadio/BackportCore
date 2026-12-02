@@ -1400,6 +1400,7 @@ death.attack.stalagmite=%1$s s'est fait empaler sur une stalagmite
 death.attack.stalagmite.player=%1$s s'est fait empaler sur une stalagmite en combattant (un(e)) %2$s
 death.attack.fallingStalactite=%1$s s'est fait transpercer par une stalactite
 death.attack.fallingStalactite.player=%1$s s'est fait transpercer par une stalactite en combattant (un(e)) %2$s
+jei.backportcore.smithing=Forge
 
 # 1.5.0: 26.4's look and feel (versions.Look264)
 key.repeatRecipeOrTrade=Répéter la recette ou l'échange

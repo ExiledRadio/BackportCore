@@ -282,3 +282,4 @@ commands.backportcore.export.usage=/backportcore export-structure (<名前>|*) [
 commands.backportcore.export.none=%s に一致する保存済みの構造物はありません
 commands.backportcore.export.more=……ほか %s 件（ログを参照）
 commands.backportcore.export.done=%1$s 個の構造物を %2$s の形式で保存しました
+jei.backportcore.smithing=鍛冶

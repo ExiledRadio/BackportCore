@@ -282,3 +282,4 @@ commands.backportcore.export.usage=/backportcore export-structure (<nombre>|*) [
 commands.backportcore.export.none=Ninguna estructura guardada coincide con %s
 commands.backportcore.export.more=... y %s más (revisa el registro)
 commands.backportcore.export.done=Se guardaron %s estructura(s) en el formato de la %s
+jei.backportcore.smithing=Herrería

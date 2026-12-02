@@ -1400,6 +1400,7 @@ death.attack.stalagmite=%1$s被石笋刺穿了
 death.attack.stalagmite.player=%1$s在与%2$s战斗时被石笋刺穿了
 death.attack.fallingStalactite=%1$s被下落的钟乳石刺穿了
 death.attack.fallingStalactite.player=%1$s在与%2$s战斗时被下落的钟乳石刺穿了
+jei.backportcore.smithing=锻造
 
 # 1.5.0: 26.4's look and feel (versions.Look264)
 key.repeatRecipeOrTrade=重复配方/交易

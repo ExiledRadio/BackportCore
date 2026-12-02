@@ -282,3 +282,4 @@ commands.backportcore.export.usage=/backportcore export-structure (<nazwa>|*) [<
 commands.backportcore.export.none=Żadna zapisana struktura nie pasuje do %s
 commands.backportcore.export.more=... i %s więcej (zobacz dziennik)
 commands.backportcore.export.done=Zapisano struktury w formacie %2$s: %1$s
+jei.backportcore.smithing=Kowalstwo
