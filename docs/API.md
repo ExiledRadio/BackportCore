@@ -1492,6 +1492,41 @@ the age and tells clients. An `EntityAgeable` that implements it must agree with
 `VanillaRevisions.babyModels()` (read each frame): 26.1 or later installed, Core's textures switch on, and the switch
 the 26.1 mod hands over with `VanillaRevisions.setBabyModelSwitch(BooleanSupplier)` (Game Drops' `babies.babyModels`).
 
+## Mob models and keyframe animations (`client.model`, `client.anim`, 1.6.0)
+
+The family's one copy of modern Minecraft's mob-model and animation code (before 1.6.0 each backport had its own).
+
+`client.model` (client only) is 26.x's model system on 1.12's GL pipeline: `MeshDefinition`, `PartDefinition`,
+`CubeListBuilder`, `CubeDeformation`, `PartPose` and `LayerDefinition` describe a model, `LayerDefinition.bakeRoot()`
+gives its `ModelPart` tree, and `BabyModel<T>` is a 1.12 `ModelBase` that resets the pose each frame and calls a
+`setupAnim` port. `HeadedModel` says where a worn skull sits.
+
+```java
+public class BabyFooModel extends BabyModel<EntityFoo> {
+    private final ModelPart head = root.getChild("head");
+    private final KeyframeAnimation walk = KeyframeAnimation.bake(FooAnimation.WALK, root);
+    public BabyFooModel() { super(createBodyLayer()); }
+    protected void setupAnim(EntityFoo e, float pos, float speed, float age, float yRot, float xRot) {
+        walk.applyWalk(pos, speed, 2.0F, 2.5F);
+    }
+}
+```
+
+`client.anim` is the keyframe animation system, written as vanilla writes it (`AnimationDefinition.withLength(1.0F)
+.looping().addAnimation("head", new AnimationChannel(Targets.ROTATION, new Keyframe(0.0F,
+KeyframeAnimations.degreeVec(...), Interpolations.CATMULLROM), ...)).build()`). Anything that implements `Posable`
+can be animated:
+
+*   `KeyframeAnimation.bake(definition, root)` binds a definition to a 26.x `ModelPart` tree (a missing part throws),
+    then `apply(AnimationState, ageInTicks)`, `applyWalk(...)` or `apply(millis, scale)`.
+*   `KeyframeAnimations.animate(partsByName, definition, millis, scale, cache)` poses any map of `Posable`s (missing
+    parts are skipped): `AnimatedPart`, a 1.12 `ModelRenderer` with a resettable pose, a scale and `skipDraw`, or
+    `PlainPose`, plain numbers a self-test can read on a dedicated server.
+
+Only `ModelPart`, the model package, `KeyframeAnimation` and `AnimatedPart` are `@SideOnly(CLIENT)`; the definitions,
+channels, keyframes, `PlainPose` and `KeyframeAnimations` name no client type, so a server-side self-test can sample
+an animation.
+
 ## Boats (`boat.*`, 1.4.4)
 
 One boat and one boat with chest for the whole family (Wild Update's request 4, Tricky Trials' #9, Game Drops' 5):

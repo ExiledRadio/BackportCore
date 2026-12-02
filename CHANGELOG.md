@@ -99,6 +99,10 @@
     (sneaking speed, the server agreeing, third-person shots `crawl-third-back.png` / `crawl-third-front.png`).
 *   1.5.2's fixes (random ticks in the whole simulation distance, music while paused, OptiFine's connected glass,
     `modid:*` list entries) ship as 1.6.0.
+*   One mob-model and keyframe animation library for the family (`client.model`, `client.anim`; docs/API.md): 26.x's
+    `ModelPart` model system and `BabyModel`, and the keyframe animations with `AnimatedPart` for 1.12-style models,
+    replacing the copies in Update Aquatic, Village & Pillage, Buzzy Bees, Nether Update, Caves & Cliffs, Game Drops,
+    Tricky Trials and Wild Update Backports. Keyframes blend as 26.x does after an animation's last keyframe.
 
 # 1.5.0
 
