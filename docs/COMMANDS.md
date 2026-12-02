@@ -179,6 +179,7 @@ Every command below is still in 26.3, so nothing was removed. Permission levels 
 | `/gamerule` | Core | `gamerule <rule> [<value>]` | `commands.gamerule.query`, `.set`, `.not_set` (GD); 1.12.2's otherwise | See above. |
 | `/tick` | Core | `tick query\|rate <rate>\|step [stop\|<time>]\|sprint (stop\|<time>)\|freeze\|unfreeze` | `commands.tick.*` | Same. `query.rate.*` show on one line: 26.3's text has a line break a `.lang` value cannot hold. |
 | `/random` | Core | `random (value\|roll) <range> [<sequence>]`, `random reset (*\|<sequence>) [<seed> [<includeWorldSeed> [<includeSequenceId>]]]` | `commands.random.*` | Same. A non-op naming a sequence gets 1.12.2's permission error, not a parse error. |
+| `/attribute` | Core | `attribute <target> <attribute> get [<scale>]`, `... base (get [<scale>]\|set <value>\|reset)`, `... modifier (add <id> <value> <operation>\|remove <id>\|value get <id> [<scale>])` | `commands.attribute.*` | Today's ids, 1.12.2's names too. A modifier id is stored as the 1.12.2 modifier's name with a UUID made from it. Only Core's and 1.12.2's attributes (API "Attributes"). |
 | `/ride` | Core | `ride <target> mount <vehicle>`, `ride <target> dismount` | `commands.ride.*` | Same. |
 | `/rotate` | Core | `rotate <target> <rotation>`, `rotate <target> facing <facingLocation>`, `rotate <target> facing entity <facingEntity> [eyes\|feet]` | `commands.rotate.success` | Same. |
 | `/spectate` | Core | `spectate [<target> [<player>]]` | `commands.spectate.*` | Same. |

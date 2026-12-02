@@ -91,6 +91,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             StructureSaveTransformer.class.getName(),
             WorldLoadWaitTransformer.class.getName(),
             ArrowShapesTransformer.class.getName(),
+            AttributesTransformer.class.getName(),
     };
 
     @Override

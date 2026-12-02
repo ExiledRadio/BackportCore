@@ -35,6 +35,11 @@ public final class SelfTestMod {
             ClientHorseShots.register();
             return;
         }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientAttributeShots.active()) {
+            // Today's scale attribute drawn on mobs and the player, on its own.
+            ClientAttributeShots.register();
+            return;
+        }
         if (FMLCommonHandler.instance().getSide().isClient() && ClientStartupShots.active()) {
             // The startup screen at one look, on its own.
             ClientStartupShots.register();

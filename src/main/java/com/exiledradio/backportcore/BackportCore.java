@@ -145,6 +145,10 @@ public final class BackportCore {
         com.exiledradio.backportcore.gameevent.AvoidVibrationTrigger.register();
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.gameevent.GameEvents.Events());
         MinecraftForge.EVENT_BUS.register(new PoseEvents());
+        com.exiledradio.backportcore.attribute.CoreAttributes.preInit();
+        if (event.getSide().isClient()) {
+            com.exiledradio.backportcore.attribute.client.AttributeClient.preInit();
+        }
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.mechanics.CreativeEating());
         com.exiledradio.backportcore.advancement.AdventuringTime.register();
         com.exiledradio.backportcore.presentation.PingNetwork.init();

@@ -132,6 +132,10 @@ public final class CoreConfig {
         @Setting.Server
         public boolean random = true;
 
+        @Config.Comment("1.16's /attribute: read and change an entity's attributes and modifiers, by today's names (permission level 2).")
+        @Setting.Server
+        public boolean attribute = true;
+
         @Config.Comment("1.19.4's /ride: ride mount and ride dismount (permission level 2).")
         @Setting.Server
         public boolean ride = true;

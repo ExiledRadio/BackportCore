@@ -111,6 +111,7 @@ public final class SelfTestRunner {
                     case "features": FeatureTests.schedule(); break;
                     case "lootmods": LootModifierTests.schedule(); break;
                     case "shapes": ShapeTests.schedule(); break;
+                    case "attributes": AttributeTests.schedule(); break;
                     default: fail("unknown self-test group", group); break;
                 }
             }
@@ -169,6 +170,7 @@ public final class SelfTestRunner {
         FeatureTests.schedule();
         LootModifierTests.schedule();
         ShapeTests.schedule();
+        AttributeTests.schedule();
         LookFeelTests.schedule();
         CoreLook113To115Tests.schedule();
         Look116118Tests.schedule();

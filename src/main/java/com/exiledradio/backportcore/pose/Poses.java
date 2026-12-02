@@ -164,9 +164,10 @@ public final class Poses {
 
     /** @return the box the player would have in this pose where they stand now */
     public static AxisAlignedBB box(EntityPlayer player, Pose pose) {
-        double half = pose.width / 2.0D;
+        float scale = com.exiledradio.backportcore.attribute.CoreAttributes.scale(player);
+        double half = pose.width * scale / 2.0D;
         return new AxisAlignedBB(player.posX - half, player.posY, player.posZ - half,
-                player.posX + half, player.posY + height(pose), player.posZ + half);
+                player.posX + half, player.posY + height(pose) * scale, player.posZ + half);
     }
 
     /** @return true if nothing solid (blocks, boats, the world border) is in the player's box for this pose: 1.14's {@code isPoseClear} */
@@ -270,7 +271,8 @@ public final class Poses {
     static void apply(EntityPlayer player, PoseState state, Pose pose) {
         if (resized(pose)) {
             float height = height(pose);
-            if (player.width != pose.width || player.height != height) {
+            float scale = com.exiledradio.backportcore.attribute.CoreAttributes.scale(player); // minecraft:scale
+            if (player.width != pose.width * scale || player.height != height * scale) {
                 setSize(player, pose.width, height);
             }
             // The short crouch's eyes come from patch P33 (MovementHooks.eyeHeight), which knows the pose.
@@ -289,12 +291,14 @@ public final class Poses {
         }
         // Standing or sneaking: grow back only into room, as vanilla's updateSize does.
         Pose target = pose == Pose.SNEAKING || player.isSneaking() ? Pose.SNEAKING : Pose.STANDING;
-        if (player.width == target.width && player.height == target.height) {
+        float scale = com.exiledradio.backportcore.attribute.CoreAttributes.scale(player); // minecraft:scale
+        float width = target.width * scale;
+        if (player.width == width && player.height == target.height * scale) {
             player.eyeHeight = player.getDefaultEyeHeight();
             state.resized = false;
-        } else if (player.world.getCollisionBoxes(player, new AxisAlignedBB(player.posX - target.width / 2.0D, player.posY,
-                player.posZ - target.width / 2.0D, player.posX + target.width / 2.0D, player.posY + target.height,
-                player.posZ + target.width / 2.0D)).isEmpty()) {
+        } else if (player.world.getCollisionBoxes(player, new AxisAlignedBB(player.posX - width / 2.0D, player.posY,
+                player.posZ - width / 2.0D, player.posX + width / 2.0D, player.posY + target.height * scale,
+                player.posZ + width / 2.0D)).isEmpty()) {
             // Vanilla's own size for the pose (1.65 sneaking), which the short crouch does not use.
             setSize(player, target.width, target.height);
             player.eyeHeight = player.getDefaultEyeHeight();
