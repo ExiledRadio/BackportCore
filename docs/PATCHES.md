@@ -1606,6 +1606,7 @@ or passes an existing constant through a hook of the same type.
     Core's class through `TileEntity.create`; Village & Pillage's saved barrel keeps its five diamonds and saves under
     Core's id; Trails & Tales' saved hanging sign keeps both sides; `minecraft:chest` is left alone. The world round
     trip (Core alone, the owners added, removed) is in docs/PORTING_STRUCTURES.md.
+
 ## P98. Today's copy of a saved structure
 
 *   **Class**: `net.minecraft.world.gen.structure.template.TemplateManager`,
