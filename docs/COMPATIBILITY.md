@@ -12,7 +12,6 @@ usually work too.
 - **Fluidlogged API** waterlogs vanilla doors, fence gates, buttons and pressure plates by default. Backport Core 1.6.0
   keeps them dry as in current Java (setting: Vanilla Blocks in Water: Vanilla, Sneak to Waterlog, Always).
 - **OptiFine's Connected Textures** draw 1.12.2's glass over the newer glass before Backport Core 1.6.0.
-- **Emotecraft** needs MixinBooter.
 - **Cleanroom on Android** (Zalith, FCL): the Cleanroom Relauncher's downloaded Java can't run from Android storage.
   Install Cleanroom directly as the launcher's version, or play on Forge.
 
