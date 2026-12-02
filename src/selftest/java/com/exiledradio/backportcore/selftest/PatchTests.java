@@ -140,6 +140,8 @@ final class PatchTests {
             // launchIntegratedServer's one Thread.sleep(200L) between loading-screen frames.
             {"net.minecraft.client.Minecraft", "P100", new String[] {"worldLoadWait"}},
             {"net.minecraft.entity.projectile.EntityArrow", "P99", new String[] {"arrowTrace", "arrowStuckBox"}},
+            // Every return of getNamedIdFrom (four in 1.12.2's) goes through the alias lookup.
+            {"net.minecraft.item.ItemMonsterPlacer", "P101", new String[] {"eggId*4"}},
     };
 
     private PatchTests() {
@@ -461,6 +463,7 @@ final class PatchTests {
             case "P98": cls = "StructureSaveTransformer"; break;
             case "P100": cls = "WorldLoadWaitTransformer"; break;
             case "P99": cls = "ArrowShapesTransformer"; break;
+            case "P101": cls = "SpawnEggAliasTransformer"; break;
             default: cls = "CameraHeightTransformer"; break;
         }
         return (IClassTransformer) Class.forName("com.exiledradio.backportcore.asm." + cls).newInstance();
@@ -547,7 +550,8 @@ final class PatchTests {
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/creative/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/gameevent/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/structure/")
-                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/shape/"))
+                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/shape/")
+                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/ownership/"))
                         || ((MethodInsnNode) insn).owner.startsWith("git/jbredwards/"))) {
                     n++;
                 }

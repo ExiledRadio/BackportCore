@@ -1541,3 +1541,15 @@ backportcore.settings.biomes.netherupdatebackport.basalt_deltas=玄武岩三角�
 backportcore.settings.biomes.netherupdatebackport.basalt_deltas.short=为 1 时与 1.16 中该种子的地图相同。更大会扩大，更小会缩小。
 config.backportcore.biomes.tooltip=各 Backport 生物群系的生成频率。也在“生物群系频率”页面上。
 config.backportcore.biomes.weights.tooltip=各 Backport 每个生物群系的生成频率，格式为 'modid:biome=数值'：1 为默认，2 加倍，0.5 减半，0 关闭。只有从现在起生成的区块会改变；已生成的区块保留原有生物群系。未安装模组的行不起作用；缺少的行为 1。Caves & Cliffs 的繁茂洞穴和溶洞只在默认及其他 1.12 世界类型中生效：Caves & Cliffs 世界（1.18 地形）按各自版本的气候放置每个生物群系，在那里只有 0 会改变 Game Drops 的硫磺洞穴和冰封洞穴。在 Backport Core 1.6.0 之前，每个 Backport 都有自己的列表；Core 已将它们一次性并入此列表。Nether Update 的下界生物群系：1 与 1.16 中该种子的地图相同，更大会扩大，更小会缩小，0 会移除。
+
+# --- goat (since 1.6.0; Caves & Cliffs' until then) ---
+entity.backportcore.goat.name=山羊
+subtitles.backportcore.entity.goat.ambient=山羊：咩~
+subtitles.backportcore.entity.goat.death=山羊：死亡
+subtitles.backportcore.entity.goat.eat=山羊：进食
+subtitles.backportcore.entity.goat.hurt=山羊：受伤
+subtitles.backportcore.entity.goat.long_jump=山羊：跳跃
+subtitles.backportcore.entity.goat.milk=山羊：被挤奶
+subtitles.backportcore.entity.goat.prepare_ram=山羊：跺脚
+subtitles.backportcore.entity.goat.ram_impact=山羊：冲撞
+subtitles.backportcore.entity.goat.screaming.ambient=山羊：喊叫

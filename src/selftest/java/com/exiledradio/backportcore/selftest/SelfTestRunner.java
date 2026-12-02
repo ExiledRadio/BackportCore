@@ -100,6 +100,7 @@ public final class SelfTestRunner {
                     case "jigsaw": JigsawBlockTests.schedule(); break;
                     case "structexport": StructureExportTests.schedule(); break;
                     case "debugstick": DebugStickTests.schedule(); break;
+                    case "goat": GoatTests.schedule(); break;
                     case "shared": SharedBlocksTests.schedule(); break;
                     case "dynamictrees": DynamicTreesTests.schedule(); break;
                     case "supplied": SuppliedTests.schedule(); SuppliedTileTests.schedule(); break;
@@ -129,6 +130,7 @@ public final class SelfTestRunner {
         JigsawBlockTests.schedule();
         StructureExportTests.schedule();
         DebugStickTests.schedule();
+        GoatTests.schedule();
         SharedBlocksTests.schedule();
         SnowTests.schedule();
         PatchTests.schedule();

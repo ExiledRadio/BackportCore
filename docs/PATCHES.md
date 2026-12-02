@@ -20,7 +20,7 @@ tasks name it with `-Dfml.coreMods.load`.
 *   A patch only adds calls into the library's hook classes (`pose/MovementHooks`, `pose/client/ClientHooks`,
     `presentation/client/PresentationHooks`, `worldgen/WorldgenHooks`, `render/client/ChunkRebuildHooks`, `creative/client/CreativeScreenHooks`,
     and from P50 `presentation/client/NotificationTime`, `QuitShortcuts` and `SoundDevices`, from P80
-    `gameevent/GameEventHooks`, and from P84 `mechanics/PistonRules` and `mechanics/SleepRules`, and from P98 `structure/ModernExport`, and from P99 `shape/ShapeHooks`, and from PA1 `attribute/AttributeHooks` and `attribute/client/AttributeClient`).
+    `gameevent/GameEventHooks`, and from P84 `mechanics/PistonRules` and `mechanics/SleepRules`, and from P98 `structure/ModernExport`, and from P99 `shape/ShapeHooks`, and from PA1 `attribute/AttributeHooks` and `attribute/client/AttributeClient`, and from P101 `ownership/EntityAliases`).
     Each hook does exactly what vanilla 1.12.2 does (returns vanilla's value, or nothing) until a backport
     has registered rules with `pose.Poses` and they are on, or (P6, P7) registered a presentation version
     with `presentation.Presentation`, or (P8, P9) a backport of 1.13 or later is installed, or (P10, P11) one of 1.16. With no backport
@@ -1712,3 +1712,22 @@ or passes an existing constant through a hook of the same type.
     patched method (sizes, eyes, gravity in `travel`, Depth Strider's drag in water, air, fire ticks, soul sand,
     an attack 8 blocks away). `ClientAttributeShots` (client): PA9 and PA10 applied, the drawn scale, and the
     screenshot of a scaled mob and player.
+
+## P101. Spawn eggs follow renamed entities
+
+*   **Class**: `net.minecraft.item.ItemMonsterPlacer`, `getNamedIdFrom(ItemStack)` (`func_190908_h`, static).
+    **Transformer**: `asm/SpawnEggAliasTransformer`. **Hook**: `ownership.EntityAliases.eggId`. **Since**: 1.6.0.
+*   **Vanilla change**: none. 1.12.2 hatches, colors and names a spawn egg only by an id in `EntityList.ENTITY_EGGS`,
+    which holds each entity's current name. When a world remaps an entity (Core's goat since 1.6.0, for
+    `cavesandcliffsbackport:goat` and `wildupdatebackport:goat`), Forge keeps the old name as an alias, so the saved
+    goats load, but an egg in a chest or an inventory still names the old id: a blank egg that hatches nothing.
+*   **Why a patch**: every egg path (use on a block, use in the air, dispensers, the item's name and color) reads the id
+    through `getNamedIdFrom`; registering a second egg under the old name would show a second goat egg in creative
+    and JEI. Rewriting the egg's tag would change saved items.
+*   **What changes**: each return passes its id through `eggId`: a name with an egg, or with no entity behind it, comes
+    back as it is; a name the entity registry resolves (through an alias) to an entity with another name becomes that
+    name. The egg's tag is not changed.
+*   **Fails safe**: no static `getNamedIdFrom` of that descriptor: left as it is, one log line. Old eggs then stay blank.
+*   **Tested**: `PatchTests` (four hook calls, every method verifies, dev and SRG); `GoatTests` (`-PselftestOnly=goat`):
+    applied, registered and unknown names left alone; Caves & Cliffs' and Wild Update's `goatcarry` (an egg saved
+    with the old goat in a chest hatches Core's goat after the update).

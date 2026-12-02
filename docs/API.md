@@ -1662,6 +1662,21 @@ Only `ModelPart`, the model package, `KeyframeAnimation` and `AnimatedPart` are 
 channels, keyframes, `PlainPose` and `KeyframeAnimations` name no client type, so a server-side self-test can sample
 an animation.
 
+## Goats (`goat.Goats`, 1.6.0)
+
+The goat (1.17) and its 1.19 horn snapping, for the backports that have goats. Nothing is registered unless one asks.
+
+*   `Goats.request(modId, Settings)` in pre-init: registers `backportcore:goat` (entity id 3, spawn egg, 17 sound
+    events, natural spawns from the settings). With several askers Caves & Cliffs' settings win, else the first's.
+*   `Goats.setHornSnapping(HornSnapping)`: the update that owns goat horns hands in which blocks snap a horn, whether
+    horns exist, how one drops and the break sound. Without it the goat keeps its horns.
+*   `client.GoatClient.setWrapper(...)`: wrap the goat renderer (Caves & Cliffs draws baby goats this way).
+*   Old names: `cavesandcliffsbackport:goat`, `wildupdatebackport:goat` and both namespaces' `entity.goat.*` sound
+    events remap to Core's. A loaded backport that did not ask (an older version with its own goat) makes Core
+    register nothing and point its own names back to that goat (`Goats.legacy()`).
+*   The boat advancement stays each asker's (`<modid>:husbandry/ride_a_boat_with_a_goat`); `Goats.grantBoat` grants
+    every one that is loaded.
+
 ## Boats (`boat.*`, 1.4.4)
 
 One boat and one boat with chest for the whole family (Wild Update's request 4, Tricky Trials' #9, Game Drops' 5):

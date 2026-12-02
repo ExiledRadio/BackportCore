@@ -1541,3 +1541,15 @@ backportcore.settings.biomes.netherupdatebackport.basalt_deltas=Базальто
 backportcore.settings.biomes.netherupdatebackport.basalt_deltas.short=При 1 мапа 1.16 для зерна. Більше — біом росте, менше — зменшується.
 config.backportcore.biomes.tooltip=Як часто з'являються біоми бекпортів. Також на сторінці «Частота біомів».
 config.backportcore.biomes.weights.tooltip=Як часто з'являється кожен біом бекпортів, у вигляді 'modid:biome=число': 1 — за замовчуванням, 2 — удвічі частіше, 0.5 — удвічі рідше, 0 — вимкнено. Змінюються лише чанки, створені відтепер; уже створені чанки зберігають свої біоми. Рядок для невстановленого мода нічого не робить; відсутній рядок дорівнює 1. Пишні печери та карстові печери Caves & Cliffs враховуються лише в типі світу «Звичайний» та інших типах 1.12: світи Caves & Cliffs (рельєф 1.18) розміщують кожен біом за кліматом його версії, де на сірчані й крижані печери Game Drops впливає лише 0. До Backport Core 1.6.0 кожен бекпорт мав власний список; Core одноразово переніс їх у цей. Біоми Незеру з Nether Update: 1 — мапа 1.16 для зерна, більше — біом росте, менше — зменшується, 0 — прибирає його.
+
+# --- goat (since 1.6.0; Caves & Cliffs' until then) ---
+entity.backportcore.goat.name=Коза
+subtitles.backportcore.entity.goat.ambient=Коза мекає
+subtitles.backportcore.entity.goat.death=Коза гине
+subtitles.backportcore.entity.goat.eat=Коза їсть
+subtitles.backportcore.entity.goat.hurt=Козу поранено
+subtitles.backportcore.entity.goat.long_jump=Коза скаче
+subtitles.backportcore.entity.goat.milk=Коза доїться
+subtitles.backportcore.entity.goat.prepare_ram=Коза тупає
+subtitles.backportcore.entity.goat.ram_impact=Коза буцає
+subtitles.backportcore.entity.goat.screaming.ambient=Коза волає

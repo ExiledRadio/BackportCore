@@ -1541,3 +1541,15 @@ backportcore.settings.biomes.netherupdatebackport.basalt_deltas=Deltas de basalt
 backportcore.settings.biomes.netherupdatebackport.basalt_deltas.short=À 1, la carte de la 1.16 pour la graine. Plus l'agrandit, moins le réduit.
 config.backportcore.biomes.tooltip=La fréquence des biomes des backports. Aussi sur la page Fréquence des biomes.
 config.backportcore.biomes.weights.tooltip=La fréquence de chaque biome des backports, sous la forme 'modid:biome=nombre' : 1 est la valeur par défaut, 2 la double, 0.5 la divise par deux, 0 le désactive. Seuls les chunks générés à partir de maintenant changent ; les chunks déjà générés gardent leurs biomes. Une ligne pour un mod non installé ne fait rien ; une ligne absente vaut 1. Les grottes luxuriantes et à spéléothèmes de Caves & Cliffs ne comptent que dans le type de monde Par défaut et les autres types de 1.12 : les mondes Caves & Cliffs (terrain de 1.18) placent chaque biome selon le climat de sa version, où seul 0 change les grottes de soufre et de glace de Game Drops. Jusqu'à Backport Core 1.6.0, chaque backport avait sa propre liste ; Core les a reprises une fois dans celle-ci. Les biomes du Nether de Nether Update : 1 est la carte de la 1.16 pour la graine, plus agrandit un biome, moins le réduit, 0 le supprime.
+
+# --- goat (since 1.6.0; Caves & Cliffs' until then) ---
+entity.backportcore.goat.name=Chèvre
+subtitles.backportcore.entity.goat.ambient=Bêlement de chèvre
+subtitles.backportcore.entity.goat.death=Chèvre qui meurt
+subtitles.backportcore.entity.goat.eat=Chèvre qui mange
+subtitles.backportcore.entity.goat.hurt=Chèvre blessée
+subtitles.backportcore.entity.goat.long_jump=Chèvre qui bondit
+subtitles.backportcore.entity.goat.milk=Traite d'une chèvre
+subtitles.backportcore.entity.goat.prepare_ram=Chèvre qui charge
+subtitles.backportcore.entity.goat.ram_impact=Chèvre qui percute
+subtitles.backportcore.entity.goat.screaming.ambient=Beuglement de chèvre

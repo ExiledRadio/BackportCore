@@ -41,6 +41,18 @@
     asked, keeps saved values of unregistered types, and sends synced values on its `backportcore_att` channel once
     per tick, and in full on login, dimension change, respawn, start tracking and chunk watch. Self-test group
     `attachments` and `ClientAttachmentTests`.
+*   The goat is Core's (`goat/Goats`, `backportcore:goat`, entity id 3), registered only when a backport asks for it
+    (Caves & Cliffs 1.3.0, Wild Update 1.3.0), with the asking mod's settings (Caves & Cliffs' when both ask).
+    Until now Caves & Cliffs carried the goat and Wild Update a copy, and the two had drifted: the one goat has
+    Caves & Cliffs' re-centering fix, walking long jumps, powder snow spawning and babies, and 1.19's horn snapping,
+    which Wild Update hands in (`Goats.setHornSnapping`; Core's goat keeps its horns without it). Saved goats and
+    spawn eggs under `cavesandcliffsbackport:goat` or `wildupdatebackport:goat`, and both mods' 17 goat sound events,
+    load as Core's with their tags unchanged. An older Caves & Cliffs or Wild Update (with its own goat) makes Core
+    step aside and logs a `Backport check:` line. Each backport keeps its own *Whatever Floats Your Goat!*
+    advancement. The goat's leap now also refuses Core's supplied honey block, not only Buzzy Bees'.
+*   Patch P101 (`asm/SpawnEggAliasTransformer`, `ownership/EntityAliases`): a spawn egg naming an entity a world
+    remapped (an old goat egg) hatches, colors and names as the entity's current name; the egg's tag is unchanged.
+*   `docs/DEDUP_AUDIT.md`: the family's remaining duplicate code and assets, with risk and effort for each.
 *   Performance, from a Spark profile flying into new chunks (2026-12-01), same output: `ScatteredStructure.rule()`
     keeps its world's `StartRules` answer once settled (`StartRules.settled`); the synchronized WeakHashMap lookup per
     candidate chunk was 0.8% of the server thread. `CutTrees.box` looks block kinds up by identity first (a state's
