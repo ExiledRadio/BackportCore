@@ -1531,3 +1531,19 @@ or passes an existing constant through a hook of the same type.
     showing, Core's, holding both, drawn with the crafting table and then the furnace
     (`video-recipe-toast-one-first.png`, `-second.png`); with the toasts' look off, still one toast, no blocks
     (`video-recipe-toast-one-1.12.png`).
+
+## P99. Event subscribers in a fixed order
+
+*   **Class**: `net.minecraftforge.fml.common.AutomaticEventSubscriber` (`inject`). **Transformer**:
+    `asm/SubscriberOrderTransformer`. **Hook**: `util/SubscriberOrder`. **Since**: 1.5.2.
+*   **Not a vanilla change**: a fix to FML. It registers each mod's `@Mod.EventBusSubscriber` classes by walking a
+    `HashMultimap` of `ASMData`, which has no `hashCode`, so the order is new on every start. A mod that registers
+    blocks or items from more than one subscriber class (every backport) gave each new world different numeric ids:
+    two worlds made with the same jars had 196 of 527 block names under different ids. Harmless for play (each world
+    keeps its own id table) but it made numeric-id comparisons between worlds meaningless.
+*   **What changes**: the loop's one `Set.iterator()` becomes `SubscriberOrder.sorted(set)`, the same set sorted by
+    class name. Applies to every mod, not only the family; order within one class is the event bus's, as before.
+*   **Fails safe**: `inject` missing or not exactly one `Set.iterator()` call (Forge and Cleanroom both have one):
+    left alone, one log line. Should sorting throw, the hook returns the set's own iterator.
+*   **Tested**: `PatchTests` (one call to `sorted`); two fresh worlds on Cleanroom 0.5.17 with Core, UA, V&P, Buzzy
+    Bees and Nether Update have identical block and item id tables (G:/VBPTest/regorder).
