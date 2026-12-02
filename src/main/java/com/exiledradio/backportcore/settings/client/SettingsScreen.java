@@ -949,6 +949,12 @@ public class SettingsScreen extends GuiScreen {
         void draw(int x, int y, int w, int mouseX, int mouseY, boolean hover, float partialTicks) {
             SettingsScreen.this.fontRenderer.drawString(SettingsStyle.trim(SettingsScreen.this.fontRenderer, this.text, w - 12), x + 6, y + 4, this.color);
         }
+
+        /** A note too long for its row (the Biome Weights note at a large GUI scale) reads whole on the info line. */
+        @Override
+        void hover() {
+            info(this.text, this.color);
+        }
     }
 
     /** Badges for a setting, after its name. */
