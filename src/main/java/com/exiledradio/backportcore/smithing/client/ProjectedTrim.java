@@ -90,6 +90,7 @@ final class ProjectedTrim {
         LOOKED.clear();
         REPORTED.clear();
         TrimModelRules.reset();
+        SkirtTrim.reset();
         failed = false;
     }
 
@@ -121,6 +122,11 @@ final class ProjectedTrim {
     static boolean draw(ModelBiped geometry, ModelBase drawn, Entity entity, ItemStack stack, EntityEquipmentSlot slot,
                         ArmorTrims.Trim trim, float limbSwing, float limbSwingAmount, float ageInTicks, float netHeadYaw,
                         float headPitch, float scale) {
+        if (SkirtTrim.is(geometry)) {
+            if (SkirtTrim.draw(geometry, entity, stack, trim, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale)) {
+                return true;
+            }
+        }
         if (failed) {
             return false;
         }
@@ -392,6 +398,10 @@ final class ProjectedTrim {
                 }
                 if (job.armor != null && ((job.armor.getRGB(x, y) >>> 24) & 0xFF) < 128) {
                     // Nothing of the armor is drawn there.
+                    continue;
+                }
+                if (job.rules.keeps(x, y, w)) {
+                    // Drawn detail that keeps its own look (a dragon helmet's teeth).
                     continue;
                 }
                 float[] uv = project(apply(toTop, a.add(ab.scale(s)).add(ad.scale(t))), ref, axis, positive);

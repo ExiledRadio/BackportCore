@@ -182,7 +182,10 @@ In progress: see docs/PLAN_1_5_0.md.
     the fitted overlay, or vanilla's kept to the armor's body (`IconShapes.clip`). Armor with a model of its own shows
     the trim on that model's own boxes where its texture is drawn (`ProjectedTrim`), not on horns, spikes, teeth or
     fins, nor on flat planes (`armor_trim_models.json` overrides per model: Ice and Fire's dragon helmets also take
-    it on the snout and jaw, laid straight across). Hats, crowns, masks, glasses and the like are untrimmable (among
+    it on the snout and jaw, laid straight across, leaving the teeth and the tooth row their own look; a rule's
+    `keep` lists texels that never take it). Varied Commodities' skirts take a picture of their own per pattern
+    (`textures/trims/models/skirt/`, the skirt unrolled, front in the middle; `SkirtTrim`), not the leggings pattern
+    repeated on all ten pleats. Hats, crowns, masks, glasses and the like are untrimmable (among
     them Ice and Fire's blindfold and earplugs, Undead Rising's Crown of Rule and swine mask;
     `ArmorTrims.isTrimmable`, both sides). Fixed: RLMixins' parasite
     armor and Undead Rising armor showed no trim, as asking for their model a second time hid all its parts.

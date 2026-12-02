@@ -252,6 +252,16 @@ final class ClientTrimCatalog {
         this.steps.add(step);
     }
 
+    /** Whether a line names this item, or the start of its id ({@code iceandfire:armor_red}). */
+    private boolean kept(ResourceLocation id) {
+        for (String k : this.keep) {
+            if (k.indexOf(':') > 0 && id.toString().startsWith(k)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** Every armor piece of the kept namespaces, grouped into sets by name. */
     private void collect() {
         for (Item item : ForgeRegistries.ITEMS) {
@@ -261,7 +271,7 @@ final class ClientTrimCatalog {
             ResourceLocation id = item.getRegistryName();
             boolean all = this.keep.contains("all");
             if (!all && ("minecraft".equals(id.getNamespace()) ? !this.keep.contains("minecraft")
-                    : !this.keep.isEmpty() && !this.keep.contains(id.getNamespace()))) {
+                    : !this.keep.isEmpty() && !this.keep.contains(id.getNamespace())) && !kept(id)) {
                 continue;
             }
             EntityEquipmentSlot slot = ((ItemArmor) item).armorType;
