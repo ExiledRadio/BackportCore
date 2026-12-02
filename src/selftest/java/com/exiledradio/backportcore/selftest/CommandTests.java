@@ -294,13 +294,29 @@ final class CommandTests {
             check("tick rate 8: 'Set the target tick rate to 8.0 per second'", set != null && "8.0".equals(set[0]), ops.keys);
             check("tick rate 8: 125 ms a tick", Ticks.server().nanosecondsPerTick() == 125_000_000L, Ticks.server().nanosecondsPerTick());
         });
-        // Any backlog the loop still had at 20 per second runs off first (26.3 catches up the same way).
+        // Any backlog the loop still had at 20 per second runs off first (26.3 catches up the same way), at full speed.
         // 1.12.2 caps a backlog only when its "Can't keep up" warning is due (every 15 s), so a slow stretch earlier in
-        // the suite can leave several seconds: 64 ticks at 8 per second drain 8 s of it.
-        then(64, "tick: 8 per second, settled", world -> wall = System.nanoTime());
-        then(8, "tick: 8 ticks at 8 per second", world -> {
-            long ms = (System.nanoTime() - wall) / 1_000_000L;
-            // 20 per second would take 400 ms.
+        // the suite can leave many seconds of it. So every tick's time is kept, and the 8 ticks after the loop first paces
+        // itself (three gaps of 100 to 200 ms: the backlog is gone) are the ones timed. 200 ticks drain 25 s.
+        final long[] times = new long[200];
+        for (int i = 0; i < times.length; i++) {
+            final int at = i;
+            then(1, "tick: 8 per second, timing tick " + i, world -> times[at] = System.nanoTime());
+        }
+        then(1, "tick: 8 ticks at 8 per second", world -> {
+            long ms = -1L;
+            // Three gaps in a row of 100 to 200 ms: the loop is pacing itself, not running one slow tick of a backlog.
+            for (int i = 3; i + 8 < times.length && ms < 0L; i++) {
+                boolean paced = true;
+                for (int k = i - 2; k <= i; k++) {
+                    long gap = (times[k] - times[k - 1]) / 1_000_000L;
+                    paced &= gap >= 100L && gap <= 200L;
+                }
+                if (paced) {
+                    ms = (times[i + 8] - times[i]) / 1_000_000L;
+                }
+            }
+            // 20 per second would take 400 ms; -1: the loop never waited.
             check("tick rate 8: 8 ticks take about a second", ms > 800L && ms < 2500L, ms + " ms");
             check("tick rate 8: the loop waits 125 ms", TickHooks.msPerTick() == 125L, TickHooks.msPerTick());
             new Recorder(server(), 4, null).run("tick rate 100");
