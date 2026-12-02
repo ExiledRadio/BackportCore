@@ -196,9 +196,7 @@ public final class CoreConfig {
         @Config.Comment({"How often each of the backports' biomes generates, as 'modid:biome=number': 1 is the default, 2",
                 "doubles it, 0.5 halves it, 0 turns it off. Only chunks generated from now on change; chunks already",
                 "generated keep their biomes. A line for a mod that isn't installed does nothing; a missing line is 1.",
-                "Caves & Cliffs' lush and dripstone caves count only in Default and the other 1.12 world types:",
-                "Caves & Cliffs worlds (1.18 terrain) place every biome by its version's climate instead, where only 0",
-                "changes Game Drops' sulfur and ice caves. Until Backport Core 1.6.0 each backport had its own list;",
+                "Until Backport Core 1.6.0 each backport had its own list;",
                 "Core read those into this one once. Nether Update's nether biomes: 1 is 1.16's map for the seed, more",
                 "grows a biome, less shrinks it, 0 removes it."})
         @Setting.NewChunks

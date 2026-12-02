@@ -90,8 +90,11 @@
     operators set it through `backportcore_set` like any server setting; the raw list leaves Core's own page.
     Self-tests: `BiomeWeightsTests` (reading, the import on files in `selftest-biomeweights/`, the page and apply);
     `BACKPORTCORE_SETTINGSSHOTS` adds `settings-biome-weights.png`.
-    The page's note and every row's tooltip say Caves & Cliffs worlds (1.18 terrain) place biomes by climate, as
-    1.18 does, so the weights don't change them there.
+    The weights apply in every world type: Caves & Cliffs 1.3.0 scales its 1.18 terrain's biomes by them too.
+    The page's note says so; the rows' C&C-only caveats are gone.
+*   Create New World: a Biome Weights button on More World Options, for every world type, whenever an installed
+    backport registered a biome. It opens the Family page at Biome Weights (`SettingsScreen(parent,
+    BiomeWeightsPage.ID)`); the weights are global, so they apply to this world and every other.
 *   Supplied blocks with a tile entity, and torches (`supply/tile`): 85 more rows of `supplied/blocks.txt`, each
     with its owner's states, metadata and tile keys. Signs and wall signs of the twelve newer woods, hanging and wall
     hanging signs of thirteen, barrel, smoker, blast furnace, lectern, bell, beehive, bee nest, chiseled bookshelf,

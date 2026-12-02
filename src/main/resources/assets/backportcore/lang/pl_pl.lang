@@ -1489,15 +1489,15 @@ config.backportcore.biomes=Częstość biomów
 config.backportcore.biomes.weights=Częstość biomów
 backportcore.settings.biomes.page=Częstość biomów
 backportcore.settings.biomes.sub=Biomy każdego backportu
-backportcore.settings.biomes.note=Zmieniają się tylko nowe chunki. Światy Caves & Cliffs z terenem 1.18 umieszczają biomy według klimatu, jak 1.18, więc te wagi ich nie zmieniają; typy Domyślny, Biomes O' Plenty i inne z 1.12 je stosują.
-backportcore.settings.biomes.tooltip=Jak często generuje się ten biom: 1 to domyślnie, 2 podwaja, 0.5 zmniejsza o połowę, 0 wyłącza. Zmieniają się tylko chunki generowane od teraz. Światy Caves & Cliffs z terenem 1.18 umieszczają biomy według klimatu, jak 1.18, więc te wagi ich nie zmieniają; typy Domyślny, Biomes O' Plenty i inne z 1.12 je stosują.
+backportcore.settings.biomes.note=Te wagi dotyczą wszystkiego, co zostanie wygenerowane od teraz, w każdym typie świata, także w światach Caves & Cliffs. Już wygenerowane chunki zachowują swoje biomy.
+backportcore.settings.biomes.tooltip=Jak często generuje się ten biom: 1 to domyślnie, 2 podwaja, 0.5 zmniejsza o połowę, 0 wyłącza. Zmieniają się tylko chunki generowane od teraz.
 backportcore.settings.biomes.times=%s×
 backportcore.settings.biomes.cavesandcliffsbackport.lush_caves=Bujne jaskinie
-backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=Przy 1 około 9%% podziemi. Tylko w światach Domyślny i innych z 1.12.
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=Przy 1 około 9%% podziemi.
 backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves=Jaskinie naciekowe
-backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=Przy 1 około 9%% podziemi. Tylko w światach Domyślny i innych z 1.12.
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=Przy 1 około 9%% podziemi.
 backportcore.settings.biomes.wildupdatebackport.mangrove_swamp=Las namorzynowy
-backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=Przy 1 tak częsty jak bagno. Światy Caves & Cliffs umieszczają go według klimatu z 1.19.
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=Przy 1 tak częsty jak bagno.
 backportcore.settings.biomes.wildupdatebackport.deep_dark=Mroczna głębia
 backportcore.settings.biomes.wildupdatebackport.deep_dark.short=Przy 1 pod wyżynami, jak w 1.19.
 backportcore.settings.biomes.updateaquaticbackport.warm_ocean=Ciepły ocean
@@ -1517,15 +1517,10 @@ backportcore.settings.biomes.updateaquaticbackport.deep_frozen_ocean.short=Przy 
 backportcore.settings.biomes.villagerbackport.bamboo_jungle=Las bambusowy
 backportcore.settings.biomes.villagerbackport.bamboo_jungle.short=Przy 1 tak częsty jak w 1.14.
 backportcore.settings.biomes.trailsandtalesbackport.cherry_grove=Wiśniowy gaj
-backportcore.settings.biomes.trailsandtalesbackport.cherry_grove.short=Światy Caves & Cliffs umieszczają go według klimatu z 1.20.
 backportcore.settings.biomes.trickytrialsbackport.pale_garden=Blady ogród
-backportcore.settings.biomes.trickytrialsbackport.pale_garden.short=Światy Caves & Cliffs umieszczają go według klimatu z 1.21.4.
 backportcore.settings.biomes.gamedropsbackport.dappled_forest=Pstrokaty las
-backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Światy Caves & Cliffs umieszczają go według klimatu.
 backportcore.settings.biomes.gamedropsbackport.sulfur_caves=Jaskinie siarkowe
-backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=W światach Caves & Cliffs zmienia je tylko 0.
 backportcore.settings.biomes.gamedropsbackport.ice_caves=Jaskinie lodowe
-backportcore.settings.biomes.gamedropsbackport.ice_caves.short=W światach Caves & Cliffs zmienia je tylko 0.
 backportcore.settings.biomes.dimension.overworld=Świat zwykły
 backportcore.settings.biomes.dimension.nether=Nether
 backportcore.settings.biomes.dimension.end=Kres
@@ -1540,7 +1535,7 @@ backportcore.settings.biomes.netherupdatebackport.soul_sand_valley.short=Przy 1 
 backportcore.settings.biomes.netherupdatebackport.basalt_deltas=Bazaltowe delty
 backportcore.settings.biomes.netherupdatebackport.basalt_deltas.short=Przy 1 mapa z 1.16 dla ziarna. Więcej powiększa, mniej zmniejsza.
 config.backportcore.biomes.tooltip=Jak często generują się biomy backportów. Także na stronie Częstość biomów.
-config.backportcore.biomes.weights.tooltip=Jak często generuje się każdy biom backportów, jako 'modid:biome=liczba': 1 to domyślnie, 2 podwaja, 0.5 zmniejsza o połowę, 0 wyłącza. Zmieniają się tylko chunki generowane od teraz; już wygenerowane chunki zachowują swoje biomy. Wiersz dla niezainstalowanego moda nic nie robi; brakujący wiersz to 1. Bujne jaskinie i jaskinie naciekowe z Caves & Cliffs liczą się tylko w typie świata Domyślny i innych typach z 1.12: światy Caves & Cliffs (teren z 1.18) umieszczają każdy biom według klimatu jego wersji, gdzie tylko 0 zmienia jaskinie siarkowe i lodowe z Game Drops. Do Backport Core 1.6.0 każdy backport miał własną listę; Core jednorazowo przeniósł je do tej. Biomy Netheru z Nether Update: 1 to mapa z 1.16 dla ziarna, więcej powiększa biom, mniej go zmniejsza, 0 go usuwa.
+config.backportcore.biomes.weights.tooltip=Jak często generuje się każdy biom backportów, jako 'modid:biome=liczba': 1 to domyślnie, 2 podwaja, 0.5 zmniejsza o połowę, 0 wyłącza. Zmieniają się tylko chunki generowane od teraz; już wygenerowane chunki zachowują swoje biomy. Wiersz dla niezainstalowanego moda nic nie robi; brakujący wiersz to 1. Do Backport Core 1.6.0 każdy backport miał własną listę; Core jednorazowo przeniósł je do tej. Biomy Netheru z Nether Update: 1 to mapa z 1.16 dla ziarna, więcej powiększa biom, mniej go zmniejsza, 0 go usuwa.
 
 # --- goat (since 1.6.0; Caves & Cliffs' until then) ---
 entity.backportcore.goat.name=Koza
