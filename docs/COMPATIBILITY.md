@@ -15,6 +15,11 @@ usually work too.
 - **Cleanroom on Android** (Zalith, FCL): the Cleanroom Relauncher's downloaded Java can't run from Android storage.
   Install Cleanroom directly as the launcher's version, or play on Forge.
 
+## Known conflicts
+
+- **Village Names** (1.12.2-4.4.13 and 5.0): farmer villagers don't open the trade window with Village & Pillage
+  Backport installed. A fix is in progress.
+
 ## Performance
 
 | Mod | Versions |
@@ -139,7 +144,7 @@ usually work too.
 | Classic Bars, Better UX, RPG-Hud | |
 | Mowzie's Mobs | |
 | Crossbows Backport | |
-| Trade Stages, Village Names | |
+| Trade Stages | |
 | Dynamic Trees BOP | 1.5.2 |
 | Libraries: AutoRegLib, LLibrary, ModularUI, OreLib, NCO Java Legacy Lib, MixinBooter, MixinBootstrap, ConfigAnytime, EagleMixins | 1.3-32, 1.7.20, 3.1.6, 3.6.0.1, , 12.5, , 3.0, 1.2.4 |
 
