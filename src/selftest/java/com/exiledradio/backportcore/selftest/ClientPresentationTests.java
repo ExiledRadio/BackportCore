@@ -175,9 +175,12 @@ final class ClientPresentationTests {
                         if (ClientEffectsTests.done) {
                             ClientPreviewTests.tick(mc);
                         }
+                        if (ClientPreviewTests.done) {
+                            ClientAttachmentTests.tick(mc);
+                        }
                     }
                     if (mc.world != null && mc.player != null && ++this.worldTicks >= 60 && ClientLocateTests.done() && ClientCameraTests.done && ClientCrouchTests.done && ClientCrawlTests.done && ClientTickTests.done
-                            && ClientSwingTests.done && ClientLightTests.done && ClientGameRulesTests.inWorldDone && ClientEffectsTests.done && ClientPreviewTests.done && this.bookChecked(mc)) {
+                            && ClientSwingTests.done && ClientLightTests.done && ClientGameRulesTests.inWorldDone && ClientEffectsTests.done && ClientPreviewTests.done && ClientAttachmentTests.done && this.bookChecked(mc)) {
                         mc.gameSettings.showDebugInfo = false;
                         ClientCursorTests.deathScreen(mc);
                         inWorld(mc);
