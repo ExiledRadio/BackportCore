@@ -1,0 +1,148 @@
+# Compatibility
+
+Mods tested with the Backport family (Backport Core and the backports). Players and testers report more in the
+Discord's compatibility forum; confirmed reports are added here. Versions are the ones tested; nearby versions
+usually work too.
+
+## Known limits
+
+- **Caves & Cliffs Backport's extended height** (y -64 to 319) works with Alfheim 1.6, Phosphor 0.2.6 and 0.2.7, and
+  Hesperus 0.2.9.1 to 0.2.9.3. Other versions of those mods turn extended height off, with a log message, until their
+  patches are checked. Cubic Chunks, Caves Not Cliffs and Farmer's Future Delight also turn it off.
+- **Fluidlogged API** waterlogs vanilla doors, fence gates, buttons and pressure plates by default. Backport Core 1.6.0
+  keeps them dry as in current Java (setting: Vanilla Blocks in Water: Vanilla, Sneak to Waterlog, Always).
+- **OptiFine's Connected Textures** draw 1.12.2's glass over the newer glass before Backport Core 1.6.0.
+- **Emotecraft** needs MixinBooter.
+- **Cleanroom on Android** (Zalith, FCL): the Cleanroom Relauncher's downloaded Java can't run from Android storage.
+  Install Cleanroom directly as the launcher's version, or play on Forge.
+
+## Performance
+
+| Mod | Versions |
+|---|---|
+| OptiFine HD U G5 (with shaders) | G5 |
+| Celeritas | 2.5.0-dev |
+| Vintagium | |
+| Nothirium, Naughthirium | 0.4.9-beta, 2.3.0 |
+| VintageFix | 0.7.0, 0.7.2 |
+| Alfheim | 1.6 |
+| Phosphor | 0.2.6, 0.2.7 |
+| Hesperus | 0.2.9.1 to 0.2.9.3 |
+| Pulsar Light Engine | 0.7.5-beta |
+| Valkyrie | 0.3-Dev-5 |
+| Entity Culling | 6.3.1, 6.5.0 |
+| EntityCulling | 1.6.3 |
+| Particle Culling | 1.4.3 |
+| RenderLib | 1.2.8, 1.4.5 |
+| Red Core | 0.7.1 |
+| PaperFixes | 2.0.1 |
+| StellarCore | 1.5.22, 1.6.8, 1.6.11 |
+| Universal Tweaks | 1.21.0 |
+| LoliASM | 5.34 |
+| Fixeroo | 2.3.7 |
+| Gnetum | 1.4.3 |
+| Async Logger | 2.2.3 |
+| SerializationIsBad | |
+| Distant Horizons | 3.3.3 |
+| Cleanroom, Fugue, Scalar Legacy | 0.5.17; 0.23.6, 0.25.5; 1.0.0, 1.0.1 |
+
+## Content
+
+| Mod | Versions |
+|---|---|
+| Actually Additions V2 Coffee Edition | r157 |
+| Actually Baubles, BaublesEX, Baubley Heart Canisters | 1.1, 2.3.7, 2.0.3 |
+| Akashic Tome | 1.2-12 |
+| Alex's Mobs Legacy, Citadel Legacy | 1.7.0, 1.3.0 |
+| Artifacts | |
+| Biomes O' Plenty, Biome Bundle O Plenty | 7.0.1.2445, 1.0 |
+| Better Biome Blend | 1.2.1 |
+| Defiled Lands | 1.4.3 |
+| Traverse | 1.6.0-69 |
+| Better Nether | 0.1.8.6 |
+| Quark, Quark: RotN Edition, Quark Oddities | r1.6-179; r1.6-192, r1.6-194 |
+| Dynamic Trees | 0.9.29 |
+| Future MC | 0.2.21 |
+| Fluidlogged API | 3.3.2, 3.3.3 |
+| Realistic Terrain Generation, RTG Unofficial | 6.1.0.0-snapshot.1, 1.1.0 |
+| Open Terrain Generator | v9.7, v9.10 |
+| Cubic Chunks | 0.0.1301.0-SNAPSHOT (extended height off) |
+| Pillar | 1.3.3 |
+| Recurrent Complex | 1.4.8.4 to 1.4.8.7 |
+| Dungeons and Taverns | 6.2.0 |
+| YUNG's Better Mineshafts | 2.2.1 |
+| Rustic | 1.1.7 |
+| Chisel | |
+| Charm | 1.4.1 |
+| Cyclic | 1.20.12 |
+| Ice and Fire | 1.7.1, 2.0.9 (RLCraft edition) |
+| Scape and Run: Parasites | 1.9.11, 1.9.21 |
+| Spartan Weaponry | 1.5.3, 1.6.1 |
+| Lycanites Mobs | 2.0.8.9, 2.0.8.10 |
+| Little Maid Reengaged | 9.3.8.fp.058 (FirisPatch) |
+| Waystones | 4.1.0 |
+| MrCrayfish's Furniture | |
+| KAGIC | X11p13 |
+| BuildCraft | 7.99.24.8, 8.0.0 |
+| Mo' Bends | 1.2.1, 1.2.2 |
+| Mo' Creatures Extended | 12.5.1 |
+| JEI, Had Enough Items | 4.16.1 to 4.22.0, 4.38.1 |
+| JEI Villagers, Just Enough Resources, Just Enough Magiculture, JEI Area Fixer | 1.0.2, 0.9.3 |
+| NuclearCraft | 2.19a, 2o.9.7 |
+| Thermal Foundation, Expansion, Dynamics, Cultivation, Innovation | 2.6.7.1, 5.5.7.1, 2.5.6.1, 0.3.6.1, 0.3.6.1 |
+| CoFH Core, CoFH World, Redstone Flux | 4.6.6.1, 1.4.0.1, 2.1.1.1 |
+| Immersive Engineering | 0.12-98 |
+| Ender IO, EnderCore, Ender Utilities, EnderStorage | 5.3.72, 0.5.78, 0.7.15, 2.4.6.137 |
+| Extra Utilities 2, XU2 Patcher | 1.0.3 |
+| Extreme Reactors, Zero CORE | 0.4.5.68, 0.1.2.9 |
+| Mekanism | 9.8.3.390 |
+| Tech Reborn, Reborn Core | 2.27.3.1084, 3.19.5 |
+| PneumaticCraft: Repressurized | 0.11.15-398 |
+| Compact Machines 3 | 3.0.18-b278 |
+| Steve's Carts 2 | 2.4.32.137 |
+| Flux Networks | |
+| Solar Flux Reborn | 12.4.11 |
+| QuantumFlux, Quantum Storage, Quantum Things | 2.0.18, 4.7.0, 1.3.1 |
+| Tinkers' Antique, PlusTiC, Mantle | 2.13.0.210, 9.2.1, 1.3.3.55 |
+| Natura Legacy | 4.6.1 |
+| OpenBlocks Reopened | 1.8.4 |
+| Cooking for Blockheads, Farming for Blockheads | 6.5.0, 3.1.28 |
+| Furnace Overhaul | 2.2.2 |
+| Iron Chest, Chest Transporter | 1.0.2, 2.8.8 |
+| Traveler's Backpack | 1.0.35 |
+| Tiny Progressions | 3.2.31 |
+| Mob Grinding Utils | 0.3.13 |
+| Sledgehammer | 2.0.26 |
+| Snow! Real Magic! | 0.7.4 |
+| Forge Multipart CBE, Translocators, WirelessRedstone-CBE, CodeChickenLib CRE | 2.6.2.83, 2.5.2.81, 2.3.2.33, 3.3.10 |
+| FTB Library, FTB Utilities, FTB Ultimine | 5.4.7.2, 5.4.1.131, 1202.3.5 |
+| JourneyMap | 6.0.11 |
+| Nature's Compass | 1.8.5 |
+| The One Probe Community Edition, TopAllDependents | 1.4.1, 1.7 |
+| Dynamic Surroundings | 3.6.3 |
+| Sound Physics | 1.3.2-beta |
+| Extreme Sound Muffler: Legacy | 1.0.10 |
+| MiniEffects-Legacy Extended Life | |
+| NeverEnoughAnimations | 1.0.7 |
+| Patchouli | 1.0-28 |
+| Enchantment Descriptions | 1.1.20 |
+| Mouse Tweaks Unofficial, Inventory Bogo Sorter, dan's Crafting Tweaks | 3.2.1, 1.6.4, 9.0.1 |
+| Controlling, Key Binding Patch | 3.0.12.4, 1.3.3.3 |
+| Mod Name Tooltip | 1.10.1 |
+| FindMe | 1.1.0 |
+| NoFog | 1.0.3.0 |
+| Zume | 1.2.2 |
+| Better Animal Models | |
+| Damage Indicators, Jade | |
+| Item My Hold - Reforged | |
+| Special Mobs | |
+| CraftTweaker | |
+| Classic Bars, Better UX, RPG-Hud | |
+| Mowzie's Mobs | |
+| Crossbows Backport | |
+| Trade Stages, Village Names | |
+| Dynamic Trees BOP | 1.5.2 |
+| Libraries: AutoRegLib, LLibrary, ModularUI, OreLib, NCO Java Legacy Lib, MixinBooter, MixinBootstrap, ConfigAnytime, EagleMixins | 1.3-32, 1.7.20, 3.1.6, 3.6.0.1, , 12.5, , 3.0, 1.2.4 |
+
+Some entries above are fixed or supported in the next release (Better Animal Models' farm variants, Item My Hold's
+spear, Special Mobs' trial spawners, the warden in Damage Indicators and Jade, Mouse Tweaks' bundle drag).
