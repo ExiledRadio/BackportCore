@@ -1663,6 +1663,92 @@ COMPOST.add(0.3F, item);   // while registering items; null is ignored
 COMPOST.handOver();        // in init: passed to V&P when it is installed, dropped otherwise
 ```
 
+## Attributes (`attribute.CoreAttributes`, 1.6.0)
+
+Today's entity attributes (1.20.5 to 1.21.2) as real 1.12.2 `IAttribute`s, under today's ids, defaults and ranges
+(minecraft.wiki, "Attribute"). Every living entity gets the generic ones and every player the player ones when it is
+built (`EntityConstructing`). So modifiers on items (`getAttributeModifiers`), potions (`Potion.registerPotionAttributeModifier`),
+NBT (`Attributes`, by id) and `/attribute` all reach them like 1.12.2's own attributes. An attribute at its default
+changes nothing: every hook returns 1.12.2's own number (creative's entity reach aside, below).
+
+| Constant | Id | Default | Range | On | What reads it |
+|---|---|---|---|---|---|
+| `SCALE` | `minecraft:scale` | 1 | 0.0625-16 | living | box, eyes, drawn model (PA1, PA2, client) |
+| `STEP_HEIGHT` | `minecraft:step_height` | 0.6 | 0-10 | living | `stepHeight`, each tick |
+| `GRAVITY` | `minecraft:gravity` | 0.08 | -1-1 | living | `travel`, also water's and lava's quarter (PA3) |
+| `JUMP_STRENGTH` | `minecraft:jump_strength` | 0.42 | 0-32 | living | `LivingJumpEvent`; on horses it is `horse.jumpStrength` |
+| `SAFE_FALL_DISTANCE` | `minecraft:safe_fall_distance` | 3 (horses 6) | -1024-1024 | living | `LivingFallEvent` |
+| `FALL_DAMAGE_MULTIPLIER` | `minecraft:fall_damage_multiplier` | 1 (horses 0.5) | 0-100 | living | `LivingFallEvent` |
+| `BURNING_TIME` | `minecraft:burning_time` | 1 | 0-1024 | living | `setFire` (PA6) |
+| `MOVEMENT_EFFICIENCY` | `minecraft:movement_efficiency` | 0 | 0-1 | living | soul sand (PA7) |
+| `WATER_MOVEMENT_EFFICIENCY` | `minecraft:water_movement_efficiency` | 0 | 0-1 | living | water drag with Depth Strider (PA4) |
+| `OXYGEN_BONUS` | `minecraft:oxygen_bonus` | 0 | 0-1024 | living | `decreaseAirSupply` (PA5) |
+| `BLOCK_INTERACTION_RANGE` | `minecraft:block_interaction_range` | 4.5 (+0.5 creative) | 0-64 | players | Forge's `generic.reachDistance`, client and server |
+| `ENTITY_INTERACTION_RANGE` | `minecraft:entity_interaction_range` | 3 (+2 creative) | 0-64 | players | the client's pick (PA9), the server's check (PA8) |
+| `SNEAKING_SPEED` | `minecraft:sneaking_speed` | 0.3 | 0-1 | players | sneaking (PA10), crouching and crawling |
+| `MINING_EFFICIENCY` | `minecraft:mining_efficiency` | 0 | 0-1024 | players | `PlayerEvent.BreakSpeed` |
+| `SUBMERGED_MINING_SPEED` | `minecraft:submerged_mining_speed` | 0.2 | 0-20 | players | `PlayerEvent.BreakSpeed` |
+| `BLOCK_BREAK_SPEED` | `minecraft:block_break_speed` | 1 | 0-1024 | players | `PlayerEvent.BreakSpeed` |
+
+```java
+// A ring that makes its wearer half size and light on their feet (a modifier like any of 1.12.2's own):
+IAttributeInstance scale = CoreAttributes.instance(player, CoreAttributes.SCALE);
+scale.applyModifier(new AttributeModifier(RING, "example:tiny", -0.5D, 2)); // 2 = add_multiplied_total
+CoreAttributes.refreshSize(player);           // resize now, not on the next tick (optional)
+
+// Item modifiers, as for attack damage:
+@Override
+public Multimap<String, AttributeModifier> getAttributeModifiers(EntityEquipmentSlot slot, ItemStack stack) {
+    Multimap<String, AttributeModifier> map = super.getAttributeModifiers(slot, stack);
+    if (slot == EntityEquipmentSlot.FEET) {
+        map.put(CoreAttributes.STEP_HEIGHT.getName(), new AttributeModifier(BOOTS, "example:stilts", 0.4D, 0));
+    }
+    return map;
+}
+
+// Reading:
+double reach = CoreAttributes.value(player, CoreAttributes.BLOCK_INTERACTION_RANGE);
+float scaleNow = CoreAttributes.scale(entity);  // the scale its box and model have now
+IAttributeInstance hp = CoreAttributes.byName(entity, "minecraft:max_health"); // today's or 1.12.2's names
+```
+
+```
+/attribute @p minecraft:scale base set 2
+/attribute @p minecraft:gravity modifier add example:floaty -0.5 add_multiplied_total
+/attribute @p minecraft:gravity modifier remove example:floaty
+/attribute @e[type=pig,limit=1] minecraft:max_health get
+```
+
+*   **Scale** multiplies whatever size the entity gives itself (`setSize`, patch PA1), so babies, slimes, poses and
+    sneaking stay right; a change of scale resizes the box centered where the entity stands, never by 1.12.2's growing
+    `setSize` (which moves the entity by the growth). Eyes: every `getEyeHeight()` works at the unscaled height (1.12.2's
+    compare it with 1.65 and 0.6) and the answer is scaled once (PA2). Drawn scaled about the feet; the name tag sits
+    above the scaled box at its usual size; an inventory preview shows a scaled player at its usual size, as today's
+    does. Each side resizes from its own copy of the attribute, which the server keeps in sync (watched).
+*   **Step height** adds its change from the base to `stepHeight`, on top of what the entity or another mod sets
+    there; a mod that sets `stepHeight` each tick before moving (ridden horses) keeps its own.
+*   **Jump strength**: Jump Boost still adds 0.1 a level; at 0 (and no boost) there is no jump. Horses keep 1.12.2's
+    own jump code, which reads their `horse.jumpStrength`; `instance(horse, JUMP_STRENGTH)` and `/attribute` give that.
+*   **Falls**: 1.12.2's horses already fall like today's (half damage from 6 blocks), so their bases say 6 and 0.5 and
+    only a change from those does anything.
+*   **Interaction ranges**: in creative, today's modifiers `minecraft:creative_mode_block_range` (+0.5) and
+    `minecraft:creative_mode_entity_range` (+2) go on; creative's entity reach is today's 5 (1.12.2's was 6). Block
+    range reaches the game through Forge's own reach attribute (5, less 0.5 outside creative), which gets the change
+    from 4.5 as a modifier, so the client's pick, the server's dig and use checks and any mod reading Forge's reach
+    all follow it. The server allows entity range plus 3 blocks, as today's does.
+*   **Mining**: where today's `getDestroySpeed` has them. Mining efficiency adds to the tool's speed when it is above 1
+    (before Haste and Mining Fatigue); block break speed multiplies; under water submerged mining speed replaces
+    1.12.2's fifth (Aqua Affinity still makes it whole).
+*   Ids are today's: `CoreAttributes.byName` and `/attribute` also take `scale`, `generic.scale` and today's ids for
+    1.12.2's attributes (`minecraft:max_health` is `generic.maxHealth`); `modernId` goes the other way. Worlds
+    keep the values in the entity's `Attributes` list, under these ids; without Core they are ignored.
+*   `/attribute` is 26.3's: `get`, `base get|set|reset`, `modifier add|remove|value get`, with `add_value`,
+    `add_multiplied_base` and `add_multiplied_total`. A modifier's id is a name (kept as the 1.12.2 modifier's name,
+    with a UUID made from it) or a UUID. Setting `commands.attribute`.
+*   Not covered: the shadow and third-person camera distance at a scale, today's push out of walls after growing, and
+    slow blocks other than soul sand.
+*   Patches PA1-PA10 (`asm/AttributesTransformer`, docs/PATCHES.md).
+
 ## Helpers
 
 `util.BlockStates.props/with/withOrSame` - states by property name, as blockstate and structure files write them.

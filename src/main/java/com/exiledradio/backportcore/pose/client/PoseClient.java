@@ -182,13 +182,16 @@ public final class PoseClient {
         MovementInput input = event.getMovementInput();
         EntityPlayer player = event.getEntityPlayer();
         if (!input.sneak && Poses.shortCrouch() && Poses.get(player) == Pose.SNEAKING && !player.capabilities.isFlying) {
-            input.moveStrafe *= 0.3F;
-            input.moveForward *= 0.3F;
+            float speed = com.exiledradio.backportcore.attribute.CoreAttributes.sneakingSpeed(player);
+            input.moveStrafe *= speed;
+            input.moveForward *= speed;
         } else if (!input.sneak && Poses.active() && Poses.isCrawling(player) && Crawling.slowedHere()) {
             // 1.14 slows by pose: a crawler moves at sneaking speed with the sneak key up (vanilla has already
             // applied its own 0.3 when the key is down).
-            input.moveStrafe *= Crawling.SPEED;
-            input.moveForward *= Crawling.SPEED;
+            // Today's minecraft:sneaking_speed (Crawling.SPEED, 0.3, at its default).
+            float speed = com.exiledradio.backportcore.attribute.CoreAttributes.sneakingSpeed(player);
+            input.moveStrafe *= speed;
+            input.moveForward *= speed;
         }
     }
 

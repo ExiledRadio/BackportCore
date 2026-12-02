@@ -30,6 +30,7 @@ Then one package per feature. Each backport's `ARCHITECTURE.md` lists its packag
 | `asm` | Core's coremod (`BackportCorePlugin`, one transformer per patch) and, since 1.6.0, `AsmUtil` for the backports' coremods | [PATCHES.md](docs/PATCHES.md), API "Coremod helpers" |
 | `presentation` | Each version's look and feel: screens, F3, chat, menus, loading, wording (`Presentation`, `versions/`, `client/`) | [PRESENTATION.md](docs/PRESENTATION.md), [LOOK_VERSIONS.md](docs/LOOK_VERSIONS.md), [CORE_FEEL.md](docs/CORE_FEEL.md), [FEATURES.md](docs/FEATURES.md) |
 | `settings` | The one settings screen for all backports (`client/SettingsScreen`), server settings for ops, update notices (`Family`, `Updates`), the Biome Weights page (`BiomeWeightsPage`, 1.6.0) | [SETTINGS.md](docs/SETTINGS.md) |
+| `attribute` | Today's entity attributes as `IAttribute`s (`CoreAttributes`), their hooks (`AttributeHooks`, patches PA1-PA10), `/attribute`, client drawing (`client/AttributeClient`) (1.6.0) | API "Attributes" |
 | `pose` | 1.14 swimming and crawling poses, movement hooks (`Poses`, `PoseRules`, `PlayerMovement`, `client/PoseClient`) | API "Player poses" |
 | `waterlog` | 1.13 waterlogging through Fluidlogged API (`Waterloggable`, `Waterlogging`) | API "Waterlogging" |
 | `shared` | Blocks more than one backport needs, under `backportcore:` names | [SHARED_BLOCKS.md](docs/SHARED_BLOCKS.md) |

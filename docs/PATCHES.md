@@ -20,7 +20,7 @@ tasks name it with `-Dfml.coreMods.load`.
 *   A patch only adds calls into the library's hook classes (`pose/MovementHooks`, `pose/client/ClientHooks`,
     `presentation/client/PresentationHooks`, `worldgen/WorldgenHooks`, `render/client/ChunkRebuildHooks`, `creative/client/CreativeScreenHooks`,
     and from P50 `presentation/client/NotificationTime`, `QuitShortcuts` and `SoundDevices`, from P80
-    `gameevent/GameEventHooks`, and from P84 `mechanics/PistonRules` and `mechanics/SleepRules`, and from P98 `structure/ModernExport`).
+    `gameevent/GameEventHooks`, and from P84 `mechanics/PistonRules` and `mechanics/SleepRules`, and from P98 `structure/ModernExport`, and from PA1 `attribute/AttributeHooks` and `attribute/client/AttributeClient`).
     Each hook does exactly what vanilla 1.12.2 does (returns vanilla's value, or nothing) until a backport
     has registered rules with `pose.Poses` and they are on, or (P6, P7) registered a presentation version
     with `presentation.Presentation`, or (P8, P9) a backport of 1.13 or later is installed, or (P10, P11) one of 1.16. With no backport
@@ -1631,3 +1631,36 @@ or passes an existing constant through a hook of the same type.
 *   **Tested**: `PatchTests` (`-PselftestOnly=patches`): the head call and five return calls, every method verifies, dev and SRG chains.
     `StructureExportTests` (`-PselftestOnly=structexport`): P98 applied; a structure block's save writes both files,
     the 1.12.2 one equal to `Template.writeToNBT`; switched off, only the 1.12.2 file.
+
+## PA1-PA10. Today's attributes (1.20.5-1.21)
+
+*   **Transformer**: `asm/AttributesTransformer` (one for the stream; numbered PA so it merges beside the other 1.6.0
+    branches' P-numbers). **Hooks**: `attribute/AttributeHooks`, `attribute/client/AttributeClient`. **Since**: 1.6.0.
+*   **Vanilla change**: none while every attribute is at its default (API "Attributes"): each hook returns the number it
+    is given. The one difference at the defaults is creative's entity reach, today's 5 (3 plus creative's +2) where
+    1.12.2 had 6 (PA9, PA8). Only the attribute a mod, an item, a potion or `/attribute` changes does anything.
+*   **Why patches**: Forge 1.12.2 has events for jumps, falls and mining speed (used, no patch), and none for an
+    entity's size, eye height, gravity, water drag, air, fire time, soul sand or entity reach.
+
+| Patch | Class, method | What changes |
+|---|---|---|
+| PA1 | `Entity.setSize(FF)V` (`func_70105_a`) | head: `width`, `height` = `sizeWidth(this, w, h)`, `sizeHeight(this, h)` - the asked size (remembered) times the scale the entity has now |
+| PA2 | every `getEyeHeight()F` (`func_70047_e`) of every class (a byte search for the name first) | head: `eyeEnter(this)`; before each `FRETURN`: `eyeExit(F)F`. The outermost call of a scaled entity runs at its unscaled height and its answer is scaled once; nothing is loaded at the returns (EntityPlayer's shipped frames hold no `this` there) |
+| PA3 | `EntityLivingBase.travel(FFF)V` (`func_191986_a`) | after `0.08D`, the elytra's `-0.08D` and `0.06D`, lava's `0.02D` and P1's `waterGravity` (or water's `0.02D` without P1): `ALOAD 0`, `gravity(D, ELB)D` - times gravity / 0.08 |
+| PA4 | same | after `getDepthStriderModifier`'s `I2F`: `waterEfficiency(F, ELB)F` - plus 3 x water movement efficiency (then 1.12.2's cap of 3) |
+| PA5 | `EntityLivingBase.decreaseAirSupply(I)I` (`func_70682_h`) | head: `if (ownsAir(this)) return decreaseAir(this, air)` - today's rule, only with an oxygen bonus |
+| PA6 | `EnchantmentProtection.getFireTimeForEntity(ELB, I)I` (`func_92093_a`) | head: `ticks = burnTicks(entity, ticks)` - only reached from `Entity.setFire` for living entities |
+| PA7 | `BlockSoulSand.onEntityCollision` (`func_180634_a`) | after both `0.4D`: `ALOAD 4`, `soulSand(D, Entity)D` |
+| PA8 | `NetHandlerPlayServer.processUseEntity` (`func_147340_a`) | after `36.0D` and `9.0D`: `ALOAD 0`, `entityReachSq(D, handler)D` - times ((range + 3) / 6)^2 |
+| PA9 | `EntityRenderer.getMouseOver(F)V` (`func_78473_a`), client | after both `3.0D` and the `6.0D`: `entityReach(D)D`; after `extendedReach()`: `extendedReach(Z)Z` (true also when the entity range is past the block range) |
+| PA10 | `MovementInputFromOptions.updatePlayerMoveState()V` (`func_78898_a`), client | after both `0.3D`: `sneakingSpeed(D)D` |
+
+*   **Fails safe**: each place checks its exact shape (PA3: one `0.08D`, two elytra constants, five in all; PA4: one
+    `getDepthStriderModifier` then `I2F`; PA7-PA10 their constant counts) and is left alone with one log line when it
+    differs; that attribute then does nothing there. The others still work.
+*   **Locals**: only `this` at heads and in `travel` and `processUseEntity` (live to their ends), and soul sand's entity
+    (no frames in that method).
+*   **Tested**: `AttributeTests` (`-PselftestOnly=attributes`): PA1-PA8 applied; each attribute's effect through the
+    patched method (sizes, eyes, gravity in `travel`, Depth Strider's drag in water, air, fire ticks, soul sand,
+    an attack 8 blocks away). `ClientAttributeShots` (client): PA9 and PA10 applied, the drawn scale, and the
+    screenshot of a scaled mob and player.

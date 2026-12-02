@@ -27,6 +27,9 @@ public final class ModernCommands {
         if (on.random) {
             event.registerServerCommand(new RandomCommand());
         }
+        if (on.attribute) {
+            event.registerServerCommand(new com.exiledradio.backportcore.attribute.AttributeCommand());
+        }
         if (on.ride) {
             event.registerServerCommand(new RideCommand());
         }

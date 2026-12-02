@@ -106,6 +106,7 @@ public final class SelfTestRunner {
                     case "biomeweights": BiomeWeightsTests.schedule(); break;
                     case "rideeffects": RideEffectsTests.schedule(); break;
                     case "features": FeatureTests.schedule(); break;
+                    case "attributes": AttributeTests.schedule(); break;
                     default: fail("unknown self-test group", group); break;
                 }
             }
@@ -160,6 +161,7 @@ public final class SelfTestRunner {
         SuppliedTileTests.schedule();
         FreezeTests.schedule();
         FeatureTests.schedule();
+        AttributeTests.schedule();
         LookFeelTests.schedule();
         CoreLook113To115Tests.schedule();
         Look116118Tests.schedule();

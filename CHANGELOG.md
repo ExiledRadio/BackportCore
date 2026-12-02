@@ -1,5 +1,14 @@
 # 1.6.0
 
+*   Today's entity attributes for every mod (`attribute.CoreAttributes`, API "Attributes"): `minecraft:scale`,
+    `step_height`, `gravity`, `jump_strength`, `safe_fall_distance`, `fall_damage_multiplier`, `burning_time`,
+    `movement_efficiency`, `water_movement_efficiency` and `oxygen_bonus` on every living entity;
+    `block_interaction_range`, `entity_interaction_range`, `sneaking_speed`, `mining_efficiency`,
+    `submerged_mining_speed` and `block_break_speed` on players. Real 1.12.2 attributes with today's ids, defaults and
+    ranges, so item modifiers, potions, NBT and the new `/attribute` (setting `commands.attribute`) reach them. Scale
+    resizes the box (centered, never 1.12.2's growing shift), the eyes and the drawn model, synced to clients. Reach is
+    checked by the server; creative adds today's +0.5 and +2, so creative players reach entities 5 blocks away (today's)
+    instead of 1.12.2's 6. Otherwise nothing changes at the defaults. Patches PA1-PA10.
 *   Performance, from a Spark profile flying into new chunks (2026-12-01), same output: `ScatteredStructure.rule()`
     keeps its world's `StartRules` answer once settled (`StartRules.settled`); the synchronized WeakHashMap lookup per
     candidate chunk was 0.8% of the server thread. `CutTrees.box` looks block kinds up by identity first (a state's
