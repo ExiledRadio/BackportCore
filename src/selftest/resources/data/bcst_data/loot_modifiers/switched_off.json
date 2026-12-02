@@ -1,0 +1,5 @@
+{
+  "enabled": false,
+  "type": "backportcore:remove_item",
+  "match": "minecraft:cobblestone"
+}

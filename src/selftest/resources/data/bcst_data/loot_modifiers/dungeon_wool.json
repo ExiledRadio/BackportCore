@@ -1,0 +1,8 @@
+{
+  "type": "backportcore:add_item",
+  "conditions": [
+    { "condition": "forge:loot_table_id", "loot_table_id": "minecraft:chests/simple_dungeon" }
+  ],
+  "item": "minecraft:red_wool",
+  "count": 1
+}

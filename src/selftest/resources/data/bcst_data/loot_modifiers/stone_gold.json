@@ -1,0 +1,9 @@
+{
+  "type": "backportcore:replace_item",
+  "conditions": [
+    { "condition": "backportcore:table_id", "table_id": "minecraft:blocks/stone" },
+    { "condition": "minecraft:match_tool", "predicate": { "items": [ "minecraft:golden_pickaxe" ] } }
+  ],
+  "match": { "items": "minecraft:cobblestone" },
+  "with": { "item": "minecraft:gold_ingot", "count": 3 }
+}
