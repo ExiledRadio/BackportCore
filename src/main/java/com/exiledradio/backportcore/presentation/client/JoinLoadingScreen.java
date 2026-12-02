@@ -37,7 +37,8 @@ import java.lang.reflect.Method;
  * draws the same frames as {@link WorldLoadingScreen} until {@code LevelLoadTracker} would let the player in:
  *
  * <ul>
- * <li>the server has loaded the player's 7 by 7 ({@code PrepareSpawnTask}, before 1.21.9 places the player), and</li>
+ * <li>every chunk of the player's 7 by 7 is full on the server ({@code PrepareSpawnTask}, before 1.21.9 places the
+ * player), and</li>
  * <li>the camera's 16 by 16 by 16 section has been built on the client ({@code isSectionCompiled}), or the camera is
  * outside the build height, the player a spectator or dead; or 30 seconds have passed ({@code CLIENT_WAIT_TIMEOUT_MS});</li>
  * <li>then 500 ms more ({@code LEVEL_LOAD_CLOSE_DELAY_MS}, as {@code doWorldLoad} makes its tracker).</li>
@@ -64,6 +65,10 @@ public final class JoinLoadingScreen extends GuiScreen {
     public static volatile ChunkPos centerAtClose;
     public static volatile int playerAreaAtClose;
     public static volatile int percentAtClose;
+    /** At the close: the chunks of the 7 by 7 full, the cells drawn in all, and the cells drawn outside the square. */
+    public static volatile int fullAtClose;
+    public static volatile int shownAtClose;
+    public static volatile int outsideAtClose;
     public static volatile long upMs;
 
     private static Field viewFrustum;
@@ -88,6 +93,9 @@ public final class JoinLoadingScreen extends GuiScreen {
         centerAtClose = null;
         playerAreaAtClose = 0;
         percentAtClose = 0;
+        fullAtClose = 0;
+        shownAtClose = 0;
+        outsideAtClose = 0;
         upMs = 0L;
     }
 
@@ -177,9 +185,10 @@ public final class JoinLoadingScreen extends GuiScreen {
         centerAtClose = SpawnProgress.center();
         playerAreaAtClose = playerAreaTracked();
         percentAtClose = SpawnProgress.percent();
+        countCells();
         upMs = Minecraft.getSystemTime() - this.openedAt;
-        BackportCore.LOGGER.info("Loading screen: the player's chunks are ready after {} ms ({} of the 7 by 7, {}%{})", upMs,
-                playerAreaAtClose, percentAtClose, timedOut ? ", timed out" : "");
+        BackportCore.LOGGER.info("Loading screen: the player's chunks are ready after {} ms ({} of the 7 by 7 full, {} cells shown, {}%{})",
+                upMs, fullAtClose, shownAtClose, percentAtClose, timedOut ? ", timed out" : "");
         this.closing = true;
         SpawnProgress.release();
         this.mc.displayGuiScreen(null);
@@ -189,6 +198,33 @@ public final class JoinLoadingScreen extends GuiScreen {
     public void onGuiClosed() {
         // Another screen took over: the player stage is over all the same.
         SpawnProgress.release();
+    }
+
+    /** Counts, for the self-test, the 7 by 7's full chunks and the cells drawn in and outside the player's square. */
+    private static void countCells() {
+        int full = 0;
+        int shown = 0;
+        int outside = 0;
+        int r = SpawnProgress.GRID_RADIUS;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                com.exiledradio.backportcore.presentation.LoadingStatus s = SpawnProgress.status(dx, dz);
+                if (s == null) {
+                    continue;
+                }
+                shown++;
+                int d = Math.max(Math.abs(dx), Math.abs(dz));
+                if (d > SpawnProgress.PLAYER_VIEW_RADIUS) {
+                    outside++;
+                }
+                if (d <= SpawnProgress.PLAYER_RADIUS && s == com.exiledradio.backportcore.presentation.LoadingStatus.FULL) {
+                    full++;
+                }
+            }
+        }
+        fullAtClose = full;
+        shownAtClose = shown;
+        outsideAtClose = outside;
     }
 
     /** @return how many of the 7 by 7 around the grid's center have loaded */

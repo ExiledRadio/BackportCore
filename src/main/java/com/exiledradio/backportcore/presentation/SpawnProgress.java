@@ -43,7 +43,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * chunks loading around the joining player instead ({@code PrepareSpawnTask}: the 7 by 7 around the player's spawn
  * chunk, the screen's focus moved there). On an integrated server this then keeps recording after the server has
  * started, in every dimension: the grid moves to the first player's chunk as the player joins the world, and the
- * percentage is {@code LevelLoadProgressTracker}'s, 10 for the server's start and one for each of the 49 chunks. The
+ * percentage is {@code LevelLoadProgressTracker}'s, 10 for the server's start and one for each of the 49 chunks full. Only
+ * the chunks that 7 by 7 needs are drawn ({@link #PLAYER_VIEW_RADIUS}), so it fills as a square, as 1.21.9's. The
  * client's join screen ({@code JoinLoadingScreen}) ends it with {@link #release()}; 40 seconds after the player
  * joined, or if no one joins within two minutes, the server ends it itself.
  */
@@ -55,6 +56,13 @@ public final class SpawnProgress {
     public static final int GRID_RADIUS = 21;
     /** 1.21.9's {@code PrepareSpawnTask.PREPARE_CHUNK_RADIUS}: the 7 by 7 chunks around the player's spawn chunk. */
     public static final int PLAYER_RADIUS = 3;
+    /**
+     * How far the grid shows chunks around the joining player: the 7 by 7, and the chunks 1.12.2 needs for it to be full
+     * ({@link LoadingStatus#FULL}: every neighbor populated, which needs theirs generated). 1.21.9 likewise shows only
+     * the chunks its {@code PLAYER_SPAWN} ticket generates, a square; 1.12.2's view-distance loading, nearest first,
+     * would otherwise draw a disc.
+     */
+    public static final int PLAYER_VIEW_RADIUS = PLAYER_RADIUS + 2;
     /** 1.21.9's {@code LevelLoadProgressTracker.PREPARE_SERVER_WEIGHT}; the player's chunks weigh one each (49). */
     static final int SERVER_WEIGHT = 10;
     /** How long the player stage records at most: before anyone joins, and after the first player joined. */
@@ -152,14 +160,14 @@ public final class SpawnProgress {
     }
 
     /**
-     * @return true when the joining player's 7 by 7 has loaded, as 1.21.9's server has before it places the player;
-     * also when there is no player stage (any more)
+     * @return true when every chunk of the joining player's 7 by 7 is full, as 1.21.9's {@code PrepareSpawnTask} waits
+     * for before it places the player; also when there is no player stage (any more)
      */
     public static boolean playerAreaLoaded() {
         if (!isPlayerStage()) {
             return true;
         }
-        return playerJoined && loadedAround(PLAYER_RADIUS) == (PLAYER_RADIUS * 2 + 1) * (PLAYER_RADIUS * 2 + 1);
+        return playerJoined && fullAround(PLAYER_RADIUS) == (PLAYER_RADIUS * 2 + 1) * (PLAYER_RADIUS * 2 + 1);
     }
 
     /**
@@ -224,6 +232,9 @@ public final class SpawnProgress {
         if (c == null) {
             return null;
         }
+        if (playerStage && playerJoined && Math.max(Math.abs(dx), Math.abs(dz)) > PLAYER_VIEW_RADIUS) {
+            return null;
+        }
         return statusAt(c.x + dx, c.z + dz);
     }
 
@@ -247,7 +258,7 @@ public final class SpawnProgress {
             if (!playerStage) {
                 return 0;
             }
-            int loaded = playerJoined ? loadedAround(PLAYER_RADIUS) : 0;
+            int loaded = playerJoined ? fullAround(PLAYER_RADIUS) : 0;
             return Math.min(100, (SERVER_WEIGHT + loaded) * 100 / (SERVER_WEIGHT + player));
         }
         int side = r * 2 + 1;
@@ -270,6 +281,23 @@ public final class SpawnProgress {
             }
         }
         return loaded;
+    }
+
+    /** @return how many chunks of the square of radius r around the grid's center are full */
+    private static int fullAround(int r) {
+        ChunkPos c = center;
+        if (c == null) {
+            return 0;
+        }
+        int full = 0;
+        for (int dx = -r; dx <= r; dx++) {
+            for (int dz = -r; dz <= r; dz++) {
+                if (statusAt(c.x + dx, c.z + dz) == LoadingStatus.FULL) {
+                    full++;
+                }
+            }
+        }
+        return full;
     }
 
     private static Map<Long, Chunk> chunks(int dim) {

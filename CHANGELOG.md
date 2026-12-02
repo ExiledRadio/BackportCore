@@ -135,14 +135,16 @@
     chunk by chunk.
     With no spawn chunks (Tricky Trials' default), the screen now does what 1.21.9's does: it stays up through the join
     (`JoinLoadingScreen` in place of `GuiScreenWorking` and "Loading terrain...") and the grid moves to the joining
-    player's chunk and fills from the chunks loading around the player. The bar is 1.21.9's `LevelLoadProgressTracker`: 10
-    of 59 for the server's start, then one for each chunk of the player's 7 by 7. The screen closes once that 7 by 7 has
-    loaded and the player's own section has been built on the client, or after 30 seconds, plus 1.21.9's 500 ms. With
-    spawn chunks (25 by 25, or T&T's 5 by 5) the screen still closes as the server starts.
+    player's chunk and fills, as a square, from the chunks the player's 7 by 7 needs (11 by 11; 1.12.2's view-distance
+    loading, nearest first, is left out, as 1.21.9's grid shows only its player ticket's chunks). The bar is 1.21.9's
+    `LevelLoadProgressTracker`: 10 of 59 for the server's start, then one for each chunk of the 7 by 7 that is full. The
+    screen closes once all 49 are full and the player's own section has been built on the client, or after 30 seconds,
+    plus 1.21.9's 500 ms. With spawn chunks (25 by 25, or T&T's 5 by 5) the screen still closes as the server starts.
+    The 1.21.9 grid is 35 by 35, as `doWorldLoad`'s view (radius max(5, 3) + 11 + 1), not 33 by 33.
     Self-tests: `ClientPresentationTests` (the grid before the spawn is set, at least 20 fill steps, frames under 60 ms
     apart, the whole square at 100% at the end, no join screen with spawn chunks), `ClientJoinLoadingTests` (no spawn
-    chunks: the screen up through the join, centered on the player, the 7 by 7 loaded at 100%, closed on readiness and not
-    the timeout), `PresentationTests` (the prepared radius, the final picture kept), `PatchTests` (P100).
+    chunks: the screen up through the join, centered on the player, the 7 by 7 full at 100%, a square with nothing outside
+    11 by 11, closed on readiness and not the timeout), `PresentationTests` (the prepared radius, the final picture kept), `PatchTests` (P100).
 
 # 1.5.0
 

@@ -99,15 +99,19 @@ final class ClientJoinLoadingTests {
         ChunkPos player = new ChunkPos(MathHelper.floor(mc.player.posX) >> 4, MathHelper.floor(mc.player.posZ) >> 4);
         String what = "opened " + JoinLoadingScreen.opened + ", " + JoinLoadingScreen.framesDrawn + " frames (" + JoinLoadingScreen.framesInWorld
                 + " in the world), up " + JoinLoadingScreen.upMs + " ms, center " + JoinLoadingScreen.centerAtClose + " player " + player
-                + ", 7x7 " + JoinLoadingScreen.playerAreaAtClose + " at " + JoinLoadingScreen.percentAtClose + "%, grid steps "
+                + ", 7x7 " + JoinLoadingScreen.playerAreaAtClose + " (" + JoinLoadingScreen.fullAtClose + " full) at " + JoinLoadingScreen.percentAtClose
+                + "%, " + JoinLoadingScreen.shownAtClose + " cells (" + JoinLoadingScreen.outsideAtClose + " outside 11x11), grid steps "
                 + WorldLoadingScreen.fillSteps + (JoinLoadingScreen.timedOut ? ", timed out" : "");
         BackportCore.LOGGER.info("CLIENT SELFTEST join screen: {}", what);
         check("client join: the screen stayed up through the join", JoinLoadingScreen.opened == 1 && JoinLoadingScreen.framesInWorld > 0, what);
         check("client join: it closed when the player's chunks were ready, not on the 30 s timeout",
                 JoinLoadingScreen.closedReady && !JoinLoadingScreen.timedOut, what);
         check("client join: the grid moved to the player's chunk", player.equals(JoinLoadingScreen.centerAtClose), what);
-        check("client join: the player's 7 by 7 had loaded, at 100%",
-                JoinLoadingScreen.playerAreaAtClose == 49 && JoinLoadingScreen.percentAtClose == 100, what);
+        check("client join: the player's 7 by 7 was full, at 100%",
+                JoinLoadingScreen.fullAtClose == 49 && JoinLoadingScreen.percentAtClose == 100, what);
+        // 1.21.9 draws only the chunks its player ticket generates: a square, not 1.12.2's nearest-first disc.
+        check("client join: the grid is a square around the player (11 by 11, nothing outside)",
+                JoinLoadingScreen.outsideAtClose == 0 && JoinLoadingScreen.shownAtClose >= 81 && JoinLoadingScreen.shownAtClose <= 121, what);
         check("client join: the grid filled chunk by chunk", WorldLoadingScreen.fillSteps >= 5, what);
         check("client join: the player stage ended with the screen", !SpawnProgress.isActive(), "active " + SpawnProgress.isActive());
     }

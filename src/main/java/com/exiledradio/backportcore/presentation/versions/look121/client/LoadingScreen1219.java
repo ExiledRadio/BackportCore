@@ -22,7 +22,7 @@ import javax.annotation.Nullable;
 /**
  * 1.21.9's world-loading screen ({@code LevelLoadingScreen}), Backport Core's {@code SPAWN_VIEW_1_21_9} revision:
  * the blurred panorama with 1.20.5's dark menu tile over it, "Loading terrain...", a 200 by 2 progress bar under it (black,
- * filled green), and the chunks being prepared as a 33 by 33 grid of 2 by 2 cells below, in 1.21.9's status colors.
+ * filled green), and the chunks being prepared as a 35 by 35 grid of 2 by 2 cells below, in 1.21.9's status colors.
  *
  * <p>With spawn chunks, 1.12.2 prepares the area around the world spawn before the player joins, so the grid is centered
  * there (Core's {@code SpawnProgress}) and the progress is 1.12.2's own count of that area. With none (1.21.9's rule),

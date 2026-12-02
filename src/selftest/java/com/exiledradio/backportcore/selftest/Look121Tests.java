@@ -141,7 +141,7 @@ final class Look121Tests {
                     && Rules.keepsDraft(Rules.ChatExit.INTENTIONAL, true, "hi") && !Rules.keepsDraft(Rules.ChatExit.DONE, true, "hi")
                     && !Rules.keepsDraft(Rules.ChatExit.INTERRUPTED, true, "  ") && Rules.restoresDraft("", "/gamemode")
                     && Rules.restoresDraft("/", "/gamemode") && !Rules.restoresDraft("/", "hello") && !Rules.restoresDraft("hello", "draft"));
-            check("loading screen text", Rules.LOADING_VIEW_RADIUS == 16 && Rules.loadingTextY(240, true) == 240 / 2 - 32 - 27
+            check("loading screen text", Rules.LOADING_VIEW_RADIUS == 17 && Rules.loadingTextY(240, true) == 240 / 2 - 34 - 27
                     && Rules.loadingTextY(240, false) == 240 / 2 - 50);
         });
 
