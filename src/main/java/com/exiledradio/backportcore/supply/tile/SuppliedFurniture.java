@@ -1,6 +1,11 @@
 package com.exiledradio.backportcore.supply.tile;
 
 import com.exiledradio.backportcore.supply.SuppliedSounds;
+import com.exiledradio.backportcore.shape.Shape;
+import com.exiledradio.backportcore.shape.ShapedBlock;
+import com.exiledradio.backportcore.shape.ShapedBlocks;
+import com.exiledradio.backportcore.shape.Shapes;
+import com.exiledradio.backportcore.shape.StateShapes;
 import com.exiledradio.backportcore.waterlog.Waterloggable;
 
 import net.minecraft.block.Block;
@@ -16,6 +21,7 @@ import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
@@ -38,12 +44,16 @@ import net.minecraft.util.Rotation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
 
 import javax.annotation.Nullable;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 /**
  * Core's lectern, bell, beehive and bee nest, chiseled bookshelf and shelves, with their owners' metadata and tile
@@ -136,12 +146,66 @@ public final class SuppliedFurniture {
         }
     }
 
+    /**
+     * A {@link Facing} block with today's multi-box shape ({@code shape.ShapedBlock}, Core 1.6.0): 1.12.2's six shape
+     * methods answered from it.
+     */
+    abstract static class ShapedFacing extends Facing implements ShapedBlock {
+
+        ShapedFacing(Material material, MapColor color) {
+            super(material, color);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public void addCollisionBoxToList(IBlockState state, World world, BlockPos pos, AxisAlignedBB area, List<AxisAlignedBB> out,
+                                          @Nullable Entity entity, boolean isActualState) {
+            ShapedBlocks.addCollisionBoxes(this, state, world, pos, area, out, entity, isActualState);
+        }
+
+        @Nullable
+        @Override
+        @SuppressWarnings("deprecation")
+        public AxisAlignedBB getCollisionBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+            return ShapedBlocks.collisionBounds(this, state, world, pos);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+            return ShapedBlocks.bounds(this, state, world, pos);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public AxisAlignedBB getSelectedBoundingBox(IBlockState state, World world, BlockPos pos) {
+            return ShapedBlocks.selectedBounds(this, state, world, pos);
+        }
+
+        @Nullable
+        @Override
+        @SuppressWarnings("deprecation")
+        public RayTraceResult collisionRayTrace(IBlockState state, World world, BlockPos pos, Vec3d start, Vec3d end) {
+            return ShapedBlocks.rayTrace(this, state, world, pos, start, end);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing face) {
+            return ShapedBlocks.faceShape(this, world, state, pos, face);
+        }
+    }
+
     // ---- the lectern
 
-    public static final class Lectern extends Facing {
+    public static final class Lectern extends ShapedFacing {
         public static final PropertyBool HAS_BOOK = PropertyBool.create("has_book");
         public static final PropertyBool POWERED = PropertyBool.create("powered");
-        private static final AxisAlignedBB BOX = new AxisAlignedBB(0, 0, 0, 1, 14 / 16D, 1);
+        /** Today's {@code LecternBlock} shapes: the base and post, and the sloped top by facing (drawn facing north). */
+        public static final Shape COMMON = Shapes.or(Shapes.pixels(0, 0, 0, 16, 2, 16), Shapes.pixels(4, 2, 4, 12, 14, 12));
+        public static final Map<EnumFacing, Shape> OUTLINE = Shapes.rotateHorizontal(Shapes.or(COMMON,
+                Shapes.pixels(0, 10, 1, 16, 14, 5.333333), Shapes.pixels(0, 12, 5.333333, 16, 16, 9.666667),
+                Shapes.pixels(0, 14, 9.666667, 16, 18, 14)));
 
         public Lectern() {
             super(Material.WOOD, MapColor.WOOD);
@@ -178,10 +242,16 @@ public final class SuppliedFurniture {
             return false;
         }
 
+        /** Today's outline: the sloped top by facing over the base and post. */
         @Override
-        @SuppressWarnings("deprecation")
-        public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-            return BOX;
+        public Shape getShape(IBlockState state, IBlockAccess world, BlockPos pos) {
+            return OUTLINE.get(state.getValue(FACING));
+        }
+
+        /** Today's collision: the base and post only (its top plate has no height, so is empty). */
+        @Override
+        public Shape getCollisionShape(IBlockState state, IBlockAccess world, BlockPos pos, @Nullable Entity entity) {
+            return COMMON;
         }
 
         @Override
@@ -292,17 +362,44 @@ public final class SuppliedFurniture {
         }
     }
 
-    public static final class Bell extends Facing {
+    public static final class Bell extends ShapedFacing {
         public static final PropertyEnum<Attachment> ATTACHMENT = PropertyEnum.create("attachment", Attachment.class);
-        private static final AxisAlignedBB FLOOR_NS = new AxisAlignedBB(0, 0, 4 / 16D, 1, 1, 12 / 16D);
-        private static final AxisAlignedBB FLOOR_EW = new AxisAlignedBB(4 / 16D, 0, 0, 12 / 16D, 1, 1);
-        private static final AxisAlignedBB HANGING = new AxisAlignedBB(4 / 16D, 4 / 16D, 4 / 16D, 12 / 16D, 1, 12 / 16D);
-        private static final AxisAlignedBB WALL_NS = new AxisAlignedBB(4 / 16D, 4 / 16D, 0, 12 / 16D, 1, 1);
-        private static final AxisAlignedBB WALL_EW = new AxisAlignedBB(0, 4 / 16D, 4 / 16D, 1, 1, 12 / 16D);
+        /** Today's {@code BellBlock} shapes. */
+        public static final Shape FLOOR_NS = Shapes.pixels(0, 0, 4, 16, 16, 12);
+        public static final Shape FLOOR_EW = Shapes.pixels(4, 0, 0, 12, 16, 16);
+        public static final Shape BELL = Shapes.or(Shapes.pixels(5, 6, 5, 11, 13, 11), Shapes.pixels(4, 4, 4, 12, 6, 12));
+        public static final Shape BETWEEN_NS = Shapes.or(BELL, Shapes.pixels(7, 13, 0, 9, 15, 16));
+        public static final Shape BETWEEN_EW = Shapes.or(BELL, Shapes.pixels(0, 13, 7, 16, 15, 9));
+        /** A single wall bell's bar runs to the wall it faces: drawn facing north, turned for the others. */
+        public static final Map<EnumFacing, Shape> TO_WALL = Shapes.rotateHorizontal(Shapes.or(BELL, Shapes.pixels(7, 13, 0, 9, 15, 13)));
+        public static final Shape CEILING = Shapes.or(BELL, Shapes.pixels(7, 13, 7, 9, 16, 9));
+        private final StateShapes shapes;
 
         public Bell() {
             super(Material.IRON, MapColor.GOLD);
             setDefaultState(this.blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH).withProperty(ATTACHMENT, Attachment.FLOOR));
+            this.shapes = StateShapes.of(this, Bell::shapeOf);
+        }
+
+        static Shape shapeOf(IBlockState state) {
+            EnumFacing facing = state.getValue(FACING);
+            boolean ns = facing.getAxis() == EnumFacing.Axis.Z;
+            switch (state.getValue(ATTACHMENT)) {
+                case FLOOR:
+                    return ns ? FLOOR_NS : FLOOR_EW;
+                case CEILING:
+                    return CEILING;
+                case DOUBLE_WALL:
+                    return ns ? BETWEEN_NS : BETWEEN_EW;
+                default:
+                    return TO_WALL.get(facing);
+            }
+        }
+
+        /** Today's outline and collision, one shape. */
+        @Override
+        public Shape getShape(IBlockState state, IBlockAccess world, BlockPos pos) {
+            return this.shapes.get(state);
         }
 
         @Override
@@ -339,25 +436,6 @@ public final class SuppliedFurniture {
             return false;
         }
 
-        @Override
-        @SuppressWarnings("deprecation")
-        public BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing face) {
-            return BlockFaceShape.UNDEFINED;
-        }
-
-        @Override
-        @SuppressWarnings("deprecation")
-        public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos) {
-            boolean ns = state.getValue(FACING).getAxis() == EnumFacing.Axis.Z;
-            switch (state.getValue(ATTACHMENT)) {
-                case FLOOR:
-                    return ns ? FLOOR_NS : FLOOR_EW;
-                case CEILING:
-                    return HANGING;
-                default:
-                    return ns ? WALL_NS : WALL_EW;
-            }
-        }
 
         /** Today's placement: by the face clicked, a wall bell between two blocks when both sides hold it. */
         @Override

@@ -110,6 +110,7 @@ public final class SelfTestRunner {
                     case "rideeffects": RideEffectsTests.schedule(); break;
                     case "features": FeatureTests.schedule(); break;
                     case "lootmods": LootModifierTests.schedule(); break;
+                    case "shapes": ShapeTests.schedule(); break;
                     default: fail("unknown self-test group", group); break;
                 }
             }
@@ -167,6 +168,7 @@ public final class SelfTestRunner {
         FreezeTests.schedule();
         FeatureTests.schedule();
         LootModifierTests.schedule();
+        ShapeTests.schedule();
         LookFeelTests.schedule();
         CoreLook113To115Tests.schedule();
         Look116118Tests.schedule();

@@ -170,6 +170,14 @@
     apart, the whole square at 100% at the end, no join screen with spawn chunks), `ClientJoinLoadingTests` (no spawn
     chunks: the screen up through the join, centered on the player, the 7 by 7 full at 100%, a square with nothing outside
     11 by 11, closed on readiness and not the timeout), `PresentationTests` (the prepared radius, the final picture kept), `PatchTests` (P100).
+*   Block shapes made of several boxes (`shape.*`, API "Block shapes"), today's `VoxelShape`: `Shapes.box`/`pixels`,
+    `or`, `join` with a `BooleanOp`, rotation per facing (`rotateHorizontal`, `rotateAll`), `StateShapes` (one shape
+    per state, worked out once). A block implements `ShapedBlock` (outline, collision and crosshair shapes) and extends
+    `BlockShaped` or routes six 1.12.2 methods through `ShapedBlocks`: entities stand on each box, pistons push and
+    carry it box by box, the crosshair picks the box it reaches (`subHit`), and Core draws every edge of the outline
+    (`shape.client.ShapeOutlines`, Forge's highlight event; the high contrast outline too). Patch P99: arrows trace
+    the collision shape and stick only inside one of its boxes, so they fly through a shape's gaps. Core's supplied
+    lectern and bell have today's `LecternBlock` and `BellBlock` shapes (the lectern's stepped top, the bell's bar).
 
 # 1.5.0
 

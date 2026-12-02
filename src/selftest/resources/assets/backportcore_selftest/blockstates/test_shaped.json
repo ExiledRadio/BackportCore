@@ -1,0 +1,8 @@
+{
+    "variants": {
+        "facing=north": { "model": "stone_stairs", "y": 270, "uvlock": true },
+        "facing=east": { "model": "stone_stairs", "uvlock": true },
+        "facing=south": { "model": "stone_stairs", "y": 90, "uvlock": true },
+        "facing=west": { "model": "stone_stairs", "y": 180, "uvlock": true }
+    }
+}

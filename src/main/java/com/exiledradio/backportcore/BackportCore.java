@@ -124,6 +124,8 @@ public final class BackportCore {
             com.exiledradio.backportcore.horse.client.HorseLook.preInit();
             // 1.19.3's vex model with Core's 1.19 textures (vex/client/VexLook).
             com.exiledradio.backportcore.vex.client.VexLook.preInit();
+            // Multi-box block outlines (shape/client/ShapeOutlines, 1.6.0).
+            com.exiledradio.backportcore.shape.client.ShapeOutlines.register();
         }
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.freeze.FreezeEvents());
         com.exiledradio.backportcore.settings.SettingsNetwork.init();
