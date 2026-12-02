@@ -23,8 +23,10 @@ import java.util.Map;
  * Trim overlays fitted to other mods' armor icons ({@code assets/backportcore/armor_trim_icons.json}, read from Core
  * and every resource pack; a later pack's entry replaces an earlier one): an item id to an overlay in
  * {@code textures/trims/items/fitted/} (the same grey levels as 1.20's {@code trims/items/<slot>_trim}, which the trim's
- * palette colors), or {@code "none"}: no overlay on that icon. Made for the armor of RLCraft and RLCraft Dregora, each
- * checked by eye; an item not listed falls back to its slot's overlay when its icon is drawn in vanilla's shape.
+ * palette colors), {@code "none"}: no overlay on that icon, {@code "untrimmable"}: no trim at all, or {@code "auto"}:
+ * checked, and the automatic fit is right. Made for the armor of RLCraft and RLCraft Dregora, each checked by eye; the
+ * listed items are what {@code ArmorTrims.ModdedArmor.CHECKED} shows trims on. With {@code ALL}, an item not listed
+ * falls back to the automatic fit.
  */
 @SideOnly(Side.CLIENT)
 public final class TrimIcons {
@@ -34,6 +36,8 @@ public final class TrimIcons {
     static final String NONE = "none";
     /** The value for an item that takes no trim at all; its icon takes none either. */
     static final String UNTRIMMABLE = "untrimmable";
+    /** The value for an item checked by eye whose automatic fit is right. */
+    static final String AUTO = "auto";
 
     private static Map<ResourceLocation, String> byItem = new HashMap<ResourceLocation, String>();
 
@@ -66,14 +70,19 @@ public final class TrimIcons {
     @Nullable
     public static String get(@Nullable ResourceLocation item) {
         String v = item == null ? null : byItem.get(item);
-        return UNTRIMMABLE.equals(v) ? NONE : v;
+        return UNTRIMMABLE.equals(v) ? NONE : AUTO.equals(v) ? null : v;
+    }
+
+    /** @return true when the item was checked by eye: listed with any value */
+    public static boolean checked(@Nullable ResourceLocation item) {
+        return item != null && byItem.containsKey(item);
     }
 
     /** Every fitted overlay named, once. */
     static Collection<String> overlays() {
         LinkedHashSet<String> out = new LinkedHashSet<String>();
         for (String v : byItem.values()) {
-            if (!NONE.equals(v) && !UNTRIMMABLE.equals(v)) {
+            if (!NONE.equals(v) && !UNTRIMMABLE.equals(v) && !AUTO.equals(v)) {
                 out.add(v);
             }
         }

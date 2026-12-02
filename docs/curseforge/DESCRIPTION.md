@@ -37,6 +37,7 @@ Its one block is today's jigsaw block, for operators building jigsaw structures.
 *   **One copy of each block.** Some blocks belong to one update but are needed by another: 1.14's villages are built from 1.13's stripped logs and blue ice, for example. Backport Core has stripped logs and wood, wood trapdoors, buttons and pressure plates, blue ice and sea pickles itself, so every backport uses the same ones, and keeps the table of which backport owns each shared block, so whichever owner is installed provides it and the others use it. A world can move its blocks and items over from another mod's copies, on demand or when that mod is removed. When two mods add the same block, one of each pair keeps its recipe and creative tab.
 *   **Dynamic Trees support**: with Dynamic Trees installed, each spot gets one kind of tree, Dynamic Trees' or the backport's, never both side by side; villages and camps grow its trees.
 *   **Trades and smithing for other mods**: a registry other mods can add villager and wandering trader trades to, and one for smithing table upgrades.
+*   **Armor trims on other mods' armor**: their icons show the trim, fitted to each piece, and armor with a model of its own shows it on the model, not on horns or spikes. Hats, crowns and masks take none. Checked piece by piece for RLCraft and RLCraft Dregora; the setting (Modded Armor Trims: Checked, All or Off) is Trails & Tales Backport's.
 
 ![The world loading screen with its chunk map](https://media.forgecdn.net/attachments/2315/484/core-loading-screen-jpg.jpg)
 

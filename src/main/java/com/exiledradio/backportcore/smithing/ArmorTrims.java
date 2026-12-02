@@ -281,6 +281,45 @@ public final class ArmorTrims {
         return null;
     }
 
+    /**
+     * Trims on other mods' armor beyond what 1.20 shows (icons not in vanilla's shapes, armor models of their own).
+     * <ul>
+     * <li>{@link #OFF}: as 1.20: such armor takes a trim but does not show it.</li>
+     * <li>{@link #CHECKED}: only the armor reviewed by eye ({@code assets/backportcore/armor_trim_icons.json}, with
+     * {@code armor_trim_models.json} for its models).</li>
+     * <li>{@link #ALL}: also every other mod's armor, fitted automatically (icons whose outline matches vanilla's, the
+     * body parts' own boxes of a model).</li>
+     * </ul>
+     */
+    public enum ModdedArmor {
+        OFF, CHECKED, ALL
+    }
+
+    @Nullable
+    private static Supplier<ModdedArmor> moddedArmorSetting;
+
+    /**
+     * Where the {@link ModdedArmor} mode comes from: a backport's own setting (Trails &amp; Tales Backport's). Asked each
+     * time armor is drawn, so a changed setting shows at once. Without one, {@link ModdedArmor#CHECKED}.
+     */
+    public static synchronized void moddedArmorSetting(Supplier<ModdedArmor> setting) {
+        moddedArmorSetting = setting;
+    }
+
+    /** @return the current {@link ModdedArmor} mode */
+    public static ModdedArmor moddedArmor() {
+        Supplier<ModdedArmor> s = moddedArmorSetting;
+        ModdedArmor m = null;
+        if (s != null) {
+            try {
+                m = s.get();
+            } catch (RuntimeException e) {
+                m = null;
+            }
+        }
+        return m == null ? ModdedArmor.CHECKED : m;
+    }
+
     private static java.util.Set<String> untrimmable;
 
     /**

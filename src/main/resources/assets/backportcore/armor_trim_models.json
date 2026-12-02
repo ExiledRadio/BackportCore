@@ -1,3 +1,15 @@
 {
-  "_about": "Which boxes of armor models of their own take a trim: see TrimModelRules. Body parts are head, headwear, body, rightArm, leftArm, rightLeg, leftLeg; other names are the model's own fields; #n is one box. Without an entry: the body parts' own boxes take it, what hangs from them (horns, teeth, spikes, fins, crests) does not, flat planes never do, and only where the armor's own texture is drawn. Every armor model of its own in RLCraft Dregora was checked and needs no entry."
+  "_about": "Which boxes of armor models of their own take a trim: see TrimModelRules. Body parts are head, headwear, body, rightArm, leftArm, rightLeg, leftLeg; other names are the model's own fields; #n is one box. Without an entry: the body parts' own boxes take it, what hangs from them (horns, teeth, spikes, fins, crests) does not, flat planes never do, and only where the armor's own texture is drawn. Every armor model of its own in RLCraft Dregora was checked and needs no entry but Ice and Fire's dragon helmets (the snout and jaw are the helmet's front; the head behind them shows only slivers; keep holds the teeth and the tooth rows, texels [x, y, width, height] of the 64-wide texture). Varied Commodities' skirts take their own pictures (SkirtTrim, textures/trims/models/skirt/). Undead Rising's swine mask takes no trim (armor_trim_icons.json).",
+  "com.github.alexthe666.iceandfire.client.model.ModelFireDragonArmor": {
+    "paint": ["HeadFront", "Jaw"],
+    "keep": [[8, 10, 8, 2], [33, 11, 22, 2], [39, 21, 17, 5], [6, 38, 9, 3], [6, 49, 17, 3], [6, 55, 17, 3]]
+  },
+  "com.github.alexthe666.iceandfire.client.model.ModelIceDragonArmor": {
+    "paint": ["HeadFront", "Jaw"],
+    "keep": [[8, 10, 8, 2], [33, 11, 22, 2], [39, 21, 17, 5], [6, 38, 9, 3], [6, 49, 17, 3], [6, 55, 17, 3]]
+  },
+  "com.github.alexthe666.iceandfire.client.model.ModelLightningDragonArmor": {
+    "paint": ["HeadFront", "Jaw"],
+    "keep": [[8, 10, 8, 2], [33, 11, 22, 2], [39, 21, 17, 5], [6, 38, 9, 3], [6, 49, 17, 3], [6, 55, 17, 3]]
+  }
 }

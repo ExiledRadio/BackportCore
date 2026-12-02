@@ -271,14 +271,6 @@ public final class CoreConfig {
         })
         @Setting.Client
         public BlockUpdates blockUpdates = BlockUpdates.PLAYER_AFFECTED;
-
-        /**
-         * Armor trims on other mods' armor, beyond what 1.20 shows: fitted icon overlays, and trims on armor that
-         * draws its own model. Still in testing, so hidden: not in the config file or the settings screen, off unless
-         * the client starts with {@code -Dbackportcore.moddedArmorTrims=true}. Off is 1.20's behavior.
-         */
-        @Config.Ignore
-        public boolean moddedArmorTrims = Boolean.getBoolean("backportcore.moddedArmorTrims");
     }
 
     public static final class PresentationSettings {

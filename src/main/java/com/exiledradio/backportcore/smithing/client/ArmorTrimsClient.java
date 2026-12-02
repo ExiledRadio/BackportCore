@@ -9,6 +9,7 @@ import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.client.renderer.entity.RenderManager;
+import net.minecraft.client.renderer.entity.layers.LayerArmorBase;
 import net.minecraft.client.renderer.entity.layers.LayerBipedArmor;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -83,43 +84,100 @@ public final class ArmorTrimsClient {
         RenderManager manager = Minecraft.getMinecraft().getRenderManager();
         List<Render<?>> renderers = new ArrayList<Render<?>>(manager.entityRenderMap.values());
         renderers.addAll(manager.getSkinMap().values());
-        int replaced = 0, added = 0;
+        int[] counts = new int[2];
         for (Render<?> r : renderers) {
-            if (!(r instanceof RenderLivingBase)) {
-                continue;
+            if (r instanceof RenderLivingBase) {
+                install((RenderLivingBase<?>) r, counts);
             }
-            List<LayerRenderer<?>> layers = layers((RenderLivingBase<?>) r);
-            if (layers == null) {
-                continue;
-            }
-            for (int i = 0; i < layers.size(); i++) {
-                LayerRenderer<?> layer = layers.get(i);
-                if (!(layer instanceof LayerBipedArmor) || layer instanceof TrimmedArmorLayer) {
-                    continue;
+        }
+        BackportCore.LOGGER.info("Armor trims: {} armor layers replaced, {} trim layers added.", counts[0], counts[1]);
+    }
+
+    /**
+     * One renderer's armor layers: a vanilla one becomes a {@link TrimmedArmorLayer}; any other gets a {@link TrimLayer},
+     * added at the end of the list so no other layer moves (Mo' Bends puts layers back by index); a trim layer whose
+     * armor layer is gone (swapped out) goes too.
+     */
+    private static void install(RenderLivingBase<?> r, int[] counts) {
+        List<LayerRenderer<?>> layers = layers(r);
+        if (layers == null) {
+            return;
+        }
+        java.util.Set<LayerRenderer<?>> followed = java.util.Collections.newSetFromMap(
+                new java.util.IdentityHashMap<LayerRenderer<?>, Boolean>());
+        for (int i = 0; i < layers.size(); i++) {
+            LayerRenderer<?> layer = layers.get(i);
+            if (layer instanceof TrimLayer) {
+                LayerArmorBase<?> armor = ((TrimLayer) layer).armor();
+                boolean present = false;
+                for (LayerRenderer<?> l : layers) {
+                    present |= l == armor;
                 }
-                if (i + 1 < layers.size() && layers.get(i + 1) instanceof TrimLayer) {
-                    continue;
-                }
-                LayerBipedArmor armor = (LayerBipedArmor) layer;
-                if (TrimmedArmorLayer.canReplace(armor)) {
-                    layers.set(i, new TrimmedArmorLayer((RenderLivingBase<?>) r, armor));
-                    replaced++;
-                } else {
-                    layers.add(i + 1, new TrimLayer((RenderLivingBase<?>) r, armor));
-                    added++;
-                    i++;
+                if (!present || !followed.add(armor)) {
+                    layers.remove(i);
+                    i--;
                 }
             }
         }
-        BackportCore.LOGGER.info("Armor trims: {} armor layers replaced, {} trim layers added.", replaced, added);
+        int size = layers.size();
+        for (int i = 0; i < size; i++) {
+            LayerRenderer<?> layer = layers.get(i);
+            if (!(layer instanceof LayerArmorBase) || layer instanceof TrimmedArmorLayer || followed.contains(layer)) {
+                continue;
+            }
+            if (layer instanceof LayerBipedArmor && TrimmedArmorLayer.canReplace((LayerBipedArmor) layer)) {
+                layers.set(i, new TrimmedArmorLayer(r, (LayerBipedArmor) layer));
+                counts[0]++;
+            } else {
+                layers.add(new TrimLayer(r, (LayerArmorBase<?>) layer));
+                followed.add(layer);
+                counts[1]++;
+            }
+        }
     }
+
+    /** Each renderer's armor layer as last seen: a mod that swaps it later (Mo' Bends, on first render) is followed. */
+    private static final Map<RenderLivingBase<?>, LayerRenderer<?>> SEEN = new java.util.WeakHashMap<RenderLivingBase<?>, LayerRenderer<?>>();
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void beforeRender(net.minecraftforge.client.event.RenderLivingEvent.Pre<?> event) {
+        if (!layersInstalled) {
+            return;
+        }
+        RenderLivingBase<?> r = event.getRenderer();
+        List<LayerRenderer<?>> layers = layers(r);
+        if (layers == null) {
+            return;
+        }
+        LayerRenderer<?> armor = null;
+        for (LayerRenderer<?> l : layers) {
+            if (l instanceof LayerArmorBase) {
+                armor = l;
+                break;
+            }
+        }
+        if (SEEN.containsKey(r) && SEEN.get(r) == armor) {
+            return;
+        }
+        int[] counts = new int[2];
+        install(r, counts);
+        SEEN.put(r, armor);
+        if (counts[0] + counts[1] > 0) {
+            BackportCore.LOGGER.info("Armor trims: {}'s armor layer changed to {}; {} replaced, {} trim layers added.",
+                    r.getClass().getSimpleName(), armor == null ? null : armor.getClass().getName(), counts[0], counts[1]);
+        }
+    }
+
+    private static java.lang.reflect.Field layerField;
 
     @SuppressWarnings("unchecked")
     private static List<LayerRenderer<?>> layers(RenderLivingBase<?> renderer) {
         try {
-            return (List<LayerRenderer<?>>) ObfuscationReflectionHelper.getPrivateValue(RenderLivingBase.class, renderer,
-                    "field_177097_h");
-        } catch (RuntimeException e) {
+            if (layerField == null) {
+                layerField = ObfuscationReflectionHelper.findField(RenderLivingBase.class, "field_177097_h");
+            }
+            return (List<LayerRenderer<?>>) layerField.get(renderer);
+        } catch (Exception e) {
             BackportCore.LOGGER.warn("Armor trims: no layer list on {}", renderer.getClass().getName());
             return null;
         }
@@ -265,7 +323,7 @@ public final class ArmorTrimsClient {
             wrapped++;
         }
         BackportCore.LOGGER.info("Armor trims: {} armor item models take trims ({} of them other mods' armor in vanilla's"
-                + " shapes, shown with Trims on Modded Armor).", wrapped, modded);
+                + " shapes, shown by ArmorTrims.moddedArmor()).", wrapped, modded);
     }
 
     @SuppressWarnings("unchecked")
@@ -278,9 +336,20 @@ public final class ArmorTrimsClient {
         }
     }
 
-    /** @return true when trims show on other mods' armor: icons in vanilla's shapes, and armor with its own model */
-    static boolean moddedArmor() {
-        return com.exiledradio.backportcore.CoreConfig.rendering.moddedArmorTrims;
+    /**
+     * @return true when this other mod's armor shows its trim beyond 1.20 (an icon not in vanilla's shapes, a model of
+     * its own): never with {@link ArmorTrims.ModdedArmor#OFF}, when checked by eye ({@link TrimIcons#checked}) with
+     * {@code CHECKED}, always with {@code ALL}
+     */
+    static boolean moddedArmor(Item item) {
+        switch (ArmorTrims.moddedArmor()) {
+            case OFF:
+                return false;
+            case ALL:
+                return true;
+            default:
+                return TrimIcons.checked(item.getRegistryName());
+        }
     }
 
     static TextureAtlasSprite sprite(ResourceLocation name) {

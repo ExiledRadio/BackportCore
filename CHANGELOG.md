@@ -103,6 +103,28 @@
     `ModelPart` model system and `BabyModel`, and the keyframe animations with `AnimatedPart` for 1.12-style models,
     replacing the copies in Update Aquatic, Village & Pillage, Buzzy Bees, Nether Update, Caves & Cliffs, Game Drops,
     Tricky Trials and Wild Update Backports. Keyframes blend as 26.x does after an animation's last keyframe.
+*   Trims on other mods' armor, three ways (`ArmorTrims.ModdedArmor`: OFF, CHECKED, ALL), set by a backport through
+    `ArmorTrims.moddedArmorSetting(Supplier)` (Trails & Tales Backport's Modded Armor Trims); CHECKED without one. Core's
+    own `rendering.moddedArmorTrims` is gone. CHECKED shows trims only on the armor listed in
+    `assets/backportcore/armor_trim_icons.json` (checked by eye in RLCraft Dregora: 108 fitted overlays, `"auto"` where
+    the automatic fit is right, `"none"`, `"untrimmable"`; 277 items); ALL also on every other mod's armor. Icons get
+    the fitted overlay, or vanilla's kept to the armor's body (`IconShapes.clip`). Armor with a model of its own shows
+    the trim on that model's own boxes where its texture is drawn (`ProjectedTrim`), not on horns, spikes, teeth or
+    fins, nor on flat planes (`armor_trim_models.json` overrides per model: Ice and Fire's dragon helmets also take
+    it on the snout and jaw, laid straight across, leaving the teeth and the tooth row their own look; a rule's
+    `keep` lists texels that never take it). Varied Commodities' skirts take a picture of their own per pattern
+    (`textures/trims/models/skirt/`, the skirt unrolled, front in the middle; `SkirtTrim`), not the leggings pattern
+    repeated on all ten pleats. Hats, crowns, masks, glasses and the like are untrimmable (among
+    them Ice and Fire's blindfold and earplugs, Undead Rising's Crown of Rule and swine mask;
+    `ArmorTrims.isTrimmable`, both sides). Fixed: RLMixins' parasite
+    armor and Undead Rising armor showed no trim, as asking for their model a second time hid all its parts.
+*   Fixed: with Mo' Bends, players (and the mobs it animates) showed no armor trims. It swaps the armor layer for its
+    own (a `LayerArmorBase`, not a `LayerBipedArmor`) on first render, after Core's layers are in place. Core now checks
+    each renderer's armor layer before it renders (`ArmorTrimsClient.beforeRender`) and follows any armor layer with a
+    `TrimLayer`, added at the end of the list so no layer moves (Mo' Bends puts its swapped layers back by index).
+    The trim layer asks the armor layer for the model it drew (`getArmorModelHook`) and its part visibility, and
+    painted trims are baked into a texture in the armor's own layout (`ProjectedTrim`, once per model, trim and armor
+    texture) and drawn with that model, as leather's overlay is: trims bend with Mo' Bends' cut limbs.
 
 # 1.5.0
 
