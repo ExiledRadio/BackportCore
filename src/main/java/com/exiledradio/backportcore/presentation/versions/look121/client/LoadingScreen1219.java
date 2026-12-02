@@ -24,9 +24,11 @@ import javax.annotation.Nullable;
  * the blurred panorama with 1.20.5's dark menu tile over it, "Loading terrain...", a 200 by 2 progress bar under it (black,
  * filled green), and the chunks being prepared as a 33 by 33 grid of 2 by 2 cells below, in 1.21.9's status colors.
  *
- * <p>1.12.2 prepares the area around the world spawn before the player joins, so the grid is centered there (Core's
- * {@code SpawnProgress}); the progress is 1.12.2's own count of that area, eased as 1.21.9 eases it (a fifth of the
- * way each tick). The panorama is blurred as 1.20.5's menus blur it (Core's {@code renderBlurred}, radius 5).
+ * <p>With spawn chunks, 1.12.2 prepares the area around the world spawn before the player joins, so the grid is centered
+ * there (Core's {@code SpawnProgress}) and the progress is 1.12.2's own count of that area. With none (1.21.9's rule),
+ * the screen stays up through the join (Core's {@code JoinLoadingScreen}) and the grid follows the chunks loading
+ * around the joining player, the progress 1.21.9's {@code LevelLoadProgressTracker}. Either is eased as 1.21.9 eases it
+ * (a fifth of the way each tick). The panorama is blurred as 1.20.5's menus blur it (Core's {@code renderBlurred}, radius 5).
  */
 @SideOnly(Side.CLIENT)
 public final class LoadingScreen1219 implements LoadingScreens.Drawer {

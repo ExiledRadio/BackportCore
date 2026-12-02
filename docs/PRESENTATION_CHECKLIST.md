@@ -73,7 +73,10 @@ Create a new world and load an existing one, each with these installed:
       fast machine), then the same grid.
 - [ ] Loading an existing world: the grid turns white almost at once.
 - [ ] 1.20.5 or later (Trails & Tales Backport): the grid fills its 5 by 5 square cell by cell over the panorama,
-      and stays filled until the world shows; with Tricky Trials Backport (no spawn chunks), the bar is full at once.
+      and stays filled until the world shows.
+- [ ] Tricky Trials Backport (no spawn chunks, 1.21.9): the screen stays up after the server starts, the grid jumps to
+      the player's chunk and fills around it, the bar runs from about a sixth to full, and the world shows with the
+      player's surroundings already built (no sky-only first frames).
 - [ ] Leaving a world ("Saving world") and any other mod's progress screens look as before.
 
 ## Versioned defaults

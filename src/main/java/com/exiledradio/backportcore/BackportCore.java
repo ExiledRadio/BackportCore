@@ -316,12 +316,14 @@ public final class BackportCore {
     @Mod.EventHandler
     public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent event) {
         com.exiledradio.backportcore.command.ModernCommands.serverStopped();
+        SpawnProgress.stop();
     }
 
     /** Also starts {@code -Dbackportcore.seeddump=<folder>}: the overworld's seed-parity dump (a dev tool). */
     @Mod.EventHandler
     public void serverStarted(FMLServerStartedEvent event) {
-        SpawnProgress.finish();
+        // With nothing prepared (1.21.9), a singleplayer world goes on to the chunks around the joining player.
+        SpawnProgress.finish(!event.getSide().isServer());
         // Who generates the overworld, the nether and the end ("Backport check:", util/WorldGenCheck).
         com.exiledradio.backportcore.util.WorldGenCheck.check();
         com.exiledradio.backportcore.util.CrashCheck.selfTest();

@@ -64,7 +64,7 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
         firstGridAt = 0L;
     }
 
-    private static void countFrame(LoadingScreens.Frame frame) {
+    static void countFrame(LoadingScreens.Frame frame) {
         if (!frame.preparingSpawn) {
             return;
         }
@@ -91,6 +91,12 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
         lastTracked = tracked;
         lastPercent = frame.percent;
     }
+
+    /**
+     * True once this screen has drawn a frame of the singleplayer world now loading: Core's screen is the one showing,
+     * also when another mod wraps it (a capture tool) and so is what {@code Minecraft.loadingScreen} holds.
+     */
+    static volatile boolean drawnThisLoad;
 
     private static boolean warned;
     private static Field running;
@@ -122,9 +128,20 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
         }
     }
 
+    /**
+     * @return true while {@link JoinLoadingScreen} is up: {@code Minecraft.loadWorld} then draws 1.12.2's empty loading
+     * frame over it, which 1.21.9 has no such frame for
+     */
+    private boolean joinScreenUp() {
+        return this.mc.currentScreen instanceof JoinLoadingScreen;
+    }
+
     @Override
     public void resetProgressAndMessage(String message) {
         this.title = message;
+        if (joinScreenUp()) {
+            return;
+        }
         if (message != null && !message.isEmpty()) {
             this.saving = false;
         }
@@ -141,6 +158,7 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
         if (message != null && message.equals(I18n.format("menu.loadingLevel"))) {
             // launchIntegratedServer, right after it starts the server thread: the last world's grid is gone.
             com.exiledradio.backportcore.presentation.SpawnProgress.loadBegins();
+            drawnThisLoad = false;
         }
         super.displaySavingString(message);
     }
@@ -148,6 +166,9 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
     @Override
     public void displayLoadingString(String message) {
         this.message = message;
+        if (joinScreenUp()) {
+            return;
+        }
         if (loadingWorld()) {
             draw();
             return;
@@ -213,6 +234,9 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
 
     @Override
     public void setLoadingProgress(int progress) {
+        if (joinScreenUp()) {
+            return;
+        }
         if (loadingWorld()) {
             draw();
             return;
@@ -226,7 +250,7 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
 
     /**
      * @return true while Core's world-loading screen draws a revision with the chunk grid (1.14 on) for a singleplayer
-     * world: {@code launchIntegratedServer} then redraws it every 16 ms, as 1.14 on do (P99)
+     * world: {@code launchIntegratedServer} then redraws it every 16 ms, as 1.14 on do (P100)
      */
     static boolean drawsGrid() {
         Minecraft mc = Minecraft.getMinecraft();
@@ -259,7 +283,7 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
 
     /**
      * As 1.12.2's {@code setLoadingProgress} sets up a frame, with the revision's drawer in place of its text. A grid
-     * revision draws every call (P99 calls every 16 ms, as 1.14's loop renders a frame each time round); the text
+     * revision draws every call (P100 calls every 16 ms, as 1.14's loop renders a frame each time round); the text
      * revisions at most every 50 ms, as 1.12.2's own screen.
      */
     private void draw() {
@@ -302,6 +326,7 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
                 LoadingScreens.Frame frame = LoadingScreens.frame(this.title, this.message);
                 drawer.draw(this.mc, width, height, frame);
                 countFrame(frame);
+                drawnThisLoad = true;
                 frames++;
                 lastRevision = revision;
             }

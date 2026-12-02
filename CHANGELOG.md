@@ -128,13 +128,21 @@
 *   Fixed: the world-loading grid never filled in a real game. Trails & Tales Backport prepares 1.20.5's 5 by 5 spawn
     chunks and Tricky Trials Backport none (1.21.9), but the grid and its percentage assumed 1.12.2's 25 by 25, so it
     showed a black square with an empty bar. `SpawnProgress` now asks the backport that resizes `initialWorldChunkLoad`
-    (`prepareBlocks()`) and is at 100% when nothing is prepared. The grid shows from the moment the server makes the
-    overworld (black, 0%), as 1.14 on show it while the levels are created, and keeps the final picture until the screen
-    closes (it went black between "server started" and the client joining). From the 1.14 revision on, the loading screen
-    redraws every 16 ms, as 1.14's `doWorldLoad` loop does, instead of 1.12.2's 200 (patch P99,
-    `PresentationHooks.worldLoadWait`), so the grid fills chunk by chunk. Self-tests: `ClientPresentationTests` (the grid
-    before the spawn is set, at least 20 fill steps, frames under 60 ms apart, the whole square at 100% at the end),
-    `PresentationTests` (the prepared radius, the final picture kept), `PatchTests` (P99).
+    (`prepareBlocks()`). The grid shows from the moment the server makes the overworld (black, 0%), as 1.14 on show it
+    while the levels are created, and keeps the final picture until the screen closes (it went black between "server
+    started" and the client joining). From the 1.14 revision on, the loading screen redraws every 16 ms, as 1.14's
+    `doWorldLoad` loop does, instead of 1.12.2's 200 (patch P100, `PresentationHooks.worldLoadWait`), so the grid fills
+    chunk by chunk.
+    With no spawn chunks (Tricky Trials' default), the screen now does what 1.21.9's does: it stays up through the join
+    (`JoinLoadingScreen` in place of `GuiScreenWorking` and "Loading terrain...") and the grid moves to the joining
+    player's chunk and fills from the chunks loading around the player. The bar is 1.21.9's `LevelLoadProgressTracker`: 10
+    of 59 for the server's start, then one for each chunk of the player's 7 by 7. The screen closes once that 7 by 7 has
+    loaded and the player's own section has been built on the client, or after 30 seconds, plus 1.21.9's 500 ms. With
+    spawn chunks (25 by 25, or T&T's 5 by 5) the screen still closes as the server starts.
+    Self-tests: `ClientPresentationTests` (the grid before the spawn is set, at least 20 fill steps, frames under 60 ms
+    apart, the whole square at 100% at the end, no join screen with spawn chunks), `ClientJoinLoadingTests` (no spawn
+    chunks: the screen up through the join, centered on the player, the 7 by 7 loaded at 100%, closed on readiness and not
+    the timeout), `PresentationTests` (the prepared radius, the final picture kept), `PatchTests` (P100).
 
 # 1.5.0
 

@@ -1632,7 +1632,7 @@ or passes an existing constant through a hook of the same type.
     `StructureExportTests` (`-PselftestOnly=structexport`): P98 applied; a structure block's save writes both files,
     the 1.12.2 one equal to `Template.writeToNBT`; switched off, only the 1.12.2 file.
 
-## P99. The world-loading screen's frame rate
+## P100. The world-loading screen's frame rate
 
 *   **Class**: `net.minecraft.client.Minecraft`, `launchIntegratedServer(Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/world/WorldSettings;)V`
     (`func_71371_a`). **Transformer**: `asm/WorldLoadWaitTransformer`. **Hook**: `presentation/client/PresentationHooks.worldLoadWait`.
@@ -1649,5 +1649,5 @@ or passes an existing constant through a hook of the same type.
     called, at most every 10 ms.
 *   **Fails safe**: no `launchIntegratedServer`, or not exactly one `200L` in it: left as it is, one log line; the grid then
     fills five times a second.
-*   **Tested**: `PatchTests` (`-PselftestOnly=patches`): one hook call, dev and SRG chains. `ClientPresentationTests`: P99
+*   **Tested**: `PatchTests` (`-PselftestOnly=patches`): one hook call, dev and SRG chains. `ClientPresentationTests`: P100
     applied; creating a world, the grid's frames come under 60 ms apart and show at least 20 steps of filling.

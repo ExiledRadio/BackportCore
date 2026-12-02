@@ -313,10 +313,10 @@ public final class PresentationHooks {
         return Presentation.isAtLeast(com.exiledradio.backportcore.presentation.LookArea.MENUS, "1.21.2") ? 60 : vanilla;
     }
 
-    // ---- P99: the world-loading wait ----
+    // ---- P100: the world-loading wait ----
 
     /**
-     * P99: the milliseconds {@code launchIntegratedServer} sleeps between loading-screen frames while the integrated
+     * P100: the milliseconds {@code launchIntegratedServer} sleeps between loading-screen frames while the integrated
      * server starts. From 1.14 (the chunk grid) the client redraws every 16 ms ({@code Thread.sleep(16L)} in
      * {@code doWorldLoad}'s loop), so the grid fills chunk by chunk; 1.12.2 and 1.13 wait 200 ms. 16 only while Core's
      * world-loading screen draws a grid revision; another mod's loading screen keeps 1.12.2's wait.
