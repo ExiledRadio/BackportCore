@@ -185,11 +185,28 @@ public final class ModernExport {
         return new File(worldRoot, "generated/" + id.getNamespace() + "/structure/" + id.getPath() + ".nbt");
     }
 
+    /** The running {@code writeTemplate}'s manager, server and id, from P98's head hook to its return hook. */
+    private static final ThreadLocal<Object[]> WRITING = new ThreadLocal<Object[]>();
+
+    /** Patch P98's head hook: remembers what {@code TemplateManager.writeTemplate} was asked to save. */
+    public static void beforeWriteTemplate(TemplateManager manager, @Nullable MinecraftServer server, ResourceLocation id) {
+        WRITING.set(new Object[] {manager, server, id});
+    }
+
+    /** Patch P98's return hook: the save's result, for the call {@link #beforeWriteTemplate} saw start. */
+    public static void afterWriteTemplate(boolean saved) {
+        Object[] call = WRITING.get();
+        WRITING.remove();
+        if (call != null) {
+            afterWriteTemplate(saved, (TemplateManager) call[0], (MinecraftServer) call[1], (ResourceLocation) call[2]);
+        }
+    }
+
     /**
-     * Patch P98's hook: runs after 1.12.2's {@code TemplateManager.writeTemplate}. Writes the modern copy of a template
-     * the world's own manager saved (a structure block's Save, Core's tools). Never throws: the 1.12.2 save has happened.
+     * Runs after 1.12.2's {@code TemplateManager.writeTemplate}. Writes the modern copy of a template the world's own
+     * manager saved (a structure block's Save, Core's tools). Never throws: the 1.12.2 save has happened.
      */
-    public static void afterWriteTemplate(boolean saved, TemplateManager manager, @Nullable MinecraftServer server, ResourceLocation id) {
+    static void afterWriteTemplate(boolean saved, TemplateManager manager, @Nullable MinecraftServer server, ResourceLocation id) {
         if (!saved || server == null || !CoreConfig.structure.exportModern) {
             return;
         }

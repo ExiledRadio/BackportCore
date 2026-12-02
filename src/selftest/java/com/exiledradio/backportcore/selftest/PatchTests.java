@@ -136,7 +136,7 @@ final class PatchTests {
             {"net.minecraft.client.gui.GuiTextField", "P92", new String[] {"textField"}},
             {"net.minecraft.client.gui.GuiSlot", "P92", new String[] {"list"}},
             // Every return of writeTemplate (five in 1.12.2's) hands its result on.
-            {"net.minecraft.world.gen.structure.template.TemplateManager", "P98", new String[] {"afterWriteTemplate*5"}},
+            {"net.minecraft.world.gen.structure.template.TemplateManager", "P98", new String[] {"beforeWriteTemplate", "afterWriteTemplate*5"}},
     };
 
     private PatchTests() {

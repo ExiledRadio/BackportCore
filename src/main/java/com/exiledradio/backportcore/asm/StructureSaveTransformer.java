@@ -14,11 +14,12 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Patch P98 (docs/PATCHES.md): today's copy of a saved structure. Before each {@code IRETURN} of
- * {@code TemplateManager.writeTemplate(MinecraftServer, ResourceLocation)}, the result is passed with the manager, server
- * and id to {@code structure.ModernExport.afterWriteTemplate}, which writes
- * {@code <world>/generated/<namespace>/structure/<path>.nbt}. The return value is vanilla's; the stack only grows by
- * the four values the call takes, so no frame changes.
+ * Patch P98 (docs/PATCHES.md): today's copy of a saved structure. At the head of
+ * {@code TemplateManager.writeTemplate(MinecraftServer, ResourceLocation)} the manager, server and id go to
+ * {@code structure.ModernExport.beforeWriteTemplate}; before each {@code IRETURN} the result goes to
+ * {@code afterWriteTemplate}, which writes {@code <world>/generated/<namespace>/structure/<path>.nbt}. The return value
+ * is vanilla's. Nothing loads a local past the head: the shipped (ProGuard) class's frames at the returns hold no
+ * locals, so an {@code ALOAD} there fails verification in a real game (the dev jar's frames keep them).
  */
 public final class StructureSaveTransformer implements IClassTransformer {
 
@@ -27,8 +28,9 @@ public final class StructureSaveTransformer implements IClassTransformer {
     private static final String TARGET = "net.minecraft.world.gen.structure.template.TemplateManager";
     private static final String DESC = "(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/util/ResourceLocation;)Z";
     private static final String HOOK = "com/exiledradio/backportcore/structure/ModernExport";
-    private static final String HOOK_DESC = "(ZLnet/minecraft/world/gen/structure/template/TemplateManager;"
+    private static final String BEFORE_DESC = "(Lnet/minecraft/world/gen/structure/template/TemplateManager;"
             + "Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/util/ResourceLocation;)V";
+    private static final String AFTER_DESC = "(Z)V";
 
     @Override
     public byte[] transform(String name, String transformedName, byte[] basicClass) {
@@ -51,13 +53,16 @@ public final class StructureSaveTransformer implements IClassTransformer {
             Asm.skipped(PATCH, WHAT, "no return found");
             return basicClass;
         }
+        InsnList head = new InsnList();
+        head.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        head.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        head.add(new VarInsnNode(Opcodes.ALOAD, 2));
+        head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK, "beforeWriteTemplate", BEFORE_DESC, false));
+        m.instructions.insert(head);
         for (AbstractInsnNode ret : returns) {
             InsnList call = new InsnList();
             call.add(new InsnNode(Opcodes.DUP));
-            call.add(new VarInsnNode(Opcodes.ALOAD, 0));
-            call.add(new VarInsnNode(Opcodes.ALOAD, 1));
-            call.add(new VarInsnNode(Opcodes.ALOAD, 2));
-            call.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK, "afterWriteTemplate", HOOK_DESC, false));
+            call.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK, "afterWriteTemplate", AFTER_DESC, false));
             m.instructions.insertBefore(ret, call);
         }
         Asm.applied(PATCH, WHAT);

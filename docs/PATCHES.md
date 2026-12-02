@@ -1611,7 +1611,7 @@ or passes an existing constant through a hook of the same type.
 
 *   **Class**: `net.minecraft.world.gen.structure.template.TemplateManager`,
     `writeTemplate(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/util/ResourceLocation;)Z` (`func_186238_c`).
-    **Transformer**: `asm/StructureSaveTransformer`. **Hook**: `structure/ModernExport.afterWriteTemplate`.
+    **Transformer**: `asm/StructureSaveTransformer`. **Hooks**: `structure/ModernExport.beforeWriteTemplate`, `afterWriteTemplate`.
     **Since**: 1.6.0. (Numbered after P96 on `claude/gamerule-names`, unmerged when this was written.)
 *   **Vanilla change**: none to 1.12.2's file. After it is written, a second file in today's format
     (26.3, DataVersion 5023) goes to `<world>/generated/<namespace>/structure/<path>.nbt`, where today's game keeps a
@@ -1619,13 +1619,15 @@ or passes an existing constant through a hook of the same type.
     section 7).
 *   **Why a patch**: no event fires when a template is written. The structure block's Save (`TileEntityStructure.save`)
     and every other caller (other mods, Core's tools) end in this one method.
-*   **What changes**: before each of the method's five `IRETURN`s, `DUP` the result and pass it with `this`, the server
-    and the id to the hook (`(ZLTemplateManager;LMinecraftServer;LResourceLocation;)V`). The return value is vanilla's.
+*   **What changes**: at the head, `this`, the server and the id go to `beforeWriteTemplate` (kept in a thread-local);
+    before each of the method's five `IRETURN`s, `DUP` the result and pass it to `afterWriteTemplate(Z)V`. The return
+    value is vanilla's. Nothing is loaded from a local at the returns: the shipped class's (ProGuard) frames there hold
+    no locals, so an `ALOAD 0` before a return is a VerifyError in a real game, though the dev jar verifies.
     The hook writes the copy only when the save succeeded, `structure.exportModern` is on and the manager is the
     overworld's own (another mod's `TemplateManager` in its own folder is left alone); it catches everything, so the
     1.12.2 save is never undone.
 *   **Fails safe**: no `writeTemplate`, or no `IRETURN` in it: left as it is, one log line; saves are then 1.12.2's
     only, and `/backportcore export-structure` still converts them.
-*   **Tested**: `PatchTests` (`-PselftestOnly=patches`): five hook calls, every method verifies, dev and SRG chains.
+*   **Tested**: `PatchTests` (`-PselftestOnly=patches`): the head call and five return calls, every method verifies, dev and SRG chains.
     `StructureExportTests` (`-PselftestOnly=structexport`): P98 applied; a structure block's save writes both files,
     the 1.12.2 one equal to `Template.writeToNBT`; switched off, only the 1.12.2 file.
