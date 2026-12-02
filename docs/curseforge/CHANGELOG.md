@@ -23,6 +23,7 @@
 *   For mod authors: wood sets (`wood.WoodSet`), boat items (`boat.BoatItems`), biome weights (`worldgen.BiomeWeights`) and the composter hand-over (`compat.Composting`) are now in Core. Game Drops, Trails & Tales, Tricky Trials, Caves & Cliffs, Wild Update, Nether Update and Update Aquatic use them instead of their own copies. Nothing changes in game.
 *   For mod authors: coremod helpers for the backports (`asm.AsmUtil`, `util.PatchCheck.verifyPatchedClasses`). The backports' patches use them instead of their own copies. No change in game.
 *   For mod authors: one mob model and keyframe animation library (`client.model`, `client.anim`) for the backports' ported models. The backports use it instead of their own copies. No change in game.
+*   For mod authors: `worldgen.climate.ModernClimate` gives a seed's modern overworld climate (temperature, humidity, continentalness, erosion, weirdness) bit for bit as 1.18 to 26.x compute it, and `OverworldSlots` says which of vanilla's biome slots a sample falls in. Tricky Trials Backport uses it to put pale gardens where vanilla does.
 
 # 1.5.1
 
