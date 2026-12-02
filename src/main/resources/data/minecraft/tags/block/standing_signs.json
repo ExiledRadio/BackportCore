@@ -1,0 +1,101 @@
+{
+  "values": [
+    "minecraft:standing_sign",
+    {
+      "id": "villagerbackport:spruce_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:spruce_sign",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:birch_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:birch_sign",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:acacia_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:acacia_sign",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:jungle_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:jungle_sign",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:dark_oak_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:dark_oak_sign",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:pale_oak_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:pale_oak_sign",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_sign",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_sign",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:mangrove_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:mangrove_sign",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:poplar_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:poplar_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:bamboo_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:bamboo_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:cherry_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:cherry_sign",
+      "required": false
+    }
+  ]
+}

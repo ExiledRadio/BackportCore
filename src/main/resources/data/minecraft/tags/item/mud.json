@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "wildupdatebackport:mud",
+      "required": false
+    },
+    {
+      "id": "backportcore:mud",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:muddy_mangrove_roots",
+      "required": false
+    },
+    {
+      "id": "backportcore:muddy_mangrove_roots",
+      "required": false
+    }
+  ]
+}

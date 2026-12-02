@@ -1,0 +1,81 @@
+{
+  "values": [
+    "minecraft:wooden_pressure_plate",
+    {
+      "id": "backportcore:spruce_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "backportcore:birch_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "backportcore:jungle_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "backportcore:acacia_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "backportcore:dark_oak_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:pale_oak_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "backportcore:pale_oak_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:mangrove_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "backportcore:mangrove_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:bamboo_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "backportcore:bamboo_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:cherry_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "backportcore:cherry_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:poplar_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "backportcore:poplar_pressure_plate",
+      "required": false
+    }
+  ]
+}

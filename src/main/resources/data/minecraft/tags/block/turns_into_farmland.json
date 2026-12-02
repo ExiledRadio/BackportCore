@@ -1,0 +1,7 @@
+{
+  "values": [
+    "minecraft:dirt[variant=dirt]",
+    "minecraft:grass",
+    "minecraft:grass_path"
+  ]
+}

@@ -1,0 +1,104 @@
+{
+  "values": [
+    {
+      "id": "trailsandtalesbackport:oak_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:oak_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:spruce_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:spruce_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:birch_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:birch_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:acacia_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:acacia_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:cherry_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:cherry_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:jungle_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:jungle_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:dark_oak_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:dark_oak_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:pale_oak_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:crimson_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:warped_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:mangrove_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:mangrove_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:bamboo_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:bamboo_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:poplar_wall_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:poplar_wall_hanging_sign",
+      "required": false
+    }
+  ]
+}

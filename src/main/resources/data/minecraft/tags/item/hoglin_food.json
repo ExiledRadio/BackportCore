@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "netherupdatebackport:crimson_fungus",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_fungus",
+      "required": false
+    }
+  ]
+}

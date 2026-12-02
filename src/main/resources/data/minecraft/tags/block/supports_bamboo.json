@@ -1,0 +1,15 @@
+{
+  "values": [
+    "#minecraft:sand",
+    "#minecraft:substrate_overworld",
+    "minecraft:gravel",
+    {
+      "id": "trailsandtalesbackport:suspicious_gravel",
+      "required": false
+    },
+    {
+      "id": "backportcore:suspicious_gravel",
+      "required": false
+    }
+  ]
+}

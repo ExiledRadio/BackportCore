@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "cavesandcliffsbackport:copper_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:copper_ore",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_copper_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_copper_ore",
+      "required": false
+    }
+  ]
+}

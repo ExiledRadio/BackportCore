@@ -1,0 +1,21 @@
+{
+  "values": [
+    "minecraft:log@2",
+    {
+      "id": "trailsandtalesbackport:stripped_birch_log",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_birch_log",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:stripped_birch_wood",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_birch_wood",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+{
+  "values": [
+    "#minecraft:animals_spawnable_on",
+    "#minecraft:badlands_terracotta",
+    "minecraft:dirt[variant=coarse_dirt]",
+    "minecraft:sand[variant=red_sand]"
+  ]
+}

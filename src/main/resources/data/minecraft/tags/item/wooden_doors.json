@@ -1,0 +1,66 @@
+{
+  "values": [
+    "minecraft:wooden_door",
+    "minecraft:spruce_door",
+    "minecraft:birch_door",
+    "minecraft:jungle_door",
+    "minecraft:acacia_door",
+    "minecraft:dark_oak_door",
+    {
+      "id": "trickytrialsbackport:pale_oak_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:pale_oak_door",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_door",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_door",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:mangrove_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:mangrove_door",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:bamboo_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:bamboo_door",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:cherry_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:cherry_door",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:poplar_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:poplar_door",
+      "required": false
+    }
+  ]
+}

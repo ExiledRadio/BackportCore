@@ -1,0 +1,66 @@
+{
+  "values": [
+    "minecraft:acacia_fence_gate",
+    "minecraft:birch_fence_gate",
+    "minecraft:dark_oak_fence_gate",
+    {
+      "id": "trickytrialsbackport:pale_oak_fence_gate",
+      "required": false
+    },
+    {
+      "id": "backportcore:pale_oak_fence_gate",
+      "required": false
+    },
+    "minecraft:jungle_fence_gate",
+    "minecraft:fence_gate",
+    "minecraft:spruce_fence_gate",
+    {
+      "id": "netherupdatebackport:crimson_fence_gate",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_fence_gate",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_fence_gate",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_fence_gate",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:mangrove_fence_gate",
+      "required": false
+    },
+    {
+      "id": "backportcore:mangrove_fence_gate",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:bamboo_fence_gate",
+      "required": false
+    },
+    {
+      "id": "backportcore:bamboo_fence_gate",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:cherry_fence_gate",
+      "required": false
+    },
+    {
+      "id": "backportcore:cherry_fence_gate",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:poplar_fence_gate",
+      "required": false
+    },
+    {
+      "id": "backportcore:poplar_fence_gate",
+      "required": false
+    }
+  ]
+}

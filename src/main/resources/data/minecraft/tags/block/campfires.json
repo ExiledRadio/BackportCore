@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "netherupdatebackport:soul_campfire",
+      "required": false
+    },
+    {
+      "id": "backportcore:soul_campfire",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "values": [
+    "minecraft:dirt[variant=coarse_dirt]",
+    "minecraft:dirt[variant=dirt]",
+    {
+      "id": "cavesandcliffsbackport:rooted_dirt",
+      "required": false
+    },
+    {
+      "id": "backportcore:rooted_dirt",
+      "required": false
+    }
+  ]
+}

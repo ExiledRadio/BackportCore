@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "cavesandcliffsbackport:amethyst_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:amethyst_block",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:budding_amethyst",
+      "required": false
+    },
+    {
+      "id": "backportcore:budding_amethyst",
+      "required": false
+    }
+  ]
+}

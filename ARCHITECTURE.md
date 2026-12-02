@@ -37,6 +37,7 @@ Then one package per feature. Each backport's `ARCHITECTURE.md` lists its packag
 | `wood` | Wood sets: one builder call per wood (1.6.0) | API "Wood sets" |
 | `boat` | Modded-wood boats and chest boats, `BoatItems` (1.6.0) | API "Boats" |
 | `structure` | Modern structure templates, jigsaw, data-driven structures, seed parity | API "Structures", [PORTING_STRUCTURES.md](docs/PORTING_STRUCTURES.md) |
+| `tag` | Today's data-driven tags for blocks, items, entity types, fluids and biomes; the Ore Dictionary bridge (`Tags`, 1.6.0) | API "Tags" |
 | `worldgen` | Structure placements, spawn prechecks, superflat, `BiomeWeights` (1.6.0), `climate.ModernClimate` (1.6.0) | API "Structures", "Biome weights", "Modern climate" |
 | `terrain` | Ground heights on vanilla, OTG, BoP, RTG and 1.18-height generators | API "Terrain" |
 | `locate` | `/locate` for structures, biomes and points of interest | API "Locate" |
@@ -93,6 +94,7 @@ Build the release jar after the last test run (a run rewrites `build/libs`). Rel
 | `modern-textures/`, `textures/` | Generate the modern texture layers; `png_rgba.py` converts keyed PNGs; `optifine_ctm.py` |
 | `creative/` | Builds the creative-tab order tables |
 | `supplied-blocks/`, `shared-blocks/` | Generate supplied blocks; copy shared-block assets |
+| `tags/` | `make_vanilla_tags.py`: today's vanilla tags with 1.12.2's ids, into `data/minecraft/tags/` |
 | `flattening/`, `recipes/` | 1.13 flattening tables; recipe unlock tables |
 | `vanilla-oracle/` | Mojang-code oracles for seed and structure parity |
 | `datastructs/` | Data-structure self-test pack and its oracle |

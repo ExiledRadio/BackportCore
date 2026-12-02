@@ -1,0 +1,22 @@
+{
+  "values": [
+    "minecraft:dirt[variant=podzol]",
+    "minecraft:mycelium",
+    {
+      "id": "netherupdatebackport:crimson_nylium",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_nylium",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_nylium",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_nylium",
+      "required": false
+    }
+  ]
+}

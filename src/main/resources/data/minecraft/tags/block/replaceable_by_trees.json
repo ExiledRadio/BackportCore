@@ -1,0 +1,67 @@
+{
+  "values": [
+    "#minecraft:leaves",
+    "#minecraft:small_flowers",
+    "minecraft:deadbush",
+    "minecraft:double_plant",
+    "minecraft:tallgrass",
+    "minecraft:vine",
+    "minecraft:water",
+    {
+      "id": "cavesandcliffsbackport:hanging_roots",
+      "required": false
+    },
+    {
+      "id": "backportcore:hanging_roots",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:bush",
+      "required": false
+    },
+    {
+      "id": "backportcore:bush",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_roots",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_roots",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:nether_sprouts",
+      "required": false
+    },
+    {
+      "id": "backportcore:nether_sprouts",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_roots",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_roots",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:short_dry_grass",
+      "required": false
+    },
+    {
+      "id": "backportcore:short_dry_grass",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:tall_dry_grass",
+      "required": false
+    },
+    {
+      "id": "backportcore:tall_dry_grass",
+      "required": false
+    }
+  ]
+}

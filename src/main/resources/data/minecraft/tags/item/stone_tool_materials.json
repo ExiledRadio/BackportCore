@@ -1,0 +1,21 @@
+{
+  "values": [
+    "minecraft:cobblestone",
+    {
+      "id": "netherupdatebackport:blackstone",
+      "required": false
+    },
+    {
+      "id": "backportcore:blackstone",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cobbled_deepslate",
+      "required": false
+    },
+    {
+      "id": "backportcore:cobbled_deepslate",
+      "required": false
+    }
+  ]
+}

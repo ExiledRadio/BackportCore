@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:stone_button",
+    {
+      "id": "netherupdatebackport:polished_blackstone_button",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_blackstone_button",
+      "required": false
+    }
+  ]
+}

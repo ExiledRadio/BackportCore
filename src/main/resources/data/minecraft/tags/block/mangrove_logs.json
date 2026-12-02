@@ -1,0 +1,36 @@
+{
+  "values": [
+    {
+      "id": "wildupdatebackport:mangrove_log",
+      "required": false
+    },
+    {
+      "id": "backportcore:mangrove_log",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:mangrove_wood",
+      "required": false
+    },
+    {
+      "id": "backportcore:mangrove_wood",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:stripped_mangrove_log",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_mangrove_log",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:stripped_mangrove_wood",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_mangrove_wood",
+      "required": false
+    }
+  ]
+}

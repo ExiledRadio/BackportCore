@@ -1,0 +1,69 @@
+{
+  "values": [
+    "minecraft:iron_bars",
+    {
+      "id": "trickytrialsbackport:copper_bars",
+      "required": false
+    },
+    {
+      "id": "backportcore:copper_bars",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:exposed_copper_bars",
+      "required": false
+    },
+    {
+      "id": "backportcore:exposed_copper_bars",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:weathered_copper_bars",
+      "required": false
+    },
+    {
+      "id": "backportcore:weathered_copper_bars",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:oxidized_copper_bars",
+      "required": false
+    },
+    {
+      "id": "backportcore:oxidized_copper_bars",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_copper_bars",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_copper_bars",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_exposed_copper_bars",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_exposed_copper_bars",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_weathered_copper_bars",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_weathered_copper_bars",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_oxidized_copper_bars",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_oxidized_copper_bars",
+      "required": false
+    }
+  ]
+}

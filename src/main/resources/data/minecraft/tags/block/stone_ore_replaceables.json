@@ -1,0 +1,8 @@
+{
+  "values": [
+    "minecraft:stone[variant=andesite]",
+    "minecraft:stone[variant=diorite]",
+    "minecraft:stone[variant=granite]",
+    "minecraft:stone[variant=stone]"
+  ]
+}

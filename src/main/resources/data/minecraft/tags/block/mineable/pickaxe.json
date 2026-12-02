@@ -1,0 +1,1868 @@
+{
+  "values": [
+    "#minecraft:stone_buttons",
+    "#minecraft:walls",
+    "#minecraft:shulker_boxes",
+    "#minecraft:anvil",
+    "#minecraft:cauldrons",
+    "#minecraft:rails",
+    "#minecraft:copper_chests",
+    "#minecraft:lanterns",
+    "#minecraft:chains",
+    "#minecraft:bars",
+    "minecraft:black_glazed_terracotta",
+    "minecraft:blue_glazed_terracotta",
+    "minecraft:bone_block",
+    "minecraft:brewing_stand",
+    "minecraft:brick_block",
+    "minecraft:brick_stairs",
+    "minecraft:brown_glazed_terracotta",
+    "minecraft:coal_block",
+    "minecraft:coal_ore",
+    "minecraft:cobblestone",
+    "minecraft:concrete",
+    "minecraft:cyan_glazed_terracotta",
+    "minecraft:diamond_block",
+    "minecraft:diamond_ore",
+    "minecraft:dispenser",
+    "minecraft:double_stone_slab",
+    "minecraft:double_stone_slab2",
+    "minecraft:dropper",
+    "minecraft:emerald_block",
+    "minecraft:emerald_ore",
+    "minecraft:enchanting_table",
+    "minecraft:end_bricks",
+    "minecraft:end_stone",
+    "minecraft:ender_chest",
+    "minecraft:furnace",
+    "minecraft:gold_block",
+    "minecraft:gold_ore",
+    "minecraft:gray_glazed_terracotta",
+    "minecraft:green_glazed_terracotta",
+    "minecraft:hardened_clay",
+    "minecraft:heavy_weighted_pressure_plate",
+    "minecraft:hopper",
+    "minecraft:ice",
+    "minecraft:iron_block",
+    "minecraft:iron_door",
+    "minecraft:iron_ore",
+    "minecraft:iron_trapdoor",
+    "minecraft:lapis_block",
+    "minecraft:lapis_ore",
+    "minecraft:light_blue_glazed_terracotta",
+    "minecraft:light_weighted_pressure_plate",
+    "minecraft:lime_glazed_terracotta",
+    "minecraft:lit_furnace",
+    "minecraft:lit_redstone_ore",
+    "minecraft:magenta_glazed_terracotta",
+    "minecraft:magma",
+    "minecraft:mob_spawner",
+    "minecraft:monster_egg",
+    "minecraft:mossy_cobblestone",
+    "minecraft:nether_brick",
+    "minecraft:nether_brick_fence",
+    "minecraft:nether_brick_stairs",
+    "minecraft:netherrack",
+    "minecraft:observer",
+    "minecraft:obsidian",
+    "minecraft:orange_glazed_terracotta",
+    "minecraft:packed_ice",
+    "minecraft:pink_glazed_terracotta",
+    "minecraft:piston",
+    "minecraft:piston_head",
+    "minecraft:prismarine",
+    "minecraft:purple_glazed_terracotta",
+    "minecraft:purpur_block",
+    "minecraft:purpur_double_slab",
+    "minecraft:purpur_pillar",
+    "minecraft:purpur_slab",
+    "minecraft:purpur_stairs",
+    "minecraft:quartz_block",
+    "minecraft:quartz_ore",
+    "minecraft:quartz_stairs",
+    "minecraft:red_glazed_terracotta",
+    "minecraft:red_nether_brick",
+    "minecraft:red_sandstone",
+    "minecraft:red_sandstone_stairs",
+    "minecraft:redstone_block",
+    "minecraft:redstone_ore",
+    "minecraft:sandstone",
+    "minecraft:sandstone_stairs",
+    "minecraft:silver_glazed_terracotta",
+    "minecraft:stained_hardened_clay",
+    "minecraft:sticky_piston",
+    "minecraft:stone",
+    "minecraft:stone_brick_stairs",
+    "minecraft:stone_pressure_plate",
+    "minecraft:stone_slab",
+    "minecraft:stone_slab2",
+    "minecraft:stone_stairs",
+    "minecraft:stonebrick",
+    "minecraft:white_glazed_terracotta",
+    "minecraft:yellow_glazed_terracotta",
+    {
+      "id": "cavesandcliffsbackport:deepslate_gold_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_gold_ore",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_iron_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_iron_ore",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_coal_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_coal_ore",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:nether_gold_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:nether_gold_ore",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_lapis_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_lapis_ore",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_diamond_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_diamond_ore",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_redstone_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_redstone_ore",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:basalt",
+      "required": false
+    },
+    {
+      "id": "backportcore:basalt",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:polished_basalt",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_basalt",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_emerald_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_emerald_ore",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:prismarine_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:prismarine_stairs",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:prismarine_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:prismarine_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:dark_prismarine_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:dark_prismarine_stairs",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:prismarine_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:prismarine_slab",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:prismarine_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:prismarine_brick_slab",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:dark_prismarine_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:dark_prismarine_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:cut_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:cut_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:cut_red_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:cut_red_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:dead_tube_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:dead_tube_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:dead_brain_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:dead_brain_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:dead_bubble_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:dead_bubble_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:dead_fire_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:dead_fire_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:dead_horn_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:dead_horn_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:tube_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:tube_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:brain_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:brain_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:bubble_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:bubble_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:fire_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:fire_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:horn_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:horn_coral_block",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:polished_granite_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_granite_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:smooth_red_sandstone_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:smooth_red_sandstone_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:mossy_stone_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:mossy_stone_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:polished_diorite_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_diorite_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:mossy_cobblestone_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:mossy_cobblestone_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:end_stone_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:end_stone_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:stone_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:stone_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:smooth_sandstone_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:smooth_sandstone_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:smooth_quartz_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:smooth_quartz_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:granite_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:granite_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:andesite_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:andesite_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:red_nether_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:red_nether_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:polished_andesite_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_andesite_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:diorite_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:diorite_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:polished_granite_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_granite_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:smooth_red_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:smooth_red_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:mossy_stone_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:mossy_stone_brick_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:polished_diorite_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_diorite_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:mossy_cobblestone_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:mossy_cobblestone_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:end_stone_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:end_stone_brick_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:smooth_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:smooth_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:smooth_quartz_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:smooth_quartz_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:granite_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:granite_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:andesite_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:andesite_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:red_nether_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:red_nether_brick_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:polished_andesite_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_andesite_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:diorite_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:diorite_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:smoker",
+      "required": false
+    },
+    {
+      "id": "backportcore:smoker",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:blast_furnace",
+      "required": false
+    },
+    {
+      "id": "backportcore:blast_furnace",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:bell",
+      "required": false
+    },
+    {
+      "id": "backportcore:bell",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_nylium",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_nylium",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_nylium",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_nylium",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:netherite_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:netherite_block",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:ancient_debris",
+      "required": false
+    },
+    {
+      "id": "backportcore:ancient_debris",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crying_obsidian",
+      "required": false
+    },
+    {
+      "id": "backportcore:crying_obsidian",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:lodestone",
+      "required": false
+    },
+    {
+      "id": "backportcore:lodestone",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:blackstone",
+      "required": false
+    },
+    {
+      "id": "backportcore:blackstone",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:blackstone_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:blackstone_stairs",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:blackstone_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:blackstone_slab",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:polished_blackstone",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_blackstone",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:polished_blackstone_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_blackstone_bricks",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:cracked_polished_blackstone_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:cracked_polished_blackstone_bricks",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:chiseled_polished_blackstone",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_polished_blackstone",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:polished_blackstone_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_blackstone_brick_slab",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:polished_blackstone_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_blackstone_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:gilded_blackstone",
+      "required": false
+    },
+    {
+      "id": "backportcore:gilded_blackstone",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:polished_blackstone_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_blackstone_stairs",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:polished_blackstone_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_blackstone_slab",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:polished_blackstone_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_blackstone_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:chiseled_nether_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_nether_bricks",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:cracked_nether_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:cracked_nether_bricks",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:quartz_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:quartz_bricks",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:tuff",
+      "required": false
+    },
+    {
+      "id": "backportcore:tuff",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:calcite",
+      "required": false
+    },
+    {
+      "id": "backportcore:calcite",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:copper_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:copper_ore",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_copper_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_copper_ore",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:dripstone_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:dripstone_block",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cobbled_deepslate",
+      "required": false
+    },
+    {
+      "id": "backportcore:cobbled_deepslate",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cobbled_deepslate_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:cobbled_deepslate_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cobbled_deepslate_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:cobbled_deepslate_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:polished_deepslate",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_deepslate",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:polished_deepslate_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_deepslate_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:polished_deepslate_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_deepslate_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_tiles",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_tiles",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_tile_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_tile_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_tile_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_tile_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_brick_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:chiseled_deepslate",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_deepslate",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cracked_deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:cracked_deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cracked_deepslate_tiles",
+      "required": false
+    },
+    {
+      "id": "backportcore:cracked_deepslate_tiles",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:smooth_basalt",
+      "required": false
+    },
+    {
+      "id": "backportcore:smooth_basalt",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:raw_iron_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:raw_iron_block",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:raw_copper_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:raw_copper_block",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:raw_gold_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:raw_gold_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:blue_ice",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:amethyst_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:amethyst_block",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:budding_amethyst",
+      "required": false
+    },
+    {
+      "id": "backportcore:budding_amethyst",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:mud_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:mud_bricks",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:mud_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:mud_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:mud_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:mud_brick_slab",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:packed_mud",
+      "required": false
+    },
+    {
+      "id": "backportcore:packed_mud",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:tuff_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:tuff_slab",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:tuff_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:tuff_stairs",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:tuff_wall",
+      "required": false
+    },
+    {
+      "id": "backportcore:tuff_wall",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:chiseled_tuff",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_tuff",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:polished_tuff",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_tuff",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:polished_tuff_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_tuff_slab",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:polished_tuff_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_tuff_stairs",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:polished_tuff_wall",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_tuff_wall",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:tuff_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:tuff_bricks",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:tuff_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:tuff_brick_slab",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:tuff_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:tuff_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:tuff_brick_wall",
+      "required": false
+    },
+    {
+      "id": "backportcore:tuff_brick_wall",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:chiseled_tuff_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_tuff_bricks",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:heavy_core",
+      "required": false
+    },
+    {
+      "id": "backportcore:heavy_core",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:resin_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:resin_bricks",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:resin_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:resin_brick_slab",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:resin_brick_wall",
+      "required": false
+    },
+    {
+      "id": "backportcore:resin_brick_wall",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:resin_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:resin_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:chiseled_resin_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_resin_bricks",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:cinnabar",
+      "required": false
+    },
+    {
+      "id": "backportcore:cinnabar",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:cinnabar_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:cinnabar_slab",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:cinnabar_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:cinnabar_stairs",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:cinnabar_wall",
+      "required": false
+    },
+    {
+      "id": "backportcore:cinnabar_wall",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:polished_cinnabar",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_cinnabar",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:polished_cinnabar_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_cinnabar_slab",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:polished_cinnabar_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_cinnabar_stairs",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:polished_cinnabar_wall",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_cinnabar_wall",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:cinnabar_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:cinnabar_bricks",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:cinnabar_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:cinnabar_brick_slab",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:cinnabar_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:cinnabar_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:cinnabar_brick_wall",
+      "required": false
+    },
+    {
+      "id": "backportcore:cinnabar_brick_wall",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:chiseled_cinnabar",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_cinnabar",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:sulfur",
+      "required": false
+    },
+    {
+      "id": "backportcore:sulfur",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:sulfur_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:sulfur_slab",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:sulfur_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:sulfur_stairs",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:sulfur_wall",
+      "required": false
+    },
+    {
+      "id": "backportcore:sulfur_wall",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:polished_sulfur",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_sulfur",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:polished_sulfur_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_sulfur_slab",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:polished_sulfur_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_sulfur_stairs",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:polished_sulfur_wall",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_sulfur_wall",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:sulfur_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:sulfur_bricks",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:sulfur_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:sulfur_brick_slab",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:sulfur_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:sulfur_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:sulfur_brick_wall",
+      "required": false
+    },
+    {
+      "id": "backportcore:sulfur_brick_wall",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:chiseled_sulfur",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_sulfur",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:copper_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:copper_block",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:exposed_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:exposed_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:weathered_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:weathered_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:oxidized_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:oxidized_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_copper_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_copper_block",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_exposed_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_exposed_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_weathered_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_weathered_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_oxidized_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_oxidized_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cut_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:cut_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:exposed_cut_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:exposed_cut_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:weathered_cut_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:weathered_cut_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:oxidized_cut_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:oxidized_cut_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_cut_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_cut_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_exposed_cut_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_exposed_cut_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_weathered_cut_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_weathered_cut_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_oxidized_cut_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_oxidized_cut_copper",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:chiseled_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_copper",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:exposed_chiseled_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:exposed_chiseled_copper",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:weathered_chiseled_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:weathered_chiseled_copper",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:oxidized_chiseled_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:oxidized_chiseled_copper",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_chiseled_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_chiseled_copper",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_exposed_chiseled_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_exposed_chiseled_copper",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_weathered_chiseled_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_weathered_chiseled_copper",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_oxidized_chiseled_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_oxidized_chiseled_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:exposed_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:exposed_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:weathered_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:weathered_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:oxidized_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:oxidized_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_exposed_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_exposed_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_weathered_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_weathered_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_oxidized_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_oxidized_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:exposed_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:exposed_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:weathered_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:weathered_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:oxidized_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:oxidized_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_exposed_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_exposed_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_weathered_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_weathered_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_oxidized_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_oxidized_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:copper_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:copper_door",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:exposed_copper_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:exposed_copper_door",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:weathered_copper_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:weathered_copper_door",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:oxidized_copper_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:oxidized_copper_door",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_copper_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_copper_door",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_exposed_copper_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_exposed_copper_door",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_weathered_copper_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_weathered_copper_door",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_oxidized_copper_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_oxidized_copper_door",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:copper_trapdoor",
+      "required": false
+    },
+    {
+      "id": "backportcore:copper_trapdoor",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:exposed_copper_trapdoor",
+      "required": false
+    },
+    {
+      "id": "backportcore:exposed_copper_trapdoor",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:weathered_copper_trapdoor",
+      "required": false
+    },
+    {
+      "id": "backportcore:weathered_copper_trapdoor",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:oxidized_copper_trapdoor",
+      "required": false
+    },
+    {
+      "id": "backportcore:oxidized_copper_trapdoor",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_copper_trapdoor",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_copper_trapdoor",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_exposed_copper_trapdoor",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_exposed_copper_trapdoor",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_weathered_copper_trapdoor",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_weathered_copper_trapdoor",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_oxidized_copper_trapdoor",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_oxidized_copper_trapdoor",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:copper_grate",
+      "required": false
+    },
+    {
+      "id": "backportcore:copper_grate",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:exposed_copper_grate",
+      "required": false
+    },
+    {
+      "id": "backportcore:exposed_copper_grate",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:weathered_copper_grate",
+      "required": false
+    },
+    {
+      "id": "backportcore:weathered_copper_grate",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:oxidized_copper_grate",
+      "required": false
+    },
+    {
+      "id": "backportcore:oxidized_copper_grate",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_copper_grate",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_copper_grate",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_exposed_copper_grate",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_exposed_copper_grate",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_weathered_copper_grate",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_weathered_copper_grate",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_oxidized_copper_grate",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_oxidized_copper_grate",
+      "required": false
+    }
+  ]
+}

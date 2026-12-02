@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "cavesandcliffsbackport:moss_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:moss_block",
+      "required": false
+    }
+  ]
+}

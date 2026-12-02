@@ -1,0 +1,108 @@
+{
+  "values": [
+    {
+      "id": "trickytrialsbackport:acacia_shelf",
+      "required": false
+    },
+    {
+      "id": "backportcore:acacia_shelf",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:bamboo_shelf",
+      "required": false
+    },
+    {
+      "id": "backportcore:bamboo_shelf",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:birch_shelf",
+      "required": false
+    },
+    {
+      "id": "backportcore:birch_shelf",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:cherry_shelf",
+      "required": false
+    },
+    {
+      "id": "backportcore:cherry_shelf",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:crimson_shelf",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_shelf",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:dark_oak_shelf",
+      "required": false
+    },
+    {
+      "id": "backportcore:dark_oak_shelf",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:jungle_shelf",
+      "required": false
+    },
+    {
+      "id": "backportcore:jungle_shelf",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:mangrove_shelf",
+      "required": false
+    },
+    {
+      "id": "backportcore:mangrove_shelf",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:oak_shelf",
+      "required": false
+    },
+    {
+      "id": "backportcore:oak_shelf",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:pale_oak_shelf",
+      "required": false
+    },
+    {
+      "id": "backportcore:pale_oak_shelf",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:spruce_shelf",
+      "required": false
+    },
+    {
+      "id": "backportcore:spruce_shelf",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:warped_shelf",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_shelf",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:poplar_shelf",
+      "required": false
+    },
+    {
+      "id": "backportcore:poplar_shelf",
+      "required": false
+    }
+  ]
+}

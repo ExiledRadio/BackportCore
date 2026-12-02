@@ -3,9 +3,11 @@ package com.exiledradio.backportcore.structure;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.locate.BiomeLocate;
 import com.exiledradio.backportcore.locate.StructureLocate;
+import com.exiledradio.backportcore.tag.TagEntry;
+import com.exiledradio.backportcore.tag.TagFiles;
+import com.exiledradio.backportcore.tag.Tags;
 
 import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -21,7 +23,8 @@ import java.util.Set;
  * tag on the class path and in the structure packs, merged in that order ({@code "replace": true} starts over), with
  * {@code #tag} entries and {@code {"id": ..., "required": false}} entries. Core ships 26.3's biome tags
  * ({@code #minecraft:is_ocean}, {@code #minecraft:has_structure/...}); a biome tag also has the members backports gave
- * {@link BiomeLocate#tag}.
+ * {@link BiomeLocate#tag}. Since 1.6.0 the files are read by {@link TagFiles}, as every registry's tags are, and
+ * {@link Tags#biome} hands these out as biomes.
  *
  * @since 1.4.5
  */
@@ -32,9 +35,12 @@ public final class DataTags {
     private DataTags() {
     }
 
-    /** Drops every tag read, so the next ask reads the files again. */
-    public static synchronized void clear() {
-        CACHE.clear();
+    /** Drops every tag read, so the next ask reads the files again; {@link Tags} too. */
+    public static void clear() {
+        synchronized (DataTags.class) {
+            CACHE.clear();
+        }
+        Tags.filesChanged();
     }
 
     /**
@@ -52,7 +58,7 @@ public final class DataTags {
         if ("worldgen/biome".equals(registry) && !BiomeLocate.members(id).isEmpty()) {
             return true;
         }
-        return !DataPacks.jsonAll(path(registry, id)).isEmpty();
+        return DataPacks.exists(TagFiles.path(registry, id));
     }
 
     /**
@@ -86,11 +92,6 @@ public final class DataTags {
         return tag.startsWith("#") ? tag.substring(1) : tag;
     }
 
-    private static String path(String registry, String id) {
-        int colon = id.indexOf(':');
-        return "data/" + id.substring(0, colon) + "/tags/" + registry + "/" + id.substring(colon + 1) + ".json";
-    }
-
     private static Set<String> resolve(String registry, String id, Set<String> visiting) {
         String key = registry + " " + id;
         Set<String> known = CACHE.get(key);
@@ -101,20 +102,10 @@ public final class DataTags {
             BackportCore.LOGGER.error("Tag #{} ({}) includes itself.", id, registry);
             return Collections.emptySet();
         }
+        // The files merge as every tag's do (tag/TagFiles); an optional id 1.12.2 lacks is in no world, so harmless.
         List<String> entries = new ArrayList<String>();
-        for (JsonElement file : DataPacks.jsonAll(path(registry, id))) {
-            if (!file.isJsonObject()) {
-                continue;
-            }
-            JsonObject o = file.getAsJsonObject();
-            if (o.has("replace") && o.get("replace").getAsBoolean()) {
-                entries.clear();
-            }
-            if (o.has("values")) {
-                for (JsonElement v : o.getAsJsonArray("values")) {
-                    entries.add(v.isJsonObject() ? v.getAsJsonObject().get("id").getAsString() : v.getAsString());
-                }
-            }
+        for (TagEntry e : TagFiles.entries(Collections.singletonList(registry), id, Collections.<TagEntry>emptyList())) {
+            entries.add(e.toString());
         }
         Set<String> out = new LinkedHashSet<String>();
         for (String entry : entries) {

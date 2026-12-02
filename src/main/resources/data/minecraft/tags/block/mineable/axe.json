@@ -1,0 +1,133 @@
+{
+  "values": [
+    "#minecraft:banners",
+    "#minecraft:fence_gates",
+    "#minecraft:logs",
+    "#minecraft:planks",
+    "#minecraft:signs",
+    "#minecraft:wooden_buttons",
+    "#minecraft:wooden_doors",
+    "#minecraft:wooden_fences",
+    "#minecraft:wooden_pressure_plates",
+    "#minecraft:wooden_slabs",
+    "#minecraft:wooden_stairs",
+    "#minecraft:wooden_trapdoors",
+    "#minecraft:all_hanging_signs",
+    "#minecraft:bamboo_blocks",
+    "#minecraft:wooden_shelves",
+    "minecraft:bookshelf",
+    "minecraft:brown_mushroom_block",
+    "minecraft:chest",
+    "minecraft:chorus_flower",
+    "minecraft:chorus_plant",
+    "minecraft:cocoa",
+    "minecraft:crafting_table",
+    "minecraft:daylight_detector",
+    "minecraft:daylight_detector_inverted",
+    "minecraft:jukebox",
+    "minecraft:ladder",
+    "minecraft:lit_pumpkin",
+    "minecraft:melon_block",
+    "minecraft:noteblock",
+    "minecraft:pumpkin",
+    "minecraft:red_mushroom_block",
+    "minecraft:trapped_chest",
+    "minecraft:vine",
+    {
+      "id": "villagerbackport:barrel",
+      "required": false
+    },
+    {
+      "id": "backportcore:barrel",
+      "required": false
+    },
+    {
+      "id": "buzzybeesbackport:bee_nest",
+      "required": false
+    },
+    {
+      "id": "backportcore:bee_nest",
+      "required": false
+    },
+    {
+      "id": "buzzybeesbackport:beehive",
+      "required": false
+    },
+    {
+      "id": "backportcore:beehive",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:cartography_table",
+      "required": false
+    },
+    {
+      "id": "backportcore:cartography_table",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:fletching_table",
+      "required": false
+    },
+    {
+      "id": "backportcore:fletching_table",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:lectern",
+      "required": false
+    },
+    {
+      "id": "backportcore:lectern",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:smithing_table",
+      "required": false
+    },
+    {
+      "id": "backportcore:smithing_table",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:soul_campfire",
+      "required": false
+    },
+    {
+      "id": "backportcore:soul_campfire",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:bamboo_mosaic",
+      "required": false
+    },
+    {
+      "id": "backportcore:bamboo_mosaic",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:bamboo_mosaic_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:bamboo_mosaic_slab",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:bamboo_mosaic_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:bamboo_mosaic_stairs",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:chiseled_bookshelf",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_bookshelf",
+      "required": false
+    }
+  ]
+}

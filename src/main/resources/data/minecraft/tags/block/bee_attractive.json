@@ -1,0 +1,67 @@
+{
+  "values": [
+    "minecraft:chorus_flower",
+    "minecraft:double_plant[half=lower,variant=double_rose]",
+    "minecraft:double_plant[half=lower,variant=paeonia]",
+    "minecraft:double_plant[half=lower,variant=sunflower]",
+    "minecraft:double_plant[half=lower,variant=syringa]",
+    "minecraft:red_flower",
+    "minecraft:yellow_flower",
+    {
+      "id": "villagerbackport:cornflower",
+      "required": false
+    },
+    {
+      "id": "backportcore:cornflower",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:lily_of_the_valley",
+      "required": false
+    },
+    {
+      "id": "backportcore:lily_of_the_valley",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:wither_rose",
+      "required": false
+    },
+    {
+      "id": "backportcore:wither_rose",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:torchflower",
+      "required": false
+    },
+    {
+      "id": "backportcore:torchflower",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:flowering_azalea_leaves",
+      "required": false
+    },
+    {
+      "id": "backportcore:flowering_azalea_leaves",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:cherry_leaves",
+      "required": false
+    },
+    {
+      "id": "backportcore:cherry_leaves",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:cactus_flower",
+      "required": false
+    },
+    {
+      "id": "backportcore:cactus_flower",
+      "required": false
+    }
+  ]
+}

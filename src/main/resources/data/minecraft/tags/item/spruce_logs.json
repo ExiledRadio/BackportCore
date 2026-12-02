@@ -1,0 +1,21 @@
+{
+  "values": [
+    "minecraft:log@1",
+    {
+      "id": "trailsandtalesbackport:stripped_spruce_log",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_spruce_log",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:stripped_spruce_wood",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_spruce_wood",
+      "required": false
+    }
+  ]
+}

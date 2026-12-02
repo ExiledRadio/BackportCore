@@ -650,6 +650,10 @@ config.backportcore.freezing=Freezing
 death.attack.freeze=%1$s froze to death
 death.attack.freeze.player=%1$s was frozen to death by %2$s
 
+# 1.6.0: today's tags (tag.Tags).
+config.backportcore.tags=Tags
+backportcore.general.tags.oredictionarytags=Ore Dictionary Tags
+
 # 1.5.2: current Java's waterlogging for vanilla's blocks (waterlog.fluidlogged.WaterRules), with Fluidlogged API.
 config.backportcore.waterlogging=Waterlogging
 backportcore.general.waterlogging.vanillablocks=Vanilla Blocks in Water
@@ -787,6 +791,8 @@ config.backportcore.freezing.tooltip=Freeze ticks (1.17's frozen counter, with 2
 backportcore.general.freezing.freezeimmunemobs.tooltip=Mobs that never freeze, by id (modid:name), besides 26.4's: polar bears, snow golems and every undead mob. Freeze ticks are shared by the family: Caves & Cliffs' powder snow and Game Drops' Freezing effect both add to them.
 backportcore.general.freezing.freezehurtsextramobs.tooltip=Mobs that take five times the freeze damage, besides blazes, magma cubes and striders.
 backportcore.general.freezing.freezeimmunewearables.tooltip=Armor items that keep their wearer from freezing, by id, besides every piece of leather armor.
+config.backportcore.tags.tooltip=Today's tags (data/<namespace>/tags), read from mod jars and config/backportcore/structures.
+backportcore.general.tags.oredictionarytags.tooltip=Make tags from the Ore Dictionary: #ore:<name> for each name as it is (#ore:ingotiron), and today's #forge: and #c: tags for the names that have one (ingotIron is #forge:ingots/iron and #c:ingots/iron). A tag file with "replace": true takes their place. Off: only tag files count.
 config.backportcore.waterlogging.tooltip=Which blocks hold water, with Fluidlogged API installed.
 backportcore.general.waterlogging.vanillablocks.tooltip=How vanilla's blocks, and other mods' blocks built on them, hold water. VANILLA: as in current Java. Doors, fence gates, buttons, pressure plates, levers, redstone, heads and the rest stay dry, and a door placed in water leaves an air pocket; stairs, slabs, fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves take only water sources. SNEAK: the same, but sneak while placing one of the dry blocks, or while emptying a bucket into it, and it keeps the water. ALWAYS: Fluidlogged API's own list decides. The backports' own blocks follow current Java either way. Needs Fluidlogged API. Blocks already holding water keep it.
 config.backportcore.biomes.tooltip=How often the backports' biomes generate. Also on the Biome Weights page.

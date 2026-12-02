@@ -1,0 +1,99 @@
+{
+  "values": [
+    "#minecraft:leaves",
+    "#minecraft:small_flowers",
+    "minecraft:brown_mushroom",
+    "minecraft:brown_mushroom_block[variant=all_inside]",
+    "minecraft:brown_mushroom_block[variant=all_outside]",
+    "minecraft:brown_mushroom_block[variant=center]",
+    "minecraft:brown_mushroom_block[variant=east]",
+    "minecraft:brown_mushroom_block[variant=north]",
+    "minecraft:brown_mushroom_block[variant=north_east]",
+    "minecraft:brown_mushroom_block[variant=north_west]",
+    "minecraft:brown_mushroom_block[variant=south]",
+    "minecraft:brown_mushroom_block[variant=south_east]",
+    "minecraft:brown_mushroom_block[variant=south_west]",
+    "minecraft:brown_mushroom_block[variant=west]",
+    "minecraft:deadbush",
+    "minecraft:double_plant",
+    "minecraft:red_mushroom",
+    "minecraft:red_mushroom_block[variant=all_inside]",
+    "minecraft:red_mushroom_block[variant=all_outside]",
+    "minecraft:red_mushroom_block[variant=center]",
+    "minecraft:red_mushroom_block[variant=east]",
+    "minecraft:red_mushroom_block[variant=north]",
+    "minecraft:red_mushroom_block[variant=north_east]",
+    "minecraft:red_mushroom_block[variant=north_west]",
+    "minecraft:red_mushroom_block[variant=south]",
+    "minecraft:red_mushroom_block[variant=south_east]",
+    "minecraft:red_mushroom_block[variant=south_west]",
+    "minecraft:red_mushroom_block[variant=west]",
+    "minecraft:tallgrass",
+    "minecraft:vine",
+    "minecraft:water",
+    {
+      "id": "cavesandcliffsbackport:hanging_roots",
+      "required": false
+    },
+    {
+      "id": "backportcore:hanging_roots",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_roots",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_roots",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:nether_sprouts",
+      "required": false
+    },
+    {
+      "id": "backportcore:nether_sprouts",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_roots",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_roots",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:short_dry_grass",
+      "required": false
+    },
+    {
+      "id": "backportcore:short_dry_grass",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:tall_dry_grass",
+      "required": false
+    },
+    {
+      "id": "backportcore:tall_dry_grass",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:bush",
+      "required": false
+    },
+    {
+      "id": "backportcore:bush",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:red_shrub",
+      "required": false
+    },
+    {
+      "id": "backportcore:red_shrub",
+      "required": false
+    }
+  ]
+}

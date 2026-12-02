@@ -1,0 +1,260 @@
+{
+  "values": [
+    {
+      "id": "netherupdatebackport:warped_stem",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_stem",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:stripped_warped_stem",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_warped_stem",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_hyphae",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_hyphae",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:stripped_warped_hyphae",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_warped_hyphae",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_stem",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_stem",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:stripped_crimson_stem",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_crimson_stem",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_hyphae",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_hyphae",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:stripped_crimson_hyphae",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_crimson_hyphae",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_planks",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_planks",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_planks",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_planks",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_slab",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_slab",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_pressure_plate",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_fence",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_fence",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_fence",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_fence",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_trapdoor",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_trapdoor",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_trapdoor",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_trapdoor",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_fence_gate",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_fence_gate",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_fence_gate",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_fence_gate",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_stairs",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_stairs",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_button",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_button",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_button",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_button",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_door",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_door",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_door",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_sign",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:warped_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:crimson_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_hanging_sign",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:warped_shelf",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_shelf",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:crimson_shelf",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_shelf",
+      "required": false
+    }
+  ]
+}

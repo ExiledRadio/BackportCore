@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:coal_ore",
+    {
+      "id": "cavesandcliffsbackport:deepslate_coal_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_coal_ore",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "values": [
+    {
+      "id": "gamedropsbackport:poplar_log",
+      "required": false
+    },
+    {
+      "id": "backportcore:poplar_log",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:poplar_wood",
+      "required": false
+    },
+    {
+      "id": "backportcore:poplar_wood",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:stripped_poplar_log",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_poplar_log",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:stripped_poplar_wood",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_poplar_wood",
+      "required": false
+    }
+  ]
+}

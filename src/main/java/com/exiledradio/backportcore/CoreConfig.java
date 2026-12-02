@@ -64,6 +64,11 @@ public final class CoreConfig {
     @Config.Comment("Freeze ticks (1.17's frozen counter, with 26.4's rules), shared by the backports that freeze things.")
     public static final Freezing freezing = new Freezing();
 
+    @Setting.Feature(icon = "minecraft:name_tag")
+    @Config.LangKey("config.backportcore.tags")
+    @Config.Comment("Today's tags (data/<namespace>/tags), read from mod jars and config/backportcore/structures.")
+    public static final TagSettings tags = new TagSettings();
+
     @Setting.Feature(icon = "minecraft:water_bucket")
     @Config.LangKey("config.backportcore.waterlogging")
     @Config.Comment("Which blocks hold water, with Fluidlogged API installed.")
@@ -236,6 +241,17 @@ public final class CoreConfig {
         @Config.Comment("Armor items that keep their wearer from freezing, by id, besides every piece of leather armor.")
         @Setting.Server
         public String[] freezeImmuneWearables = new String[0];
+    }
+
+    public static final class TagSettings {
+
+        @Config.Comment({
+                "Make tags from the Ore Dictionary: #ore:<name> for each name as it is (#ore:ingotiron), and",
+                "today's #forge: and #c: tags for the names that have one (ingotIron is #forge:ingots/iron and",
+                "#c:ingots/iron). A tag file with \"replace\": true takes their place. Off: only tag files count."
+        })
+        @Setting.Server
+        public boolean oreDictionaryTags = true;
     }
 
     public static final class Recipes {

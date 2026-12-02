@@ -1,0 +1,84 @@
+{
+  "values": [
+    {
+      "id": "villagerbackport:lantern",
+      "required": false
+    },
+    {
+      "id": "backportcore:lantern",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:soul_lantern",
+      "required": false
+    },
+    {
+      "id": "backportcore:soul_lantern",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:copper_lantern",
+      "required": false
+    },
+    {
+      "id": "backportcore:copper_lantern",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:exposed_copper_lantern",
+      "required": false
+    },
+    {
+      "id": "backportcore:exposed_copper_lantern",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:weathered_copper_lantern",
+      "required": false
+    },
+    {
+      "id": "backportcore:weathered_copper_lantern",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:oxidized_copper_lantern",
+      "required": false
+    },
+    {
+      "id": "backportcore:oxidized_copper_lantern",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_copper_lantern",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_copper_lantern",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_exposed_copper_lantern",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_exposed_copper_lantern",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_weathered_copper_lantern",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_weathered_copper_lantern",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:waxed_oxidized_copper_lantern",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_oxidized_copper_lantern",
+      "required": false
+    }
+  ]
+}

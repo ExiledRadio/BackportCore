@@ -1,0 +1,8 @@
+{
+  "values": [
+    "minecraft:grass",
+    "minecraft:sand[variant=sand]",
+    "minecraft:snow",
+    "minecraft:snow_layer"
+  ]
+}

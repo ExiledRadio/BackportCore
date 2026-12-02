@@ -1,0 +1,22 @@
+{
+  "values": [
+    "minecraft:barrier",
+    "minecraft:bedrock",
+    "minecraft:chain_command_block",
+    "minecraft:command_block",
+    "minecraft:end_gateway",
+    "minecraft:end_portal",
+    "minecraft:end_portal_frame",
+    "minecraft:piston_extension",
+    "minecraft:repeating_command_block",
+    "minecraft:structure_block",
+    {
+      "id": "wildupdatebackport:reinforced_deepslate",
+      "required": false
+    },
+    {
+      "id": "backportcore:reinforced_deepslate",
+      "required": false
+    }
+  ]
+}

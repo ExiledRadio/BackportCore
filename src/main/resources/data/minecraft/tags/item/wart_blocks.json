@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:nether_wart_block",
+    {
+      "id": "netherupdatebackport:warped_wart_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_wart_block",
+      "required": false
+    }
+  ]
+}

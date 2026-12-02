@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:soul_sand",
+    {
+      "id": "netherupdatebackport:soul_soil",
+      "required": false
+    },
+    {
+      "id": "backportcore:soul_soil",
+      "required": false
+    }
+  ]
+}

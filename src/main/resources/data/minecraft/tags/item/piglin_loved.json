@@ -1,0 +1,54 @@
+{
+  "values": [
+    "#minecraft:gold_ores",
+    "minecraft:gold_block",
+    {
+      "id": "netherupdatebackport:gilded_blackstone",
+      "required": false
+    },
+    {
+      "id": "backportcore:gilded_blackstone",
+      "required": false
+    },
+    "minecraft:light_weighted_pressure_plate",
+    "minecraft:gold_ingot",
+    {
+      "id": "villagerbackport:bell",
+      "required": false
+    },
+    {
+      "id": "backportcore:bell",
+      "required": false
+    },
+    "minecraft:clock",
+    "minecraft:golden_carrot",
+    "minecraft:speckled_melon",
+    "minecraft:golden_apple",
+    "minecraft:golden_helmet",
+    "minecraft:golden_chestplate",
+    "minecraft:golden_leggings",
+    "minecraft:golden_boots",
+    "minecraft:golden_horse_armor",
+    "minecraft:golden_sword",
+    "minecraft:golden_pickaxe",
+    "minecraft:golden_shovel",
+    "minecraft:golden_axe",
+    "minecraft:golden_hoe",
+    {
+      "id": "cavesandcliffsbackport:raw_gold_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:raw_gold_block",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:golden_dandelion",
+      "required": false
+    },
+    {
+      "id": "backportcore:golden_dandelion",
+      "required": false
+    }
+  ]
+}

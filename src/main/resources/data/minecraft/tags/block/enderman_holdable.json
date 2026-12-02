@@ -1,0 +1,74 @@
+{
+  "values": [
+    "#minecraft:small_flowers",
+    "#minecraft:dirt",
+    "#minecraft:mud",
+    "#minecraft:moss_blocks",
+    "#minecraft:grass_blocks",
+    "minecraft:brown_mushroom",
+    "minecraft:cactus",
+    "minecraft:clay",
+    "minecraft:gravel",
+    "minecraft:melon_block",
+    "minecraft:pumpkin",
+    "minecraft:red_mushroom",
+    "minecraft:sand",
+    "minecraft:tnt",
+    {
+      "id": "netherupdatebackport:crimson_fungus",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_fungus",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_nylium",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_nylium",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_roots",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_roots",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_fungus",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_fungus",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_nylium",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_nylium",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_roots",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_roots",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:cactus_flower",
+      "required": false
+    },
+    {
+      "id": "backportcore:cactus_flower",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "values": [
+    "minecraft:netherrack",
+    {
+      "id": "netherupdatebackport:basalt",
+      "required": false
+    },
+    {
+      "id": "backportcore:basalt",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:blackstone",
+      "required": false
+    },
+    {
+      "id": "backportcore:blackstone",
+      "required": false
+    }
+  ]
+}

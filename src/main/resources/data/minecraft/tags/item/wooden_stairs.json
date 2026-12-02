@@ -1,0 +1,66 @@
+{
+  "values": [
+    "minecraft:oak_stairs",
+    "minecraft:spruce_stairs",
+    "minecraft:birch_stairs",
+    "minecraft:jungle_stairs",
+    "minecraft:acacia_stairs",
+    "minecraft:dark_oak_stairs",
+    {
+      "id": "trickytrialsbackport:pale_oak_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:pale_oak_stairs",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_stairs",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_stairs",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:mangrove_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:mangrove_stairs",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:bamboo_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:bamboo_stairs",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:cherry_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:cherry_stairs",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:poplar_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:poplar_stairs",
+      "required": false
+    }
+  ]
+}

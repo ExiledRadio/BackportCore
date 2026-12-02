@@ -1,0 +1,21 @@
+{
+  "values": [
+    "minecraft:log[variant=jungle]",
+    {
+      "id": "trailsandtalesbackport:stripped_jungle_log",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_jungle_log",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:stripped_jungle_wood",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_jungle_wood",
+      "required": false
+    }
+  ]
+}

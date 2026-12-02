@@ -1,0 +1,15 @@
+{
+  "values": [
+    "minecraft:barrier",
+    "minecraft:glass",
+    "minecraft:stained_glass",
+    {
+      "id": "cavesandcliffsbackport:tinted_glass",
+      "required": false
+    },
+    {
+      "id": "backportcore:tinted_glass",
+      "required": false
+    }
+  ]
+}

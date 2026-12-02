@@ -1,0 +1,21 @@
+{
+  "values": [
+    "minecraft:log2[variant=acacia]",
+    {
+      "id": "trailsandtalesbackport:stripped_acacia_log",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_acacia_log",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:stripped_acacia_wood",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_acacia_wood",
+      "required": false
+    }
+  ]
+}

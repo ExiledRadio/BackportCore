@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "buzzybeesbackport:honeycomb_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:honeycomb_block",
+      "required": false
+    }
+  ]
+}
