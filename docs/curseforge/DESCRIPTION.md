@@ -37,7 +37,7 @@ Its one block is today's jigsaw block, for operators building jigsaw structures.
 *   **Trades and smithing for other mods**: a registry other mods can add villager and wandering trader trades to, and one for smithing table upgrades.
 *   **Armor trims on other mods' armor**: their icons show the trim, fitted to each piece, and armor with a model of its own shows it on the model, not on horns or spikes. Hats, crowns and masks take none. Checked piece by piece for RLCraft and RLCraft Dregora; the setting (Modded Armor Trims: Checked, All or Off) is Trails & Tales Backport's.
 
-![The world loading screen with its chunk map](https://media.forgecdn.net/attachments/2315/484/core-loading-screen-jpg.jpg)
+![The world loading screen with its chunk map](https://media.forgecdn.net/attachments/description/1788299/description_96f157fd-e1aa-4adf-9557-379587df89e1.gif)
 
 ![The debug stick cycling a carpet's color](https://media.forgecdn.net/attachments/description/1788299/description_d673a835-b268-4b31-8022-ef69c8994820.gif)
 
