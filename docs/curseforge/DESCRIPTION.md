@@ -16,7 +16,7 @@ Its one block is today's jigsaw block, for operators building jigsaw structures.
 
 ![The title screen over Backport Core's panorama](https://media.forgecdn.net/attachments/2315/483/core-title-screen-jpg.jpg)
 
-![The title screen panorama turning](https://raw.githubusercontent.com/ExiledRadio/BackportCore/media/gifs/backport-core/core-title-panorama.gif)
+![The title screen panorama turning](https://media.forgecdn.net/attachments/description/1788299/description_24b9f0a6-2e10-4650-8011-6acbc1b5deb6.gif)
 
 > 💬 **[Join the Discord](https://discord.gg/kxQvMDJBTN)** for bug reports, questions and release pings.
 
@@ -42,7 +42,7 @@ Its one block is today's jigsaw block, for operators building jigsaw structures.
 
 ![The debug stick changing a carpet's color](https://media.forgecdn.net/attachments/2315/487/core-debug-stick-jpg.jpg)
 
-![The debug stick cycling a carpet's color](https://raw.githubusercontent.com/ExiledRadio/BackportCore/media/gifs/backport-core/core-debug-stick.gif)
+![The debug stick cycling a carpet's color](https://media.forgecdn.net/attachments/description/1788299/description_d673a835-b268-4b31-8022-ef69c8994820.gif)
 
 ***
 
