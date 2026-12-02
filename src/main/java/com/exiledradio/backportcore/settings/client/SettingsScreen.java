@@ -69,6 +69,8 @@ public class SettingsScreen extends GuiScreen {
     private GuiTextField search;
     private String query = "";
     private int scroll;
+    /** Opened for the Biome Weights section: scroll to it once the rows are built. */
+    private boolean scrollToBiomes;
     private int contentHeight;
     private boolean draggingBar;
     private SliderControl dragging;
@@ -104,9 +106,11 @@ public class SettingsScreen extends GuiScreen {
                 this.side.add(id);
             }
         }
-        // Biome Weights right under the Family page, when an installed backport has a biome.
-        if (BackportSettings.page(BiomeWeightsPage.ID) != null) {
-            this.side.add(this.side.indexOf(BackportCore.MOD_ID) + 1, BiomeWeightsPage.ID);
+        // Biome Weights is a section of the Family page (LookFeelPage.familyPage), not a page of its own: asking
+        // for it opens the Family page scrolled to that section.
+        if (BiomeWeightsPage.ID.equals(modid)) {
+            this.scrollToBiomes = true;
+            modid = BackportCore.MOD_ID;
         }
         this.selected = this.side.contains(modid) ? modid : BackportCore.MOD_ID;
     }
@@ -317,6 +321,15 @@ public class SettingsScreen extends GuiScreen {
             y += r.h;
         }
         this.contentHeight = y;
+        if (this.scrollToBiomes) {
+            this.scrollToBiomes = false;
+            for (Row r : this.rows) {
+                if (r instanceof GroupRow && BiomeWeightsPage.ID.equals(((GroupRow) r).g.page.modid)) {
+                    this.scroll = Math.max(0, r.y - 2 * 16);
+                    break;
+                }
+            }
+        }
         clampScroll();
         updateButtons();
     }
@@ -354,6 +367,7 @@ public class SettingsScreen extends GuiScreen {
             }
             return;
         }
+        com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension biomeHeading = null;
         for (Group g : page.groups) {
             if (g.toggle == null && g.entries.isEmpty()) {
                 continue;
@@ -361,9 +375,23 @@ public class SettingsScreen extends GuiScreen {
             if (biomes && BiomeWeightsPage.dimension(g) != biomeTab()) {
                 continue;
             }
+            boolean biomeGroup = BiomeWeightsPage.ID.equals(g.page.modid);
+            // On the Family page: a heading for each dimension's biome weights, the note under the first.
+            if (biomeGroup && !biomes && BiomeWeightsPage.dimension(g) != biomeHeading) {
+                boolean first = biomeHeading == null;
+                if (first) {
+                    this.rows.add(new MessageRow("", SettingsStyle.MUTED));
+                }
+                biomeHeading = BiomeWeightsPage.dimension(g);
+                this.rows.add(new MessageRow(I18n.format("backportcore.settings.biomes.heading",
+                        I18n.format(biomeHeading.langKey())), SettingsStyle.CORE));
+                if (first) {
+                    this.rows.add(new MessageRow(I18n.format("backportcore.settings.biomes.note"), SettingsStyle.MUTED));
+                }
+            }
             this.rows.add(new GroupRow(g, null));
-            // The Biome Weights page is all sliders: every mod's open.
-            if (this.view == View.ALL || biomes || this.expanded.contains(g)) {
+            // Biome weights are all sliders: every mod's open.
+            if (this.view == View.ALL || biomes || biomeGroup || this.expanded.contains(g)) {
                 for (Entry e : g.entries) {
                     this.rows.add(new EntryRow(e, 14, null));
                 }

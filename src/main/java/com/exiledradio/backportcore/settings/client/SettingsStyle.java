@@ -151,7 +151,7 @@ final class SettingsStyle {
     static String weight(String v) {
         try {
             if (Double.parseDouble(v.trim()) == 0.0D) {
-                return I18n.format("backportcore.settings.biomes.off");
+                return I18n.format("options.off");
             }
         } catch (NumberFormatException ignored) {
             return v;

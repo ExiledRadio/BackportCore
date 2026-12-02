@@ -713,6 +713,7 @@ config.backportcore.biomes.weights=Biome weights
 backportcore.settings.biomes.page=Biome Weights
 backportcore.settings.biomes.sub=Every backport's biomes
 backportcore.settings.biomes.note=Only newly generated chunks change.
+backportcore.settings.biomes.heading=Biome Weights: %s
 backportcore.settings.biomes.tooltip=How often this biome generates: 1 is the default, 2 doubles it, 0.5 halves it, 0 turns it off. Only chunks generated from now on change.
 backportcore.settings.biomes.times=%sx
 backportcore.settings.biomes.cavesandcliffsbackport.lush_caves=Lush Caves

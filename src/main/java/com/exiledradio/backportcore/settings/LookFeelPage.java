@@ -267,6 +267,11 @@ public final class LookFeelPage {
                 }
             }
             p.groups.addAll(page().groups);
+            // Biome Weights last, inside the Family page (1.6.0): its groups keep their own page, so they stay open.
+            SettingsModel.Page biomes = BackportSettings.page(BiomeWeightsPage.ID);
+            if (biomes != null) {
+                p.groups.addAll(biomes.groups);
+            }
             for (SettingsModel.Group g : p.groups) {
                 p.entries.addAll(g.all());
             }
