@@ -104,6 +104,7 @@ public final class SelfTestRunner {
                     case "suppliedtiles": SuppliedTileTests.schedule(); break;
                     case "freeze": FreezeTests.schedule(); break;
                     case "biomeweights": BiomeWeightsTests.schedule(); break;
+                    case "climate": ClimateTests.schedule(); break;
                     case "rideeffects": RideEffectsTests.schedule(); break;
                     case "features": FeatureTests.schedule(); break;
                     default: fail("unknown self-test group", group); break;
@@ -134,6 +135,7 @@ public final class SelfTestRunner {
         PoiLocateTests.schedule();
         SettingsTests.schedule();
         BiomeWeightsTests.schedule();
+        ClimateTests.schedule();
         RecipeTests.schedule();
         GameEventTests.schedule();
         GameEventSourceTests.schedule();

@@ -37,7 +37,7 @@ Then one package per feature. Each backport's `ARCHITECTURE.md` lists its packag
 | `wood` | Wood sets: one builder call per wood (1.6.0) | API "Wood sets" |
 | `boat` | Modded-wood boats and chest boats, `BoatItems` (1.6.0) | API "Boats" |
 | `structure` | Modern structure templates, jigsaw, data-driven structures, seed parity | API "Structures", [PORTING_STRUCTURES.md](docs/PORTING_STRUCTURES.md) |
-| `worldgen` | Structure placements, spawn prechecks, superflat, `BiomeWeights` (1.6.0) | API "Structures", "Biome weights" |
+| `worldgen` | Structure placements, spawn prechecks, superflat, `BiomeWeights` (1.6.0), `climate.ModernClimate` (1.6.0) | API "Structures", "Biome weights", "Modern climate" |
 | `terrain` | Ground heights on vanilla, OTG, BoP, RTG and 1.18-height generators | API "Terrain" |
 | `locate` | `/locate` for structures, biomes and points of interest | API "Locate" |
 | `creative` | Vanilla's creative tabs for every backport's items | [CREATIVE_TABS.md](docs/CREATIVE_TABS.md) |

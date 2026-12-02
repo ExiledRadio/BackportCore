@@ -1194,6 +1194,29 @@ old list adds itself to `OWNERS`.
 
 Other mods' biomes (Biomes O' Plenty and the rest, through Forge's `BiomeManager` weights) are not on the list yet.
 
+## Modern climate (`worldgen.climate`, 1.6.0)
+
+A seed's overworld climate as 1.18 to 26.x compute it, for a backport that puts a modern biome on 1.12.2's biome
+layers where vanilla puts it. `ModernClimate` is the noise router's five 2D climate values (temperature, humidity,
+continentalness, erosion, weirdness), bit for bit (the same as Caves & Cliffs' terrain core, which is checked against
+vanilla); depth needs the terrain's splines and is not here. `OverworldSlots` cuts a quantized value into
+`OverworldBiomeBuilder`'s bands and says whether a sample is in a plateau slot.
+
+```java
+ModernClimate c = ModernClimate.of(seed);          // the last few seeds are kept; thread-safe
+double[] v = new double[ModernClimate.VALUES];
+c.sample(qx << 2, qz << 2, v);                     // vanilla samples a quart's corner block
+c.sampleTerrain(x, z, v);                          // continentalness, erosion and weirdness only
+long e = ModernClimate.quantize(v[ModernClimate.EROSION]);    // (long) ((float) v * 10000), as Climate does
+int band = OverworldSlots.erosion(e);              // 0..6; temperature, humidity: 0..4
+OverworldSlots.Slice s = OverworldSlots.slice(w);  // MID, HIGH, PEAKS, LOW, VALLEY; negative(w): the plain table
+boolean high = OverworldSlots.plateau(c, e, w);     // pickPlateauBiome's slots
+```
+
+Inside the builder's ranges a sample is in exactly one band; on an exact border vanilla's tree answers by its search
+order and this takes the lower band (Tricky Trials' pale garden agreed with Caves & Cliffs' search on all but 30 of
+800,000 samples, all on borders). Each sample costs about 40 Perlin octaves: sample only the cells you need.
+
 ## Underground biomes (`worldgen.UndergroundBiomes`, 1.4.4)
 
 A backport's biome under ground, by column and height, in 1.12.2's column biomes: F3's "Biome:" line (at the camera's
