@@ -65,6 +65,14 @@ final class BiomeWeightsTests {
                 BiomeWeights.parse(new String[0], "x", "y", 0.75D, null) == 0.75D);
         check("biome weights: every family biome is in the defaults at 1", CoreConfig.biomes.weights.length >= 8
                 && Arrays.asList(new CoreConfig.BiomeSettings().weights).contains("trailsandtalesbackport:cherry_grove=1"));
+        java.util.List<String> defaults = Arrays.asList(new CoreConfig.BiomeSettings().weights);
+        check("biome weights: deep dark, the seven oceans and the bamboo jungle are in the defaults",
+                defaults.containsAll(Arrays.asList("wildupdatebackport:deep_dark=1", "updateaquaticbackport:warm_ocean=1",
+                        "updateaquaticbackport:lukewarm_ocean=1", "updateaquaticbackport:deep_lukewarm_ocean=1",
+                        "updateaquaticbackport:cold_ocean=1", "updateaquaticbackport:deep_cold_ocean=1",
+                        "updateaquaticbackport:frozen_ocean=1", "updateaquaticbackport:deep_frozen_ocean=1",
+                        "villagerbackport:bamboo_jungle=1")), defaults);
+        langKeys(defaults);
         String[] set = BiomeWeights.with(new String[] {"a:b=1", "cherry_grove=4", "trailsandtalesbackport:cherry_grove=5", "c:d=2"},
                 "trailsandtalesbackport", "cherry_grove", "2");
         check("biome weights: with() replaces the first line for the biome and drops the rest",
@@ -270,5 +278,24 @@ final class BiomeWeightsTests {
             }
         }
         f.delete();
+    }
+
+    /** Every default line's biome has a page name and line in Core's English lang. */
+    private static void langKeys(java.util.List<String> defaults) {
+        java.util.Properties lang = new java.util.Properties();
+        try (java.io.InputStream in = BiomeWeightsTests.class.getResourceAsStream("/assets/backportcore/lang/en_us.lang")) {
+            lang.load(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+        } catch (Exception e) {
+            check("biome weights: Core's English lang reads", false, e.toString());
+            return;
+        }
+        java.util.List<String> missing = new java.util.ArrayList<String>();
+        for (String line : defaults) {
+            String key = "backportcore.settings.biomes." + line.substring(0, line.indexOf('=')).replace(':', '.');
+            if (!lang.containsKey(key) || !lang.containsKey(key + ".short")) {
+                missing.add(key);
+            }
+        }
+        check("biome weights: every default biome has a name and a line in Core's lang", missing.isEmpty(), missing);
     }
 }
