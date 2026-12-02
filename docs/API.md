@@ -1177,6 +1177,9 @@ boolean placed = BiomeWeights.hit(rand.nextInt(80) == 0, 80, w, BiomeWeights.uni
 `BiomeWeights.Dimension.NETHER` (or `OVERWORLD`, `END`), puts the biome in that tab of the page; without it the page reads
 the registered biome `modid:biome`'s Forge dictionary type (NETHER, END), else the overworld (`dimensionOf`).
 `text(biome)` is the number's own text, for a mod that parses it its own way (Nether Update's floats).
+Every family biome a backport generates is registered and has a default line in Core's list: C&C's lush and dripstone
+caves, WU's mangrove swamp and deep dark, T&T's cherry grove, TT's pale garden, GD's dappled forest, sulfur and ice caves,
+UA's seven ocean biomes (each weight moves 1.13's temperature thresholds), V&P's bamboo jungle and NU's five nether biomes.
 
 **The settings page** (`settings.BiomeWeightsPage`): a tab per dimension (Overworld, Nether, The End, each shown when it
 has a biome; the view chips become the tabs on this page), then one slider (0 to 5, steps of 0.25) and a reset per
