@@ -1,0 +1,15 @@
+{
+  "values": [
+    "#minecraft:planks",
+    "#minecraft:logs",
+    "#minecraft:bamboo_blocks",
+    {
+      "id": "trailsandtalesbackport:bamboo_mosaic",
+      "required": false
+    },
+    {
+      "id": "backportcore:bamboo_mosaic",
+      "required": false
+    }
+  ]
+}

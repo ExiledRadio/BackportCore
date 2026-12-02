@@ -262,6 +262,8 @@ public final class BackportCore {
         com.exiledradio.backportcore.util.PatchCheck.check();
         // Structures from today's data files, after every backport registered the structures it generates itself.
         com.exiledradio.backportcore.structure.DataStructures.load();
+        // Today's tags (tag/Tags): each worked out once, so a missing entry is in the log now.
+        com.exiledradio.backportcore.tag.Tags.loadComplete();
         // What this game makes of each of those names (config/backportcore/modern_blocks_report.txt).
         com.exiledradio.backportcore.structure.ModernBlockScan.report();
         // Supplied tiles saved under Core's or an owner's id load as the block they belong to now (supply/tile, P97).
@@ -309,6 +311,8 @@ public final class BackportCore {
         event.registerServerCommand(new com.exiledradio.backportcore.tweak.TweaksCommand());
         // Today's copies of structures saved before (structure/ModernExport).
         event.registerServerCommand(new com.exiledradio.backportcore.structure.StructureCommand());
+        // /reload also reads the tags again (tag/ReloadCommand), as today's does.
+        event.registerServerCommand(new com.exiledradio.backportcore.tag.ReloadCommand());
         // Today's commands 1.12.2 lacks, each behind its own setting (command/).
         com.exiledradio.backportcore.command.ModernCommands.serverStarting(event);
     }

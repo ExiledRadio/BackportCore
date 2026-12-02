@@ -1,0 +1,14 @@
+{
+  "values": [
+    "minecraft:lit_redstone_ore",
+    "minecraft:redstone_ore",
+    {
+      "id": "cavesandcliffsbackport:deepslate_redstone_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_redstone_ore",
+      "required": false
+    }
+  ]
+}

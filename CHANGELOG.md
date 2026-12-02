@@ -1,5 +1,13 @@
 # 1.6.0
 
+*   Today's tags (`tag.Tags`): `data/<ns>/tags/{block,item,entity_type,fluid,worldgen/biome}/*.json` with `values`,
+    `replace`, `#tag` references and optional entries, from mod jars and `config/backportcore/structures/`.
+    `Tags.block("minecraft:logs").contains(state)`, `Tags.item(...).contains(stack)`, and the same for entity types,
+    fluids and biomes; one object per id, a set per tag rebuilt on reload. Metadata: `id@14`, `id[variant=oak]`
+    (blocks), none for every metadata. Core ships 26.3's block, item, entity type and fluid tags with 1.12.2's ids
+    (`tools/tags/make_vanilla_tags.py`), the family's blocks as optional entries. The Ore Dictionary bridge
+    (`tags.oreDictionaryTags`): `#ore:ingotiron`, `#forge:ingots/iron`, `#c:ingots/iron`. `/reload` reads the tags
+    again. `DataTags` reads its files through the same `TagFiles`. Self-test group `tags`.
 *   Performance, from a Spark profile flying into new chunks (2026-12-01), same output: `ScatteredStructure.rule()`
     keeps its world's `StartRules` answer once settled (`StartRules.settled`); the synchronized WeakHashMap lookup per
     candidate chunk was 0.8% of the server thread. `CutTrees.box` looks block kinds up by identity first (a state's

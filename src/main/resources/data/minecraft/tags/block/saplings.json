@@ -1,0 +1,29 @@
+{
+  "values": [
+    "minecraft:sapling",
+    {
+      "id": "trickytrialsbackport:pale_oak_sapling",
+      "required": false
+    },
+    {
+      "id": "backportcore:pale_oak_sapling",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:cherry_sapling",
+      "required": false
+    },
+    {
+      "id": "backportcore:cherry_sapling",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:poplar_sapling",
+      "required": false
+    },
+    {
+      "id": "backportcore:poplar_sapling",
+      "required": false
+    }
+  ]
+}

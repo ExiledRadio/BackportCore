@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "cavesandcliffsbackport:amethyst_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:amethyst_block",
+      "required": false
+    }
+  ]
+}

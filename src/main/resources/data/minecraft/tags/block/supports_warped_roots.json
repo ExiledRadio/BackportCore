@@ -1,0 +1,14 @@
+{
+  "values": [
+    "#minecraft:supports_vegetation",
+    "#minecraft:nylium",
+    {
+      "id": "netherupdatebackport:soul_soil",
+      "required": false
+    },
+    {
+      "id": "backportcore:soul_soil",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "values": [
+    {
+      "id": "trickytrialsbackport:pale_oak_log",
+      "required": false
+    },
+    {
+      "id": "backportcore:pale_oak_log",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:pale_oak_wood",
+      "required": false
+    },
+    {
+      "id": "backportcore:pale_oak_wood",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:stripped_pale_oak_log",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_pale_oak_log",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:stripped_pale_oak_wood",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_pale_oak_wood",
+      "required": false
+    }
+  ]
+}

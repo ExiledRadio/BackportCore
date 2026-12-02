@@ -1,0 +1,9 @@
+{
+  "values": [
+    {
+      "id": "#bcst_tags:broken",
+      "required": false
+    },
+    "minecraft:glass"
+  ]
+}

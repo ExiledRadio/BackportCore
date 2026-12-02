@@ -1,0 +1,53 @@
+{
+  "values": [
+    "#minecraft:sculk_replaceable",
+    {
+      "id": "cavesandcliffsbackport:deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_tiles",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_tiles",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cobbled_deepslate",
+      "required": false
+    },
+    {
+      "id": "backportcore:cobbled_deepslate",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cracked_deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:cracked_deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cracked_deepslate_tiles",
+      "required": false
+    },
+    {
+      "id": "backportcore:cracked_deepslate_tiles",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:polished_deepslate",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_deepslate",
+      "required": false
+    }
+  ]
+}

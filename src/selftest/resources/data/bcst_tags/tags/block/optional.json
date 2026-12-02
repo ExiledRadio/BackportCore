@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:stone",
+    {
+      "id": "nomod:nothing",
+      "required": false
+    },
+    {
+      "id": "#bcst_tags:no_such_tag",
+      "required": false
+    }
+  ]
+}

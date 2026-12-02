@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:iron_ore",
+    {
+      "id": "cavesandcliffsbackport:deepslate_iron_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_iron_ore",
+      "required": false
+    }
+  ]
+}

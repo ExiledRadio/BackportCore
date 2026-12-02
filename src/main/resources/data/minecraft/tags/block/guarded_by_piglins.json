@@ -1,0 +1,35 @@
+{
+  "values": [
+    "#minecraft:copper_chests",
+    "#minecraft:shulker_boxes",
+    "#minecraft:gold_ores",
+    "minecraft:chest",
+    "minecraft:ender_chest",
+    "minecraft:gold_block",
+    "minecraft:trapped_chest",
+    {
+      "id": "villagerbackport:barrel",
+      "required": false
+    },
+    {
+      "id": "backportcore:barrel",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:gilded_blackstone",
+      "required": false
+    },
+    {
+      "id": "backportcore:gilded_blackstone",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:raw_gold_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:raw_gold_block",
+      "required": false
+    }
+  ]
+}

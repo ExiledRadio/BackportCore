@@ -1,0 +1,15 @@
+{
+  "values": [
+    "minecraft:cactus",
+    "minecraft:fire",
+    "minecraft:magma",
+    {
+      "id": "villagerbackport:wither_rose",
+      "required": false
+    },
+    {
+      "id": "backportcore:wither_rose",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "values": [
+    {
+      "id": "netherupdatebackport:warped_stem",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_stem",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:stripped_warped_stem",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_warped_stem",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_hyphae",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_hyphae",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:stripped_warped_hyphae",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_warped_hyphae",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "values": [
+    {
+      "id": "trailsandtalesbackport:cherry_log",
+      "required": false
+    },
+    {
+      "id": "backportcore:cherry_log",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:cherry_wood",
+      "required": false
+    },
+    {
+      "id": "backportcore:cherry_wood",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:stripped_cherry_log",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_cherry_log",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:stripped_cherry_wood",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_cherry_wood",
+      "required": false
+    }
+  ]
+}

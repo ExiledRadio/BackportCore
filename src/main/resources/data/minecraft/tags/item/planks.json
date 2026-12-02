@@ -1,0 +1,61 @@
+{
+  "values": [
+    "minecraft:planks",
+    {
+      "id": "trickytrialsbackport:pale_oak_planks",
+      "required": false
+    },
+    {
+      "id": "backportcore:pale_oak_planks",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_planks",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_planks",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_planks",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_planks",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:mangrove_planks",
+      "required": false
+    },
+    {
+      "id": "backportcore:mangrove_planks",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:bamboo_planks",
+      "required": false
+    },
+    {
+      "id": "backportcore:bamboo_planks",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:cherry_planks",
+      "required": false
+    },
+    {
+      "id": "backportcore:cherry_planks",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:poplar_planks",
+      "required": false
+    },
+    {
+      "id": "backportcore:poplar_planks",
+      "required": false
+    }
+  ]
+}

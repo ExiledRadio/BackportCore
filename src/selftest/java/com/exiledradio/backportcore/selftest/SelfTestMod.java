@@ -133,6 +133,7 @@ public final class SelfTestMod {
     @Mod.EventHandler
     public void preInit(net.minecraftforge.fml.common.event.FMLPreInitializationEvent event) {
         DataStructureTests.preInit();
+        TagTests.preInit();
         SuppliedTests.preInit();
         SuppliedTileTests.preInit();
         StructureExportTests.preInit();

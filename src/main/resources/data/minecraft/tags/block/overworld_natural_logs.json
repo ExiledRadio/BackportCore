@@ -1,0 +1,42 @@
+{
+  "values": [
+    "minecraft:log[axis=x]",
+    "minecraft:log[axis=y]",
+    "minecraft:log[axis=z]",
+    "minecraft:log2[axis=x]",
+    "minecraft:log2[axis=y]",
+    "minecraft:log2[axis=z]",
+    {
+      "id": "trickytrialsbackport:pale_oak_log",
+      "required": false
+    },
+    {
+      "id": "backportcore:pale_oak_log",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:mangrove_log",
+      "required": false
+    },
+    {
+      "id": "backportcore:mangrove_log",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:cherry_log",
+      "required": false
+    },
+    {
+      "id": "backportcore:cherry_log",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:poplar_log",
+      "required": false
+    },
+    {
+      "id": "backportcore:poplar_log",
+      "required": false
+    }
+  ]
+}

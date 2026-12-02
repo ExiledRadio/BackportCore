@@ -1,0 +1,214 @@
+{
+  "values": [
+    "#minecraft:fire",
+    "#minecraft:saplings",
+    "#minecraft:air",
+    "#minecraft:flower_pots",
+    "#minecraft:buttons",
+    "#minecraft:wool_carpets",
+    "#minecraft:rails",
+    "minecraft:beetroots",
+    "minecraft:brown_mushroom",
+    "minecraft:carrots",
+    "minecraft:chorus_flower",
+    "minecraft:chorus_plant",
+    "minecraft:cocoa",
+    "minecraft:deadbush",
+    "minecraft:double_plant",
+    "minecraft:end_rod",
+    "minecraft:lava",
+    "minecraft:lever",
+    "minecraft:melon_stem",
+    "minecraft:nether_wart",
+    "minecraft:potatoes",
+    "minecraft:powered_comparator",
+    "minecraft:powered_repeater",
+    "minecraft:pumpkin_stem",
+    "minecraft:red_flower",
+    "minecraft:red_mushroom",
+    "minecraft:redstone_torch",
+    "minecraft:redstone_wire",
+    "minecraft:snow_layer",
+    "minecraft:tallgrass",
+    "minecraft:torch",
+    "minecraft:tripwire",
+    "minecraft:tripwire_hook",
+    "minecraft:unlit_redstone_torch",
+    "minecraft:unpowered_comparator",
+    "minecraft:unpowered_repeater",
+    "minecraft:vine",
+    "minecraft:water",
+    "minecraft:waterlily",
+    "minecraft:web",
+    "minecraft:wheat",
+    "minecraft:yellow_flower",
+    {
+      "id": "trickytrialsbackport:bush",
+      "required": false
+    },
+    {
+      "id": "backportcore:bush",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:short_dry_grass",
+      "required": false
+    },
+    {
+      "id": "backportcore:short_dry_grass",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:tall_dry_grass",
+      "required": false
+    },
+    {
+      "id": "backportcore:tall_dry_grass",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:golden_dandelion",
+      "required": false
+    },
+    {
+      "id": "backportcore:golden_dandelion",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:torchflower",
+      "required": false
+    },
+    {
+      "id": "backportcore:torchflower",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:cornflower",
+      "required": false
+    },
+    {
+      "id": "backportcore:cornflower",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:wither_rose",
+      "required": false
+    },
+    {
+      "id": "backportcore:wither_rose",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:lily_of_the_valley",
+      "required": false
+    },
+    {
+      "id": "backportcore:lily_of_the_valley",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:cactus_flower",
+      "required": false
+    },
+    {
+      "id": "backportcore:cactus_flower",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:soul_torch",
+      "required": false
+    },
+    {
+      "id": "backportcore:soul_torch",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:copper_torch",
+      "required": false
+    },
+    {
+      "id": "backportcore:copper_torch",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_fungus",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_fungus",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_roots",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_roots",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:nether_sprouts",
+      "required": false
+    },
+    {
+      "id": "backportcore:nether_sprouts",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_fungus",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_fungus",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_roots",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_roots",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:hanging_roots",
+      "required": false
+    },
+    {
+      "id": "backportcore:hanging_roots",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:closed_eyeblossom",
+      "required": false
+    },
+    {
+      "id": "backportcore:closed_eyeblossom",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:moss_carpet",
+      "required": false
+    },
+    {
+      "id": "backportcore:moss_carpet",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:heavy_core",
+      "required": false
+    },
+    {
+      "id": "backportcore:heavy_core",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:red_shrub",
+      "required": false
+    },
+    {
+      "id": "backportcore:red_shrub",
+      "required": false
+    }
+  ]
+}

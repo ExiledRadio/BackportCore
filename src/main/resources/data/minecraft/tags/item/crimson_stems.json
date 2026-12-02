@@ -1,0 +1,36 @@
+{
+  "values": [
+    {
+      "id": "netherupdatebackport:crimson_stem",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_stem",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:stripped_crimson_stem",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_crimson_stem",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_hyphae",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_hyphae",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:stripped_crimson_hyphae",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_crimson_hyphae",
+      "required": false
+    }
+  ]
+}

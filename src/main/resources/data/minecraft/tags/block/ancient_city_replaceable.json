@@ -1,0 +1,93 @@
+{
+  "values": [
+    "minecraft:wool[color=gray]",
+    {
+      "id": "cavesandcliffsbackport:deepslate",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_tiles",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_tiles",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_brick_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_tile_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_tile_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_tile_wall",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_tile_wall",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_brick_wall",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_brick_wall",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cobbled_deepslate",
+      "required": false
+    },
+    {
+      "id": "backportcore:cobbled_deepslate",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cracked_deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:cracked_deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cracked_deepslate_tiles",
+      "required": false
+    },
+    {
+      "id": "backportcore:cracked_deepslate_tiles",
+      "required": false
+    }
+  ]
+}

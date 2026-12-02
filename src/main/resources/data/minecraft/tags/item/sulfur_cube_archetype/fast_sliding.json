@@ -1,0 +1,10 @@
+{
+  "values": [
+    {
+      "id": "backportcore:blue_ice",
+      "required": false
+    },
+    "minecraft:packed_ice",
+    "minecraft:snow"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "wildupdatebackport:mangrove_leaves",
+      "required": false
+    },
+    {
+      "id": "backportcore:mangrove_leaves",
+      "required": false
+    }
+  ]
+}

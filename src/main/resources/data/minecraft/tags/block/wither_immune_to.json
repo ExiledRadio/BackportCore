@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "villagerbackport:wither_rose",
+      "required": false
+    },
+    {
+      "id": "backportcore:wither_rose",
+      "required": false
+    }
+  ]
+}

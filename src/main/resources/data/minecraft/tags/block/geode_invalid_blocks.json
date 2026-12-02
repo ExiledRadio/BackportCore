@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:bedrock",
+    "minecraft:ice",
+    "minecraft:lava",
+    "minecraft:packed_ice",
+    "minecraft:water",
+    {
+      "id": "backportcore:blue_ice",
+      "required": false
+    }
+  ]
+}

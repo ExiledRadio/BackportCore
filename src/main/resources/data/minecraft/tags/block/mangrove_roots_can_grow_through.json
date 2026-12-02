@@ -1,0 +1,30 @@
+{
+  "values": [
+    "minecraft:snow_layer",
+    "minecraft:vine",
+    {
+      "id": "wildupdatebackport:mud",
+      "required": false
+    },
+    {
+      "id": "backportcore:mud",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:muddy_mangrove_roots",
+      "required": false
+    },
+    {
+      "id": "backportcore:muddy_mangrove_roots",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:moss_carpet",
+      "required": false
+    },
+    {
+      "id": "backportcore:moss_carpet",
+      "required": false
+    }
+  ]
+}

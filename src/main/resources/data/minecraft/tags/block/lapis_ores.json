@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:lapis_ore",
+    {
+      "id": "cavesandcliffsbackport:deepslate_lapis_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_lapis_ore",
+      "required": false
+    }
+  ]
+}

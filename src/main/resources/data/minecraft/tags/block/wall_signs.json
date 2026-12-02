@@ -1,0 +1,101 @@
+{
+  "values": [
+    "minecraft:wall_sign",
+    {
+      "id": "villagerbackport:spruce_wall_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:spruce_wall_sign",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:birch_wall_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:birch_wall_sign",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:acacia_wall_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:acacia_wall_sign",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:jungle_wall_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:jungle_wall_sign",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:dark_oak_wall_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:dark_oak_wall_sign",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:pale_oak_wall_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:pale_oak_wall_sign",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_wall_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_wall_sign",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_wall_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_wall_sign",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:mangrove_wall_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:mangrove_wall_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:bamboo_wall_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:bamboo_wall_sign",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:cherry_wall_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:cherry_wall_sign",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:poplar_wall_sign",
+      "required": false
+    },
+    {
+      "id": "backportcore:poplar_wall_sign",
+      "required": false
+    }
+  ]
+}

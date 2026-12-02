@@ -1,0 +1,7 @@
+{
+  "values": [
+    "minecraft:stone[variant=granite]",
+    "minecraft:wool@1",
+    "minecraft:log[variant=birch,axis=x]"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "netherupdatebackport:warped_fungus",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_fungus",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "values": [
+    {
+      "id": "cavesandcliffsbackport:copper_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:copper_block",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:exposed_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:exposed_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:weathered_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:weathered_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:oxidized_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:oxidized_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_copper_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_copper_block",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_exposed_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_exposed_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_weathered_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_weathered_copper",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_oxidized_copper",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_oxidized_copper",
+      "required": false
+    }
+  ]
+}

@@ -95,6 +95,7 @@ public final class SelfTestRunner {
                     case "poi": PoiLocateTests.schedule(); break;
                     case "simulation": SimulationTests.schedule(); break;
                     case "datastructures": DataStructureTests.schedule(); break;
+                    case "tags": TagTests.schedule(); break;
                     case "jigsaw": JigsawBlockTests.schedule(); break;
                     case "structexport": StructureExportTests.schedule(); break;
                     case "debugstick": DebugStickTests.schedule(); break;
@@ -118,6 +119,7 @@ public final class SelfTestRunner {
         DuplicateTests.schedule();
         StructureTests.schedule();
         DataStructureTests.schedule();
+        TagTests.schedule();
         JigsawBlockTests.schedule();
         StructureExportTests.schedule();
         DebugStickTests.schedule();

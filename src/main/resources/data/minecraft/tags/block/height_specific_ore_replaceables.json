@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "cavesandcliffsbackport:tuff",
+      "required": false
+    },
+    {
+      "id": "backportcore:tuff",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "values": [
+    "minecraft:hardened_clay",
+    "minecraft:stained_hardened_clay[color=brown]",
+    "minecraft:stained_hardened_clay[color=orange]",
+    "minecraft:stained_hardened_clay[color=red]",
+    "minecraft:stained_hardened_clay[color=silver]",
+    "minecraft:stained_hardened_clay[color=white]",
+    "minecraft:stained_hardened_clay[color=yellow]"
+  ]
+}

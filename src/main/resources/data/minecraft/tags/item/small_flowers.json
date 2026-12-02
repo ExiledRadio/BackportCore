@@ -1,0 +1,54 @@
+{
+  "values": [
+    "minecraft:yellow_flower",
+    "minecraft:red_flower",
+    {
+      "id": "villagerbackport:cornflower",
+      "required": false
+    },
+    {
+      "id": "backportcore:cornflower",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:lily_of_the_valley",
+      "required": false
+    },
+    {
+      "id": "backportcore:lily_of_the_valley",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:wither_rose",
+      "required": false
+    },
+    {
+      "id": "backportcore:wither_rose",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:torchflower",
+      "required": false
+    },
+    {
+      "id": "backportcore:torchflower",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:closed_eyeblossom",
+      "required": false
+    },
+    {
+      "id": "backportcore:closed_eyeblossom",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:golden_dandelion",
+      "required": false
+    },
+    {
+      "id": "backportcore:golden_dandelion",
+      "required": false
+    }
+  ]
+}

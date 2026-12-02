@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:emerald_ore",
+    {
+      "id": "cavesandcliffsbackport:deepslate_emerald_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_emerald_ore",
+      "required": false
+    }
+  ]
+}

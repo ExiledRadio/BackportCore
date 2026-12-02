@@ -1,0 +1,9 @@
+{
+  "values": [
+    "minecraft:dirt[variant=coarse_dirt]",
+    "minecraft:dirt[variant=podzol]",
+    "minecraft:grass",
+    "minecraft:snow",
+    "minecraft:snow_layer"
+  ]
+}

@@ -1,0 +1,368 @@
+{
+  "values": [
+    "#minecraft:wooden_slabs",
+    "minecraft:stone_slab",
+    "minecraft:stone_slab2",
+    {
+      "id": "updateaquaticbackport:prismarine_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:prismarine_slab",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:prismarine_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:prismarine_brick_slab",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:dark_prismarine_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:dark_prismarine_slab",
+      "required": false
+    },
+    "minecraft:purpur_slab",
+    {
+      "id": "villagerbackport:end_stone_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:end_stone_brick_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:cut_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:cut_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:smooth_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:smooth_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:cut_red_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:cut_red_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:smooth_red_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:smooth_red_sandstone_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:smooth_quartz_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:smooth_quartz_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:mossy_cobblestone_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:mossy_cobblestone_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:mossy_stone_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:mossy_stone_brick_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:granite_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:granite_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:polished_granite_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_granite_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:diorite_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:diorite_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:polished_diorite_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_diorite_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:andesite_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:andesite_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:polished_andesite_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_andesite_slab",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:red_nether_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:red_nether_brick_slab",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:blackstone_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:blackstone_slab",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:polished_blackstone_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_blackstone_slab",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:polished_blackstone_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_blackstone_brick_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:exposed_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:exposed_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:weathered_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:weathered_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:oxidized_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:oxidized_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_exposed_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_exposed_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_weathered_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_weathered_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_oxidized_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_oxidized_cut_copper_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cobbled_deepslate_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:cobbled_deepslate_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:polished_deepslate_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_deepslate_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_brick_slab",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_tile_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_tile_slab",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:mud_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:mud_brick_slab",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:bamboo_mosaic_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:bamboo_mosaic_slab",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:tuff_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:tuff_slab",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:polished_tuff_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_tuff_slab",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:tuff_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:tuff_brick_slab",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:resin_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:resin_brick_slab",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:cinnabar_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:cinnabar_slab",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:polished_cinnabar_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_cinnabar_slab",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:cinnabar_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:cinnabar_brick_slab",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:sulfur_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:sulfur_slab",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:polished_sulfur_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_sulfur_slab",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:sulfur_brick_slab",
+      "required": false
+    },
+    {
+      "id": "backportcore:sulfur_brick_slab",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,357 @@
+{
+  "values": [
+    "#minecraft:concrete",
+    "#minecraft:coal_ores",
+    "#minecraft:lapis_ores",
+    "#minecraft:redstone_ores",
+    "#minecraft:diamond_ores",
+    "#minecraft:emerald_ores",
+    "#minecraft:terracotta",
+    "#minecraft:glazed_terracotta",
+    {
+      "id": "cavesandcliffsbackport:amethyst_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:amethyst_block",
+      "required": false
+    },
+    "minecraft:stone",
+    {
+      "id": "netherupdatebackport:basalt",
+      "required": false
+    },
+    {
+      "id": "backportcore:basalt",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:blackstone",
+      "required": false
+    },
+    {
+      "id": "backportcore:blackstone",
+      "required": false
+    },
+    "minecraft:brick_block",
+    {
+      "id": "cavesandcliffsbackport:calcite",
+      "required": false
+    },
+    {
+      "id": "backportcore:calcite",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:chiseled_cinnabar",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_cinnabar",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:chiseled_deepslate",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_deepslate",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:chiseled_nether_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_nether_bricks",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:chiseled_polished_blackstone",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_polished_blackstone",
+      "required": false
+    },
+    "minecraft:quartz_block",
+    "minecraft:red_sandstone",
+    "minecraft:sandstone",
+    "minecraft:stonebrick",
+    {
+      "id": "gamedropsbackport:chiseled_sulfur",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_sulfur",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:chiseled_tuff",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_tuff",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:chiseled_tuff_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_tuff_bricks",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:cinnabar",
+      "required": false
+    },
+    {
+      "id": "backportcore:cinnabar",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:cinnabar_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:cinnabar_bricks",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cobbled_deepslate",
+      "required": false
+    },
+    {
+      "id": "backportcore:cobbled_deepslate",
+      "required": false
+    },
+    "minecraft:cobblestone",
+    {
+      "id": "cavesandcliffsbackport:cracked_deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:cracked_deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cracked_deepslate_tiles",
+      "required": false
+    },
+    {
+      "id": "backportcore:cracked_deepslate_tiles",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:cracked_nether_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:cracked_nether_bricks",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:cracked_polished_blackstone_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:cracked_polished_blackstone_bricks",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_nylium",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_nylium",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crying_obsidian",
+      "required": false
+    },
+    {
+      "id": "backportcore:crying_obsidian",
+      "required": false
+    },
+    "minecraft:prismarine",
+    {
+      "id": "cavesandcliffsbackport:deepslate",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_bricks",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_tiles",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_tiles",
+      "required": false
+    },
+    "minecraft:diamond_block",
+    {
+      "id": "cavesandcliffsbackport:dripstone_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:dripstone_block",
+      "required": false
+    },
+    "minecraft:emerald_block",
+    "minecraft:end_stone",
+    "minecraft:end_bricks",
+    {
+      "id": "netherupdatebackport:gilded_blackstone",
+      "required": false
+    },
+    {
+      "id": "backportcore:gilded_blackstone",
+      "required": false
+    },
+    "minecraft:glowstone",
+    "minecraft:lapis_block",
+    "minecraft:mossy_cobblestone",
+    {
+      "id": "wildupdatebackport:mud_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:mud_bricks",
+      "required": false
+    },
+    "minecraft:nether_brick",
+    "minecraft:netherrack",
+    "minecraft:observer",
+    "minecraft:obsidian",
+    {
+      "id": "netherupdatebackport:polished_basalt",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_basalt",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:polished_blackstone",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_blackstone",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:polished_blackstone_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_blackstone_bricks",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:polished_cinnabar",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_cinnabar",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:polished_deepslate",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_deepslate",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:polished_sulfur",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_sulfur",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:polished_tuff",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_tuff",
+      "required": false
+    },
+    "minecraft:purpur_block",
+    "minecraft:purpur_pillar",
+    {
+      "id": "netherupdatebackport:quartz_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:quartz_bricks",
+      "required": false
+    },
+    "minecraft:quartz_ore",
+    "minecraft:red_nether_brick",
+    "minecraft:redstone_lamp",
+    "minecraft:sea_lantern",
+    {
+      "id": "cavesandcliffsbackport:smooth_basalt",
+      "required": false
+    },
+    {
+      "id": "backportcore:smooth_basalt",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:sulfur",
+      "required": false
+    },
+    {
+      "id": "backportcore:sulfur",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:sulfur_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:sulfur_bricks",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:tuff",
+      "required": false
+    },
+    {
+      "id": "backportcore:tuff",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:tuff_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:tuff_bricks",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_nylium",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_nylium",
+      "required": false
+    }
+  ]
+}

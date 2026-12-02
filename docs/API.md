@@ -1663,6 +1663,85 @@ COMPOST.add(0.3F, item);   // while registering items; null is ignored
 COMPOST.handOver();        // in init: passed to V&P when it is installed, dropped otherwise
 ```
 
+## Tags (`tag.Tags`, 1.6.0)
+
+Today's data-driven tags for blocks, items, entity types, fluids and biomes. A tag is
+`data/<ns>/tags/<registry>/<path>.json` (`block`, `item`, `entity_type`, `fluid`, `worldgen/biome`; the plural folders
+1.13-1.20 used, `blocks`, `items`, `entity_types`, `fluids`, are read too, before today's):
+
+```json
+{
+  "replace": false,
+  "values": [
+    "minecraft:log[variant=oak]",
+    "minecraft:wool@14",
+    "#minecraft:planks",
+    { "id": "mymod:maple_log", "required": false },
+    { "id": "#othermod:logs", "required": false }
+  ]
+}
+```
+
+Files are read from every mod jar and from the drop-in packs in `config/backportcore/structures/` (the folder
+`DataStructures` reads; see "Data-driven structures"). Every copy of a tag merges, jars first, then drop-in packs;
+`"replace": true` drops everything before it. A missing required entry or tag leaves the whole tag empty and is logged
+(today's game does the same); mark entries other mods may lack `"required": false`. A loop is logged and left empty.
+
+**Ids and metadata.** Entries are 1.12.2 ids. After the id:
+
+| Entry | Means |
+|---|---|
+| `minecraft:wool` or `minecraft:wool@*` | every metadata |
+| `minecraft:wool@14` | metadata 14 (blocks and items) |
+| `minecraft:log[variant=oak]` | the block's metadata whose state has these properties (blocks only); every axis of oak logs |
+
+Block properties are matched on the state each metadata reads as (`getStateFromMeta`), so only properties kept in
+metadata narrow an entry. Tools and armor keep damage in metadata: name them without `@`. Entity types use 1.12.2's
+ids (`minecraft:zombie_pigman`); a fluid entry's path is the Forge fluid name (`minecraft:water`, `anymod:oil`).
+
+**Asking.** `Tags.block/item/entityType/fluid/biome(id)` returns the same object for an id for the whole game; keep it
+in a field. Its contents are worked out on first use after each load (a set per tag), so a lookup is a hash lookup:
+
+```java
+private static final BlockTag LOGS = Tags.block("minecraft:logs");
+private static final ItemTag IRON = Tags.item("forge:ingots/iron");
+
+LOGS.contains(world.getBlockState(pos));      // that state's metadata
+LOGS.contains(Blocks.LOG);                    // with any metadata; containsAll(block) for every metadata
+IRON.contains(stack);                         // item and metadata
+IRON.stacks();                                // for JEI or a tooltip, wildcard metadata where the tag has every one
+Tags.entityType("minecraft:skeletons").contains(entity);
+Tags.fluid("minecraft:water").contains(state);   // water or flowing water
+Tags.biome("minecraft:is_ocean").contains(biome);
+tag.values(); tag.exists(); tag.failed(); tag.missing();
+Tags.ids(TagRegistry.BLOCK);                  // every block tag a file, code or the bridge has
+```
+
+`Tags.add(TagRegistry.BLOCK, "minecraft:logs", "mymod:maple_log", "mymod:old_log@2")` adds entries from code, as a
+jar's file would (before the files, so `replace` drops them; entries are optional). A biome entry goes to
+`BiomeLocate.tag`. `Tags.invalidate()` makes every tag be worked out again; `Tags.reload()` also reads the drop-in packs
+again, and 1.12.2's `/reload` now calls it (`tag.ReloadCommand`). At load complete every tag is worked out once and
+the log says how many loaded (`Tags: 275 block, ...`), so a missing entry shows at startup.
+
+**Vanilla tags.** Core ships 26.3's block, item, entity type and fluid tags with 1.12.2's ids (`minecraft:logs`,
+`planks`, `wool`, `leaves`, `flowers`, `saplings`, `mineable/pickaxe|axe|shovel|hoe`, `needs_stone|iron|diamond_tool`,
+`infiniburn_overworld`, `climbable`, `skeletons`, `undead`, `water`, ...; about 530 files), made by
+`tools/tags/make_vanilla_tags.py` from 26.3's jar and the Flattening table. A block or item 1.12.2 lacks that a backport
+adds is in as two optional entries, the owner's (`cavesandcliffsbackport:deepslate_iron_ore`) and Core's supplied copy
+(`backportcore:deepslate_iron_ore`). What neither has is left out, as is a tag left with nothing.
+`DataTags` (structures' biome and structure tags) reads its files through the same `tag.TagFiles`.
+
+**The Ore Dictionary bridge** (`tag.OreDictTags`, setting Tags > Ore Dictionary Tags, `tags.oreDictionaryTags`, on):
+every Ore Dictionary name is an item tag, and a block tag where its stacks are blocks'. `#ore:<name>` is the name as it
+is, lower case (`#ore:ingotiron`); names with one of today's conventions are also `#forge:` and `#c:` tags, and the whole
+group: `ingotIron` is `#forge:ingots/iron`, `#c:ingots/iron`, `#forge:ingots` and `#c:ingots`. Prefixes: `ore`
+(ores), `ingot`, `nugget`, `dust`, `gem`, `block` (storage_blocks), `plate`, `gear`, `rod` and `stick` (rods), `dye`,
+`crop`, `seed`, `raw` (raw_materials); the material is snake case (`dyeLightBlue` is `dyes/light_blue`). Whole names:
+`stone`, `cobblestone`, `sand`, `sandstone`, `gravel`, `netherrack`, `obsidian`, `glass`, `paneGlass`, `string`,
+`leather`, `feather`, `gunpowder`, `slimeball`, `enderpearl`, `bone`, `egg`, `chest`, `chestWood`, `stickWood`,
+`record`, `workbench`. The bridge comes before every file, so a file with `"replace": true` takes its place. A name
+registered later is picked up on the next use.
+
 ## Helpers
 
 `util.BlockStates.props/with/withOrSame` - states by property name, as blockstate and structure files write them.

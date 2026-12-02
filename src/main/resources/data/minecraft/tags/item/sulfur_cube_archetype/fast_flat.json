@@ -1,0 +1,146 @@
+{
+  "values": [
+    "#minecraft:moss_blocks",
+    {
+      "id": "updateaquaticbackport:tube_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:tube_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:brain_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:brain_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:bubble_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:bubble_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:fire_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:fire_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:horn_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:horn_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:dead_tube_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:dead_tube_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:dead_brain_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:dead_brain_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:dead_bubble_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:dead_bubble_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:dead_fire_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:dead_fire_coral_block",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:dead_horn_coral_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:dead_horn_coral_block",
+      "required": false
+    },
+    "minecraft:sponge",
+    {
+      "id": "updateaquaticbackport:dried_kelp_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:dried_kelp_block",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:resin_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:resin_block",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:resin_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:resin_bricks",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:chiseled_resin_bricks",
+      "required": false
+    },
+    {
+      "id": "backportcore:chiseled_resin_bricks",
+      "required": false
+    },
+    "minecraft:melon_block",
+    "minecraft:hay_block",
+    "minecraft:pumpkin",
+    "minecraft:lit_pumpkin",
+    {
+      "id": "wildupdatebackport:ochre_froglight",
+      "required": false
+    },
+    {
+      "id": "backportcore:ochre_froglight",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:pearlescent_froglight",
+      "required": false
+    },
+    {
+      "id": "backportcore:pearlescent_froglight",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:verdant_froglight",
+      "required": false
+    },
+    {
+      "id": "backportcore:verdant_froglight",
+      "required": false
+    }
+  ]
+}

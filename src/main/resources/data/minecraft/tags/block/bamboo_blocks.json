@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "trailsandtalesbackport:bamboo_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:bamboo_block",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:stripped_bamboo_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:stripped_bamboo_block",
+      "required": false
+    }
+  ]
+}

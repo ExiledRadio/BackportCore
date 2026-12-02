@@ -1,0 +1,52 @@
+{
+  "values": [
+    "minecraft:diamond_block",
+    "minecraft:diamond_ore",
+    "minecraft:emerald_block",
+    "minecraft:emerald_ore",
+    "minecraft:gold_block",
+    "minecraft:gold_ore",
+    "minecraft:lit_redstone_ore",
+    "minecraft:redstone_ore",
+    {
+      "id": "cavesandcliffsbackport:deepslate_diamond_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_diamond_ore",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_emerald_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_emerald_ore",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:raw_gold_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:raw_gold_block",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_gold_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_gold_ore",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_redstone_ore",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_redstone_ore",
+      "required": false
+    }
+  ]
+}

@@ -1,0 +1,365 @@
+{
+  "values": [
+    "#minecraft:wooden_stairs",
+    "minecraft:brick_stairs",
+    "minecraft:nether_brick_stairs",
+    "minecraft:purpur_stairs",
+    "minecraft:quartz_stairs",
+    "minecraft:red_sandstone_stairs",
+    "minecraft:sandstone_stairs",
+    "minecraft:stone_brick_stairs",
+    "minecraft:stone_stairs",
+    {
+      "id": "updateaquaticbackport:prismarine_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:prismarine_stairs",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:prismarine_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:prismarine_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "updateaquaticbackport:dark_prismarine_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:dark_prismarine_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:end_stone_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:end_stone_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:stone_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:stone_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:smooth_sandstone_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:smooth_sandstone_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:smooth_red_sandstone_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:smooth_red_sandstone_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:smooth_quartz_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:smooth_quartz_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:mossy_cobblestone_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:mossy_cobblestone_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:mossy_stone_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:mossy_stone_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:granite_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:granite_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:polished_granite_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_granite_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:diorite_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:diorite_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:polished_diorite_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_diorite_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:andesite_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:andesite_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:polished_andesite_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_andesite_stairs",
+      "required": false
+    },
+    {
+      "id": "villagerbackport:red_nether_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:red_nether_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:blackstone_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:blackstone_stairs",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:polished_blackstone_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_blackstone_stairs",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:polished_blackstone_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_blackstone_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:exposed_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:exposed_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:weathered_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:weathered_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:oxidized_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:oxidized_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_exposed_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_exposed_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_weathered_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_weathered_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:waxed_oxidized_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:waxed_oxidized_cut_copper_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:cobbled_deepslate_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:cobbled_deepslate_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:polished_deepslate_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_deepslate_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate_tile_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate_tile_stairs",
+      "required": false
+    },
+    {
+      "id": "wildupdatebackport:mud_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:mud_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "trailsandtalesbackport:bamboo_mosaic_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:bamboo_mosaic_stairs",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:tuff_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:tuff_stairs",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:polished_tuff_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_tuff_stairs",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:tuff_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:tuff_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "trickytrialsbackport:resin_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:resin_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:cinnabar_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:cinnabar_stairs",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:polished_cinnabar_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_cinnabar_stairs",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:cinnabar_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:cinnabar_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:sulfur_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:sulfur_stairs",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:polished_sulfur_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:polished_sulfur_stairs",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:sulfur_brick_stairs",
+      "required": false
+    },
+    {
+      "id": "backportcore:sulfur_brick_stairs",
+      "required": false
+    }
+  ]
+}

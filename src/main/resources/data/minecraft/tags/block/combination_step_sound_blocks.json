@@ -1,0 +1,38 @@
+{
+  "values": [
+    "#minecraft:wool_carpets",
+    "minecraft:snow_layer",
+    {
+      "id": "cavesandcliffsbackport:moss_carpet",
+      "required": false
+    },
+    {
+      "id": "backportcore:moss_carpet",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:nether_sprouts",
+      "required": false
+    },
+    {
+      "id": "backportcore:nether_sprouts",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:warped_roots",
+      "required": false
+    },
+    {
+      "id": "backportcore:warped_roots",
+      "required": false
+    },
+    {
+      "id": "netherupdatebackport:crimson_roots",
+      "required": false
+    },
+    {
+      "id": "backportcore:crimson_roots",
+      "required": false
+    }
+  ]
+}

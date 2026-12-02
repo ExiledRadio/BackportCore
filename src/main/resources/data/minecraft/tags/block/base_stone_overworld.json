@@ -1,0 +1,24 @@
+{
+  "values": [
+    "minecraft:stone[variant=andesite]",
+    "minecraft:stone[variant=diorite]",
+    "minecraft:stone[variant=granite]",
+    "minecraft:stone[variant=stone]",
+    {
+      "id": "cavesandcliffsbackport:tuff",
+      "required": false
+    },
+    {
+      "id": "backportcore:tuff",
+      "required": false
+    },
+    {
+      "id": "cavesandcliffsbackport:deepslate",
+      "required": false
+    },
+    {
+      "id": "backportcore:deepslate",
+      "required": false
+    }
+  ]
+}

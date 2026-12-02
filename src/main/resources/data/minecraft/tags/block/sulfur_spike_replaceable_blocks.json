@@ -1,0 +1,20 @@
+{
+  "values": [
+    {
+      "id": "gamedropsbackport:sulfur",
+      "required": false
+    },
+    {
+      "id": "backportcore:sulfur",
+      "required": false
+    },
+    {
+      "id": "gamedropsbackport:cinnabar",
+      "required": false
+    },
+    {
+      "id": "backportcore:cinnabar",
+      "required": false
+    }
+  ]
+}

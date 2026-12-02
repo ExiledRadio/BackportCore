@@ -1,0 +1,20 @@
+{
+  "values": [
+    "#minecraft:fence_gates",
+    "minecraft:beetroots",
+    "minecraft:carrots",
+    "minecraft:melon_stem",
+    "minecraft:piston_extension",
+    "minecraft:potatoes",
+    "minecraft:pumpkin_stem",
+    "minecraft:wheat",
+    {
+      "id": "trailsandtalesbackport:torchflower",
+      "required": false
+    },
+    {
+      "id": "backportcore:torchflower",
+      "required": false
+    }
+  ]
+}

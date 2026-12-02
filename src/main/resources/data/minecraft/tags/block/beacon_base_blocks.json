@@ -1,0 +1,16 @@
+{
+  "values": [
+    "minecraft:diamond_block",
+    "minecraft:emerald_block",
+    "minecraft:gold_block",
+    "minecraft:iron_block",
+    {
+      "id": "netherupdatebackport:netherite_block",
+      "required": false
+    },
+    {
+      "id": "backportcore:netherite_block",
+      "required": false
+    }
+  ]
+}
