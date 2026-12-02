@@ -54,7 +54,11 @@ final class SettingsStyle {
 
     static String name(SettingsModel.Entry e) {
         String key = e.langKey();
-        return key != null && I18n.hasKey(key) ? I18n.format(key) : words(e.name);
+        if (key != null && I18n.hasKey(key)) {
+            return I18n.format(key);
+        }
+        com.exiledradio.backportcore.worldgen.BiomeWeights.Registered biome = com.exiledradio.backportcore.settings.BiomeWeightsPage.biome(e);
+        return words(biome != null ? biome.biome : e.name);
     }
 
     static String name(SettingsModel.Group g) {
@@ -68,7 +72,16 @@ final class SettingsStyle {
     /** @return the full description: the translated tooltip, else the comment from the {@code .cfg} file */
     static String description(SettingsModel.Entry e) {
         String key = e.langKey() + ".tooltip";
-        return I18n.hasKey(key) ? lines(I18n.format(key)) : e.comment();
+        if (I18n.hasKey(key)) {
+            return lines(I18n.format(key));
+        }
+        if (com.exiledradio.backportcore.settings.BiomeWeightsPage.biome(e) != null) {
+            // A biome's row: its own line (where it differs), then what every weight means.
+            String own = e.langKey() + ".short";
+            String all = lines(I18n.format("backportcore.settings.biomes.tooltip"));
+            return I18n.hasKey(own) ? I18n.format(own) + "\n\n" + all : all;
+        }
+        return e.comment();
     }
 
     static String description(SettingsModel.Group g) {
@@ -127,8 +140,23 @@ final class SettingsStyle {
             case LIST:
                 return v.length == 0 ? I18n.format("backportcore.settings.list.empty") : String.join(", ", v);
             default:
+                if (e.bound != null && com.exiledradio.backportcore.settings.BiomeWeightsPage.biome(e) != null) {
+                    return weight(v[0]);
+                }
                 return v[0];
         }
+    }
+
+    /** A biome weight's words: "Off" at 0, else "2x". */
+    static String weight(String v) {
+        try {
+            if (Double.parseDouble(v.trim()) == 0.0D) {
+                return I18n.format("backportcore.settings.biomes.off");
+            }
+        } catch (NumberFormatException ignored) {
+            return v;
+        }
+        return I18n.format("backportcore.settings.biomes.times", v.trim());
     }
 
     /** "rebuildUntradedVillagers" and "PLAYER_AFFECTED" to "Rebuild untraded villagers" and "Player affected". */

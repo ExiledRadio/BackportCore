@@ -248,3 +248,31 @@ backportcore.general.waterlogging.vanillablocks.tooltip=バニラのブロック
 config.backportcore.waterlogging.tooltip=Fluidlogged API が導入されているとき、どのブロックが水を含むか。
 backportcore.general.commands.gamerulenames=ゲームルール名
 backportcore.general.commands.gamerulenames.tooltip=1.21.11 のゲームルール名：1.21.11 の見た目以降、/gamerule は advance_time や spawn_phantoms などで候補表示・一覧・応答する。古い名前（doDaylightCycle）も入力すれば使え、ワールドは古い名前で保存する。オフ：古い名前を表示する。新しい名前も使える。
+
+# 1.6.0: the Biome Weights page and Core's biomes.weights.
+config.backportcore.biomes=バイオームの頻度
+config.backportcore.biomes.weights=バイオームの頻度
+backportcore.settings.biomes.page=バイオームの頻度
+backportcore.settings.biomes.sub=各 Backport のバイオーム
+backportcore.settings.biomes.note=新しく生成されるチャンクのみ変わります。
+backportcore.settings.biomes.tooltip=このバイオームの生成頻度：1 が既定、2 で 2 倍、0.5 で半分、0 でオフ。これから生成されるチャンクのみ変わります。
+backportcore.settings.biomes.times=%s倍
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=1 で地下の約 9%%。デフォルトなど 1.12 のワールドのみ。
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=1 で地下の約 9%%。デフォルトなど 1.12 のワールドのみ。
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=1 で沼地と同じくらい。Caves & Cliffs のワールドでは 1.19 の気候で配置されます。
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove.short=Caves & Cliffs のワールドでは 1.20 の気候で配置されます。
+backportcore.settings.biomes.trickytrialsbackport.pale_garden.short=Caves & Cliffs のワールドでは 1.21.4 の気候で配置されます。
+backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Caves & Cliffs のワールドでは気候で配置されます。
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=Caves & Cliffs のワールドでは 0 のみが影響します。
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=Caves & Cliffs のワールドでは 0 のみが影響します。
+config.backportcore.biomes.tooltip=Backport のバイオームの生成頻度。「バイオームの頻度」ページにもあります。
+config.backportcore.biomes.weights.tooltip=各 Backport のバイオームの生成頻度を 'modid:biome=数値' で指定します：1 が既定、2 で 2 倍、0.5 で半分、0 でオフ。これから生成されるチャンクのみ変わり、生成済みのチャンクはバイオームを保ちます。インストールされていない Mod の行は何もせず、行がなければ 1 です。Caves & Cliffs の繁茂した洞窟と鍾乳洞は、デフォルトなど 1.12 のワールドタイプでのみ有効です。Caves & Cliffs のワールド（1.18 の地形）では各バイオームがそのバージョンの気候で配置され、Game Drops の硫黄の洞窟と氷の洞窟には 0 のみが影響します。Backport Core 1.6.0 までは各 Backport が独自のリストを持っていました。Core はそれらを一度だけこのリストに移しました。Nether Update のネザーのバイオーム：1 はシードに対する 1.16 のマップで、大きくすると広がり、小さくすると狭まり、0 で消えます。
+backportcore.settings.biomes.gamedropsbackport.ice_caves=氷の洞窟
+backportcore.settings.biomes.dimension.overworld=オーバーワールド
+backportcore.settings.biomes.dimension.nether=ネザー
+backportcore.settings.biomes.dimension.end=ジ・エンド
+backportcore.settings.biomes.netherupdatebackport.nether_wastes.short=1 でシードに対する 1.16 のマップ。大きくすると広がり、小さくすると狭まります。
+backportcore.settings.biomes.netherupdatebackport.crimson_forest.short=1 でシードに対する 1.16 のマップ。大きくすると広がり、小さくすると狭まります。
+backportcore.settings.biomes.netherupdatebackport.warped_forest.short=1 でシードに対する 1.16 のマップ。大きくすると広がり、小さくすると狭まります。
+backportcore.settings.biomes.netherupdatebackport.soul_sand_valley.short=1 でシードに対する 1.16 のマップ。大きくすると広がり、小さくすると狭まります。
+backportcore.settings.biomes.netherupdatebackport.basalt_deltas.short=1 でシードに対する 1.16 のマップ。大きくすると広がり、小さくすると狭まります。

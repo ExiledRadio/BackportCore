@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.settings.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.settings.BackportSettings;
+import com.exiledradio.backportcore.settings.BiomeWeightsPage;
 import com.exiledradio.backportcore.settings.Family;
 import com.exiledradio.backportcore.settings.LookFeelPage;
 import com.exiledradio.backportcore.settings.SettingsModel;
@@ -59,6 +60,8 @@ public class SettingsScreen extends GuiScreen {
     private final List<String> side = new ArrayList<String>();
     private String selected;
     private View view = View.FEATURES;
+    /** The Biome Weights page's tab; null for its first. */
+    private com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension biomeTab;
     final Map<Entry, String[]> staged = new LinkedHashMap<Entry, String[]>();
     private final Set<Group> expanded = new HashSet<Group>();
     private final List<Row> rows = new ArrayList<Row>();
@@ -97,9 +100,13 @@ public class SettingsScreen extends GuiScreen {
             this.side.add(m.modid);
         }
         for (String id : BackportSettings.modids()) {
-            if (!this.side.contains(id)) {
+            if (!this.side.contains(id) && !BiomeWeightsPage.ID.equals(id)) {
                 this.side.add(id);
             }
+        }
+        // Biome Weights right under the Family page, when an installed backport has a biome.
+        if (BackportSettings.page(BiomeWeightsPage.ID) != null) {
+            this.side.add(this.side.indexOf(BackportCore.MOD_ID) + 1, BiomeWeightsPage.ID);
         }
         this.selected = this.side.contains(modid) ? modid : BackportCore.MOD_ID;
     }
@@ -249,7 +256,17 @@ public class SettingsScreen extends GuiScreen {
     private void updateButtons() {
         boolean installed = page() != null;
         boolean searching = !this.query.isEmpty();
+        String[] views = {"backportcore.settings.view.features", "backportcore.settings.view.all", "backportcore.settings.view.changed"};
+        List<com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension> tabs = biomeTabs();
         for (int i = 0; i < 3; i++) {
+            if (tabs != null) {
+                // The Biome Weights page: the chips are its dimension tabs.
+                this.chips[i].visible = !searching && i < tabs.size();
+                this.chips[i].enabled = i < tabs.size() && tabs.get(i) != biomeTab();
+                this.chips[i].displayString = i < tabs.size() ? I18n.format(tabs.get(i).langKey()) : "";
+                continue;
+            }
+            this.chips[i].displayString = I18n.format(views[i]);
             this.chips[i].visible = installed && !searching;
             this.chips[i].enabled = this.view.ordinal() != i;
         }
@@ -257,6 +274,28 @@ public class SettingsScreen extends GuiScreen {
         this.resetPage.visible = installed || searching;
         this.done.displayString = this.staged.isEmpty() ? I18n.format("gui.done")
                 : I18n.format("backportcore.settings.doneCount", this.staged.size());
+    }
+
+    /** @return the Biome Weights page's tabs while it is shown, else null */
+    private List<com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension> biomeTabs() {
+        Page page = page();
+        return page != null && BiomeWeightsPage.ID.equals(page.modid) && this.query.isEmpty() ? BiomeWeightsPage.dimensions(page) : null;
+    }
+
+    /** @return the Biome Weights tab shown */
+    com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension biomeTab() {
+        List<com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension> tabs = biomeTabs();
+        if (tabs == null || tabs.isEmpty()) {
+            return this.biomeTab;
+        }
+        return this.biomeTab != null && tabs.contains(this.biomeTab) ? this.biomeTab : tabs.get(0);
+    }
+
+    /** Shows a Biome Weights tab (the settings shots use it). */
+    public void showBiomeTab(com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension d) {
+        this.biomeTab = d;
+        this.scroll = 0;
+        rebuild();
     }
 
     // --- rows -------------------------------------------------------------------------------------------------
@@ -299,7 +338,11 @@ public class SettingsScreen extends GuiScreen {
                 this.rows.add(new MessageRow(I18n.format("backportcore.settings.server.op"), SettingsStyle.SERVER));
             }
         }
-        if (this.view == View.CHANGED) {
+        boolean biomes = BiomeWeightsPage.ID.equals(page.modid);
+        if (biomes) {
+            this.rows.add(new MessageRow(I18n.format("backportcore.settings.biomes.note"), SettingsStyle.MUTED));
+        }
+        if (this.view == View.CHANGED && !biomes) {
             int before = this.rows.size();
             for (Entry e : page.entries) {
                 if (!e.isDefault(value(e)) || this.staged.containsKey(e)) {
@@ -315,8 +358,12 @@ public class SettingsScreen extends GuiScreen {
             if (g.toggle == null && g.entries.isEmpty()) {
                 continue;
             }
+            if (biomes && BiomeWeightsPage.dimension(g) != biomeTab()) {
+                continue;
+            }
             this.rows.add(new GroupRow(g, null));
-            if (this.view == View.ALL || this.expanded.contains(g)) {
+            // The Biome Weights page is all sliders: every mod's open.
+            if (this.view == View.ALL || biomes || this.expanded.contains(g)) {
                 for (Entry e : g.entries) {
                     this.rows.add(new EntryRow(e, 14, null));
                 }
@@ -432,6 +479,8 @@ public class SettingsScreen extends GuiScreen {
                 SettingsStyle.familyIcon(this.mc, m, this.sideX + 6, y + (ih - iconSize) / 2, iconSize, installed ? 1.0F : 0.35F);
             } else if (LookFeelPage.ID.equals(id) && ih >= 18) {
                 SettingsStyle.item(this.mc, SettingsStyle.icon("minecraft:item_frame"), this.sideX + 6, y + (ih - 16) / 2);
+            } else if (BiomeWeightsPage.ID.equals(id) && ih >= 16) {
+                SettingsStyle.item(this.mc, SettingsStyle.icon("minecraft:sapling"), this.sideX + 6, y + (ih - 16) / 2);
             }
             int tx = this.sideX + 8 + iconSize;
             int tw = this.sideX + this.sideW - 4 - tx;
@@ -440,6 +489,7 @@ public class SettingsScreen extends GuiScreen {
                 this.fontRenderer.drawString(SettingsStyle.trim(this.fontRenderer, name, tw), tx, y + 2, installed ? SettingsStyle.TEXT : SettingsStyle.DIM);
                 String newer = installed ? com.exiledradio.backportcore.settings.Updates.newer(id) : null;
                 String sub = LookFeelPage.ID.equals(id) ? I18n.format("backportcore.settings.look.sub")
+                        : BiomeWeightsPage.ID.equals(id) ? I18n.format("backportcore.settings.biomes.sub")
                         : newer != null ? I18n.format("backportcore.settings.update.short", newer)
                         : installed ? (m != null && !m.version.isEmpty() ? m.version + "  " : "") + modVersion(id)
                         : I18n.format("backportcore.settings.notInstalled");
@@ -475,6 +525,7 @@ public class SettingsScreen extends GuiScreen {
         int nameW = (this.headerH == 26 ? this.chips[0].x - 4 : this.mainX + this.mainW - 4) - tx;
         this.fontRenderer.drawString(SettingsStyle.trim(this.fontRenderer, SettingsClient.modName(this.selected), nameW), tx, this.top + 4, SettingsStyle.TEXT);
         String sub = LookFeelPage.ID.equals(this.selected) ? I18n.format("backportcore.settings.look.sub")
+                : BiomeWeightsPage.ID.equals(this.selected) ? I18n.format("backportcore.settings.biomes.sub")
                 : (m != null && !m.version.isEmpty() ? m.version + "  " : "") + modVersion(this.selected);
         this.fontRenderer.drawString(SettingsStyle.trim(this.fontRenderer, sub, nameW), tx, this.top + 14, SettingsStyle.MUTED);
         Gui.drawRect(this.mainX, this.listTop - 1, this.mainX + this.mainW, this.listTop, 0xFF000000 | pageColor(this.selected));
@@ -585,7 +636,8 @@ public class SettingsScreen extends GuiScreen {
             rebuild();
         } else if (button.id == ID_RESET_PAGE) {
             List<Entry> entries = new ArrayList<Entry>();
-            if (this.query.isEmpty() && page() != null) {
+            // The Biome Weights page resets the tab shown, as the rows show it.
+            if (this.query.isEmpty() && page() != null && biomeTabs() == null) {
                 entries.addAll(page().entries);
             } else {
                 for (Row r : this.rows) {
@@ -599,6 +651,10 @@ public class SettingsScreen extends GuiScreen {
                     stage(e, e.defaults());
                 }
             }
+            rebuild();
+        } else if (button.id >= ID_VIEW && button.id < ID_VIEW + 3 && biomeTabs() != null) {
+            this.biomeTab = biomeTabs().get(button.id - ID_VIEW);
+            this.scroll = 0;
             rebuild();
         } else if (button.id >= ID_VIEW && button.id < ID_VIEW + 3) {
             this.view = View.values()[button.id - ID_VIEW];
@@ -950,7 +1006,11 @@ public class SettingsScreen extends GuiScreen {
         }
 
         private boolean openable() {
-            return !this.g.entries.isEmpty() && this.crumb == null && SettingsScreen.this.view == View.FEATURES;
+            return !this.g.entries.isEmpty() && this.crumb == null && SettingsScreen.this.view == View.FEATURES && !alwaysOpen();
+        }
+
+        private boolean alwaysOpen() {
+            return BiomeWeightsPage.ID.equals(this.g.page.modid);
         }
 
         @Override
@@ -982,7 +1042,7 @@ public class SettingsScreen extends GuiScreen {
             }
             drawName(name, dirty, tx, y + 3, left);
             String desc = SettingsStyle.shortLine(this.g);
-            if (this.g.entries.isEmpty() || SettingsScreen.this.view == View.ALL || SettingsScreen.this.expanded.contains(this.g)) {
+            if (this.g.entries.isEmpty() || SettingsScreen.this.view == View.ALL || alwaysOpen() || SettingsScreen.this.expanded.contains(this.g)) {
                 SettingsScreen.this.fontRenderer.drawString(SettingsStyle.trim(SettingsScreen.this.fontRenderer, desc, left - tx - 4), tx, y + 13, SettingsStyle.MUTED);
             } else {
                 String more = this.g.entries.size() == 1 ? I18n.format("backportcore.settings.more.one")
@@ -1090,6 +1150,9 @@ public class SettingsScreen extends GuiScreen {
     // =========================================================================================================
 
     Control control(Entry e) {
+        if (e.bound != null && e.bound.sliderMax() > 0.0D) {
+            return new SliderControl(e, 0.0D, e.bound.sliderMax(), e.bound.sliderStep());
+        }
         switch (e.type) {
             case BOOL:
                 return new ToggleControl(e);
@@ -1099,7 +1162,7 @@ public class SettingsScreen extends GuiScreen {
                 return new ListControl(e);
             case INT:
                 if (sliderFits(e)) {
-                    return new SliderControl(e);
+                    return new SliderControl(e, Integer.parseInt(e.min()), Integer.parseInt(e.max()), 1.0D);
                 }
                 return new FieldControl(e, 70);
             case DOUBLE:
@@ -1293,17 +1356,22 @@ public class SettingsScreen extends GuiScreen {
         }
     }
 
-    /** An integer with a small range, as a vanilla slider. A tick marks vanilla's value. */
+    /**
+     * An integer with a small range, or a biome weight in steps, as a vanilla slider. A tick marks vanilla's value.
+     * A value past the end (typed in the file) shows as it is, with the knob at the end, until the slider is moved.
+     */
     final class SliderControl extends Control {
-        final int min;
-        final int max;
+        final double min;
+        final double max;
+        final double step;
         final GuiButton button;
         boolean drag;
 
-        SliderControl(Entry e) {
+        SliderControl(Entry e, double min, double max, double step) {
             super(e, 100);
-            this.min = Integer.parseInt(e.min());
-            this.max = Integer.parseInt(e.max());
+            this.min = min;
+            this.max = max;
+            this.step = step;
             this.button = new GuiButton(-1, 0, 0, 100, 20, "") {
                 @Override
                 protected int getHoverState(boolean mouseOver) {
@@ -1331,23 +1399,27 @@ public class SettingsScreen extends GuiScreen {
             };
         }
 
-        int current() {
+        double current() {
             try {
-                return Integer.parseInt(value(this.e)[0].trim());
+                return Double.parseDouble(value(this.e)[0].trim());
             } catch (NumberFormatException ex) {
                 return this.min;
             }
         }
 
         double fraction() {
-            return (double) (current() - this.min) / (double) (this.max - this.min);
+            return MathHelper.clamp((current() - this.min) / (this.max - this.min), 0.0D, 1.0D);
+        }
+
+        String text(double v) {
+            return this.e.bound != null ? com.exiledradio.backportcore.worldgen.BiomeWeights.format(v) : Long.toString(Math.round(v));
         }
 
         void setFrom(int mouseX) {
             double f = MathHelper.clamp((double) (mouseX - (this.button.x + 4)) / (double) (this.button.width - 8), 0.0D, 1.0D);
-            int v = this.min + (int) Math.round(f * (this.max - this.min));
+            double v = this.min + Math.round(f * (this.max - this.min) / this.step) * this.step;
             if (v != current()) {
-                stage(this.e, new String[]{Integer.toString(v)});
+                stage(this.e, new String[]{text(v)});
                 updateButtons();
             }
         }
@@ -1357,12 +1429,12 @@ public class SettingsScreen extends GuiScreen {
             this.button.x = this.x;
             this.button.y = this.y;
             this.button.enabled = enabled();
-            this.button.displayString = Integer.toString(current());
+            this.button.displayString = SettingsStyle.value(this.e, value(this.e));
             this.button.drawButton(SettingsScreen.this.mc, mouseX, mouseY, partialTicks);
             String mark = this.e.vanilla != null ? this.e.vanilla : this.e.defaults()[0];
             try {
-                int v = Integer.parseInt(mark.trim());
-                double f = (double) (v - this.min) / (double) (this.max - this.min);
+                double v = Double.parseDouble(mark.trim());
+                double f = MathHelper.clamp((v - this.min) / (this.max - this.min), 0.0D, 1.0D);
                 int tx = this.x + 4 + (int) (f * (this.w - 8));
                 Gui.drawRect(tx - 1, this.y + 17, tx + 1, this.y + 20, 0xFF000000 | SettingsStyle.CHANGED);
             } catch (NumberFormatException ignored) {

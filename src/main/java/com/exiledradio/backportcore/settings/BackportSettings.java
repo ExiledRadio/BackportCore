@@ -120,6 +120,13 @@ public final class BackportSettings {
                 page = SettingsModel.build(e.getKey(), classes);
             }
             PAGES.put(e.getKey(), page);
+        }
+        // Core's biomes.weights list is on its own page, one slider per installed biome (1.6.0).
+        SettingsModel.Page biomes = BiomeWeightsPage.build(PAGES.get(BackportCore.MOD_ID));
+        if (biomes != null) {
+            PAGES.put(BiomeWeightsPage.ID, biomes);
+        }
+        for (SettingsModel.Page page : PAGES.values()) {
             for (SettingsModel.Entry entry : page.entries) {
                 BY_ID.put(entry.id, entry);
             }
@@ -158,12 +165,15 @@ public final class BackportSettings {
             if (SettingsModel.same(value, e.get())) {
                 continue;
             }
-            if (e.type == SettingsModel.Type.LIST) {
+            String modid = e.group.page.modid;
+            if (e.bound != null) {
+                e.bound.set(value[0].trim());
+                modid = e.bound.owner();
+            } else if (e.type == SettingsModel.Type.LIST) {
                 e.property.set(value);
             } else {
                 e.property.set(e.type == SettingsModel.Type.INT || e.type == SettingsModel.Type.DOUBLE ? value[0].trim() : value[0]);
             }
-            String modid = e.group.page.modid;
             mods.put(modid, Boolean.TRUE.equals(mods.get(modid)) || e.restart);
         }
         for (Map.Entry<String, Boolean> m : mods.entrySet()) {

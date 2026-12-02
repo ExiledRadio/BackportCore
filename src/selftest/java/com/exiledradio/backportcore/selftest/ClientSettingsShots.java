@@ -74,6 +74,14 @@ final class ClientSettingsShots {
         add("core-all", () -> view(1));
         add("core-search-chunk", () -> search("chunk"));
         add("not-installed", () -> mc.displayGuiScreen(new SettingsScreen(new GuiMainMenu(), "buzzybeesbackport")));
+        // Core 1.6.0: one slider per installed backport biome (with no backport biome, the screen opens on Core's page).
+        add("biome-weights", () -> mc.displayGuiScreen(new SettingsScreen(new GuiMainMenu(),
+                com.exiledradio.backportcore.settings.BiomeWeightsPage.ID)));
+        add("biome-weights-nether", () -> {
+            if (mc.currentScreen instanceof SettingsScreen) {
+                ((SettingsScreen) mc.currentScreen).showBiomeTab(com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension.NETHER);
+            }
+        });
         if (Loader.isModLoaded("updateaquaticbackport")) {
             add("ua-features", () -> mc.displayGuiScreen(new SettingsScreen(new GuiMainMenu(), "updateaquaticbackport")));
             add("ua-water-open", () -> expand("general.water"));

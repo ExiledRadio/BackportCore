@@ -248,3 +248,31 @@ backportcore.general.waterlogging.vanillablocks.tooltip=바닐라 블록과 이�
 config.backportcore.waterlogging.tooltip=Fluidlogged API가 설치되어 있을 때 어떤 블록이 물을 담는지 정합니다.
 backportcore.general.commands.gamerulenames=게임 규칙 이름
 backportcore.general.commands.gamerulenames.tooltip=1.21.11의 게임 규칙 이름: 1.21.11 모습부터 /gamerule이 advance_time, spawn_phantoms 등으로 제안하고 목록을 보여 주고 응답합니다. 옛 이름(doDaylightCycle)도 입력하면 여전히 작동하며, 월드는 옛 이름을 유지합니다. 끔: 옛 이름을 표시하며, 새 이름도 계속 작동합니다.
+
+# 1.6.0: the Biome Weights page and Core's biomes.weights.
+config.backportcore.biomes=생물 군계 빈도
+config.backportcore.biomes.weights=생물 군계 빈도
+backportcore.settings.biomes.page=생물 군계 빈도
+backportcore.settings.biomes.sub=각 백포트의 생물 군계
+backportcore.settings.biomes.note=새로 생성되는 청크만 바뀝니다.
+backportcore.settings.biomes.tooltip=이 생물 군계가 생성되는 빈도: 1이 기본값, 2는 두 배, 0.5는 절반, 0은 끕니다. 지금부터 생성되는 청크만 바뀝니다.
+backportcore.settings.biomes.times=%s배
+backportcore.settings.biomes.cavesandcliffsbackport.lush_caves.short=1일 때 지하의 약 9%%. 기본 및 다른 1.12 세계에서만.
+backportcore.settings.biomes.cavesandcliffsbackport.dripstone_caves.short=1일 때 지하의 약 9%%. 기본 및 다른 1.12 세계에서만.
+backportcore.settings.biomes.wildupdatebackport.mangrove_swamp.short=1일 때 늪만큼 흔합니다. Caves & Cliffs 세계는 1.19의 기후로 배치합니다.
+backportcore.settings.biomes.trailsandtalesbackport.cherry_grove.short=Caves & Cliffs 세계는 1.20의 기후로 배치합니다.
+backportcore.settings.biomes.trickytrialsbackport.pale_garden.short=Caves & Cliffs 세계는 1.21.4의 기후로 배치합니다.
+backportcore.settings.biomes.gamedropsbackport.dappled_forest.short=Caves & Cliffs 세계는 기후로 배치합니다.
+backportcore.settings.biomes.gamedropsbackport.sulfur_caves.short=Caves & Cliffs 세계에서는 0만 영향을 줍니다.
+backportcore.settings.biomes.gamedropsbackport.ice_caves.short=Caves & Cliffs 세계에서는 0만 영향을 줍니다.
+config.backportcore.biomes.tooltip=백포트의 생물 군계가 생성되는 빈도. 생물 군계 빈도 페이지에도 있습니다.
+config.backportcore.biomes.weights.tooltip=각 백포트의 생물 군계가 생성되는 빈도를 'modid:biome=숫자'로 지정합니다: 1이 기본값, 2는 두 배, 0.5는 절반, 0은 끕니다. 지금부터 생성되는 청크만 바뀌며, 이미 생성된 청크는 생물 군계를 유지합니다. 설치되지 않은 모드의 줄은 아무것도 하지 않으며, 없는 줄은 1입니다. Caves & Cliffs의 무성한 동굴과 점적석 동굴은 기본 및 다른 1.12 세계 유형에서만 적용됩니다. Caves & Cliffs 세계(1.18 지형)는 각 생물 군계를 해당 버전의 기후로 배치하며, 거기서는 0만 Game Drops의 유황 동굴과 얼음 동굴에 영향을 줍니다. Backport Core 1.6.0 전에는 각 백포트에 자체 목록이 있었으며, Core가 그것을 한 번 이 목록으로 옮겼습니다. Nether Update의 네더 생물 군계: 1은 시드에 대한 1.16의 지도이며, 높이면 커지고 낮추면 작아지고 0이면 사라집니다.
+backportcore.settings.biomes.gamedropsbackport.ice_caves=얼음 동굴
+backportcore.settings.biomes.dimension.overworld=오버월드
+backportcore.settings.biomes.dimension.nether=네더
+backportcore.settings.biomes.dimension.end=엔드
+backportcore.settings.biomes.netherupdatebackport.nether_wastes.short=1이면 시드에 대한 1.16의 지도. 높이면 커지고 낮추면 작아집니다.
+backportcore.settings.biomes.netherupdatebackport.crimson_forest.short=1이면 시드에 대한 1.16의 지도. 높이면 커지고 낮추면 작아집니다.
+backportcore.settings.biomes.netherupdatebackport.warped_forest.short=1이면 시드에 대한 1.16의 지도. 높이면 커지고 낮추면 작아집니다.
+backportcore.settings.biomes.netherupdatebackport.soul_sand_valley.short=1이면 시드에 대한 1.16의 지도. 높이면 커지고 낮추면 작아집니다.
+backportcore.settings.biomes.netherupdatebackport.basalt_deltas.short=1이면 시드에 대한 1.16의 지도. 높이면 커지고 낮추면 작아집니다.
