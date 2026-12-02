@@ -226,6 +226,8 @@ public final class BackportCore {
             com.exiledradio.backportcore.presentation.client.PresentationClient.initLate();
             // The backports' items in vanilla's tabs, each by its vanilla neighbor (creative/).
             com.exiledradio.backportcore.creative.client.CreativeTabsClient.install();
+            // Item My Hold - Reforged holds flat block items as items, not as their blocks (compat/client/ItemMyHold).
+            com.exiledradio.backportcore.compat.client.ItemMyHold.init();
         }
         // Saved jigsaw pieces (bastions and the like) of every backport that uses Core's assembler.
         net.minecraft.world.gen.structure.MapGenStructureIO.registerStructureComponent(
