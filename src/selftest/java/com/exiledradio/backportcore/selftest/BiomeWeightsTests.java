@@ -32,6 +32,36 @@ final class BiomeWeightsTests {
     private BiomeWeightsTests() {
     }
 
+    /** The Biome Weights slider's stops: fine near 0, every stop reachable on the 100-pixel slider. */
+    private static void sliderStops(double[] s) {
+        boolean ascending = s[0] == 0.0D && s[s.length - 1] == BiomeWeightsPage.SLIDER_MAX;
+        for (int i = 1; i < s.length; i++) {
+            ascending &= s[i] > s[i - 1];
+        }
+        check("biome weights slider: 0 to 5, ascending", ascending, Arrays.toString(s));
+        List<Double> l = new java.util.ArrayList<Double>();
+        for (double v : s) {
+            l.add(v);
+        }
+        check("biome weights slider: stops at 0.01, 0.05, 0.25, 0.3, 1, 1.25 and 5, exactly",
+                l.containsAll(Arrays.asList(0.01D, 0.05D, 0.25D, 0.3D, 1.0D, 1.25D, 5.0D))
+                        && l.contains(0.07D), Arrays.toString(s));
+        check("biome weights slider: hundredths to 0.25, twentieths to 1, quarters to 5", s.length == 26 + 15 + 16, s.length);
+        boolean round = true;
+        for (int i = 0; i < s.length; i++) {
+            double f = com.exiledradio.backportcore.settings.SliderStops.fraction(s, s[i]);
+            round &= com.exiledradio.backportcore.settings.SliderStops.value(s, f) == s[i];
+        }
+        check("biome weights slider: every stop maps to its place and back", round);
+        check("biome weights slider: a stop at least every pixel of the 92-pixel track", s.length - 1 <= 92, s.length);
+        check("biome weights slider: a typed 0.333 sits between 0.3 and 0.35",
+                com.exiledradio.backportcore.settings.SliderStops.fraction(s, 0.3D) < com.exiledradio.backportcore.settings.SliderStops.fraction(s, 0.333D)
+                        && com.exiledradio.backportcore.settings.SliderStops.fraction(s, 0.333D) < com.exiledradio.backportcore.settings.SliderStops.fraction(s, 0.35D));
+        check("biome weights slider: past the end sits at the end",
+                com.exiledradio.backportcore.settings.SliderStops.fraction(s, 12.0D) == 1.0D
+                        && com.exiledradio.backportcore.settings.SliderStops.value(s, 2.0D) == 5.0D);
+    }
+
     /** From the test mod's constructor, before the settings pages are built. */
     static void register() {
         if (System.getenv("BACKPORTCORE_SETTINGSSHOTS") != null) {
@@ -198,7 +228,8 @@ final class BiomeWeightsTests {
         check("biome weights page: the unregistered test biome is in the overworld tab, the nether one in the nether tab",
                 BiomeWeightsPage.dimension(e.group) == BiomeWeights.Dimension.OVERWORLD && nether(page) == BiomeWeights.Dimension.NETHER);
         check("biome weights page: a server setting for new chunks", e.side == SettingsModel.Side.SERVER && e.newChunks && e.worldRestart);
-        check("biome weights page: the row has a slider", e.bound != null && e.bound.sliderMax() > 1.0D && e.bound.sliderStep() > 0.0D);
+        check("biome weights page: the row has a slider", e.bound != null && e.bound.sliderMax() > 1.0D && e.bound.sliderStops().length > 2);
+        sliderStops(e.bound.sliderStops());
         check("biome weights page: default 1", "1".equals(e.defaults()[0]) && e.isDefault(e.get()), e.get()[0]);
         check("biome weights page: 0.5 is fine, -1 and words are not", e.check(new String[] {"0.5"}) == null
                 && e.check(new String[] {"-1"}) != null && e.check(new String[] {"lots"}) != null);

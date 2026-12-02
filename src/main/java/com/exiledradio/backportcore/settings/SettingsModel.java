@@ -292,8 +292,11 @@ public final class SettingsModel {
         /** @return the slider's end, or 0 for no slider */
         double sliderMax();
 
-        /** @return the slider's step */
-        double sliderStep();
+        /**
+         * @return every value the slider stops at, from 0 to {@link #sliderMax()}, ascending; the stops are spread evenly
+         *         along the slider ({@link SliderStops}), so a scale can be finer at one end
+         */
+        double[] sliderStops();
     }
 
     /** What a setting's {@link Setting} annotations say, or a plain Configuration's {@link BackportSettings#hint}s. */
