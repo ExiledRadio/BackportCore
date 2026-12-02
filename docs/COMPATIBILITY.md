@@ -17,8 +17,9 @@ usually work too.
 
 ## Known conflicts
 
-- **Village Names** (1.12.2-4.4.13 and 5.0): farmer villagers don't open the trade window with Village & Pillage
-  Backport installed. A fix is in progress.
+- **Village Names** (1.12.2-4.4.13 and 5.0): its Modern Villager Trades rewrites Village & Pillage Backport's trade
+  lists, which can duplicate or erase trades, and a villager left with no trades won't open. Fixed in Village & Pillage
+  Backport's next version. Until then, set `Modern Villager Trades` to `false` in Village Names' `general.cfg`.
 
 ## Performance
 
