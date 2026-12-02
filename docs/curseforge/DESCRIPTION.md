@@ -14,8 +14,6 @@ The update backports bring each Minecraft update to 1.12.2 in a mod of its own: 
 
 Its one block is today's jigsaw block, for operators building jigsaw structures. What it adds is what the backports have in common: 1.14's look for vanilla's blocks, items and mobs, 1.13's waterlogging, modern structures, structure placement on vanilla and modded terrain, and the rules that let the backports work side by side without two copies of the same block.
 
-![The title screen over Backport Core's panorama](https://media.forgecdn.net/attachments/2315/483/core-title-screen-jpg.jpg)
-
 ![The title screen panorama turning](https://media.forgecdn.net/attachments/description/1788299/description_24b9f0a6-2e10-4650-8011-6acbc1b5deb6.gif)
 
 > 💬 **[Join the Discord](https://discord.gg/kxQvMDJBTN)** for bug reports, questions and release pings.
@@ -40,8 +38,6 @@ Its one block is today's jigsaw block, for operators building jigsaw structures.
 *   **Armor trims on other mods' armor**: their icons show the trim, fitted to each piece, and armor with a model of its own shows it on the model, not on horns or spikes. Hats, crowns and masks take none. Checked piece by piece for RLCraft and RLCraft Dregora; the setting (Modded Armor Trims: Checked, All or Off) is Trails & Tales Backport's.
 
 ![The world loading screen with its chunk map](https://media.forgecdn.net/attachments/2315/484/core-loading-screen-jpg.jpg)
-
-![The debug stick changing a carpet's color](https://media.forgecdn.net/attachments/2315/487/core-debug-stick-jpg.jpg)
 
 ![The debug stick cycling a carpet's color](https://media.forgecdn.net/attachments/description/1788299/description_d673a835-b268-4b31-8022-ef69c8994820.gif)
 
