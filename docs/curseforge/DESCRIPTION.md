@@ -59,7 +59,7 @@ One settings screen for every installed backport, under Mod Options. Each backpo
 
 ![The settings screen](https://media.forgecdn.net/attachments/2315/485/core-settings-jpg.jpg)
 
-![Tricky Trials' page in the settings screen](https://media.forgecdn.net/attachments/2315/486/core-settings-tricky-trials-jpg.jpg)
+![Tricky Trials' page in the settings screen](https://media.forgecdn.net/attachments/2319/252/core-settings-tricky-trials-jpg.jpg)
 
 The files in `config/` stay as they were, so existing configs and modpack configs keep working.
 
