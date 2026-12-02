@@ -31,9 +31,14 @@ public final class BiomeWeightsPage {
     static final String CATEGORY = "general.biomes";
     static final String KEY = "weights";
 
-    /** The slider runs from 0 to this, in {@link #STEP}s; a larger number typed in the file still shows and works. */
+    /** The slider runs from 0 to this; a larger number typed in the file still shows and works. */
     public static final double SLIDER_MAX = 5.0D;
-    public static final double STEP = 0.25D;
+    /**
+     * The slider's stops, evenly spread along it: 0 to 0.25 in steps of 0.01, then to 1 in steps of 0.05, then to
+     * {@link #SLIDER_MAX} in steps of 0.25. Rare biomes need the fine end (0.05 is one twentieth); 1 and every quarter
+     * above it stay on the slider.
+     */
+    public static final double[] STOPS = SliderStops.of(new double[] {0.0D, 0.25D, 1.0D, SLIDER_MAX}, new int[] {100, 20, 4});
     /** The highest number the page takes from a server's operator. */
     static final double MAX = 1000.0D;
 
@@ -180,8 +185,8 @@ public final class BiomeWeightsPage {
         }
 
         @Override
-        public double sliderStep() {
-            return STEP;
+        public double[] sliderStops() {
+            return STOPS;
         }
     }
 }

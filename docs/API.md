@@ -1182,7 +1182,8 @@ caves, WU's mangrove swamp and deep dark, T&T's cherry grove, TT's pale garden, 
 UA's seven ocean biomes (each weight moves 1.13's temperature thresholds), V&P's bamboo jungle and NU's five nether biomes.
 
 **The settings page** (`settings.BiomeWeightsPage`): a tab per dimension (Overworld, Nether, The End, each shown when it
-has a biome; the view chips become the tabs on this page), then one slider (0 to 5, steps of 0.25) and a reset per
+has a biome; the view chips become the tabs on this page), then one slider (0 to 5; steps of 0.01 to 0.25, 0.05 to 1, 0.25 to 5, each stop the same width:
+`BiomeWeightsPage.STOPS`, `settings.SliderStops`; a `Bound` gives its stops with `sliderStops()`) and a reset per
 registered biome of an installed mod, under the mod's name. The config keeps one list; the tabs are the screen's only, with "Only chunks generated from now on change". Row names are
 `backportcore.settings.biomes.<modid>.<biome>` (Core's lang has the family's; another mod's biome shows its id in
 words), the row's own line `<that key>.short`. A Server setting: operators change it on a server.

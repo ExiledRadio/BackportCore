@@ -1151,7 +1151,7 @@ public class SettingsScreen extends GuiScreen {
 
     Control control(Entry e) {
         if (e.bound != null && e.bound.sliderMax() > 0.0D) {
-            return new SliderControl(e, 0.0D, e.bound.sliderMax(), e.bound.sliderStep());
+            return new SliderControl(e, e.bound.sliderStops());
         }
         switch (e.type) {
             case BOOL:
@@ -1364,14 +1364,25 @@ public class SettingsScreen extends GuiScreen {
         final double min;
         final double max;
         final double step;
+        /** The values it stops at, spread evenly along it ({@link com.exiledradio.backportcore.settings.SliderStops}), or null: every step. */
+        final double[] stops;
         final GuiButton button;
         boolean drag;
 
+        SliderControl(Entry e, double[] stops) {
+            this(e, stops[0], stops[stops.length - 1], 0.0D, stops);
+        }
+
         SliderControl(Entry e, double min, double max, double step) {
+            this(e, min, max, step, null);
+        }
+
+        private SliderControl(Entry e, double min, double max, double step, double[] stops) {
             super(e, 100);
             this.min = min;
             this.max = max;
             this.step = step;
+            this.stops = stops;
             this.button = new GuiButton(-1, 0, 0, 100, 20, "") {
                 @Override
                 protected int getHoverState(boolean mouseOver) {
@@ -1408,7 +1419,15 @@ public class SettingsScreen extends GuiScreen {
         }
 
         double fraction() {
-            return MathHelper.clamp((current() - this.min) / (this.max - this.min), 0.0D, 1.0D);
+            return fractionOf(current());
+        }
+
+        /** @return where a value sits along the slider, 0 to 1 */
+        double fractionOf(double v) {
+            if (this.stops != null) {
+                return com.exiledradio.backportcore.settings.SliderStops.fraction(this.stops, v);
+            }
+            return MathHelper.clamp((v - this.min) / (this.max - this.min), 0.0D, 1.0D);
         }
 
         String text(double v) {
@@ -1417,7 +1436,8 @@ public class SettingsScreen extends GuiScreen {
 
         void setFrom(int mouseX) {
             double f = MathHelper.clamp((double) (mouseX - (this.button.x + 4)) / (double) (this.button.width - 8), 0.0D, 1.0D);
-            double v = this.min + Math.round(f * (this.max - this.min) / this.step) * this.step;
+            double v = this.stops != null ? com.exiledradio.backportcore.settings.SliderStops.value(this.stops, f)
+                    : this.min + Math.round(f * (this.max - this.min) / this.step) * this.step;
             if (v != current()) {
                 stage(this.e, new String[]{text(v)});
                 updateButtons();
@@ -1434,7 +1454,7 @@ public class SettingsScreen extends GuiScreen {
             String mark = this.e.vanilla != null ? this.e.vanilla : this.e.defaults()[0];
             try {
                 double v = Double.parseDouble(mark.trim());
-                double f = MathHelper.clamp((v - this.min) / (this.max - this.min), 0.0D, 1.0D);
+                double f = fractionOf(v);
                 int tx = this.x + 4 + (int) (f * (this.w - 8));
                 Gui.drawRect(tx - 1, this.y + 17, tx + 1, this.y + 20, 0xFF000000 | SettingsStyle.CHANGED);
             } catch (NumberFormatException ignored) {
