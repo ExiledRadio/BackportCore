@@ -305,6 +305,8 @@ public final class BackportCore {
         event.registerServerCommand(new com.exiledradio.backportcore.command.SeedCommand());
         // What scripts changed in the family's own systems (tweak/, docs/CRAFTTWEAKER.md).
         event.registerServerCommand(new com.exiledradio.backportcore.tweak.TweaksCommand());
+        // Today's copies of structures saved before (structure/ModernExport).
+        event.registerServerCommand(new com.exiledradio.backportcore.structure.StructureCommand());
         // Today's commands 1.12.2 lacks, each behind its own setting (command/).
         com.exiledradio.backportcore.command.ModernCommands.serverStarting(event);
     }

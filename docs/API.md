@@ -493,6 +493,23 @@ A property a file or processor leaves out has the block's default value, as in t
 `stand-in <name>`, or null. `ModernPalette.resolveUpToDate(name, props)` resolves a name that is already today's
 without logging.
 
+### Today's format from 1.12.2's (`ModernExport`, `ModernIds`, 1.6.0)
+
+The other direction: a template 1.12.2 saved, in 26.3's format (docs/PORTING_STRUCTURES.md, section 7). Patch P98
+calls it for every structure block save; mods can call it for their own templates:
+
+```java
+ModernExport.Result r = ModernExport.convert(template.writeToNBT(new NBTTagCompound()));  // r.tag, r.notes
+ModernExport.export(worldRoot, new ResourceLocation("mymod", "tower"), legacyTag);   // writes generated/mymod/structure/tower.nbt
+String state = ModernExport.stateText("minecraft:planks[variant=birch]");           // "minecraft:birch_planks"
+```
+
+Blocks go back through the same sources `ModernPalette` reads with: a `map` mapping, the owner, a family source or a
+supplied block that gives this block for a vanilla name makes that name; the result is read back to check it.
+`ModernPalette.modernLootTable(legacy)` reads `lootTable` mappings backwards. `ModernIds` holds 26.3's blocks
+(properties, defaults: `normalize(name, props)`), items, block entities, entities, enchantments and potions, built
+by `tools/flattening/modern.py` from the game's data report.
+
 ### Supplied blocks (`supply.SuppliedBlocks`, `structure.ModernBlockScan`, 1.5.0)
 
 Core registers decorative copies, `backportcore:<name>`, of the modern blocks structure files use that nothing else
@@ -520,7 +537,7 @@ in the game has. In the palette they come after 1.12.2's own blocks and before s
   copper chests, smoker, blast furnace, lectern, bell, beehive, bee nest, chiseled bookshelf, shelves, decorated pot,
   suspicious sand and gravel, soul campfire, soul and copper torches, each with its owner's metadata and tile keys
   (`SuppliedTiles`). Each owner's tile id has one Core class, `backportcore:supplied/<owner>/<id>`, registered in
-  every game; `TileIds` (patch P97) renames saved ids to and from the owner's. A structure's block-entity data is
+  every game; `TileIds` (patch P98) renames saved ids to and from the owner's. A structure's block-entity data is
   brought to those keys by `ModernTileData` (also for 1.12.2's own signs). Signs' boards are today's models (standing
   and ceiling rotations as Forge blockstate transforms); text, copper chests, the pot, the bell body, the lectern's
   book and shelf items are drawn by `supply/tile/client`. What each does: PORTING_STRUCTURES.md, "Supplied blocks".

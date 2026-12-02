@@ -20,6 +20,7 @@ backportcore.general.commands.swing=/swing
 config.backportcore.structure=Budowle
 backportcore.general.structure.datastructures=Budowle z danych
 backportcore.general.structure.blacklist=Czarna lista budowli
+backportcore.general.structure.exportmodern=Zapisuj kopie dla obecnej gry
 config.backportcore.rendering=Renderowanie
 backportcore.general.rendering.blockupdates=Kreator chunk.
 backportcore.general.rendering.blockupdates.none=Wątkowy
@@ -414,6 +415,10 @@ key.debug.fpsCharts=Wykresy FPS
 key.debug.networkCharts=Wykresy sieciowe
 
 commands.backportcore.locate.usage=/locate (biome|poi|structure) ...
+commands.backportcore.export.usage=/backportcore export-structure (<nazwa>|*) [<przestrzeń nazw>]
+commands.backportcore.export.none=Żadna zapisana struktura nie pasuje do %s
+commands.backportcore.export.more=... i %s więcej (zobacz dziennik)
+commands.backportcore.export.done=Zapisano struktury w formacie %2$s: %1$s
 commands.locate.structure.success=Najbliższa struktura typu %s znajduje się na %s (odległość stąd w blokach: %s)
 commands.locate.structure.not_found=Nie udało się znaleźć w pobliżu żadnej struktury typu „%s”
 commands.locate.structure.invalid=Nie istnieje struktura typu „%s”
@@ -686,6 +691,7 @@ backportcore.general.commands.swing.tooltip=/swing z 26.3: sprawia, że byty mac
 config.backportcore.structure.tooltip=Budowle wczytywane z plików danych obecnej gry (data/<namespace>/worldgen), z plików JAR modów i z config/backportcore/structures.
 backportcore.general.structure.datastructures.tooltip=Generuje budowle z puzzli opisane w obecnych plikach danych: każdy zestaw budowli z data/<namespace>/worldgen/structure_set w pliku JAR moda lub w paczce budowli (folder, .zip lub .jar ułożone jak paczka danych) w config/backportcore/structures. Wyłączone: żadna z nich nie powstaje.\n\nZmienia tylko chunki wygenerowane później. Działa od następnego uruchomienia gry.
 backportcore.general.structure.blacklist.tooltip=ID budowli lub zestawów budowli, które nie są generowane, np. 'examplemod:tower' lub 'examplemod:towers'; 'examplemod:*' pomija wszystkie z tej przestrzeni nazw.\n\nDziała od następnego uruchomienia gry.
+backportcore.general.structure.exportmodern.tooltip=Gdy blok struktury zapisuje strukturę (<world>/structures/<name>.nbt), zapisuj też kopię w obecnym formacie w <world>/generated/minecraft/structure/<name>.nbt, którą obecna Java Edition wczytuje blokiem struktury. Plik z 1.12.2 się nie zmienia. /backportcore export-structure przekształca struktury zapisane wcześniej.
 # --- end config tooltips ---
 chat.copy.click=Kliknij, aby skopiować do schowka
 item.minecraft.smithing_template.upgrade=Ulepszenie: 

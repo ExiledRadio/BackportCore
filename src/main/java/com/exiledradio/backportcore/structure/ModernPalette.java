@@ -96,6 +96,10 @@ public final class ModernPalette {
             "minecraft:kelp", "minecraft:kelp_plant", "minecraft:seagrass", "minecraft:tall_seagrass",
             "minecraft:bubble_column"));
 
+    /** 1.12.2's double plants by today's names. */
+    private static final Set<String> TALL_PLANTS = new HashSet<String>(Arrays.asList("minecraft:sunflower", "minecraft:lilac",
+            "minecraft:tall_grass", "minecraft:large_fern", "minecraft:rose_bush", "minecraft:peony"));
+
     private static final Map<String, Function<Map<String, String>, IBlockState>> MAPPINGS =
             new HashMap<String, Function<Map<String, String>, IBlockState>>();
     private static final List<String> SOURCES = new ArrayList<String>(Collections.singletonList("villagerbackport"));
@@ -184,6 +188,25 @@ public final class ModernPalette {
     public static synchronized String entity(String fromFile) {
         String mapped = ENTITIES.get(full(fromFile));
         return mapped == null ? fromFile : mapped;
+    }
+
+    /** @return the names mapped with {@link #map}, for {@link ModernExport}. Since 1.6.0. */
+    static synchronized Set<String> mappedNames() {
+        return new HashSet<String>(MAPPINGS.keySet());
+    }
+
+    /**
+     * @return the name a structure file of today's game gives the 1.12.2 loot table {@code legacy}: the {@link #lootTable}
+     * mapping read backwards, else the name itself. Since 1.6.0.
+     */
+    public static synchronized String modernLootTable(String legacy) {
+        String full = full(legacy);
+        for (Map.Entry<String, String> e : new java.util.TreeMap<String, String>(LOOT_TABLES).entrySet()) {
+            if (e.getValue().equals(full)) {
+                return e.getKey();
+            }
+        }
+        return legacy;
     }
 
     /** @return the loot table to use for a name a structure file gives */
@@ -304,6 +327,11 @@ public final class ModernPalette {
      */
     @Nullable
     private static IBlockState flattened(String modern, Map<String, String> fileProps) {
+        if (TALL_PLANTS.contains(modern) && "upper".equals(fileProps.get("half"))) {
+            // Every 1.12.2 upper half is one block, its plant shown from the half below: the table files them all under
+            // the peony (Mojang's chunk fixer names them from the lower half).
+            modern = "minecraft:peony";
+        }
         List<Flattening.Entry> entries = Flattening.entries(modern);
         if (entries.isEmpty()) {
             return null;

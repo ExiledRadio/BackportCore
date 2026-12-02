@@ -102,6 +102,15 @@ public final class CoreConfig {
         @Setting.ListOf(Setting.Kind.ANY)
         @Config.RequiresMcRestart
         public String[] blacklist = {};
+
+        @Config.Comment({
+                "When the structure block saves a structure (<world>/structures/<name>.nbt), also save a copy in",
+                "today's format to <world>/generated/minecraft/structure/<name>.nbt, which today's Java Edition",
+                "loads with a structure block. The 1.12.2 file is unchanged. /backportcore export-structure",
+                "converts structures saved before."
+        })
+        @Setting.Server
+        public boolean exportModern = true;
     }
 
     public static final class Commands {

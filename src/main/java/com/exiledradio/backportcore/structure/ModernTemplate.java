@@ -681,6 +681,9 @@ public final class ModernTemplate {
                 if (tile.hasKey("LootTable", Constants.NBT.TAG_STRING)) {
                     tile.setString("LootTable", ModernPalette.lootTable(tile.getString("LootTable")));
                 }
+                // Today's stacks with components first (ModernNbt), then counts, names, signs (both sides), bees
+                // and sherds as the tile reads them (ModernTileData, which also reads front_text).
+                fixItems(tile);
                 com.exiledradio.backportcore.supply.tile.ModernTileData.upgrade(tile, te, this.dataVersion);
                 te.readFromNBT(tile);
                 te.mirror(placement.mirror);
@@ -748,8 +751,9 @@ public final class ModernTemplate {
     }
 
     /**
-     * Item stacks in tile and entity data: 1.20.5 renamed {@code Count} to {@code count}. Stacks of
-     * items 1.12.2 does not have come out empty, as any unknown item does.
+     * Item stacks in tile and entity data: 1.20.5 renamed {@code Count} to {@code count}, and its stacks
+     * ({@code id}, {@code count}, {@code components}) are read as 1.12.2's ({@link ModernNbt#toLegacyStack}, since
+     * 1.6.0). Stacks of items 1.12.2 does not have come out empty, as any unknown item does.
      */
     private static void fixItems(NBTTagCompound tag) {
         if (tag.hasKey("Items", Constants.NBT.TAG_LIST)) {
@@ -764,6 +768,9 @@ public final class ModernTemplate {
     }
 
     private static void fixStack(NBTTagCompound stack) {
+        // Today's id and components (1.13, 1.20.5) to 1.12.2's id, metadata and tag, as ModernExport writes them;
+        // then 1.20.5's count and slot and today's item names (ModernTileData).
+        ModernNbt.toLegacyStack(stack);
         com.exiledradio.backportcore.supply.tile.ModernTileData.stack(stack);
     }
 

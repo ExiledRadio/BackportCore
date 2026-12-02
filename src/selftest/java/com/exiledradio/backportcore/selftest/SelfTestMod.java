@@ -129,6 +129,7 @@ public final class SelfTestMod {
         DataStructureTests.preInit();
         SuppliedTests.preInit();
         SuppliedTileTests.preInit();
+        StructureExportTests.preInit();
     }
 
     @Mod.EventHandler

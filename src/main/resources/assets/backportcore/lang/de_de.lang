@@ -20,6 +20,7 @@ backportcore.general.commands.swing=/swing
 config.backportcore.structure=Bauwerke
 backportcore.general.structure.datastructures=Datengesteuerte Bauwerke
 backportcore.general.structure.blacklist=Bauwerk-Sperrliste
+backportcore.general.structure.exportmodern=Kopien für das heutige Spiel speichern
 config.backportcore.rendering=Rendering
 backportcore.general.rendering.blockupdates=Chunk‐Kompilierung
 backportcore.general.rendering.blockupdates.none=Parallel
@@ -414,6 +415,10 @@ key.debug.fpsCharts=FPS‐Diagramme
 key.debug.networkCharts=Netzwerkdiagramme
 
 commands.backportcore.locate.usage=/locate (biome|poi|structure) ...
+commands.backportcore.export.usage=/backportcore export-structure (<Name>|*) [<Namensraum>]
+commands.backportcore.export.none=Kein gespeichertes Bauwerk passt zu %s
+commands.backportcore.export.more=... und %s weitere (siehe Log)
+commands.backportcore.export.done=%s Bauwerk(e) im Format von %s gespeichert
 commands.locate.structure.success=Nächstgelegene Bauwerk %s ist bei %s (%s Blöcke entfernt)
 commands.locate.structure.not_found=Es konnte in der Nähe kein Bauwerk des Typs „%s“ gefunden werden
 commands.locate.structure.invalid=Es gibt kein Bauwerk des Typs „%s“
@@ -686,6 +691,7 @@ backportcore.general.commands.swing.tooltip=/swing aus 26.3: Wesen einen Arm sch
 config.backportcore.structure.tooltip=Bauwerke aus den Datendateien des heutigen Spiels (data/<namespace>/worldgen), in Mod-JARs und in config/backportcore/structures.
 backportcore.general.structure.datastructures.tooltip=Die Puzzle-Bauwerke erzeugen, die die heutigen Datendateien beschreiben: jedes Bauwerk-Set in data/<namespace>/worldgen/structure_set einer Mod-JAR oder eines Bauwerkpakets (ein Ordner, eine .zip oder .jar wie ein Datenpaket aufgebaut) in config/backportcore/structures. Aus: keines davon entsteht.\n\nÄndert nur Chunks, die danach erzeugt werden. Wirkt beim nächsten Spielstart.
 backportcore.general.structure.blacklist.tooltip=IDs von Bauwerken oder Bauwerk-Sets, die nicht erzeugt werden, etwa 'examplemod:tower' oder 'examplemod:towers'; 'examplemod:*' lässt alle dieses Namensraums weg.\n\nWirkt beim nächsten Spielstart.
+backportcore.general.structure.exportmodern.tooltip=Wenn der Konstruktionsblock ein Bauwerk speichert (<world>/structures/<name>.nbt), wird auch eine Kopie im heutigen Format unter <world>/generated/minecraft/structure/<name>.nbt gespeichert, die die heutige Java Edition mit einem Konstruktionsblock lädt. Die Datei von 1.12.2 bleibt unverändert. /backportcore export-structure wandelt früher gespeicherte Bauwerke um.
 # --- end config tooltips ---
 chat.copy.click=Klicken, um in die Zwischenablage zu kopieren
 item.minecraft.smithing_template.upgrade=Aufwertung: 

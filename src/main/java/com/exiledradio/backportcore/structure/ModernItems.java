@@ -38,6 +38,7 @@ public final class ModernItems {
 
     private static final Map<String, Supplier<ItemStack>> MAPPED = new HashMap<String, Supplier<ItemStack>>();
     private static Map<String, Legacy> table;
+    private static Map<String, String> reverse;
 
     private static final class Legacy {
         final ResourceLocation id;
@@ -89,6 +90,56 @@ public final class ModernItems {
         return s.isEmpty() ? null : s.getItem();
     }
 
+    /**
+     * Today's name for a 1.12.2 item and metadata, the table read backwards: {@code wool:14} is {@code red_wool}. Only
+     * items whose name or metadata changed are in it. Since 1.6.0.
+     *
+     * @param legacy {@code minecraft:wool}
+     * @return today's name ({@code minecraft:red_wool}), or null when the table does not have that id and metadata
+     */
+    @Nullable
+    static String modernName(String legacy, int meta) {
+        Map<String, String> back;
+        synchronized (ModernItems.class) {
+            if (reverse == null) {
+                Map<String, String> out = new HashMap<String, String>();
+                for (Map.Entry<String, Legacy> e : table().entrySet()) {
+                    String key = e.getValue().id + ":" + e.getValue().meta;
+                    // The first today name wins, in the table's order (file order is kept by a LinkedHashMap).
+                    if (!out.containsKey(key)) {
+                        out.put(key, e.getKey());
+                    }
+                }
+                reverse = out;
+            }
+            back = reverse;
+        }
+        return back.get(normalize(legacy) + ":" + meta);
+    }
+
+    /**
+     * Today's name a backport maps to this item ({@link #map}), or null. The mappings are asked once. Since 1.6.0.
+     */
+    @Nullable
+    static String mappedName(Item item, int meta) {
+        Map<String, Supplier<ItemStack>> copy;
+        synchronized (ModernItems.class) {
+            copy = new java.util.TreeMap<String, Supplier<ItemStack>>(MAPPED);
+        }
+        for (Map.Entry<String, Supplier<ItemStack>> e : copy.entrySet()) {
+            ItemStack s;
+            try {
+                s = e.getValue().get();
+            } catch (RuntimeException ex) {
+                continue;
+            }
+            if (s != null && !s.isEmpty() && s.getItem() == item && (s.getMetadata() == meta || !s.getHasSubtypes())) {
+                return e.getKey();
+            }
+        }
+        return null;
+    }
+
     /** @return the table's size, for the self-tests */
     public static int tableSize() {
         return table().size();
@@ -113,7 +164,7 @@ public final class ModernItems {
     }
 
     private static Map<String, Legacy> load() {
-        Map<String, Legacy> out = new HashMap<String, Legacy>();
+        Map<String, Legacy> out = new java.util.LinkedHashMap<String, Legacy>();
         String path = "/assets/" + BackportCore.MOD_ID + "/structure/item_names.txt";
         InputStream in = ModernItems.class.getResourceAsStream(path);
         if (in == null) {

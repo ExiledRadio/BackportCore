@@ -20,6 +20,7 @@ backportcore.general.commands.swing=/swing
 config.backportcore.structure=結構
 backportcore.general.structure.datastructures=資料驅動結構
 backportcore.general.structure.blacklist=結構黑名單
+backportcore.general.structure.exportmodern=為現今的遊戲儲存副本
 config.backportcore.rendering=渲染
 backportcore.general.rendering.blockupdates=區塊生成器
 backportcore.general.rendering.blockupdates.none=依執行緒
@@ -414,6 +415,10 @@ key.debug.fpsCharts=FPS 圖表
 key.debug.networkCharts=網路圖表
 
 commands.backportcore.locate.usage=/locate (biome|poi|structure) ...
+commands.backportcore.export.usage=/backportcore export-structure (<名稱>|*) [<命名空間>]
+commands.backportcore.export.none=沒有與 %s 相符的已儲存結構
+commands.backportcore.export.more=……還有 %s 個（見日誌）
+commands.backportcore.export.done=已以 %2$s 的格式儲存 %1$s 個結構
 commands.locate.structure.success=最接近的 %s 位於 %s（距離 %s 個方塊遠）
 commands.locate.structure.not_found=無法在附近找到類型為 "%s" 的結構
 commands.locate.structure.invalid=沒有類型為 "%s" 的結構
@@ -686,6 +691,7 @@ backportcore.general.commands.swing.tooltip=26.3 的 /swing：讓實體揮動手
 config.backportcore.structure.tooltip=從現今遊戲的資料檔案（data/<namespace>/worldgen）讀取的結構，位於模組 JAR 與 config/backportcore/structures 中。
 backportcore.general.structure.datastructures.tooltip=生成現今資料檔案所描述的拼圖結構：模組 JAR 中，或 config/backportcore/structures 內結構包（依資料包結構排列的資料夾、.zip 或 .jar）中 data/<namespace>/worldgen/structure_set 的每個結構集。關閉：它們都不會生成。\n\n只影響變更後生成的區塊。下次啟動遊戲時生效。
 backportcore.general.structure.blacklist.tooltip=不生成的結構或結構集 ID，例如 'examplemod:tower' 或 'examplemod:towers'；'examplemod:*' 排除該命名空間的全部結構。\n\n下次啟動遊戲時生效。
+backportcore.general.structure.exportmodern.tooltip=結構方塊儲存結構（<world>/structures/<name>.nbt）時，同時以現今的格式在 <world>/generated/minecraft/structure/<name>.nbt 儲存一份副本，現今的 Java 版可用結構方塊載入。1.12.2 的檔案不變。/backportcore export-structure 可轉換先前儲存的結構。
 # --- end config tooltips ---
 chat.copy.click=點擊以複製到剪貼簿
 item.minecraft.smithing_template.upgrade=已有升級：
