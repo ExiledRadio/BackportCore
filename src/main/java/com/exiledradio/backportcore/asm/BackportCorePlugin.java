@@ -93,6 +93,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             ArrowShapesTransformer.class.getName(),
             AttributesTransformer.class.getName(),
             SpawnEggAliasTransformer.class.getName(),
+            ItemMyHoldTransformer.class.getName(),
     };
 
     @Override
