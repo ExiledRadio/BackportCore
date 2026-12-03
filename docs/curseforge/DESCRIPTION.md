@@ -8,11 +8,11 @@
 
 # Backport Core
 
-**The shared library of the update backports: the code and textures they all use, in one place.**
+**Modern Minecraft for 1.12.2 mods.**
 
-The update backports bring each Minecraft update to 1.12.2 in a mod of its own: Village & Pillage Backport for 1.14 and Update Aquatic Backport for 1.13, with more to come. Backport Core is the part they share. Every one of them requires it, so install it whenever you install one of them.
+Backport Core is a library: today's structures, data files, block shapes, attributes and saved data, on 1.12.2. Things that took a coremod or a week of work on 1.12.2 are one call or one JSON file with Core. It also runs every update backport, from Update Aquatic (1.13) to Game Drops (26.x), so it is tested in big modpacks every day.
 
-Its one block is today's jigsaw block, for operators building jigsaw structures. What it adds is what the backports have in common: 1.14's look for vanilla's blocks, items and mobs, 1.13's waterlogging, modern structures, structure placement on vanilla and modded terrain, and the rules that let the backports work side by side without two copies of the same block.
+Players: install it when a mod you use needs it. What it does in game is below.
 
 ![The title screen panorama turning](https://media.forgecdn.net/attachments/description/1788299/description_24b9f0a6-2e10-4650-8011-6acbc1b5deb6.gif)
 
@@ -22,22 +22,13 @@ Its one block is today's jigsaw block, for operators building jigsaw structures.
 
 ***
 
-## What it does
+## In game
 
-*   **Vanilla's textures follow the newest installed backport**: 1.14's Texture Update to begin with, then each later version's retextures up to that one, such as 1.17's ores with Caves & Cliffs Backport. Prefer 1.12.2's look? Turn off `textures.modernTextures`. Resource packs you pick, and mods that change a vanilla texture on purpose, still win over it.
-*   **Each update's look and feel follows the newest installed backport**: the options, chat, F3 keys and F3 text, menus and loading screens, logos, splashes and wording of every version up to that one, so any backport on its own looks and feels like its version. Music and title panoramas come with each backport.
-*   **A version look for your modpack or mod**: set Look Version (`presentation.lookVersion`, or `Presentation.requestLook` in code) to a version such as 1.16 or 26.4, and the game looks like it even with no backport of it installed. Content still comes only from installed backports, and players can still turn the look down in Look & Feel.
-*   **Waterlogging**, as in 1.13, for the backports' blocks: lanterns, sea pickles, kelp and the rest keep the water they are placed in, buckets fill and empty them, and water flows in and out of them. This comes from Fluidlogged API, which installs with Backport Core. Without it, everything else still works and the blocks stay dry.
-*   **Modern structures** in 1.12.2 blocks, for the backports' shipwrecks, ocean ruins and later structures. They are scattered the way today's game scatters them, placed chunk by chunk without loading neighbors, and the backports can find the nearest of a kind.
-*   **Data-driven structures**: jigsaw structures from today's data files (structure sets, template pools, `.nbt` templates, biome tags) generate without code. Drop them in `config/backportcore/structures/` or ship them in a mod jar. A guide for porting modern structure mods is in the GitHub repository's `docs/PORTING_STRUCTURES.md`.
-*   **Today's jigsaw block**, for building your own jigsaw structures. It has 26.3's look, its twelve orientations and its edit screen: Target Pool, Name, Target Name, Turns Into, Selection and Placement Priority, Joint Type, Levels 0 to 20, Keep Jigsaws and Generate. Generate assembles the structure right there from its pools. A structure block's saved templates keep their jigsaws, and templates and pools also load from the world's `structures/` folder and data packs. Like the structure block, it is for operators only: creative mode, permission level 2, unbreakable, no drops. Saving templates in today's format isn't supported yet.
-*   **The debug stick**, as in 1.13: `/give @p backportcore:debug_stick`. In creative, for operators, attack a block to pick one of its properties and use the stick on it to change that property, without updating the blocks around it. Only the properties 1.12.2 saves are offered.
-*   **1.14's player poses**: swimming players are 0.6 blocks tall, players with no room to stand crawl until there is room, and other players see both. A small coremod of the library's own adds the hooks 1.12.2 lacks, and does nothing until a backport that swims is installed.
-*   **Structures that fit the land**, planned on the surface or the sea floor of vanilla, superflat, Open Terrain Generator, Biomes O' Plenty, Realistic Terrain Generation and 1.18-height terrain.
-*   **One copy of each block.** Some blocks belong to one update but are needed by another: 1.14's villages are built from 1.13's stripped logs and blue ice, for example. Backport Core has stripped logs and wood, wood trapdoors, buttons and pressure plates, blue ice and sea pickles itself, so every backport uses the same ones, and keeps the table of which backport owns each shared block, so whichever owner is installed provides it and the others use it. A world can move its blocks and items over from another mod's copies, on demand or when that mod is removed. When two mods add the same block, one of each pair keeps its recipe and creative tab.
-*   **Dynamic Trees support**: with Dynamic Trees installed, each spot gets one kind of tree, Dynamic Trees' or the backport's, never both side by side; villages and camps grow its trees.
-*   **Trades and smithing for other mods**: a registry other mods can add villager and wandering trader trades to, and one for smithing table upgrades.
-*   **Armor trims on other mods' armor**: their icons show the trim, fitted to each piece, and armor with a model of its own shows it on the model, not on horns or spikes. Hats, crowns and masks take none. Checked piece by piece for RLCraft and RLCraft Dregora; the setting (Modded Armor Trims: Checked, All or Off) is Trails & Tales Backport's.
+*   **Vanilla's textures and look follow the newest installed backport**: 1.14's Texture Update first, then each later version's retextures, menus, F3 text, loading screens and wording. Prefer 1.12.2's look? Turn off Modern Textures.
+*   **The debug stick**, as in 1.13: `/give @p backportcore:debug_stick`.
+*   **One copy of each shared block**, so the backports never add the same block twice.
+*   **Dynamic Trees support**: each spot gets one kind of tree, Dynamic Trees' or the backport's, never both.
+*   **Biome Weights** for every backport's biomes, on the settings Family page and on Create New World.
 
 ![The world loading screen with its chunk map](https://media.forgecdn.net/attachments/description/1788299/description_96f157fd-e1aa-4adf-9557-379587df89e1.gif)
 
@@ -45,13 +36,67 @@ Its one block is today's jigsaw block, for operators building jigsaw structures.
 
 ***
 
+## For mod authors
+
+Each part has a section in [docs/API.md](https://github.com/ExiledRadio/BackportCore/blob/main/docs/API.md), with examples. Depend on Core through CurseMaven and add `required-after:backportcore` to your `@Mod`.
+
+### Worldgen and structures
+
+*   **Data-driven jigsaw structures**: today's `structure_set`, `structure`, `template_pool`, `processor_list`, `.nbt` templates and biome tags generate as they do in 26.x. Porting a modern structure mod is copying its `data/` folder into a 1.12.2 jar. Pack makers can drop the same files in `config/backportcore/structures/`. Guide: [PORTING_STRUCTURES.md](https://github.com/ExiledRadio/BackportCore/blob/main/docs/PORTING_STRUCTURES.md).
+*   **Today's jigsaw block**, with its edit screen, for building your own pools.
+*   **Modern placement**: structures spread the way today's game spreads them, placed chunk by chunk without loading neighbors, and fitted to the surface of vanilla, superflat, Open Terrain Generator, Biomes O' Plenty, RTG and 1.18-height terrain. `/locate structure` and `/locate biome` find them by today's ids.
+*   **Biome weights** for your biomes, and terrain height lookups for every world generator above.
+
+### Blocks, items and loot
+
+*   **Block shapes made of several boxes** (new in 1.6.0): collision, outline and crosshair like today's `VoxelShape`. Entities stand on each box and arrows fly through the gaps.
+
+```java
+static final Shape DESK = Shapes.or(Shapes.pixels(0, 0, 0, 16, 2, 16), Shapes.pixels(4, 2, 4, 12, 14, 12));
+```
+
+*   **Tags** (new in 1.6.0): `data/<ns>/tags/block|item|entity_type|fluid/*.json`, with today's format, merged across every jar.
+*   **Loot modifiers** (new in 1.6.0): change any loot table or drop, vanilla's or any mod's, from code or JSON.
+
+```java
+LootModifiers.register(new ResourceLocation(MOD_ID, "zombie_star"), LootTableList.ENTITIES_ZOMBIE,
+        LootModifiers.addItem(new ItemStack(Items.NETHER_STAR), new RandomValueRange(1), 0.05F));
+```
+
+*   **Waterlogging** for your blocks, on top of Fluidlogged API.
+*   **Registries** for villager and wandering trader trades and for smithing table upgrades. Armor trims show on your armor with Trails & Tales Backport.
+
+### Entities and players
+
+*   **Today's attributes** (new in 1.6.0): scale, step height, gravity, jump strength, safe fall distance, burning time, block and entity reach and more, as real 1.12.2 attributes with today's ids. Items, potions and `/attribute` reach them.
+*   **Data attachments** (new in 1.6.0): saved, synced data on entities, players, tile entities, chunks and worlds, with no capability or packet of your own.
+
+```java
+static final AttachmentType<Integer> MANA = Attachments.register(new ResourceLocation("mymod", "mana"),
+        AttachmentType.ofInt(100).copyOnDeath().sync(SyncMode.OWNER));
+MANA.update(player, m -> m + 1);
+```
+
+*   **Swimming and crawling poses**, mob models with keyframe animations, game events and vibrations.
+
+## For modpacks
+
+*   **Look Version**: make the whole game look and feel like a newer version, up to 26.4: menus, F3, loading screens, logos and wording.
+*   **Data files without code**: structures, tags and loot modifiers from `config/backportcore/structures/`.
+*   **CraftTweaker** support for recipes, trades and water colors.
+*   **One settings screen** for Core and every backport, with search.
+*   **`Backport check` log lines** name the mod behind a crash, count block ids and point out conflicts.
+
+## Why it's safe to depend on
+
+*   Its self-test suite runs over 4,000 checks before each release.
+*   Its patches check the code they change first and step aside, with a log line, when another mod changed it.
+*   MIT licensed, source on GitHub, in 18 languages.
+
 ## Which mods need it
 
-*   **Village & Pillage Backport** 2.4.0 and newer
-*   **Update Aquatic Backport** 1.0.0 and newer
-*   Every later update backport
-
-Mod authors: the API the backports use is in [docs/API.md](https://github.com/ExiledRadio/BackportCore/blob/main/docs/API.md).
+*   Every update backport: Update Aquatic, Village & Pillage, Buzzy Bees, Nether Update, Caves & Cliffs, Wild Update, Trails & Tales, Tricky Trials, Game Drops, and Dynamic Trees - Backport
+*   Your mod, if you use it
 
 ***
 
