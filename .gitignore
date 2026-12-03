@@ -16,3 +16,19 @@
 Thumbs.db
 
 __pycache__/
+
+# Plans and internal docs stay local (2026-12-02)
+/ARCHITECTURE.md
+/docs/CORE_FEEL.md
+/docs/CREATIVE_TABS.md
+/docs/DEDUP_AUDIT.md
+/docs/HUD_COMPAT.md
+/docs/PATCHES.md
+/docs/PLAN_1_5_0.md
+/docs/PLAN_DATA_PACKS.md
+/docs/PLAN_MODERN_BLOCKS.md
+/docs/PRESENTATION_CHECKLIST.md
+/docs/RELEASING.md
+/docs/RTG_BIOMES_PLAN.md
+/docs/SCREEN_AUDIT.md
+/docs/SHARED_BLOCKS.md
