@@ -1,7 +1,5 @@
 package com.exiledradio.backportcore.presentation.client;
 
-import com.exiledradio.backportcore.music.BackportMusic;
-
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.ISound;
 import net.minecraft.client.audio.SoundEventAccessor;
@@ -19,41 +17,37 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.commons.io.IOUtils;
 
 import javax.annotation.Nullable;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
- * Core 1.7.0: the backports' music without Backport Music ({@link BackportMusic}). The backports still register
- * every music event and list each one in their {@code sounds.json} (vanilla tracks included), but the backports' own
- * tracks and disc audio come only with Backport Music. A music or record sound of a backport that has nothing to play
- * is dropped here, at the end of Forge's sound event, so vanilla's sound manager neither tries it nor logs "Unable to
- * play empty soundEvent". With Backport Music installed nothing here runs.
+ * Quietly drops a backport music or record sound that has nothing to play, so vanilla's sound manager
+ * neither tries it nor logs "Unable to play empty soundEvent". Harmless when the files are installed.
  */
 @SideOnly(Side.CLIENT)
 public final class MusicSilence {
 
-    /** Read once: mods do not come and go while the game runs. */
-    private static Boolean musicInstalled;
+    private static final Set<String> MUSIC_OWNERS = new HashSet<String>(Arrays.asList(
+            "cavesandcliffsbackport", "gamedropsbackport", "netherupdatebackport", "trailsandtalesbackport",
+            "trickytrialsbackport", "updateaquaticbackport", "wildupdatebackport"
+    ));
 
     /** For the client self-test: the last sound dropped. */
     public static volatile String lastDropped;
 
-    static boolean musicInstalled() {
-        if (musicInstalled == null) {
-            musicInstalled = BackportMusic.installed();
-        }
-        return musicInstalled;
+    static boolean isOwner(String namespace) {
+        return namespace != null && MUSIC_OWNERS.contains(namespace);
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onPlaySound(PlaySoundEvent event) {
-        if (musicInstalled()) {
-            return;
-        }
         ISound sound = event.getResultSound();
         if (sound == null || sound.getCategory() != SoundCategory.MUSIC && sound.getCategory() != SoundCategory.RECORDS) {
             return;
         }
         ResourceLocation name = sound.getSoundLocation();
-        if (name == null || !BackportMusic.isOwner(name.getNamespace())) {
+        if (name == null || !isOwner(name.getNamespace())) {
             return;
         }
         if (!playable(Minecraft.getMinecraft().getSoundHandler(), name)) {
@@ -69,11 +63,11 @@ public final class MusicSilence {
     }
 
     /**
-     * @return false only when Backport Music is not installed and a backport's music event has nothing to play;
-     *         true for anything else (vanilla's events, another mod's, or whenever Backport Music is installed)
+     * @return false only when a backport's music event has nothing to play;
+     *         true for anything else (vanilla's events, another mod's, or a playable backport event)
      */
     static boolean playable(Minecraft mc, @Nullable SoundEvent event) {
-        if (event == null || musicInstalled() || !BackportMusic.isOwner(event.getSoundName().getNamespace())) {
+        if (event == null || !isOwner(event.getSoundName().getNamespace())) {
             return true;
         }
         return playable(mc.getSoundHandler(), event.getSoundName());

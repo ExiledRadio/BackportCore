@@ -1529,8 +1529,3 @@ subtitles.backportcore.entity.goat.prepare_ram=Goat stomps
 subtitles.backportcore.entity.goat.ram_impact=Goat rams
 subtitles.backportcore.entity.goat.screaming.ambient=Goat bellows
 
-# Core 1.7.0: title-screen notice while Backport Music is not installed
-backportcore.music_notice.text=Backport Music isn't installed, so the backports' music and discs are silent.
-backportcore.music_notice.download=Download
-backportcore.music_notice.hide=Don't show again
-backportcore.music_notice.close=Close

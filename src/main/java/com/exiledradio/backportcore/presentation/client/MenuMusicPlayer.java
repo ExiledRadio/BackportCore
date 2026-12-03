@@ -73,7 +73,7 @@ public final class MenuMusicPlayer {
             List<MenuMusic.Track> base = baseTracks(mc.getSoundHandler(), vanilla);
             List<MenuMusic.Track> pool = new ArrayList<MenuMusic.Track>();
             for (MenuMusic.Track t : MenuMusic.pool(base, installed)) {
-                // Core 1.7.0: a backport's track whose file is not installed (Backport Music missing) is left out.
+                // A backport's track whose file is not installed is left out.
                 if (vanilla.containsKey(t.soundName) || MusicSilence.fileExists(mc, t.soundName)) {
                     pool.add(t);
                 }

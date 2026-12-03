@@ -1,9 +1,8 @@
 # 1.7.0
 
-*   **Backport Music**: the backports' music and music disc audio are now one optional download, so updates to the backports are much smaller. Without it, music and discs are just silent; nothing breaks and nothing fills the log.
-*   A small notice on the title screen says when Backport Music is missing, with a Download link. Don't show again (or `presentation.musicNotice=false`) hides it for good.
 *   Sound effects several backports shipped twice now come once from Core, which makes the backport jars smaller.
 *   Fixed: lectern and book page sounds were missing their files.
+*   Missing music or record sounds no longer fill the log.
 
 # 1.6.3
 

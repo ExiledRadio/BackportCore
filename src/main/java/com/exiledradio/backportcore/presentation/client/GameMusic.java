@@ -140,8 +140,7 @@ public final class GameMusic {
         for (Step step : STEPS.steps()) {
             Track before = s.choice;
             step.choose(s);
-            // Core 1.7.0: without Backport Music a backport's music event may have nothing to play (the swamp's, the
-            // deep dark's, under water); the earlier choice (in the end 1.12.2's game music) stays then.
+            // If a backport's music event has nothing to play, the earlier choice stays (in the end 1.12.2's game music).
             if (s.choice != before && s.choice != null && !MusicSilence.playable(mc, s.choice.event)) {
                 s.choice = before;
             }
