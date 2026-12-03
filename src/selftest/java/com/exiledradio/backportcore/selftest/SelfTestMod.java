@@ -172,6 +172,10 @@ public final class SelfTestMod {
             // The test server has no players: with a simulation distance only the spawn chunks would tick. The tests
             // that want one set it themselves (SimulationTests).
             com.exiledradio.backportcore.simulation.SimulationDistance.set(0);
+            // Core's own crawling and short crouch (1.6.1) stay off, so the pose tests start from an idle engine;
+            // SwimTests switches them on where it checks them.
+            com.exiledradio.backportcore.CoreConfig.movement.crawling = false;
+            com.exiledradio.backportcore.CoreConfig.movement.shortCrouch = false;
             MinecraftForge.EVENT_BUS.register(new SelfTestRunner());
         }
     }

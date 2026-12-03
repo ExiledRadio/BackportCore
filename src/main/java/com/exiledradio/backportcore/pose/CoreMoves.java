@@ -94,12 +94,12 @@ public final class CoreMoves {
     }
 
     /** Server: this player's client reads the switches and was sent them. */
-    static void markClient(EntityPlayerMP player) {
+    public static void markClient(EntityPlayerMP player) {
         CLIENTS.add(player.getUniqueID());
     }
 
     /** Server: the player left. */
-    static void forgetClient(EntityPlayer player) {
+    public static void forgetClient(EntityPlayer player) {
         CLIENTS.remove(player.getUniqueID());
     }
 

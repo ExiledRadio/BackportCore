@@ -158,6 +158,29 @@ final class SwimTests {
             Swimming.receivedServerSwitch(null);
         });
 
+        then(1, "moves: Core's crawl and crouch switches (1.6.1)", world -> {
+            ByteBuf buf = Unpooled.buffer();
+            new PoseNetwork.SwimSwitchPacket(true, true, false).toBytes(buf);
+            PoseNetwork.SwimSwitchPacket back = new PoseNetwork.SwimSwitchPacket();
+            back.fromBytes(buf);
+            check("moves packet: three switches round trip", back.on() && back.crawl() && !back.crouch() && buf.readableBytes() == 0, buf.readableBytes());
+            ByteBuf old = Unpooled.buffer();
+            old.writeBoolean(true);
+            PoseNetwork.SwimSwitchPacket fromOld = new PoseNetwork.SwimSwitchPacket();
+            fromOld.fromBytes(old);
+            check("moves packet: a 1.6.0 server's one byte leaves crawl and crouch off", fromOld.on() && !fromOld.crawl() && !fromOld.crouch(), "");
+            EntityPlayerMP n = PoseTests.player(world, "movesCrouch");
+            CoreConfig.movement.shortCrouch = true;
+            check("short crouch by Core: not for a player without Core 1.6.1", !com.exiledradio.backportcore.pose.Poses.shortCrouch(n), "");
+            com.exiledradio.backportcore.pose.CoreMoves.markClient(n);
+            check("short crouch by Core: on for a player with Core 1.6.1", com.exiledradio.backportcore.pose.Poses.shortCrouch(n)
+                    && com.exiledradio.backportcore.pose.Poses.height(n, com.exiledradio.backportcore.pose.Pose.SNEAKING) == 1.5F, "");
+            CoreConfig.movement.shortCrouch = false;
+            check("short crouch by Core: off with its switch off", !com.exiledradio.backportcore.pose.Poses.shortCrouch(n), "");
+            com.exiledradio.backportcore.pose.CoreMoves.forgetClient(n);
+            check("version gate: 1.6.0 clients get no swim switch", !PoseNetwork.readsSwimSwitch("1.6.0") && PoseNetwork.readsSwimSwitch("1.6.1"), "");
+        });
+
         then(1, "swim: backports ask (either switch), Core's no longer counts", world -> {
             PoseRules.enableSwimming(OWNER_A, () -> aOn);
             PoseRules.enableSwimming(OWNER_B, () -> bOn);

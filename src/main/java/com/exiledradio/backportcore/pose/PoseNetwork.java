@@ -169,6 +169,14 @@ public final class PoseNetwork {
             return this.on;
         }
 
+        public boolean crawl() {
+            return this.crawl;
+        }
+
+        public boolean crouch() {
+            return this.crouch;
+        }
+
         public static final class Handler implements IMessageHandler<SwimSwitchPacket, IMessage> {
             @Override
             public IMessage onMessage(SwimSwitchPacket message, MessageContext ctx) {
