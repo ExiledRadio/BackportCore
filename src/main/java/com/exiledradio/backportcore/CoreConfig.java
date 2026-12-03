@@ -358,6 +358,24 @@ public final class CoreConfig {
         public String reportBugsLink = "https://discord.gg/kxQvMDJBTN";
 
         @Config.Comment({
+                "Show a notice on the title screen while Backport Music (the optional jar with the backports' music",
+                "and music disc audio) is not installed, with a link to download it. Off hides it for good; the",
+                "notice's Don't show again link turns this off.",
+                "",
+                "Client only; a server ignores it."
+        })
+        @Setting.Client
+        public boolean musicNotice = true;
+
+        @Config.Comment({
+                "Where the Backport Music notice's Download link goes. Empty: Backport Music's page.",
+                "",
+                "Client only; a server ignores it."
+        })
+        @Setting.Client
+        public String musicDownloadLink = com.exiledradio.backportcore.music.BackportMusic.DEFAULT_DOWNLOAD_URL;
+
+        @Config.Comment({
                 "Where the pause menu's Give Feedback button goes. By default, the backports' Discord.",
                 "A modpack can point it at its own page. Leave it empty for Mojang's feedback site.",
                 "",

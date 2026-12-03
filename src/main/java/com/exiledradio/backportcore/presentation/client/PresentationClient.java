@@ -26,6 +26,9 @@ public final class PresentationClient {
         MinecraftForge.EVENT_BUS.register(new LookFeelClient());
         MinecraftForge.EVENT_BUS.register(new OptionsInjector());
         MinecraftForge.EVENT_BUS.register(new MenuMusicPlayer());
+        // Core 1.7.0: the backports' music without Backport Music, and the title screen's notice about it.
+        MinecraftForge.EVENT_BUS.register(new MusicSilence());
+        MinecraftForge.EVENT_BUS.register(new MusicNotice());
         MinecraftForge.EVENT_BUS.register(new FogPipeline.Events());
         MinecraftForge.EVENT_BUS.register(new ModernLightmap.Events());
         // 1.21.9: the world-loading screen stays up through the join when no spawn chunks were prepared.

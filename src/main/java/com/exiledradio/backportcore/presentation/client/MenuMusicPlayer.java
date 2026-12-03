@@ -71,7 +71,14 @@ public final class MenuMusicPlayer {
             }
             Map<String, Sound> vanilla = new HashMap<String, Sound>();
             List<MenuMusic.Track> base = baseTracks(mc.getSoundHandler(), vanilla);
-            MenuMusic.Track pick = MenuMusic.pick(MenuMusic.pool(base, installed), RANDOM);
+            List<MenuMusic.Track> pool = new ArrayList<MenuMusic.Track>();
+            for (MenuMusic.Track t : MenuMusic.pool(base, installed)) {
+                // Core 1.7.0: a backport's track whose file is not installed (Backport Music missing) is left out.
+                if (vanilla.containsKey(t.soundName) || MusicSilence.fileExists(mc, t.soundName)) {
+                    pool.add(t);
+                }
+            }
+            MenuMusic.Track pick = MenuMusic.pick(pool, RANDOM);
             if (pick == null) {
                 return;
             }

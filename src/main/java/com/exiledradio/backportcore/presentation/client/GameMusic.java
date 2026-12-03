@@ -138,7 +138,13 @@ public final class GameMusic {
         MusicTicker.MusicType vanilla = mc.getAmbientMusicType();
         Situation s = new Situation(mc, vanilla, legacy(vanilla), ticker);
         for (Step step : STEPS.steps()) {
+            Track before = s.choice;
             step.choose(s);
+            // Core 1.7.0: without Backport Music a backport's music event may have nothing to play (the swamp's, the
+            // deep dark's, under water); the earlier choice (in the end 1.12.2's game music) stays then.
+            if (s.choice != before && s.choice != null && !MusicSilence.playable(mc, s.choice.event)) {
+                s.choice = before;
+            }
         }
         lastChoice = s.choice.toString();
         return s.choice;
