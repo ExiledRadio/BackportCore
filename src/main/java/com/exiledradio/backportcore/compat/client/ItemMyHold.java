@@ -42,7 +42,7 @@ import java.util.Set;
  * </ul>
  * Everything else is left to Item My Hold. 1.6.0 put every flat-modelled block item on the list, which also turned
  * lanterns, chains and plants into flat sprites; that is undone here. The list is read each time, since its config
- * screen rebuilds it. Its other quirks, cloth slabs and the fish, are patched in {@code asm/ItemMyHoldTransformer}.
+ * screen rebuilds it. Its other quirks, the held state of a slab or stair of a color and the fish, are patched in {@code asm/ItemMyHoldTransformer}.
  */
 @SideOnly(Side.CLIENT)
 public final class ItemMyHold {
