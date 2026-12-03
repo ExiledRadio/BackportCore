@@ -30,12 +30,16 @@ import org.objectweb.asm.tree.VarInsnNode;
 public final class ItemMyHoldTransformer implements IClassTransformer {
 
     static final String P_CLOTH = "P102";
+    static final String P_STATE = "P105";
     static final String P_FISH_MODEL = "P103";
     static final String P_FISH_SWAY = "P104";
     private static final String WHAT_CLOTH = "Item My Hold - Reforged draws the backports' wool slabs and stairs as blocks "
             + "(HMITags.isCombinationStepSoundBlock)";
     private static final String WHAT_FISH = "Item My Hold - Reforged's pufferfish hand model is the pufferfish's, not the "
             + "tropical fish's (fish metadata 3, not 2)";
+    private static final String WHAT_STATE = "Item My Hold - Reforged holds the state its item places, not the block's "
+            + "state of the item's damage (PoseFix.heldState)";
+    private static final String POSE = "de.bene2212.holdmyitems.client.PoseFix";
     private static final String TAGS = "de.bene2212.holdmyitems.util.HMITags";
     private static final String CACHE = "de.bene2212.holdmyitems.client.HandModelCache";
     private static final String RENDERER = "de.bene2212.holdmyitems.client.HeldItemRenderer";
@@ -48,6 +52,9 @@ public final class ItemMyHoldTransformer implements IClassTransformer {
         }
         if (TAGS.equals(transformedName)) {
             return cloth(basicClass);
+        }
+        if (POSE.equals(transformedName)) {
+            return state(basicClass);
         }
         if (CACHE.equals(transformedName)) {
             return fish(basicClass, P_FISH_MODEL, "<clinit>", "()V", true);
@@ -84,6 +91,36 @@ public final class ItemMyHoldTransformer implements IClassTransformer {
             }
         }
         Asm.applied(P_CLOTH, WHAT_CLOTH);
+        return Asm.write(node);
+    }
+
+    /**
+     * P105: {@code PoseFix.heldState(ItemBlock, ItemStack)} starts with {@code if (ItemMyHoldHooks.heldStateWrong(item,
+     * stack)) return ItemMyHoldHooks.heldState(item, stack);}.
+     */
+    static byte[] state(byte[] basicClass) {
+        ClassNode node = Asm.read(basicClass);
+        String desc = "(Lnet/minecraft/item/ItemBlock;Lnet/minecraft/item/ItemStack;)Lnet/minecraft/block/state/IBlockState;";
+        MethodNode m = Asm.method(node, "heldState", "heldState", desc);
+        if (m == null || (m.access & Opcodes.ACC_STATIC) == 0) {
+            Asm.skipped(P_STATE, WHAT_STATE, "static heldState(ItemBlock, ItemStack) not found");
+            return basicClass;
+        }
+        InsnList test = new InsnList();
+        test.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        test.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        test.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "heldStateWrong",
+                "(Lnet/minecraft/item/ItemBlock;Lnet/minecraft/item/ItemStack;)Z", false));
+        InsnList body = new InsnList();
+        body.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        body.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        body.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "heldState", desc, false));
+        body.add(new InsnNode(Opcodes.ARETURN));
+        if (!AsmUtil.ifAtHead(node, m, test, body)) {
+            Asm.skipped(P_STATE, WHAT_STATE, "heldState starts on a frame");
+            return basicClass;
+        }
+        Asm.applied(P_STATE, WHAT_STATE);
         return Asm.write(node);
     }
 
