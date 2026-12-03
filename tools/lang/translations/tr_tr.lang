@@ -291,3 +291,7 @@ commands.backportcore.export.none=%s ile eşleşen kayıtlı yapı yok
 commands.backportcore.export.more=... ve %s tane daha (günlüğe bakın)
 commands.backportcore.export.done=%2$s biçiminde %1$s yapı kaydedildi
 jei.backportcore.smithing=Demircilik
+config.backportcore.movement=Hareket
+config.backportcore.movement.tooltip=Oyuncuların sonraki sürümlerdeki gibi hareket etmesi; kendi ayarı olan bir backport bulunmayan oyunlar için.
+backportcore.general.movement.swimming=Yüzme
+backportcore.general.movement.swimming.tooltip=1.13 yüzmesi: yüzmek için başınız su altındayken koşun. 0.6 blok yüksekliğinde bir şekilde yatarsınız, daha hızlı gidersiniz, baktığınız yöne ilerlersiniz ve bir blokluk boşluklardan geçebilirsiniz. Update Aquatic Backport yüklüyse onun swimming.enabled ayarı karar verir. Sunucuda sunucunun ayarı geçerlidir.

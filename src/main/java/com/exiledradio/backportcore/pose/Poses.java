@@ -104,14 +104,32 @@ public final class Poses {
         return false;
     }
 
+    /** @return true if 1.14's shorter crouch applies to this player now ({@link PoseRules#appliesTo}, 1.6.1) */
+    public static boolean shortCrouch(EntityPlayer player) {
+        if (standsDown()) {
+            return false;
+        }
+        for (PoseRules rules : RULES) {
+            if (rules.enabled() && rules.shortCrouch() && rules.appliesTo(player)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** @return the box height of a pose as the engine sizes it now: sneaking is 1.5 with the short crouch on */
     public static float height(Pose pose) {
         return pose == Pose.SNEAKING && shortCrouch() ? CROUCH_HEIGHT : pose.height;
     }
 
+    /** @return the box height of a pose for this player: sneaking is 1.5 with the short crouch on for them */
+    public static float height(EntityPlayer player, Pose pose) {
+        return pose == Pose.SNEAKING && shortCrouch(player) ? CROUCH_HEIGHT : pose.height;
+    }
+
     /** @return true if the engine sizes this pose itself (rather than leaving it to vanilla's updateSize) */
-    static boolean resized(Pose pose) {
-        return pose.resized() || pose == Pose.SNEAKING && shortCrouch();
+    static boolean resized(EntityPlayer player, Pose pose) {
+        return pose.resized() || pose == Pose.SNEAKING && shortCrouch(player);
     }
 
     /**
@@ -120,7 +138,7 @@ public final class Poses {
      * crouch on; otherwise vanilla's sneak key.
      */
     public static boolean isVisuallySneaking(EntityPlayer player) {
-        return shortCrouch() ? get(player) == Pose.SNEAKING : player.isSneaking();
+        return shortCrouch(player) ? get(player) == Pose.SNEAKING : player.isSneaking();
     }
 
     /** @return true if a mod is installed that resizes players or adds swimming of its own */
@@ -167,7 +185,7 @@ public final class Poses {
         float scale = com.exiledradio.backportcore.attribute.CoreAttributes.scale(player);
         double half = pose.width * scale / 2.0D;
         return new AxisAlignedBB(player.posX - half, player.posY, player.posZ - half,
-                player.posX + half, player.posY + height(pose) * scale, player.posZ + half);
+                player.posX + half, player.posY + height(player, pose) * scale, player.posZ + half);
     }
 
     /** @return true if nothing solid (blocks, boats, the world border) is in the player's box for this pose: 1.14's {@code isPoseClear} */
@@ -260,7 +278,7 @@ public final class Poses {
 
     private static boolean anyRule(EntityPlayer player, int which) {
         for (PoseRules rules : RULES) {
-            if (rules.enabled() && (which == 0 ? rules.isSwimming(player) : which == 1 ? rules.isSpinAttacking(player) : rules.crawls())) {
+            if (rules.enabled() && rules.appliesTo(player) && (which == 0 ? rules.isSwimming(player) : which == 1 ? rules.isSpinAttacking(player) : rules.crawls())) {
                 return true;
             }
         }
@@ -269,8 +287,8 @@ public final class Poses {
 
     /** Sets the box and eyes for a pose; vanilla's own poses are left to vanilla, once a shrunk box can grow back. */
     static void apply(EntityPlayer player, PoseState state, Pose pose) {
-        if (resized(pose)) {
-            float height = height(pose);
+        if (resized(player, pose)) {
+            float height = height(player, pose);
             float scale = com.exiledradio.backportcore.attribute.CoreAttributes.scale(player); // minecraft:scale
             if (player.width != pose.width * scale || player.height != height * scale) {
                 setSize(player, pose.width, height);

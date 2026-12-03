@@ -71,7 +71,7 @@ public final class MovementHooks {
     /** P33's rule for one player. */
     public static float eyeHeight(float eyes, EntityPlayer player) {
         if (player.height == Poses.CROUCH_HEIGHT && Poses.get(player) == Pose.SNEAKING && !player.isPlayerSleeping()
-                && Poses.shortCrouch()) {
+                && Poses.shortCrouch(player)) {
             return Poses.CROUCH_EYES;
         }
         return eyes;

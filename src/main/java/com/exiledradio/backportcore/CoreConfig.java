@@ -69,6 +69,11 @@ public final class CoreConfig {
     @Config.Comment("Today's tags (data/<namespace>/tags), read from mod jars and config/backportcore/structures.")
     public static final TagSettings tags = new TagSettings();
 
+    @Setting.Feature(icon = "minecraft:fish")
+    @Config.LangKey("config.backportcore.movement")
+    @Config.Comment("How players move, as later versions have it, for games without a backport that brings its own setting.")
+    public static final Movement movement = new Movement();
+
     @Setting.Feature(icon = "minecraft:water_bucket")
     @Config.LangKey("config.backportcore.waterlogging")
     @Config.Comment("Which blocks hold water, with Fluidlogged API installed.")
@@ -254,6 +259,33 @@ public final class CoreConfig {
         })
         @Setting.Server
         public boolean oreDictionaryTags = true;
+    }
+
+    public static final class Movement {
+
+        @Config.Comment({
+                "1.13's swimming: sprint with your head under water to swim, lying flat in a 0.6-block-tall shape,",
+                "moving faster and following where you look, through one-block gaps. With Update Aquatic Backport",
+                "installed, its swimming.enabled decides instead. On a server, the server's setting counts."
+        })
+        @Setting.Server
+        public boolean swimming = true;
+
+        @Config.Comment({
+                "1.14's crawling: with no room to stand or crouch, such as under a trapdoor, you lie flat and crawl.",
+                "With Village & Pillage Backport or Update Aquatic Backport installed, their Crawling setting decides",
+                "instead. On a server, the server's setting counts, for players with Backport Core 1.6.1 or later."
+        })
+        @Setting.Server
+        public boolean crawling = true;
+
+        @Config.Comment({
+                "1.14's shorter crouch: crouching makes you 1.5 blocks tall, so you fit through 1.5-block gaps. With",
+                "Village & Pillage Backport installed, its Short Crouch setting decides instead. On a server, the",
+                "server's setting counts, for players with Backport Core 1.6.1 or later."
+        })
+        @Setting.Server
+        public boolean shortCrouch = true;
     }
 
     public static final class Recipes {

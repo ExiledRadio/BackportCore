@@ -2,6 +2,8 @@ package com.exiledradio.backportcore.pose;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.entity.player.EntityPlayer;
+
 import java.util.function.BooleanSupplier;
 
 /**
@@ -36,6 +38,11 @@ public final class Crawling {
         public boolean crawls() {
             return true;
         }
+
+        @Override
+        public boolean appliesTo(EntityPlayer player) {
+            return !OWNERS.isEmpty() || CoreMoves.allowed(player);
+        }
     };
 
     private Crawling() {
@@ -45,14 +52,22 @@ public final class Crawling {
         if (owner == null || on == null) {
             throw new IllegalArgumentException("Backport Core: crawling needs an owner and a switch");
         }
-        if (OWNERS.isEmpty()) {
-            Poses.register(RULES);
-        }
         OWNERS.put(owner, on);
     }
 
-    /** @return true while some backport that asked for crawling has its switch on (the server's, on a client) */
+    /** From {@link CoreMoves#init}: the rule goes to the engine once, on while someone's switch is on. */
+    static synchronized void init() {
+        Poses.register(RULES);
+    }
+
+    /**
+     * @return true while some backport that asked for crawling has its switch on (the server's, on a client), or none
+     * asked and Core's own {@code movement.crawling} decides and is on (1.6.1)
+     */
     public static boolean on() {
+        if (OWNERS.isEmpty()) {
+            return CoreMoves.crawl();
+        }
         for (BooleanSupplier on : OWNERS.values()) {
             if (on.getAsBoolean()) {
                 return true;

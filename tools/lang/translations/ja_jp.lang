@@ -291,3 +291,7 @@ commands.backportcore.export.none=%s に一致する保存済みの構造物は�
 commands.backportcore.export.more=……ほか %s 件（ログを参照）
 commands.backportcore.export.done=%1$s 個の構造物を %2$s の形式で保存しました
 jei.backportcore.smithing=鍛冶
+config.backportcore.movement=移動
+config.backportcore.movement.tooltip=プレイヤーの移動を後のバージョンと同じにします。独自の設定を持つバックポートがない場合に使われます。
+backportcore.general.movement.swimming=水泳
+backportcore.general.movement.swimming.tooltip=1.13の水泳：頭が水中にある状態でダッシュすると泳ぎます。高さ0.6ブロックの姿勢で横になり、速く移動し、視線の方向へ進み、1ブロックの隙間を通れます。Update Aquatic Backportが入っている場合は、そのswimming.enabledが優先されます。サーバーではサーバーの設定が優先されます。

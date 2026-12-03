@@ -291,3 +291,7 @@ commands.backportcore.export.none=Kein gespeichertes Bauwerk passt zu %s
 commands.backportcore.export.more=... und %s weitere (siehe Log)
 commands.backportcore.export.done=%s Bauwerk(e) im Format von %s gespeichert
 jei.backportcore.smithing=Schmieden
+config.backportcore.movement=Bewegung
+config.backportcore.movement.tooltip=Wie sich Spieler bewegen, wie in späteren Versionen, für Spiele ohne Backport mit eigener Einstellung.
+backportcore.general.movement.swimming=Schwimmen
+backportcore.general.movement.swimming.tooltip=Schwimmen aus 1.13: Sprinte mit dem Kopf unter Wasser, um zu schwimmen. Du liegst flach in einer 0.6 Blöcke hohen Form, bist schneller, folgst deinem Blick und passt durch Lücken von einem Block. Ist Update Aquatic Backport installiert, entscheidet stattdessen dessen swimming.enabled. Auf einem Server zählt die Einstellung des Servers.

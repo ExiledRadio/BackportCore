@@ -66,8 +66,8 @@ import org.apache.logging.log4j.Logger;
         // Newer releases, read by Forge's update check and Backport Core's settings screen.
         updateJSON = "https://raw.githubusercontent.com/ExiledRadio/BackportCore/main/updates/backportcore.json",
         dependencies = "after:fluidlogged_api@[3.3.3,)",
-        // Its one channel carries only poses, and only while a backport has them on; that backport requires
-        // itself on both sides. Without one, a client without the library can join a server that has it.
+        // Its pose channel carries poses, and Core's swimming switch only to clients with 1.6.0 or later; a player
+        // whose client lacks the library never swims by Core's own switch. Such a client can join a server with it.
         acceptableRemoteVersions = "*"
 )
 public final class BackportCore {
@@ -116,6 +116,9 @@ public final class BackportCore {
         // Names the mods behind a world's missing blocks and items ("Backport check:", util/MissingModsCheck).
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.util.MissingModsCheck());
         PoseNetwork.init();
+        // 1.13's swimming as a shared rule (pose/Swimming): a backport's switch, or Core's movement.swimming.
+        com.exiledradio.backportcore.pose.Swimming.init();
+        com.exiledradio.backportcore.pose.CoreMoves.init();
         com.exiledradio.backportcore.freeze.FreezeNetwork.init();
         // 1.6.0 data attachments: Core's capability on every entity, tile entity, chunk and world (attachment/).
         com.exiledradio.backportcore.attachment.Attachments.init();
@@ -210,6 +213,7 @@ public final class BackportCore {
             // Leashed boats' ropes (boat/BoatLeash).
             com.exiledradio.backportcore.boat.client.BoatLeashRender.init();
             com.exiledradio.backportcore.pose.client.PoseClient.init();
+            com.exiledradio.backportcore.pose.client.SwimmingClient.init();
             com.exiledradio.backportcore.freeze.client.FreezeClient.init();
             // Map decorations newer than 1.12.2, drawn from their own sprites (map/, patch P34).
             com.exiledradio.backportcore.map.client.MapIconRenderer.init();
@@ -255,6 +259,7 @@ public final class BackportCore {
     /** Recipes another mod added after the recipe registry event. */
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
+        com.exiledradio.backportcore.pose.Swimming.postInit();
         DuplicateBlocks.removeLateRecipes();
         // World generators of another mod whose duplicate blocks are hidden.
         DuplicateBlocks.removeGenerators();

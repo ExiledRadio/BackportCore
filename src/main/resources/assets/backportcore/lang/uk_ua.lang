@@ -1553,3 +1553,10 @@ subtitles.backportcore.entity.goat.milk=Коза доїться
 subtitles.backportcore.entity.goat.prepare_ram=Коза тупає
 subtitles.backportcore.entity.goat.ram_impact=Коза буцає
 subtitles.backportcore.entity.goat.screaming.ambient=Коза волає
+config.backportcore.biomes.weights.tooltip=Як часто з'являється кожен біом бекпортів, у вигляді 'modid:biome=число': 1 — за замовчуванням, 2 — удвічі частіше, 0.5 — удвічі рідше, 0 — вимкнено. Змінюються лише чанки, створені відтепер; уже створені чанки зберігають свої біоми. Рядок для невстановленого мода нічого не робить; відсутній рядок дорівнює 1. Пишні печери та карстові печери Caves & Cliffs враховуються лише в типі світу «Звичайний» та інших типах 1.12: світи Caves & Cliffs (рельєф 1.18) розміщують кожен біом за кліматом його версії, де на сірчані й крижані печери Game Drops впливає лише 0. До Backport Core 1.6.0 кожен бекпорт мав власний список; Core одноразово переніс їх у цей. Біоми Незеру з Nether Update: 1 — мапа 1.16 для зерна, більше — біом росте, менше — зменшується, 0 — прибирає його.
+
+# 1.6.0: 1.13 swimming as a shared rule (pose.Swimming), moved from Update Aquatic Backport.
+config.backportcore.movement=Рух
+backportcore.general.movement.swimming=Плавання
+config.backportcore.movement.tooltip=Як рухаються гравці, як у пізніших версіях, в іграх без бекпорту з власним налаштуванням.
+backportcore.general.movement.swimming.tooltip=Плавання з 1.13: біжіть, опустивши голову під воду, щоб плисти. Ви лягаєте горизонтально у фігуру заввишки 0.6 блока, рухаєтеся швидше, пливете туди, куди дивитеся, і пролазите в отвори заввишки один блок. Якщо встановлено Update Aquatic Backport, вирішує його swimming.enabled. На сервері діє налаштування сервера.

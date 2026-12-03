@@ -310,3 +310,7 @@ commands.backportcore.export.none=No saved structure matches %s
 commands.backportcore.export.more=... and %s more (see the log)
 commands.backportcore.export.done=Saved %s structure(s) in %s's format
 jei.backportcore.smithing=Smithing
+config.backportcore.movement=Movement
+config.backportcore.movement.tooltip=How players move, as later versions have it, for games without a backport that brings its own setting.
+backportcore.general.movement.swimming=Swimming
+backportcore.general.movement.swimming.tooltip=1.13's swimming: sprint with your head under water to swim, lying flat in a 0.6-block-tall shape, moving faster and following where you look, through one-block gaps. With Update Aquatic Backport installed, its swimming.enabled decides instead. On a server, the server's setting counts.

@@ -1,3 +1,24 @@
+# 1.6.1
+
+*   **Swimming without Update Aquatic Backport.** 1.13's swimming is Core's own rule now (`pose.Swimming`, moved from
+    Update Aquatic Backport): sprinting with your head under water swims, in the 0.6-block swimming pose with the
+    camera easing down, with 1.13's movement in water (`pose.SwimMovement`: follow the look, 0.9 slowdown sprinting,
+    1.14's lighter pull) and 1.14's sprint rules (`pose.client.SwimmingClient`, through patch P2 after Fluidlogged
+    API's in-water sprint stop). New setting **Swimming** (Movement category, `movement.swimming`, on): it decides
+    while no installed backport asks for swimming. A backport asks with `PoseRules.enableSwimming(owner, switch)`;
+    then its switch decides (Update Aquatic Backport 1.4.0: its Swimming setting), on while any owner's is on, as
+    with crawling. The server sends Core's switch at login (pose channel, message 1) only to clients with 1.6.1 or
+    later, and only those players swim by it, so a client without Core is never pulled back. An Update Aquatic
+    Backport before 1.4.0 keeps its own swimming and Core's stands aside. Self-tests: `SwimTests` (group `swim`).
+*   **Crawling and the short crouch without a backport.** New settings **Crawling** (`movement.crawling`) and
+    **Short Crouch** (`movement.shortCrouch`), Movement category, both on. They decide while Village & Pillage Backport
+    (crawling and the short crouch) and Update Aquatic Backport (crawling) are not installed; with either installed,
+    its own settings decide as before (`pose.CoreMoves`). The server sends both after the swimming switch (pose
+    channel message 1, now three bytes; a 1.6.0 client reads the first) and only players whose client has Core 1.6.1
+    or later crawl or crouch by them: `PoseRules.appliesTo(player)` (new, default true) lets the engine leave other
+    players at 1.12.2's sizes, through `Poses.shortCrouch(player)` and `Poses.height(player, pose)`.
+*   The swim switch now goes only to clients with Core 1.6.1 or later: 1.6.0 shipped without swimming in Core.
+
 # 1.6.0
 
 *   `/locate biome`: another mod's biome under one of today's names keeps its own id. Only the family's backports (mods

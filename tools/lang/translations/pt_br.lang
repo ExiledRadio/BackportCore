@@ -291,3 +291,7 @@ commands.backportcore.export.none=Nenhuma estrutura salva corresponde a %s
 commands.backportcore.export.more=... e mais %s (veja o registro)
 commands.backportcore.export.done=%s estrutura(s) salva(s) no formato da %s
 jei.backportcore.smithing=Ferraria
+config.backportcore.movement=Movimento
+config.backportcore.movement.tooltip=Como os jogadores se movem, como nas versões seguintes, em jogos sem um backport com sua própria configuração.
+backportcore.general.movement.swimming=Nadar
+backportcore.general.movement.swimming.tooltip=O nado da 1.13: corra com a cabeça debaixo d'água para nadar. Você fica deitado numa forma de 0.6 bloco de altura, anda mais rápido, segue para onde olha e passa por vãos de um bloco. Com o Update Aquatic Backport instalado, quem decide é o swimming.enabled dele. Num servidor, vale a configuração do servidor.

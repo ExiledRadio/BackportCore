@@ -291,3 +291,7 @@ commands.backportcore.export.none=Żadna zapisana struktura nie pasuje do %s
 commands.backportcore.export.more=... i %s więcej (zobacz dziennik)
 commands.backportcore.export.done=Zapisano struktury w formacie %2$s: %1$s
 jei.backportcore.smithing=Kowalstwo
+config.backportcore.movement=Ruch
+config.backportcore.movement.tooltip=Jak poruszają się gracze, tak jak w późniejszych wersjach, w grach bez backportu z własnym ustawieniem.
+backportcore.general.movement.swimming=Pływanie
+backportcore.general.movement.swimming.tooltip=Pływanie z 1.13: biegnij z głową pod wodą, aby płynąć. Kładziesz się płasko w kształcie o wysokości 0.6 bloku, poruszasz się szybciej, płyniesz tam, gdzie patrzysz, i mieścisz się w szczelinach o wysokości jednego bloku. Gdy zainstalowany jest Update Aquatic Backport, decyduje jego swimming.enabled. Na serwerze liczy się ustawienie serwera.

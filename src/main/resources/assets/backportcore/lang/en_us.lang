@@ -693,6 +693,11 @@ death.attack.freeze.player=%1$s was frozen to death by %2$s
 # 1.6.0: today's tags (tag.Tags).
 config.backportcore.tags=Tags
 backportcore.general.tags.oredictionarytags=Ore Dictionary Tags
+# 1.6.0: 1.13 swimming as a shared rule (pose.Swimming), moved from Update Aquatic Backport; Core decides without it.
+config.backportcore.movement=Movement
+backportcore.general.movement.swimming=Swimming
+backportcore.general.movement.crawling=Crawling
+backportcore.general.movement.shortcrouch=Short Crouch
 
 # 1.5.2: current Java's waterlogging for vanilla's blocks (waterlog.fluidlogged.WaterRules), with Fluidlogged API.
 config.backportcore.waterlogging=Waterlogging
@@ -835,6 +840,10 @@ backportcore.general.freezing.freezehurtsextramobs.tooltip=Mobs that take five t
 backportcore.general.freezing.freezeimmunewearables.tooltip=Armor items that keep their wearer from freezing, by id, besides every piece of leather armor.
 config.backportcore.tags.tooltip=Today's tags (data/<namespace>/tags), read from mod jars and config/backportcore/structures.
 backportcore.general.tags.oredictionarytags.tooltip=Make tags from the Ore Dictionary: #ore:<name> for each name as it is (#ore:ingotiron), and today's #forge: and #c: tags for the names that have one (ingotIron is #forge:ingots/iron and #c:ingots/iron). A tag file with "replace": true takes their place. Off: only tag files count.
+config.backportcore.movement.tooltip=How players move, as later versions have it, for games without a backport that brings its own setting.
+backportcore.general.movement.swimming.tooltip=1.13's swimming: sprint with your head under water to swim, lying flat in a 0.6-block-tall shape, moving faster and following where you look, through one-block gaps. With Update Aquatic Backport installed, its swimming.enabled decides instead. On a server, the server's setting counts.
+backportcore.general.movement.crawling.tooltip=1.14's crawling: with no room to stand or crouch, such as under a trapdoor, you lie flat and crawl. Village & Pillage Backport's or Update Aquatic Backport's Crawling setting decides instead when either is installed.
+backportcore.general.movement.shortcrouch.tooltip=1.14's shorter crouch: crouching makes you 1.5 blocks tall, so you fit through 1.5-block gaps. Village & Pillage Backport's Short Crouch setting decides instead when it is installed.
 config.backportcore.waterlogging.tooltip=Which blocks hold water, with Fluidlogged API installed.
 backportcore.general.waterlogging.vanillablocks.tooltip=How vanilla's blocks, and other mods' blocks built on them, hold water. VANILLA: as in current Java. Doors, fence gates, buttons, pressure plates, levers, redstone, heads and the rest stay dry, and a door placed in water leaves an air pocket; stairs, slabs, fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves take only water sources. SNEAK: the same, but sneak while placing one of the dry blocks, or while emptying a bucket into it, and it keeps the water. ALWAYS: Fluidlogged API's own list decides. The backports' own blocks follow current Java either way. Needs Fluidlogged API. Blocks already holding water keep it.
 config.backportcore.biomes.tooltip=How often the backports' biomes generate. Also on the Biome Weights page.

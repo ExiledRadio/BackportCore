@@ -1553,3 +1553,10 @@ subtitles.backportcore.entity.goat.milk=Cabra ordeñada
 subtitles.backportcore.entity.goat.prepare_ram=Cabra preparándose
 subtitles.backportcore.entity.goat.ram_impact=Cabra embistiendo
 subtitles.backportcore.entity.goat.screaming.ambient=Bramido de cabra
+config.backportcore.biomes.weights.tooltip=Qué tan seguido se genera cada bioma de los backports, como 'modid:bioma=número': 1 es lo predeterminado, 2 lo duplica, 0.5 lo reduce a la mitad, 0 lo desactiva. Solo cambian los chunks generados a partir de ahora; los ya generados conservan sus biomas. Una línea de un mod que no está instalado no hace nada; una línea que falta es 1. Las cuevas frondosas y de espeleotemas de Caves & Cliffs solo cuentan en el tipo de mundo Predeterminado y los demás tipos de 1.12: los mundos de Caves & Cliffs (terreno de 1.18) colocan cada bioma según el clima de su versión, donde solo el 0 cambia las cuevas de azufre y de hielo de Game Drops. Hasta Backport Core 1.6.0 cada backport tenía su propia lista; Core las pasó a esta una vez. Los biomas del Nether de Nether Update: 1 es el mapa de la 1.16 para la semilla, más hace crecer un bioma, menos lo encoge y 0 lo elimina.
+
+# 1.6.0: 1.13 swimming as a shared rule (pose.Swimming), moved from Update Aquatic Backport.
+config.backportcore.movement=Movimiento
+backportcore.general.movement.swimming=Nadar
+config.backportcore.movement.tooltip=Cómo se mueven los jugadores, como en versiones posteriores, en partidas sin un backport con su propia opción.
+backportcore.general.movement.swimming.tooltip=El nado de la 1.13: corre con la cabeza bajo el agua para nadar. Te acuestas en una forma de 0.6 bloques de alto, vas más rápido, avanzas hacia donde miras y cabes por huecos de un bloque. Con Update Aquatic Backport instalado, decide su swimming.enabled. En un servidor cuenta la opción del servidor.

@@ -123,6 +123,8 @@ final class PoseTests {
 
     static void schedule() {
         then(1, "pose setup", world -> {
+            // Core's own swimming (on by default) would keep the engine active; SwimTests turns it back on.
+            com.exiledradio.backportcore.CoreConfig.movement.swimming = false;
             BlockPos spawn = world.getSpawnPoint();
             base = new BlockPos(spawn.getX(), 180, spawn.getZ() + 96);
             fill(world, base.add(-2, -1, -2), base.add(14, 4, 2), Blocks.AIR.getDefaultState());

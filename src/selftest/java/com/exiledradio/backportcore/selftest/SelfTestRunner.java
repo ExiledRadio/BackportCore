@@ -74,7 +74,8 @@ public final class SelfTestRunner {
                     case "deepwater": DeepWaterTests.schedule(); break;
                     case "water": WaterTests.schedule(); WaterRuleTests.schedule(); VanillaWaterTests.schedule(); break;
                     case "patches": PatchTests.schedule(); break;
-                    case "poses": PoseTests.schedule(); CrawlTests.schedule(); MechanicsTests.schedule(); break;
+                    case "poses": PoseTests.schedule(); CrawlTests.schedule(); SwimTests.schedule(); MechanicsTests.schedule(); break;
+                    case "swim": PoseTests.schedule(); CrawlTests.schedule(); SwimTests.schedule(); break;
                     case "requests": RequestTests.schedule(); TtRequestTests.schedule(); GdRequestTests.schedule(); GdWorldgenTests.schedule(); break;
                     case "look113": CoreLook113To115Tests.schedule(); break;
                     case "lookfeel": LookFeelTests.schedule(); Look116118Tests.schedule(); Look119120Tests.schedule(); Look121Tests.schedule(); break;
@@ -136,6 +137,7 @@ public final class SelfTestRunner {
         PatchTests.schedule();
         PoseTests.schedule();
         CrawlTests.schedule();
+        SwimTests.schedule();
         MechanicsTests.schedule();
         NetherTests.schedule();
         LocateTests.schedule();

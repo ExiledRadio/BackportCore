@@ -1,3 +1,8 @@
+# 1.6.1
+
+*   **Swimming, crawling and the 1.14 crouch without a backport**, on by default. Sprint with your head under water to swim; with no room to stand you crawl; crouching makes you 1.5 blocks tall. New settings Swimming, Crawling and Short Crouch, in the Movement category. With Update Aquatic Backport or Village & Pillage Backport installed, their own settings decide, as before.
+*   On a server, players need Backport Core 1.6.1 or later on their own game to swim, crawl or crouch by Core's settings. Players with an older Core keep 1.12.2's moves there.
+
 # 1.6.0
 
 *   **Biome Weights**: one list for every backport's biomes, at the bottom of the settings screen's Family page under Overworld and Nether headings and from a Biome Weights button on Create New World's More World Options, or `biomes.weights` in `config/backportcore.cfg` (`trailsandtalesbackport:cherry_grove=2`). 1 is the default, 2 doubles a biome, and 0 (shown as Off) turns it off. Only new chunks change. On a server, operators set it from the Family page. Each backport's old `biomes.weights` values are copied over on first start.

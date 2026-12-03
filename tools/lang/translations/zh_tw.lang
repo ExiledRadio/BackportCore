@@ -291,3 +291,7 @@ commands.backportcore.export.none=沒有與 %s 相符的已儲存結構
 commands.backportcore.export.more=……還有 %s 個（見日誌）
 commands.backportcore.export.done=已以 %2$s 的格式儲存 %1$s 個結構
 jei.backportcore.smithing=鍛造
+config.backportcore.movement=移動
+config.backportcore.movement.tooltip=玩家的移動方式與後續版本相同，用於沒有自帶此設定的移植模組的遊戲。
+backportcore.general.movement.swimming=游泳
+backportcore.general.movement.swimming.tooltip=1.13 的游泳：頭部在水下時跑步即可游泳。你會以 0.6 格高的姿態平躺，移動更快，朝視線方向前進，並能穿過一格高的空隙。安裝了 Update Aquatic Backport 時，改由它的 swimming.enabled 決定。在伺服器上以伺服器的設定為準。

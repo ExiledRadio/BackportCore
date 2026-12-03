@@ -191,7 +191,16 @@ if (project.hasProperty('selftest')) {
 			include 'com/exiledradio/backportcore/selftest/fogshots/**'
 		}
 	}
+	// 1.13 swimming without Update Aquatic Backport, with shaders in a real instance: see selftest/swimshots/SwimShotsMod.
+	// `gradlew swimShotsJar reobfSwimShotsJar -Pselftest=all`.
+	task swimShotsJar(type: Jar) {
+		classifier = 'swimshots'
+		from(sourceSets.main.output) {
+			include 'com/exiledradio/backportcore/selftest/swimshots/**'
+		}
+	}
 	reobf {
+		swimShotsJar { mappingType = 'SEARGE' }
 		hudShotsJar { mappingType = 'SEARGE' }
 		fogShotsJar { mappingType = 'SEARGE' }
 		trimShotsJar { mappingType = 'SEARGE' }

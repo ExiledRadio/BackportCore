@@ -152,7 +152,7 @@ public final class PoseClient {
         boolean posed = Poses.drawn();
         Frame frame = new Frame(player, posed ? Poses.get(player) : Pose.STANDING,
                 posed ? Poses.swimAmount(player, event.getPartialRenderTick()) : 0.0F);
-        if (posed && frame.pose == Pose.SNEAKING && !player.isSneaking() && Poses.shortCrouch()) {
+        if (posed && frame.pose == Pose.SNEAKING && !player.isSneaking() && Poses.shortCrouch(player)) {
             // 1.14 draws by pose (isVisuallySneaking): a player held crouched under a low ceiling crouches. 1.12.2's
             // renderer, model and every layer ask isSneaking(), so it says yes for this one render.
             frame.forcedSneak = true;
@@ -181,7 +181,7 @@ public final class PoseClient {
     public void inputUpdate(InputUpdateEvent event) {
         MovementInput input = event.getMovementInput();
         EntityPlayer player = event.getEntityPlayer();
-        if (!input.sneak && Poses.shortCrouch() && Poses.get(player) == Pose.SNEAKING && !player.capabilities.isFlying) {
+        if (!input.sneak && Poses.shortCrouch(player) && Poses.get(player) == Pose.SNEAKING && !player.capabilities.isFlying) {
             float speed = com.exiledradio.backportcore.attribute.CoreAttributes.sneakingSpeed(player);
             input.moveStrafe *= speed;
             input.moveForward *= speed;
