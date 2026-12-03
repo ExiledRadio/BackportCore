@@ -6,6 +6,7 @@ import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 
@@ -43,7 +44,19 @@ public final class FluidDisplaceTransformer implements IClassTransformer {
                 }
                 AbstractInsnNode target = next(((JumpInsnNode) jump).label);
                 AbstractInsnNode ret = target == null ? null : next(target);
-                if (target == null || target.getOpcode() != Opcodes.ICONST_1 || ret == null || ret.getOpcode() != Opcodes.IRETURN) {
+                if (target != null && target.getOpcode() == Opcodes.ALOAD && ret instanceof MethodInsnNode
+                        && ret.getOpcode() == Opcodes.INVOKESTATIC && "displaced".equals(((MethodInsnNode) ret).name)) {
+                    // Tricky Trials Backport's P25 got here first: its hook answers "dry" only for its own doors.
+                    // Core's answer covers every door, sign, ladder and sugar cane, so the hook's call goes.
+                    AbstractInsnNode after = next(ret);
+                    if (after == null || after.getOpcode() != Opcodes.IRETURN) {
+                        break;
+                    }
+                    m.instructions.remove(ret);
+                    ret = after;
+                }
+                if (target == null || (target.getOpcode() != Opcodes.ICONST_1 && target.getOpcode() != Opcodes.ALOAD)
+                        || ret == null || ret.getOpcode() != Opcodes.IRETURN) {
                     break;
                 }
                 m.instructions.set(target, new InsnNode(Opcodes.ICONST_0));

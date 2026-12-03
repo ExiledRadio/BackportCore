@@ -1,3 +1,7 @@
+# 1.6.2
+
+*   Fixed: with Tricky Trials Backport and Fluidlogged API installed, doors, signs, ladders and sugar cane placed in or beside water broke at once. They stay dry and stay put, as in current Java.
+
 # 1.6.1
 
 *   **Swimming, crawling and the 1.14 crouch without a backport**, on by default. Sprint with your head under water to swim; with no room to stand you crawl; crouching makes you 1.5 blocks tall. New settings Swimming, Crawling and Short Crouch, in the Movement category. With Update Aquatic Backport or Village & Pillage Backport installed, their own settings decide, as before.

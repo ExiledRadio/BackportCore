@@ -1,3 +1,9 @@
+# 1.6.2
+
+*   P95 (FluidDisplaceTransformer) also patches over Tricky Trials Backport's P25 when that ran first: its
+    `DoorWater.displaced` call is dropped and the branch answers false. Before, P95 found P25's hook in place of
+    `ICONST_1`, skipped, and every dry vanilla door, sign, ladder and sugar cane was washed away.
+
 # 1.6.1
 
 *   **Swimming without Update Aquatic Backport.** 1.13's swimming is Core's own rule now (`pose.Swimming`, moved from
