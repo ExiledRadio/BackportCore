@@ -1,3 +1,8 @@
+# 1.6.3
+
+*   Fixed: with Item My Hold - Reforged, lanterns, soul lanterns, chains and plants were held as flat icons; they are held as blocks again. Wool slabs and stairs are held as small blocks like the other slabs and stairs, the straw bed as the whole bed (not half), and a tropical fish is held as a tropical fish, not a pufferfish.
+*   Fixed: the goat spawn egg uses its modern texture again and sits after the fox egg in the Spawn Eggs tab.
+
 # 1.6.2
 
 *   Fixed: with Tricky Trials Backport and Fluidlogged API installed, doors, signs, ladders and sugar cane placed in or beside water broke at once. They stay dry and stay put, as in current Java.

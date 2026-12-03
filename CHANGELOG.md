@@ -1,3 +1,14 @@
+# 1.6.3
+
+*   Item My Hold - Reforged (`compat.client.ItemMyHold`): 1.6.0's list put every block item with a flat model on
+    its `renderBlockAsItem` list, which turned lanterns, chains and plants into flat icons. Only multiface blocks
+    with a flat model (resin clump) and beds (straw bed) are on it now.
+*   New `asm.ItemMyHoldTransformer`, only on that mod's own classes: P102 `HMITags.isCombinationStepSoundBlock` and
+    `isWoolCarpet` answer false for a backport's slab or stair (Game Drops' wool slabs and stairs were held as
+    tilted flat items); P103 `HandModelCache.<clinit>` and P104 `HeldItemRenderer.isPufferfishItem` take fish
+    metadata 3 for the pufferfish, not 2 (the clownfish, today's tropical fish).
+*   Goat spawn egg placed as `minecraft:goat_spawn_egg` after the move to Core.
+
 # 1.6.2
 
 *   P95 (FluidDisplaceTransformer) also patches over Tricky Trials Backport's P25 when that ran first: its
