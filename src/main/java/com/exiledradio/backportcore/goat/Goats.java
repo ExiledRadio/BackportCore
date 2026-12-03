@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.goat;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.creative.CreativePlacement;
 import com.exiledradio.backportcore.supply.SuppliedBlocks;
 import com.exiledradio.backportcore.util.BackportCheck;
 
@@ -274,6 +275,10 @@ public final class Goats {
                 .egg(0xA59B8E, 0x55493E)
                 .build());
         registered = true;
+        // Caves & Cliffs used to place this egg with placeSpawnEggs(its id). Core's goat is
+        // backportcore:goat, so Core must place it or the Spawn Eggs tab leaves it at the end
+        // and the 1.21.5 look has no modern texture for it.
+        CreativePlacement.placeSpawnEgg(GOAT);
         BackportCore.LOGGER.info("Goats: registered {} for {}.", GOAT, requesters());
     }
 

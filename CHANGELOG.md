@@ -79,6 +79,10 @@
     advancement. The goat's leap now also refuses Core's supplied honey block, not only Buzzy Bees'.
 *   Patch P101 (`asm/SpawnEggAliasTransformer`, `ownership/EntityAliases`): a spawn egg naming an entity a world
     remapped (an old goat egg) hatches, colors and names as the entity's current name; the egg's tag is unchanged.
+*   The goat's spawn egg: after the move to Core, `CreativePlacement.placeSpawnEgg` was never called for
+    `backportcore:goat`, so in the 1.21.5 look it stayed the tinted 1.12.2 egg (no `minecraft:goat_spawn_egg`
+    texture) and sat at the end of the Spawn Eggs tab. It is placed as `minecraft:goat_spawn_egg` again, after
+    the fox egg and before the llama's, as before the move.
 *   `docs/DEDUP_AUDIT.md`: the family's remaining duplicate code and assets, with risk and effort for each.
 *   Performance, from a Spark profile flying into new chunks (2026-12-01), same output: `ScatteredStructure.rule()`
     keeps its world's `StartRules` answer once settled (`StartRules.settled`); the synchronized WeakHashMap lookup per

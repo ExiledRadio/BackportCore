@@ -70,6 +70,9 @@ final class GoatTests {
             check("goat: Core's entity id 3", EntityRegistry.instance().lookupModSpawn(EntityGoat.class, false).getModEntityId() == Goats.ENTITY_ID);
             check("goat: spawn egg in the goat's colors", entry != null && entry.getEgg() != null
                     && entry.getEgg().primaryColor == 0xA59B8E && entry.getEgg().secondaryColor == 0x55493E);
+            check("goat: the egg is placed as minecraft:goat_spawn_egg (1.21.5 texture and Spawn Eggs order)",
+                    "minecraft:goat_spawn_egg".equals(com.exiledradio.backportcore.creative.CreativePlacement.modernEggId(Goats.GOAT)),
+                    com.exiledradio.backportcore.creative.CreativePlacement.modernEggId(Goats.GOAT));
             check("goat: translation key entity.backportcore.goat.name", "backportcore.goat".equals(EntityList.getTranslationName(Goats.GOAT)),
                     EntityList.getTranslationName(Goats.GOAT));
             int sounds = 0;
