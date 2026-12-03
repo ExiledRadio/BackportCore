@@ -1,5 +1,6 @@
 # 1.7.0
 
+*   Parrots now dance to the new music discs.
 *   Shared sound effects: 235 files several backports shipped identically now live once in `assets/backportcore/sounds/shared/`; the backports' `sounds.json` lists point there (and at Core's existing copies). Sound event names are unchanged.
 *   `modern/item/book/close_put1-2` and `open_flip1-3` were named in `sounds.json` since 1.6.0 but missing from the jar; they are in it now.
 *   Missing music or record sounds fail quietly: `MusicSilence` drops an empty backport music or record event (no "Unable to play empty soundEvent"), `GameMusic.situational` keeps the earlier choice when a version's step picks an event with nothing to play, and `MenuMusicPlayer` leaves out menu tracks whose file is not installed.

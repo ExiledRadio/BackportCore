@@ -1,5 +1,6 @@
 # 1.7.0
 
+*   Parrots now dance to the new music discs.
 *   Sound effects several backports shipped twice now come once from Core, which makes the backport jars smaller.
 *   Fixed: lectern and book page sounds were missing their files.
 *   Missing music or record sounds no longer fill the log.
