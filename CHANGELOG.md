@@ -1,3 +1,10 @@
+# 1.7.0
+
+*   **Backport Music** (`music.BackportMusic`): the backports' music moved to an optional jar (mod id `backportmusic`). Without it: `presentation.client.MusicSilence` drops a backport's music or record sound that has nothing to play (no "Unable to play empty soundEvent"), `GameMusic.situational` keeps the earlier choice when a version's step picks an event with nothing to play, and `MenuMusicPlayer` leaves out menu tracks whose file is not installed. With it, nothing changes.
+*   Title-screen notice (`presentation.client.MusicNotice`) while a backport with music is installed and Backport Music is not: Download, Don't show again, Close. New settings `presentation.musicNotice` (on) and `presentation.musicDownloadLink` (default `BackportMusic.DEFAULT_DOWNLOAD_URL`, a placeholder until the CurseForge page exists).
+*   Shared sound effects: 235 files several backports shipped identically now live once in `assets/backportcore/sounds/shared/`; the backports' `sounds.json` lists point there (and at Core's existing copies). Sound event names are unchanged.
+*   `modern/item/book/close_put1-2` and `open_flip1-3` were named in `sounds.json` since 1.6.0 but missing from the jar; they are in it now.
+
 # 1.6.3
 
 *   Item My Hold - Reforged (`compat.client.ItemMyHold`): 1.6.0's list put every block item with a flat model on
