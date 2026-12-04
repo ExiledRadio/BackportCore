@@ -135,7 +135,23 @@ public final class WaterTicks {
                 return flows;
             }
         }
+        if (holder.getBlock() instanceof net.minecraft.block.BlockTrapDoor) {
+            return side != trapdoorClosedFace(holder);
+        }
         return holder.getBlockFaceShape(world, pos, side) != BlockFaceShape.SOLID;
+    }
+
+    /**
+     * 26.3's trapdoor shapes: closed, a plate at the bottom or the top of the block (its DOWN or UP face is closed); open,
+     * a plate against the side it was hinged from, the opposite of its facing (that face is closed). Water crosses
+     * every other face, as {@code canPassThroughWall} works it out from the shapes.
+     */
+    static EnumFacing trapdoorClosedFace(IBlockState trapdoor) {
+        if (trapdoor.getValue(net.minecraft.block.BlockTrapDoor.OPEN)) {
+            return trapdoor.getValue(net.minecraft.block.BlockTrapDoor.FACING).getOpposite();
+        }
+        return trapdoor.getValue(net.minecraft.block.BlockTrapDoor.HALF) == net.minecraft.block.BlockTrapDoor.DoorHalf.TOP
+                ? EnumFacing.UP : EnumFacing.DOWN;
     }
 
     private static boolean reflect() {

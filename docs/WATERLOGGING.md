@@ -15,6 +15,12 @@ installed, it does the waterlogging and Core's own system stays off.
 - **Mod authors:** call `Waterlogging` (see [API.md](API.md#waterlogging-waterlogwaterloggable-waterlogwaterlogging)).
   It works the same with either system.
 
+## Trapdoors
+
+As current Java, a trapdoor holds water open or closed, and water crosses every face except the one its plate covers.
+Closed on the floor, that's the bottom face: water flows out sideways but not down, and water above can't get in.
+Closed at the top of a block, it's the top face. Open, it's the side the trapdoor lies against.
+
 ## Settings (`config/backportcore.cfg`, waterlogging)
 
 | Setting | Default | What it does |

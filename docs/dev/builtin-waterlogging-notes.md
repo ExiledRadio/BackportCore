@@ -86,3 +86,8 @@ pseudo surface as water for OptiFine. LegacyWater converts pseudo metadata to re
    which fires Drain when the sponge reaches kept water; cancelled -> block reads dry (not counted, not searched through), and is
    remembered for that world tick so neighbor-update re-absorbs don't re-ask (the earlier StackOverflow). Self-test 14c: cancelled
    (water kept, sponge stays dry, not asked again), allowed (dried, sponge wet). builtinwater 72/72 without FL.
+4. Trapdoors (done before leaves): WaterTicks.passes uses 26.3's trapdoor shapes (closed: DOWN or UP by half; open: facing.getOpposite()).
+   New P118: BlockDynamicLiquid.updateTick pushes its pos (WaterHooks.enterLiquid/leaveLiquid), and view(access,pos,liquid) hides kept
+   water from an adjacent ticking liquid when the holder's face toward it is closed, so water under a closed trapdoor is no longer fed
+   from above (the "flows through" bug), and doesn't count it as a source. Self-tests "builtin 16": closed/open/dry-under-source/walled,
+   open then close again. builtinwater 85/85 without FL.

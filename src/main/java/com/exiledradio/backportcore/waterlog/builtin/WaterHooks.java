@@ -10,6 +10,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
@@ -100,7 +101,47 @@ public final class WaterHooks {
                 || state.getMaterial() == Material.WATER || !Holders.holds(state.getBlock())) {
             return state;
         }
-        return BuiltinWater.kept(access, pos) ? WATER : state;
+        if (!BuiltinWater.kept(access, pos)) {
+            return state;
+        }
+        BlockPos at = LIQUID_AT.get().peek();
+        if (at != null && access instanceof World) {
+            EnumFacing toward = adjacent(pos, at);
+            if (toward != null && !WaterTicks.passes((World) access, pos, state, toward)) {
+                // 26.3: water does not cross a face the block closes (canPassThroughWall), either way.
+                return state;
+            }
+        }
+        return WATER;
+    }
+
+    /** The liquids ticking on this thread (P118), innermost last. */
+    private static final ThreadLocal<java.util.ArrayDeque<BlockPos>> LIQUID_AT =
+            ThreadLocal.withInitial(java.util.ArrayDeque::new);
+
+    /** P118, head of {@code BlockDynamicLiquid.updateTick}. */
+    public static void enterLiquid(BlockPos pos) {
+        LIQUID_AT.get().push(pos);
+    }
+
+    /** P118, each return of {@code BlockDynamicLiquid.updateTick}. */
+    public static void leaveLiquid() {
+        java.util.ArrayDeque<BlockPos> stack = LIQUID_AT.get();
+        if (!stack.isEmpty()) {
+            stack.pop();
+        }
+    }
+
+    /** @return the side of {@code from} that faces {@code to}, or null if they are not neighbors */
+    @javax.annotation.Nullable
+    static EnumFacing adjacent(BlockPos from, BlockPos to) {
+        int dx = to.getX() - from.getX();
+        int dy = to.getY() - from.getY();
+        int dz = to.getZ() - from.getZ();
+        if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) != 1) {
+            return null;
+        }
+        return EnumFacing.getFacingFromVector(dx, dy, dz);
     }
 
     /** @return whether the position holds kept water beside a block (a water block itself: false) */

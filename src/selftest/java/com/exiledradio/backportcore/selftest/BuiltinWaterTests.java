@@ -510,6 +510,84 @@ final class BuiltinWaterTests {
             check("builtin: /backportcore water set", server.getCommandManager().executeCommand(server, "backportcore water set " + at0 + " false") == 1
                     && !Waterlogging.hasWater(world, at(0)));
         });
+        // 16. trapdoors (play-test fix): 26.3's shapes decide where water crosses. Closed: a plate at the bottom (or top),
+        // that face closed; open: a plate against the hinge side, that face closed. A trapdoor holds water either way.
+        then(1, "builtin water: trapdoor setup", world -> {
+            net.minecraft.block.state.IBlockState closed = Blocks.TRAPDOOR.getDefaultState()
+                    .withProperty(net.minecraft.block.BlockTrapDoor.FACING, EnumFacing.NORTH)
+                    .withProperty(net.minecraft.block.BlockTrapDoor.OPEN, false)
+                    .withProperty(net.minecraft.block.BlockTrapDoor.HALF, net.minecraft.block.BlockTrapDoor.DoorHalf.BOTTOM);
+            for (int slot = 16; slot < 20; slot++) {
+                floor(world, at(slot));
+                for (int dy = 0; dy < 5; dy++) {
+                    for (int dx = -3; dx <= 3; dx++) {
+                        for (int dz = -3; dz <= 3; dz++) {
+                            world.setBlockState(at(slot).add(dx, dy, dz), Blocks.AIR.getDefaultState(), 2 | Waterlogging.REMOVE_WATER);
+                        }
+                    }
+                }
+            }
+            // T1: closed bottom trapdoor holding water, glass on three sides, east open
+            BlockPos t1 = at(16).up(2);
+            Waterlogging.placeWithWater(world, t1, closed, 3);
+            for (EnumFacing side : new EnumFacing[] {EnumFacing.NORTH, EnumFacing.SOUTH, EnumFacing.WEST}) {
+                world.setBlockState(t1.offset(side), Blocks.GLASS.getDefaultState(), 3);
+            }
+            // T2: open trapdoor (facing north: the plate is against its south face) holding water, glass east, west, north
+            BlockPos t2 = at(17).up(2);
+            Waterlogging.placeWithWater(world, t2, closed.withProperty(net.minecraft.block.BlockTrapDoor.OPEN, true), 3);
+            for (EnumFacing side : new EnumFacing[] {EnumFacing.NORTH, EnumFacing.EAST, EnumFacing.WEST}) {
+                world.setBlockState(t2.offset(side), Blocks.GLASS.getDefaultState(), 3);
+            }
+            // T3: a dry closed trapdoor under a water source
+            BlockPos t3 = at(18).up(2);
+            Waterlogging.placeDry(world, t3, closed, 3);
+            world.setBlockState(t3.up(), Blocks.WATER.getDefaultState(), 3);
+            // T4: closed, walled in on all four sides, to be opened in the next step
+            BlockPos t4 = at(19).up(2);
+            Waterlogging.placeWithWater(world, t4, closed, 3);
+            for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
+                world.setBlockState(t4.offset(side), Blocks.GLASS.getDefaultState(), 3);
+            }
+            check("builtin 16: a closed trapdoor and an open one hold water", Waterlogging.hasWaterSource(world, t1)
+                    && Waterlogging.hasWaterSource(world, t2) && Waterlogging.hasWaterSource(world, t4));
+            // P118: the liquid below a closed trapdoor does not see its water; the liquid beside it does
+            com.exiledradio.backportcore.waterlog.builtin.WaterHooks.enterLiquid(t1.down());
+            IBlockState fromBelow = com.exiledradio.backportcore.waterlog.builtin.WaterHooks.view(world, t1, Blocks.FLOWING_WATER);
+            com.exiledradio.backportcore.waterlog.builtin.WaterHooks.leaveLiquid();
+            com.exiledradio.backportcore.waterlog.builtin.WaterHooks.enterLiquid(t1.east());
+            IBlockState fromSide = com.exiledradio.backportcore.waterlog.builtin.WaterHooks.view(world, t1, Blocks.FLOWING_WATER);
+            com.exiledradio.backportcore.waterlog.builtin.WaterHooks.leaveLiquid();
+            check("builtin 16 (P118): water below a closed trapdoor does not see its water, water beside it does",
+                    fromBelow.getBlock() == Blocks.TRAPDOOR && fromSide.getMaterial() == Material.WATER, fromBelow + " / " + fromSide);
+            check("builtin 16 (P118): applied", "applied".equals(Asm.state("P118")), Asm.state("P118"));
+        });
+        then(40, "builtin water: trapdoors, closed and open", world -> {
+            BlockPos t1 = at(16).up(2);
+            BlockPos t2 = at(17).up(2);
+            BlockPos t3 = at(18).up(2);
+            BlockPos t4 = at(19).up(2);
+            check("builtin 16: no water under a closed trapdoor holding water", !water(world, t1.down()), world.getBlockState(t1.down()));
+            check("builtin 16: a closed trapdoor's water flows out of its open side", water(world, t1.east()), world.getBlockState(t1.east()));
+            check("builtin 16: an open trapdoor's water flows down", water(world, t2.down()), world.getBlockState(t2.down()));
+            check("builtin 16: not through the face its plate covers", !water(world, t2.south()), world.getBlockState(t2.south()));
+            check("builtin 16: water above a closed trapdoor does not come through", !water(world, t3.down())
+                    && !Waterlogging.hasWater(world, t3), world.getBlockState(t3.down()));
+            check("builtin 16: a walled-in closed trapdoor keeps its water to itself", !water(world, t4.down())
+                    && Waterlogging.hasWaterSource(world, t4), world.getBlockState(t4.down()));
+            world.setBlockState(t4, world.getBlockState(t4).withProperty(net.minecraft.block.BlockTrapDoor.OPEN, true), 3);
+            check("builtin 16: opening it keeps its water", Waterlogging.hasWaterSource(world, t4));
+        });
+        then(40, "builtin water: an opened trapdoor", world -> {
+            BlockPos t4 = at(19).up(2);
+            check("builtin 16: once opened, its water flows down", water(world, t4.down()), world.getBlockState(t4.down()));
+            world.setBlockState(t4, world.getBlockState(t4).withProperty(net.minecraft.block.BlockTrapDoor.OPEN, false), 3);
+            check("builtin 16: closed again, it still holds water", Waterlogging.hasWaterSource(world, t4));
+        });
+        then(40, "builtin water: a closed-again trapdoor", world -> {
+            BlockPos t4 = at(19).up(2);
+            check("builtin 16: closed again, the water under it drains away", !water(world, t4.down()), world.getBlockState(t4.down()));
+        });
     }
 
     /** Records and cancels the waterlogging events at one position (a public class, as Forge's event bus needs). */

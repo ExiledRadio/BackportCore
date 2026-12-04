@@ -39,6 +39,8 @@ import java.util.List;
  *   <li>P110 {@code BlockRendererDispatcher.renderBlock}: head ({@code WaterRender.renderBlock}).</li>
  *   <li>P111 {@code BlockLiquid.shouldSideBeRendered}: head ({@code WaterRender.liquidSide}).</li>
  *   <li>P112 {@code RenderChunk.rebuildChunk}: its {@code getRenderType} checks ({@code WaterRender.renderType}).</li>
+ *   <li>P118 {@code BlockDynamicLiquid.updateTick}: marks the ticking liquid's position, so {@code WaterHooks.view} hides
+ *   kept water whose face toward it is closed (a closed trapdoor's bottom, 26.3's {@code canPassThroughWall}).</li>
  *   <li>P113 {@code BlockSponge.absorb}: its {@code setBlockState} ({@code WaterHooks.spongeSet}).</li>
  *   <li>P115 {@code SwimNodeProcessor}, {@code WalkNodeProcessor}: their block reads see the water kept in a block
  *   with no collision box (kelp, seagrass) as water ({@code WaterHooks.pathView}), as 26.3's node evaluators read
@@ -148,6 +150,25 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
                         Asm.applied("P116", "flowing water stops at blocks that can hold water (BlockDynamicLiquid.isBlocked)");
                     } else {
                         Asm.skipped("P116", "flowing water stops at blocks that can hold water", "isBlocked not found");
+                    }
+                }
+                if (className.endsWith("BlockDynamicLiquid")) {
+                    MethodNode tick = Asm.method(node, "updateTick", "func_180650_b",
+                            "(" + WORLD + POS + STATE + "Ljava/util/Random;)V");
+                    if (tick != null) {
+                        // The liquid ticking here, for WaterHooks.view: kept water behind a closed face is not its neighbor.
+                        InsnList head = new InsnList();
+                        head.add(new VarInsnNode(Opcodes.ALOAD, 2));
+                        head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "enterLiquid", "(" + POS + ")V", false));
+                        tick.instructions.insert(head);
+                        for (AbstractInsnNode insn : tick.instructions.toArray()) {
+                            if (insn.getOpcode() == Opcodes.RETURN) {
+                                tick.instructions.insertBefore(insn, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "leaveLiquid", "()V", false));
+                            }
+                        }
+                        Asm.applied("P118", "flowing water does not see kept water through a closed face (BlockDynamicLiquid.updateTick)");
+                    } else {
+                        Asm.skipped("P118", "flowing water does not see kept water through a closed face", "updateTick not found");
                     }
                 }
                 for (MethodNode m : node.methods) {
