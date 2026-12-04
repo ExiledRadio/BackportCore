@@ -1,0 +1,171 @@
+package com.exiledradio.backportcore.waterlog.builtin;
+
+import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.waterlog.Waterloggable;
+
+import net.minecraft.block.*;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
+import net.minecraftforge.fluids.IFluidBlock;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.ModContainer;
+import net.minecraftforge.fml.common.versioning.ArtifactVersion;
+
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
+
+/**
+ * Which blocks hold water with the built-in waterlogging: the same rules Backport Core gives Fluidlogged API
+ * ({@code fluidlogged.WaterRules}), without it.
+ *
+ * <ul>
+ *   <li>A {@link Waterloggable} block: by its own answers (a water source only, unless it accepts flowing water).</li>
+ *   <li>Another block of the backports' family: never (their dry blocks are dry on purpose).</li>
+ *   <li>Vanilla's classes current Java waterlogs, other mods' subclasses included: stairs, slabs (not double),
+ *       walls, fences, panes and bars, trapdoors, signs, chests, ender chests, ladders, rails and leaves. With the
+ *       setting {@code waterlogging.vanillaBlocks} ALWAYS, also the classes Fluidlogged API's list adds (doors, fence
+ *       gates, buttons, pressure plates and the rest).</li>
+ *   <li>Anything a mod adds with {@link #allow}.</li>
+ * </ul>
+ */
+public final class Holders {
+
+    static final Class<?>[] VANILLA_WET = {
+            BlockStairs.class, BlockSlab.class, BlockWall.class, BlockFence.class, BlockPane.class,
+            BlockTrapDoor.class, BlockSign.class, BlockChest.class, BlockEnderChest.class, BlockLadder.class,
+            BlockRailBase.class, BlockLeaves.class,
+    };
+
+    static final Class<?>[] VANILLA_DRY = {
+            BlockDoor.class, BlockFenceGate.class, BlockButton.class, BlockBasePressurePlate.class, BlockAnvil.class,
+            BlockBanner.class, BlockBeacon.class, BlockBrewingStand.class, BlockDaylightDetector.class,
+            BlockDragonEgg.class, BlockEndPortalFrame.class, BlockEnchantmentTable.class, BlockEndRod.class,
+            BlockFlowerPot.class, BlockLever.class, BlockPistonBase.class, BlockPistonExtension.class,
+            BlockRedstoneDiode.class, BlockRedstoneTorch.class, BlockRedstoneWire.class, BlockSkull.class,
+            BlockTripWireHook.class, BlockTripWire.class, BlockHopper.class, BlockMobSpawner.class,
+    };
+
+    private static final Map<Block, Boolean> CACHE = new ConcurrentHashMap<Block, Boolean>();
+    private static final Map<String, Boolean> FAMILY = new ConcurrentHashMap<String, Boolean>();
+    private static final List<Predicate<Block>> EXTRA = new CopyOnWriteArrayList<Predicate<Block>>();
+
+    private Holders() {
+    }
+
+    /** Lets more blocks hold a water source (a mod's own rule). Call in pre-init or init. */
+    public static void allow(Predicate<Block> rule) {
+        EXTRA.add(rule);
+        CACHE.clear();
+    }
+
+    /** Forgets every answer, after the setting changed. */
+    public static void reset() {
+        CACHE.clear();
+    }
+
+    /** @return whether any state of this block may hold water (fast: asked for every block drawn) */
+    public static boolean holds(Block block) {
+        Boolean known = CACHE.get(block);
+        if (known == null) {
+            known = decide(block);
+            CACHE.put(block, known);
+        }
+        return known;
+    }
+
+    private static boolean decide(Block block) {
+        if (block instanceof BlockLiquid || block instanceof IFluidBlock || block == null) {
+            return false;
+        }
+        if (block instanceof Waterloggable) {
+            return true;
+        }
+        for (Predicate<Block> rule : EXTRA) {
+            if (rule.test(block)) {
+                return true;
+            }
+        }
+        if (isFamily(block)) {
+            return false;
+        }
+        if (isAny(block, VANILLA_WET)) {
+            return true;
+        }
+        return CoreConfig.waterlogging.vanillaBlocks == CoreConfig.WaterloggingMode.ALWAYS && isAny(block, VANILLA_DRY);
+    }
+
+    /** @return whether this state may hold a water source at the position */
+    public static boolean canHold(IBlockState state, IBlockAccess world, BlockPos pos) {
+        Block block = state.getBlock();
+        if (!holds(block)) {
+            return false;
+        }
+        if (block instanceof Waterloggable) {
+            return ((Waterloggable) block).canHoldWater(state, world, pos);
+        }
+        return !(block instanceof BlockSlab && ((BlockSlab) block).isDouble());
+    }
+
+    /** @return whether flowing water (not only a source) may run into this state */
+    public static boolean acceptsFlowing(IBlockState state) {
+        Block block = state.getBlock();
+        return block instanceof Waterloggable && ((Waterloggable) block).acceptsFlowingWater(state);
+    }
+
+    /** @return whether a block of this state needs water to exist */
+    public static boolean required(IBlockState state) {
+        Block block = state.getBlock();
+        return block instanceof Waterloggable && ((Waterloggable) block).waterNeed(state) == Waterloggable.Need.REQUIRED;
+    }
+
+    private static boolean isAny(Block block, Class<?>[] classes) {
+        for (Class<?> c : classes) {
+            if (c.isInstance(block)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @return true for a block registered by Backport Core or by a mod that requires it */
+    static boolean isFamily(Block block) {
+        ResourceLocation name = block.getRegistryName();
+        if (name == null) {
+            return false;
+        }
+        String mod = name.getNamespace();
+        Boolean known = FAMILY.get(mod);
+        if (known == null) {
+            known = requiresCore(mod);
+            FAMILY.put(mod, known);
+        }
+        return known;
+    }
+
+    private static boolean requiresCore(String modId) {
+        if (BackportCore.MOD_ID.equals(modId)) {
+            return true;
+        }
+        ModContainer mod = Loader.instance().getIndexedModList().get(modId);
+        if (mod == null) {
+            return false;
+        }
+        for (ArtifactVersion v : mod.getRequirements()) {
+            if (BackportCore.MOD_ID.equals(v.getLabel())) {
+                return true;
+            }
+        }
+        for (ArtifactVersion v : mod.getDependencies()) {
+            if (BackportCore.MOD_ID.equals(v.getLabel())) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

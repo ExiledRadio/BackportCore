@@ -1,0 +1,265 @@
+package com.exiledradio.backportcore.waterlog.builtin;
+
+import com.exiledradio.backportcore.BackportCore;
+
+import net.minecraft.block.Block;
+import net.minecraft.init.Blocks;
+import net.minecraft.nbt.NBTBase;
+import net.minecraft.nbt.NBTPrimitive;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagLong;
+import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.common.util.Constants;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * One chunk's built-in waterlogging: which positions hold a water source beside their block. Without Fluidlogged API
+ * only (see {@link BuiltinWater}).
+ *
+ * <p>A bit per position, a 4096-bit set per 16-block section, for y -64 to 319 (Caves &amp; Cliffs Backport's extended
+ * height; a plain world only uses y 0-255). Sections are made when first written. The server thread writes; the
+ * client's chunk render threads read while the client thread writes, which a word read tolerates (a stale answer is
+ * redrawn when the change's render update arrives).
+ *
+ * <p><b>Saving.</b> Saved as Fluidlogged API saves its own chunk store, under its own key ({@link WaterStore#KEY}), in
+ * its version 2 format: {@code data} lists y 0-255 as whole block positions (longs, which Fluidlogged API reads too)
+ * with {@code id} {@code minecraft:water}; other heights go in {@value #EXTENDED}, as Backport Core's per-section
+ * Fluidlogged API store has saved them since 1.3.0. So a world saved with Fluidlogged API loads here with its water,
+ * and a world saved here loads in Fluidlogged API again. Entries this store does not use (another fluid, flowing water,
+ * a position outside its heights) are kept as they were read and saved again unchanged.
+ */
+public final class ChunkWater {
+
+    /** The NBT list of positions outside y 0-255, beside Fluidlogged API's own {@code data}. */
+    public static final String EXTENDED = "backportcore:extended";
+
+    public static final int MIN_Y = -64;
+    public static final int MAX_Y = 320;
+    private static final int SECTIONS = (MAX_Y - MIN_Y) >> 4;
+
+    final int chunkX;
+    final int chunkZ;
+    private final long[][] sections = new long[SECTIONS][];
+    /** Entries read but not used, saved again as they were. */
+    private final List<NBTTagCompound> kept = new ArrayList<NBTTagCompound>();
+    private volatile int count;
+
+    public ChunkWater(int chunkX, int chunkZ) {
+        this.chunkX = chunkX;
+        this.chunkZ = chunkZ;
+    }
+
+    /** @return true for a y this store can hold */
+    public static boolean inRange(int y) {
+        return y >= MIN_Y && y < MAX_Y;
+    }
+
+    private static int index(int x, int y, int z) {
+        return (y & 15) << 8 | (z & 15) << 4 | (x & 15);
+    }
+
+    /** @return whether the position (any block position inside this chunk) holds water */
+    public boolean has(int x, int y, int z) {
+        if (this.count == 0 || !inRange(y)) {
+            return false;
+        }
+        long[] bits = this.sections[(y - MIN_Y) >> 4];
+        if (bits == null) {
+            return false;
+        }
+        int i = index(x, y, z);
+        return (bits[i >> 6] & (1L << (i & 63))) != 0;
+    }
+
+    public boolean has(BlockPos pos) {
+        return has(pos.getX(), pos.getY(), pos.getZ());
+    }
+
+    /** @return true if it changed; false outside the heights this store holds, or when it already was so */
+    public boolean set(int x, int y, int z, boolean water) {
+        if (!inRange(y)) {
+            return false;
+        }
+        int s = (y - MIN_Y) >> 4;
+        long[] bits = this.sections[s];
+        if (bits == null) {
+            if (!water) {
+                return false;
+            }
+            bits = new long[64];
+            this.sections[s] = bits;
+        }
+        int i = index(x, y, z);
+        long mask = 1L << (i & 63);
+        boolean had = (bits[i >> 6] & mask) != 0;
+        if (had == water) {
+            return false;
+        }
+        if (water) {
+            bits[i >> 6] |= mask;
+            this.count++;
+        } else {
+            bits[i >> 6] &= ~mask;
+            this.count--;
+        }
+        return true;
+    }
+
+    public boolean set(BlockPos pos, boolean water) {
+        return set(pos.getX(), pos.getY(), pos.getZ(), water);
+    }
+
+    /** @return how many positions hold water */
+    public int size() {
+        return this.count;
+    }
+
+    public void clear() {
+        for (int s = 0; s < SECTIONS; s++) {
+            this.sections[s] = null;
+        }
+        this.count = 0;
+    }
+
+    /** @return every position holding water, as block positions */
+    public List<BlockPos> positions() {
+        List<BlockPos> out = new ArrayList<BlockPos>(this.count);
+        if (this.count == 0) {
+            return out;
+        }
+        for (int s = 0; s < SECTIONS; s++) {
+            long[] bits = this.sections[s];
+            if (bits == null) {
+                continue;
+            }
+            int baseY = MIN_Y + (s << 4);
+            for (int w = 0; w < 64; w++) {
+                long word = bits[w];
+                while (word != 0) {
+                    int b = Long.numberOfTrailingZeros(word);
+                    word &= word - 1;
+                    int i = w << 6 | b;
+                    out.add(new BlockPos(this.chunkX << 4 | (i & 15), baseY + (i >> 8), this.chunkZ << 4 | (i >> 4 & 15)));
+                }
+            }
+        }
+        return out;
+    }
+
+    // ---- saving ----
+
+    public NBTBase serialize() {
+        NBTTagList inside = new NBTTagList();
+        NBTTagList outside = new NBTTagList();
+        String water = String.valueOf(Blocks.WATER.getRegistryName());
+        for (BlockPos pos : positions()) {
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setLong("pos", pos.toLong());
+            tag.setString("id", water);
+            (pos.getY() >= 0 && pos.getY() < 256 ? inside : outside).appendTag(tag);
+        }
+        for (NBTTagCompound tag : this.kept) {
+            long pos = tag.getTag("pos") instanceof NBTTagLong ? tag.getLong("pos") : 0L;
+            int y = tag.getTag("pos") instanceof NBTTagLong ? BlockPos.fromLong(pos).getY() : 0;
+            (y >= 0 && y < 256 ? inside : outside).appendTag(tag.copy());
+        }
+        NBTTagCompound nbt = new NBTTagCompound();
+        nbt.setTag("data", inside);
+        if (!outside.isEmpty()) {
+            nbt.setTag(EXTENDED, outside);
+        }
+        nbt.setInteger("version", 2);
+        return nbt;
+    }
+
+    public void deserialize(NBTBase nbtIn) {
+        clear();
+        this.kept.clear();
+        if (nbtIn instanceof NBTTagCompound) {
+            NBTTagCompound nbt = (NBTTagCompound) nbtIn;
+            int version = nbt.getInteger("version");
+            if (version != 1 && version != 2) {
+                BackportCore.LOGGER.warn("Chunk [{}, {}]: unknown Fluidlogged API data version {}; its water is kept "
+                        + "for Fluidlogged API but not used.", this.chunkX, this.chunkZ, version);
+                this.unreadable = nbt.copy();
+                return;
+            }
+            read(nbt.getTagList("data", Constants.NBT.TAG_COMPOUND));
+            read(nbt.getTagList(EXTENDED, Constants.NBT.TAG_COMPOUND));
+        } else if (nbtIn instanceof NBTTagList) {
+            // Fluidlogged API's oldest format: a list of {id, pos (long)}.
+            read((NBTTagList) nbtIn);
+        }
+    }
+
+    /** A whole entry this store cannot read (an unknown version), saved again in place of its own data. */
+    private NBTTagCompound unreadable;
+
+    /** @return what to save: the unreadable entry when there was one and nothing was added since */
+    public NBTBase serializeForSave() {
+        if (this.unreadable != null && this.count == 0) {
+            return this.unreadable.copy();
+        }
+        return serialize();
+    }
+
+    private void read(NBTTagList list) {
+        for (int n = 0; n < list.tagCount(); n++) {
+            NBTBase base = list.get(n);
+            if (!(base instanceof NBTTagCompound)) {
+                continue;
+            }
+            NBTTagCompound tag = (NBTTagCompound) base;
+            if (!tag.hasKey("id", Constants.NBT.TAG_STRING) || !tag.hasKey("pos", Constants.NBT.TAG_ANY_NUMERIC)) {
+                continue;
+            }
+            NBTPrimitive posTag = (NBTPrimitive) tag.getTag("pos");
+            int x;
+            int y;
+            int z;
+            if (posTag instanceof NBTTagLong) {
+                BlockPos pos = BlockPos.fromLong(posTag.getLong());
+                x = pos.getX();
+                y = pos.getY();
+                z = pos.getZ();
+            } else {
+                // Fluidlogged API's own store: x in bits 0-3, z in 4-7, y (0-255) in 8-15.
+                char c = (char) posTag.getInt();
+                x = this.chunkX << 4 | c & 15;
+                y = c >> 8;
+                z = this.chunkZ << 4 | c >> 4 & 15;
+            }
+            Block block = Block.getBlockFromName(tag.getString("id"));
+            boolean water = (block == Blocks.WATER || block == Blocks.FLOWING_WATER) && tag.getInteger("meta") == 0;
+            if (water && inRange(y) && (x >> 4) == this.chunkX && (z >> 4) == this.chunkZ) {
+                set(x, y, z, true);
+            } else {
+                NBTTagCompound copy = tag.copy();
+                // Kept with a whole position, which Fluidlogged API reads at any height.
+                copy.setLong("pos", new BlockPos(x, y, z).toLong());
+                this.kept.add(copy);
+            }
+        }
+    }
+
+    /** @return how many entries were kept unread (another fluid, flowing water) */
+    public int keptCount() {
+        return this.kept.size();
+    }
+
+    /** Drops a kept entry at this position: the block there changed, so another fluid's entry no longer applies. */
+    public void dropKept(BlockPos pos) {
+        if (this.kept.isEmpty()) {
+            return;
+        }
+        long p = pos.toLong();
+        for (int i = this.kept.size() - 1; i >= 0; i--) {
+            if (this.kept.get(i).getLong("pos") == p) {
+                this.kept.remove(i);
+            }
+        }
+    }
+}

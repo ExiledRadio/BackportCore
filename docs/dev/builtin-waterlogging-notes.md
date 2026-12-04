@@ -1,0 +1,62 @@
+# Built-in waterlogging (no Fluidlogged API) — working notes
+
+Task: Core gets its own waterlogging for every world (0-255 and C&C extended -64..319); no mod needs Fluidlogged API (FL);
+FL stays supported (soft `after:`). Branch feat/music-split in every repo. Resume from "Progress" below.
+
+## Audit (2026-12-03)
+### Hard references to FL
+- Core: build.gradle `deobfCompile curse.maven:fluidlogged-api-485654:8445863` (compile only, never shaded);
+  mcmod.info `"dependencies": ["fluidlogged_api"]` (informational; CurseForge relation "required");
+  @Mod `dependencies = "after:fluidlogged_api@[3.3.3,)"` (soft already).
+- Every backport build.gradle: same deobfCompile (dev runs), most with `-PnoFluidlogged` to drop it from run classpaths.
+  No backport @Mod/mcmod.info names FL. Villager's build only adds it without -PnoFluidlogged.
+- Classes naming FL types (all loaded only by name / when FL present):
+  - Core waterlog/fluidlogged/*: FluidloggedWater (WaterBackend), FluidloggedWaterloggable (IFluidloggable bridge, P19 adds it
+    to every `implements Waterloggable` class), WaterRules (FluidloggableEvent rules for vanilla blocks, VANILLA/SNEAK/ALWAYS),
+    SectionFluidStates (P20: FL store per 16-block section in extended worlds, saves `backportcore:extended` beside FL's `data`).
+  - Core asm: WaterloggableTransformer (P19), ExtendedFluidStatesTransformer (P20), FluidDisplaceTransformer (P95, FL's flow vs doors).
+  - Wild changes/LeavesWater (FluidloggableEvent, registered if Loader.isModLoaded("fluidlogged_api")).
+  - TT asm/DoorWaterTransformer (P25, FL's flow vs TT doors) + PatchCheck list.
+  - UA common/fluidlogged/FluidloggedAccess (ShallowWater calls it when Waterlogging.isAvailable()) — MUST change: with a
+    built-in backend isAvailable() is true without FL.
+  - UA water/client/WaterClient wraps FL's BakedModelFluid by class name (harmless without FL).
+- `Waterlogging.isAvailable()` users (mean "blocks can hold water"): Core campfire, sea pickle, SwimMovement; Nether soul
+  campfire; Wild sculk vein; C&C LushCaveGenerator, Soil, FluidUpdates, ModernGenerator, CubicGenerator; UA PseudoWater.active(),
+  LegacyWater, WaterSpawning, ShallowWater.
+
+### Existing "extended-height waterlogging"
+Not standalone: SectionFluidStates is a replacement *store* plugged into FL (IFluidStateCapability), so FL still does
+render/flow/buckets/entities. Without FL nothing holds water (WaterBackend.NONE) and KeptWater carries the FL chunk entry
+(`ForgeCaps."fluidlogged_api:fluid_states"`) through saves untouched.
+FL save format: {version:2, data:[{pos:int(char x|z<<4|y<<8) or long BlockPos, id:"minecraft:water", meta?}],
+"backportcore:extended":[same, long pos]}; oldest format: list of {id,pos long}.
+
+### UA pseudo-water (no FL)
+PseudoWater.active() = !Waterlogging.isAvailable() at block construction: kelp/seagrass/bubble column ARE water material
+with LEVEL 0; coral/fans/conduit get a WATERLOGGED meta bit; SURFACE drawn-only property; ShaderWater (ebd0d1e) tags the
+pseudo surface as water for OptiFine. LegacyWater converts pseudo metadata to real water when blocks can hold water
+(the same path a user installing FL later takes).
+
+## Design
+- `Waterlogging` facade unchanged for mods. Backends: FL (when installed: defer to it, unchanged = safest, no double
+  storage), BUILTIN (Core's own, when FL absent and config `waterlogging.builtIn` true, default), NONE (config off).
+  `isAvailable()` = blocks can hold water; new `isFluidloggedApi()` = FL installed; new `fluidState(world,pos)`.
+- Storage: chunk capability registered under FL's own key `fluidlogged_api:fluid_states`, FL's format (long positions,
+  y 0-255 in `data`, others in `backportcore:extended`): FL worlds load natively, worlds saved by Core load in FL again.
+  Non-water / flowing entries are kept raw and re-saved. Bitset per section, y -64..319.
+- Sync: chunk watch -> full list; each change -> one position to watchers. Client only takes server data (no inference).
+- Hooks (coremod, only when FL absent):
+  - World.setBlockState head/returns: keep water when a holder replaces a holder or is placed into a source; air into a
+    waterlogged spot leaves a water source (flowing_water level 0 with flag 1, so it spreads); flag 32 = dry.
+  - Fluid view: in BlockLiquid/BlockDynamicLiquid/BlockFluidRenderer (+ farmland, reeds, concrete powder) every getBlockState
+    returns water for a waterlogged position -> flow, source counts, heights, no internal faces.
+  - BlockLiquid.shouldSideBeRendered head: water inside a holder hides faces against the holder's own solid faces.
+  - Block.isEntityInsideMaterial / isAABBInsideMaterial / isAABBInsideLiquid / getBlockLiquidHeight / getStateAtViewpoint
+    heads: swimming, drowning, boats, fog for waterlogged positions.
+  - Render: canRenderInLayer (every class declaring it, + Block) also says TRANSLUCENT for holders;
+    BlockRendererDispatcher.renderBlock head draws the water (renderBlock(water)) there -> OptiFine pushes water's
+    mc_Entity itself (BlockFluidRenderer), skips the holder model when it isn't translucent itself.
+  - Water ticks: own per-world queue; NeighborNotifyEvent or new live water -> 5 ticks later spread like a vanilla source
+    (reflection on BlockDynamicLiquid's private flow methods), respecting faces (waterFlowsThrough / SOLID faces).
+  - Buckets: FillBucketEvent (fill from / empty into holders).
+  - Chunk(World, ChunkPrimer, x, z) end: primer water moved into the chunk store.
