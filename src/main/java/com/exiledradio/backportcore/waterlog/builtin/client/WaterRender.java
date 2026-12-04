@@ -18,6 +18,7 @@ import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
@@ -39,8 +40,17 @@ public final class WaterRender {
     }
 
     public static void init() {
-        WaterStore.setClientWorld(() -> Minecraft.getMinecraft().world);
+        WaterStore.setClientWorld(WaterRender::clientWorld);
         WaterNetwork.setClient(WaterRender::receive);
+    }
+
+    /** The client's world, on the client's main thread and its chunk render threads only (never the integrated server's). */
+    private static World clientWorld() {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.isCallingFromMinecraftThread() || Thread.currentThread().getName().startsWith("Chunk Batcher")) {
+            return mc.world;
+        }
+        return null;
     }
 
     private static void receive(final IMessage message) {
