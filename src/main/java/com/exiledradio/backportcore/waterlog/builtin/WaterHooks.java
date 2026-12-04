@@ -193,6 +193,11 @@ public final class WaterHooks {
         }
         if (had) {
             if ((flags & BuiltinWater.DRY) == 0 && holder && Holders.canHold(state, world, pos)) {
+                if (!world.isRemote) {
+                    // The holder changed state, maybe with no neighbor update (a trapdoor opens with block flag 2):
+                    // its water looks again for the faces it may now flow out of, as 26.3's water ticks on a shape change.
+                    WaterTicks.schedule(world, pos);
+                }
                 return state;
             }
             store.set(pos, false);
