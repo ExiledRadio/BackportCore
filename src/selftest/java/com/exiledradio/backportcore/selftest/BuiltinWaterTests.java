@@ -135,6 +135,12 @@ final class BuiltinWaterTests {
             check("builtin 2: a double slab cannot", !Waterlogging.canHoldWater(Blocks.DOUBLE_STONE_SLAB.getDefaultState(), world, b));
             check("builtin 2: a door cannot (setting VANILLA)", !Waterlogging.canHoldWater(Blocks.OAK_DOOR.getDefaultState(), world, b));
 
+            // 2b. tag rules (phase 2): backportcore:waterloggable adds a block, never_waterloggable removes one
+            check("builtin 2b: a block in backportcore:waterloggable holds water (torch)",
+                    Waterlogging.canHoldWater(Blocks.TORCH.getDefaultState(), world, b));
+            check("builtin 2b: a block in backportcore:never_waterloggable does not (spruce stairs)",
+                    !Waterlogging.canHoldWater(Blocks.SPRUCE_STAIRS.getDefaultState(), world, b));
+
             // 3. dry placement
             BlockPos c = at(2);
             Waterlogging.placeDry(world, c, TestBlocks.optional.getDefaultState(), 3);
