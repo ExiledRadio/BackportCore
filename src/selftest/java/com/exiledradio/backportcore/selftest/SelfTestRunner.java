@@ -71,16 +71,25 @@ public final class SelfTestRunner {
         return Loader.isModLoaded(Waterlogging.FLUIDLOGGED_API);
     }
 
-    /** Schedules Fluidlogged API's waterlogging tests, or skips them if it is not installed. */
-    static void scheduleFluidloggedWater() {
+    /**
+     * Schedules Fluidlogged API's waterlogging tests, or skips them if it is not installed.
+     *
+     * @param water the {@code water} group: {@link WaterTests}, {@link WaterRuleTests}, {@link VanillaWaterTests}
+     * @param deep  the {@code deepwater} group: {@link DeepWaterTests}
+     */
+    static void scheduleFluidloggedWater(boolean water, boolean deep) {
         if (!fluidloggedApi()) {
             BackportCore.LOGGER.info("SELFTEST skip Fluidlogged API water tests (Fluidlogged API is not installed)");
             return;
         }
-        WaterTests.schedule();
-        WaterRuleTests.schedule();
-        VanillaWaterTests.schedule();
-        DeepWaterTests.schedule();
+        if (water) {
+            WaterTests.schedule();
+            WaterRuleTests.schedule();
+            VanillaWaterTests.schedule();
+        }
+        if (deep) {
+            DeepWaterTests.schedule();
+        }
     }
 
     /** Schedules Core's built-in waterlogging tests, or skips them if Fluidlogged API is installed. */
@@ -100,8 +109,8 @@ public final class SelfTestRunner {
         if (!only.isEmpty()) {
             for (String group : only.split(",")) {
                 switch (group.trim()) {
-                    case "deepwater":
-                    case "water": scheduleFluidloggedWater(); break;
+                    case "deepwater": scheduleFluidloggedWater(false, true); break;
+                    case "water": scheduleFluidloggedWater(true, false); break;
                     case "patches": PatchTests.schedule(); break;
                     case "builtinwater": scheduleBuiltinWater(); break;
                     case "builtinwaterreload": BuiltinWaterTests.scheduleReload(); break;
@@ -152,7 +161,7 @@ public final class SelfTestRunner {
             }
             return;
         }
-        scheduleFluidloggedWater();
+        scheduleFluidloggedWater(true, true);
         scheduleBuiltinWater();
         DuplicateTests.schedule();
         StructureTests.schedule();
