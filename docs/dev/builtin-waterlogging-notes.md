@@ -76,3 +76,9 @@ pseudo surface as water for OptiFine. LegacyWater converts pseudo metadata to re
 - UA water self-tests: 1058/1058 without FL, 1059/1059 with FL. OptiFine diag rig: all water blue with and without FL.
 - Not done: ocean chunk-gen overhead, Celeritas/Nothirium/Vintagium, UA legacy pseudo-water -> built-in conversion
   run on a real old world (mechanism is UA's LegacyWater, keyed on isAvailable()).
+
+## Play-test fixes (2026-12-04, played without Fluidlogged API)
+1. Crash: UA merged wip/ua-lookfeel-nofl into feat/music-split (100b678). Scan of non-test code for hard Fluidlogged API refs:
+   Core (waterlog/fluidlogged/*, loaded only by name when FL present; WaterloggableTransformer/ExtendedFluidStates check FL first;
+   FluidDisplaceTransformer only targets an FL class), UA (FluidloggedAccess behind isFluidloggedApi; WaterClient by class name),
+   Wild (LeavesWater registered only if fluidlogged_api loaded), Tricky Trials (string targets only). No unguarded refs found.
