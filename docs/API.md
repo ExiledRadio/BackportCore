@@ -29,12 +29,12 @@ dependencies = "required-after:backportcore@[1.4.7,)"
 
 and `"requiredMods": ["backportcore"]` in `mcmod.info`.
 
-**Fluidlogged API** (3.3.3, CurseForge 485654) gives waterlogging, and is optional. Backport Core's
-CurseForge page lists it as a required relation so the app installs it, but in code nothing requires it:
-Core and every backport load and play without it, and their `Waterloggable` blocks are then as dry as
-before 1.13. Never bundle or shade it (its license allows depending on it, not redistributing it). The dev
-jar does not carry it; every backport adds it to its own build so that `runServer` and the self-tests run
-with it:
+**Waterlogging is built in** (1.7.0): Core keeps water in blocks itself, at every height, with no other mod.
+**Fluidlogged API** (3.3.3, CurseForge 485654) is optional: when it is installed, Core hands waterlogging to it
+instead, as before 1.7.0, and its own system stays off (both keep the water in the same chunk data, so a world
+moves between the two either way). Never bundle or shade it (its license allows depending on it, not
+redistributing it). Core's dev build puts it on the compile classpath; a backport that wants its `runServer` and
+self-tests to run with it adds it to its own build (`-PnoFluidlogged` runs without it):
 
 ```gradle
 repositories {
@@ -47,7 +47,7 @@ dependencies {
 
 Keep `required-after:backportcore` and never name Fluidlogged API in your `@Mod` or `mcmod.info`. Main code
 never names a Fluidlogged API class either, except in a class only reached when
-`Waterlogging.isAvailable()` is true; self-test code may.
+`Waterlogging.isFluidloggedApi()` is true; self-test code may.
 
 Call the registration methods below from your mod's **pre-init** unless a section says otherwise.
 
@@ -449,11 +449,11 @@ next to one of Dynamic Trees' gets one kind of tree per chunk, with nothing to d
 
 ## Waterlogging (`waterlog.Waterloggable`, `waterlog.Waterlogging`)
 
-1.13's waterlogging for the family's blocks, through Fluidlogged API when it is installed. A block that
-today's game makes waterloggable implements `Waterloggable` (a plain interface) and answers a few
-questions. With Fluidlogged API installed, Core's patch P19 adds Fluidlogged API's `IFluidloggable`
-(answered from these) to the block's class; the block never implements `IFluidloggable` itself and has
-no `waterlogged` property.
+1.13's waterlogging for the family's blocks and vanilla's, built into Core (1.7.0) at every height, y -64 to 319
+included; with Fluidlogged API installed it is Fluidlogged API's instead. A block that today's game makes
+waterloggable implements `Waterloggable` (a plain interface) and answers a few questions. It never implements
+`IFluidloggable` and has no `waterlogged` property: with Fluidlogged API installed, Core's patch P19 adds
+`IFluidloggable` (answered from these) to the block's class.
 
 ```java
 public class BlockLantern extends Block implements Waterloggable {
@@ -479,17 +479,24 @@ a full collision box answers false, as 26.3's `canPassThroughWall` (water kept i
   (`waterlog/fluidlogged/WaterRules`). Patch P95 keeps flowing water from breaking a dry door.
 - These answers win over the player's `allowDefaults` setting. A server's Fluidlogged API config files and
   other mods' `FluidloggableEvent` handlers win over them.
-- **Without Fluidlogged API** (`Waterlogging.isAvailable()` false): no block holds water, `onWaterChanged`
-  never runs, and the helpers answer as 1.12.2 would (water blocks only; `setWater` adds nothing,
+- **Which system** (`Waterlogging.isFluidloggedApi()`, `Waterlogging.isBuiltIn()`): Fluidlogged API when it is
+  installed; otherwise Core's own (`waterlog/builtin`, patches P106-P114), unless the setting
+  `waterlogging.builtIn` is off. Core's own system keeps source water only (as 1.13), in Fluidlogged API's chunk
+  data (`fluidlogged_api:fluid_states`, y 0-255 in `data`, other heights in `backportcore:extended`), and leaves any
+  entry it does not use (another fluid, flowing water) for Fluidlogged API. Water flows out of a block, buckets,
+  pistons (the water moves with the block), sponges, glass bottles, lily pads, swimming, and drawing (OptiFine
+  shaders see water's own id) work as with Fluidlogged API.
+- **With neither** (`builtIn` off and no Fluidlogged API: `Waterlogging.isAvailable()` false): no block holds water,
+  `onWaterChanged` never runs, and the helpers answer as 1.12.2 would (water blocks only; `setWater` adds nothing,
   `placeWithWater` places dry and returns false). Give a block its pre-1.13 behavior on that path, such as a
-  water bucket putting a campfire out. Older worlds' Fluidlogged API water is kept in their chunks for when it
-  is installed again, and `migrateStoredProperty` waits for it.
+  water bucket putting a campfire out. The world's kept water stays in its chunks for later, and
+  `migrateStoredProperty` waits for it.
 
 ```java
 Waterlogging.hasWater(world, pos);                     // a water block, or water kept beside a block
 Waterlogging.hasWaterSource(world, pos);               // the same, still source water
-Waterlogging.isAvailable();                            // Fluidlogged API installed: blocks can hold water
-Waterlogging.canHoldWater(state, world, pos);          // asks Fluidlogged API, its configs included
+Waterlogging.isAvailable();                            // blocks can hold water (built in, or Fluidlogged API)
+Waterlogging.canHoldWater(state, world, pos);          // the block's answer (Fluidlogged API's configs too, with it)
 Waterlogging.setWater(world, pos, true, 3);            // add a source to the block there (false: remove its water)
 Waterlogging.placeKeepingWater(world, pos, state, 2);  // generation: kelp into the sea, a reef over seagrass
 Waterlogging.placeWithWater(world, pos, state, 2);     // with a source, whatever was there
@@ -501,17 +508,16 @@ Waterlogging.migrateStoredProperty(block, WATERLOGGED); // a released block's ow
 - Block flag 1 makes added water live, as a bucket's is (it flows into open space beside it at once).
   Without it the water stays still until something next to it changes, as generated water does.
 - A plain `world.setBlockState` of a block that can hold water into a water source keeps the water too;
-  Fluidlogged API does that for any such block.
+  both systems do that for any such block.
 - A block that shipped its own `waterlogged` property keeps the property and its meta bit while old worlds
   may hold it, stops setting it, and calls `migrateStoredProperty` in init. Each chunk is checked once,
   when it loads, and records that in its data (`backportcore:waterlogChecked`).
-- **Every height** (1.3.0): in Caves & Cliffs Backport's extended worlds (y -64 to 319) Core keeps the water
-  outside y 0-255 itself, one store per section (patch P20), saved with the chunk and sent to clients, so every
-  method above works there. Other worlds keep Fluidlogged API's own store. A backport does nothing for it. The
-  `ChunkPrimer` form only takes y 0-255 (Fluidlogged API's primer has no other heights): set deeper water once the
-  chunk exists.
-- Vanilla blocks get waterlogging from Fluidlogged API itself; with its defaults, vanilla slabs and stairs
-  both hold water.
+- **Every height** (1.3.0): in Caves & Cliffs Backport's extended worlds (y -64 to 319) every method above works at
+  every height. Core's own system covers all of it; with Fluidlogged API, Core keeps the water outside y 0-255
+  itself (patch P20). The `ChunkPrimer` form only takes y 0-255 with Fluidlogged API and does nothing with Core's
+  own system: set water once the chunk exists.
+- Vanilla blocks: stairs, slabs, fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves hold water
+  sources, as current Java (setting `waterlogging.vanillaBlocks`).
 
 ## Structures (`structure.*`)
 

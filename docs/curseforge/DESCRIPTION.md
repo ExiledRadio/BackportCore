@@ -63,7 +63,7 @@ LootModifiers.register(new ResourceLocation(MOD_ID, "zombie_star"), LootTableLis
         LootModifiers.addItem(new ItemStack(Items.NETHER_STAR), new RandomValueRange(1), 0.05F));
 ```
 
-*   **Waterlogging** for your blocks, on top of Fluidlogged API.
+*   **Waterlogging** for your blocks and vanilla's, built in and at every height, y -64 to 319 included (Fluidlogged API's when it is installed).
 *   **Registries** for villager and wandering trader trades and for smithing table upgrades. Armor trims show on your armor with Trails & Tales Backport.
 
 ### Entities and players
@@ -125,14 +125,14 @@ Mods tested with the backports, with versions: [COMPATIBILITY.md](https://github
 ## Requirements
 
 *   Minecraft 1.12.2, Forge 14.23.5.2847 or newer
-*   [Fluidlogged API](https://www.curseforge.com/minecraft/mc-mods/fluidlogged-api) 3.3.3 or newer, for waterlogging. The CurseForge app installs it with Backport Core.
+*   Optional: [Fluidlogged API](https://www.curseforge.com/minecraft/mc-mods/fluidlogged-api) 3.3.3 or newer. Waterlogging is built in; with Fluidlogged API installed, it does the waterlogging instead.
 *   Install both on the client and the server, beside the backports that use them
 
 **Recommended: [JustEnoughIDs](https://www.curseforge.com/minecraft/mc-mods/jeid) or [Roughly Enough IDs](https://www.curseforge.com/minecraft/mc-mods/reid).** Minecraft 1.12.2 has 4096 block ids, and the backports together register a lot of blocks and items. With several backports in a big pack the game can run out of ids and crash at startup ("Invalid id 4096 - maximum id range exceeded"). Either mod raises the limit.
 
 ## Install
 
-Drop this jar and Fluidlogged API's in `mods` on both sides. Delete any older version first, or the two copies will crash on startup with a duplicate mod id.
+Drop this jar in `mods` on both sides. Delete any older version first, or the two copies will crash on startup with a duplicate mod id.
 
 ## Troubleshooting: search your log for...
 

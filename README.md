@@ -28,7 +28,7 @@ A Forge 1.12.2 library for the update backports. Its one block is today's jigsaw
   ([docs/CUSTOM_PANORAMA.md](docs/CUSTOM_PANORAMA.md)).
 - **Single features** at any look: Toggle Sneak, F3 + F4, the locator bar and more, each on or off by itself
   ([docs/FEATURES.md](docs/FEATURES.md)).
-- **1.13's waterlogging** for the backports' blocks, through Fluidlogged API when it is installed.
+- **1.13's waterlogging** for the backports' blocks and vanilla's, built in and at every height (Fluidlogged API's instead when it is installed).
 - **1.14's player poses**: the swimming pose and crawling with their 0.6-block box and low eyes, sent to other
   players, drawn lying along the swim (armor included), with the camera easing to the new height; and the
   movement hooks a backport's swimming rules use.
@@ -37,9 +37,9 @@ A Forge 1.12.2 library for the update backports. Its one block is today's jigsaw
 - A **trade registry**, **smithing upgrades** and a table of which backport owns each shared block.
 
 A coremod of its own for its hooks (every patch in `docs/PATCHES.md`; each does what vanilla does until a
-backport or the newest installed version turns it on). No Mixin. Required on the client and the server by every backport that uses it. Waterlogging needs
-[Fluidlogged API](https://www.curseforge.com/minecraft/mc-mods/fluidlogged-api) 3.3.3 or later (installed beside
-it, never bundled); without it everything else works and the backports' blocks stay dry.
+backport or the newest installed version turns it on). No Mixin. Required on the client and the server by every backport that uses it. Waterlogging is built in
+(1.7.0). [Fluidlogged API](https://www.curseforge.com/minecraft/mc-mods/fluidlogged-api) 3.3.3 or later is optional:
+installed beside it (never bundled), it does the waterlogging instead, and worlds move between the two.
 
 ## Building
 

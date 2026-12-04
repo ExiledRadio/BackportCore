@@ -12,6 +12,6 @@
     "logoFile": "pack.png",
     "screenshots": [],
     "requiredMods": [],
-    "dependencies": ["fluidlogged_api"]
+    "dependencies": []
   }
 ]

@@ -9,6 +9,9 @@ usually work too.
 - **Caves & Cliffs Backport's extended height** (y -64 to 319) works with Alfheim 1.6, Phosphor 0.2.6 and 0.2.7, and
   Hesperus 0.2.9.1 to 0.2.9.3. Other versions of those mods turn extended height off, with a log message, until their
   patches are checked. Cubic Chunks, Caves Not Cliffs and Farmer's Future Delight also turn it off.
+- **Fluidlogged API** is optional from 1.7.0: Backport Core has its own waterlogging, which turns itself off when
+  Fluidlogged API is installed. Both keep water in the same chunk data, so a world keeps its water when either is
+  added or removed (another fluid or flowing water kept in a block only shows with Fluidlogged API).
 - **Fluidlogged API** waterlogs vanilla doors, fence gates, buttons and pressure plates by default. Backport Core 1.6.0
   keeps them dry as in current Java (setting: Vanilla Blocks in Water: Vanilla, Sneak to Waterlog, Always).
 - **OptiFine's Connected Textures** draw 1.12.2's glass over the newer glass before Backport Core 1.6.0.

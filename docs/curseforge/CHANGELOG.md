@@ -1,5 +1,7 @@
 # 1.7.0
 
+*   **Waterlogging is built in.** Fluidlogged API is no longer needed: Backport Core keeps water in the backports' blocks and in vanilla's stairs, slabs, fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves, in every world and at every height (y -64 to 319 with Caves & Cliffs Backport). Water flows out of them, buckets fill and empty them, pistons move a block with its water, sponges dry them, glass bottles fill from them and lily pads sit on them. New setting Built-in Waterlogging (on).
+*   Fluidlogged API still works: installed, it does the waterlogging as before and Core's own stays off. Both save water the same way, so a world keeps its water when you add or remove Fluidlogged API.
 *   Parrots now dance to the new music discs.
 *   Sound effects several backports shipped twice now come once from Core, which makes the backport jars smaller.
 *   Fixed: lectern and book page sounds were missing their files.

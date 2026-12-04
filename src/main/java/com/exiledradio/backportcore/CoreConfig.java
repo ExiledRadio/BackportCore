@@ -189,7 +189,8 @@ public final class CoreConfig {
                 "signs, chests, ladders, rails and leaves take only water sources. SNEAK: the same, but sneak while",
                 "placing one of the dry blocks, or while emptying a bucket into it, and it keeps the water. ALWAYS:",
                 "Fluidlogged API's own list decides. The backports' own blocks follow current Java either way.",
-                "Needs Fluidlogged API. Blocks already holding water keep it."
+                "With Backport Core's own waterlogging, ALWAYS adds the doors, fence gates and the rest to the blocks",
+                "holding water. Blocks already holding water keep it."
         })
         @Setting.Server
         public WaterloggingMode vanillaBlocks = WaterloggingMode.VANILLA;

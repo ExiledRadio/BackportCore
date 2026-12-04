@@ -53,16 +53,16 @@ import org.apache.logging.log4j.Logger;
  *
  * <p>Its own small coremod ({@code asm}, every patch in {@code docs/PATCHES.md}) gives the pose engine the
  * hooks 1.12.2 lacks; each patch does exactly what vanilla does until a backport turns its rules on. No
- * Mixin. It requires no other mod. Fluidlogged API, when installed, gives the backports' blocks their water;
- * it and every other mod are reached by name, behind a {@code Loader.isModLoaded} check.
+ * Mixin. It requires no other mod. Waterlogging is built in (waterlog/builtin); Fluidlogged API, when installed,
+ * gives the blocks their water instead; it and every other mod are reached by name, behind a {@code Loader.isModLoaded} check.
  */
 @Mod(
         modid = BackportCore.MOD_ID,
         name = BackportCore.MOD_NAME,
         version = BackportCore.VERSION,
         acceptedMinecraftVersions = "[1.12.2]",
-        // Waterlogging is Fluidlogged API's, on both sides, when it is installed (see waterlog/). Optional: this
-        // only orders it first. Never bundled.
+        // Waterlogging is Fluidlogged API's, on both sides, when it is installed, and Core's own otherwise (see
+        // waterlog/). Optional: this only orders it first. Never bundled.
         // Newer releases, read by Forge's update check and Backport Core's settings screen.
         updateJSON = "https://raw.githubusercontent.com/ExiledRadio/BackportCore/main/updates/backportcore.json",
         dependencies = "after:fluidlogged_api@[3.3.3,)",
