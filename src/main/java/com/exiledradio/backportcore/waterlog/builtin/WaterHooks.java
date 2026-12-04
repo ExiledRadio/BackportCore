@@ -94,6 +94,19 @@ public final class WaterHooks {
         return WATER;
     }
 
+    /**
+     * {@link #view} for {@code BlockFluidRenderer}'s reads while it draws {@code fluid}: only water sees kept water, so
+     * lava's corner heights do not count kept water as liquid beside it.
+     */
+    public static IBlockState view(IBlockAccess access, BlockPos pos, IBlockState fluid) {
+        return fluid == null || fluid.getMaterial() == Material.WATER ? view(access, pos) : access.getBlockState(pos);
+    }
+
+    /** {@link #view} for {@code BlockFluidRenderer.getFluidHeight}'s reads, by the material whose height it works out. */
+    public static IBlockState view(IBlockAccess access, BlockPos pos, Material fluid) {
+        return fluid == null || fluid == Material.WATER ? view(access, pos) : access.getBlockState(pos);
+    }
+
     /** {@link #view} for a liquid's own instance methods: only water sees kept water (lava sees the block). */
     public static IBlockState view(IBlockAccess access, BlockPos pos, Block liquid) {
         IBlockState state = access.getBlockState(pos);
@@ -124,7 +137,10 @@ public final class WaterHooks {
         LIQUID_AT.get().push(pos);
     }
 
-    /** P118, each return of {@code BlockDynamicLiquid.updateTick}. */
+    /**
+     * P118, each return of {@code BlockDynamicLiquid.updateTick}, and its handler for anything thrown out of it (which
+     * rethrows), so a liquid's position never outlives its tick.
+     */
     public static void leaveLiquid() {
         java.util.ArrayDeque<BlockPos> stack = LIQUID_AT.get();
         if (!stack.isEmpty()) {
@@ -182,12 +198,20 @@ public final class WaterHooks {
         if (!BuiltinWater.active() || state == null || !ChunkWater.inRange(pos.getY())) {
             return state;
         }
-        ChunkWater store = BuiltinWater.store(world, pos);
-        if (store == null) {
+        boolean holder = Holders.holds(state.getBlock());
+        // A loaded chunk's store, from the world's index (no chunk or capability lookup): a block that cannot hold
+        // water, set where no water is kept, is all most calls are.
+        ChunkWater store = WaterStore.of(world, pos);
+        if (store != null && !holder && store.size() == 0) {
             return state;
         }
+        if (store == null) {
+            store = setStore(world, pos);
+            if (store == null) {
+                return state;
+            }
+        }
         boolean had = store.has(pos);
-        boolean holder = Holders.holds(state.getBlock());
         if (!had && !holder) {
             return state;
         }
@@ -233,6 +257,22 @@ public final class WaterHooks {
             pend(world, pos, true, flags);
         }
         return state;
+    }
+
+    /**
+     * The store {@code World.setBlockState} will write beside: on a server, the chunk it is about to get (loading or
+     * generating it, as vanilla does a few instructions later), unless vanilla refuses the position first; on a client,
+     * only a loaded chunk (an unloaded one is the empty chunk, which keeps nothing).
+     */
+    @javax.annotation.Nullable
+    private static ChunkWater setStore(World world, BlockPos pos) {
+        if (world.isRemote) {
+            return BuiltinWater.store(world, pos);
+        }
+        if (world.isOutsideBuildHeight(pos) || world.getWorldInfo().getTerrainType() == net.minecraft.world.WorldType.DEBUG_ALL_BLOCK_STATES) {
+            return null;
+        }
+        return WaterStore.of(world.getChunk(pos));
     }
 
     /** Water a captured placement took from a block this tick, given back if Forge restores the block. */
@@ -294,6 +334,9 @@ public final class WaterHooks {
                 snapshotCount = SNAPSHOT_DRY.size();
             }
         }
+        if (carriedCount > 0 && !world.isRemote) {
+            expireCarried(world, false);
+        }
         if (pendingCount == 0) {
             return;
         }
@@ -354,7 +397,15 @@ public final class WaterHooks {
         if (!BuiltinWater.active() || opacity >= waterOpacity()) {
             return opacity;
         }
-        ChunkWater store = WaterStore.of(chunk);
+        // The light engine walks one chunk's column at a time: the last chunk's store, without its capability lookup.
+        Object[] hit = chunkWater;
+        ChunkWater store;
+        if (hit[0] == chunk) {
+            store = (ChunkWater) hit[1];
+        } else {
+            store = WaterStore.of(chunk);
+            chunkWater = new Object[] {chunk, store};
+        }
         if (store == null || store.size() == 0 || !store.has((chunk.x << 4) + x, y, (chunk.z << 4) + z)) {
             return opacity;
         }
@@ -371,10 +422,37 @@ public final class WaterHooks {
     public static IBlockState pathView(IBlockAccess access, BlockPos pos) {
         IBlockState state = access.getBlockState(pos);
         if (BuiltinWater.active() && state.getMaterial() != Material.WATER && Holders.holds(state.getBlock())
-                && WaterStore.has(access, pos) && state.getCollisionBoundingBox(access, pos) == Block.NULL_AABB) {
+                && pathHas(access, pos) && state.getCollisionBoundingBox(access, pos) == Block.NULL_AABB) {
             return WATER;
         }
         return state;
+    }
+
+    private static final Object[] NO_PATH_WORLD = new Object[2];
+    private static final Object[] NO_CHUNK_WATER = new Object[2];
+
+    /** The last block access a path search read through and its world (a search reads one ChunkCache many times). */
+    private static volatile Object[] pathWorld = NO_PATH_WORLD;
+
+    /** The last chunk {@link #chunkOpacity} read and its store. */
+    private static volatile Object[] chunkWater = NO_CHUNK_WATER;
+
+    /** {@link WaterStore#has}, finding the access's world once per access rather than by reflection for each read. */
+    private static boolean pathHas(IBlockAccess access, BlockPos pos) {
+        World world;
+        if (access instanceof World) {
+            world = (World) access;
+        } else {
+            Object[] hit = pathWorld;
+            if (hit[0] == access) {
+                world = (World) hit[1];
+            } else {
+                world = WaterStore.worldOf(access);
+                pathWorld = new Object[] {access, world};
+            }
+        }
+        ChunkWater water = world == null ? null : WaterStore.of(world, pos);
+        return water != null && water.has(pos);
     }
 
     // ---- P113: sponges; P114: pistons ----
@@ -399,9 +477,16 @@ public final class WaterHooks {
     }
 
     private static final ThreadLocal<boolean[]> CARRYING = ThreadLocal.withInitial(() -> new boolean[1]);
-    private static final java.util.Map<World, java.util.Set<BlockPos>> CARRIED =
-            new java.util.WeakHashMap<World, java.util.Set<BlockPos>>();
+    /** Per world: where a moving block carries water to, and the world tick it set out. */
+    private static final java.util.Map<World, java.util.Map<BlockPos, Long>> CARRIED =
+            new java.util.WeakHashMap<World, java.util.Map<BlockPos, Long>>();
     private static volatile int carriedCount;
+
+    /**
+     * World ticks a carried water waits for its block to land (a piston's move takes two); past that the move was
+     * interrupted (the moving block broken, its chunk unloaded) and the water is gone, as the moving block's would be.
+     */
+    private static final long CARRY_TICKS = 3;
 
     /**
      * P114, each {@code setBlockState} of {@code BlockPistonBase.doMove}. A moved block's old position (air, flag 2)
@@ -422,8 +507,9 @@ public final class WaterHooks {
             carrying[0] = false;
             if (!world.isRemote) {
                 synchronized (CARRIED) {
-                    CARRIED.computeIfAbsent(world, w -> new java.util.HashSet<BlockPos>()).add(pos.toImmutable());
-                    carriedCount++;
+                    CARRIED.computeIfAbsent(world, w -> new java.util.HashMap<BlockPos, Long>())
+                            .put(pos.toImmutable(), world.getTotalWorldTime());
+                    carriedCount = countCarried();
                 }
             }
         }
@@ -432,13 +518,52 @@ public final class WaterHooks {
 
     private static boolean takeCarried(World world, BlockPos pos) {
         synchronized (CARRIED) {
-            java.util.Set<BlockPos> set = CARRIED.get(world);
-            if (set != null && set.remove(pos)) {
-                carriedCount--;
-                return true;
+            java.util.Map<BlockPos, Long> map = CARRIED.get(world);
+            Long at = map == null ? null : map.remove(pos);
+            if (at == null) {
+                return false;
             }
-            return false;
+            carriedCount = countCarried();
+            return world.getTotalWorldTime() - at <= CARRY_TICKS;
         }
+    }
+
+    /** Drops the world's carried water older than {@link #CARRY_TICKS}, or all of it ({@code all}: the world unloads). */
+    private static void expireCarried(World world, boolean all) {
+        synchronized (CARRIED) {
+            java.util.Map<BlockPos, Long> map = CARRIED.get(world);
+            if (map == null) {
+                return;
+            }
+            if (all) {
+                CARRIED.remove(world);
+            } else {
+                long now = world.getTotalWorldTime();
+                map.values().removeIf(at -> now - at > CARRY_TICKS);
+                if (map.isEmpty()) {
+                    CARRIED.remove(world);
+                }
+            }
+            carriedCount = countCarried();
+        }
+    }
+
+    /** Held under {@code CARRIED}'s lock. */
+    private static int countCarried() {
+        int n = 0;
+        for (java.util.Map<BlockPos, Long> map : CARRIED.values()) {
+            n += map.size();
+        }
+        return n;
+    }
+
+    /** The world unloads: nothing it carried or left pending lands anywhere. */
+    static void unload(World world) {
+        if (carriedCount > 0) {
+            expireCarried(world, true);
+        }
+        pathWorld = NO_PATH_WORLD;
+        chunkWater = NO_CHUNK_WATER;
     }
 
     // ---- P108: Forge's Block water questions (entities, boats, the camera) ----
