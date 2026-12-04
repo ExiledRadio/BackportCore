@@ -23,7 +23,7 @@ public final class WaterBuckets {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public void bucket(FillBucketEvent event) {
-        if (!BuiltinWater.active() || event.getResult() != Event.Result.DEFAULT || event.isCanceled()) {
+        if (!BuiltinWater.active(event.getWorld()) || event.getResult() != Event.Result.DEFAULT || event.isCanceled()) {
             return;
         }
         RayTraceResult hit = event.getTarget();

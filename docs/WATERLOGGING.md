@@ -25,7 +25,7 @@ Closed at the top of a block, it's the top face. Open, it's the side the trapdoo
 
 | Setting | Default | What it does |
 |---|---|---|
-| `builtIn` | true | Core's own waterlogging when Fluidlogged API is absent. Off: blocks hold no water without Fluidlogged API (as before 1.7.0). Restart to apply. |
+| `builtIn` | true | Core's own waterlogging when Fluidlogged API is absent. Off: blocks hold no water without Fluidlogged API (as before 1.7.0). Restart to apply. On a server the server's value decides: with it off there, clients draw no kept water; with it on there, a client needs it on too to see the water (its log says so). Stays off beside Update Aquatic Backport older than 1.5.0, which would crash with it (the log says so). |
 | `vanillaBlocks` | VANILLA | VANILLA: stairs, slabs, fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves hold water. Doors, buttons and the rest stay dry. SNEAK: sneak to keep water in those dry blocks. ALWAYS: they hold water too. |
 
 ## Choosing blocks: tags

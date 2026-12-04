@@ -216,6 +216,10 @@ public final class Waterlogging {
      * API water is carried through every save untouched ({@link KeptWater}), for when it is installed again.
      */
     public static void init() {
+        if (!isFluidloggedApi()) {
+            // The water channels and the login message, whatever the setting (server and client may differ).
+            com.exiledradio.backportcore.waterlog.builtin.WaterNetwork.init();
+        }
         if (isBuiltIn()) {
             WaterlogMigration.listen();
         } else if (isAvailable()) {

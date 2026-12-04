@@ -199,8 +199,13 @@ public final class CoreConfig {
                 "Without Fluidlogged API: Backport Core's own waterlogging, in every world and at every height. Saved",
                 "as Fluidlogged API saves it, so a world keeps its water when Fluidlogged API is added or removed. With",
                 "Fluidlogged API installed it always does the waterlogging and this does nothing. Off: blocks hold no",
-                "water without Fluidlogged API, as before Backport Core 1.7.0. Takes effect on restart."
+                "water without Fluidlogged API, as before Backport Core 1.7.0. Takes effect on restart.",
+                "",
+                "On a server, the server's value decides: a client with it on draws no kept water and guesses no bucket",
+                "fills while the server has it off. A client needs it on itself (and a restart) to see the water of a",
+                "server that has it on; its log says so."
         })
+        @Setting.Server
         @Config.RequiresMcRestart
         public boolean builtIn = true;
     }
