@@ -48,6 +48,51 @@ public final class WaterHooks {
         return BuiltinWater.kept(access, pos) ? WATER : state;
     }
 
+    /** Per world: positions whose sponge drain was cancelled, and the world tick it was refused in. */
+    private static final java.util.Map<World, java.util.Map<Long, Long>> SPONGE_REFUSED =
+            new java.util.WeakHashMap<World, java.util.Map<Long, Long>>();
+
+    /**
+     * P113, each {@code getBlockState} of {@code BlockSponge.absorb}: as {@link #view}, but kept water reads as water
+     * only once {@code WaterloggingEvent.Drain} (cause SPONGE) allows it. A cancelled block reads as its dry self for
+     * the rest of that tick, so the sponge neither counts it, searches through it, nor fires again for it when its own
+     * neighbor updates call {@code absorb} again (which recursed without end when the drain was refused later).
+     */
+    public static IBlockState spongeView(IBlockAccess access, BlockPos pos) {
+        IBlockState state = access.getBlockState(pos);
+        if (!BuiltinWater.active() || state.getMaterial() == Material.WATER || !Holders.holds(state.getBlock())
+                || !BuiltinWater.kept(access, pos)) {
+            return state;
+        }
+        if (access instanceof World && !((World) access).isRemote) {
+            World world = (World) access;
+            long now = world.getTotalWorldTime();
+            synchronized (SPONGE_REFUSED) {
+                java.util.Map<Long, Long> refused = SPONGE_REFUSED.get(world);
+                Long at = refused == null ? null : refused.get(pos.toLong());
+                if (at != null && at == now) {
+                    return state;
+                }
+            }
+            if (!com.exiledradio.backportcore.waterlog.WaterloggingEvent.drain(world, pos, state,
+                    com.exiledradio.backportcore.waterlog.WaterloggingEvent.Cause.SPONGE, null)) {
+                synchronized (SPONGE_REFUSED) {
+                    java.util.Map<Long, Long> refused = SPONGE_REFUSED.get(world);
+                    if (refused == null) {
+                        refused = new java.util.HashMap<Long, Long>();
+                        SPONGE_REFUSED.put(world, refused);
+                    }
+                    if (refused.size() > 4096) {
+                        refused.values().removeIf(t -> t != now);
+                    }
+                    refused.put(pos.toLong(), now);
+                }
+                return state;
+            }
+        }
+        return WATER;
+    }
+
     /** {@link #view} for a liquid's own instance methods: only water sees kept water (lava sees the block). */
     public static IBlockState view(IBlockAccess access, BlockPos pos, Block liquid) {
         IBlockState state = access.getBlockState(pos);

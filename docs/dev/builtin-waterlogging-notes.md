@@ -82,3 +82,7 @@ pseudo surface as water for OptiFine. LegacyWater converts pseudo metadata to re
    Core (waterlog/fluidlogged/*, loaded only by name when FL present; WaterloggableTransformer/ExtendedFluidStates check FL first;
    FluidDisplaceTransformer only targets an FL class), UA (FluidloggedAccess behind isFluidloggedApi; WaterClient by class name),
    Wild (LeavesWater registered only if fluidlogged_api loaded), Tricky Trials (string targets only). No unguarded refs found.
+2. Sponges: WaterloggingEvent.Drain with Cause.SPONGE. P113 now swaps BlockSponge.absorb's getBlockState for WaterHooks.spongeView,
+   which fires Drain when the sponge reaches kept water; cancelled -> block reads dry (not counted, not searched through), and is
+   remembered for that world tick so neighbor-update re-absorbs don't re-ask (the earlier StackOverflow). Self-test 14c: cancelled
+   (water kept, sponge stays dry, not asked again), allowed (dried, sponge wet). builtinwater 72/72 without FL.

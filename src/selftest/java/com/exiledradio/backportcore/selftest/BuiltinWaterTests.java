@@ -366,6 +366,33 @@ final class BuiltinWaterTests {
                 evOut = net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.WATER_BUCKET)
                         .dispense(evSource, new ItemStack(Items.WATER_BUCKET));
                 check("builtin 14c: an uncancelled fill goes ahead", Waterlogging.hasWater(world, evAt) && evOut.getItem() == Items.BUCKET, evOut);
+                // sponges: a cancelled drain leaves the block (no endless re-absorbing), an allowed one dries it
+                cancel[0] = true;
+                world.setBlockState(evAt.up(), Blocks.SPONGE.getDefaultState(), 3);
+                check("builtin 14c: a cancelled sponge drain keeps the water", Waterlogging.hasWater(world, evAt)
+                        && seen.contains("drain SPONGE"), seen);
+                check("builtin 14c: a sponge that drained nothing stays dry",
+                        !world.getBlockState(evAt.up()).getValue(net.minecraft.block.BlockSponge.WET), world.getBlockState(evAt.up()));
+                int spongeEvents = java.util.Collections.frequency(seen, "drain SPONGE");
+                world.neighborChanged(evAt.up(), Blocks.STONE, evAt);
+                check("builtin 14c: the refused block is not asked again in the same tick",
+                        java.util.Collections.frequency(seen, "drain SPONGE") == spongeEvents, seen);
+                world.setBlockState(evAt.up(), Blocks.AIR.getDefaultState(), 3);
+                final BlockPos evAt2 = evAt.west(2);
+                java.util.List<String> seen2 = new java.util.ArrayList<String>();
+                EventProbe allow = new EventProbe(evAt2, seen2, new boolean[] {false});
+                MinecraftForge.EVENT_BUS.register(allow);
+                try {
+                    world.setBlockState(evAt2, Blocks.AIR.getDefaultState(), 3 | Waterlogging.REMOVE_WATER);
+                    Waterlogging.placeWithWater(world, evAt2, TestBlocks.optional.getDefaultState(), 3);
+                    world.setBlockState(evAt2.up(), Blocks.SPONGE.getDefaultState(), 3);
+                    check("builtin 14c: an allowed sponge drain dries the block and wets the sponge", !Waterlogging.hasWater(world, evAt2)
+                            && seen2.contains("drain SPONGE") && world.getBlockState(evAt2.up()).getValue(net.minecraft.block.BlockSponge.WET),
+                            seen2 + " " + world.getBlockState(evAt2.up()));
+                    world.setBlockState(evAt2.up(), Blocks.AIR.getDefaultState(), 3);
+                } finally {
+                    MinecraftForge.EVENT_BUS.unregister(allow);
+                }
             } finally {
                 MinecraftForge.EVENT_BUS.unregister(listener);
             }

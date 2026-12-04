@@ -12,12 +12,12 @@ import javax.annotation.Nullable;
 
 /**
  * Fired on {@link MinecraftForge#EVENT_BUS} when Core's built-in waterlogging is about to give a block water
- * ({@link Fill}) or take it away ({@link Drain}) because of a player's bucket or a dispenser. Cancel it to stop the
- * change: the block keeps what it had, and the bucket or dispenser does nothing there. Sponges are not
- * covered (vanilla's sponge would keep finding the water it was refused).
+ * ({@link Fill}) or take it away ({@link Drain}) because of a player's bucket, a dispenser or (drain only) a sponge. Cancel it to
+ * stop the change: the block keeps what it had, and the bucket or dispenser does nothing there; a sponge leaves that
+ * block, does not search through it, and is not asked again for it in the same tick.
  * <p>
  * Fired on both sides for a player's bucket (as Forge's {@code FillBucketEvent}), on the server otherwise. Not fired
- * for calls to {@link Waterlogging}'s own methods (the caller asked for the change), for sponges, structure and terrain
+ * for calls to {@link Waterlogging}'s own methods (the caller asked for the change), for structure and terrain
  * placement, or while Fluidlogged API is installed (it handles buckets and sponges itself).
  */
 public abstract class WaterloggingEvent extends Event {
@@ -27,7 +27,9 @@ public abstract class WaterloggingEvent extends Event {
         /** A player's bucket; {@link #getPlayer()} is set. */
         BUCKET,
         /** A dispenser with a bucket in front of the block. */
-        DISPENSER
+        DISPENSER,
+        /** A sponge soaking up the water (drain only). Posted when the sponge reaches the block. */
+        SPONGE
     }
 
     private final World world;
@@ -62,7 +64,7 @@ public abstract class WaterloggingEvent extends Event {
         return this.cause;
     }
 
-    /** The player using the bucket, or null for a dispenser. */
+    /** The player using the bucket, or null for a dispenser or sponge. */
     @Nullable
     public EntityPlayer getPlayer() {
         return this.player;

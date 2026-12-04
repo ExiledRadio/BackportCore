@@ -176,10 +176,11 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
                 n += viewsIn(node, "onItemRightClick", "func_77659_a");
                 break;
             case "net.minecraft.block.BlockSponge": {
-                n += viewsIn(node, "absorb", "func_176312_d");
                 int s = 0;
                 for (MethodNode m : node.methods) {
                     if (named(m.name, "absorb", "func_176312_d")) {
+                        // spongeView: kept water reads as water once WaterloggingEvent.Drain (SPONGE) allows it
+                        n += views(m, "spongeView");
                         s += swapSet(m, "spongeSet");
                     }
                 }

@@ -89,7 +89,7 @@ and modded fluids sit unused until Fluidlogged API is back.
 **A modded block should hold water but doesn't.** Add it to `backportcore:waterloggable`, or use `/backportcore water import`
 if your pack had it in Fluidlogged API's whitelist.
 
-**Do sponges fire `WaterloggingEvent`?** No, only buckets and dispensers do. Sponges always dry blocks.
+**Do sponges fire `WaterloggingEvent`?** Yes: `Drain` with cause `SPONGE`. Cancelled, the sponge leaves that block alone.
 
 **Shaders and OptiFine?** Water inside a block renders as water, with the water block id, with and without Fluidlogged API.
 

@@ -540,10 +540,12 @@ Waterlogging.migrateStoredProperty(block, WATERLOGGED); // a released block's ow
   entry is optional. Entries for other fluids only, unknown classes and keys Core has no use for (`boxes`,
   `canFluidFlow`) are listed in chat and the log. Run it again to replace the earlier import; delete the folder to undo.
 - **Fill and drain events** (1.7.0, Core's own system): `waterlog.WaterloggingEvent.Fill` and `.Drain` are posted on
-  `MinecraftForge.EVENT_BUS` before a player's bucket or a dispenser gives a block water or takes it away. Both are
+  `MinecraftForge.EVENT_BUS` before a player's bucket or a dispenser gives a block water or takes it away, and (`Drain`)
+  when a sponge reaches a block holding water. Both are
   cancellable: the block keeps what it had and the bucket or dispenser does nothing there (a cancelled bucket cancels
-  Forge's `FillBucketEvent`). `getWorld()`, `getPos()`, `getState()`, `getCause()` (`BUCKET` or `DISPENSER`) and
-  `getPlayer()` (null for a dispenser). Not posted for `Waterlogging`'s own methods, sponges, structure or terrain
+  Forge's `FillBucketEvent`). `getWorld()`, `getPos()`, `getState()`, `getCause()` (`BUCKET`, `DISPENSER` or `SPONGE`) and
+  `getPlayer()` (null for a dispenser or sponge). A sponge refused a block leaves it, does not search through it and
+  is not asked again for it that tick. Not posted for `Waterlogging`'s own methods, structure or terrain
   placement, or while Fluidlogged API is installed (it handles buckets itself).
 
 ```java
