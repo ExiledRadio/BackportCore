@@ -107,7 +107,7 @@ final class BuiltinWaterTests {
             for (String patch : new String[] {"P106", "P107", "P108", "P113", "P114"}) {
                 check("builtin: " + patch + " applied", "applied".equals(Asm.state(patch)), Asm.state(patch));
             }
-            for (int slot = 0; slot < 14; slot++) {
+            for (int slot = 0; slot < 16; slot++) {
                 floor(world, at(slot));
             }
 
@@ -285,6 +285,47 @@ final class BuiltinWaterTests {
             template.addBlocksToWorld(world, into, new net.minecraft.world.gen.structure.template.PlacementSettings());
             check("builtin 14: a template's fence placed into water keeps it", world.getBlockState(into).getBlock() == Blocks.OAK_FENCE
                     && Waterlogging.hasWater(world, into), world.getBlockState(into));
+
+            // 14b. a modern structure file's waterlogged=true (phase 2): water kept in the block, false stays dry
+            NBTTagCompound file = new NBTTagCompound();
+            NBTTagList size = new NBTTagList();
+            size.appendTag(new net.minecraft.nbt.NBTTagInt(2));
+            size.appendTag(new net.minecraft.nbt.NBTTagInt(1));
+            size.appendTag(new net.minecraft.nbt.NBTTagInt(1));
+            file.setTag("size", size);
+            NBTTagList palette = new NBTTagList();
+            for (String wetFlag : new String[] {"true", "false"}) {
+                NBTTagCompound entryState = new NBTTagCompound();
+                entryState.setString("Name", "minecraft:oak_slab");
+                NBTTagCompound props = new NBTTagCompound();
+                props.setString("type", "bottom");
+                props.setString("waterlogged", wetFlag);
+                entryState.setTag("Properties", props);
+                palette.appendTag(entryState);
+            }
+            file.setTag("palette", palette);
+            NBTTagList blocks = new NBTTagList();
+            for (int i = 0; i < 2; i++) {
+                NBTTagCompound blk = new NBTTagCompound();
+                NBTTagList bp = new NBTTagList();
+                bp.appendTag(new net.minecraft.nbt.NBTTagInt(i));
+                bp.appendTag(new net.minecraft.nbt.NBTTagInt(0));
+                bp.appendTag(new net.minecraft.nbt.NBTTagInt(0));
+                blk.setTag("pos", bp);
+                blk.setInteger("state", i);
+                blocks.appendTag(blk);
+            }
+            file.setTag("blocks", blocks);
+            file.setTag("entities", new NBTTagList());
+            file.setInteger("DataVersion", 3465);
+            BlockPos modern = at(14);
+            com.exiledradio.backportcore.structure.ModernTemplate.read(new net.minecraft.util.ResourceLocation("bcst", "wet_slabs"), file)
+                    .place(world, modern, com.exiledradio.backportcore.structure.TemplatePlacement.of(
+                            net.minecraft.util.Rotation.NONE, net.minecraft.util.Mirror.NONE));
+            check("builtin 14b: a modern file's waterlogged=true slab keeps water", world.getBlockState(modern).getBlock() == Blocks.WOODEN_SLAB
+                    && Waterlogging.hasWaterSource(world, modern), world.getBlockState(modern));
+            check("builtin 14b: its waterlogged=false slab is dry", world.getBlockState(modern.east()).getBlock() == Blocks.WOODEN_SLAB
+                    && !Waterlogging.hasWater(world, modern.east()), world.getBlockState(modern.east()));
 
             // 15. another fluid kept for Fluidlogged API: written raw here, read by the reload runs
             BlockPos lavaAt = at(12);
