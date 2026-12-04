@@ -30,7 +30,6 @@
 
 *   **Biome Weights**: one list for every backport's biomes, at the bottom of the settings screen's Family page under Overworld and Nether headings and from a Biome Weights button on Create New World's More World Options, or `biomes.weights` in `config/backportcore.cfg` (`trailsandtalesbackport:cherry_grove=2`). 1 is the default, 2 doubles a biome, and 0 (shown as Off) turns it off. Only new chunks change. On a server, operators set it from the Family page. Each backport's old `biomes.weights` values are copied over on first start.
 *   **Goats moved to Backport Core** from Caves & Cliffs and Wild Update. Goats and goat spawn eggs in your worlds load unchanged. With only Wild Update installed, goats now get Caves & Cliffs' goat fixes.
-*   The goat spawn egg uses its modern 1.21.5 texture again, and sits after the fox egg in the Spawn Eggs tab (it had dropped to the end after the move to Core).
 *   **The newer horses**: with the modern textures on, horses, donkeys, mules, and skeleton and zombie horses use 1.13's model and 1.14's textures, coats, markings and horse armor.
 *   **The newer vex**: 1.19.3's model and textures, with Wild Update Backport and the modern textures on.
 *   **Smithing in JEI and HEI**: one page per trim template that steps through every armor piece in every trim material, with a turning armor stand wearing the result. Netherite upgrades have pages too. Needs Trails & Tales Backport.

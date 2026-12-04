@@ -1,5 +1,25 @@
 # 1.7.0
 
+*   **Built-in waterlogging without Fluidlogged API** (`waterlog.*`, docs/WATERLOGGING.md). `WaterBackend` picks
+    Fluidlogged API when it is installed, else Core's own (`waterlog.builtin`), unless setting `waterlogging.builtIn`
+    (on, restart) is off. Kept water is saved in the same chunk format as Fluidlogged API's, so worlds move between
+    the two. Water ticks and flow out of holders, buckets, dispensers, pistons, sponges, glass bottles, lily pads,
+    pathfinding, block snapshots and structure templates handle it; clients render and sync it, at every height
+    (extended worlds included). Patches P106-P118: fluid view, `setBlockState`, entity hooks, render layers, sponge,
+    pistons, pathfinding (P115), flowing water stopping at holders (P116), kept water dimming light (P117), water under
+    a closed trapdoor face (P118). Trapdoors take 26.3's closed and open faces; leaves never hide their own water's
+    faces (26.3 `noOcclusion`).
+*   `/backportcore water` (`get`, `set`, `count`, `dump`) and an F3 line for kept water. `/backportcore water import`
+    moves Fluidlogged API's whitelist (`config/fluidlogged_api/whitelist.jsonc`) to `backportcore:waterloggable` and
+    lists what it can't move (clean-room, from the file format).
+*   Block tags `backportcore:waterloggable` and `backportcore:never_waterloggable` add and remove holders in built-in
+    mode. Modern structure files' `waterlogged=true` keeps water without Fluidlogged API.
+*   `WaterloggingEvent.Fill` and `.Drain`, cancellable, for buckets, dispensers and sponges (built-in mode); a
+    cancelled sponge block is skipped.
+*   API-only jar `com.exiledradio:backportcore-api` (the `waterlog.*` API, compile only): `gradlew publishApi` puts
+    it in build/repo; jitpack.yml.
+*   Self-tests: groups `builtinwater`, `builtinwaterreload` and `waterbench` (`-PnoFluidlogged`); the runner skips the
+    Fluidlogged-only water tests without Fluidlogged API.
 *   Parrots now dance to the new music discs.
 *   Shared sound effects: 235 files several backports shipped identically now live once in `assets/backportcore/sounds/shared/`; the backports' `sounds.json` lists point there (and at Core's existing copies). Sound event names are unchanged.
 *   `modern/item/book/close_put1-2` and `open_flip1-3` were named in `sounds.json` since 1.6.0 but missing from the jar; they are in it now.
@@ -98,10 +118,6 @@
     advancement. The goat's leap now also refuses Core's supplied honey block, not only Buzzy Bees'.
 *   Patch P101 (`asm/SpawnEggAliasTransformer`, `ownership/EntityAliases`): a spawn egg naming an entity a world
     remapped (an old goat egg) hatches, colors and names as the entity's current name; the egg's tag is unchanged.
-*   The goat's spawn egg: after the move to Core, `CreativePlacement.placeSpawnEgg` was never called for
-    `backportcore:goat`, so in the 1.21.5 look it stayed the tinted 1.12.2 egg (no `minecraft:goat_spawn_egg`
-    texture) and sat at the end of the Spawn Eggs tab. It is placed as `minecraft:goat_spawn_egg` again, after
-    the fox egg and before the llama's, as before the move.
 *   `docs/DEDUP_AUDIT.md`: the family's remaining duplicate code and assets, with risk and effort for each.
 *   Performance, from a Spark profile flying into new chunks (2026-12-01), same output: `ScatteredStructure.rule()`
     keeps its world's `StartRules` answer once settled (`StartRules.settled`); the synchronized WeakHashMap lookup per
