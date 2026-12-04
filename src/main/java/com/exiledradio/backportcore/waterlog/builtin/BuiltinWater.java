@@ -146,6 +146,7 @@ public final class BuiltinWater implements WaterBackend {
         } else {
             world.markBlockRangeForRenderUpdate(pos, pos);
         }
+        world.checkLight(pos);
         if (state.getBlock() instanceof Waterloggable) {
             ((Waterloggable) state.getBlock()).onWaterChanged(world, pos, world.getBlockState(pos), water);
         }

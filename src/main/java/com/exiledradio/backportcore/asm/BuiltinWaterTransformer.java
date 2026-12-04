@@ -43,6 +43,11 @@ import java.util.List;
  *   <li>P115 {@code SwimNodeProcessor}, {@code WalkNodeProcessor}: their block reads see the water kept in a block
  *   with no collision box (kelp, seagrass) as water ({@code WaterHooks.pathView}), as 26.3's node evaluators read
  *   the fluid.</li>
+ *   <li>P116 {@code BlockDynamicLiquid.isBlocked}: flowing water does not wash away a block that can hold water
+ *   ({@code WaterHooks.blocksFlow}), as 26.3's water never replaces a waterloggable block.</li>
+ *   <li>P117 the light engine's reads of a block's opacity in {@code World} and {@code Chunk}: a block keeping water
+ *   dims light at least as water does ({@code WaterHooks.lightOpacity}, {@code chunkOpacity}); the block's own
+ *   {@code getLightOpacity} answers as before.</li>
  *   <li>P114 {@code BlockPistonBase.doMove}: its {@code setBlockState} calls ({@code WaterHooks.pistonSet}), so a
  *       pushed block carries its water.</li>
  * </ul>
@@ -101,6 +106,7 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
             case "net.minecraft.block.BlockPistonBase":
             case "net.minecraft.pathfinding.SwimNodeProcessor":
             case "net.minecraft.pathfinding.WalkNodeProcessor":
+            case "net.minecraft.world.chunk.Chunk":
                 if (off()) {
                     return basicClass;
                 }
@@ -135,6 +141,15 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
             }
             case "net.minecraft.block.BlockDynamicLiquid":
             case "net.minecraft.block.BlockStaticLiquid":
+                if (className.endsWith("BlockDynamicLiquid")) {
+                    MethodNode blocked = Asm.method(node, "isBlocked", "func_176372_g", "(" + WORLD + POS + STATE + ")Z");
+                    if (blocked != null) {
+                        headInt(blocked, HOOKS, "blocksFlow", "(Lnet/minecraft/block/Block;" + STATE + ")I", 0, 3);
+                        Asm.applied("P116", "flowing water stops at blocks that can hold water (BlockDynamicLiquid.isBlocked)");
+                    } else {
+                        Asm.skipped("P116", "flowing water stops at blocks that can hold water", "isBlocked not found");
+                    }
+                }
                 for (MethodNode m : node.methods) {
                     n += views(m, (m.access & Opcodes.ACC_STATIC) == 0);
                 }
@@ -202,6 +217,27 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
                 Asm.skipped("P115", "mobs path through kept water", "no getBlockState in " + className);
                 return bytes;
             }
+            case "net.minecraft.world.chunk.Chunk": {
+                MethodNode op = Asm.method(node, "getBlockLightOpacity", "func_150808_b", "(III)I");
+                if (op == null) {
+                    Asm.skipped("P117b", "kept water dims sky light down a column", "Chunk.getBlockLightOpacity(III) not found");
+                    return bytes;
+                }
+                for (AbstractInsnNode insn : op.instructions.toArray()) {
+                    if (insn.getOpcode() == Opcodes.IRETURN) {
+                        InsnList call = new InsnList();
+                        call.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                        call.add(new VarInsnNode(Opcodes.ILOAD, 1));
+                        call.add(new VarInsnNode(Opcodes.ILOAD, 2));
+                        call.add(new VarInsnNode(Opcodes.ILOAD, 3));
+                        call.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "chunkOpacity", "(ILnet/minecraft/world/chunk/Chunk;III)I", false));
+                        op.instructions.insertBefore(insn, call);
+                    }
+                }
+                int sw = swapOpacity(node);
+                Asm.applied("P117b", "kept water dims sky light down a column (Chunk.getBlockLightOpacity, " + sw + " reads)");
+                return Asm.write(node);
+            }
             case "net.minecraft.world.World": {
                 MethodNode set = Asm.method(node, "setBlockState", "func_180501_a", SET_STATE);
                 if (set == null) {
@@ -226,6 +262,12 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
                     }
                 }
                 Asm.applied("P107", "water kept with blocks (World.setBlockState)");
+                int sw = swapOpacity(node);
+                if (sw > 0) {
+                    Asm.applied("P117", "kept water dims light (World's light reads, " + sw + ")");
+                } else {
+                    Asm.skipped("P117", "kept water dims light", "no getLightOpacity(world, pos) in World");
+                }
                 return Asm.write(node);
             }
             case "net.minecraft.block.Block": {
@@ -391,6 +433,25 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
                         && call.desc.equals(SET_STATE)) {
                     m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, hook, "(" + WORLD + POS + STATE + "I)Z", false));
                     n++;
+                }
+            }
+        }
+        return n;
+    }
+
+    /** Every state.getLightOpacity(world, pos) in the class becomes WaterHooks.lightOpacity(state, world, pos). */
+    private static int swapOpacity(ClassNode node) {
+        int n = 0;
+        for (MethodNode m : node.methods) {
+            for (AbstractInsnNode insn : m.instructions.toArray()) {
+                if (insn.getOpcode() == Opcodes.INVOKEINTERFACE) {
+                    MethodInsnNode call = (MethodInsnNode) insn;
+                    if (call.owner.equals("net/minecraft/block/state/IBlockState") && call.name.equals("getLightOpacity")
+                            && call.desc.equals("(" + ACCESS + POS + ")I")) {
+                        m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "lightOpacity",
+                                "(" + STATE + ACCESS + POS + ")I", false));
+                        n++;
+                    }
                 }
             }
         }

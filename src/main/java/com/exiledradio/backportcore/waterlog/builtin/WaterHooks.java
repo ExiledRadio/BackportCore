@@ -236,6 +236,40 @@ public final class WaterHooks {
         }
     }
 
+    // ---- P116: flow; P117: light ----
+
+    /** P116 head: 1 (blocked) when water flows at a block that can hold water, else -1 (vanilla decides). */
+    public static int blocksFlow(Block liquid, IBlockState state) {
+        return BuiltinWater.active() && liquid.getDefaultState().getMaterial() == Material.WATER && Holders.holds(state.getBlock()) ? 1 : -1;
+    }
+
+    /** Water's own light opacity (3 in 1.12.2; 1 when a backport sets today's). */
+    private static int waterOpacity() {
+        return WATER.getLightOpacity();
+    }
+
+    /** P117, the light engine's {@code state.getLightOpacity(world, pos)}: at least water's where the block keeps water. */
+    public static int lightOpacity(IBlockState state, IBlockAccess access, BlockPos pos) {
+        int opacity = state.getLightOpacity(access, pos);
+        if (!BuiltinWater.active() || !Holders.holds(state.getBlock())) {
+            return opacity;
+        }
+        int water = waterOpacity();
+        return opacity < water && WaterStore.has(access, pos) ? water : opacity;
+    }
+
+    /** P117b, {@code Chunk.getBlockLightOpacity(x, y, z)} (x, z inside the chunk): as {@link #opacity}. */
+    public static int chunkOpacity(int opacity, net.minecraft.world.chunk.Chunk chunk, int x, int y, int z) {
+        if (!BuiltinWater.active() || opacity >= waterOpacity()) {
+            return opacity;
+        }
+        ChunkWater store = WaterStore.of(chunk);
+        if (store == null || store.size() == 0 || !store.has((chunk.x << 4) + x, y, (chunk.z << 4) + z)) {
+            return opacity;
+        }
+        return Holders.holds(chunk.getBlockState(x, y, z).getBlock()) ? waterOpacity() : opacity;
+    }
+
     // ---- P115: pathfinding ----
 
     /**
