@@ -1,0 +1,149 @@
+package com.exiledradio.backportcore.waterlog.builtin;
+
+import com.exiledradio.backportcore.waterlog.Waterlogging;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.command.CommandBase;
+import net.minecraft.command.CommandException;
+import net.minecraft.command.ICommandSender;
+import net.minecraft.command.WrongUsageException;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraft.world.World;
+import net.minecraft.world.chunk.Chunk;
+
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * {@code /backportcore water ...}, for checking waterlogging in a pack (permission level 2):
+ * <ul>
+ *   <li>{@code water [get] [<x> <y> <z>]}: which system runs, and the block and water at the position (default:
+ *   where the sender stands).</li>
+ *   <li>{@code water set <x> <y> <z> true|false}: adds or removes the block's water ({@code Waterlogging.setWater}).</li>
+ *   <li>{@code water count [<radius>]}: water kept in loaded chunks within the radius (chunks, default 4, at most 16),
+ *   and entries kept for Fluidlogged API (another fluid, flowing water). Core's own system only.</li>
+ *   <li>{@code water dump [<x> <y> <z>]}: every position keeping water in that chunk, and its kept entries.</li>
+ * </ul>
+ */
+public final class WaterCommand {
+
+    private static final int SHOWN = 20;
+    static final List<String> SUBS = Arrays.asList("get", "set", "count", "dump");
+
+    private WaterCommand() {
+    }
+
+    private static void say(ICommandSender sender, String text) {
+        sender.sendMessage(new TextComponentString(text));
+    }
+
+    private static String system() {
+        return Waterlogging.isFluidloggedApi() ? "Fluidlogged API" : Waterlogging.isBuiltIn() ? "Backport Core (built in)"
+                : "off (no Fluidlogged API, setting waterlogging.builtIn off)";
+    }
+
+    /** @param args the arguments after "water" */
+    public static void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+        World world = sender.getEntityWorld();
+        String sub = args.length == 0 ? "get" : args[0];
+        if (!SUBS.contains(sub)) {
+            // "water <x> <y> <z>"
+            sub = "get";
+            String[] shifted = new String[args.length + 1];
+            shifted[0] = "get";
+            System.arraycopy(args, 0, shifted, 1, args.length);
+            args = shifted;
+        }
+        switch (sub) {
+            case "get": {
+                BlockPos pos = args.length >= 4 ? CommandBase.parseBlockPos(sender, args, 1, false) : sender.getPosition();
+                IBlockState state = world.getBlockState(pos);
+                say(sender, "Waterlogging: " + system());
+                say(sender, pos.getX() + " " + pos.getY() + " " + pos.getZ() + ": " + state);
+                say(sender, "  water: " + Waterlogging.hasWater(world, pos) + ", source: " + Waterlogging.hasWaterSource(world, pos)
+                        + ", can hold water: " + Waterlogging.canHoldWater(state, world, pos));
+                return;
+            }
+            case "set": {
+                if (args.length != 5) {
+                    throw new WrongUsageException("/backportcore water set <x> <y> <z> true|false");
+                }
+                BlockPos pos = CommandBase.parseBlockPos(sender, args, 1, false);
+                boolean water = CommandBase.parseBoolean(args[4]);
+                boolean done = Waterlogging.setWater(world, pos, water, 3);
+                say(sender, done ? "Water " + (water ? "added at " : "removed at ") + pos.getX() + " " + pos.getY() + " " + pos.getZ()
+                        : "Nothing changed (the block cannot hold water, or already is as asked).");
+                return;
+            }
+            case "count": {
+                requireBuiltIn();
+                int radius = args.length >= 2 ? CommandBase.parseInt(args[1], 0, 16) : 4;
+                ChunkPos center = new ChunkPos(sender.getPosition());
+                int chunks = 0;
+                int water = 0;
+                int kept = 0;
+                for (int x = center.x - radius; x <= center.x + radius; x++) {
+                    for (int z = center.z - radius; z <= center.z + radius; z++) {
+                        Chunk chunk = world.getChunkProvider().getLoadedChunk(x, z);
+                        ChunkWater store = chunk == null ? null : WaterStore.of(chunk);
+                        if (store != null) {
+                            chunks++;
+                            water += store.size();
+                            kept += store.keptCount();
+                        }
+                    }
+                }
+                say(sender, "Waterlogging: " + system() + ". " + chunks + " loaded chunks within " + radius + ": " + water
+                        + " blocks keep water, " + kept + " entries kept for Fluidlogged API (unused here).");
+                return;
+            }
+            case "dump": {
+                requireBuiltIn();
+                BlockPos pos = args.length >= 4 ? CommandBase.parseBlockPos(sender, args, 1, false) : sender.getPosition();
+                Chunk chunk = world.getChunkProvider().getLoadedChunk(pos.getX() >> 4, pos.getZ() >> 4);
+                ChunkWater store = chunk == null ? null : WaterStore.of(chunk);
+                if (store == null) {
+                    say(sender, "That chunk is not loaded.");
+                    return;
+                }
+                List<BlockPos> positions = store.positions();
+                say(sender, "Chunk " + (pos.getX() >> 4) + ", " + (pos.getZ() >> 4) + ": " + positions.size() + " blocks keep water");
+                for (int i = 0; i < positions.size() && i < SHOWN; i++) {
+                    BlockPos p = positions.get(i);
+                    say(sender, "  " + p.getX() + " " + p.getY() + " " + p.getZ() + " " + world.getBlockState(p).getBlock().getRegistryName());
+                }
+                if (positions.size() > SHOWN) {
+                    say(sender, "  ... and " + (positions.size() - SHOWN) + " more");
+                }
+                for (NBTTagCompound tag : store.keptEntries()) {
+                    BlockPos p = BlockPos.fromLong(tag.getLong("pos"));
+                    say(sender, "  kept for Fluidlogged API: " + tag.getString("id") + " at " + p.getX() + " " + p.getY() + " " + p.getZ());
+                }
+                return;
+            }
+            default:
+                throw new WrongUsageException("/backportcore water [get|set|count|dump]");
+        }
+    }
+
+    private static void requireBuiltIn() throws CommandException {
+        if (!BuiltinWater.active()) {
+            throw new CommandException("Only with Backport Core's own waterlogging (now: " + system() + ").");
+        }
+    }
+
+    public static List<String> complete(String[] args) {
+        if (args.length == 1) {
+            return CommandBase.getListOfStringsMatchingLastWord(args, SUBS);
+        }
+        if (args.length == 5 && "set".equals(args[0])) {
+            return CommandBase.getListOfStringsMatchingLastWord(args, "true", "false");
+        }
+        return Collections.emptyList();
+    }
+}

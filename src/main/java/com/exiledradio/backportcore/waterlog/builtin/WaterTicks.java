@@ -41,7 +41,7 @@ public final class WaterTicks {
     private static Method possible;
     private static Method canFlowInto;
     private static Method tryFlowInto;
-    private static boolean reflected;
+    private static volatile boolean reflected;
 
     /** Five ticks from now, the kept water at the position spreads. */
     static void schedule(World world, BlockPos pos) {
@@ -97,11 +97,27 @@ public final class WaterTicks {
                 }
             }
         }
+        long t0 = System.nanoTime();
         for (BlockPos pos : due) {
             if (world.isBlockLoaded(pos) && BuiltinWater.kept(world, pos)) {
                 spread(world, pos);
             }
         }
+        long spent = System.nanoTime() - t0;
+        if (spent > maxTickNanos) {
+            maxTickNanos = spent;
+        }
+    }
+
+    /** The longest one world tick spent on kept water's ticks since {@link #resetTiming} (for the benchmark). */
+    private static volatile long maxTickNanos;
+
+    public static long maxTickNanos() {
+        return maxTickNanos;
+    }
+
+    public static void resetTiming() {
+        maxTickNanos = 0;
     }
 
     @SubscribeEvent
@@ -122,9 +138,12 @@ public final class WaterTicks {
         return holder.getBlockFaceShape(world, pos, side) != BlockFaceShape.SOLID;
     }
 
-    private static synchronized boolean reflect() {
+    private static boolean reflect() {
+        return reflected ? possible != null : reflectOnce();
+    }
+
+    private static synchronized boolean reflectOnce() {
         if (!reflected) {
-            reflected = true;
             try {
                 possible = ReflectionHelper.findMethod(BlockDynamicLiquid.class, "getPossibleFlowDirections", "func_176376_e",
                         World.class, BlockPos.class);
@@ -136,6 +155,7 @@ public final class WaterTicks {
                 BackportCore.LOGGER.warn("Waterlogging: vanilla's water flow methods not found; kept water will not flow out.", e);
                 possible = null;
             }
+            reflected = true;
         }
         return possible != null;
     }
@@ -154,6 +174,23 @@ public final class WaterTicks {
             boolean downOpen = passes(world, pos, holder, EnumFacing.DOWN);
             if (downOpen && (Boolean) canFlowInto.invoke(water, world, down, WaterHooks.view(world, down))) {
                 tryFlowInto.invoke(water, world, down, below, 8);
+                return;
+            }
+            // Fast path: no open side water could enter (a holder walled in, or among other holders) costs no search.
+            boolean any = false;
+            for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
+                if (!passes(world, pos, holder, side)) {
+                    continue;
+                }
+                BlockPos next = pos.offset(side);
+                IBlockState there = world.getBlockState(next);
+                if (there.getBlockFaceShape(world, next, side.getOpposite()) != BlockFaceShape.SOLID
+                        && (Boolean) canFlowInto.invoke(water, world, next, there)) {
+                    any = true;
+                    break;
+                }
+            }
+            if (!any) {
                 return;
             }
             Set<EnumFacing> sides = (Set<EnumFacing>) possible.invoke(water, world, pos);

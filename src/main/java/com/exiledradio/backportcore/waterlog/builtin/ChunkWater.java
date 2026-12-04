@@ -246,8 +246,28 @@ public final class ChunkWater {
     }
 
     /** @return how many entries were kept unread (another fluid, flowing water) */
+    /** @return how many 16-high sections hold a bit set (512 bytes each) */
+    public int sectionCount() {
+        int n = 0;
+        for (long[] bits : this.sections) {
+            if (bits != null) {
+                n++;
+            }
+        }
+        return n;
+    }
+
     public int keptCount() {
         return this.kept.size();
+    }
+
+    /** @return copies of the entries kept unread for Fluidlogged API (another fluid, flowing water) */
+    public List<NBTTagCompound> keptEntries() {
+        List<NBTTagCompound> out = new java.util.ArrayList<NBTTagCompound>(this.kept.size());
+        for (NBTTagCompound tag : this.kept) {
+            out.add(tag.copy());
+        }
+        return out;
     }
 
     /** Drops a kept entry at this position: the block there changed, so another fluid's entry no longer applies. */

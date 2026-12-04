@@ -216,6 +216,10 @@ public final class BackportCore {
                 // Backport Core's own waterlogging, drawn and synced (waterlog/builtin/client).
                 com.exiledradio.backportcore.waterlog.builtin.client.WaterRender.init();
             }
+            if (com.exiledradio.backportcore.waterlog.Waterlogging.isAvailable()) {
+                net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(
+                        new com.exiledradio.backportcore.waterlog.builtin.client.WaterDebugLine());
+            }
             com.exiledradio.backportcore.pose.client.PoseClient.init();
             com.exiledradio.backportcore.pose.client.SwimmingClient.init();
             com.exiledradio.backportcore.freeze.client.FreezeClient.init();

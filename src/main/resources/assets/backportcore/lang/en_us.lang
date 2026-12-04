@@ -422,7 +422,7 @@ key.debug.fpsCharts=FPS Charts
 key.debug.networkCharts=Network Charts
 
 commands.backportcore.locate.usage=/locate (biome|poi|structure) ...
-commands.backportcore.export.usage=/backportcore export-structure (<name>|*) [<namespace>]
+commands.backportcore.export.usage=/backportcore export-structure (<name>|*) [<namespace>] | /backportcore water [get|set|count|dump] [<x> <y> <z>]
 commands.backportcore.export.none=No saved structure matches %s
 commands.backportcore.export.more=... and %s more (see the log)
 commands.backportcore.export.done=Saved %s structure(s) in %s's format

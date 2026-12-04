@@ -349,6 +349,13 @@ final class BuiltinWaterTests {
             BlockPos d = at(3);
             Waterlogging.setWater(world, d, false, 3);
             check("builtin: setWater(false)", !Waterlogging.hasWater(world, d));
+            net.minecraft.server.MinecraftServer server = world.getMinecraftServer();
+            String at0 = at(0).getX() + " " + at(0).getY() + " " + at(0).getZ();
+            check("builtin: /backportcore water get", server.getCommandManager().executeCommand(server, "backportcore water get " + at0) == 1);
+            check("builtin: /backportcore water dump", server.getCommandManager().executeCommand(server, "backportcore water dump " + at0) == 1);
+            check("builtin: /backportcore water count", server.getCommandManager().executeCommand(server, "backportcore water count 16") == 1);
+            check("builtin: /backportcore water set", server.getCommandManager().executeCommand(server, "backportcore water set " + at0 + " false") == 1
+                    && !Waterlogging.hasWater(world, at(0)));
         });
     }
 }

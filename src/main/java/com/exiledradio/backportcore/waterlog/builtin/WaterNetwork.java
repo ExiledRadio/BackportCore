@@ -50,6 +50,13 @@ public final class WaterNetwork {
     }
 
     /** Tells every player watching the position's chunk that its water changed. */
+    /** @return the bytes one change message takes on the wire, its discriminator included (for the benchmark) */
+    public static int changeSize() {
+        io.netty.buffer.ByteBuf buf = io.netty.buffer.Unpooled.buffer();
+        new Change(BlockPos.ORIGIN, true).toBytes(buf);
+        return buf.readableBytes() + 1;
+    }
+
     static void sendChange(World world, BlockPos pos, boolean water) {
         if (channel == null || !(world instanceof WorldServer)) {
             return;
