@@ -67,6 +67,20 @@ public final class WaterRender {
         mc.addScheduledTask(() -> apply(message));
     }
 
+    private static java.lang.reflect.Method heightMap;
+
+    /** {@code Chunk.generateHeightMap} (protected): the client's heightmap, from the blocks and their kept water. */
+    private static void rebuildHeightMap(Chunk chunk) {
+        try {
+            if (heightMap == null) {
+                heightMap = net.minecraftforge.fml.common.ObfuscationReflectionHelper.findMethod(Chunk.class, "func_76590_a", void.class);
+            }
+            heightMap.invoke(chunk);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            // Leaves the heightmap as the chunk packet built it.
+        }
+    }
+
     private static void apply(IMessage message) {
         WorldClient world = Minecraft.getMinecraft().world;
         if (world == null) {
@@ -78,6 +92,9 @@ public final class WaterRender {
             ChunkWater water = chunk == null ? null : WaterStore.of(chunk);
             if (water != null) {
                 data.applyTo(water);
+                // The chunk packet built the heightmap before its water arrived: seagrass at the surface read as
+                // see-through. Build it again now that kept water dims light there.
+                rebuildHeightMap(chunk);
                 int x = data.chunkX << 4;
                 int z = data.chunkZ << 4;
                 world.markBlockRangeForRenderUpdate(x, ChunkWater.MIN_Y, z, x + 15, ChunkWater.MAX_Y - 1, z + 15);
