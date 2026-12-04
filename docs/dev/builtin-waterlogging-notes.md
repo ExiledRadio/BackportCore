@@ -91,3 +91,8 @@ pseudo surface as water for OptiFine. LegacyWater converts pseudo metadata to re
    water from an adjacent ticking liquid when the holder's face toward it is closed, so water under a closed trapdoor is no longer fed
    from above (the "flows through" bug), and doesn't count it as a source. Self-tests "builtin 16": closed/open/dry-under-source/walled,
    open then close again. builtinwater 85/85 without FL.
+3. Leaves: P111 hook (WaterRender.liquidSide) treated leaves' SOLID face shape as hiding their own water, so no water face was drawn.
+   New WaterRender.occludesOwnWater: BlockLeaves (vanilla + modded subclasses) never occlude kept water (26.3 noOcclusion).
+   Fancy: water visible through leaf gaps; fast: opaque leaf faces cover it, as current Java. OptiFine rig (scene -Drig.scene=leaves,
+   rigmod change): before = no blue in waterlogged row; after fancy+diag = blue (water ID) through leaves; fast = covered; no-shader
+   fancy = water texture visible. Shots in /workspace/mods/leaves-shots/.

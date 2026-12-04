@@ -107,7 +107,7 @@ public final class WaterRender {
 
     /**
      * P111, head of {@code BlockLiquid.shouldSideBeRendered}: water kept in a block draws no face where the block's
-     * own face is solid (26.3's {@code isFaceOccludedBySelf}), and no water draws a face against kept water.
+     * own face hides it ({@link #occludesOwnWater}), and no water draws a face against kept water.
      *
      * @return -1 to answer as unpatched, 0 for false
      */
@@ -116,7 +116,7 @@ public final class WaterRender {
             return -1;
         }
         IBlockState here = world.getBlockState(pos);
-        if (WaterHooks.waterlogged(world, pos, here) && here.getBlockFaceShape(world, pos, side) == BlockFaceShape.SOLID) {
+        if (WaterHooks.waterlogged(world, pos, here) && occludesOwnWater(here, world, pos, side)) {
             return 0;
         }
         BlockPos next = pos.offset(side);
@@ -124,6 +124,19 @@ public final class WaterRender {
             return 0;
         }
         return -1;
+    }
+
+    /**
+     * 26.3's {@code isFaceOccludedBySelf}: a solid face hides the water kept behind it, except for blocks that occlude
+     * nothing (26.3's {@code noOcclusion}): leaves, vanilla's and every mod's {@code BlockLeaves}, which show their water
+     * through their gaps with fancy graphics. With fast graphics the opaque leaf faces cover it, as in current Java
+     * (the water's sides sit just inside the block's).
+     */
+    static boolean occludesOwnWater(IBlockState here, IBlockAccess world, BlockPos pos, EnumFacing side) {
+        if (here.getBlock() instanceof net.minecraft.block.BlockLeaves) {
+            return false;
+        }
+        return here.getBlockFaceShape(world, pos, side) == BlockFaceShape.SOLID;
     }
 
     /**
