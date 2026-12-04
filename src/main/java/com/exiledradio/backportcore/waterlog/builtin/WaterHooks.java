@@ -111,12 +111,24 @@ public final class WaterHooks {
             }
             store.set(pos, false);
             pend(world, pos, false, flags);
+            if (world.captureBlockSnapshots && !world.isRemote) {
+                // A placement Forge may undo: its BlockSnapshot carries no water, so remember it for the restore.
+                synchronized (SNAPSHOT_DRY) {
+                    SNAPSHOT_DRY.add(new Pending(world, pos.toImmutable(), true, flags));
+                    snapshotCount = SNAPSHOT_DRY.size();
+                }
+            }
             if (!world.isRemote && (flags & BuiltinWater.DRY) == 0 && state.getMaterial() == Material.AIR) {
                 return ((flags & 1) != 0 ? Blocks.FLOWING_WATER : Blocks.WATER).getDefaultState();
             }
             return state;
         }
         if (world.isRemote || (flags & BuiltinWater.DRY) != 0 || world.provider.doesWaterVaporize()) {
+            return state;
+        }
+        if (snapshotCount > 0 && world.restoringBlockSnapshots && takeSnapshot(world, pos) && Holders.canHold(state, world, pos)) {
+            store.set(pos, true);
+            pend(world, pos, true, flags);
             return state;
         }
         if (carriedCount > 0 && takeCarried(world, pos) && Holders.canHold(state, world, pos)) {
@@ -130,6 +142,24 @@ public final class WaterHooks {
             pend(world, pos, true, flags);
         }
         return state;
+    }
+
+    /** Water a captured placement took from a block this tick, given back if Forge restores the block. */
+    private static final List<Pending> SNAPSHOT_DRY = new ArrayList<Pending>();
+    private static volatile int snapshotCount;
+
+    private static boolean takeSnapshot(World world, BlockPos pos) {
+        synchronized (SNAPSHOT_DRY) {
+            for (int i = 0; i < SNAPSHOT_DRY.size(); i++) {
+                Pending p = SNAPSHOT_DRY.get(i);
+                if (p.world == world && p.pos.equals(pos)) {
+                    SNAPSHOT_DRY.remove(i);
+                    snapshotCount = SNAPSHOT_DRY.size();
+                    return true;
+                }
+            }
+            return false;
+        }
     }
 
     private static void pend(World world, BlockPos pos, boolean water, int flags) {
@@ -167,6 +197,12 @@ public final class WaterHooks {
 
     /** Runs whatever a failed or interrupted {@code setBlockState} left behind (end of each world tick). */
     static void flush(World world) {
+        if (snapshotCount > 0) {
+            synchronized (SNAPSHOT_DRY) {
+                SNAPSHOT_DRY.removeIf(p -> p.world == world);
+                snapshotCount = SNAPSHOT_DRY.size();
+            }
+        }
         if (pendingCount == 0) {
             return;
         }
@@ -198,6 +234,22 @@ public final class WaterHooks {
         if (p.water && (p.flags & 1) != 0 && !world.isRemote) {
             WaterTicks.schedule(world, p.pos);
         }
+    }
+
+    // ---- P115: pathfinding ----
+
+    /**
+     * P115, mob pathfinding's block reads: a block with no collision box that keeps water (kelp, seagrass, an open
+     * sign) reads as water, so fish swim through it and land mobs treat it as water. A solid one (a waterlogged
+     * fence or stairs) stays itself, as 26.3's evaluators also check whether the block can be passed.
+     */
+    public static IBlockState pathView(IBlockAccess access, BlockPos pos) {
+        IBlockState state = access.getBlockState(pos);
+        if (BuiltinWater.active() && state.getMaterial() != Material.WATER && Holders.holds(state.getBlock())
+                && WaterStore.has(access, pos) && state.getCollisionBoundingBox(access, pos) == Block.NULL_AABB) {
+            return WATER;
+        }
+        return state;
     }
 
     // ---- P113: sponges; P114: pistons ----

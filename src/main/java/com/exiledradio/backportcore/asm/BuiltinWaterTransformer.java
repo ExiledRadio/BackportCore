@@ -40,6 +40,9 @@ import java.util.List;
  *   <li>P111 {@code BlockLiquid.shouldSideBeRendered}: head ({@code WaterRender.liquidSide}).</li>
  *   <li>P112 {@code RenderChunk.rebuildChunk}: its {@code getRenderType} checks ({@code WaterRender.renderType}).</li>
  *   <li>P113 {@code BlockSponge.absorb}: its {@code setBlockState} ({@code WaterHooks.spongeSet}).</li>
+ *   <li>P115 {@code SwimNodeProcessor}, {@code WalkNodeProcessor}: their block reads see the water kept in a block
+ *   with no collision box (kelp, seagrass) as water ({@code WaterHooks.pathView}), as 26.3's node evaluators read
+ *   the fluid.</li>
  *   <li>P114 {@code BlockPistonBase.doMove}: its {@code setBlockState} calls ({@code WaterHooks.pistonSet}), so a
  *       pushed block carries its water.</li>
  * </ul>
@@ -96,6 +99,8 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
             case "net.minecraft.client.renderer.BlockRendererDispatcher":
             case "net.minecraft.client.renderer.chunk.RenderChunk":
             case "net.minecraft.block.BlockPistonBase":
+            case "net.minecraft.pathfinding.SwimNodeProcessor":
+            case "net.minecraft.pathfinding.WalkNodeProcessor":
                 if (off()) {
                     return basicClass;
                 }
@@ -182,6 +187,19 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
                     return Asm.write(node);
                 }
                 Asm.skipped("P114", "pushed blocks carry their water", "no setBlockState in doMove");
+                return bytes;
+            }
+            case "net.minecraft.pathfinding.SwimNodeProcessor":
+            case "net.minecraft.pathfinding.WalkNodeProcessor": {
+                int p = 0;
+                for (MethodNode m : node.methods) {
+                    p += views(m, "pathView");
+                }
+                if (p > 0) {
+                    Asm.applied("P115", "mobs path through water kept in open blocks (" + className + ", " + p + " reads)");
+                    return Asm.write(node);
+                }
+                Asm.skipped("P115", "mobs path through kept water", "no getBlockState in " + className);
                 return bytes;
             }
             case "net.minecraft.world.World": {
@@ -330,6 +348,15 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
 
     /** Every getBlockState(pos) in the method becomes WaterHooks.view(access, pos[, this]). */
     private static int views(MethodNode m, boolean withThis) {
+        return views(m, withThis, "view");
+    }
+
+    /** Every getBlockState(pos) in the method becomes WaterHooks.&lt;hook&gt;(access, pos). */
+    private static int views(MethodNode m, String hook) {
+        return views(m, false, hook);
+    }
+
+    private static int views(MethodNode m, boolean withThis, String hook) {
         int n = 0;
         for (AbstractInsnNode insn : m.instructions.toArray()) {
             if (!(insn instanceof MethodInsnNode)) {
@@ -347,7 +374,7 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
                 m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "view",
                         "(" + ACCESS + POS + "Lnet/minecraft/block/Block;)" + STATE, false));
             } else {
-                m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "view", "(" + ACCESS + POS + ")" + STATE, false));
+                m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, hook, "(" + ACCESS + POS + ")" + STATE, false));
             }
             n++;
         }

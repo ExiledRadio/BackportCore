@@ -68,9 +68,33 @@ final class BuiltinWaterTests {
             base = new BlockPos(spawn.getX() + 64, 200, spawn.getZ());
             check("builtin 10: a waterlogged block keeps its water across a restart",
                     world.getBlockState(at(7)).getBlock() == TestBlocks.optional && Waterlogging.hasWaterSource(world, at(7)));
-            check("builtin 10: a fence placed into flowing water... stays as placed",
-                    world.getBlockState(at(7).east()).getBlock() == Blocks.OAK_FENCE, world.getBlockState(at(7).east()));
+            check("builtin 10: a dry fence stays dry", world.getBlockState(at(7).east()).getBlock() == Blocks.OAK_FENCE
+                    && !Waterlogging.hasWater(world, at(7).east()), world.getBlockState(at(7).east()));
+            BlockPos lavaAt = at(12);
+            if (Waterlogging.isFluidloggedApi()) {
+                check("builtin 15: Fluidlogged API reads the lava Core kept", FlCheck.lava(world, lavaAt));
+            } else {
+                ChunkWater store = WaterStore.of(world, lavaAt);
+                check("builtin 15: Core still keeps the lava entry", store != null && store.keptCount() >= 1
+                        && !Waterlogging.hasWater(world, lavaAt), store == null ? null : store.serialize());
+            }
+            if (com.exiledradio.backportcore.terrain.WorldHeights.isCavesAndCliffsExtended(world)) {
+                BlockPos low = new BlockPos(at(13).getX(), -60, at(13).getZ());
+                BlockPos high = new BlockPos(at(13).getX(), 300, at(13).getZ());
+                check("builtin 16: y -60 and 300 keep their water across a restart (" + (Waterlogging.isFluidloggedApi()
+                        ? "Fluidlogged API + P20" : "built in") + ")", Waterlogging.hasWaterSource(world, low)
+                        && Waterlogging.hasWaterSource(world, high));
+            }
         });
+    }
+
+    /** Only loaded with Fluidlogged API installed. */
+    static final class FlCheck {
+        static boolean lava(WorldServer world, BlockPos pos) {
+            git.jbredwards.fluidlogged_api.api.util.FluidState fluid =
+                    git.jbredwards.fluidlogged_api.api.util.FluidloggedUtils.getFluidState(world, pos, world.getBlockState(pos));
+            return !fluid.isEmpty() && fluid.getFluid() == net.minecraftforge.fluids.FluidRegistry.LAVA;
+        }
     }
 
     static void schedule() {
@@ -83,7 +107,7 @@ final class BuiltinWaterTests {
             for (String patch : new String[] {"P106", "P107", "P108", "P113", "P114"}) {
                 check("builtin: " + patch + " applied", "applied".equals(Asm.state(patch)), Asm.state(patch));
             }
-            for (int slot = 0; slot < 8; slot++) {
+            for (int slot = 0; slot < 14; slot++) {
                 floor(world, at(slot));
             }
 
@@ -193,6 +217,101 @@ final class BuiltinWaterTests {
             Waterlogging.placeDry(world, at(7).east(), Blocks.OAK_FENCE.getDefaultState(), 3);
             world.setBlockState(at(7).east().up(), Blocks.GLASS.getDefaultState(), 3);
 
+            // 11. dispensers
+            BlockPos disp = at(8);
+            world.setBlockState(disp, Blocks.DISPENSER.getDefaultState().withProperty(net.minecraft.block.BlockDispenser.FACING, EnumFacing.EAST), 3);
+            Waterlogging.placeWithWater(world, disp.east(), TestBlocks.optional.getDefaultState(), 3);
+            net.minecraft.dispenser.IBlockSource source = new net.minecraft.block.BlockSourceImpl(world, disp);
+            ItemStack out = net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.BUCKET)
+                    .dispense(source, new ItemStack(Items.BUCKET));
+            check("builtin 11: a dispensed empty bucket takes kept water", out.getItem() == Items.WATER_BUCKET
+                    && !Waterlogging.hasWater(world, disp.east()) && world.getBlockState(disp.east()).getBlock() == TestBlocks.optional, out);
+            out = net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.WATER_BUCKET)
+                    .dispense(source, new ItemStack(Items.WATER_BUCKET));
+            check("builtin 11: a dispensed water bucket waterlogs the block", out.getItem() == Items.BUCKET
+                    && Waterlogging.hasWater(world, disp.east()), out);
+            world.setBlockState(disp.east(), Blocks.AIR.getDefaultState(), 3 | Waterlogging.REMOVE_WATER);
+            out = net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.WATER_BUCKET)
+                    .dispense(source, new ItemStack(Items.WATER_BUCKET));
+            check("builtin 11: into air, vanilla's behavior (a water block)", world.getBlockState(disp.east()).getMaterial() == Material.WATER, out);
+
+            // 12. mob pathfinding (P115)
+            try {
+                java.lang.reflect.Method raw = net.minecraftforge.fml.relauncher.ReflectionHelper.findMethod(
+                        net.minecraft.pathfinding.WalkNodeProcessor.class, "getPathNodeTypeRaw", "func_189553_b",
+                        net.minecraft.world.IBlockAccess.class, int.class, int.class, int.class);
+                net.minecraft.world.ChunkCache cache = new net.minecraft.world.ChunkCache(world, a.add(-8, -8, -8), a.add(8, 8, 8), 0);
+                Object wet = raw.invoke(new net.minecraft.pathfinding.WalkNodeProcessor(), cache, a.getX(), a.getY(), a.getZ());
+                Object dryNode = raw.invoke(new net.minecraft.pathfinding.WalkNodeProcessor(), cache, c.getX(), c.getY(), c.getZ());
+                check("builtin 12 (P115): a passable block keeping water is WATER to pathfinding", wet == net.minecraft.pathfinding.PathNodeType.WATER, wet);
+                check("builtin 12 (P115): the same block dry is OPEN", dryNode == net.minecraft.pathfinding.PathNodeType.OPEN, dryNode);
+            } catch (ReflectiveOperationException ex) {
+                check("builtin 12 (P115): pathfinding", false, ex);
+            }
+
+            // 13. a cancelled placement (Forge's block snapshots) gives the water back
+            BlockPos snap = at(9);
+            Waterlogging.placeWithWater(world, snap, slab, 3);
+            world.captureBlockSnapshots = true;
+            world.setBlockState(snap, Blocks.DOUBLE_STONE_SLAB.getDefaultState(), 3);
+            world.captureBlockSnapshots = false;
+            boolean dryWhilePlaced = !Waterlogging.hasWater(world, snap);
+            java.util.List<net.minecraftforge.common.util.BlockSnapshot> snaps =
+                    new java.util.ArrayList<net.minecraftforge.common.util.BlockSnapshot>(world.capturedBlockSnapshots);
+            world.capturedBlockSnapshots.clear();
+            java.util.Collections.reverse(snaps);
+            for (net.minecraftforge.common.util.BlockSnapshot sn : snaps) {
+                world.restoringBlockSnapshots = true;
+                sn.restore(true, false);
+                world.restoringBlockSnapshots = false;
+            }
+            check("builtin 13: a double slab holds no water", dryWhilePlaced);
+            check("builtin 13: the undone placement leaves the waterlogged slab", world.getBlockState(snap).getBlock() == Blocks.STONE_SLAB
+                    && Waterlogging.hasWater(world, snap), world.getBlockState(snap));
+
+            // 14. a structure template placed into water: its blocks that can hold water keep it
+            BlockPos from = at(10);
+            BlockPos into = at(11);
+            world.setBlockState(from, Blocks.OAK_FENCE.getDefaultState(), 2);
+            net.minecraft.world.gen.structure.template.Template template = new net.minecraft.world.gen.structure.template.Template();
+            template.takeBlocksFromWorld(world, from, new BlockPos(1, 1, 1), false, null);
+            world.setBlockState(into, Blocks.WATER.getDefaultState(), 2);
+            template.addBlocksToWorld(world, into, new net.minecraft.world.gen.structure.template.PlacementSettings());
+            check("builtin 14: a template's fence placed into water keeps it", world.getBlockState(into).getBlock() == Blocks.OAK_FENCE
+                    && Waterlogging.hasWater(world, into), world.getBlockState(into));
+
+            // 15. another fluid kept for Fluidlogged API: written raw here, read by the reload runs
+            BlockPos lavaAt = at(12);
+            world.setBlockState(lavaAt, TestBlocks.optional.getDefaultState(), 3);
+            ChunkWater lavaStore = WaterStore.of(world, lavaAt);
+            NBTTagCompound now = (NBTTagCompound) lavaStore.serialize();
+            NBTTagCompound lavaEntry = new NBTTagCompound();
+            lavaEntry.setLong("pos", lavaAt.toLong());
+            lavaEntry.setString("id", "minecraft:lava");
+            now.getTagList("data", 10).appendTag(lavaEntry);
+            lavaStore.deserialize(now);
+            world.getChunk(lavaAt).markDirty();
+            check("builtin 15: a lava entry is kept, not used", lavaStore.keptCount() >= 1 && !Waterlogging.hasWater(world, lavaAt));
+
+            // 16. extended height (Caves & Cliffs Backport's extended world only)
+            if (com.exiledradio.backportcore.terrain.WorldHeights.isCavesAndCliffsExtended(world)) {
+                BlockPos low = new BlockPos(at(13).getX(), -60, at(13).getZ());
+                BlockPos high = new BlockPos(at(13).getX(), 300, at(13).getZ());
+                for (BlockPos center : new BlockPos[] {low, high}) {
+                    for (BlockPos clear : BlockPos.getAllInBox(center.add(-4, 0, -4), center.add(4, 2, 4))) {
+                        world.setBlockState(clear, Blocks.AIR.getDefaultState(), 2 | Waterlogging.REMOVE_WATER);
+                    }
+                    floor(world, center);
+                }
+                check("builtin 16: waterlogged at y -60", Waterlogging.placeWithWater(world, low, TestBlocks.optional.getDefaultState(), 3)
+                        && Waterlogging.hasWaterSource(world, low));
+                check("builtin 16: waterlogged at y 300", Waterlogging.placeWithWater(world, high, TestBlocks.optional.getDefaultState(), 3)
+                        && Waterlogging.hasWaterSource(world, high));
+                check("builtin 16 (P108): swimming reads it at y -60", world.isMaterialInBB(new AxisAlignedBB(low).shrink(0.1D), Material.WATER));
+            } else {
+                SelfTestRunner.check("builtin 16: not an extended world, extended checks skipped", true);
+            }
+
             // 9. extended heights
             ChunkWater deep = new ChunkWater(0, 0);
             deep.set(new BlockPos(1, -50, 2), true);
@@ -207,6 +326,10 @@ final class BuiltinWaterTests {
                     && deepBack.has(new BlockPos(5, 64, 6)) && deepBack.size() == 3);
         });
         then(12, "builtin water: flow, breaking, pistons", world -> {
+            if (com.exiledradio.backportcore.terrain.WorldHeights.isCavesAndCliffsExtended(world)) {
+                BlockPos low = new BlockPos(at(13).getX(), -60, at(13).getZ());
+                check("builtin 16: water flows out at y -60", water(world, low.east()), world.getBlockState(low.east()));
+            }
             BlockPos a = at(0);
             check("builtin 1: water flows out of a waterlogged block", water(world, a.east()) && water(world, a.down().down()) == false,
                     world.getBlockState(a.east()));

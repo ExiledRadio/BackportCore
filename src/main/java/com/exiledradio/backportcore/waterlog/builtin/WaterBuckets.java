@@ -60,6 +60,66 @@ public final class WaterBuckets {
         }
     }
 
+    /**
+     * Dispensers, as 26.3's bucket dispense behaviors: an empty bucket takes the water of the block in front (not a
+     * block needing it), a water bucket gives a dry block that can hold water a source. Anything else goes to the
+     * behavior that was registered before (vanilla's, or another mod's).
+     */
+    static void registerDispense() {
+        final net.minecraft.dispenser.IBehaviorDispenseItem empty =
+                net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.BUCKET);
+        final net.minecraft.dispenser.IBehaviorDispenseItem full =
+                net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.WATER_BUCKET);
+        net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.BUCKET, new Dispense(empty, false));
+        net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.WATER_BUCKET, new Dispense(full, true));
+    }
+
+    static final class Dispense implements net.minecraft.dispenser.IBehaviorDispenseItem {
+        private final net.minecraft.dispenser.IBehaviorDispenseItem before;
+        private final boolean water;
+
+        Dispense(net.minecraft.dispenser.IBehaviorDispenseItem before, boolean water) {
+            this.before = before;
+            this.water = water;
+        }
+
+        @Override
+        public ItemStack dispense(net.minecraft.dispenser.IBlockSource source, ItemStack stack) {
+            World world = source.getWorld();
+            BlockPos pos = source.getBlockPos().offset(source.getBlockState().getValue(net.minecraft.block.BlockDispenser.FACING));
+            IBlockState state = world.getBlockState(pos);
+            if (BuiltinWater.active() && Holders.holds(state.getBlock())) {
+                boolean kept = BuiltinWater.kept(world, pos);
+                if (!this.water && kept && !Holders.required(state)) {
+                    Backend.INSTANCE.setWater(world, pos, false, 11);
+                    effects(source);
+                    stack.shrink(1);
+                    if (stack.isEmpty()) {
+                        return new ItemStack(Items.WATER_BUCKET);
+                    }
+                    if (((net.minecraft.tileentity.TileEntityDispenser) source.getBlockTileEntity())
+                            .addItemStack(new ItemStack(Items.WATER_BUCKET)) < 0) {
+                        new net.minecraft.dispenser.BehaviorDefaultDispenseItem().dispense(source, new ItemStack(Items.WATER_BUCKET));
+                    }
+                    return stack;
+                }
+                if (this.water && !kept && !world.provider.doesWaterVaporize() && Backend.INSTANCE.canHoldWater(state, world, pos)) {
+                    Backend.INSTANCE.setWater(world, pos, true, 11);
+                    effects(source);
+                    return new ItemStack(Items.BUCKET);
+                }
+            }
+            return this.before.dispense(source, stack);
+        }
+
+        /** The dispenser's click and smoke, as vanilla's bucket behaviors make them. */
+        private static void effects(net.minecraft.dispenser.IBlockSource source) {
+            source.getWorld().playEvent(1000, source.getBlockPos(), 0);
+            source.getWorld().playEvent(2000, source.getBlockPos(),
+                    source.getBlockState().getValue(net.minecraft.block.BlockDispenser.FACING).getIndex());
+        }
+    }
+
     /** The one backend instance buckets use. */
     static final class Backend {
         static final BuiltinWater INSTANCE = new BuiltinWater();

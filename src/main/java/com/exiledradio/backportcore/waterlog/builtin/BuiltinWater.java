@@ -54,6 +54,7 @@ public final class BuiltinWater implements WaterBackend {
         MinecraftForge.EVENT_BUS.register(new WaterNetwork.Events());
         MinecraftForge.EVENT_BUS.register(new WaterTicks());
         MinecraftForge.EVENT_BUS.register(new WaterBuckets());
+        WaterBuckets.registerDispense();
         BackportCore.LOGGER.info("Waterlogging: Backport Core's own (Fluidlogged API is not installed).");
     }
 
