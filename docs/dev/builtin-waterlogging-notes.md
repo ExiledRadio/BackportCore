@@ -60,3 +60,19 @@ pseudo surface as water for OptiFine. LegacyWater converts pseudo metadata to re
     (reflection on BlockDynamicLiquid's private flow methods), respecting faces (waterFlowsThrough / SOLID faces).
   - Buckets: FillBucketEvent (fill from / empty into holders).
   - Chunk(World, ChunkPrimer, x, z) end: primer water moved into the chunk store.
+
+## Progress (Dec 3, 8:15 PM EST): phase 1 shipped on feat/music-split (1ccdcde)
+- Patches P106-P117 (built-in only, none with Fluidlogged API): fluid view, setBlockState, entity hooks, layers, draw,
+  faces, model-less holders, sponges (P113), pistons carry water (P114), pathfinding (P115), flowing water stops at
+  holders (P116), light (P117 World/Chunk light reads; a block's own getLightOpacity unchanged).
+- Buckets (event at LOW priority, after mods' own): empty bucket drains (REQUIRED blocks go with it, as with FL;
+  UA cancels for kelp/seagrass); water bucket on a holder already holding water empties, no change; aimed at a solid
+  face, it targets the space in front. Dispensers do the same. Block snapshot restore gives water back.
+- /backportcore water get|set|count|dump; F3 "Waterlogged:" line.
+- Self-tests: builtinwater (55), builtinwaterreload (FL<->Core both ways, extended -60/300, lava kept), waterbench.
+  Run with -PnoFluidlogged; extended: -PwithMods=<C&C dev jar> -PwithCoremods=...HeightCorePlugin, level-type
+  cavesandcliffs. Use a server-port other than 25565 (other agents run servers).
+- Bench (warm): 1,000 kept-water ticks 0.31 ms; fluid view +3-7 ns; change packet 10 B; 512 B per section.
+- UA water self-tests: 1058/1058 without FL, 1059/1059 with FL. OptiFine diag rig: all water blue with and without FL.
+- Not done: ocean chunk-gen overhead, Celeritas/Nothirium/Vintagium, UA legacy pseudo-water -> built-in conversion
+  run on a real old world (mechanism is UA's LegacyWater, keyed on isAvailable()).
