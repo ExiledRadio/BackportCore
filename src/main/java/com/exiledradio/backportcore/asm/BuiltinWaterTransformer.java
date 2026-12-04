@@ -12,6 +12,7 @@ import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TryCatchBlockNode;
 import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
@@ -40,7 +41,8 @@ import java.util.List;
  *   <li>P111 {@code BlockLiquid.shouldSideBeRendered}: head ({@code WaterRender.liquidSide}).</li>
  *   <li>P112 {@code RenderChunk.rebuildChunk}: its {@code getRenderType} checks ({@code WaterRender.renderType}).</li>
  *   <li>P118 {@code BlockDynamicLiquid.updateTick}: marks the ticking liquid's position, so {@code WaterHooks.view} hides
- *   kept water whose face toward it is closed (a closed trapdoor's bottom, 26.3's {@code canPassThroughWall}).</li>
+ *   kept water whose face toward it is closed (a closed trapdoor's bottom, 26.3's {@code canPassThroughWall}), and
+ *   clears it on every return and anything thrown.</li>
  *   <li>P113 {@code BlockSponge.absorb}: its {@code setBlockState} ({@code WaterHooks.spongeSet}).</li>
  *   <li>P115 {@code SwimNodeProcessor}, {@code WalkNodeProcessor}: their block reads see the water kept in a block
  *   with no collision box (kelp, seagrass) as water ({@code WaterHooks.pathView}), as 26.3's node evaluators read
@@ -157,15 +159,29 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
                             "(" + WORLD + POS + STATE + "Ljava/util/Random;)V");
                     if (tick != null) {
                         // The liquid ticking here, for WaterHooks.view: kept water behind a closed face is not its neighbor.
+                        LabelNode start = new LabelNode();
+                        LabelNode end = new LabelNode();
+                        LabelNode handler = new LabelNode();
                         InsnList head = new InsnList();
                         head.add(new VarInsnNode(Opcodes.ALOAD, 2));
                         head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "enterLiquid", "(" + POS + ")V", false));
+                        head.add(start);
                         tick.instructions.insert(head);
                         for (AbstractInsnNode insn : tick.instructions.toArray()) {
                             if (insn.getOpcode() == Opcodes.RETURN) {
                                 tick.instructions.insertBefore(insn, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "leaveLiquid", "()V", false));
                             }
                         }
+                        // try/finally: anything thrown out of the tick leaves too (and is rethrown), so no stale
+                        // position is left for later views on this thread. The handler needs no locals.
+                        InsnList tail = new InsnList();
+                        tail.add(end);
+                        tail.add(handler);
+                        tail.add(new FrameNode(Opcodes.F_FULL, 0, new Object[0], 1, new Object[] {"java/lang/Throwable"}));
+                        tail.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "leaveLiquid", "()V", false));
+                        tail.add(new InsnNode(Opcodes.ATHROW));
+                        tick.instructions.add(tail);
+                        tick.tryCatchBlocks.add(new TryCatchBlockNode(start, end, handler, null));
                         Asm.applied("P118", "flowing water does not see kept water through a closed face (BlockDynamicLiquid.updateTick)");
                     } else {
                         Asm.skipped("P118", "flowing water does not see kept water through a closed face", "updateTick not found");
@@ -177,7 +193,7 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
                 break;
             case "net.minecraft.client.renderer.BlockFluidRenderer":
                 for (MethodNode m : node.methods) {
-                    n += views(m, false);
+                    n += fluidViews(m);
                 }
                 break;
             case "net.minecraft.block.BlockFarmland":
@@ -440,6 +456,49 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
             } else {
                 m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, hook, "(" + ACCESS + POS + ")" + STATE, false));
             }
+            n++;
+        }
+        return n;
+    }
+
+    /**
+     * {@code BlockFluidRenderer}: every getBlockState(pos) becomes WaterHooks.view(access, pos, fluid), the fluid being
+     * the method's first IBlockState parameter (the fluid drawn, {@code renderFluid}) or Material parameter (the fluid
+     * whose height is asked, {@code getFluidHeight}), so lava's corners never see kept water. A method with neither
+     * keeps the plain view.
+     */
+    private static int fluidViews(MethodNode m) {
+        org.objectweb.asm.Type[] args = org.objectweb.asm.Type.getArgumentTypes(m.desc);
+        int slot = (m.access & Opcodes.ACC_STATIC) == 0 ? 1 : 0;
+        int fluidSlot = -1;
+        String fluidType = null;
+        for (org.objectweb.asm.Type t : args) {
+            String d = t.getDescriptor();
+            if (d.equals(STATE) || d.equals("Lnet/minecraft/block/material/Material;")) {
+                fluidSlot = slot;
+                fluidType = d;
+                break;
+            }
+            slot += t.getSize();
+        }
+        if (fluidSlot < 0) {
+            return views(m, false);
+        }
+        int n = 0;
+        for (AbstractInsnNode insn : m.instructions.toArray()) {
+            if (!(insn instanceof MethodInsnNode)) {
+                continue;
+            }
+            MethodInsnNode call = (MethodInsnNode) insn;
+            boolean iface = call.getOpcode() == Opcodes.INVOKEINTERFACE && call.owner.equals("net/minecraft/world/IBlockAccess");
+            boolean virt = call.getOpcode() == Opcodes.INVOKEVIRTUAL && (call.owner.equals("net/minecraft/world/World")
+                    || call.owner.equals("net/minecraft/world/WorldServer") || call.owner.equals("net/minecraft/world/ChunkCache"));
+            if (!(iface || virt) || !named(call.name, "getBlockState", "func_180495_p") || !call.desc.equals(GET_STATE)) {
+                continue;
+            }
+            m.instructions.insertBefore(call, new VarInsnNode(Opcodes.ALOAD, fluidSlot));
+            m.instructions.set(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "view",
+                    "(" + ACCESS + POS + fluidType + ")" + STATE, false));
             n++;
         }
         return n;

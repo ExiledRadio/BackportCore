@@ -11,7 +11,9 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.block.material.Material;
 import net.minecraftforge.event.world.BlockEvent;
+import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -61,13 +63,75 @@ public final class WaterTicks {
             return;
         }
         BlockPos pos = event.getPos();
-        if (BuiltinWater.kept(world, pos)) {
-            schedule(world, pos);
+        int x = pos.getX();
+        int y = pos.getY();
+        int z = pos.getZ();
+        // Every block change lands here: one store lookup, and nothing more where the chunk keeps no water and no
+        // neighbor lies in another chunk.
+        ChunkWater store = WaterStore.of(world, x >> 4, z >> 4);
+        boolean empty = store == null || store.size() == 0;
+        int lx = x & 15;
+        int lz = z & 15;
+        boolean edge = lx == 0 || lx == 15 || lz == 0 || lz == 15;
+        if (empty && !edge) {
+            return;
         }
-        for (EnumFacing side : EnumFacing.VALUES) {
-            BlockPos next = pos.offset(side);
-            if (world.isBlockLoaded(next) && BuiltinWater.kept(world, next)) {
-                schedule(world, next);
+        if (!empty) {
+            if (store.has(x, y, z)) {
+                schedule(world, pos);
+            }
+            if (store.has(x, y + 1, z)) {
+                schedule(world, pos.up());
+            }
+            if (store.has(x, y - 1, z)) {
+                schedule(world, pos.down());
+            }
+        }
+        for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
+            int nx = x + side.getXOffset();
+            int nz = z + side.getZOffset();
+            ChunkWater there = (nx >> 4) == (x >> 4) && (nz >> 4) == (z >> 4) ? store : WaterStore.of(world, nx >> 4, nz >> 4);
+            if (there != null && there.has(nx, y, nz)) {
+                schedule(world, pos.offset(side));
+            }
+        }
+    }
+
+    /**
+     * A server chunk loads: its kept water with a face open to air (imported, or set without block flag 1) flows, as
+     * 26.3 post-processes a loaded chunk's fluid ticks. Water beside a neighbor chunk not loaded waits for a change.
+     */
+    @SubscribeEvent
+    public void chunkLoad(ChunkEvent.Load event) {
+        net.minecraft.world.chunk.Chunk chunk = event.getChunk();
+        World world = chunk.getWorld();
+        if (world == null || world.isRemote || !BuiltinWater.active()) {
+            return;
+        }
+        ChunkWater store = WaterStore.of(chunk);
+        if (store == null || store.size() == 0 || world.provider.doesWaterVaporize()) {
+            return;
+        }
+        BlockPos.MutableBlockPos next = new BlockPos.MutableBlockPos();
+        for (BlockPos pos : store.positions()) {
+            IBlockState holder = chunk.getBlockState(pos);
+            for (EnumFacing side : EnumFacing.VALUES) {
+                if (side == EnumFacing.UP) {
+                    continue;
+                }
+                next.setPos(pos.getX() + side.getXOffset(), pos.getY() + side.getYOffset(), pos.getZ() + side.getZOffset());
+                IBlockState there;
+                if ((next.getX() >> 4) == chunk.x && (next.getZ() >> 4) == chunk.z) {
+                    there = chunk.getBlockState(next);
+                } else if (world.isBlockLoaded(next)) {
+                    there = world.getBlockState(next);
+                } else {
+                    continue;
+                }
+                if (there.getMaterial() == Material.AIR && passes(world, pos, holder, side)) {
+                    schedule(world, pos);
+                    break;
+                }
             }
         }
     }
@@ -125,6 +189,7 @@ public final class WaterTicks {
         synchronized (PENDING) {
             PENDING.remove(event.getWorld());
         }
+        WaterHooks.unload(event.getWorld());
     }
 
     /** @return whether water may cross this face of the block holding it */
