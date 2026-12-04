@@ -51,7 +51,8 @@ import java.util.List;
  *   ({@code WaterHooks.blocksFlow}), as 26.3's water never replaces a waterloggable block.</li>
  *   <li>P117 the light engine's reads of a block's opacity in {@code World} and {@code Chunk}: a block keeping water
  *   dims light at least as water does ({@code WaterHooks.lightOpacity}, {@code chunkOpacity}); the block's own
- *   {@code getLightOpacity} answers as before.</li>
+ *   {@code getLightOpacity} answers as before. P117c: the same read in Phosphor's and Alfheim's {@code
+ *   LightingEngine.getPosOpacity}, when installed.</li>
  *   <li>P114 {@code BlockPistonBase.doMove}: its {@code setBlockState} calls ({@code WaterHooks.pistonSet}), so a
  *       pushed block carries its water.</li>
  * </ul>
@@ -111,6 +112,8 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
             case "net.minecraft.pathfinding.SwimNodeProcessor":
             case "net.minecraft.pathfinding.WalkNodeProcessor":
             case "net.minecraft.world.chunk.Chunk":
+            case "me.jellysquid.mods.phosphor.mod.world.lighting.LightingEngine":
+            case "dev.redstudio.alfheim.lighting.LightingEngine":
                 if (off()) {
                     return basicClass;
                 }
@@ -253,6 +256,17 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
                     return Asm.write(node);
                 }
                 Asm.skipped("P115", "mobs path through kept water", "no getBlockState in " + className);
+                return bytes;
+            }
+            case "me.jellysquid.mods.phosphor.mod.world.lighting.LightingEngine":
+            case "dev.redstudio.alfheim.lighting.LightingEngine": {
+                // Phosphor's and Alfheim's light engines replace World's: their one opacity read, getPosOpacity.
+                int sw = swapOpacity(node);
+                if (sw > 0) {
+                    Asm.applied("P117c", "kept water dims light (" + className + ", " + sw + " reads)");
+                    return Asm.write(node);
+                }
+                Asm.skipped("P117c", "kept water dims light", "no getLightOpacity(world, pos) in " + className);
                 return bytes;
             }
             case "net.minecraft.world.chunk.Chunk": {
