@@ -518,6 +518,20 @@ Waterlogging.migrateStoredProperty(block, WATERLOGGED); // a released block's ow
   own system: set water once the chunk exists.
 - Vanilla blocks: stairs, slabs, fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves hold water
   sources, as current Java (setting `waterlogging.vanillaBlocks`).
+- **Tag rules** (1.7.0, Core's own system): any mod or data pack can name blocks in two block tags, in today's tag
+  file format (`data/backportcore/tags/block/<tag>.json`, or `tags/blocks/`; `"replace"`, `#tag` references and
+  metadata entries as Core's other tags):
+  - `backportcore:waterloggable`: these blocks hold water sources (an entry naming some metadata limits it to those
+    states).
+  - `backportcore:never_waterloggable`: these never hold water, over the vanilla list and the tag above. A
+    `Waterloggable` block's own answer still wins.
+  Rules are read again when tags reload (`/reload` or Core's tag reload command). With Fluidlogged API installed,
+  its own config files decide instead.
+
+```json
+// data/backportcore/tags/block/waterloggable.json, in a pack or a mod's jar
+{ "replace": false, "values": ["mymod:lantern", "#mymod:pipes", "othermod:fence"] }
+```
 
 ## Structures (`structure.*`)
 
