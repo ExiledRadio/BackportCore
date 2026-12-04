@@ -74,6 +74,8 @@ public final class SelfTestRunner {
                     case "deepwater": DeepWaterTests.schedule(); break;
                     case "water": WaterTests.schedule(); WaterRuleTests.schedule(); VanillaWaterTests.schedule(); break;
                     case "patches": PatchTests.schedule(); break;
+                    case "builtinwater": BuiltinWaterTests.schedule(); break;
+                    case "builtinwaterreload": BuiltinWaterTests.scheduleReload(); break;
                     case "poses": PoseTests.schedule(); CrawlTests.schedule(); SwimTests.schedule(); MechanicsTests.schedule(); break;
                     case "swim": PoseTests.schedule(); CrawlTests.schedule(); SwimTests.schedule(); break;
                     case "requests": RequestTests.schedule(); TtRequestTests.schedule(); GdRequestTests.schedule(); GdWorldgenTests.schedule(); break;

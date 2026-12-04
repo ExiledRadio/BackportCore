@@ -114,6 +114,12 @@ jar {
 	// -PwithCoremods=<class>[,<class>...]: the coremods of the -PwithMods jars, when their manifests do not name them.
 	task.systemProperty 'fml.coreMods.load', project.hasProperty('withCoremods') ? "${coremod},${project.property('withCoremods')}" : coremod
 	task.outputs.upToDateWhen { false }
+	// -PnoFluidlogged: Fluidlogged API off the run classpath, for the built-in waterlogging (BuiltinWaterTests).
+	if (project.hasProperty('noFluidlogged')) {
+		task.doFirst {
+			task.classpath = task.classpath.filter { !it.name.toLowerCase().contains('fluidlogged') }
+		}
+	}
 	// -PselftestOnly=deepwater,patches: only those self-test groups (SelfTestRunner).
 	if (project.hasProperty('selftestOnly')) {
 		task.systemProperty 'backportcore.selftest.only', project.property('selftestOnly')
