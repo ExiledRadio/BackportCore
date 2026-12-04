@@ -101,3 +101,9 @@ pseudo surface as water for OptiFine. LegacyWater converts pseudo metadata to re
    SelfTestRunner now skips those groups when Fluidlogged API is not installed (and skips BuiltinWaterTests when it is),
    and schedules BuiltinWaterTests in the full no-FL suite. BuiltinWaterTests itself is fine: its FlCheck nested class
    is only touched when Fluidlogged API is present.
+   Core full suite after that (2026-12-04):
+   - Without Fluidlogged API: started clean (no FluidState crash), 3729 pass, 10 fail. Failures: 2x Forge SRG jar missing
+     (environmental); 4 tests that still assume Fluidlogged API is installed (dev P1/P2 "beside Fluidlogged API", P20
+     "Fluidlogged API not installed", in-water spawning); world/fortress cascading generation (8, 4). Not from the
+     play-test waterlogging fixes.
+   - With Fluidlogged API: 3827 pass, 3 fail (2x Forge SRG jar, 1 flaky "tick rate 8"). Builtin water tests skipped as intended.
