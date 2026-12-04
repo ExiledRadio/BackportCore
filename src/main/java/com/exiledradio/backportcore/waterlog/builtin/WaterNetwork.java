@@ -35,6 +35,11 @@ public final class WaterNetwork {
     private WaterNetwork() {
     }
 
+    /** Client side only: what takes the server's messages. */
+    public static void setClient(Consumer<IMessage> handler) {
+        client = handler;
+    }
+
     static void init() {
         if (channel != null) {
             return;

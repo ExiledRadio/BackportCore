@@ -212,6 +212,10 @@ public final class BackportCore {
             com.exiledradio.backportcore.boat.client.ChestBoatKey.init();
             // Leashed boats' ropes (boat/BoatLeash).
             com.exiledradio.backportcore.boat.client.BoatLeashRender.init();
+            if (com.exiledradio.backportcore.waterlog.Waterlogging.isBuiltIn()) {
+                // Backport Core's own waterlogging, drawn and synced (waterlog/builtin/client).
+                com.exiledradio.backportcore.waterlog.builtin.client.WaterRender.init();
+            }
             com.exiledradio.backportcore.pose.client.PoseClient.init();
             com.exiledradio.backportcore.pose.client.SwimmingClient.init();
             com.exiledradio.backportcore.freeze.client.FreezeClient.init();

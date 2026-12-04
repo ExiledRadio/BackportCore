@@ -50,6 +50,11 @@ public final class WaterStore {
     /** The client's world, for a block access that names none (set by the client side). */
     static volatile Supplier<World> clientWorld;
 
+    /** Client side only: where a block access that names no world reads from. */
+    public static void setClientWorld(Supplier<World> world) {
+        clientWorld = world;
+    }
+
     private static final Map<Class<?>, Field[]> PATHS = new ConcurrentHashMap<Class<?>, Field[]>();
     private static final Field[] NO_PATH = new Field[0];
 

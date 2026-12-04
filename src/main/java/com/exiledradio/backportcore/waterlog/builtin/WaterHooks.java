@@ -119,6 +119,11 @@ public final class WaterHooks {
         if (world.isRemote || (flags & BuiltinWater.DRY) != 0 || world.provider.doesWaterVaporize()) {
             return state;
         }
+        if (carriedCount > 0 && takeCarried(world, pos) && Holders.canHold(state, world, pos)) {
+            store.set(pos, true);
+            pend(world, pos, true, flags);
+            return state;
+        }
         IBlockState old = world.getBlockState(pos);
         if (BuiltinWater.isSource(old) && Holders.canHold(state, world, pos)) {
             store.set(pos, true);
@@ -195,6 +200,70 @@ public final class WaterHooks {
         }
     }
 
+    // ---- P113: sponges; P114: pistons ----
+
+    private static final BuiltinWater BACKEND = new BuiltinWater();
+
+    /**
+     * P113, {@code BlockSponge.absorb}'s {@code setBlockState(pos, air, 2)} where it found water: a block keeping water
+     * loses the water and stays (26.3's {@code BucketPickup}); one that needs its water (kelp, seagrass) breaks with its
+     * drops, as 26.3's sponge breaks them.
+     */
+    public static boolean spongeSet(World world, BlockPos pos, IBlockState state, int flags) {
+        IBlockState here = world.getBlockState(pos);
+        if (waterlogged(world, pos, here)) {
+            if (Holders.required(here)) {
+                here.getBlock().dropBlockAsItem(world, pos, here, 0);
+                return world.setBlockState(pos, state, flags | BuiltinWater.DRY);
+            }
+            return BACKEND.setWater(world, pos, false, flags);
+        }
+        return world.setBlockState(pos, state, flags);
+    }
+
+    private static final ThreadLocal<boolean[]> CARRYING = ThreadLocal.withInitial(() -> new boolean[1]);
+    private static final java.util.Map<World, java.util.Set<BlockPos>> CARRIED =
+            new java.util.WeakHashMap<World, java.util.Set<BlockPos>>();
+    private static volatile int carriedCount;
+
+    /**
+     * P114, each {@code setBlockState} of {@code BlockPistonBase.doMove}. A moved block's old position (air, flag 2)
+     * with kept water is emptied dry, and its water goes with it: the moving block placed next marks its position, and
+     * the block landing there takes the water ({@link #beforeSet}), as 26.3's pistons move a waterlogged state. A block
+     * the piston destroys (flag 4) leaves its water, as 26.3's {@code destroyBlock}.
+     */
+    public static boolean pistonSet(World world, BlockPos pos, IBlockState state, int flags) {
+        if (!BuiltinWater.active()) {
+            return world.setBlockState(pos, state, flags);
+        }
+        boolean[] carrying = CARRYING.get();
+        if (state.getMaterial() == Material.AIR && flags == 2 && waterlogged(world, pos, world.getBlockState(pos))) {
+            carrying[0] = true;
+            return world.setBlockState(pos, state, flags | BuiltinWater.DRY);
+        }
+        if (carrying[0] && state.getBlock() == Blocks.PISTON_EXTENSION) {
+            carrying[0] = false;
+            if (!world.isRemote) {
+                synchronized (CARRIED) {
+                    CARRIED.computeIfAbsent(world, w -> new java.util.HashSet<BlockPos>()).add(pos.toImmutable());
+                    carriedCount++;
+                }
+            }
+        }
+        return world.setBlockState(pos, state, flags);
+    }
+
+    private static boolean takeCarried(World world, BlockPos pos) {
+        synchronized (CARRIED) {
+            java.util.Set<BlockPos> set = CARRIED.get(world);
+            if (set != null && set.remove(pos)) {
+                carriedCount--;
+                return true;
+            }
+            return false;
+        }
+    }
+
     // ---- P108: Forge's Block water questions (entities, boats, the camera) ----
 
     /** Head of {@code Block.isEntityInsideMaterial}: swimming, water pushing, drowning (testingHead). */
@@ -265,8 +334,9 @@ public final class WaterHooks {
      *
      * @return 1 to answer true, -1 to ask the block itself
      */
-    public static int extraLayer(Block self, IBlockState state, BlockRenderLayer layer) {
-        if (layer != BlockRenderLayer.TRANSLUCENT || !BuiltinWater.active() || !Holders.holds(self)) {
+    public static int extraLayer(Object self, IBlockState state, BlockRenderLayer layer) {
+        if (layer != BlockRenderLayer.TRANSLUCENT || !BuiltinWater.active() || !(self instanceof Block)
+                || !Holders.holds((Block) self)) {
             return -1;
         }
         boolean[] own = OWN.get();
