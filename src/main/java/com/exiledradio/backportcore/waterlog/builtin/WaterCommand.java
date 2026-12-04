@@ -153,6 +153,12 @@ public final class WaterCommand {
                     }
                     if (Waterlogging.isFluidloggedApi()) {
                         say(sender, "Fluidlogged API is installed, so its own config still decides until it is removed.");
+                    } else if (server.isDedicatedServer()) {
+                        // Tags are not sent to clients: each draws water from its own copy of the rules.
+                        say(sender, "Players' clients need the same folder (" + new java.io.File(com.exiledradio.backportcore.structure.DataPacks.dropInFolder(), "fluidlogged_import").getPath()
+                                + ") to see the water in these blocks; then rejoin.");
+                    } else {
+                        say(sender, "Rejoin, or press F3+A, to see the water in these blocks.");
                     }
                 } catch (java.io.IOException | RuntimeException ex) {
                     throw new CommandException("Import failed: " + ex.getMessage());
