@@ -24,6 +24,10 @@
 *   `modern/item/book/close_put1-2` and `open_flip1-3` were named in `sounds.json` since 1.6.0 but missing from the jar; they are in it now.
 *   Item My Hold - Reforged: `ItemMyHoldHooks.heldState` (P105) asks the placement with no world, so the held
     state of a wool slab or stairs no longer depends on whatever stands at 0,0,0 in the client world.
+*   Kept water re-checks its faces when its holder changes state (`WaterHooks`): trapdoors open with block flag 2,
+    no neighbor update, so an opened trapdoor kept its water in.
+*   `SIMULATION_DISTANCE` and `PRIORITIZE_CHUNK_UPDATES` have no `since`: Video Settings shows them at every Look
+    Version. `tile.backportcore.sea_pickle.name` in every language.
 
 # 1.6.3
 
