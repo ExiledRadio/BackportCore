@@ -1,10 +1,13 @@
 package com.exiledradio.backportcore.selftest;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.waterlog.Waterlogging;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.WorldServer;
+
 import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
@@ -63,6 +66,32 @@ public final class SelfTestRunner {
         BackportCore.LOGGER.error("SELFTEST FAIL {} ({})", name, detail);
     }
 
+    /** WaterTests, WaterRuleTests, VanillaWaterTests and DeepWaterTests import Fluidlogged API classes. */
+    static boolean fluidloggedApi() {
+        return Loader.isModLoaded(Waterlogging.FLUIDLOGGED_API);
+    }
+
+    /** Schedules Fluidlogged API's waterlogging tests, or skips them if it is not installed. */
+    static void scheduleFluidloggedWater() {
+        if (!fluidloggedApi()) {
+            BackportCore.LOGGER.info("SELFTEST skip Fluidlogged API water tests (Fluidlogged API is not installed)");
+            return;
+        }
+        WaterTests.schedule();
+        WaterRuleTests.schedule();
+        VanillaWaterTests.schedule();
+        DeepWaterTests.schedule();
+    }
+
+    /** Schedules Core's built-in waterlogging tests, or skips them if Fluidlogged API is installed. */
+    static void scheduleBuiltinWater() {
+        if (fluidloggedApi()) {
+            BackportCore.LOGGER.info("SELFTEST skip built-in water tests (Fluidlogged API is installed)");
+            return;
+        }
+        BuiltinWaterTests.schedule();
+    }
+
     SelfTestRunner() {
         STEPS.clear();
         // -Dbackportcore.selftest.only=deepwater,patches runs only those groups (an extended-world run with another
@@ -71,10 +100,10 @@ public final class SelfTestRunner {
         if (!only.isEmpty()) {
             for (String group : only.split(",")) {
                 switch (group.trim()) {
-                    case "deepwater": DeepWaterTests.schedule(); break;
-                    case "water": WaterTests.schedule(); WaterRuleTests.schedule(); VanillaWaterTests.schedule(); break;
+                    case "deepwater":
+                    case "water": scheduleFluidloggedWater(); break;
                     case "patches": PatchTests.schedule(); break;
-                    case "builtinwater": BuiltinWaterTests.schedule(); break;
+                    case "builtinwater": scheduleBuiltinWater(); break;
                     case "builtinwaterreload": BuiltinWaterTests.scheduleReload(); break;
                     case "waterbench": WaterBenchTests.schedule(); break;
                     case "poses": PoseTests.schedule(); CrawlTests.schedule(); SwimTests.schedule(); MechanicsTests.schedule(); break;
@@ -123,10 +152,8 @@ public final class SelfTestRunner {
             }
             return;
         }
-        WaterTests.schedule();
-        WaterRuleTests.schedule();
-        VanillaWaterTests.schedule();
-        DeepWaterTests.schedule();
+        scheduleFluidloggedWater();
+        scheduleBuiltinWater();
         DuplicateTests.schedule();
         StructureTests.schedule();
         DataStructureTests.schedule();

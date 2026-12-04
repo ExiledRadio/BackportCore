@@ -96,3 +96,8 @@ pseudo surface as water for OptiFine. LegacyWater converts pseudo metadata to re
    Fancy: water visible through leaf gaps; fast: opaque leaf faces cover it, as current Java. OptiFine rig (scene -Drig.scene=leaves,
    rigmod change): before = no blue in waterlogged row; after fancy+diag = blue (water ID) through leaves; fast = covered; no-shader
    fancy = water texture visible. Shots in /workspace/mods/leaves-shots/.
+5. Core self-test runner: WaterTests, WaterRuleTests, VanillaWaterTests and DeepWaterTests import Fluidlogged API
+   classes and crashed the full suite without it (NoClassDefFoundError on FluidState at DeepWaterTests <clinit>).
+   SelfTestRunner now skips those groups when Fluidlogged API is not installed (and skips BuiltinWaterTests when it is),
+   and schedules BuiltinWaterTests in the full no-FL suite. BuiltinWaterTests itself is fine: its FlCheck nested class
+   is only touched when Fluidlogged API is present.
