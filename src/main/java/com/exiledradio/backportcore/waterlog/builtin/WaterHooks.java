@@ -358,6 +358,11 @@ public final class WaterHooks {
         World world = p.world;
         if (!world.isRemote) {
             WaterNetwork.sendChange(world, p.pos, p.water);
+            if (!world.isAreaLoaded(p.pos, 17, false)) {
+                // setBlockState's own light check was skipped (area not loaded, as while chunks generate), and kept
+                // water can change the block's light (a sea pickle glows only with it): check it once the area is in.
+                com.exiledradio.backportcore.light.LateLight.later(world, p.pos);
+            }
         } else {
             world.markBlockRangeForRenderUpdate(p.pos, p.pos);
         }

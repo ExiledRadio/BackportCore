@@ -78,7 +78,9 @@ public final class PistonRules {
         if (!world.isRemote) {
             com.exiledradio.backportcore.gameevent.GameEvents.emit(world, com.exiledradio.backportcore.gameevent.GameEvent.BLOCK_DESTROY,
                     pos, com.exiledradio.backportcore.gameevent.GameEventContext.of(state));
-        } else if (!(block instanceof BlockFire) && breakEffectsOn()) {
+        } else if (!(block instanceof BlockFire) && !state.getMaterial().isLiquid() && breakEffectsOn()) {
+            // Not for water or lava: 26.x's liquids have no break sound (SoundType.EMPTY) and no break particles,
+            // where 1.12.2's would play the default stone sound.
             world.playEvent(2001, pos, Block.getStateId(state));
         }
     }

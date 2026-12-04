@@ -173,11 +173,20 @@ public final class WaterRules {
         }
     }
 
-    /** Hands flow back to {@link Waterloggable#waterFlowsThrough} for each block that overrides it. */
+    /** Hands flow back to {@link Waterloggable#waterFlowsThrough} for each block that overrides it; leaves keep their water. */
     public static void clearFlowOverrides() {
         int states = 0;
         for (Block block : net.minecraftforge.fml.common.registry.ForgeRegistries.BLOCKS) {
             if (!(block instanceof Waterloggable)) {
+                if (block instanceof BlockLeaves) {
+                    // 26.x's leaves are full blocks: their water never flows out (canPassThroughWall), where Fluidlogged
+                    // API's list lets it out of every side.
+                    for (IBlockState state : block.getBlockState().getValidStates()) {
+                        git.jbredwards.fluidlogged_api.mod.asm.iface.ICanFluidFlowHandler.Accessor.setOverride(state,
+                                git.jbredwards.fluidlogged_api.mod.asm.iface.ICanFluidFlowHandler.NEVER_FLOW);
+                        states++;
+                    }
+                }
                 continue;
             }
             try {

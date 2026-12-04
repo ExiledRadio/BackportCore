@@ -224,6 +224,8 @@ public class BlockSeaPickle extends Block implements Waterloggable, IGrowable {
 
     @Override
     public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+        // Placed while chunks generate, its light check is skipped (area not loaded); it glows once it has water.
+        com.exiledradio.backportcore.light.LateLight.laterIfSkipped(world, pos);
         if (!Waterlogging.isAvailable()) {
             followWaterNextTo(world, pos, state, true);
             return;

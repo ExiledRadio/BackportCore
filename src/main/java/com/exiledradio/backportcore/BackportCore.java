@@ -170,6 +170,7 @@ public final class BackportCore {
         // 1.14's light update packet: light the server changes in a chunk its players have reaches them (light/).
         com.exiledradio.backportcore.light.LightUpdates.init();
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.light.LightUpdates.Events());
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.light.LateLight.Events());
         // 26.3's /swing: the animation and its duration reach the client (command/swing/).
         com.exiledradio.backportcore.command.swing.Swings.init();
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.command.tick.TickEvents());

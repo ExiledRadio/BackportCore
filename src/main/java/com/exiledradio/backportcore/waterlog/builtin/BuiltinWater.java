@@ -165,6 +165,19 @@ public final class BuiltinWater implements WaterBackend {
         return true;
     }
 
+    /**
+     * {@code world.checkLight(pos)}, or later: 1.12.2 skips a light check whose 17-block area is not all loaded, as it
+     * often is while chunks generate, and kept water changes a block's light (a sea pickle glows only with water). A
+     * skipped check runs again once its area is loaded ({@code light.LateLight}).
+     */
+    static void relight(World world, BlockPos pos) {
+        if (!world.isRemote && !world.isAreaLoaded(pos, 17, false)) {
+            com.exiledradio.backportcore.light.LateLight.later(world, pos);
+            return;
+        }
+        world.checkLight(pos);
+    }
+
     /** After a position's water came or went by {@link #setWater}: clients, the block, neighbors, flow. */
     static void changed(World world, BlockPos pos, IBlockState state, boolean water, int flags) {
         if (!world.isRemote) {
@@ -172,7 +185,7 @@ public final class BuiltinWater implements WaterBackend {
         } else {
             world.markBlockRangeForRenderUpdate(pos, pos);
         }
-        world.checkLight(pos);
+        relight(world, pos);
         if (state.getBlock() instanceof Waterloggable) {
             ((Waterloggable) state.getBlock()).onWaterChanged(world, pos, world.getBlockState(pos), water);
         }
