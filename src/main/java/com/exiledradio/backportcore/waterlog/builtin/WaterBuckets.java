@@ -15,8 +15,8 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 /**
- * Buckets and kept water, as 1.13 and later: an empty bucket on a block holding water takes it (a block that needs its
- * water goes with it, as with Fluidlogged API; kelp's and seagrass's mod cancels that), a water bucket on a dry block
+ * Buckets and kept water, as 1.13 and later: an empty bucket on a block holding water takes it (not from a block that
+ * needs its water, kelp or seagrass; a bubble column goes with its water), a water bucket on a dry block
  * that can hold water gives it a source (each fires a cancellable WaterloggingEvent first), and on one already holding water empties and changes nothing. In a world where water vaporizes, the bucket keeps vanilla's behavior.
  */
 public final class WaterBuckets {
@@ -48,12 +48,16 @@ public final class WaterBuckets {
         }
         boolean kept = BuiltinWater.kept(world, pos);
         if (stack.getItem() == Items.BUCKET && kept) {
+            if (!bucketable(state)) {
+                // 26.3: kelp and seagrass are no bucket pickup, so the bucket takes nothing.
+                event.setCanceled(true);
+                return;
+            }
             if (!com.exiledradio.backportcore.waterlog.WaterloggingEvent.drain(world, pos, state, com.exiledradio.backportcore.waterlog.WaterloggingEvent.Cause.BUCKET, player)) {
                 event.setCanceled(true);
                 return;
             }
-            // As with Fluidlogged API: a block that needs its water goes with it (a bubble column leaves air). A mod
-            // that keeps its block (kelp, seagrass) cancels the event first.
+            // A bubble column goes with its water and leaves air, as 26.3's bucket pickup.
             if (!world.isRemote) {
                 Backend.INSTANCE.setWater(world, pos, false, 11);
             }
@@ -82,7 +86,8 @@ public final class WaterBuckets {
 
     /**
      * Dispensers, as 26.3's bucket dispense behaviors: an empty bucket takes the water of the block in front (not a
-     * block needing it), a water bucket gives a dry block that can hold water a source. Anything else goes to the
+     * block needing it, bubble columns excepted), a water bucket gives a dry block that can hold water a source and
+     * empties into one already holding water. Anything else goes to the
      * behavior that was registered before (vanilla's, or another mod's).
      */
     static void registerDispense() {
@@ -110,7 +115,7 @@ public final class WaterBuckets {
             IBlockState state = world.getBlockState(pos);
             if (BuiltinWater.active() && Holders.holds(state.getBlock())) {
                 boolean kept = BuiltinWater.kept(world, pos);
-                if (!this.water && kept) {
+                if (!this.water && kept && bucketable(state)) {
                     if (!com.exiledradio.backportcore.waterlog.WaterloggingEvent.drain(world, pos, state, com.exiledradio.backportcore.waterlog.WaterloggingEvent.Cause.DISPENSER, null)) {
                         return stack;
                     }
@@ -131,6 +136,13 @@ public final class WaterBuckets {
                         return stack;
                     }
                     Backend.INSTANCE.setWater(world, pos, true, 11);
+                    world.playSound(null, pos, SoundEvents.ITEM_BUCKET_EMPTY, SoundCategory.BLOCKS, 1.0F, 1.0F);
+                    effects(source);
+                    return new ItemStack(Items.BUCKET);
+                }
+                if (this.water && kept && !world.provider.doesWaterVaporize()) {
+                    // 26.3: the bucket empties into a block already holding water and changes nothing.
+                    world.playSound(null, pos, SoundEvents.ITEM_BUCKET_EMPTY, SoundCategory.BLOCKS, 1.0F, 1.0F);
                     effects(source);
                     return new ItemStack(Items.BUCKET);
                 }
@@ -144,6 +156,18 @@ public final class WaterBuckets {
             source.getWorld().playEvent(2000, source.getBlockPos(),
                     source.getBlockState().getValue(net.minecraft.block.BlockDispenser.FACING).getIndex());
         }
+    }
+
+    /**
+     * @return whether a bucket may take this block's water: not from a block that needs it (kelp, seagrass: 26.3 has
+     * them as no bucket pickup), except a bubble column, which 26.3's bucket takes and leaves air
+     */
+    static boolean bucketable(IBlockState state) {
+        if (!Holders.required(state)) {
+            return true;
+        }
+        net.minecraft.util.ResourceLocation name = state.getBlock().getRegistryName();
+        return name != null && "bubble_column".equals(name.getPath());
     }
 
     /** The one backend instance buckets use. */
