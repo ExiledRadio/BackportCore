@@ -117,6 +117,15 @@ public final class ChunkWater {
         return this.count;
     }
 
+    /** Takes another store's water (the same chunk's), replacing what this one held. */
+    public void copyFrom(ChunkWater other) {
+        for (int s = 0; s < SECTIONS; s++) {
+            long[] bits = other.sections[s];
+            this.sections[s] = bits == null ? null : bits.clone();
+        }
+        this.count = other.count;
+    }
+
     public void clear() {
         for (int s = 0; s < SECTIONS; s++) {
             this.sections[s] = null;
@@ -178,8 +187,12 @@ public final class ChunkWater {
     public void deserialize(NBTBase nbtIn) {
         clear();
         this.kept.clear();
+        this.unreadable = null;
         if (nbtIn instanceof NBTTagCompound) {
             NBTTagCompound nbt = (NBTTagCompound) nbtIn;
+            if (nbt.hasKey(UNREADABLE, Constants.NBT.TAG_COMPOUND)) {
+                this.unreadable = nbt.getCompoundTag(UNREADABLE).copy();
+            }
             int version = nbt.getInteger("version");
             if (version != 1 && version != 2) {
                 BackportCore.LOGGER.warn("Chunk [{}, {}]: unknown Fluidlogged API data version {}; its water is kept "
@@ -195,15 +208,25 @@ public final class ChunkWater {
         }
     }
 
+    /** Where an unreadable entry rides along once this store saves water of its own. */
+    public static final String UNREADABLE = "backportcore:unreadable";
+
     /** A whole entry this store cannot read (an unknown version), saved again in place of its own data. */
     private NBTTagCompound unreadable;
 
-    /** @return what to save: the unreadable entry when there was one and nothing was added since */
+    /**
+     * @return what to save: the unreadable entry when there was one and nothing was added since; else this store's
+     * data, with the unreadable entry under {@value #UNREADABLE} so it is never lost
+     */
     public NBTBase serializeForSave() {
-        if (this.unreadable != null && this.count == 0) {
+        if (this.unreadable != null && this.count == 0 && this.kept.isEmpty()) {
             return this.unreadable.copy();
         }
-        return serialize();
+        NBTBase out = serialize();
+        if (this.unreadable != null) {
+            ((NBTTagCompound) out).setTag(UNREADABLE, this.unreadable.copy());
+        }
+        return out;
     }
 
     private void read(NBTTagList list) {

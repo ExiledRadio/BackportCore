@@ -18,6 +18,7 @@ import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
@@ -39,8 +40,26 @@ public final class WaterRender {
     }
 
     public static void init() {
-        WaterStore.setClientWorld(() -> Minecraft.getMinecraft().world);
+        WaterStore.setClientWorld(WaterRender::clientWorld);
         WaterNetwork.setClient(WaterRender::receive);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Connect());
+    }
+
+    /** A new server has said nothing yet: until it does (an older Core never does), the water applies. */
+    public static final class Connect {
+        @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+        public void connect(net.minecraftforge.fml.common.network.FMLNetworkEvent.ClientConnectedToServerEvent event) {
+            WaterNetwork.forgetServer();
+        }
+    }
+
+    /** The client's world, on the client's main thread and its chunk render threads only (never the integrated server's). */
+    private static World clientWorld() {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.isCallingFromMinecraftThread() || Thread.currentThread().getName().startsWith("Chunk Batcher")) {
+            return mc.world;
+        }
+        return null;
     }
 
     private static void receive(final IMessage message) {
@@ -82,7 +101,7 @@ public final class WaterRender {
      */
     public static int renderBlock(BlockRendererDispatcher dispatcher, IBlockState state, BlockPos pos, IBlockAccess world,
                                   BufferBuilder buffer) {
-        if (!BuiltinWater.active() || MinecraftForgeClient.getRenderLayer() != BlockRenderLayer.TRANSLUCENT
+        if (!BuiltinWater.activeClient() || MinecraftForgeClient.getRenderLayer() != BlockRenderLayer.TRANSLUCENT
                 || !Holders.holds(state.getBlock())) {
             return -1;
         }
@@ -112,7 +131,7 @@ public final class WaterRender {
      * @return -1 to answer as unpatched, 0 for false
      */
     public static int liquidSide(IBlockState water, IBlockAccess world, BlockPos pos, EnumFacing side) {
-        if (!BuiltinWater.active()) {
+        if (!BuiltinWater.activeClient()) {
             return -1;
         }
         IBlockState here = world.getBlockState(pos);
@@ -145,7 +164,7 @@ public final class WaterRender {
      */
     public static EnumBlockRenderType renderType(IBlockState state) {
         EnumBlockRenderType type = state.getRenderType();
-        if (type == EnumBlockRenderType.INVISIBLE && BuiltinWater.active()
+        if (type == EnumBlockRenderType.INVISIBLE && BuiltinWater.activeClient()
                 && MinecraftForgeClient.getRenderLayer() == BlockRenderLayer.TRANSLUCENT && Holders.holds(state.getBlock())) {
             return EnumBlockRenderType.MODEL;
         }

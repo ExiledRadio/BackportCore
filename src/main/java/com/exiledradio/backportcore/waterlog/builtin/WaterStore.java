@@ -20,9 +20,12 @@ import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.Collections;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
@@ -44,13 +47,19 @@ public final class WaterStore {
 
     private static final Map<World, Map<Long, ChunkWater>> WORLDS = new WeakHashMap<World, Map<Long, ChunkWater>>();
 
-    /** The last world asked for and its index, read as one. */
+    /** The last world asked for (weakly) and its index, read as one. */
     private static volatile Object[] last = new Object[2];
+
+    /** Worlds already unloaded: asked again (a late render thread), they get an empty index that is not kept. */
+    private static final Set<World> UNLOADED = Collections.newSetFromMap(new WeakHashMap<World, Boolean>());
 
     /** The client's world, for a block access that names none (set by the client side). */
     static volatile Supplier<World> clientWorld;
 
-    /** Client side only: where a block access that names no world reads from. */
+    /**
+     * Client side only: where a block access that names no world reads from. The supplier answers null on any thread but
+     * the client's own (its main thread, chunk render threads).
+     */
     public static void setClientWorld(Supplier<World> world) {
         clientWorld = world;
     }
@@ -79,21 +88,23 @@ public final class WaterStore {
     /** @return the world's index, made when first asked */
     static Map<Long, ChunkWater> index(World world) {
         Object[] hit = last;
-        if (hit[0] == world) {
+        if (hit[0] != null && ((WeakReference<?>) hit[0]).get() == world) {
             @SuppressWarnings("unchecked")
             Map<Long, ChunkWater> i = (Map<Long, ChunkWater>) hit[1];
             return i;
         }
-        Map<Long, ChunkWater> index;
         synchronized (WORLDS) {
-            index = WORLDS.get(world);
+            if (UNLOADED.contains(world)) {
+                return new ConcurrentHashMap<Long, ChunkWater>();
+            }
+            Map<Long, ChunkWater> index = WORLDS.get(world);
             if (index == null) {
                 index = new ConcurrentHashMap<Long, ChunkWater>();
                 WORLDS.put(world, index);
             }
+            last = new Object[] {new WeakReference<World>(world), index};
+            return index;
         }
-        last = new Object[] {world, index};
-        return index;
     }
 
     /** @return the chunk's store, or null when the chunk is not loaded */
@@ -148,6 +159,8 @@ public final class WaterStore {
                 break;
             }
         }
+        // The client's world, only for the client's own threads (its supplier answers null elsewhere): never for the
+        // integrated server, which would read the client's copy of the water.
         Supplier<World> client = clientWorld;
         return client != null ? client.get() : null;
     }
@@ -211,12 +224,20 @@ public final class WaterStore {
             });
         }
 
+        /**
+         * A full-chunk packet for a chunk the client already holds (a big {@code /fill}, an explosion) makes a new
+         * Chunk with an empty store, and no watch event follows: the old store's water carries over. Changes sent
+         * before that packet are already in it.
+         */
         @SubscribeEvent(priority = EventPriority.HIGHEST)
         public void load(ChunkEvent.Load event) {
             Chunk chunk = event.getChunk();
             ChunkWater water = of(chunk);
             if (water != null && chunk.getWorld() != null) {
-                index(chunk.getWorld()).put(ChunkPos.asLong(chunk.x, chunk.z), water);
+                ChunkWater before = index(chunk.getWorld()).put(ChunkPos.asLong(chunk.x, chunk.z), water);
+                if (before != null && before != water && chunk.getWorld().isRemote) {
+                    water.copyFrom(before);
+                }
             }
         }
 
@@ -237,9 +258,11 @@ public final class WaterStore {
         public void worldUnload(WorldEvent.Unload event) {
             synchronized (WORLDS) {
                 WORLDS.remove(event.getWorld());
-            }
-            if (last[0] == event.getWorld()) {
-                last = new Object[2];
+                UNLOADED.add(event.getWorld());
+                Object[] hit = last;
+                if (hit[0] != null && ((WeakReference<?>) hit[0]).get() == event.getWorld()) {
+                    last = new Object[2];
+                }
             }
         }
     }

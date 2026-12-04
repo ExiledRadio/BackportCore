@@ -27,7 +27,14 @@ public final class WaterNetwork {
 
     public static final String CHANNEL = "backportcore_water";
 
+    /**
+     * The server's {@code waterlogging.builtIn}, at login. Its own channel, so a client without it (Core 1.7.0) never
+     * gets a message it cannot read.
+     */
+    public static final String MODE_CHANNEL = "backportcore_wmode";
+
     private static SimpleNetworkWrapper channel;
+    private static SimpleNetworkWrapper mode;
 
     /** The client's handler: applies a message to the client world (set by the client side). */
     static volatile Consumer<IMessage> client;
@@ -40,13 +47,66 @@ public final class WaterNetwork {
         client = handler;
     }
 
-    static void init() {
+    /**
+     * Both channels, and the login message. Called without Fluidlogged API whatever the setting, so a server with it
+     * off still tells its clients, and a client with it off still hears a server with it on.
+     */
+    public static synchronized void init() {
         if (channel != null) {
             return;
         }
         channel = NetworkRegistry.INSTANCE.newSimpleChannel(CHANNEL);
         channel.registerMessage(new Handler(), ChunkData.class, 0, Side.CLIENT);
         channel.registerMessage(new Handler(), Change.class, 1, Side.CLIENT);
+        mode = NetworkRegistry.INSTANCE.newSimpleChannel(MODE_CHANNEL);
+        mode.registerMessage(new ModeHandler(), Mode.class, 0, Side.CLIENT);
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Login());
+    }
+
+    /** Server: tells each player at login whether this server runs the built-in waterlogging. */
+    public static final class Login {
+        @SubscribeEvent
+        public void login(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent event) {
+            if (event.player instanceof EntityPlayerMP && !(event.player instanceof net.minecraftforge.common.util.FakePlayer)
+                    && ((EntityPlayerMP) event.player).connection != null) {
+                mode.sendTo(new Mode(BuiltinWater.active()), (EntityPlayerMP) event.player);
+            }
+        }
+    }
+
+    /** The server's {@code waterlogging.builtIn} as it runs (false also when an older backport holds it off). */
+    public static final class Mode implements IMessage {
+        public boolean on;
+
+        public Mode() {
+        }
+
+        Mode(boolean on) {
+            this.on = on;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.on = buf.readBoolean();
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeBoolean(this.on);
+        }
+    }
+
+    public static final class ModeHandler implements IMessageHandler<Mode, IMessage> {
+        @Override
+        public IMessage onMessage(Mode message, MessageContext ctx) {
+            BuiltinWater.serverSaid(message.on);
+            return null;
+        }
+    }
+
+    /** Client: forgets the last server's word (on connecting, before the new one speaks). */
+    public static void forgetServer() {
+        BuiltinWater.serverSaid(null);
     }
 
     /** Tells every player watching the position's chunk that its water changed. */

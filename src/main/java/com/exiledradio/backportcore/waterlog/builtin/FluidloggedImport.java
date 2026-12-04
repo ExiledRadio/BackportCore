@@ -115,6 +115,9 @@ public final class FluidloggedImport {
             }
         }
         List<String> properties = properties(entry.get("states"), result, where);
+        if (properties == null) {
+            return;
+        }
         Set<String> ids = new LinkedHashSet<String>(strings(entry.get("blockId")));
         for (String className : strings(entry.get("classId"))) {
             int before = ids.size();
@@ -149,7 +152,10 @@ public final class FluidloggedImport {
         }
     }
 
-    /** {@code {"a": 1, "b": [x, y]}} to {@code a=1,b=x} and {@code a=1,b=y}; empty for none. */
+    /**
+     * {@code {"a": 1, "b": [x, y]}} to {@code a=1,b=x} and {@code a=1,b=y}; empty for none; null (reported) when a
+     * property lists no values, which would otherwise whitelist every state.
+     */
     private static List<String> properties(JsonElement states, Result result, String where) {
         List<String> out = new ArrayList<String>();
         if (states == null || states.isJsonNull()) {
@@ -162,6 +168,10 @@ public final class FluidloggedImport {
         out.add("");
         for (Map.Entry<String, JsonElement> e : states.getAsJsonObject().entrySet()) {
             List<String> values = strings(e.getValue());
+            if (values.isEmpty()) {
+                result.skipped.add(where + ": \"states\" lists no values for \"" + e.getKey() + "\", entry not moved");
+                return null;
+            }
             List<String> next = new ArrayList<String>();
             for (String base : out) {
                 for (String v : values) {

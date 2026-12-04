@@ -54,7 +54,7 @@ public final class Waterlogging {
                 if (b == null) {
                     if (Loader.isModLoaded(FLUIDLOGGED_API)) {
                         b = load("fluidlogged.FluidloggedWater");
-                    } else if (com.exiledradio.backportcore.CoreConfig.waterlogging.builtIn) {
+                    } else if (com.exiledradio.backportcore.CoreConfig.waterlogging.builtIn && !olderFamilyMod()) {
                         b = new com.exiledradio.backportcore.waterlog.builtin.BuiltinWater();
                         com.exiledradio.backportcore.waterlog.builtin.BuiltinWater.start();
                     } else {
@@ -65,6 +65,38 @@ public final class Waterlogging {
             }
         }
         return b;
+    }
+
+    /**
+     * Family releases that read {@link #isAvailable()} as "Fluidlogged API is installed" and then reach its classes:
+     * mod id, then the first release that does not. With one of them older than that, the built-in waterlogging stays
+     * off (as with {@code builtIn} false), so it never crashes them.
+     */
+    private static final String[][] FLUIDLOGGED_ONLY = {
+            {"updateaquaticbackport", "Update Aquatic Backport", "1.5.0"},
+    };
+
+    /** @return true (and logs why) when an installed family mod predates the built-in waterlogging */
+    private static boolean olderFamilyMod() {
+        java.util.Map<String, net.minecraftforge.fml.common.ModContainer> mods = Loader.instance().getIndexedModList();
+        for (String[] gate : FLUIDLOGGED_ONLY) {
+            net.minecraftforge.fml.common.ModContainer mod = mods.get(gate[0]);
+            if (mod == null) {
+                continue;
+            }
+            String version = mod.getVersion();
+            if (version == null || version.isEmpty() || !Character.isDigit(version.charAt(0))) {
+                continue;
+            }
+            if (new net.minecraftforge.fml.common.versioning.ComparableVersion(version)
+                    .compareTo(new net.minecraftforge.fml.common.versioning.ComparableVersion(gate[2])) < 0) {
+                BackportCore.LOGGER.warn("Backport Core's own waterlogging is off: {} {} expects Fluidlogged API whenever "
+                        + "waterlogging is available and would crash without it. Update {} to {} or later.",
+                        gate[1], version, gate[1], gate[2]);
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Fluidlogged API's side is reached by name only, so this class loads without it. */
@@ -184,6 +216,10 @@ public final class Waterlogging {
      * API water is carried through every save untouched ({@link KeptWater}), for when it is installed again.
      */
     public static void init() {
+        if (!isFluidloggedApi()) {
+            // The water channels and the login message, whatever the setting (server and client may differ).
+            com.exiledradio.backportcore.waterlog.builtin.WaterNetwork.init();
+        }
         if (isBuiltIn()) {
             WaterlogMigration.listen();
         } else if (isAvailable()) {
@@ -195,7 +231,7 @@ public final class Waterlogging {
             }
             WaterlogMigration.listen();
         } else {
-            BackportCore.LOGGER.info("Waterlogging is off (waterlogging.builtIn false, no Fluidlogged API): the backports' blocks will not hold water.");
+            BackportCore.LOGGER.info("Waterlogging is off (no Fluidlogged API, and waterlogging.builtIn false or an older backport, see above): the backports' blocks will not hold water.");
             MinecraftForge.EVENT_BUS.register(new KeptWater());
         }
     }

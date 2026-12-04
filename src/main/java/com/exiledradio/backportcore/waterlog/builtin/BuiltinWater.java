@@ -32,6 +32,9 @@ public final class BuiltinWater implements WaterBackend {
 
     private static volatile boolean active;
 
+    /** Client: the connected server's own setting, as it said at login; null until it says (an older Core). */
+    private static volatile Boolean server;
+
     /** Block flag: keep no water (Fluidlogged API's flag 32, {@link Waterlogging#REMOVE_WATER}). */
     static final int DRY = Waterlogging.REMOVE_WATER;
 
@@ -41,6 +44,29 @@ public final class BuiltinWater implements WaterBackend {
     /** @return true when the built-in waterlogging runs (Fluidlogged API not installed, setting on) */
     public static boolean active() {
         return active;
+    }
+
+    /**
+     * @return true when the built-in waterlogging applies on the client: running here, and the server has not said
+     * its own is off
+     */
+    public static boolean activeClient() {
+        return active && server != Boolean.FALSE;
+    }
+
+    /** @return {@link #active()} on a server world, {@link #activeClient()} on a client world */
+    public static boolean active(World world) {
+        return world.isRemote ? activeClient() : active;
+    }
+
+    /** Client: what the server said of its own setting (null on disconnect). */
+    static void serverSaid(Boolean on) {
+        server = on;
+        if (Boolean.TRUE.equals(on) && !active) {
+            BackportCore.LOGGER.warn("This server keeps water in blocks with Backport Core's own waterlogging, but it is "
+                    + "off here (waterlogging.builtIn false, or an older backport): blocks holding water will look dry. "
+                    + "Turn it on and restart to see it.");
+        }
     }
 
     /** Called once, when {@link Waterlogging} picks this backend (before any block is made). */
