@@ -26,8 +26,6 @@ public final class PresentationClient {
         MinecraftForge.EVENT_BUS.register(new LookFeelClient());
         MinecraftForge.EVENT_BUS.register(new OptionsInjector());
         MinecraftForge.EVENT_BUS.register(new MenuMusicPlayer());
-        // Quietly skip a backport music or record sound that has nothing to play.
-        MinecraftForge.EVENT_BUS.register(new MusicSilence());
         MinecraftForge.EVENT_BUS.register(new FogPipeline.Events());
         MinecraftForge.EVENT_BUS.register(new ModernLightmap.Events());
         // 1.21.9: the world-loading screen stays up through the join when no spawn chunks were prepared.

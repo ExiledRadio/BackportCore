@@ -7,10 +7,8 @@
 *   Fluidlogged API still works: installed, it does the waterlogging as before and Core's own stays off. Both save water the same way, so a world keeps its water when you add or remove Fluidlogged API.
 *   Dropping Fluidlogged API from a pack: `/backportcore water import` moves its whitelist (config/fluidlogged_api/whitelist.jsonc) to Core's waterloggable tag and lists anything it can't move.
 *   For mod authors: an API-only jar (`com.exiledradio:backportcore-api`, compile only), cancellable fill and drain events for buckets, dispensers and sponges (`WaterloggingEvent`), block tags `backportcore:waterloggable` and `backportcore:never_waterloggable`, and modern structure files' `waterlogged=true` keeps water without Fluidlogged API.
-*   Parrots now dance to the new music discs.
 *   Sound effects several backports shipped twice now come once from Core, which makes the backport jars smaller.
 *   Fixed: lectern and book page sounds were missing their files.
-*   Missing music or record sounds no longer fill the log.
 
 # 1.6.3
 

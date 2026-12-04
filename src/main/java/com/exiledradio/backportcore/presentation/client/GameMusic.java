@@ -138,12 +138,7 @@ public final class GameMusic {
         MusicTicker.MusicType vanilla = mc.getAmbientMusicType();
         Situation s = new Situation(mc, vanilla, legacy(vanilla), ticker);
         for (Step step : STEPS.steps()) {
-            Track before = s.choice;
             step.choose(s);
-            // If a backport's music event has nothing to play, the earlier choice stays (in the end 1.12.2's game music).
-            if (s.choice != before && s.choice != null && !MusicSilence.playable(mc, s.choice.event)) {
-                s.choice = before;
-            }
         }
         lastChoice = s.choice.toString();
         return s.choice;
