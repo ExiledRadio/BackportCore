@@ -148,6 +148,9 @@ public final class WaterRender {
      * @return -1 to answer as unpatched, 0 for false
      */
     public static int liquidSide(IBlockState water, IBlockAccess world, BlockPos pos, EnumFacing side) {
+        if (side != EnumFacing.UP && occludedByNeighbor(world, pos.offset(side), side)) {
+            return 0;
+        }
         if (!BuiltinWater.activeClient()) {
             return -1;
         }
@@ -168,6 +171,21 @@ public final class WaterRender {
      * through their gaps with fancy graphics. With fast graphics the opaque leaf faces cover it, as in current Java
      * (the water's sides sit just inside the block's).
      */
+    /**
+     * 26.3's {@code isFaceOccludedByNeighbor}: no liquid face draws against a neighbor's solid face. 1.12.2 asks
+     * {@code isOpaqueCube} instead, which pistons, stairs and slabs never are, so water drew its sides over them. Blocks
+     * that occlude nothing in 26.3 (glass, ice, leaves and other see-through blocks: any not drawn in the solid layer)
+     * still show the water's face. The top face is left to 1.12.2 (a liquid's surface sits below the block's top).
+     */
+    static boolean occludedByNeighbor(IBlockAccess world, BlockPos next, EnumFacing side) {
+        IBlockState there = world.getBlockState(next);
+        if (there.getMaterial().isLiquid() || there.getBlock().getRenderLayer() != BlockRenderLayer.SOLID
+                || there.getBlock() instanceof net.minecraft.block.BlockLeaves) {
+            return false;
+        }
+        return there.getBlockFaceShape(world, next, side.getOpposite()) == BlockFaceShape.SOLID;
+    }
+
     static boolean occludesOwnWater(IBlockState here, IBlockAccess world, BlockPos pos, EnumFacing side) {
         if (here.getBlock() instanceof net.minecraft.block.BlockLeaves) {
             return false;
