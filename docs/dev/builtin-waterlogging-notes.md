@@ -110,3 +110,8 @@ pseudo surface as water for OptiFine. LegacyWater converts pseudo metadata to re
 6. UA full suite vs new Core 1.7.0-dev (worktree of UA feat/music-split 100b678, port 25612):
    - Without Fluidlogged API: 19398 pass, 2 fail (map_icons.png; cold ruin predicted ground 19 of 46). LookFeel no longer crashes.
    - With Fluidlogged API: 23075 pass, 2 fail (map_icons.png; [trident] drowned throws hit for 8 (0 of 6) — not a waterlogging failure).
+7. Clean release jars (no -Pselftest), on the PC at C:\Users\Radio\Downloads\music-split\ (America/New_York, 6:50 AM):
+   - Backport-Core-1.7.0.jar (61,002,193 bytes), SHA-256 23b52087b41ade9ed6ce9b2d06cdef7f5a80d4dd08b11e02c43eae1f773ae706
+   - Backport-UpdateAquatic-1.5.0.jar (28,422,123 bytes), SHA-256 17d757db5895e9eeeb6ada2d15c7c72525e0418eb6829311947a73b16394bcef
+   Core was split into 30 MB parts, rejoined, hashes matched, parts deleted. V&P jar left untouched.
+   BackportCore/eclipse removed after the test runs.
