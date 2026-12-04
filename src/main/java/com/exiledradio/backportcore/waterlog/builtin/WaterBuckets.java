@@ -17,7 +17,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 /**
  * Buckets and kept water, as 1.13 and later: an empty bucket on a block holding water takes it (a block that needs its
  * water goes with it, as with Fluidlogged API; kelp's and seagrass's mod cancels that), a water bucket on a dry block
- * that can hold water gives it a source, and on one already holding water empties and changes nothing. In a world where water vaporizes, the bucket keeps vanilla's behavior.
+ * that can hold water gives it a source (each fires a cancellable WaterloggingEvent first), and on one already holding water empties and changes nothing. In a world where water vaporizes, the bucket keeps vanilla's behavior.
  */
 public final class WaterBuckets {
 
@@ -48,6 +48,10 @@ public final class WaterBuckets {
         }
         boolean kept = BuiltinWater.kept(world, pos);
         if (stack.getItem() == Items.BUCKET && kept) {
+            if (!com.exiledradio.backportcore.waterlog.WaterloggingEvent.drain(world, pos, state, com.exiledradio.backportcore.waterlog.WaterloggingEvent.Cause.BUCKET, player)) {
+                event.setCanceled(true);
+                return;
+            }
             // As with Fluidlogged API: a block that needs its water goes with it (a bubble column leaves air). A mod
             // that keeps its block (kelp, seagrass) cancels the event first.
             if (!world.isRemote) {
@@ -63,6 +67,10 @@ public final class WaterBuckets {
             event.setResult(Event.Result.ALLOW);
         } else if (stack.getItem() == Items.WATER_BUCKET && !world.provider.doesWaterVaporize()
                 && Backend.INSTANCE.canHoldWater(state, world, pos)) {
+            if (!com.exiledradio.backportcore.waterlog.WaterloggingEvent.fill(world, pos, state, com.exiledradio.backportcore.waterlog.WaterloggingEvent.Cause.BUCKET, player)) {
+                event.setCanceled(true);
+                return;
+            }
             if (!world.isRemote) {
                 Backend.INSTANCE.setWater(world, pos, true, 11);
             }
@@ -103,6 +111,9 @@ public final class WaterBuckets {
             if (BuiltinWater.active() && Holders.holds(state.getBlock())) {
                 boolean kept = BuiltinWater.kept(world, pos);
                 if (!this.water && kept) {
+                    if (!com.exiledradio.backportcore.waterlog.WaterloggingEvent.drain(world, pos, state, com.exiledradio.backportcore.waterlog.WaterloggingEvent.Cause.DISPENSER, null)) {
+                        return stack;
+                    }
                     Backend.INSTANCE.setWater(world, pos, false, 11);
                     effects(source);
                     stack.shrink(1);
@@ -116,6 +127,9 @@ public final class WaterBuckets {
                     return stack;
                 }
                 if (this.water && !kept && !world.provider.doesWaterVaporize() && Backend.INSTANCE.canHoldWater(state, world, pos)) {
+                    if (!com.exiledradio.backportcore.waterlog.WaterloggingEvent.fill(world, pos, state, com.exiledradio.backportcore.waterlog.WaterloggingEvent.Cause.DISPENSER, null)) {
+                        return stack;
+                    }
                     Backend.INSTANCE.setWater(world, pos, true, 11);
                     effects(source);
                     return new ItemStack(Items.BUCKET);

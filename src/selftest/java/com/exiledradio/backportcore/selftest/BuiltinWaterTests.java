@@ -107,7 +107,7 @@ final class BuiltinWaterTests {
             for (String patch : new String[] {"P106", "P107", "P108", "P113", "P114"}) {
                 check("builtin: " + patch + " applied", "applied".equals(Asm.state(patch)), Asm.state(patch));
             }
-            for (int slot = 0; slot < 14; slot++) {
+            for (int slot = 0; slot < 16; slot++) {
                 floor(world, at(slot));
             }
 
@@ -134,6 +134,12 @@ final class BuiltinWaterTests {
             check("builtin 2: a slab can hold water", Waterlogging.canHoldWater(slab, world, b));
             check("builtin 2: a double slab cannot", !Waterlogging.canHoldWater(Blocks.DOUBLE_STONE_SLAB.getDefaultState(), world, b));
             check("builtin 2: a door cannot (setting VANILLA)", !Waterlogging.canHoldWater(Blocks.OAK_DOOR.getDefaultState(), world, b));
+
+            // 2b. tag rules (phase 2): backportcore:waterloggable adds a block, never_waterloggable removes one
+            check("builtin 2b: a block in backportcore:waterloggable holds water (torch)",
+                    Waterlogging.canHoldWater(Blocks.TORCH.getDefaultState(), world, b));
+            check("builtin 2b: a block in backportcore:never_waterloggable does not (spruce stairs)",
+                    !Waterlogging.canHoldWater(Blocks.SPRUCE_STAIRS.getDefaultState(), world, b));
 
             // 3. dry placement
             BlockPos c = at(2);
@@ -280,6 +286,126 @@ final class BuiltinWaterTests {
             check("builtin 14: a template's fence placed into water keeps it", world.getBlockState(into).getBlock() == Blocks.OAK_FENCE
                     && Waterlogging.hasWater(world, into), world.getBlockState(into));
 
+            // 14b. a modern structure file's waterlogged=true (phase 2): water kept in the block, false stays dry
+            NBTTagCompound file = new NBTTagCompound();
+            NBTTagList size = new NBTTagList();
+            size.appendTag(new net.minecraft.nbt.NBTTagInt(2));
+            size.appendTag(new net.minecraft.nbt.NBTTagInt(1));
+            size.appendTag(new net.minecraft.nbt.NBTTagInt(1));
+            file.setTag("size", size);
+            NBTTagList palette = new NBTTagList();
+            for (String wetFlag : new String[] {"true", "false"}) {
+                NBTTagCompound entryState = new NBTTagCompound();
+                entryState.setString("Name", "minecraft:oak_slab");
+                NBTTagCompound props = new NBTTagCompound();
+                props.setString("type", "bottom");
+                props.setString("waterlogged", wetFlag);
+                entryState.setTag("Properties", props);
+                palette.appendTag(entryState);
+            }
+            file.setTag("palette", palette);
+            NBTTagList blocks = new NBTTagList();
+            for (int i = 0; i < 2; i++) {
+                NBTTagCompound blk = new NBTTagCompound();
+                NBTTagList bp = new NBTTagList();
+                bp.appendTag(new net.minecraft.nbt.NBTTagInt(i));
+                bp.appendTag(new net.minecraft.nbt.NBTTagInt(0));
+                bp.appendTag(new net.minecraft.nbt.NBTTagInt(0));
+                blk.setTag("pos", bp);
+                blk.setInteger("state", i);
+                blocks.appendTag(blk);
+            }
+            file.setTag("blocks", blocks);
+            file.setTag("entities", new NBTTagList());
+            file.setInteger("DataVersion", 3465);
+            BlockPos modern = at(14);
+            com.exiledradio.backportcore.structure.ModernTemplate.read(new net.minecraft.util.ResourceLocation("bcst", "wet_slabs"), file)
+                    .place(world, modern, com.exiledradio.backportcore.structure.TemplatePlacement.of(
+                            net.minecraft.util.Rotation.NONE, net.minecraft.util.Mirror.NONE));
+            check("builtin 14b: a modern file's waterlogged=true slab keeps water", world.getBlockState(modern).getBlock() == Blocks.WOODEN_SLAB
+                    && Waterlogging.hasWaterSource(world, modern), world.getBlockState(modern));
+            check("builtin 14b: its waterlogged=false slab is dry", world.getBlockState(modern.east()).getBlock() == Blocks.WOODEN_SLAB
+                    && !Waterlogging.hasWater(world, modern.east()), world.getBlockState(modern.east()));
+
+            // 14c. cancellable fill and drain events (phase 2)
+            BlockPos ev = at(15);
+            final BlockPos evAt = ev.east();
+            final java.util.List<String> seen = new java.util.ArrayList<String>();
+            final boolean[] cancel = {true};
+            EventProbe listener = new EventProbe(evAt, seen, cancel);
+            MinecraftForge.EVENT_BUS.register(listener);
+            try {
+                world.setBlockState(ev, Blocks.DISPENSER.getDefaultState().withProperty(net.minecraft.block.BlockDispenser.FACING, EnumFacing.EAST), 3);
+                Waterlogging.placeWithWater(world, evAt, TestBlocks.optional.getDefaultState(), 3);
+                check("builtin 14c: the API's own calls fire no event", seen.isEmpty(), seen);
+                net.minecraft.dispenser.IBlockSource evSource = new net.minecraft.block.BlockSourceImpl(world, ev);
+                ItemStack evOut = net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.BUCKET)
+                        .dispense(evSource, new ItemStack(Items.BUCKET));
+                check("builtin 14c: a cancelled dispenser drain keeps the water", Waterlogging.hasWater(world, evAt)
+                        && evOut.getItem() == Items.BUCKET && seen.contains("drain DISPENSER"), seen + " " + evOut);
+                FillBucketEvent evBucket = new FillBucketEvent(player, new ItemStack(Items.BUCKET), world,
+                        new RayTraceResult(new Vec3d(evAt).add(0.5, 0.5, 0.5), EnumFacing.UP, evAt));
+                MinecraftForge.EVENT_BUS.post(evBucket);
+                check("builtin 14c: a cancelled bucket drain keeps the water and cancels the bucket", Waterlogging.hasWater(world, evAt)
+                        && evBucket.isCanceled() && seen.contains("drain BUCKET"), seen);
+                cancel[0] = false;
+                evOut = net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.BUCKET)
+                        .dispense(evSource, new ItemStack(Items.BUCKET));
+                check("builtin 14c: an uncancelled drain goes ahead", !Waterlogging.hasWater(world, evAt)
+                        && evOut.getItem() == Items.WATER_BUCKET, evOut);
+                cancel[0] = true;
+                evBucket = new FillBucketEvent(player, new ItemStack(Items.WATER_BUCKET), world,
+                        new RayTraceResult(new Vec3d(evAt).add(0.5, 0.5, 0.5), EnumFacing.UP, evAt));
+                MinecraftForge.EVENT_BUS.post(evBucket);
+                evOut = net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.WATER_BUCKET)
+                        .dispense(evSource, new ItemStack(Items.WATER_BUCKET));
+                check("builtin 14c: cancelled bucket and dispenser fills leave it dry", !Waterlogging.hasWater(world, evAt)
+                        && evBucket.isCanceled() && evOut.getItem() == Items.WATER_BUCKET
+                        && seen.contains("fill BUCKET") && seen.contains("fill DISPENSER"), seen + " " + evOut);
+                cancel[0] = false;
+                evOut = net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.WATER_BUCKET)
+                        .dispense(evSource, new ItemStack(Items.WATER_BUCKET));
+                check("builtin 14c: an uncancelled fill goes ahead", Waterlogging.hasWater(world, evAt) && evOut.getItem() == Items.BUCKET, evOut);
+            } finally {
+                MinecraftForge.EVENT_BUS.unregister(listener);
+            }
+
+            // 14d. a Fluidlogged API whitelist moved to Core's tag rules (phase 2)
+            try {
+                String jsonc = "// a pack's whitelist\n[\n"
+                        + "  { \"blockId\": [\"minecraft:hopper\", \"bcst:gone\"], \"allowMissing\": true }, // two\n"
+                        + "  { \"blockId\": \"minecraft:lever\", \"states\": {\"powered\": [false, true], \"facing\": \"north\"} },\n"
+                        + "  /* doors by class */ { \"classId\": \"net.minecraft.block.BlockDoor\", \"canFluidFlow\": true },\n"
+                        + "  { \"classId\": \"no.such.Block\" },\n"
+                        + "  { \"blockId\": \"minecraft:cauldron\", \"fluids\": [\"lava\"] },\n"
+                        + "]\n";
+                IBlockState door = Blocks.OAK_DOOR.getDefaultState();
+                boolean before = Waterlogging.canHoldWater(door, world, at(15).up(3));
+                com.exiledradio.backportcore.waterlog.builtin.FluidloggedImport.Result imported =
+                        com.exiledradio.backportcore.waterlog.builtin.FluidloggedImport.read(jsonc);
+                check("builtin 14d: whitelist entries read (comments, trailing comma)", imported.read == 5
+                        && imported.entries.contains("minecraft:hopper") && imported.entries.contains("bcst:gone")
+                        && imported.entries.contains("minecraft:lever[powered=false,facing=north]")
+                        && imported.entries.contains("minecraft:lever[powered=true,facing=north]")
+                        && imported.entries.contains("minecraft:wooden_door") && imported.entries.contains("minecraft:iron_door")
+                        && !imported.entries.contains("minecraft:cauldron"), imported.entries);
+                String skipped = imported.skipped.toString();
+                check("builtin 14d: lava-only, unknown class and canFluidFlow reported", skipped.contains("lava")
+                        && skipped.contains("no.such.Block") && skipped.contains("canFluidFlow"), skipped);
+                java.io.File tagFile = com.exiledradio.backportcore.waterlog.builtin.FluidloggedImport.target();
+                com.exiledradio.backportcore.waterlog.builtin.FluidloggedImport.write(imported, tagFile);
+                com.exiledradio.backportcore.tag.Tags.reload();
+                boolean after = Waterlogging.canHoldWater(door, world, at(15).up(3));
+                java.io.File pack = tagFile.getParentFile().getParentFile().getParentFile().getParentFile().getParentFile();
+                org.apache.commons.io.FileUtils.deleteDirectory(pack);
+                com.exiledradio.backportcore.tag.Tags.reload();
+                boolean undone = Waterlogging.canHoldWater(door, world, at(15).up(3));
+                check("builtin 14d: imported doors hold water, and not once the pack is gone", !before && after && !undone,
+                        before + " " + after + " " + undone + " " + pack);
+            } catch (java.io.IOException ex) {
+                check("builtin 14d: import threw", false, ex);
+            }
+
             // 15. another fluid kept for Fluidlogged API: written raw here, read by the reload runs
             BlockPos lavaAt = at(12);
             world.setBlockState(lavaAt, TestBlocks.optional.getDefaultState(), 3);
@@ -357,5 +483,34 @@ final class BuiltinWaterTests {
             check("builtin: /backportcore water set", server.getCommandManager().executeCommand(server, "backportcore water set " + at0 + " false") == 1
                     && !Waterlogging.hasWater(world, at(0)));
         });
+    }
+
+    /** Records and cancels the waterlogging events at one position (a public class, as Forge's event bus needs). */
+    public static final class EventProbe {
+        private final BlockPos at;
+        private final java.util.List<String> seen;
+        private final boolean[] cancel;
+
+        EventProbe(BlockPos at, java.util.List<String> seen, boolean[] cancel) {
+            this.at = at;
+            this.seen = seen;
+            this.cancel = cancel;
+        }
+
+        @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+        public void fill(com.exiledradio.backportcore.waterlog.WaterloggingEvent.Fill event) {
+            if (event.getPos().equals(this.at)) {
+                this.seen.add("fill " + event.getCause());
+                event.setCanceled(this.cancel[0]);
+            }
+        }
+
+        @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+        public void drain(com.exiledradio.backportcore.waterlog.WaterloggingEvent.Drain event) {
+            if (event.getPos().equals(this.at)) {
+                this.seen.add("drain " + event.getCause());
+                event.setCanceled(this.cancel[0]);
+            }
+        }
     }
 }

@@ -1,0 +1,6 @@
+# JitPack (https://jitpack.io): builds the waterlogging API jar as com.github.ExiledRadio:BackportCore:<tag>.
+# Untested on JitPack itself; locally `gradlew publishApi` writes the same artifact to build/repo.
+jdk:
+  - openjdk8
+install:
+  - ./gradlew publishToMavenLocal -x getAssets

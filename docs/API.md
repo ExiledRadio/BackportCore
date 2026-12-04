@@ -518,6 +518,56 @@ Waterlogging.migrateStoredProperty(block, WATERLOGGED); // a released block's ow
   own system: set water once the chunk exists.
 - Vanilla blocks: stairs, slabs, fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves hold water
   sources, as current Java (setting `waterlogging.vanillaBlocks`).
+- **Tag rules** (1.7.0, Core's own system): any mod or data pack can name blocks in two block tags, in today's tag
+  file format (`data/backportcore/tags/block/<tag>.json`, or `tags/blocks/`; `"replace"`, `#tag` references and
+  metadata entries as Core's other tags):
+  - `backportcore:waterloggable`: these blocks hold water sources (an entry naming some metadata limits it to those
+    states).
+  - `backportcore:never_waterloggable`: these never hold water, over the vanilla list and the tag above. A
+    `Waterloggable` block's own answer still wins.
+  Rules are read again when tags reload (`/reload` or Core's tag reload command). With Fluidlogged API installed,
+  its own config files decide instead.
+
+```json
+// data/backportcore/tags/block/waterloggable.json, in a pack or a mod's jar
+{ "replace": false, "values": ["mymod:lantern", "#mymod:pipes", "othermod:fence"] }
+```
+
+- **Moving off Fluidlogged API** (1.7.0): `/backportcore water import [<file under config/>]` reads a Fluidlogged API
+  whitelist (default `config/fluidlogged_api/whitelist.jsonc`: `blockId`, `classId`, `states`) and writes its blocks
+  to `backportcore:waterloggable` in the drop-in pack `config/backportcore/structures/fluidlogged_import/`, then
+  reloads tags. A `classId` becomes every block of that class registered now; states become `id[key=value]`; every
+  entry is optional. Entries for other fluids only, unknown classes and keys Core has no use for (`boxes`,
+  `canFluidFlow`) are listed in chat and the log. Run it again to replace the earlier import; delete the folder to undo.
+- **Fill and drain events** (1.7.0, Core's own system): `waterlog.WaterloggingEvent.Fill` and `.Drain` are posted on
+  `MinecraftForge.EVENT_BUS` before a player's bucket or a dispenser gives a block water or takes it away. Both are
+  cancellable: the block keeps what it had and the bucket or dispenser does nothing there (a cancelled bucket cancels
+  Forge's `FillBucketEvent`). `getWorld()`, `getPos()`, `getState()`, `getCause()` (`BUCKET` or `DISPENSER`) and
+  `getPlayer()` (null for a dispenser). Not posted for `Waterlogging`'s own methods, sponges, structure or terrain
+  placement, or while Fluidlogged API is installed (it handles buckets itself).
+
+```java
+@SubscribeEvent
+public void noWaterInMyPipes(WaterloggingEvent.Fill event) {
+    if (event.getState().getBlock() == MyBlocks.PIPE && event.getCause() == WaterloggingEvent.Cause.BUCKET) {
+        event.setCanceled(true);
+    }
+}
+```
+
+### Compiling against the waterlogging API alone (1.7.0)
+
+`backportcore-api` holds only `waterlog.*` (`Waterloggable`, `Waterlogging`, `WaterloggingEvent`, `KeptWater`,
+`SourceForming`, `WaterlogMigration`, `WaterBackend`) with their sources, in MCP names. Compile against it and let
+the installed Backport Core provide the classes at run time:
+
+```groovy
+repositories { maven { url 'file:///path/to/BackportCore/build/repo' } } // or wherever the folder is uploaded
+dependencies { compileOnly 'com.exiledradio:backportcore-api:1.7.0' }     // FG2: provided / deobfProvided
+```
+
+Build it with `gradlew publishApi` (writes `build/repo`) or `gradlew publishToMavenLocal` (`~/.m2`). Check
+`Loader.isModLoaded("backportcore")` before touching these classes if Core is optional for your mod.
 
 ## Structures (`structure.*`)
 

@@ -71,6 +71,11 @@ public final class Holders {
 
     /** @return whether any state of this block may hold water (fast: asked for every block drawn) */
     public static boolean holds(Block block) {
+        int generation = com.exiledradio.backportcore.tag.Tags.generation();
+        if (generation != cacheGeneration) {
+            CACHE.clear();
+            cacheGeneration = generation;
+        }
         Boolean known = CACHE.get(block);
         if (known == null) {
             known = decide(block);
@@ -79,11 +84,29 @@ public final class Holders {
         return known;
     }
 
+    /** Tags data packs and mods fill (modern tag files, {@code data/<ns>/tags/block/}): blocks that hold water. */
+    public static final String TAG = "backportcore:waterloggable";
+    /** Blocks that never hold water, whatever else says so (not a {@link Waterloggable} block's own answer). */
+    public static final String NEVER_TAG = "backportcore:never_waterloggable";
+
+    private static volatile int cacheGeneration = -1;
+
+    private static boolean tagged(String tag, Block block) {
+        com.exiledradio.backportcore.tag.BlockTag t = com.exiledradio.backportcore.tag.Tags.block(tag);
+        return t != null && t.exists() && t.contains(block);
+    }
+
     private static boolean decide(Block block) {
         if (block instanceof BlockLiquid || block instanceof IFluidBlock || block == null) {
             return false;
         }
         if (block instanceof Waterloggable) {
+            return true;
+        }
+        if (tagged(NEVER_TAG, block)) {
+            return false;
+        }
+        if (tagged(TAG, block)) {
             return true;
         }
         for (Predicate<Block> rule : EXTRA) {
@@ -108,6 +131,10 @@ public final class Holders {
         }
         if (block instanceof Waterloggable) {
             return ((Waterloggable) block).canHoldWater(state, world, pos);
+        }
+        if (tagged(TAG, block)) {
+            // A tag entry may name some states only (metadata), as Core's tag files allow.
+            return com.exiledradio.backportcore.tag.Tags.block(TAG).contains(state);
         }
         return !(block instanceof BlockSlab && ((BlockSlab) block).isDouble());
     }
