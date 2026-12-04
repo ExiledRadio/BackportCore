@@ -28,12 +28,14 @@ import java.util.List;
  *   <li>{@code water count [<radius>]}: water kept in loaded chunks within the radius (chunks, default 4, at most 16),
  *   and entries kept for Fluidlogged API (another fluid, flowing water). Core's own system only.</li>
  *   <li>{@code water dump [<x> <y> <z>]}: every position keeping water in that chunk, and its kept entries.</li>
+ *   <li>{@code water import [<file under config/>]}: moves a Fluidlogged API whitelist (default
+ *   {@code config/fluidlogged_api/whitelist.jsonc}) to Core's tag rules ({@link FluidloggedImport}).</li>
  * </ul>
  */
 public final class WaterCommand {
 
     private static final int SHOWN = 20;
-    static final List<String> SUBS = Arrays.asList("get", "set", "count", "dump");
+    static final List<String> SUBS = Arrays.asList("get", "set", "count", "dump", "import");
 
     private WaterCommand() {
     }
@@ -126,8 +128,39 @@ public final class WaterCommand {
                 }
                 return;
             }
+            case "import": {
+                try {
+                    java.io.File config = new java.io.File("config").getCanonicalFile();
+                    java.io.File source = (args.length >= 2 ? new java.io.File(config, args[1]) : FluidloggedImport.defaultSource())
+                            .getCanonicalFile();
+                    if (!source.toPath().startsWith(config.toPath())) {
+                        throw new CommandException("Only files under config/.");
+                    }
+                    if (!source.isFile()) {
+                        throw new CommandException("No file " + source.getPath());
+                    }
+                    FluidloggedImport.Result result = FluidloggedImport.run(source);
+                    say(sender, "Read " + result.read + " entries from " + source.getName() + ": " + result.entries.size()
+                            + " tag entries written to " + FluidloggedImport.target().getPath() + ", tags reloaded.");
+                    for (int i = 0; i < result.skipped.size() && i < SHOWN; i++) {
+                        say(sender, "  not moved: " + result.skipped.get(i));
+                    }
+                    if (result.skipped.size() > SHOWN) {
+                        say(sender, "  ... and " + (result.skipped.size() - SHOWN) + " more (all in the log)");
+                    }
+                    for (String line : result.skipped) {
+                        com.exiledradio.backportcore.BackportCore.LOGGER.info("Fluidlogged API import, not moved: {}", line);
+                    }
+                    if (Waterlogging.isFluidloggedApi()) {
+                        say(sender, "Fluidlogged API is installed, so its own config still decides until it is removed.");
+                    }
+                } catch (java.io.IOException | RuntimeException ex) {
+                    throw new CommandException("Import failed: " + ex.getMessage());
+                }
+                return;
+            }
             default:
-                throw new WrongUsageException("/backportcore water [get|set|count|dump]");
+                throw new WrongUsageException("/backportcore water [get|set|count|dump|import]");
         }
     }
 

@@ -370,6 +370,42 @@ final class BuiltinWaterTests {
                 MinecraftForge.EVENT_BUS.unregister(listener);
             }
 
+            // 14d. a Fluidlogged API whitelist moved to Core's tag rules (phase 2)
+            try {
+                String jsonc = "// a pack's whitelist\n[\n"
+                        + "  { \"blockId\": [\"minecraft:hopper\", \"bcst:gone\"], \"allowMissing\": true }, // two\n"
+                        + "  { \"blockId\": \"minecraft:lever\", \"states\": {\"powered\": [false, true], \"facing\": \"north\"} },\n"
+                        + "  /* doors by class */ { \"classId\": \"net.minecraft.block.BlockDoor\", \"canFluidFlow\": true },\n"
+                        + "  { \"classId\": \"no.such.Block\" },\n"
+                        + "  { \"blockId\": \"minecraft:cauldron\", \"fluids\": [\"lava\"] },\n"
+                        + "]\n";
+                IBlockState door = Blocks.OAK_DOOR.getDefaultState();
+                boolean before = Waterlogging.canHoldWater(door, world, at(15).up(3));
+                com.exiledradio.backportcore.waterlog.builtin.FluidloggedImport.Result imported =
+                        com.exiledradio.backportcore.waterlog.builtin.FluidloggedImport.read(jsonc);
+                check("builtin 14d: whitelist entries read (comments, trailing comma)", imported.read == 5
+                        && imported.entries.contains("minecraft:hopper") && imported.entries.contains("bcst:gone")
+                        && imported.entries.contains("minecraft:lever[powered=false,facing=north]")
+                        && imported.entries.contains("minecraft:lever[powered=true,facing=north]")
+                        && imported.entries.contains("minecraft:wooden_door") && imported.entries.contains("minecraft:iron_door")
+                        && !imported.entries.contains("minecraft:cauldron"), imported.entries);
+                String skipped = imported.skipped.toString();
+                check("builtin 14d: lava-only, unknown class and canFluidFlow reported", skipped.contains("lava")
+                        && skipped.contains("no.such.Block") && skipped.contains("canFluidFlow"), skipped);
+                java.io.File tagFile = com.exiledradio.backportcore.waterlog.builtin.FluidloggedImport.target();
+                com.exiledradio.backportcore.waterlog.builtin.FluidloggedImport.write(imported, tagFile);
+                com.exiledradio.backportcore.tag.Tags.reload();
+                boolean after = Waterlogging.canHoldWater(door, world, at(15).up(3));
+                java.io.File pack = tagFile.getParentFile().getParentFile().getParentFile().getParentFile().getParentFile();
+                org.apache.commons.io.FileUtils.deleteDirectory(pack);
+                com.exiledradio.backportcore.tag.Tags.reload();
+                boolean undone = Waterlogging.canHoldWater(door, world, at(15).up(3));
+                check("builtin 14d: imported doors hold water, and not once the pack is gone", !before && after && !undone,
+                        before + " " + after + " " + undone + " " + pack);
+            } catch (java.io.IOException ex) {
+                check("builtin 14d: import threw", false, ex);
+            }
+
             // 15. another fluid kept for Fluidlogged API: written raw here, read by the reload runs
             BlockPos lavaAt = at(12);
             world.setBlockState(lavaAt, TestBlocks.optional.getDefaultState(), 3);

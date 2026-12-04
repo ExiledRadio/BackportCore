@@ -533,6 +533,12 @@ Waterlogging.migrateStoredProperty(block, WATERLOGGED); // a released block's ow
 { "replace": false, "values": ["mymod:lantern", "#mymod:pipes", "othermod:fence"] }
 ```
 
+- **Moving off Fluidlogged API** (1.7.0): `/backportcore water import [<file under config/>]` reads a Fluidlogged API
+  whitelist (default `config/fluidlogged_api/whitelist.jsonc`: `blockId`, `classId`, `states`) and writes its blocks
+  to `backportcore:waterloggable` in the drop-in pack `config/backportcore/structures/fluidlogged_import/`, then
+  reloads tags. A `classId` becomes every block of that class registered now; states become `id[key=value]`; every
+  entry is optional. Entries for other fluids only, unknown classes and keys Core has no use for (`boxes`,
+  `canFluidFlow`) are listed in chat and the log. Run it again to replace the earlier import; delete the folder to undo.
 - **Fill and drain events** (1.7.0, Core's own system): `waterlog.WaterloggingEvent.Fill` and `.Drain` are posted on
   `MinecraftForge.EVENT_BUS` before a player's bucket or a dispenser gives a block water or takes it away. Both are
   cancellable: the block keeps what it had and the bucket or dispenser does nothing there (a cancelled bucket cancels
