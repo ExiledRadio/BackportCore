@@ -15,6 +15,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
+import net.minecraftforge.event.world.ChunkWatchEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -67,6 +68,23 @@ public final class LightUpdates {
     static long bit(int sectionY) {
         int b = sectionY + BIAS;
         return b < 0 || b > 63 ? 0L : 1L << b;
+    }
+
+    /** @return whether a section has any block light, or any sky light below full */
+    static boolean lit(ExtendedBlockStorage s) {
+        for (byte b : s.getBlockLight().getData()) {
+            if (b != 0) {
+                return true;
+            }
+        }
+        if (s.getSkyLight() != null) {
+            for (byte b : s.getSkyLight().getData()) {
+                if (b != (byte) 0xFF) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** The changed sections of a server world, by chunk. */
@@ -169,6 +187,29 @@ public final class LightUpdates {
         @SubscribeEvent
         public void unload(WorldEvent.Unload event) {
             this.listeners.removeIf(l -> l.world == event.getWorld());
+        }
+
+        /**
+         * A chunk just sent to a player: the light of its sections of nothing but air, which 1.12.2's chunk packet
+         * leaves out (the client reads them as unlit, or lit only by the open sky), as 1.14's light packet sends every
+         * section. Only sections whose light differs from that.
+         */
+        @SubscribeEvent
+        public void watch(ChunkWatchEvent.Watch event) {
+            Chunk chunk = event.getChunkInstance();
+            if (chunk == null || channel == null) {
+                return;
+            }
+            long mask = 0L;
+            for (ExtendedBlockStorage s : chunk.getBlockStorageArray()) {
+                if (s != Chunk.NULL_BLOCK_STORAGE && s.isEmpty() && lit(s)) {
+                    mask |= bit(s.getYLocation() >> 4);
+                }
+            }
+            LightPacket packet = mask == 0L ? null : LightPacket.of(chunk, mask);
+            if (packet != null) {
+                channel.sendTo(packet, event.getPlayer());
+            }
         }
 
         @SubscribeEvent

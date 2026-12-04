@@ -31,6 +31,12 @@ public final class LightUpdatesClient {
         ExtendedBlockStorage[] sections = chunk.getBlockStorageArray();
         for (int i = 0; i < packet.sectionY.length; i++) {
             int y = packet.sectionY[i] << 4;
+            int index = packet.sectionY[i];
+            if (index >= 0 && index < sections.length && sections[index] == Chunk.NULL_BLOCK_STORAGE) {
+                // A section of nothing but air: the chunk packet leaves it out, but its light is still the server's
+                // (a sea pickle's glow above the water), which reading it as the default would drop.
+                sections[index] = new ExtendedBlockStorage(y, world.provider.hasSkyLight());
+            }
             for (ExtendedBlockStorage s : sections) {
                 if (s == Chunk.NULL_BLOCK_STORAGE || s.getYLocation() != y) {
                     continue;
