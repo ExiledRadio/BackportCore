@@ -107,3 +107,6 @@ pseudo surface as water for OptiFine. LegacyWater converts pseudo metadata to re
      "Fluidlogged API not installed", in-water spawning); world/fortress cascading generation (8, 4). Not from the
      play-test waterlogging fixes.
    - With Fluidlogged API: 3827 pass, 3 fail (2x Forge SRG jar, 1 flaky "tick rate 8"). Builtin water tests skipped as intended.
+6. UA full suite vs new Core 1.7.0-dev (worktree of UA feat/music-split 100b678, port 25612):
+   - Without Fluidlogged API: 19398 pass, 2 fail (map_icons.png; cold ruin predicted ground 19 of 46). LookFeel no longer crashes.
+   - With Fluidlogged API: 23075 pass, 2 fail (map_icons.png; [trident] drowned throws hit for 8 (0 of 6) — not a waterlogging failure).
