@@ -22,6 +22,8 @@
     Fluidlogged-only water tests without Fluidlogged API.
 *   Shared sound effects: 235 files several backports shipped identically now live once in `assets/backportcore/sounds/shared/`; the backports' `sounds.json` lists point there (and at Core's existing copies). Sound event names are unchanged.
 *   `modern/item/book/close_put1-2` and `open_flip1-3` were named in `sounds.json` since 1.6.0 but missing from the jar; they are in it now.
+*   Item My Hold - Reforged: `ItemMyHoldHooks.heldState` (P105) asks the placement with no world, so the held
+    state of a wool slab or stairs no longer depends on whatever stands at 0,0,0 in the client world.
 
 # 1.6.3
 

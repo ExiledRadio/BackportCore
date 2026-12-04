@@ -67,7 +67,7 @@ public final class ItemMyHold {
             MinecraftForge.EVENT_BUS.register(new ItemMyHold(list));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
             BackportCore.LOGGER.warn("Item My Hold - Reforged is installed but its renderBlockAsItem list was not "
-                    + "found; multiface blocks such as the resin clump and the straw bed are held as one block state.", e);
+                    + "found; multiface blocks such as the resin clump, and the straw bed, are held as one block state.", e);
         }
     }
 

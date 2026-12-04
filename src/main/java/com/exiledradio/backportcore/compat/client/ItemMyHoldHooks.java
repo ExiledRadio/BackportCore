@@ -12,8 +12,9 @@ import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
 
 /**
- * Called from Item My Hold - Reforged's own code by patch P105 ({@code asm/ItemMyHoldTransformer}). Kept free of
- * client classes and of anything that can throw, since it runs inside that mod's renderer.
+ * Called from Item My Hold - Reforged's own code by patch P105 ({@code asm/ItemMyHoldTransformer}), on the client
+ * only (it reads {@link Minecraft#player}). Nothing here may throw into that mod's renderer: {@link #heldState} catches
+ * everything and falls back to the block's default state.
  */
 public final class ItemMyHoldHooks {
 
@@ -40,14 +41,16 @@ public final class ItemMyHoldHooks {
     /**
      * @return the state placing this item would give, standing for the held block: bottom half, and the block's own
      * default facing (placing turns it to the player, which would swing it as the view turns); the block's default
-     * state if placing it fails
+     * state if placing it fails. The placement is asked with no world, so the answer never depends on what stands
+     * anywhere in the player's world (slabs and stairs, vanilla's and Game Drops' colored ones, never read it); a
+     * block that needs a world to place throws and gets its default state.
      */
     public static IBlockState heldState(ItemBlock item, ItemStack stack) {
         try {
-            Minecraft mc = Minecraft.getMinecraft();
             Block block = item.getBlock();
-            IBlockState placed = block.getStateForPlacement(mc.world, BlockPos.ORIGIN, EnumFacing.UP, 0.5F, 0.0F, 0.5F,
-                    item.getMetadata(stack.getMetadata()), mc.player, EnumHand.MAIN_HAND);
+            // The player only gives stairs a facing to place with, and every facing is put back to the default below.
+            IBlockState placed = block.getStateForPlacement(null, BlockPos.ORIGIN, EnumFacing.UP, 0.5F, 0.0F, 0.5F,
+                    item.getMetadata(stack.getMetadata()), Minecraft.getMinecraft().player, EnumHand.MAIN_HAND);
             IBlockState base = block.getDefaultState();
             for (IProperty<?> p : placed.getPropertyKeys()) {
                 if (p instanceof PropertyDirection && base.getPropertyKeys().contains(p)) {
