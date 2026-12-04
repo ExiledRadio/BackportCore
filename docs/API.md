@@ -555,6 +555,20 @@ public void noWaterInMyPipes(WaterloggingEvent.Fill event) {
 }
 ```
 
+### Compiling against the waterlogging API alone (1.7.0)
+
+`backportcore-api` holds only `waterlog.*` (`Waterloggable`, `Waterlogging`, `WaterloggingEvent`, `KeptWater`,
+`SourceForming`, `WaterlogMigration`, `WaterBackend`) with their sources, in MCP names. Compile against it and let
+the installed Backport Core provide the classes at run time:
+
+```groovy
+repositories { maven { url 'file:///path/to/BackportCore/build/repo' } } // or wherever the folder is uploaded
+dependencies { compileOnly 'com.exiledradio:backportcore-api:1.7.0' }     // FG2: provided / deobfProvided
+```
+
+Build it with `gradlew publishApi` (writes `build/repo`) or `gradlew publishToMavenLocal` (`~/.m2`). Check
+`Loader.isModLoaded("backportcore")` before touching these classes if Core is optional for your mod.
+
 ## Structures (`structure.*`)
 
 Today's structure files, placed in 1.12.2, and structures scattered the way today's game scatters them.
