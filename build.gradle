@@ -134,6 +134,16 @@ if (project.hasProperty('withMods')) {
 	}
 }
 
+// What a selftest run leaves in build/ that no shipped jar may hold.
+ext.selftestLeftovers = ['assets/backportcore_selftest/**', 'data/bcst_data/**', 'data/bcst_tags/**',
+		'com/exiledradio/backportcore/selftest/**', 'com/exiledradio/backportcore/waterlog/MigrationAccess*']
+// The self-test's own copies of Core's water tags: left out only while src/main has no file of that name, so a real
+// one would ship.
+ext.selftestTagCopies = { FileTreeElement e ->
+	e.path in ['data/backportcore/tags/block/waterloggable.json', 'data/backportcore/tags/block/never_waterloggable.json'] &&
+			!file("src/main/resources/${e.path}").exists()
+}
+
 // Headless self-tests: `gradlew runServer -Pselftest` compiles src/selftest in (FG2's runServer runs
 // from the jar, so the tests have to be in it). A normal build never contains them.
 if (project.hasProperty('selftest')) {
@@ -217,9 +227,9 @@ if (project.hasProperty('selftest')) {
 } else {
 	// Gradle's copy into build/resources keeps files a selftest run left there, so the jars leave
 	// them out by name as well.
-	tasks.matching { it.name in ['jar', 'devJar'] }.all {
-		exclude 'assets/backportcore_selftest/**', 'data/backportcore/tags/block/waterloggable.json', 'data/backportcore/tags/block/never_waterloggable.json', 'data/bcst_data/**', 'data/bcst_tags/**', 'com/exiledradio/backportcore/selftest/**',
-				'com/exiledradio/backportcore/waterlog/MigrationAccess*'
+	tasks.matching { it.name in ['jar', 'devJar', 'apiJar'] }.all {
+		exclude selftestLeftovers
+		exclude selftestTagCopies
 	}
 }
 
@@ -248,11 +258,16 @@ artifacts {
 // folder to upload); `gradlew publishToMavenLocal` in ~/.m2.
 task apiJar(type: Jar) {
 	classifier = 'api'
+	// waterlog.* only: never builtin/ or fluidlogged/ (internal), nor the self-test's MigrationAccess.
 	from(sourceSets.main.output) {
 		include 'com/exiledradio/backportcore/waterlog/*.class'
+		exclude 'com/exiledradio/backportcore/waterlog/builtin/**', 'com/exiledradio/backportcore/waterlog/fluidlogged/**'
+		exclude 'com/exiledradio/backportcore/waterlog/MigrationAccess*'
 	}
 	from(sourceSets.main.allSource) {
 		include 'com/exiledradio/backportcore/waterlog/*.java'
+		exclude 'com/exiledradio/backportcore/waterlog/builtin/**', 'com/exiledradio/backportcore/waterlog/fluidlogged/**'
+		exclude 'com/exiledradio/backportcore/waterlog/MigrationAccess*'
 	}
 	from('LICENSE')
 	manifest {
