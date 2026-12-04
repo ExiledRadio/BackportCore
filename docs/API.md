@@ -533,6 +533,22 @@ Waterlogging.migrateStoredProperty(block, WATERLOGGED); // a released block's ow
 { "replace": false, "values": ["mymod:lantern", "#mymod:pipes", "othermod:fence"] }
 ```
 
+- **Fill and drain events** (1.7.0, Core's own system): `waterlog.WaterloggingEvent.Fill` and `.Drain` are posted on
+  `MinecraftForge.EVENT_BUS` before a player's bucket or a dispenser gives a block water or takes it away. Both are
+  cancellable: the block keeps what it had and the bucket or dispenser does nothing there (a cancelled bucket cancels
+  Forge's `FillBucketEvent`). `getWorld()`, `getPos()`, `getState()`, `getCause()` (`BUCKET` or `DISPENSER`) and
+  `getPlayer()` (null for a dispenser). Not posted for `Waterlogging`'s own methods, sponges, structure or terrain
+  placement, or while Fluidlogged API is installed (it handles buckets itself).
+
+```java
+@SubscribeEvent
+public void noWaterInMyPipes(WaterloggingEvent.Fill event) {
+    if (event.getState().getBlock() == MyBlocks.PIPE && event.getCause() == WaterloggingEvent.Cause.BUCKET) {
+        event.setCanceled(true);
+    }
+}
+```
+
 ## Structures (`structure.*`)
 
 Today's structure files, placed in 1.12.2, and structures scattered the way today's game scatters them.

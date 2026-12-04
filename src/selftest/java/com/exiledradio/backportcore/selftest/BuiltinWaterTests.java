@@ -327,6 +327,49 @@ final class BuiltinWaterTests {
             check("builtin 14b: its waterlogged=false slab is dry", world.getBlockState(modern.east()).getBlock() == Blocks.WOODEN_SLAB
                     && !Waterlogging.hasWater(world, modern.east()), world.getBlockState(modern.east()));
 
+            // 14c. cancellable fill and drain events (phase 2)
+            BlockPos ev = at(15);
+            final BlockPos evAt = ev.east();
+            final java.util.List<String> seen = new java.util.ArrayList<String>();
+            final boolean[] cancel = {true};
+            EventProbe listener = new EventProbe(evAt, seen, cancel);
+            MinecraftForge.EVENT_BUS.register(listener);
+            try {
+                world.setBlockState(ev, Blocks.DISPENSER.getDefaultState().withProperty(net.minecraft.block.BlockDispenser.FACING, EnumFacing.EAST), 3);
+                Waterlogging.placeWithWater(world, evAt, TestBlocks.optional.getDefaultState(), 3);
+                check("builtin 14c: the API's own calls fire no event", seen.isEmpty(), seen);
+                net.minecraft.dispenser.IBlockSource evSource = new net.minecraft.block.BlockSourceImpl(world, ev);
+                ItemStack evOut = net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.BUCKET)
+                        .dispense(evSource, new ItemStack(Items.BUCKET));
+                check("builtin 14c: a cancelled dispenser drain keeps the water", Waterlogging.hasWater(world, evAt)
+                        && evOut.getItem() == Items.BUCKET && seen.contains("drain DISPENSER"), seen + " " + evOut);
+                FillBucketEvent evBucket = new FillBucketEvent(player, new ItemStack(Items.BUCKET), world,
+                        new RayTraceResult(new Vec3d(evAt).add(0.5, 0.5, 0.5), EnumFacing.UP, evAt));
+                MinecraftForge.EVENT_BUS.post(evBucket);
+                check("builtin 14c: a cancelled bucket drain keeps the water and cancels the bucket", Waterlogging.hasWater(world, evAt)
+                        && evBucket.isCanceled() && seen.contains("drain BUCKET"), seen);
+                cancel[0] = false;
+                evOut = net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.BUCKET)
+                        .dispense(evSource, new ItemStack(Items.BUCKET));
+                check("builtin 14c: an uncancelled drain goes ahead", !Waterlogging.hasWater(world, evAt)
+                        && evOut.getItem() == Items.WATER_BUCKET, evOut);
+                cancel[0] = true;
+                evBucket = new FillBucketEvent(player, new ItemStack(Items.WATER_BUCKET), world,
+                        new RayTraceResult(new Vec3d(evAt).add(0.5, 0.5, 0.5), EnumFacing.UP, evAt));
+                MinecraftForge.EVENT_BUS.post(evBucket);
+                evOut = net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.WATER_BUCKET)
+                        .dispense(evSource, new ItemStack(Items.WATER_BUCKET));
+                check("builtin 14c: cancelled bucket and dispenser fills leave it dry", !Waterlogging.hasWater(world, evAt)
+                        && evBucket.isCanceled() && evOut.getItem() == Items.WATER_BUCKET
+                        && seen.contains("fill BUCKET") && seen.contains("fill DISPENSER"), seen + " " + evOut);
+                cancel[0] = false;
+                evOut = net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.WATER_BUCKET)
+                        .dispense(evSource, new ItemStack(Items.WATER_BUCKET));
+                check("builtin 14c: an uncancelled fill goes ahead", Waterlogging.hasWater(world, evAt) && evOut.getItem() == Items.BUCKET, evOut);
+            } finally {
+                MinecraftForge.EVENT_BUS.unregister(listener);
+            }
+
             // 15. another fluid kept for Fluidlogged API: written raw here, read by the reload runs
             BlockPos lavaAt = at(12);
             world.setBlockState(lavaAt, TestBlocks.optional.getDefaultState(), 3);
@@ -404,5 +447,34 @@ final class BuiltinWaterTests {
             check("builtin: /backportcore water set", server.getCommandManager().executeCommand(server, "backportcore water set " + at0 + " false") == 1
                     && !Waterlogging.hasWater(world, at(0)));
         });
+    }
+
+    /** Records and cancels the waterlogging events at one position (a public class, as Forge's event bus needs). */
+    public static final class EventProbe {
+        private final BlockPos at;
+        private final java.util.List<String> seen;
+        private final boolean[] cancel;
+
+        EventProbe(BlockPos at, java.util.List<String> seen, boolean[] cancel) {
+            this.at = at;
+            this.seen = seen;
+            this.cancel = cancel;
+        }
+
+        @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+        public void fill(com.exiledradio.backportcore.waterlog.WaterloggingEvent.Fill event) {
+            if (event.getPos().equals(this.at)) {
+                this.seen.add("fill " + event.getCause());
+                event.setCanceled(this.cancel[0]);
+            }
+        }
+
+        @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+        public void drain(com.exiledradio.backportcore.waterlog.WaterloggingEvent.Drain event) {
+            if (event.getPos().equals(this.at)) {
+                this.seen.add("drain " + event.getCause());
+                event.setCanceled(this.cancel[0]);
+            }
+        }
     }
 }
