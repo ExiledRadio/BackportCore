@@ -52,7 +52,14 @@ public final class Waterlogging {
             synchronized (Waterlogging.class) {
                 b = backend;
                 if (b == null) {
-                    b = Loader.isModLoaded(FLUIDLOGGED_API) ? load("fluidlogged.FluidloggedWater") : WaterBackend.NONE;
+                    if (Loader.isModLoaded(FLUIDLOGGED_API)) {
+                        b = load("fluidlogged.FluidloggedWater");
+                    } else if (com.exiledradio.backportcore.CoreConfig.waterlogging.builtIn) {
+                        b = new com.exiledradio.backportcore.waterlog.builtin.BuiltinWater();
+                        com.exiledradio.backportcore.waterlog.builtin.BuiltinWater.start();
+                    } else {
+                        b = WaterBackend.NONE;
+                    }
                     backend = b;
                 }
             }
@@ -67,6 +74,32 @@ public final class Waterlogging {
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("Backport Core could not reach Fluidlogged API", e);
         }
+    }
+
+    /**
+     * @return true when Fluidlogged API is installed and its waterlogging is the one in use; false with Backport Core's
+     * own (or none). Only reach Fluidlogged API's classes when this is true.
+     */
+    public static boolean isFluidloggedApi() {
+        return Loader.isModLoaded(FLUIDLOGGED_API);
+    }
+
+    /** @return true when Backport Core's own waterlogging is in use (Fluidlogged API not installed, setting on) */
+    public static boolean isBuiltIn() {
+        return backend() instanceof com.exiledradio.backportcore.waterlog.builtin.BuiltinWater;
+    }
+
+    /**
+     * @return the fluid at the position as a block state: water kept beside a block reads as still water, any other
+     * position as its own block
+     */
+    public static IBlockState fluidOrReal(IBlockAccess world, BlockPos pos) {
+        IBlockState state = world.getBlockState(pos);
+        if (state.getMaterial() != net.minecraft.block.material.Material.WATER && hasWaterSource(world, pos)
+                && !(state.getBlock() instanceof net.minecraft.block.BlockLiquid)) {
+            return net.minecraft.init.Blocks.WATER.getDefaultState();
+        }
+        return state;
     }
 
     /** @return true if the position holds water: a water block, or a block with water kept beside it */
@@ -151,7 +184,9 @@ public final class Waterlogging {
      * API water is carried through every save untouched ({@link KeptWater}), for when it is installed again.
      */
     public static void init() {
-        if (isAvailable()) {
+        if (isBuiltIn()) {
+            WaterlogMigration.listen();
+        } else if (isAvailable()) {
             try {
                 Class.forName(Waterlogging.class.getPackage().getName() + ".fluidlogged.WaterRules")
                         .getMethod("register").invoke(null);
@@ -160,7 +195,7 @@ public final class Waterlogging {
             }
             WaterlogMigration.listen();
         } else {
-            BackportCore.LOGGER.info("Fluidlogged API is not installed: the backports' blocks will not hold water.");
+            BackportCore.LOGGER.info("Waterlogging is off (waterlogging.builtIn false, no Fluidlogged API): the backports' blocks will not hold water.");
             MinecraftForge.EVENT_BUS.register(new KeptWater());
         }
     }

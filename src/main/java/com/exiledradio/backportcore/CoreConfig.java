@@ -76,7 +76,7 @@ public final class CoreConfig {
 
     @Setting.Feature(icon = "minecraft:water_bucket")
     @Config.LangKey("config.backportcore.waterlogging")
-    @Config.Comment("Which blocks hold water, with Fluidlogged API installed.")
+    @Config.Comment("Which blocks hold water, and whose waterlogging holds it.")
     public static final WaterloggingSettings waterlogging = new WaterloggingSettings();
 
     @Setting.Feature(icon = "minecraft:sapling")
@@ -193,6 +193,15 @@ public final class CoreConfig {
         })
         @Setting.Server
         public WaterloggingMode vanillaBlocks = WaterloggingMode.VANILLA;
+
+        @Config.Comment({
+                "Without Fluidlogged API: Backport Core's own waterlogging, in every world and at every height. Saved",
+                "as Fluidlogged API saves it, so a world keeps its water when Fluidlogged API is added or removed. With",
+                "Fluidlogged API installed it always does the waterlogging and this does nothing. Off: blocks hold no",
+                "water without Fluidlogged API, as before Backport Core 1.7.0. Takes effect on restart."
+        })
+        @Config.RequiresMcRestart
+        public boolean builtIn = true;
     }
 
     public static final class BiomeSettings {
