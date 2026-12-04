@@ -1560,3 +1560,4 @@ config.backportcore.movement=移動
 backportcore.general.movement.swimming=水泳
 config.backportcore.movement.tooltip=プレイヤーの移動を後のバージョンと同じにします。独自の設定を持つバックポートがない場合に使われます。
 backportcore.general.movement.swimming.tooltip=1.13の水泳：頭が水中にある状態でダッシュすると泳ぎます。高さ0.6ブロックの姿勢で横になり、速く移動し、視線の方向へ進み、1ブロックの隙間を通れます。Update Aquatic Backportが入っている場合は、そのswimming.enabledが優先されます。サーバーではサーバーの設定が優先されます。
+tile.backportcore.sea_pickle.name=シーピクルス

@@ -1558,3 +1558,4 @@ config.backportcore.movement=Hareket
 backportcore.general.movement.swimming=Yüzme
 config.backportcore.movement.tooltip=Oyuncuların sonraki sürümlerdeki gibi hareket etmesi; kendi ayarı olan bir backport bulunmayan oyunlar için.
 backportcore.general.movement.swimming.tooltip=1.13 yüzmesi: yüzmek için başınız su altındayken koşun. 0.6 blok yüksekliğinde bir şekilde yatarsınız, daha hızlı gidersiniz, baktığınız yöne ilerlersiniz ve bir blokluk boşluklardan geçebilirsiniz. Update Aquatic Backport yüklüyse onun swimming.enabled ayarı karar verir. Sunucuda sunucunun ayarı geçerlidir.
+tile.backportcore.sea_pickle.name=Pirozom

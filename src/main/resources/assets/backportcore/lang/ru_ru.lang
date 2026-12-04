@@ -1560,3 +1560,4 @@ config.backportcore.movement=Движение
 backportcore.general.movement.swimming=Плавание
 config.backportcore.movement.tooltip=Как двигаются игроки, как в более поздних версиях, в играх без бэкпорта со своей настройкой.
 backportcore.general.movement.swimming.tooltip=Плавание из 1.13: бегите, опустив голову под воду, чтобы плыть. Вы ложитесь горизонтально в фигуру высотой 0.6 блока, двигаетесь быстрее, плывёте туда, куда смотрите, и пролезаете в проёмы высотой в один блок. Если установлен Update Aquatic Backport, решает его swimming.enabled. На сервере действует настройка сервера.
+tile.backportcore.sea_pickle.name=Морской огурец

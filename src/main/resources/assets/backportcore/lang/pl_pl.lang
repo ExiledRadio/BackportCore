@@ -1560,3 +1560,4 @@ config.backportcore.movement=Ruch
 backportcore.general.movement.swimming=Pływanie
 config.backportcore.movement.tooltip=Jak poruszają się gracze, tak jak w późniejszych wersjach, w grach bez backportu z własnym ustawieniem.
 backportcore.general.movement.swimming.tooltip=Pływanie z 1.13: biegnij z głową pod wodą, aby płynąć. Kładziesz się płasko w kształcie o wysokości 0.6 bloku, poruszasz się szybciej, płyniesz tam, gdzie patrzysz, i mieścisz się w szczelinach o wysokości jednego bloku. Gdy zainstalowany jest Update Aquatic Backport, decyduje jego swimming.enabled. Na serwerze liczy się ustawienie serwera.
+tile.backportcore.sea_pickle.name=Iskrzyłuda

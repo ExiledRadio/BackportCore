@@ -291,10 +291,9 @@ public final class Presentation {
         // 1.4.5: the Video Settings 26.3 has that 1.12.2 lacked entirely.
         FULLSCREEN_RESOLUTION.since("1.13");
         FULLSCREEN_RESOLUTION.availableWhen(VanillaRevisions::borderlessPossible);
-        SIMULATION_DISTANCE.since("1.18");
+        // Performance settings show at every Look Version, so a pack always has them (1.7.0).
         SIMULATION_DISTANCE.after("RENDER_DISTANCE");
         SIMULATION_DISTANCE.decimals(0).valueKey("options.chunks");
-        PRIORITIZE_CHUNK_UPDATES.since("1.18.2");
         PRIORITIZE_CHUNK_UPDATES.after("RENDER_DISTANCE");
         PRIORITIZE_CHUNK_UPDATES.valueTooltips("options.prioritizeChunkUpdates.none.tooltip", "options.prioritizeChunkUpdates.byPlayer.tooltip",
                 "options.prioritizeChunkUpdates.nearby.tooltip");

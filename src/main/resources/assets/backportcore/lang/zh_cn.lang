@@ -1560,3 +1560,4 @@ config.backportcore.movement=移动
 backportcore.general.movement.swimming=游泳
 config.backportcore.movement.tooltip=玩家的移动方式与后续版本相同，用于没有自带此设置的移植模组的游戏。
 backportcore.general.movement.swimming.tooltip=1.13的游泳：头部在水下时疾跑即可游泳。你会以0.6格高的姿态平躺，移动更快，朝视线方向前进，并能穿过一格高的空隙。安装了Update Aquatic Backport时，改由它的swimming.enabled决定。在服务器上以服务器的设置为准。
+tile.backportcore.sea_pickle.name=海泡菜

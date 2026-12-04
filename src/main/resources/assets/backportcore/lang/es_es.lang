@@ -1560,3 +1560,4 @@ config.backportcore.movement=Movimiento
 backportcore.general.movement.swimming=Nadar
 config.backportcore.movement.tooltip=Cómo se mueven los jugadores, como en versiones posteriores, en partidas sin un backport con su propio ajuste.
 backportcore.general.movement.swimming.tooltip=El nado de la 1.13: corre con la cabeza bajo el agua para nadar. Te tumbas en una forma de 0.6 bloques de alto, vas más rápido, sigues hacia donde miras y cabes por huecos de un bloque. Con Update Aquatic Backport instalado, decide su swimming.enabled. En un servidor cuenta el ajuste del servidor.
+tile.backportcore.sea_pickle.name=Pepino de mar

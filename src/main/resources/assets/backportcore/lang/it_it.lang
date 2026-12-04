@@ -1560,3 +1560,4 @@ config.backportcore.movement=Movimento
 backportcore.general.movement.swimming=Nuoto
 config.backportcore.movement.tooltip=Come si muovono i giocatori, come nelle versioni successive, per le partite senza un backport con una propria impostazione.
 backportcore.general.movement.swimming.tooltip=Il nuoto della 1.13: corri con la testa sott'acqua per nuotare. Ti distendi in una forma alta 0.6 blocchi, vai più veloce, segui la direzione dello sguardo e passi per aperture di un blocco. Con Update Aquatic Backport installato decide il suo swimming.enabled. Su un server vale l'impostazione del server.
+tile.backportcore.sea_pickle.name=Cetriolo di mare

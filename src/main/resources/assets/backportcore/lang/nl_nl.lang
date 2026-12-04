@@ -1560,3 +1560,4 @@ config.backportcore.movement=Beweging
 backportcore.general.movement.swimming=Zwemmen
 config.backportcore.movement.tooltip=Hoe spelers bewegen, zoals in latere versies, voor spellen zonder backport met een eigen instelling.
 backportcore.general.movement.swimming.tooltip=Zwemmen uit 1.13: ren met je hoofd onder water om te zwemmen. Je ligt plat in een vorm van 0.6 blok hoog, gaat sneller, zwemt waar je naartoe kijkt en past door openingen van één blok. Met Update Aquatic Backport geïnstalleerd beslist diens swimming.enabled. Op een server telt de instelling van de server.
+tile.backportcore.sea_pickle.name=Zeeaugurk
