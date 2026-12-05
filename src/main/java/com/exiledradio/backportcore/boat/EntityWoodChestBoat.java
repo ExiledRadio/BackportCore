@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.boat;
 
+import com.exiledradio.backportcore.mechanics.ContainerVehicleDrops;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.IInventory;
@@ -28,7 +29,8 @@ import javax.annotation.Nullable;
  *   <li><b>One seat</b>, the rider 0.15 blocks forward of the middle (1.19's single-passenger offset).</li>
  *   <li><b>Contents</b> drop whenever the boat is removed for good - broken (by a creative player too), crashed,
  *       {@code /kill} - as 1.19's {@code ChestBoat.remove} drops them; moving to another dimension keeps them with
- *       the boat. This is 1.12.2's chest minecart's rule as well.</li>
+ *       the boat. This is 1.12.2's chest minecart's rule as well. With a 26.4 backport, only with
+ *       {@code doEntityDrops} on (26.4 Release Candidate 1's {@code chestVehicleRemoved}).</li>
  *   <li><b>Hoppers</b> fill and empty it, as 1.19's: being an {@link IInventory} entity is how a 1.12.2 hopper finds
  *       minecarts with chests, and it finds this the same way.</li>
  * </ul>
@@ -83,7 +85,7 @@ public class EntityWoodChestBoat extends EntityWoodBoat implements IInventory {
 
     @Override
     public void setDead() {
-        if (!this.world.isRemote && this.dropContentsWhenDead) {
+        if (!this.world.isRemote && this.dropContentsWhenDead && ContainerVehicleDrops.drops(this.world)) {
             InventoryHelper.dropInventoryItems(this.world, this, this);
         }
         super.setDead();
