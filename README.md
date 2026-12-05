@@ -47,7 +47,7 @@ installed beside it (never bundled), it does the waterlogging instead, and world
 ./gradlew build
 ```
 
-`build/libs/BackportCore-<version>.jar` is the release jar (reobfuscated); `-dev.jar` is what the backports
+`build/libs/Backport-Core-<version>.jar` is the release jar (reobfuscated); `BackportCore-<version>-dev.jar` is what the backports
 compile against. After a change, `./gradlew build copyToDependents` copies the dev jar into each backport's
 `deps/` folder. Forge is pinned at 14.23.5.2847 (see `gradle.properties`); don't raise it.
 

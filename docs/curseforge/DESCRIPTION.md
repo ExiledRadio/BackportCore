@@ -25,6 +25,8 @@ Players: install it when a mod you use needs it. What it does in game is below.
 ## In game
 
 *   **Vanilla's textures and look follow the newest installed backport**: 1.14's Texture Update first, then each later version's retextures, menus, F3 text, loading screens and wording. Prefer 1.12.2's look? Turn off Modern Textures.
+*   **Waterlogging, built in** (new in 1.7.0): the backports' blocks and vanilla's stairs, slabs, fences, walls, panes, bars, trapdoors, signs, chests, ladders, rails and leaves hold water, as in 1.13. Fluidlogged API is no longer needed.
+*   **Simulation Distance and Chunk Updates** in Video Settings at every Look Version.
 *   **The debug stick**, as in 1.13: `/give @p backportcore:debug_stick`.
 *   **One copy of each shared block**, so the backports never add the same block twice.
 *   **Dynamic Trees support**: each spot gets one kind of tree, Dynamic Trees' or the backport's, never both.
@@ -63,7 +65,8 @@ LootModifiers.register(new ResourceLocation(MOD_ID, "zombie_star"), LootTableLis
         LootModifiers.addItem(new ItemStack(Items.NETHER_STAR), new RandomValueRange(1), 0.05F));
 ```
 
-*   **Waterlogging** for your blocks and vanilla's, built in and at every height, y -64 to 319 included (Fluidlogged API's when it is installed).
+*   **Waterlogging** for your blocks and vanilla's, built in and at every height, y -64 to 319 included (Fluidlogged API's when it is installed). New in 1.7.0: fill and drain events, and the `backportcore:waterloggable` and `backportcore:never_waterloggable` block tags.
+*   **An API-only jar** (new in 1.7.0): `com.exiledradio:backportcore-api`, to compile against.
 *   **Registries** for villager and wandering trader trades and for smithing table upgrades. Armor trims show on your armor with Trails & Tales Backport.
 
 ### Entities and players
@@ -132,7 +135,7 @@ Mods tested with the backports, with versions: [COMPATIBILITY.md](https://github
 
 ## Install
 
-Drop this jar in `mods` on both sides. Delete any older version first, or the two copies will crash on startup with a duplicate mod id.
+Drop `Backport-Core-1.7.0.jar` in `mods` on both sides. Delete any older version first (`Backport-Core-*.jar`, or the older `BackportCore-*.jar`), or the two copies will crash on startup with a duplicate mod id.
 
 ## Troubleshooting: search your log for...
 
