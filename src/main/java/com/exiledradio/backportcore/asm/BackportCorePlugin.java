@@ -67,6 +67,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             PaneTorchTransformer.class.getName(),
             SpawnListSwitchTransformer.class.getName(),
             GroundSpawnTransformer.class.getName(),
+            WorldGenSpawnRoomTransformer.class.getName(),
             SpawnPrecheckTransformer.class.getName(),
             TickTransformer.class.getName(),
             JukeboxSignalTransformer.class.getName(),
