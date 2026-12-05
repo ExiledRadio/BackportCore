@@ -121,6 +121,29 @@ public final class CoreConfig {
         })
         @Setting.Server
         public boolean exportModern = true;
+
+        @Config.Comment({
+                "Structure spacing: other mods' structures placed as today's game places structures, each set on its",
+                "own grid (spacing, separation, salt) and kept away from other structures. Sets are files in",
+                "config/structurespacing/sets/<namespace>/<name>.json. Off: other mods place their structures as",
+                "they always have.",
+                "",
+                "Only changes chunks generated after it is changed. Takes effect the next time the game starts."
+        })
+        @Setting.Server
+        @Setting.NewChunks
+        @Config.RequiresMcRestart
+        public boolean spacing = true;
+
+        @Config.Comment({
+                "Structure spacing in worlds made before it was installed. Off: those worlds keep every mod's own",
+                "placement, so no seam runs along the edge of the land already generated.",
+                "",
+                "Decided once per world, the first time the world loads with structure spacing."
+        })
+        @Setting.Server
+        @Setting.NewChunks
+        public boolean spacingExistingWorlds = false;
     }
 
     public static final class Commands {
