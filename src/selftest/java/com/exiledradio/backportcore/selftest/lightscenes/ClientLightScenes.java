@@ -33,6 +33,8 @@ import java.util.List;
  *   <li>{@code corner}: glowstone at a render-chunk corner (x, y, z all 15 within their section), then gone (Alfheim
  *       #40: light stopped at render-chunk boundaries);</li>
  *   <li>{@code platform}: a 31 x 31 roof in the open, then gone (MC-117067 / MC-117094 on the client);</li>
+ *   <li>{@code shapes}: slabs and a stair beside glowstone, their light read the way meshes and entities read it
+ *       (P126; 1.14's rule: light through open faces only, one level less);</li>
  *   <li>{@code burst}: a 21^3 glowstone cube, then air, three times, frames timed.</li>
  * </ul>
  * Then frame times standing still and flying 800 blocks (new chunks every few ticks). Each check logs
@@ -162,6 +164,11 @@ public final class ClientLightScenes {
                 break;
             case 6:
                 this.checkBox(mc, "platform_removed", this.platform().add(-20, -40, -20), this.platform().add(20, 1, 20));
+                this.shapes(mc, true);
+                this.settle(21);
+                break;
+            case 21:
+                this.shapes(mc, false);
                 this.startTiming("idle");
                 this.wait = 300;
                 this.step = 7;
@@ -214,6 +221,39 @@ public final class ClientLightScenes {
                 break;
             default:
                 break;
+        }
+    }
+
+    /**
+     * Five cases 6 blocks apart, east of the corner scene, in the open (block light only): glowstone above a bottom
+     * slab, east of one, below a top slab, below a bottom slab (through its full face: no), above a bottom stair.
+     */
+    private void shapes(Minecraft mc, boolean build) {
+        net.minecraft.block.state.IBlockState bottom = Blocks.STONE_SLAB.getDefaultState();
+        net.minecraft.block.state.IBlockState top = bottom.withProperty(net.minecraft.block.BlockSlab.HALF,
+                net.minecraft.block.BlockSlab.EnumBlockHalf.TOP);
+        net.minecraft.block.state.IBlockState stair = Blocks.STONE_STAIRS.getDefaultState();
+        net.minecraft.util.EnumFacing[] glow = {net.minecraft.util.EnumFacing.UP, net.minecraft.util.EnumFacing.EAST,
+                net.minecraft.util.EnumFacing.DOWN, net.minecraft.util.EnumFacing.DOWN, net.minecraft.util.EnumFacing.UP};
+        net.minecraft.block.state.IBlockState[] block = {bottom, bottom, top, bottom, stair};
+        int[] expect = {14, 14, 14, 12, 14};
+        StringBuilder got = new StringBuilder();
+        int bad = 0;
+        for (int i = 0; i < 5; i++) {
+            BlockPos p = this.base.add(40 + 6 * i, 8, 0);
+            if (build) {
+                mc.world.setBlockState(p.offset(glow[i]), Blocks.GLOWSTONE.getDefaultState(), 3);
+                mc.world.setBlockState(p, block[i], 3);
+                continue;
+            }
+            int entity = mc.world.getLightFromNeighborsFor(EnumSkyBlock.BLOCK, p);
+            int mesh = new net.minecraft.world.ChunkCache(mc.world, p.add(-1, -1, -1), p.add(1, 1, 1), 1)
+                    .getCombinedLight(p, 0) >> 4 & 15;
+            bad += (entity != expect[i] ? 1 : 0) + (mesh != expect[i] ? 1 : 0);
+            got.append(' ').append(entity).append('/').append(mesh).append(" (").append(expect[i]).append(')');
+        }
+        if (!build) {
+            LOGGER.info("LIGHTSCENES check shapes cells=10 bad_sky=0 bad_block={} entity/mesh (expected):{}", bad, got);
         }
     }
 
