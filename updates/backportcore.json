@@ -1,11 +1,12 @@
 {
     "homepage": "https://www.curseforge.com/minecraft/mc-mods/backport-core",
     "promos": {
-        "1.12.2-latest": "1.7.0",
-        "1.12.2-recommended": "1.7.0"
+        "1.12.2-latest": "1.7.1",
+        "1.12.2-recommended": "1.7.1"
     },
     "1.12.2": {
-        "1.7.0": "Latest release.",
+        "1.7.1": "Latest release.",
+        "1.7.0": "",
         "1.6.3": ""
     }
 }

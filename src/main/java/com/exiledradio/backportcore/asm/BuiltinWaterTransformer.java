@@ -576,7 +576,7 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
         head.add(go);
         head.add(new FrameNode(Opcodes.F_SAME1, 0, null, 1, new Object[] {type}));
         head.add(new InsnNode(Opcodes.POP));
-        m.instructions.insert(head);
+        insertHead(m, head);
     }
 
     /** Head: {@code int r = hook(locals); if (r >= 0) return r != 0;} */
@@ -591,7 +591,20 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
         head.add(go);
         head.add(new FrameNode(Opcodes.F_SAME1, 0, null, 1, new Object[] {Opcodes.INTEGER}));
         head.add(new InsnNode(Opcodes.POP));
-        m.instructions.insert(head);
+        insertHead(m, head);
+    }
+
+    /**
+     * Puts the head after the method's first label, adding one when there is none. CTM's transformer, run after this
+     * one on {@code Block.canRenderInLayer}, casts the first instruction to a label and fails the class otherwise.
+     */
+    private static void insertHead(MethodNode m, InsnList head) {
+        AbstractInsnNode first = m.instructions.getFirst();
+        if (!(first instanceof LabelNode)) {
+            first = new LabelNode();
+            m.instructions.insert(first);
+        }
+        m.instructions.insert(first, head);
     }
 
     private static boolean layerHead(ClassNode node, String className) {

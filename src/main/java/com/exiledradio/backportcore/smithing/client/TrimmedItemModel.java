@@ -218,7 +218,8 @@ final class TrimmedItemModel implements IBakedModel {
 
         Layered(IBakedModel base, List<BakedQuad> extra) {
             this.base = base;
-            List<BakedQuad> q = new ArrayList<BakedQuad>(base.getQuads(null, null, 0));
+            List<BakedQuad> own = base.getQuads(null, null, 0);
+            List<BakedQuad> q = own == null ? new ArrayList<BakedQuad>() : new ArrayList<BakedQuad>(own);
             q.addAll(extra);
             this.quads = ImmutableList.copyOf(q);
         }

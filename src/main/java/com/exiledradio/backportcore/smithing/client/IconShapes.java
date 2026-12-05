@@ -225,7 +225,8 @@ final class IconShapes {
         } catch (RuntimeException e) {
             return null;
         }
-        if (quads.isEmpty() || quads.get(0).getSprite() == null) {
+        // Some mods' models (Block Armor's) answer null instead of an empty list.
+        if (quads == null || quads.isEmpty() || quads.get(0) == null || quads.get(0).getSprite() == null) {
             return null;
         }
         ResourceLocation sprite = new ResourceLocation(quads.get(0).getSprite().getIconName());
@@ -258,7 +259,8 @@ final class IconShapes {
         } catch (RuntimeException e) {
             return null;
         }
-        if (quads.isEmpty() || quads.get(0).getSprite() == null) {
+        // Some mods' models (Block Armor's) answer null instead of an empty list.
+        if (quads == null || quads.isEmpty() || quads.get(0) == null || quads.get(0).getSprite() == null) {
             return null;
         }
         String name = quads.get(0).getSprite().getIconName();

@@ -1,3 +1,8 @@
+# 1.7.1
+
+*   Fixed: with CTM (or Chisel) installed and Fluidlogged API removed, the game would not start (`NoClassDefFoundError: net/minecraft/block/Block`).
+*   Fixed: a crash while loading with Block Armor installed (`IconShapes.iconMask`). Another mod's armor model that armor trims can't read is now left without trims instead.
+
 # 1.7.0
 
 *   **Waterlogging is now built into Backport Core, replacing Fluidlogged API.** Packs no longer need Fluidlogged API: Core keeps water in the backports' blocks and in vanilla's stairs, slabs, fences, walls, panes, bars, trapdoors, signs, chests, ender chests, ladders, rails and leaves, at every height (y -64 to 319 with Caves & Cliffs Backport). Buckets, dispensers, pistons, sponges, glass bottles and lily pads work with it. Setting: Built-in Waterlogging (on). It is a server setting; clients follow the server.

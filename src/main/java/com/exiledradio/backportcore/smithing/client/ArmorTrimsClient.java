@@ -283,44 +283,49 @@ public final class ArmorTrimsClient {
         int wrapped = 0;
         int modded = 0;
         for (Item item : ForgeRegistries.ITEMS) {
-            if (!(item instanceof ItemArmor)) {
-                continue;
-            }
-            boolean vanillaShape = ArmorTrims.drawsOnIcon(item);
-            String fitted = vanillaShape ? null : TrimIcons.get(item.getRegistryName());
-            if (TrimIcons.NONE.equals(fitted)) {
-                continue;
-            }
-            ModelResourceLocation mrl = custom == null ? null : custom.get(Pair.of(item.delegate, 0));
-            if (mrl == null) {
-                mrl = new ModelResourceLocation(item.getRegistryName(), "inventory");
-            }
-            // One model by its exact name: VintageFix bakes on demand, so never walk the registry's keys.
-            IBakedModel model = event.getModelRegistry().getObject(mrl);
-            if (model == null || model instanceof TrimmedItemModel || model.isBuiltInRenderer()) {
-                continue;
-            }
-            EntityEquipmentSlot slot = ((ItemArmor) item).armorType;
-            if (!vanillaShape && fitted == null) {
-                // Another mod's armor: only an icon in vanilla's shape takes the overlay, and only with the setting on.
-                double[] fit = slot.getSlotType() == EntityEquipmentSlot.Type.ARMOR ? IconShapes.fit(model, slot) : null;
-                if (fit != null) {
-                    FITS.put(item, fit);
-                }
-                if (fit == null || fit[0] < IconShapes.MIN_COVER || fit[1] < IconShapes.MIN_OVERLAP) {
+            try {
+                if (!(item instanceof ItemArmor)) {
                     continue;
                 }
-                modded++;
+                boolean vanillaShape = ArmorTrims.drawsOnIcon(item);
+                String fitted = vanillaShape ? null : TrimIcons.get(item.getRegistryName());
+                if (TrimIcons.NONE.equals(fitted)) {
+                    continue;
+                }
+                ModelResourceLocation mrl = custom == null ? null : custom.get(Pair.of(item.delegate, 0));
+                if (mrl == null) {
+                    mrl = new ModelResourceLocation(item.getRegistryName(), "inventory");
+                }
+                // One model by its exact name: VintageFix bakes on demand, so never walk the registry's keys.
+                IBakedModel model = event.getModelRegistry().getObject(mrl);
+                if (model == null || model instanceof TrimmedItemModel || model.isBuiltInRenderer()) {
+                    continue;
+                }
+                EntityEquipmentSlot slot = ((ItemArmor) item).armorType;
+                if (!vanillaShape && fitted == null) {
+                    // Another mod's armor: only an icon in vanilla's shape takes the overlay, and only with the setting on.
+                    double[] fit = slot.getSlotType() == EntityEquipmentSlot.Type.ARMOR ? IconShapes.fit(model, slot) : null;
+                    if (fit != null) {
+                        FITS.put(item, fit);
+                    }
+                    if (fit == null || fit[0] < IconShapes.MIN_COVER || fit[1] < IconShapes.MIN_OVERLAP) {
+                        continue;
+                    }
+                    modded++;
+                }
+                if (fitted != null) {
+                    modded++;
+                }
+                // Another mod's icon with no fitted overlay and an outline not exactly vanilla's: vanilla's overlay, kept on
+                // the armor's body only. An outline that is vanilla's own takes the overlay as it is.
+                double[] fitNow = FITS.get(item);
+                boolean[] clip = !vanillaShape && fitted == null && fitNow != null && fitNow[1] < 0.999D ? IconShapes.clip(model, slot) : null;
+                event.getModelRegistry().putObject(mrl, new TrimmedItemModel(model, slot, !vanillaShape, fitted, clip));
+                wrapped++;
+            } catch (RuntimeException e) {
+                // Another mod's model that answers in ways vanilla's never do: leave that item without trims.
+                BackportCore.LOGGER.warn("Armor trims: skipped {} ({}).", item.getRegistryName(), e.toString());
             }
-            if (fitted != null) {
-                modded++;
-            }
-            // Another mod's icon with no fitted overlay and an outline not exactly vanilla's: vanilla's overlay, kept on
-            // the armor's body only. An outline that is vanilla's own takes the overlay as it is.
-            double[] fitNow = FITS.get(item);
-            boolean[] clip = !vanillaShape && fitted == null && fitNow != null && fitNow[1] < 0.999D ? IconShapes.clip(model, slot) : null;
-            event.getModelRegistry().putObject(mrl, new TrimmedItemModel(model, slot, !vanillaShape, fitted, clip));
-            wrapped++;
         }
         BackportCore.LOGGER.info("Armor trims: {} armor item models take trims ({} of them other mods' armor in vanilla's"
                 + " shapes, shown by ArmorTrims.moddedArmor()).", wrapped, modded);
