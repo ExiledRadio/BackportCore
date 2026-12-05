@@ -41,8 +41,14 @@ Since Core 1.8.0, resource packs made for 1.13 through 26.x work on 1.12.2. Sett
   block state reaches: 3D leaves, random rotations, custom models) has that block state translated to 1.12.2's through
   the Flattening table, split blocks merged back (variants, or multipart cases on 1.12.2's properties), and its models
   translated: parents and textures renamed, rotations snapped to 1.12.2's 22.5° steps. Models and block states the
-  pack lacks come from vanilla's newest (`modernpacks/vanilla/`, `tools/textures/pack_models.py`). Item models stay
-  1.12.2's. (`client.modernpacks.ModernBlockModels`)
+  pack lacks come from vanilla's newest (`modernpacks/vanilla/`, `tools/textures/pack_models.py`).
+  (`client.modernpacks.ModernBlockModels`)
+- **Item models.** A vanilla item the pack draws its own way (its 1.21.4 `items/` definition, or a model the definition
+  reaches, so older packs' `models/item/` too) gets a 1.12.2 item model: the definition's default model as parent, and
+  as overrides what 1.12.2 can tell apart: a bow's pulling and pull, a clock's time, a compass's angle, a fishing rod's
+  cast, a broken elytra, damage. Selections (display context, armor trim, components, `custom_model_data`) take their
+  fallback; 1.12.2 has no item components. Special models (chests, shields, banners, heads, beds) stay 1.12.2's, and
+  so do tints: 1.12.2's item colors draw them. (`client.modernpacks.ModernItemModels`)
 - **Water.** The pack's gray water is served and tinted by today's biome water colors (water and cauldrons), unless
   another mod colors water itself (Update Aquatic Backport). (`client.modernpacks.ModernWater`)
 - **Fonts.** The pack's bitmap providers (its `font/default.json`, else vanilla's newest) rebuild 1.12.2's
@@ -55,7 +61,7 @@ Since Core 1.8.0, resource packs made for 1.13 through 26.x work on 1.12.2. Sett
 
 ## What is left out
 
-- Shaders, particles, atlases, item models and anything else outside `textures/`, `sounds/`, `lang/`, `texts/`,
+- Shaders, particles, atlases and anything else outside `textures/`, `sounds/`, `lang/`, `texts/`,
   `sounds.json`, `font/glyph_sizes.bin` and the block states and models above.
 - The stream indicator; 1.12.2 has no use for `entity/arrow.png` (arrows draw `entity/projectiles/arrow`).
 - Villagers and zombie villagers.

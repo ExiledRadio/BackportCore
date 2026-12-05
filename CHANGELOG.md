@@ -18,7 +18,8 @@
     rebuilt. Block states and block models a pack changes are translated through the Flattening table, models from
     vanilla's newest filling in (`ModernBlockModels`, `structure.LegacyStates`, `tools/textures/pack_models.py`).
     Gray water served and tinted by today's biome colors, cauldrons too (`ModernWater`). Bitmap font providers rebuild
-    `ascii.png`, the unicode pages and `glyph_sizes.bin` (`ModernFonts`).
+    `ascii.png`, the unicode pages and `glyph_sizes.bin` (`ModernFonts`). 1.21.4 `items/` definitions become 1.12.2 item
+    models with overrides for bow pull, clock, compass, fishing rod, elytra and damage (`ModernItemModels`).
 *   Netherrack ore repaints (`client.BasePainter`) keep the resource pack's resolution: the ore is scaled up without
     blur over the pack's netherrack.
 
