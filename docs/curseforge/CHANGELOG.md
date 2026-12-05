@@ -1,24 +1,32 @@
 # 1.7.0
 
+*   **Waterlogging is now built into Backport Core, replacing Fluidlogged API.** Packs no longer need Fluidlogged API: Core keeps water in the backports' blocks and in vanilla's stairs, slabs, fences, walls, panes, bars, trapdoors, signs, chests, ender chests, ladders, rails and leaves, at every height (y -64 to 319 with Caves & Cliffs Backport). Buckets, dispensers, pistons, sponges, glass bottles and lily pads work with it. Setting: Built-in Waterlogging (on). It is a server setting; clients follow the server.
+*   Keeping Fluidlogged API is fine: when it is installed it does the waterlogging and Core's own stays off. Both save water the same way, so a world keeps its water when you add or remove Fluidlogged API.
+*   Removing Fluidlogged API from a pack: `/backportcore water import` moves its whitelist (config/fluidlogged_api/whitelist.jsonc) to Core's waterloggable tag and lists anything it can't move.
+*   Waterlogging fixes:
+    *   Waterlogged leaves show their water (fancy graphics, and as water under shader packs), for every mod's leaves. With Fluidlogged API, leaves keep their water.
+    *   Trapdoors hold water as current Java: closed, water can't pass the plate; open, it can't pass the side the trapdoor lies against. Opening a trapdoor lets its water flow out, closing it dries the water it fed, and an empty bucket takes a waterlogged trapdoor's water.
+    *   Buckets and dispensers leave kelp and seagrass their water. A dispensed water bucket empties into a block that already holds water, as current Java.
+    *   Water no longer draws over pistons, stairs and slabs next to it. Pistons destroy water and lava silently, as current Java.
+    *   Sky light reaches under sea-floor overhangs, sea pickles light their surroundings under water, and waterlogged blocks dim light under Phosphor and Alfheim too.
+    *   Surface seagrass no longer looks see-through until the chunk reloads.
 *   Blocks drawn on the other netherrack now match the one you see. With the modern textures on, other mods' blocks drawn on the old netherrack (nether ores, Biomes O' Plenty's overgrown and mycelial netherrack) show the modern netherrack. With the old netherrack (modern textures off, or a Programmer Art style resource pack), the backports' crimson and warped nylium and nether gold ore show the old one. A resource pack you pick decides which, and still wins for any texture it has.
-*   **Waterlogging is built in.** Fluidlogged API is no longer needed: Backport Core keeps water in the backports' blocks and in vanilla's stairs, slabs, fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves, in every world and at every height (y -64 to 319 with Caves & Cliffs Backport). Water flows out of them, buckets fill and empty them, pistons move a block with its water, sponges dry them, glass bottles fill from them and lily pads sit on them. New setting Built-in Waterlogging (on).
-*   Waterlogged leaves now show their water (fancy graphics, and as water under shader packs). Applies to every mod's leaves too.
-*   Trapdoors hold water open or closed, as current Java: closed, water can't pass the plate (none leaks below a closed floor trapdoor or comes through from above); open, it can't pass the side the trapdoor lies against.
-*   Opening a trapdoor lets its water flow out.
-*   Sponges drain waterlogged blocks through the new fill/drain events, so mods can stop them.
-*   Fluidlogged API still works: installed, it does the waterlogging as before and Core's own stays off. Both save water the same way, so a world keeps its water when you add or remove Fluidlogged API.
-*   Dropping Fluidlogged API from a pack: `/backportcore water import` moves its whitelist (config/fluidlogged_api/whitelist.jsonc) to Core's waterloggable tag and lists anything it can't move.
-*   For mod authors: an API-only jar (`com.exiledradio:backportcore-api`, compile only), cancellable fill and drain events for buckets, dispensers and sponges (`WaterloggingEvent`), block tags `backportcore:waterloggable` and `backportcore:never_waterloggable`, and modern structure files' `waterlogged=true` keeps water without Fluidlogged API.
-*   Sound effects several backports shipped twice now come once from Core, which makes the backport jars smaller.
-*   Fixed: lectern and book page sounds were missing their files.
 *   Simulation Distance and Chunk Updates are in Video Settings at every Look Version, not only 1.18 and later.
-*   Fixed: the sea pickle showed its internal name instead of "Sea Pickle".
-*   Fixed: the deepslate Core supplies (without Caves & Cliffs Backport) lay on its side when placed with `/fill` or `/setblock` without a data value, or by a structure that gives no axis. It now stands upright, as vanilla's.
-
-# 1.6.3
-
+*   Block, item and entity ids stay the same from one start to the next. Each start used to register the backports' blocks, items, entities, potions and sounds in a new order, so every new world got different numeric ids for them.
+*   With a 1.13 or later look, the brown and red mushroom blocks, the mushroom stem, farmland and the dirt path are in the creative menu and search (Decorations; Natural Blocks with 1.19.3's tabs), as in current Java. The mushroom blocks have their modern names and textures and are no longer furnace fuel. With a 1.19.3 or later look, the tabs also list firework rockets at flight 1 to 3.
+*   Donkeys and mules keep 1.12.2's model when a resource pack supplies their texture.
+*   The game mode switcher's adventure icon is 1.14's empty map with its red X.
+*   Fixed: lines along block edges (a gray grid on snow, colored dots on grass), and with Anisotropic Filtering on, lines of neighboring textures on distant blocks.
+*   Texture Filtering takes effect when you close Video Settings, as Mipmap Levels does.
+*   Fixed: sleeping in a bed with a block above sank you into it.
 *   Fixed: with Item My Hold - Reforged, lanterns, soul lanterns, chains and plants were held as flat icons; they are held as blocks again. Wool slabs and stairs of every color are held as the slab or stair of that color, the straw bed as the whole bed (not half), and a tropical fish is held as a tropical fish, not a pufferfish.
 *   Fixed: the goat spawn egg uses its modern texture again and sits after the fox egg in the Spawn Eggs tab.
+*   Fixed: lectern and book page sounds were missing their files.
+*   Fixed: the deepslate Core supplies (without Caves & Cliffs Backport) lay on its side when placed with `/fill` or `/setblock` without a data value, or by a structure that gives no axis. It now stands upright, as vanilla's.
+*   Fixed: the sea pickle showed its internal name instead of "Sea Pickle".
+*   Sound effects several backports shipped twice now come once from Core, which makes the backport jars smaller.
+*   Built-in waterlogging stays off with Update Aquatic Backport older than 1.5.0. Update both together.
+*   For mod authors: an API-only jar (`com.exiledradio:backportcore-api`, compile only), cancellable fill and drain events for buckets, dispensers and sponges (`WaterloggingEvent`), block tags `backportcore:waterloggable` and `backportcore:never_waterloggable`, and modern structure files' `waterlogged=true` keeps water without Fluidlogged API. COMPATIBILITY.md now covers Nether API and NetherEx.
 
 # 1.6.2
 
