@@ -687,7 +687,9 @@ public final class LightEngine {
                         .getDeclaringClass() != Block.class
                         || type.getMethod("getLightValue", IBlockState.class, IBlockAccess.class, BlockPos.class)
                         .getDeclaringClass() != Block.class;
-            } catch (NoSuchMethodException e) {
+            } catch (NoSuchMethodException | LinkageError e) {
+                // LinkageError: a mod block with a client-only type in a method signature, on a dedicated server
+                // (NoClassDefFoundError: ITooltipFlag). Reflection can't tell, so the server thread does its checks.
                 return true;
             }
         }
