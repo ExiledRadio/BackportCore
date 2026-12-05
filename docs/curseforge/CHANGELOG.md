@@ -2,6 +2,7 @@
 
 *   Fixed: with CTM (or Chisel) installed and Fluidlogged API removed, the game would not start (`NoClassDefFoundError: net/minecraft/block/Block`).
 *   Fixed: a crash while loading with Block Armor installed (`IconShapes.iconMask`). Another mod's armor model that armor trims can't read is now left without trims instead.
+*   Fixed: horses and other wide mobs placed when a chunk generates could spawn inside the blocks beside them and suffocate. They now need room for their whole body, as in current Java.
 
 # 1.7.0
 
