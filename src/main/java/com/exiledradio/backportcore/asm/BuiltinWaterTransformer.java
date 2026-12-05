@@ -303,7 +303,22 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
                 head.add(new VarInsnNode(Opcodes.ILOAD, 3));
                 head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "beforeSet", "(" + WORLD + POS + STATE + "I)" + STATE, false));
                 head.add(new VarInsnNode(Opcodes.ASTORE, 2));
-                set.instructions.insert(head);
+                // After Caves & Cliffs Backport's ore remap (OreHeights.setBlockPos and placedState, inserted at the same
+                // head), when it ran first: the water is kept or dropped where the block really goes. Read before the remap,
+                // an ore moved down (or dropped) took the water of the seagrass at its first position, and the seagrass stayed dry.
+                AbstractInsnNode remap = null;
+                for (AbstractInsnNode insn : set.instructions.toArray()) {
+                    if (insn instanceof MethodInsnNode && ((MethodInsnNode) insn).owner.endsWith("/ores/OreHeights")
+                            && ((MethodInsnNode) insn).name.equals("placedState")) {
+                        remap = insn.getNext();
+                        break;
+                    }
+                }
+                if (remap != null && remap.getOpcode() == Opcodes.ASTORE) {
+                    set.instructions.insert(remap, head);
+                } else {
+                    set.instructions.insert(head);
+                }
                 for (AbstractInsnNode insn : set.instructions.toArray()) {
                     if (insn.getOpcode() == Opcodes.IRETURN) {
                         InsnList after = new InsnList();
