@@ -133,6 +133,8 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
         // game never starts). The crash report section is registered in the mod's constructor.
         // P65B on Cleanroom: after every transformer, Bloodmoon's included (EntityRenderer loads before mods are built).
         BloodmoonLightmapTransformer.registerEarly();
+        // RLCraft Dregora's world type lock (EagleMixins), before late mixins are queued.
+        PackMixinUnlocks.apply();
     }
 
     @Nullable
