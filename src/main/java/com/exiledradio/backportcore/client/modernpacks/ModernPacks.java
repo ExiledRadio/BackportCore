@@ -298,6 +298,36 @@ public final class ModernPacks implements IResourceManagerReloadListener {
         return null;
     }
 
+    /** @return the bytes the packs below {@code self} serve for {@code location}, or null */
+    @Nullable
+    static byte[] belowBytes(IResourcePack self, net.minecraft.util.ResourceLocation location) {
+        try {
+            if (!(Minecraft.getMinecraft().getResourceManager() instanceof SimpleReloadableResourceManager)) {
+                return null;
+            }
+            Map<String, FallbackResourceManager> domains = ObfuscationReflectionHelper.getPrivateValue(
+                    SimpleReloadableResourceManager.class, (SimpleReloadableResourceManager) Minecraft.getMinecraft().getResourceManager(),
+                    "field_110548_a");
+            FallbackResourceManager f = domains.get(location.getNamespace());
+            if (f == null) {
+                return null;
+            }
+            List<IResourcePack> packs = packsOf(f);
+            int at = packs.indexOf(self);
+            for (int i = (at < 0 ? packs.size() : at) - 1; i >= 0; i--) {
+                IResourcePack p = packs.get(i);
+                if (p.resourceExists(location)) {
+                    try (java.io.InputStream in = p.getInputStream(location)) {
+                        return org.apache.commons.io.IOUtils.toByteArray(in);
+                    }
+                }
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            BackportCore.LOGGER.debug("Modern resource packs: nothing below for {} ({})", location, e.toString());
+        }
+        return null;
+    }
+
     /** @return whether a modern view below {@code self} in namespace {@code ns} has its pack's own {@code assets/<ns>/<path>} */
     static boolean belowOwns(IResourcePack self, String ns, String path) {
         try {

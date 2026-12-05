@@ -207,6 +207,11 @@ public final class ClientModernPackShots {
                         p.connection.setPlayerLocation(58.5, Y + 2.4, 10.5, 180F, 14F);
                     });
                 }
+                if (this.ticks == 20) {
+                    // Characters 1.13 moved out of ascii.png: client.modernpacks.ModernFonts rebuilds them from the pack.
+                    mc.ingameGUI.getChatGUI().printChatMessage(new net.minecraft.util.text.TextComponentString(
+                            "Font: AaBb 123 ÀÈéçßñü Ωα őř Жя"));
+                }
                 if (this.ticks > 40) {
                     this.shot = prefix() + "-hud";
                     this.stage = 54;
@@ -280,6 +285,9 @@ public final class ClientModernPackShots {
         if (signTe instanceof net.minecraft.tileentity.TileEntitySign) {
             ((net.minecraft.tileentity.TileEntitySign) signTe).signText[1] = new net.minecraft.util.text.TextComponentString("Modern");
             ((net.minecraft.tileentity.TileEntitySign) signTe).signText[2] = new net.minecraft.util.text.TextComponentString("packs");
+            // Characters 1.13 moved out of ascii.png (accented.png, nonlatin_european.png): client.modernpacks.ModernFonts.
+            ((net.minecraft.tileentity.TileEntitySign) signTe).signText[3] = new net.minecraft.util.text.TextComponentString(
+                    "Èéçß ΩőЖ");
         }
         BlockPos bp = new BlockPos(39, Y, 0);
         w.setBlockState(bp, Blocks.STANDING_BANNER.getDefaultState(), 3);

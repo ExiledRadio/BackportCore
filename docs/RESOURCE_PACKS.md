@@ -45,6 +45,11 @@ Since Core 1.8.0, resource packs made for 1.13 through 26.x work on 1.12.2. Sett
   1.12.2's. (`client.modernpacks.ModernBlockModels`)
 - **Water.** The pack's gray water is served and tinted by today's biome water colors (water and cauldrons), unless
   another mod colors water itself (Update Aquatic Backport). (`client.modernpacks.ModernWater`)
+- **Fonts.** The pack's bitmap providers (its `font/default.json`, else vanilla's newest) rebuild 1.12.2's
+  `font/ascii.png` (1.13 moved its accented letters, Greek and symbols to `accented.png` and `nonlatin_european.png`),
+  the unicode pages holding the pack's glyphs, and `font/glyph_sizes.bin` for them, over the packs below. Glyphs taller
+  than 1.12.2's 8 pixel cell (accented capitals) are pressed into it. Unifont (`unihex`) and TrueType providers are not
+  read; 1.12.2's unicode pages are GNU Unifont already. (`client.modernpacks.ModernFonts`)
 - **Sounds.** `sounds.json` events later versions renamed (`block.note_block.harp`, `block.ender_chest.open` ...) are
   read under 1.12.2's names, also inside `"type": "event"` references.
 

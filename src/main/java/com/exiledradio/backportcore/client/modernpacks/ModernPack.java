@@ -77,6 +77,7 @@ final class ModernPack implements IResourcePack, Closeable {
     private final List<String> overlays;
     private final Files files;
     private final Set<String> domains = new HashSet<>();
+    private final ModernFonts fonts = new ModernFonts(this);
 
     private ModernPack(IResourcePack wrapped, Files files, JsonObject root, JsonObject pack) {
         this.wrapped = wrapped;
@@ -131,7 +132,7 @@ final class ModernPack implements IResourcePack, Closeable {
 
     /** @return the file (path in the pack) that answers {@code assets/<ns>/<path>}, overlays first, or null */
     @Nullable
-    private String find(String ns, String path) {
+    String find(String ns, String path) {
         String file = "assets/" + ns + "/" + path;
         for (int i = overlays.size() - 1; i >= 0; i--) {
             String in = overlays.get(i) + "/" + file;
@@ -227,6 +228,10 @@ final class ModernPack implements IResourcePack, Closeable {
             f = find(ns, path.substring(0, path.length() - 5) + ".json");
             return f == null ? null : new Answer(f, 'l');
         }
+        if (path.equals("font/glyph_sizes.bin") && ns.equals("minecraft")) {
+            String f = find(ns, path);
+            return f != null ? new Answer(f, 'r') : fontPages().isEmpty() ? null : new Answer("font providers", 'G');
+        }
         if (path.equals("sounds.json")) {
             String f = find(ns, path);
             return f == null ? null : new Answer(f, ns.equals("minecraft") ? 's' : 'r');
@@ -234,6 +239,12 @@ final class ModernPack implements IResourcePack, Closeable {
         if (path.startsWith("textures/")) {
             if (ns.equals("minecraft") && path.endsWith(".png")) {
                 String name = path.substring("textures/".length(), path.length() - ".png".length());
+                if (name.equals("font/ascii")) {
+                    return fonts.drawsAscii() ? new Answer("font providers", 'F') : null;
+                }
+                if (name.startsWith("font/unicode_page_") && fontPages().contains(name)) {
+                    return new Answer("font providers", 'U');
+                }
                 String later = later(name);
                 if (later != null) {
                     return new Answer(later, 'r');
@@ -395,6 +406,26 @@ final class ModernPack implements IResourcePack, Closeable {
         return "minecraft:" + name;
     }
 
+    // ---- fonts ----
+
+    private volatile Set<String> fontPages;
+
+    /** @return the unicode pages ({@code font/unicode_page_XX}) rebuilt from the pack's font: those it draws and has no file for */
+    private Set<String> fontPages() {
+        Set<String> p = fontPages;
+        if (p == null) {
+            p = new HashSet<>();
+            for (int page = 0; page < 256; page++) {
+                String name = String.format("font/unicode_page_%02x", page);
+                if (fonts.drawsPage(page) && texture("minecraft", "textures/" + name + ".png") == null) {
+                    p.add(name);
+                }
+            }
+            fontPages = p;
+        }
+        return p;
+    }
+
     // ---- block states and models ----
 
     /** Block state files (1.12.2's) -> whether the pack draws a block of it its own way. */
@@ -528,6 +559,18 @@ final class ModernPack implements IResourcePack, Closeable {
             throw new FileNotFoundException(location.toString());
         }
         switch (a.kind) {
+            case 'F':
+                return png(fonts.ascii(ModernPacks.below(this, location)));
+            case 'U': {
+                String p = location.getPath();
+                int page = Integer.parseInt(p.substring(p.length() - ".png".length() - 2, p.length() - ".png".length()), 16);
+                return png(fonts.page(page, ModernPacks.below(this, location)));
+            }
+            case 'G': {
+                Set<String> pages = fontPages();
+                return new ByteArrayInputStream(fonts.glyphSizes(ModernPacks.belowBytes(this, location),
+                        page -> pages.contains(String.format("font/unicode_page_%02x", page))));
+            }
             case 'b':
                 return blockState(location.getPath());
             case 'o':
@@ -591,7 +634,7 @@ final class ModernPack implements IResourcePack, Closeable {
 
     // ---- conversions ----
 
-    private JsonElement json(String file) throws IOException {
+    JsonElement json(String file) throws IOException {
         try (InputStream in = files.open(file)) {
             return new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8));
         }
@@ -638,7 +681,7 @@ final class ModernPack implements IResourcePack, Closeable {
         return new ByteArrayInputStream(GSON.toJson(j).getBytes(StandardCharsets.UTF_8));
     }
 
-    private BufferedImage image(String file) throws IOException {
+    BufferedImage image(String file) throws IOException {
         try (InputStream in = files.open(file)) {
             BufferedImage img = ImageIO.read(in);
             if (img == null) {

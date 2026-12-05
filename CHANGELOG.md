@@ -17,7 +17,8 @@
     rabbits, 1.20.3 bat, 1.19.3 vex, zombified piglin, 1.14 horses and 1.21.2 horse armor. 26.2 signs and hanging signs
     rebuilt. Block states and block models a pack changes are translated through the Flattening table, models from
     vanilla's newest filling in (`ModernBlockModels`, `structure.LegacyStates`, `tools/textures/pack_models.py`).
-    Gray water served and tinted by today's biome colors, cauldrons too (`ModernWater`).
+    Gray water served and tinted by today's biome colors, cauldrons too (`ModernWater`). Bitmap font providers rebuild
+    `ascii.png`, the unicode pages and `glyph_sizes.bin` (`ModernFonts`).
 *   Netherrack ore repaints (`client.BasePainter`) keep the resource pack's resolution: the ore is scaled up without
     blur over the pack's netherrack.
 
