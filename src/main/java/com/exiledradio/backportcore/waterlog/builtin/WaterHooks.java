@@ -221,6 +221,9 @@ public final class WaterHooks {
                     // The holder changed state, maybe with no neighbor update (a trapdoor opens with block flag 2):
                     // its water looks again for the faces it may now flow out of, as 26.3's water ticks on a shape change.
                     WaterTicks.schedule(world, pos);
+                    if (world.getBlockState(pos) != state) {
+                        recheckNeighborWater(world, pos, state);
+                    }
                 }
                 return state;
             }
@@ -257,6 +260,33 @@ public final class WaterHooks {
             pend(world, pos, true, flags);
         }
         return state;
+    }
+
+    /**
+     * A holder's shape changes (a trapdoor closes, with block flag 2 and so no neighbor update): the flowing water
+     * around it looks again for its source, as 26.3's neighbor shape updates make it, so water fed through a face the
+     * block now closes dries up. Each flowing neighbor gets a tick; still flowing water is turned back to flowing, as
+     * {@code BlockStaticLiquid} does on a neighbor change. Its tick runs after the new state is in place.
+     */
+    private static void recheckNeighborWater(World world, BlockPos pos, IBlockState state) {
+        BlockPos.MutableBlockPos next = new BlockPos.MutableBlockPos();
+        for (EnumFacing side : EnumFacing.VALUES) {
+            next.setPos(pos.getX() + side.getXOffset(), pos.getY() + side.getYOffset(), pos.getZ() + side.getZOffset());
+            if (!world.isBlockLoaded(next)) {
+                continue;
+            }
+            IBlockState there = world.getBlockState(next);
+            if (there.getMaterial() != Material.WATER || !(there.getBlock() instanceof net.minecraft.block.BlockLiquid)
+                    || there.getValue(net.minecraft.block.BlockLiquid.LEVEL) == 0) {
+                continue;
+            }
+            BlockPos at = next.toImmutable();
+            if (there.getBlock() instanceof net.minecraft.block.BlockStaticLiquid) {
+                there.neighborChanged(world, at, state.getBlock(), pos);
+            } else {
+                world.scheduleUpdate(at, there.getBlock(), there.getBlock().tickRate(world));
+            }
+        }
     }
 
     /**

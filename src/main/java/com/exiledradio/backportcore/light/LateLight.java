@@ -166,6 +166,40 @@ public final class LateLight {
             }
         }
 
+        /**
+         * Sky light under water reaches a cell under an overhang (sand or stone over a pocket of the sea floor) only
+         * sideways. 1.12.2 spreads sky light sideways only where the heightmap steps, and water keeps the heightmap at
+         * its surface, so the pocket stays dark (26.3's light engine lights it from the water beside it). Once a chunk
+         * is decorated, the top water cell under each such overhang gets a sky light check, which spreads into the rest.
+         */
+        @SubscribeEvent
+        public void populated(net.minecraftforge.event.terraingen.PopulateChunkEvent.Post event) {
+            World world = event.getWorld();
+            if (world.isRemote || !world.provider.hasSkyLight()) {
+                return;
+            }
+            net.minecraft.world.chunk.Chunk chunk = world.getChunk(event.getChunkX(), event.getChunkZ());
+            int baseX = chunk.x << 4;
+            int baseZ = chunk.z << 4;
+            for (int x = 0; x < 16; x++) {
+                for (int z = 0; z < 16; z++) {
+                    int y = chunk.getHeightValue(x, z) - 1;
+                    if (y <= 0 || chunk.getBlockState(x, y, z).getMaterial() != net.minecraft.block.material.Material.WATER) {
+                        continue;
+                    }
+                    while (y > 0 && chunk.getBlockState(x, y, z).getMaterial() == net.minecraft.block.material.Material.WATER) {
+                        y--;
+                    }
+                    for (int d = 1; d <= 8 && y - d > 0; d++) {
+                        if (chunk.getBlockState(x, y - d, z).getMaterial() == net.minecraft.block.material.Material.WATER) {
+                            later(world, new BlockPos(baseX + x, y - d, baseZ + z));
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
         @SubscribeEvent
         public void unload(WorldEvent.Unload event) {
             synchronized (WAITING) {
