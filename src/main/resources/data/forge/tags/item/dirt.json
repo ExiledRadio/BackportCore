@@ -1,0 +1,15 @@
+{
+  "values": [
+    "minecraft:dirt",
+    "minecraft:grass",
+    "minecraft:mycelium",
+    {
+      "id": "cavesandcliffsbackport:rooted_dirt",
+      "required": false
+    },
+    {
+      "id": "backportcore:rooted_dirt",
+      "required": false
+    }
+  ]
+}
