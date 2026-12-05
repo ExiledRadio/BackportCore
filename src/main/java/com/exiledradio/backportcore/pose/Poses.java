@@ -249,6 +249,11 @@ public final class Poses {
 
     /** 1.14.4's {@code PlayerEntity.updatePose}. */
     static Pose decide(EntityPlayer player, Pose previous) {
+        if (player.isPlayerSleeping()) {
+            // In a bed, whatever is above: 1.14 sizes the sleeper itself. Keeping the last pose (no swimming box fits
+            // under a block over the bed) resized the sleeper every tick, and 1.12's growing box shifted it each time.
+            return Pose.SLEEPING;
+        }
         if (!fits(player, Pose.SWIMMING)) {
             return previous;
         }

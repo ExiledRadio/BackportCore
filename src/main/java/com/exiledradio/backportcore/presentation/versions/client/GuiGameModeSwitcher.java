@@ -29,6 +29,8 @@ public final class GuiGameModeSwitcher extends GuiScreen {
 
     private static final ResourceLocation TEXTURE = new ResourceLocation("backportcore",
             "look/1.16/textures/gui/container/gamemode_switcher.png");
+    private static final ResourceLocation ADVENTURE_MAP = new ResourceLocation("backportcore",
+            "look/1.16/textures/gui/gamemode_adventure.png");
     private static final int ALL_SLOTS_WIDTH = Icon.values().length * 30 - 5;
 
     /** The modes in slot order, as 1.16.5's {@code GameModeIcon}. */
@@ -160,9 +162,15 @@ public final class GuiGameModeSwitcher extends GuiScreen {
         GlStateManager.enableBlend();
         this.mc.getTextureManager().bindTexture(TEXTURE);
         Gui.drawModalRectWithCustomSizedTexture(x, y, 0.0F, 75.0F, 25, 25, 128.0F, 128.0F);
-        RenderHelper.enableGUIStandardItemLighting();
-        this.itemRender.renderItemAndEffectIntoGUI(icon.stack(), x + 5, y + 5);
-        RenderHelper.disableStandardItemLighting();
+        if (icon == Icon.ADVENTURE) {
+            // The empty map as 1.14 drew it (the red X): 1.12.2's own empty map is blank paper.
+            this.mc.getTextureManager().bindTexture(ADVENTURE_MAP);
+            Gui.drawModalRectWithCustomSizedTexture(x + 5, y + 5, 0.0F, 0.0F, 16, 16, 16.0F, 16.0F);
+        } else {
+            RenderHelper.enableGUIStandardItemLighting();
+            this.itemRender.renderItemAndEffectIntoGUI(icon.stack(), x + 5, y + 5);
+            RenderHelper.disableStandardItemLighting();
+        }
         if (selected) {
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             GlStateManager.enableBlend();
