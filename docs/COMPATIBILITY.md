@@ -17,6 +17,11 @@ usually work too.
 - **OptiFine's Connected Textures** draw 1.12.2's glass over the newer glass before Backport Core 1.6.0.
 - **Cleanroom on Android** (Zalith, FCL): the Cleanroom Relauncher's downloaded Java can't run from Android storage.
   Install Cleanroom directly as the launcher's version, or play on Forge.
+- **Nether API** (jbredwards) owns the Nether when installed: its terrain, height and biome layout. From Nether Update
+  Backport 1.4.0 the 1.16 nether biomes join its biome list, with their surfaces, features and fog. Its `tallNether`
+  option is the supported 256-tall Nether. The Nether's layout no longer matches 1.16 for the same seed, and the 1.16
+  features generate in the lower 128 blocks of a tall Nether.
+- **NetherEx** needs Nether API alongside Nether Update Backport: without it, NetherEx's biomes don't generate.
 
 ## Known conflicts
 
@@ -68,6 +73,7 @@ usually work too.
 | Defiled Lands | 1.4.3 |
 | Traverse | 1.6.0-69 |
 | Better Nether | 0.1.8.6 |
+| Nether API, NetherEx | 1.5.4, 2.2.5 |
 | Quark, Quark: RotN Edition, Quark Oddities | r1.6-179; r1.6-192, r1.6-194 |
 | Dynamic Trees | 0.9.29 |
 | Future MC | 0.2.21 |
