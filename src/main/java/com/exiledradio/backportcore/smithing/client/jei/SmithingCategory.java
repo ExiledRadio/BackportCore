@@ -16,8 +16,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.Loader;
-import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -70,9 +68,7 @@ final class SmithingCategory implements IRecipeCategory<IRecipeWrapper> {
 
     @Override
     public String getModName() {
-        // Smithing templates and trims are 1.20 content: credit Trails & Tales, whose templates make this page show.
-        ModContainer tt = Loader.instance().getIndexedModList().get("trailsandtalesbackport");
-        return tt != null ? tt.getName() : BackportCore.MOD_NAME;
+        return BackportCore.MOD_NAME;
     }
 
     @Override
