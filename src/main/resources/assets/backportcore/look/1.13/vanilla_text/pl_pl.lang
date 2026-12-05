@@ -30,3 +30,6 @@ gui.recipebook.toggleRecipes.smeltable=Pokazuje przetapialne
 options.autoSuggestCommands=Sugestie poleceń
 tile.mobSpawner.name=Spawner
 menu.savingLevel=Zapisywanie świata
+tile.brownMushroomBlock.name=Blok brązowego grzyba
+tile.redMushroomBlock.name=Blok muchomora
+tile.mushroomStem.name=Trzon grzyba

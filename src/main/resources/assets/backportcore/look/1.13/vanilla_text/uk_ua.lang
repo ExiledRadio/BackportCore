@@ -30,3 +30,6 @@ gui.recipebook.toggleRecipes.smeltable=Доступні для переплав�
 options.autoSuggestCommands=Підказки до команд
 tile.mobSpawner.name=Спавнер
 menu.savingLevel=Збереження світу
+tile.brownMushroomBlock.name=Блок коричневого гриба
+tile.redMushroomBlock.name=Блок червоного гриба
+tile.mushroomStem.name=Ніжка гриба

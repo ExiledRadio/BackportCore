@@ -30,3 +30,6 @@ gui.recipebook.toggleRecipes.smeltable=Eritilebilenler gösteriliyor
 options.autoSuggestCommands=Komut Önerileri
 tile.mobSpawner.name=Çağırıcı
 menu.savingLevel=Dünya kaydediliyor
+tile.brownMushroomBlock.name=Kahverengi Mantar Bloğu
+tile.redMushroomBlock.name=Kırmızı Mantar Bloğu
+tile.mushroomStem.name=Mantar Sapı

@@ -30,3 +30,6 @@ gui.recipebook.toggleRecipes.smeltable=Receitas fundíveis
 options.autoSuggestCommands=Sugerir comandos
 tile.mobSpawner.name=Gerador
 menu.savingLevel=Salvando mundo
+tile.brownMushroomBlock.name=Bloco de cogumelo marrom
+tile.redMushroomBlock.name=Bloco de cogumelo vermelho
+tile.mushroomStem.name=Caule de cogumelo

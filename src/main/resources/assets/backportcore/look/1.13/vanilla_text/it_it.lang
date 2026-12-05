@@ -30,3 +30,6 @@ gui.recipebook.toggleRecipes.smeltable=Cotture realizzabili
 options.autoSuggestCommands=Suggerimenti dei comandi
 tile.mobSpawner.name=Generatore
 menu.savingLevel=Salvataggio del mondo...
+tile.brownMushroomBlock.name=Blocco di fungo marrone
+tile.redMushroomBlock.name=Blocco di fungo rosso
+tile.mushroomStem.name=Gambo di fungo

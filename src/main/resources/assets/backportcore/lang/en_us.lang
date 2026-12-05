@@ -664,8 +664,6 @@ credits_and_attribution.button.licenses=Licenses
 
 # 1.14 to 26.3: the jigsaw block (block.CoreBlocks, Core 1.4.5).
 tile.backportcore.jigsaw.name=Jigsaw Block
-# 1.13 to 26.3: the mushroom stem (creative.MushroomStem, Core 1.7.0).
-tile.backportcore.mushroom_stem.name=Mushroom Stem
 jigsaw_block.pool=Target Pool:
 jigsaw_block.name=Name:
 jigsaw_block.target=Target Name:

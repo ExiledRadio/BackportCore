@@ -404,8 +404,9 @@ public final class ModernTabs {
     /**
      * @return the 1.12.2 items 1.19.3's category tabs list that no 1.12.2 tab does: the spawner (1.19.3, 22w43a: "now
      * available in the Creative inventory", in Spawn Eggs), the dragon egg and, with Village &amp; Pillage Backport, the
-     * ominous banner (22w42a, Functional Blocks), farmland, the dirt path, the mushroom blocks and stem (Natural
-     * Blocks) and firework rockets at flight 1 to 3 (Tools &amp; Utilities, Combat). Each is ranked by its table like any other stack, the ominous banner
+     * ominous banner (22w42a, Functional Blocks) and firework rockets at flight 1 to 3 (Tools &amp; Utilities, Combat).
+     * Farmland, the dirt path, the mushroom blocks and the stem come from 1.13's Decorations ({@code creative.MushroomBlocks}).
+     * Each is ranked by its table like any other stack, the ominous banner
      * after the banners ({@link #ominousKey}).
      */
     static List<ItemStack> unlisted() {
@@ -425,14 +426,6 @@ public final class ModernTabs {
         if (!ominous.isEmpty()) {
             out.add(ominous);
         }
-        // 22w42a: farmland and the dirt path, in Natural Blocks.
-        addBlock(out, Blocks.FARMLAND, 0);
-        addBlock(out, Blocks.GRASS_PATH, 0);
-        // 22w42a: the mushroom blocks and the stem, in Natural Blocks. Meta 0 is the stack 1.12.2's item model and
-        // placement are for (it places the all-outside cap); meta 15 is the stem (MushroomStem places and draws it).
-        addBlock(out, Blocks.BROWN_MUSHROOM_BLOCK, 0);
-        addBlock(out, Blocks.RED_MUSHROOM_BLOCK, 0);
-        addBlock(out, Blocks.BROWN_MUSHROOM_BLOCK, com.exiledradio.backportcore.creative.MushroomStem.META);
         // 22w42a: firework rockets at flight durations 1 to 3, in Tools & Utilities and Combat.
         for (byte flight = 1; flight <= 3; flight++) {
             ItemStack rocket = new ItemStack(Items.FIREWORKS);
@@ -442,13 +435,6 @@ public final class ModernTabs {
             out.add(rocket);
         }
         return out;
-    }
-
-    private static void addBlock(List<ItemStack> out, net.minecraft.block.Block block, int meta) {
-        Item item = Item.getItemFromBlock(block);
-        if (item != Items.AIR) {
-            out.add(new ItemStack(item, 1, meta));
-        }
     }
 
     private static final String OMINOUS_BANNER = "com.exiledradio.villagerbackport.raid.OminousBanner";

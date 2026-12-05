@@ -30,3 +30,6 @@ gui.recipebook.toggleRecipes.smeltable=已列出可熔煉項目
 options.autoSuggestCommands=指令提示
 tile.mobSpawner.name=生怪磚
 menu.savingLevel=正在儲存世界
+tile.brownMushroomBlock.name=棕色蘑菇方塊
+tile.redMushroomBlock.name=紅色蘑菇方塊
+tile.mushroomStem.name=蘑菇柄

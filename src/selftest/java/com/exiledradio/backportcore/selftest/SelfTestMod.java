@@ -62,6 +62,11 @@ public final class SelfTestMod {
             ClientShapeShots.register();
             return;
         }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientMushroomTests.active()) {
+            // Core 1.7.0's mushroom blocks (P122), on their own.
+            ClientMushroomTests.register();
+            return;
+        }
         if (FMLCommonHandler.instance().getSide().isClient() && ClientVexShots.active()) {
             // 1.19.3's vexes in both looks, on their own.
             ClientVexShots.register();

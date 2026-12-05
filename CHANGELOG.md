@@ -47,10 +47,17 @@
     of the neighboring sprite. The atlas grows (about 1.5x to 4x, by mipmap level) only while Anisotropic is on;
     as Mipmap Levels, a change on Video Settings applies (with one atlas rebuild) when the screen closes, not on each
     click. Off, the atlas is 1.12.2's.
-*   1.19.3's creative tabs list what they list and 1.12.2's never did (`creative.client.ModernTabs.unlisted`): firework
-    rockets at flight 1 to 3 (Tools & Utilities, Combat), farmland, the dirt path, the brown and red mushroom blocks
-    and the mushroom stem (Natural Blocks). The stem is the brown mushroom block at meta 15 with its own model and
-    name; placed, it becomes the all_stem block (`creative.MushroomStem`).
+*   1.19.3's creative tabs list firework rockets at flight 1 to 3 (Tools & Utilities, Combat), which 1.12.2's never did
+    (`creative.client.ModernTabs.unlisted`).
+*   Patch P122 (`asm/ItemBlockTransformer`, `creative.MushroomBlocks`): from a 1.13 inventory look, the brown and red
+    mushroom blocks, the mushroom stem, farmland and the dirt path list themselves for Decorations and the search tab,
+    as 1.13's creative menu did (so 1.19.3's tabs put them in Natural Blocks, and search finds them); at 1.12.2's look
+    nothing changes. Their names are 1.13's (Brown Mushroom Block, Red Mushroom Block, Mushroom Stem; keys
+    `tile.brownMushroomBlock` and so on in `look/1.13/vanilla_text`, all 19 languages), 1.12.2's "Mushroom" where
+    a language lacks them. The stem is the brown mushroom block at meta 15; placed, it becomes the all_stem block
+    (`creative.MushroomStem`). The mushroom blocks are no longer furnace fuel (FurnaceFuelBurnTimeEvent 0; 1.12.2
+    burned them 300 ticks as wood). Item models: meta 0 has the cap skin on every side and meta 15 the stem skin
+    (1.12.2 modeled meta 14 only, so meta 0 drew the missing model).
 *   Patch P121 (`asm/SubscriberOrderTransformer`, `util/SubscriberOrder`): FML registers each mod's
     `@Mod.EventBusSubscriber` classes in class-name order instead of a new order on every start, so new worlds made
     with the same jars get the same numeric block and item ids. Existing worlds keep their own id tables.

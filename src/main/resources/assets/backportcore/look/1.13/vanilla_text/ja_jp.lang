@@ -30,3 +30,6 @@ gui.recipebook.toggleRecipes.smeltable=製錬可能なアイテムを表示中
 options.autoSuggestCommands=コマンドの候補
 tile.mobSpawner.name=スポナー
 menu.savingLevel=ワールドを保存中
+tile.brownMushroomBlock.name=茶色のキノコブロック
+tile.redMushroomBlock.name=赤色のキノコブロック
+tile.mushroomStem.name=キノコの柄

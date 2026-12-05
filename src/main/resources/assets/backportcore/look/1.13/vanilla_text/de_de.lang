@@ -30,3 +30,6 @@ gui.recipebook.toggleRecipes.smeltable=Herstellbares wird angezeigt
 options.autoSuggestCommands=Befehlsvorschläge
 tile.mobSpawner.name=Spawner
 menu.savingLevel=Welt wird gespeichert
+tile.brownMushroomBlock.name=Brauner Pilzblock
+tile.redMushroomBlock.name=Roter Pilzblock
+tile.mushroomStem.name=Pilzstiel

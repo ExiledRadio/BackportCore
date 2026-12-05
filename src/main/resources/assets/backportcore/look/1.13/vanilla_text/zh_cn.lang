@@ -30,3 +30,6 @@ gui.recipebook.toggleRecipes.smeltable=仅显示可烧炼
 options.autoSuggestCommands=命令提示
 tile.mobSpawner.name=刷怪箱
 menu.savingLevel=保存世界中
+tile.brownMushroomBlock.name=棕色蘑菇方块
+tile.redMushroomBlock.name=红色蘑菇方块
+tile.mushroomStem.name=蘑菇柄

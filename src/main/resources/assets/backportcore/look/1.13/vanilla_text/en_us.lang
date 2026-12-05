@@ -30,3 +30,6 @@ gui.recipebook.toggleRecipes.smeltable=Showing smeltable
 options.autoSuggestCommands=Command Suggestions
 tile.mobSpawner.name=Spawner
 menu.savingLevel=Saving world
+tile.brownMushroomBlock.name=Brown Mushroom Block
+tile.redMushroomBlock.name=Red Mushroom Block
+tile.mushroomStem.name=Mushroom Stem

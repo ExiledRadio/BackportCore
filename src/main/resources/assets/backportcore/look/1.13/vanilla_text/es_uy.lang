@@ -30,3 +30,6 @@ gui.recipebook.toggleRecipes.smeltable=Mostrando fundibles
 options.autoSuggestCommands=Sugerir comandos
 tile.mobSpawner.name=Generador
 menu.savingLevel=Guardando...
+tile.brownMushroomBlock.name=Bloque de hongo marrón
+tile.redMushroomBlock.name=Bloque de hongo rojo
+tile.mushroomStem.name=Tallo de hongo

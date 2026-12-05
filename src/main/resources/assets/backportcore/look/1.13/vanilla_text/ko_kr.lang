@@ -30,3 +30,6 @@ gui.recipebook.toggleRecipes.smeltable=제련 가능한 아이템 표시 중
 options.autoSuggestCommands=명령어 제안
 tile.mobSpawner.name=생성기
 menu.savingLevel=세계 저장 중
+tile.brownMushroomBlock.name=갈색 버섯 블록
+tile.redMushroomBlock.name=빨간색 버섯 블록
+tile.mushroomStem.name=버섯 줄기
