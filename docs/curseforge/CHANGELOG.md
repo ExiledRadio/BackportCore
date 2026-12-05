@@ -6,6 +6,7 @@
 *   Fixed: horses and other wide mobs placed when a chunk generates could spawn inside the blocks beside them and suffocate. They now need room for their whole body, as in current Java.
 *   Fixed: Tricky Trials Backport's netherite horse armor was invisible on horses with modern textures on. Core now draws it with current Java's netherite texture.
 *   Horses, donkeys and mules ignore food they won't eat, as in current Java, instead of getting angry and rearing (untamed) or letting you ride them (tamed). The food is used up only when eaten. With a 1.16 or later backport installed.
+*   Fixed: seagrass and other blocks that hold water could be left dry (air pockets in the sea) in Caves & Cliffs Backport worlds with other mods' ores, such as Mekanism, Thermal Foundation or Immersive Engineering. Core's water check now runs after Caves & Cliffs moves the ore to its new height.
 
 # 1.7.0
 
