@@ -215,8 +215,17 @@ if (project.hasProperty('selftest')) {
 			include 'com/exiledradio/backportcore/selftest/swimshots/**'
 		}
 	}
+	// First-person held items beside Item My Hold - Reforged: see selftest/holdshots/HoldShotsMod.
+	// `gradlew holdShotsJar reobfHoldShotsJar -Pselftest=all`.
+	task holdShotsJar(type: Jar) {
+		classifier = 'holdshots'
+		from(sourceSets.main.output) {
+			include 'com/exiledradio/backportcore/selftest/holdshots/**'
+		}
+	}
 	reobf {
 		swimShotsJar { mappingType = 'SEARGE' }
+		holdShotsJar { mappingType = 'SEARGE' }
 		hudShotsJar { mappingType = 'SEARGE' }
 		fogShotsJar { mappingType = 'SEARGE' }
 		trimShotsJar { mappingType = 'SEARGE' }
