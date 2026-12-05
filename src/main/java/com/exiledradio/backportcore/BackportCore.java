@@ -100,6 +100,8 @@ public final class BackportCore {
         // Core's own version-feel pieces (1.4.7), before any backport registers its own and before the startup reload.
         com.exiledradio.backportcore.presentation.versions.CoreLooks.register();
         if (event.getSide().isClient()) {
+            // P65B: Bloodmoon's lightmap tint fixed up after Bloodmoon's own transformer (Cleanroom's slots).
+            com.exiledradio.backportcore.asm.BloodmoonLightmapTransformer.register();
             com.exiledradio.backportcore.client.ModernTextures.install();
             com.exiledradio.backportcore.client.modernpacks.ModernPacks.install();
             com.exiledradio.backportcore.presentation.client.VanillaAssetPack.install();
