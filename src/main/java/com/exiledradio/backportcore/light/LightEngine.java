@@ -477,6 +477,9 @@ public final class LightEngine {
 
     private static final int CLIENT_BATCH = 2048;
 
+    /** The size the queue and chunk tables shrink back to when empty. */
+    private static final int TABLE = 1024;
+
     /** Queued checks of the client's engine (tests). */
     public static int clientQueued() {
         LightEngine e = client;
@@ -494,15 +497,14 @@ public final class LightEngine {
             for (EnumSkyBlock type : EnumSkyBlock.values()) {
                 LongLinkedOpenHashSet set = this.queued[type.ordinal()];
                 if (!set.isEmpty()) {
-                    long[] todo;
-                    if (set.size() <= limit) {
-                        todo = set.toLongArray();
-                        set.clear();
-                    } else {
-                        todo = new long[limit];
-                        for (int i = 0; i < limit; i++) {
-                            todo[i] = set.removeFirstLong();
-                        }
+                    // Taken one by one: fastutil's clear() wipes the whole table, which stays as big as the largest
+                    // burst (worldgen queues hundreds of thousands), so clearing a few checks cost milliseconds.
+                    long[] todo = new long[Math.min(limit, set.size())];
+                    for (int i = 0; i < todo.length; i++) {
+                        todo[i] = set.removeFirstLong();
+                    }
+                    if (set.isEmpty()) {
+                        set.trim(TABLE);
                     }
                     if (!this.remote) {
                         queuedTotal -= todo.length;
@@ -512,6 +514,7 @@ public final class LightEngine {
             }
         } finally {
             this.chunks.clear();
+            this.chunks.trim(TABLE);
             this.working = false;
             this.batches++;
             this.nanos += System.nanoTime() - start;
