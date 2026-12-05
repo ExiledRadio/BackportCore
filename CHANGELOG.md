@@ -1,5 +1,16 @@
 # 1.7.0
 
+*   Block textures drawn on a netherrack other than the one in use are redrawn on the one in use
+    (`client.ModdedBaseTextures`, `client.BasePainter`), both ways: modern textures on, other mods' blocks drawn on
+    1.12.2's netherrack (Netherending Ores' nether ores, Biomes O' Plenty's overgrown and mycelial netherrack sides)
+    take 1.14's; 1.12.2's netherrack in use (modern textures off, or a Programmer Art style resource pack), the
+    family's blocks drawn on 1.14's (crimson and warped nylium sides, nether gold ore) take 1.12.2's. The direction
+    follows the netherrack the resource manager serves at each load. An in-memory pack above every mod's own, below
+    picked resource packs, serves the repainted copy of any mod's `textures/block(s)/*.png` whose pixels are at
+    least 25% that netherrack at their place, and at least 1.5 times what shifted copies of it match (1.14's smooth
+    netherrack matches any dark red by chance). Base pixels take the netherrack in use at the same place;
+    base-colored shading moves by the mean difference; other colors stay. Animations keep their `.mcmeta`. Dev shots:
+    `BACKPORTCORE_NETHERRACKSHOTS=1` (`selftest.ClientNetherrackShots`).
 *   **Built-in waterlogging without Fluidlogged API** (`waterlog.*`, docs/WATERLOGGING.md). `WaterBackend` picks
     Fluidlogged API when it is installed, else Core's own (`waterlog.builtin`), unless setting `waterlogging.builtIn`
     (on, restart) is off. Kept water is saved in the same chunk format as Fluidlogged API's, so worlds move between

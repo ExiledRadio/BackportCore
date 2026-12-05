@@ -1,5 +1,6 @@
 # 1.7.0
 
+*   Blocks drawn on the other netherrack now match the one you see. With the modern textures on, other mods' blocks drawn on the old netherrack (nether ores, Biomes O' Plenty's overgrown and mycelial netherrack) show the modern netherrack. With the old netherrack (modern textures off, or a Programmer Art style resource pack), the backports' crimson and warped nylium and nether gold ore show the old one. A resource pack you pick decides which, and still wins for any texture it has.
 *   **Waterlogging is built in.** Fluidlogged API is no longer needed: Backport Core keeps water in the backports' blocks and in vanilla's stairs, slabs, fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves, in every world and at every height (y -64 to 319 with Caves & Cliffs Backport). Water flows out of them, buckets fill and empty them, pistons move a block with its water, sponges dry them, glass bottles fill from them and lily pads sit on them. New setting Built-in Waterlogging (on).
 *   Waterlogged leaves now show their water (fancy graphics, and as water under shader packs). Applies to every mod's leaves too.
 *   Trapdoors hold water open or closed, as current Java: closed, water can't pass the plate (none leaks below a closed floor trapdoor or comes through from above); open, it can't pass the side the trapdoor lies against.

@@ -80,6 +80,13 @@ are 1.12.2's. Both packs live in `src/main/resources/backportcore_packs`:
   (`client.TextureLayers`, served by `client.LayeredPack`). The pack decides at each lookup, so the versions the
   backports register in pre-init reach the block atlas, which is stitched after pre-init.
 - **classic**: the 1.12.2 look for the backports' own copies of old textures. Only used with the switch off.
+- **modded bases** (1.7.0, `client.ModdedBaseTextures`): any mod's block texture drawn on a netherrack that is not
+  the one in use (1.12.2's, or a layer's), repainted on the one in use (`client.BasePainter`), from an in-memory pack
+  above every mod's own and below the player's resource packs. Both ways: 1.12.2-drawn ores take 1.14's netherrack,
+  and with 1.12.2's netherrack in use (switch off, or a Programmer Art style pack) the family's 1.14-drawn nylium and
+  nether gold ore take 1.12.2's. A texture qualifies when 25% of its opaque pixels are that netherrack at their place,
+  and 1.5 times what shifted copies match; vanilla's own are left to the layers. To add another base, put its
+  vanilla file in `ModdedBaseTextures.BASES`.
 
 **To add a release**: put its client jar in `tools/textures/tables.py` (`JARS`, and `LINES` for a new line), name
 what it renamed in `RENAMES`, run `generate.py` and then `build.py`, and read `report.txt`. Later layers take only

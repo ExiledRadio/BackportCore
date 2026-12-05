@@ -52,6 +52,11 @@ public final class SelfTestMod {
             ClientSuppliedTileShots.register();
             return;
         }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientNetherrackShots.active()) {
+            // Core 1.7.0's other mods' blocks on the modern netherrack, on their own.
+            ClientNetherrackShots.register();
+            return;
+        }
         if (FMLCommonHandler.instance().getSide().isClient() && ClientShapeShots.active()) {
             // Core 1.6.0's multi-box outlines, on their own.
             ClientShapeShots.register();
