@@ -113,6 +113,7 @@ final class PatchTests {
             {"net.minecraft.client.renderer.EntityRenderer", "P65", new String[] {"modernLightmap"}},
             // P66 (the icon on vanilla's toast) and P94 (crafting recipes to Core's one toast): one transformer.
             {"net.minecraft.client.gui.toasts.RecipeToast", "P94", new String[] {"recipeToastIcon", "recipeUnlocked"}},
+            {"net.minecraftforge.fml.common.AutomaticEventSubscriber", "P121", new String[] {"sorted"}},
             {"net.minecraft.client.renderer.EntityRenderer", "P73", new String[] {"damageTilt"}},
             {"net.minecraft.client.renderer.RenderItem", "P74", new String[] {"glintTime*2", "glintColor*2"}},
             {"net.minecraft.client.renderer.entity.layers.LayerArmorBase", "P75", new String[] {"glintTicks", "glintComponent*3"}},
@@ -479,6 +480,7 @@ final class PatchTests {
             case "P101": cls = "SpawnEggAliasTransformer"; break;
             case "P119": cls = "TextureEdgeTransformer"; break;
             case "P120": case "P120-holder": case "P120-slots": case "P120-anim": cls = "AtlasPaddingTransformer"; break;
+            case "P121": cls = "SubscriberOrderTransformer"; break;
             default: cls = "CameraHeightTransformer"; break;
         }
         return (IClassTransformer) Class.forName("com.exiledradio.backportcore.asm." + cls).newInstance();

@@ -51,6 +51,9 @@
     rockets at flight 1 to 3 (Tools & Utilities, Combat), farmland, the dirt path, the brown and red mushroom blocks
     and the mushroom stem (Natural Blocks). The stem is the brown mushroom block at meta 15 with its own model and
     name; placed, it becomes the all_stem block (`creative.MushroomStem`).
+*   Patch P121 (`asm/SubscriberOrderTransformer`, `util/SubscriberOrder`): FML registers each mod's
+    `@Mod.EventBusSubscriber` classes in class-name order instead of a new order on every start, so new worlds made
+    with the same jars get the same numeric block and item ids. Existing worlds keep their own id tables.
 
 # 1.6.3
 

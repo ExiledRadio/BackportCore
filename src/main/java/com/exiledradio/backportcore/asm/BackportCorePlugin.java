@@ -97,6 +97,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             ItemMyHoldTransformer.class.getName(),
             TextureEdgeTransformer.class.getName(),
             AtlasPaddingTransformer.class.getName(),
+            SubscriberOrderTransformer.class.getName(),
     };
 
     @Override
