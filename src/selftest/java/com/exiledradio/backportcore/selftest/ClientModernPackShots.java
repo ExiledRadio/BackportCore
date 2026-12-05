@@ -173,6 +173,59 @@ public final class ClientModernPackShots {
                 }
                 if (this.ticks > 60) {
                     this.shot = prefix() + "-chests";
+                    this.stage = 52;
+                    this.ticks = 0;
+                }
+                break;
+            case 52:
+                // More mobs whose textures 1.12.2 reads differently: re-laid-out (pig, saddle, magma cube, cow) or
+                // checked by model (spider, witch, iron golem, mooshroom).
+                if (this.ticks == 1) {
+                    MinecraftServer server = mc.getIntegratedServer();
+                    server.addScheduledTask(() -> {
+                        EntityPlayerMP p = server.getPlayerList().getPlayers().get(0);
+                        p.connection.setPlayerLocation(58.5, Y + 2.4, 10.5, 180F, 14F);
+                    });
+                }
+                if (this.ticks > 60) {
+                    this.shot = prefix() + "-mobs";
+                    this.stage = 53;
+                    this.ticks = 0;
+                }
+                break;
+            case 53:
+                // The HUD in survival: hearts, food, armor, the experience bar and the hotbar (gui/icons, gui/widgets).
+                if (this.ticks == 1) {
+                    mc.gameSettings.hideGUI = false;
+                    MinecraftServer server = mc.getIntegratedServer();
+                    server.addScheduledTask(() -> {
+                        EntityPlayerMP p = server.getPlayerList().getPlayers().get(0);
+                        p.setGameType(GameType.SURVIVAL);
+                        p.setHealth(15F);
+                        p.getFoodStats().setFoodLevel(13);
+                        p.addExperienceLevel(7);
+                        p.connection.setPlayerLocation(58.5, Y + 2.4, 10.5, 180F, 14F);
+                    });
+                }
+                if (this.ticks > 40) {
+                    this.shot = prefix() + "-hud";
+                    this.stage = 54;
+                    this.ticks = 0;
+                }
+                break;
+            case 54:
+                if (this.ticks == 1) {
+                    net.minecraft.tileentity.TileEntityFurnace furnace = new net.minecraft.tileentity.TileEntityFurnace();
+                    furnace.setInventorySlotContents(0, new ItemStack(Blocks.IRON_ORE));
+                    furnace.setInventorySlotContents(1, new ItemStack(Items.COAL));
+                    furnace.setField(0, 120); // burning: the flame
+                    furnace.setField(1, 1600);
+                    furnace.setField(2, 110); // the arrow two thirds along
+                    furnace.setField(3, 200);
+                    mc.displayGuiScreen(new net.minecraft.client.gui.inventory.GuiFurnace(mc.player.inventory, furnace));
+                }
+                if (this.ticks > 20) {
+                    this.shot = prefix() + "-furnace";
                     this.stage = 50;
                     this.ticks = 0;
                 }
@@ -290,6 +343,29 @@ public final class ClientModernPackShots {
                     ((net.minecraft.entity.EntityLiving) e).rotationYawHead = 90F;
                     ((net.minecraft.entity.EntityLiving) e).renderYawOffset = 90F;
                     ((net.minecraft.entity.EntityLiving) e).prevRenderYawOffset = 90F;
+                    w.spawnEntity(e);
+                }
+            }
+            String[] mobs2 = {"cow", "pig", "magma_cube", "mooshroom", "polar_bear", "spider", "witch", "villager_golem"};
+            for (int i = 0; i < mobs2.length; i++) {
+                net.minecraft.entity.Entity e = net.minecraft.entity.EntityList.createEntityByIDFromName(
+                        new net.minecraft.util.ResourceLocation(mobs2[i]), w);
+                if (e instanceof net.minecraft.entity.EntityLiving) {
+                    ((net.minecraft.entity.EntityLiving) e).setNoAI(true);
+                    if (e instanceof net.minecraft.entity.passive.EntityPig) {
+                        ((net.minecraft.entity.passive.EntityPig) e).setSaddled(true);
+                    }
+                    if (e instanceof net.minecraft.entity.monster.EntitySlime) {
+                        net.minecraft.nbt.NBTTagCompound t = new net.minecraft.nbt.NBTTagCompound();
+                        e.writeToNBT(t);
+                        t.setInteger("Size", 1);
+                        e.readFromNBT(t);
+                    }
+                    e.setLocationAndAngles(50.0 + i * 2.4, Y, 1.5, 150F, 0F);
+                    w.getChunk(((int) e.posX) >> 4, 0); // out of the spawn chunks: load it, or spawnEntity drops it
+                    ((net.minecraft.entity.EntityLiving) e).rotationYawHead = 150F;
+                    ((net.minecraft.entity.EntityLiving) e).renderYawOffset = 150F;
+                    ((net.minecraft.entity.EntityLiving) e).prevRenderYawOffset = 150F;
                     w.spawnEntity(e);
                 }
             }

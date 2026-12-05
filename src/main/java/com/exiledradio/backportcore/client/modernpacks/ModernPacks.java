@@ -254,6 +254,39 @@ public final class ModernPacks implements IResourceManagerReloadListener {
         BackportCore.LOGGER.info("Modern resource packs: {}", ModernPack.describe(new ArrayList<>(views.values())));
     }
 
+    /**
+     * @return the image the packs below {@code self} serve for {@code location} (what shows where {@code self} has no
+     *         part of a sheet it rebuilds), or null
+     */
+    @Nullable
+    static java.awt.image.BufferedImage below(IResourcePack self, net.minecraft.util.ResourceLocation location) {
+        try {
+            if (!(Minecraft.getMinecraft().getResourceManager() instanceof SimpleReloadableResourceManager)) {
+                return null;
+            }
+            Map<String, FallbackResourceManager> domains = ObfuscationReflectionHelper.getPrivateValue(
+                    SimpleReloadableResourceManager.class, (SimpleReloadableResourceManager) Minecraft.getMinecraft().getResourceManager(),
+                    "field_110548_a");
+            FallbackResourceManager f = domains.get(location.getNamespace());
+            if (f == null) {
+                return null;
+            }
+            List<IResourcePack> packs = packsOf(f);
+            int at = packs.indexOf(self);
+            for (int i = (at < 0 ? packs.size() : at) - 1; i >= 0; i--) {
+                IResourcePack p = packs.get(i);
+                if (p.resourceExists(location)) {
+                    try (java.io.InputStream in = p.getInputStream(location)) {
+                        return javax.imageio.ImageIO.read(in);
+                    }
+                }
+            }
+        } catch (java.io.IOException | RuntimeException e) {
+            BackportCore.LOGGER.debug("Modern resource packs: nothing below for {} ({})", location, e.toString());
+        }
+        return null;
+    }
+
     private static List<IResourcePack> packsOf(FallbackResourceManager f) {
         return ObfuscationReflectionHelper.getPrivateValue(FallbackResourceManager.class, f, "field_110540_a");
     }

@@ -79,14 +79,14 @@ NOISE = {'entity/enderdragon/dragon_exploding'}
 
 
 def conversions():
-    """@return {1.12.2 name: (width, height, first line, source width, copies)}, at 16x"""
+    """@return {1.12.2 name: (width, height, first pack format, source width, copies)}, at 16x (1.15 is format 5)"""
     out = {}
     for kind in ('normal', 'trapped', 'christmas', 'ender'):
-        out['entity/chest/' + kind] = (64, 64, '1.15', 64, single('entity/chest/' + kind))
+        out['entity/chest/' + kind] = (64, 64, 5, 64, single('entity/chest/' + kind))
     for kind in ('normal', 'trapped', 'christmas'):
-        out['entity/chest/%s_double' % kind] = (128, 64, '1.15', 64, double('entity/chest/%s_left' % kind, 'entity/chest/%s_right' % kind))
+        out['entity/chest/%s_double' % kind] = (128, 64, 5, 64, double('entity/chest/%s_left' % kind, 'entity/chest/%s_right' % kind))
     for kind in ('dragon', 'dragon_exploding'):
-        out['entity/enderdragon/' + kind] = (256, 256, '1.15', 256, dragon('entity/enderdragon/' + kind))
+        out['entity/enderdragon/' + kind] = (256, 256, 5, 256, dragon('entity/enderdragon/' + kind))
     return out
 
 
@@ -121,14 +121,22 @@ def verify(jar114, jar115):
     return bad
 
 
-def lines():
-    """texture_layouts.txt: one line per conversion."""
+def lines(more=None, sheets=None):
+    """texture_layouts.txt: one line per conversion ('more': pack_mobs.conversions(); 'sheets': pack_gui.conversions(),
+    drawn over the packs below)."""
     out = ['# Textures a later line re-laid-out, rebuilt in 1.12.2\'s layout from the pack\'s files. Written by',
-           '# tools/textures/pack_names.py (pack_layouts.py). name width height first-line source-width, then source:x,y,w,h:flip>x,y',
-           '# per copy, at 16x.']
-    for name, (w, h, line, sw, copies) in sorted(conversions().items()):
-        out.append('%s %d %d %s %d %s' % (name, w, h, line, sw, ' '.join(
-            '%s:%d,%d,%d,%d:%s>%d,%d' % (s, r[0], r[1], r[2], r[3], fl, d[0], d[1]) for s, r, fl, d in copies)))
+           '# tools/textures/pack_names.py (pack_layouts.py, pack_mobs.py). name width height first-pack-format source-width,',
+           '# a base mark (b: over the packs below, the copies the pack has; -: every copy needed), then',
+           '# source[@width]:x,y,w,h:flip>x,y per copy, at 16x; a source "a|b" is the first of those names the pack has;',
+           "# @width: the source's own width at 16x, when not the layout's.",
+           '# "mask <folder> <line>": pattern masks whose opacity moved from red to alpha.']
+    convs = {k: v + ('-',) for k, v in conversions().items()}
+    convs.update({k: v + ('-',) for k, v in (more or {}).items()})
+    convs.update({k: v + ('b',) for k, v in (sheets or {}).items()})
+    for name, (w, h, fmt, sw, copies, base) in sorted(convs.items()):
+        out.append('%s %d %d %d %d %s %s' % (name, w, h, fmt, sw, base, ' '.join(
+            '%s%s:%d,%d,%d,%d:%s>%d,%d' % (c[0], '@%d' % c[4] if len(c) > 4 and c[4] != sw else '', c[1][0], c[1][1], c[1][2],
+                                           c[1][3], c[2], c[3][0], c[3][1]) for c in copies)))
     return out
 
 

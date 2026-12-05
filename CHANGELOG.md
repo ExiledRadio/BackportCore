@@ -10,6 +10,12 @@
     (1.21.9's `min_format`/`max_format`) lists, and modern packs list without the incompatible mark. The pack list is
     read again at construction, so modern packs picked in options.txt stay picked. `horse.client.HorseLook` asks the
     views.
+    1.21.4-1.21.5 pig, saddle, cow, mooshroom and magma cube are rebuilt in 1.12.2's layout (`tools/textures/pack_mobs.py`);
+    mob and armor files are fit-checked against the faces 1.12.2's model draws (`tools/textures/models112.py`); 1.20.2+
+    GUI sprites are stitched into 1.12.2's sheets over the packs below (`tools/textures/pack_gui.py`). Left out: 26.1
+    rabbits, bat, vex, arrow, 26.x signs, zombified piglin, stream indicator.
+*   Netherrack ore repaints (`client.BasePainter`) keep the resource pack's resolution: the ore is scaled up without
+    blur over the pack's netherrack.
 
 # 1.7.0
 

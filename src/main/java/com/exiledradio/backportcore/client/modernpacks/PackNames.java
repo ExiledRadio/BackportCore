@@ -53,30 +53,42 @@ final class PackNames {
     static final class Layout {
         final int width;
         final int height;
-        /** the first line (an index into the texture table's lines) laid out the new way */
-        final int line;
+        /** the first pack format laid out the new way */
+        final int format;
         /** the width of the sources at 16x: a pack's own size over it is the scale */
         final int sourceWidth;
+        /** drawn over the packs below, with the copies the pack has (a sheet split into sprites), not from scratch */
+        final boolean below;
+        /** the 1.12.2 texture it rebuilds */
+        final String name;
         final List<Copy> copies = new ArrayList<>();
 
-        Layout(int width, int height, int line, int sourceWidth) {
+        Layout(String name, int width, int height, int format, int sourceWidth, boolean below) {
+            this.name = name;
+            this.below = below;
             this.width = width;
             this.height = height;
-            this.line = line;
+            this.format = format;
             this.sourceWidth = sourceWidth;
         }
     }
 
     /** One rectangle of a source texture, flipped, copied into the rebuilt texture; at 16x. */
     static final class Copy {
-        final String source;
+        /** the source's names, newest last: the first the pack has is read */
+        final String[] sources;
+        /** the source's own width at 16x, or 0: the layout's */
+        final int sourceWidth;
         final int x, y, w, h, dx, dy;
         final boolean flipH, flipV;
 
         Copy(String spec) {
             // source:x,y,w,h:flip>dx,dy
             int c1 = spec.indexOf(':'), c2 = spec.indexOf(':', c1 + 1), gt = spec.indexOf('>');
-            source = spec.substring(0, c1);
+            String src = spec.substring(0, c1);
+            int at = src.indexOf('@');
+            sourceWidth = at < 0 ? 0 : Integer.parseInt(src.substring(at + 1));
+            sources = (at < 0 ? src : src.substring(0, at)).split("\\|");
             String[] r = spec.substring(c1 + 1, c2).split(",");
             x = Integer.parseInt(r[0]);
             y = Integer.parseInt(r[1]);
@@ -134,8 +146,9 @@ final class PackNames {
                 MASKS.put(parts[1], lineIndex(parts[2]));
                 return;
             }
-            Layout l = new Layout(Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), lineIndex(parts[3]), Integer.parseInt(parts[4]));
-            for (int i = 5; i < parts.length; i++) {
+            Layout l = new Layout(parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), Integer.parseInt(parts[3]), Integer.parseInt(parts[4]),
+                    parts[5].equals("b"));
+            for (int i = 6; i < parts.length; i++) {
                 l.copies.add(new Copy(parts[i]));
             }
             LAYOUTS.put(parts[0], l);
