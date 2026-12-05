@@ -1,0 +1,249 @@
+package com.exiledradio.backportcore.selftest;
+
+import com.exiledradio.backportcore.datapack.PackFormat;
+import com.exiledradio.backportcore.datapack.PackFormats;
+import com.exiledradio.backportcore.datapack.PackMeta;
+import com.exiledradio.backportcore.datapack.PackReport;
+import com.exiledradio.backportcore.datapack.PackRepository;
+import com.exiledradio.backportcore.datapack.codec.DecodeException;
+import com.exiledradio.backportcore.datapack.dump.Dumps;
+import com.exiledradio.backportcore.presentation.GameVersion;
+import com.exiledradio.backportcore.structure.DataPacks;
+import com.exiledradio.backportcore.tag.Tags;
+
+import com.google.gson.JsonParser;
+
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.common.DimensionManager;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
+import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
+import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
+
+/**
+ * Data packs, phase 0 ({@code datapack/}): pack.mcmeta in its three shapes, overlays picked at the format Core claims,
+ * a filter hiding a lower pack's file, the old {@code structures/} folder as an alias, switching packs off,
+ * {@code /datapack}, the report, codec error paths and the format table. Group {@code datapacks}.
+ *
+ * <p>{@link #scheduleDump()}: every dump kind written, not empty, and the same when made twice. Group {@code dump}
+ * ({@code -Pselftest=dump}).
+ */
+final class DataPackTests {
+
+    private static final String NS = "bcst_dp";
+
+    private DataPackTests() {
+    }
+
+    private static File global() {
+        return PackRepository.globalFolder();
+    }
+
+    private static File alias() {
+        return DataPacks.dropInFolder();
+    }
+
+    private static void write(File f, String text) throws IOException {
+        File dir = f.getParentFile();
+        if (!dir.isDirectory() && !dir.mkdirs()) {
+            throw new IOException("could not make " + dir);
+        }
+        Files.write(f.toPath(), text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static String tag(String... values) {
+        StringBuilder sb = new StringBuilder("{\"values\":[");
+        for (int i = 0; i < values.length; i++) {
+            sb.append(i > 0 ? "," : "").append('"').append(values[i]).append('"');
+        }
+        return sb.append("]}").toString();
+    }
+
+    private static boolean globalStateExisted;
+
+    private static File globalState() {
+        return new File(global().getParentFile(), "datapacks.json");
+    }
+
+    static void schedule() {
+        then(1, "datapacks: setup", world -> {
+            globalStateExisted = globalState().isFile();
+            // A: format 15, two overlays (one for 1.12.2's format 3 only, one for 4 on), a recipe and a loot table.
+            File a = new File(global(), "bcst_dp_a");
+            write(new File(a, "pack.mcmeta"), "{\"pack\":{\"pack_format\":15,\"description\":\"A\"},\"overlays\":{\"entries\":["
+                    + "{\"formats\":[3,3],\"directory\":\"ov_old\"},"
+                    + "{\"formats\":{\"min_inclusive\":4,\"max_inclusive\":200},\"directory\":\"ov_new\"}]}}");
+            write(new File(a, "data/" + NS + "/tags/item/a.json"), tag("minecraft:stone"));
+            write(new File(a, "ov_new/data/" + NS + "/tags/item/a.json"), tag("minecraft:dirt"));
+            write(new File(a, "ov_old/data/" + NS + "/tags/item/old.json"), tag("minecraft:gravel"));
+            write(new File(a, "ov_new/data/" + NS + "/tags/item/new.json"), tag("minecraft:sand"));
+            write(new File(a, "data/" + NS + "/tags/item/hidden_one.json"), tag("minecraft:clay"));
+            write(new File(a, "data/" + NS + "/recipe/x.json"), "{\"type\":\"minecraft:crafting_shapeless\"}");
+            write(new File(a, "data/" + NS + "/loot_table/y.json"), "{\"pools\":[]}");
+            // B: zipped inside one top folder, 1.21.9's min/max_format, a filter hiding A's hidden_* tags.
+            File b = new File(global(), "bcst_dp_b.zip");
+            try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(b))) {
+                zip.putNextEntry(new ZipEntry("Inner/pack.mcmeta"));
+                zip.write(("{\"pack\":{\"min_format\":[88,0],\"max_format\":[121,0],\"description\":{\"text\":\"B\"}},"
+                        + "\"filter\":{\"block\":[{\"namespace\":\"" + NS + "\",\"path\":\"tags/item/hidden.*\"}]}}").getBytes(StandardCharsets.UTF_8));
+                zip.putNextEntry(new ZipEntry("Inner/data/" + NS + "/tags/item/c.json"));
+                zip.write(tag("minecraft:glass").getBytes(StandardCharsets.UTF_8));
+                zip.closeEntry();
+            }
+            // A pack.mcmeta that does not read, and a pack in the old folder.
+            write(new File(global(), "bcst_dp_bad/pack.mcmeta"), "{\"pack\":{\"pack_format\":\"x\"}}");
+            write(new File(global(), "bcst_dp_bad/data/" + NS + "/tags/item/bad.json"), tag("minecraft:stone"));
+            write(new File(alias(), "bcst_dp_alias/data/" + NS + "/tags/item/alias.json"), tag("minecraft:cobblestone"));
+            // A world pack.
+            File worldPack = new File(DimensionManager.getCurrentSaveRootDirectory(), "datapacks/bcst_world");
+            write(new File(worldPack, "pack.mcmeta"), "{\"pack\":{\"pack_format\":48}}");
+            write(new File(worldPack, "data/" + NS + "/worldgen/template_pool/p.json"), "{\"elements\":[]}");
+            DataPacks.scanDropIns();
+            Tags.filesChanged();
+        });
+        then(1, "datapacks: packs and formats", world -> {
+            PackFormat claimed = PackFormats.claimed();
+            check("datapacks: Core claims the newest backport's format", claimed.equals(PackFormats.of(com.exiledradio.backportcore.presentation.Presentation.installedNewest())), claimed);
+            PackRepository.Pack a = PackRepository.find("global/bcst_dp_a");
+            PackRepository.Pack b = PackRepository.find("global/bcst_dp_b.zip");
+            PackRepository.Pack bad = PackRepository.find("global/bcst_dp_bad");
+            PackRepository.Pack al = PackRepository.find("structures/bcst_dp_alias");
+            if (!check("datapacks: all four drop-in packs found", a != null && b != null && bad != null && al != null, PackRepository.globalPacks())) {
+                return;
+            }
+            check("datapacks: pack_format read", a.baseFormat().equals(PackFormat.of(15)), a.baseFormat());
+            check("datapacks: min_format [88,0] read", b.baseFormat().equals(new PackFormat(88, 0)) && !b.formatGuessed(), b.baseFormat());
+            check("datapacks: zip with one top folder", "Inner/".equals(b.base), b.base);
+            check("datapacks: description component", "B".equals(b.meta.descriptionText()), b.meta.descriptionText());
+            check("datapacks: bad pack.mcmeta names its path", bad.metaProblem != null && bad.metaProblem.startsWith("pack.pack_format"), bad.metaProblem);
+            check("datapacks: bad pack's format guessed", bad.formatGuessed(), bad.baseFormat());
+            boolean oldOn = PackFormat.of(3).equals(claimed);
+            check("datapacks: overlays picked at the claimed format", a.overlays().size() == 1
+                    && a.overlays().get(0).directory.equals(oldOn ? "ov_old" : "ov_new"), a.overlays() + " at " + claimed);
+            Map<ResourceLocation, String> tags = DataPacks.list("tags/item", ".json");
+            check("datapacks: overlay file read", tags.containsKey(new ResourceLocation(NS, oldOn ? "old" : "new")) && !tags.containsKey(new ResourceLocation(NS, oldOn ? "new" : "old")), tags.keySet());
+            net.minecraft.item.Item stone = net.minecraft.item.Item.getItemFromBlock(net.minecraft.init.Blocks.STONE);
+            net.minecraft.item.Item dirt = net.minecraft.item.Item.getItemFromBlock(net.minecraft.init.Blocks.DIRT);
+            boolean hasStone = Tags.item(NS + ":a").contains(stone);
+            boolean hasDirt = Tags.item(NS + ":a").contains(dirt);
+            check("datapacks: an applied overlay's file replaces the base's", oldOn ? hasStone && !hasDirt : hasDirt && !hasStone,
+                    Tags.item(NS + ":a").values());
+            check("datapacks: filter hides a lower pack's file", !tags.containsKey(new ResourceLocation(NS, "hidden_one")), tags.keySet());
+            check("datapacks: filter hides it from open() too", !DataPacks.exists("data/" + NS + "/tags/item/hidden_one.json"));
+            check("datapacks: zipped pack's file read", tags.containsKey(new ResourceLocation(NS, "c")), tags.keySet());
+            check("datapacks: structures/ still read", tags.containsKey(new ResourceLocation(NS, "alias")), tags.keySet());
+            check("datapacks: world pack found, on", PackRepository.find("file/bcst_world") != null && PackRepository.find("file/bcst_world").enabled(), PackRepository.worldPacks());
+            check("datapacks: format table", PackFormats.of(GameVersion.parse("1.20.1")).equals(PackFormat.of(15))
+                    && PackFormats.of(GameVersion.parse("1.21.11")).equals(new PackFormat(94, 1))
+                    && PackFormats.of(GameVersion.parse("26.3")).equals(new PackFormat(121, 0))
+                    && PackFormats.of(GameVersion.BASE).equals(PackFormat.of(3))
+                    && PackFormats.of(GameVersion.parse("1.16.1")).equals(PackFormat.of(5)), PackFormats.of(GameVersion.parse("1.21.11")));
+            try {
+                PackMeta.CODEC.decode(new JsonParser().parse("{\"pack\":{\"pack_format\":15},\"overlays\":{\"entries\":[{\"formats\":[1,2]}]}}"), "");
+                check("datapacks: codec error path", false, "no error");
+            } catch (DecodeException e) {
+                check("datapacks: codec error path", "overlays.entries[0].directory".equals(e.path()), e.getMessage());
+            }
+        });
+        then(1, "datapacks: switching off", world -> {
+            PackRepository.Pack a = PackRepository.find("global/bcst_dp_a");
+            PackRepository.setEnabled(a, false);
+            DataPacks.scanDropIns();
+            Tags.filesChanged();
+            Map<ResourceLocation, String> tags = DataPacks.list("tags/item", ".json");
+            check("datapacks: a pack switched off is not read", !tags.containsKey(new ResourceLocation(NS, "a")), tags.keySet());
+            check("datapacks: and stays off after a reload", !PackRepository.find("global/bcst_dp_a").enabled());
+            PackRepository.Pack mod = PackRepository.modPacks().isEmpty() ? null : PackRepository.modPacks().get(0);
+            check("datapacks: a mod's data cannot be switched off", mod == null || !PackRepository.setEnabled(mod, false), mod);
+            PackRepository.setEnabled(PackRepository.find("global/bcst_dp_a"), true);
+            DataPacks.scanDropIns();
+            check("datapacks: back on", DataPacks.list("tags/item", ".json").containsKey(new ResourceLocation(NS, "a")));
+        });
+        then(1, "datapacks: command and report", world -> {
+            MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+            int r = server.getCommandManager().executeCommand(server, "datapack disable file/bcst_world");
+            check("datapacks: /datapack disable", r > 0 && !PackRepository.find("file/bcst_world").enabled(), r);
+            File state = new File(DimensionManager.getCurrentSaveRootDirectory(), "backportcore/datapacks.json");
+            check("datapacks: world state saved", state.isFile() && new String(Files.readAllBytes(state.toPath()), StandardCharsets.UTF_8).contains("file/bcst_world"));
+            r = server.getCommandManager().executeCommand(server, "datapack enable bcst_world");
+            check("datapacks: /datapack enable by bare name", r > 0 && PackRepository.find("file/bcst_world").enabled(), r);
+            r = server.getCommandManager().executeCommand(server, "datapack list");
+            check("datapacks: /datapack list", r > 0, r);
+            r = server.getCommandManager().executeCommand(server, "datapack report global/bcst_dp_a");
+            File report = new File(server.getDataDirectory(), "backportcore/datapack-report.txt");
+            String text = report.isFile() ? new String(Files.readAllBytes(report.toPath()), StandardCharsets.UTF_8) : "";
+            check("datapacks: /datapack report written", r > 0 && text.contains("global/bcst_dp_a"), report);
+            check("datapacks: report names the phase", text.contains("not read yet: data/" + NS + "/recipe/x.json (recipes (phase 3))"), "");
+            check("datapacks: report marks hidden files", text.contains("hidden by a filter: data/" + NS + "/tags/item/hidden_one.json"), "");
+            check("datapacks: report reads world template pools", text.contains("read: data/" + NS + "/worldgen/template_pool/p.json"), "");
+            PackReport rep = PackReport.of(PackRepository.all());
+            PackReport.Entry bad = rep.entry(PackRepository.find("global/bcst_dp_bad"));
+            check("datapacks: report notes a bad pack.mcmeta", bad != null && bad.notes.get(0).startsWith("pack.mcmeta does not read"), bad == null ? null : bad.notes);
+        });
+        then(1, "datapacks: cleanup", world -> {
+            deleteTree(new File(global(), "bcst_dp_a"));
+            deleteTree(new File(global(), "bcst_dp_b.zip"));
+            deleteTree(new File(global(), "bcst_dp_bad"));
+            deleteTree(new File(alias(), "bcst_dp_alias"));
+            deleteTree(new File(DimensionManager.getCurrentSaveRootDirectory(), "datapacks/bcst_world"));
+            deleteTree(new File(DimensionManager.getCurrentSaveRootDirectory(), "backportcore/datapacks.json"));
+            if (!globalStateExisted) {
+                deleteTree(globalState());
+            }
+            DataPacks.scanDropIns();
+            Tags.filesChanged();
+            check("datapacks: cleaned up", PackRepository.find("global/bcst_dp_a") == null);
+        });
+    }
+
+    static void scheduleDump() {
+        then(1, "dump: every kind", world -> {
+            MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+            for (String kind : Dumps.KINDS) {
+                File f = Dumps.write(server, kind);
+                List<String> lines = Files.readAllLines(f.toPath(), StandardCharsets.UTF_8);
+                check("dump: " + kind + " written", lines.size() > 1, lines.size() + " lines in " + f);
+                List<String> again = Dumps.lines(server, kind);
+                int diff = -1;
+                for (int i = 0; i < Math.max(lines.size(), again.size()); i++) {
+                    if (i >= lines.size() || i >= again.size() || !lines.get(i).equals(again.get(i))) {
+                        diff = i;
+                        break;
+                    }
+                }
+                check("dump: " + kind + " the same twice", diff < 0, diff < 0 ? "" : "first difference at line " + (diff + 1)
+                        + ": " + (diff < lines.size() ? lines.get(diff) : "(end)") + " / " + (diff < again.size() ? again.get(diff) : "(end)"));
+            }
+            List<String> recipes = Dumps.lines(server, "recipes");
+            check("dump: recipes hold vanilla's", recipes.stream().anyMatch(l -> l.startsWith("minecraft:crafting_table |")), "");
+            check("dump: smelting listed", recipes.stream().anyMatch(l -> l.startsWith("minecraft:iron_ore@0 -> minecraft:iron_ingot@0")), "");
+            List<String> loot = Dumps.lines(server, "loot");
+            check("dump: loot holds the dungeon chest with rolls", loot.contains("== minecraft:chests/simple_dungeon") && loot.stream().anyMatch(l -> l.startsWith("  minecraft:saddle@0 ")), "");
+            Set<String> blockTags = Tags.ids(com.exiledradio.backportcore.tag.TagRegistry.BLOCK);
+            check("dump: tags listed", Dumps.lines(server, "tags").size() > blockTags.size(), blockTags.size());
+            check("dump: advancements listed", Dumps.lines(server, "advancements").stream().anyMatch(l -> l.startsWith("minecraft:story/root |")), "");
+        });
+    }
+
+    private static void deleteTree(File f) {
+        File[] children = f.listFiles();
+        if (children != null) {
+            for (File c : children) {
+                deleteTree(c);
+            }
+        }
+        f.delete();
+    }
+}

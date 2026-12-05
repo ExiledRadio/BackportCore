@@ -133,8 +133,11 @@ jar {
 		}
 	}
 	// -PselftestOnly=deepwater,patches: only those self-test groups (SelfTestRunner).
+	// -Pselftest=dump (or =datapacks) is short for -Pselftest=all -PselftestOnly=dump.
 	if (project.hasProperty('selftestOnly')) {
 		task.systemProperty 'backportcore.selftest.only', project.property('selftestOnly')
+	} else if (project.hasProperty('selftest') && project.property('selftest') in ['dump', 'datapacks']) {
+		task.systemProperty 'backportcore.selftest.only', project.property('selftest')
 	}
 }
 
