@@ -51,6 +51,28 @@ final class Ct {
         });
     }
 
+    /**
+     * Applies a change as the script runs, for what must be in place before CraftTweaker's post-init: textures that
+     * stitch at the first resource load, or lists another mod reads in its own post-init.
+     */
+    static void now(final String system, final String description, final Runnable change) {
+        CraftTweakerAPI.apply(new IAction() {
+            @Override
+            public void apply() {
+                if (RecipeTweaks.handlers(system).isEmpty()) {
+                    CraftTweakerAPI.logWarning("mods.backport." + system + ": no installed backport has this system, so "
+                            + description + " changes nothing.");
+                }
+                change.run();
+            }
+
+            @Override
+            public String describe() {
+                return "mods.backport." + system + ": " + description;
+            }
+        });
+    }
+
     static void error(String system, String message) {
         CraftTweakerAPI.logError("mods.backport." + system + ": " + message);
     }

@@ -35,6 +35,10 @@ public final class RecipeTweaks {
     public static final String SMITHING = "Smithing";
     public static final String VILLAGER_TRADES = "VillagerTrades";
     public static final String WANDERING_TRADER = "WanderingTrader";
+    public static final String ARMOR_TRIMS = "ArmorTrims";
+    public static final String LOOM = "Loom";
+    public static final String COPPER_WAX = "CopperWax";
+    public static final String RAW_ORE_MACHINES = "RawOreMachines";
 
     /** Stonecutter: input block to each shape it cuts into (one input can have many). */
     public static final TweakList<TweakRecipe> STONECUTTER_RECIPES = new TweakList<TweakRecipe>();
@@ -50,6 +54,12 @@ public final class RecipeTweaks {
     public static final TweakList<TweakRecipe> COMPOSTABLES = new TweakList<TweakRecipe>();
     /** Two-slot upgrades ({@code smithing.SmithingUpgrades}); 1.20's table adds the upgrade template. */
     public static final TweakList<TweakRecipe> SMITHING_UPGRADES = new TweakList<TweakRecipe>();
+    /** Village &amp; Pillage Backport's loom: the patterns it offers, free or for a pattern item. */
+    public static final TweakList<TweakLoomPattern> LOOM_PATTERNS = new TweakList<TweakLoomPattern>();
+    /** What waxes copper, besides {@code copper.waxItems} and the ore name honeycomb. Only {@link TweakRecipe#input}. */
+    public static final TweakList<TweakRecipe> COPPER_WAX_ITEMS = new TweakList<TweakRecipe>();
+    /** Caves &amp; Cliffs Backport's raw ore recipes in other mods' machines; only removes mean anything. */
+    public static final TweakList<TweakRawOreRecipe> RAW_ORE_MACHINE_RECIPES = new TweakList<TweakRawOreRecipe>();
 
     /** What {@code /backporttweaks <system> [args]} prints for one mod's part of a system. */
     public interface Probe {
