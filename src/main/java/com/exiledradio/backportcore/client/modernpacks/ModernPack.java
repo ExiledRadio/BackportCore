@@ -144,9 +144,11 @@ final class ModernPack implements IResourcePack, Closeable {
     }
 
     private static final String MODELS = "models/" + ModernBlockModels.PREFIX;
+    private static final String ITEM_MODELS = "models/item/";
 
     private static boolean served(String path) {
-        if (SERVED_FILES.contains(path) || path.endsWith(".json") && (path.startsWith("blockstates/") || path.startsWith(MODELS))) {
+        if (SERVED_FILES.contains(path) || path.endsWith(".json")
+                && (path.startsWith("blockstates/") || path.startsWith(MODELS) || path.startsWith(ITEM_MODELS))) {
             return true;
         }
         for (String s : SERVED) {
@@ -207,6 +209,10 @@ final class ModernPack implements IResourcePack, Closeable {
         if (path.startsWith("blockstates/")) {
             String file = path.substring("blockstates/".length(), path.length() - ".json".length());
             return ns.equals("minecraft") && customizes(file) ? new Answer("blockstates/" + file + ".json (today's)", 'b') : null;
+        }
+        if (path.startsWith(ITEM_MODELS)) {
+            String item = ns.equals("minecraft") ? ModernItemModels.modern(path.substring(ITEM_MODELS.length(), path.length() - ".json".length())) : null;
+            return item != null && customizesItem(item) ? new Answer("items/" + item + ".json (today's)", 'i') : null;
         }
         if (path.startsWith(MODELS)) {
             String model = path.substring(MODELS.length(), path.length() - ".json".length());
@@ -446,6 +452,52 @@ final class ModernPack implements IResourcePack, Closeable {
                 && own(path.substring(MODELS.length(), path.length() - ".json".length())) != null;
     }
 
+    /** Items (today's ids) -> whether the pack draws it its own way. */
+    private final Map<String, Boolean> customizesItem = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** @return the pack's definition of item {@code id} (1.21.4's {@code items/}), else vanilla's newest */
+    @Nullable
+    private JsonObject itemDefinition(String id) {
+        String f = find("minecraft", "items/" + id + ".json");
+        if (f != null) {
+            try {
+                return json(f).getAsJsonObject();
+            } catch (IOException | RuntimeException e) {
+                BackportCore.LOGGER.warn("Modern resource packs: {} has an item model definition 1.12.2 cannot read ({}): {}", getPackName(), f, e.toString());
+            }
+        }
+        return ModernItemModels.vanilla(id);
+    }
+
+    private boolean customizesItem(String id) {
+        Boolean c = customizesItem.get(id);
+        if (c == null) {
+            c = Boolean.FALSE;
+            JsonObject def = itemDefinition(id);
+            if (def != null && ModernItemModels.itemModel(def, id) != null) {
+                c = find("minecraft", "items/" + id + ".json") != null;
+                for (String m : ModernItemModels.models(def, id)) {
+                    if (c) {
+                        break;
+                    }
+                    c = ownsModel(m, 0);
+                }
+            }
+            customizesItem.put(id, c);
+        }
+        return c;
+    }
+
+    private InputStream itemModel(String path) throws IOException {
+        String id = ModernItemModels.modern(path.substring(ITEM_MODELS.length(), path.length() - ".json".length()));
+        JsonObject def = id == null ? null : itemDefinition(id);
+        JsonObject out = def == null ? null : ModernItemModels.itemModel(def, id);
+        if (out == null) {
+            throw new FileNotFoundException(path);
+        }
+        return new ByteArrayInputStream(GSON.toJson(out).getBytes(StandardCharsets.UTF_8));
+    }
+
     /** @return the pack's block state of today's block {@code name}, else vanilla's newest */
     @Nullable
     private JsonObject modernState(String name) {
@@ -559,6 +611,8 @@ final class ModernPack implements IResourcePack, Closeable {
             throw new FileNotFoundException(location.toString());
         }
         switch (a.kind) {
+            case 'i':
+                return itemModel(location.getPath());
             case 'F':
                 return png(fonts.ascii(ModernPacks.below(this, location)));
             case 'U': {

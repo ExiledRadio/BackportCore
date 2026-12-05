@@ -40,6 +40,16 @@ public final class LegacyStates {
         return index().get(key(legacyName, props));
     }
 
+    /**
+     * @param legacyName a 1.12.2 item, as {@code minecraft:dye}
+     * @return today's name of that item and metadata ({@code minecraft:bone_meal}), or null when its name and metadata
+     *         did not change
+     */
+    @Nullable
+    public static String modernItem(String legacyName, int meta) {
+        return ModernItems.modernName(legacyName, meta);
+    }
+
     /** @return the properties of today's block's default state (1.16.5's), or an empty map */
     public static Map<String, String> defaults(String modernName) {
         return Flattening.defaults(modernName);

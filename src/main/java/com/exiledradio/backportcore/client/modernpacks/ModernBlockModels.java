@@ -461,6 +461,19 @@ final class ModernBlockModels {
                     }
                 }
                 out.add("textures", t);
+            } else if ("overrides".equals(k) && v.isJsonArray()) {
+                // A pre-1.21.4 item model's overrides: their models under the same naming.
+                JsonArray os = new JsonArray();
+                for (JsonElement o : v.getAsJsonArray()) {
+                    JsonObject oo = o.getAsJsonObject();
+                    JsonObject copy = new JsonObject();
+                    for (Map.Entry<String, JsonElement> oe : oo.entrySet()) {
+                        copy.add(oe.getKey(), "model".equals(oe.getKey())
+                                ? new JsonPrimitive("minecraft:" + PREFIX + ref(oe.getValue().getAsString())) : oe.getValue());
+                    }
+                    os.add(copy);
+                }
+                out.add("overrides", os);
             } else if ("elements".equals(k) && v.isJsonArray()) {
                 JsonArray els = new JsonArray();
                 for (JsonElement el : v.getAsJsonArray()) {
