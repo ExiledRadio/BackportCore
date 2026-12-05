@@ -170,6 +170,8 @@ public final class LightEngine {
     // Mode B (light thread). The server thread adds checks to incoming while a batch runs on the thread; the thread
     // owns queued, waiting, chunks and the light it writes until the batch is joined.
     private final LongLinkedOpenHashSet[] incoming = {new LongLinkedOpenHashSet(), new LongLinkedOpenHashSet()};
+    /** Mode B: the chunks incoming's checks are in, so a chunk send far from them needn't work the queue. */
+    private final LongOpenHashSet incomingChunks = new LongOpenHashSet();
     /** Checks the thread could not do (a block that reads the world, a new section, a chunk it was not given). */
     private final LongLinkedOpenHashSet[] deferred = {new LongLinkedOpenHashSet(), new LongLinkedOpenHashSet()};
     /** Light changes made on the thread, told to the world's listeners on the server thread. */
@@ -456,7 +458,13 @@ public final class LightEngine {
     /** A check from the server thread: on the queue, or (Mode B) on incoming, which the light thread never touches. */
     private void enqueue(int type, long p) {
         if (executor != null && !this.remote) {
-            this.incoming[type].add(p);
+            if (this.incoming[type].add(p)) {
+                long key = ChunkPos.asLong(unpackX(p) >> 4, unpackZ(p) >> 4);
+                if (key != this.lastIncoming) {
+                    this.lastIncoming = key;
+                    this.incomingChunks.add(key);
+                }
+            }
         } else if (this.queued[type].add(p)) {
             this.added();
         }
@@ -473,10 +481,44 @@ public final class LightEngine {
     /** HEAD of {@code SPacketChunkData(Chunk, int)}. */
     public static void send(Chunk chunk) {
         if (executor != null) {
+            LightEngine e = ENGINES.get(chunk.getWorld());
+            if (e != null && Thread.currentThread() == e.thread && !e.working) {
+                // Light reaches 15 blocks: checks two chunks away or more can't change this one. The batch on the
+                // light thread is taken first; checks it gave back (rare) may be anywhere, so they mean a full sync.
+                e.join();
+                if (e.deferred[0].isEmpty() && e.deferred[1].isEmpty() && !e.incomingNear(chunk.x, chunk.z)) {
+                    e.sendsSkipped++;
+                    return;
+                }
+            }
             sync(chunk.getWorld());
         } else if (queuedTotal != 0) {
             drain(chunk.getWorld());
         }
+    }
+
+    private boolean incomingNear(int cx, int cz) {
+        if (this.incomingChunks.isEmpty()) {
+            return false;
+        }
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                if (this.incomingChunks.contains(ChunkPos.asLong(cx + dx, cz + dz))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private void incomingTaken() {
+        for (int t = 0; t < 2; t++) {
+            this.incoming[t].clear();
+            this.incoming[t].trim(QUEUE_TABLE);
+        }
+        this.incomingChunks.clear();
+        this.incomingChunks.trim(TABLE);
+        this.lastIncoming = Long.MIN_VALUE;
     }
 
     /** HEAD of {@code AnvilChunkLoader.saveChunk}. */
@@ -530,11 +572,14 @@ public final class LightEngine {
             return;
         }
         for (int t = 0; t < 2; t++) {
-            e.queued[t].addAll(e.deferred[t]);
-            e.deferred[t].clear();
+            if (!e.deferred[t].isEmpty()) {
+                e.queued[t].addAll(e.deferred[t]);
+                e.deferred[t].clear();
+                e.deferred[t].trim(TABLE);
+            }
             e.queued[t].addAll(e.incoming[t]);
-            e.incoming[t].clear();
         }
+        e.incomingTaken();
         if (!e.queued[0].isEmpty() || !e.queued[1].isEmpty()) {
             e.work(Integer.MAX_VALUE);
         }
@@ -587,9 +632,8 @@ public final class LightEngine {
         }
         for (int t = 0; t < 2; t++) {
             this.queued[t].addAll(this.incoming[t]);
-            this.incoming[t].clear();
-            this.incoming[t].trim(TABLE);
         }
+        this.incomingTaken();
         if (this.queued[0].isEmpty() && this.queued[1].isEmpty()) {
             return;
         }
@@ -598,6 +642,7 @@ public final class LightEngine {
         this.known.clear();
         this.waterChunks.clear();
         this.chunks.clear();
+        this.forget();
         boolean water = com.exiledradio.backportcore.waterlog.builtin.BuiltinWater.active();
         LongOpenHashSet centers = new LongOpenHashSet();
         long last = Long.MIN_VALUE;
@@ -737,6 +782,17 @@ public final class LightEngine {
 
     /** The size the queue and chunk tables shrink back to when empty. */
     private static final int TABLE = 1024;
+    /** The check queues shrink back to this when empty: big enough that a usual tick's checks don't regrow them. */
+    private static final int QUEUE_TABLE = 1 << 15;
+    private long lastIncoming = Long.MIN_VALUE;
+    long sendsSkipped;
+    long slowBatches;
+    long longestBatch;
+    /** The last chunk looked up, and the last chunk found ready, in this batch: most lookups repeat them. */
+    private long lastKey;
+    private Chunk lastChunk;
+    private long readyKey;
+    private boolean readyValid;
 
     /** Queued checks of the client's engine (tests). */
     public static int clientQueued() {
@@ -762,7 +818,7 @@ public final class LightEngine {
                         todo[i] = set.removeFirstLong();
                     }
                     if (set.isEmpty()) {
-                        set.trim(TABLE);
+                        set.trim(QUEUE_TABLE);
                     }
                     if (!this.remote && executor == null) {
                         queuedTotal -= todo.length;
@@ -774,9 +830,15 @@ public final class LightEngine {
         } finally {
             this.chunks.clear();
             this.chunks.trim(TABLE);
+            this.forget();
             this.working = false;
             this.batches++;
-            this.nanos += System.nanoTime() - start;
+            long took = System.nanoTime() - start;
+            this.nanos += took;
+            if (took > 20_000_000L) {
+                this.slowBatches++;
+            }
+            this.longestBatch = Math.max(this.longestBatch, took);
         }
     }
 
@@ -1078,8 +1140,16 @@ public final class LightEngine {
     // Chunks and sections
     // ---------------------------------------------------------------------------------------------
 
+    private void forget() {
+        this.lastChunk = null;
+        this.readyValid = false;
+    }
+
     private Chunk chunk(int cx, int cz) {
         long key = ChunkPos.asLong(cx, cz);
+        if (this.lastChunk != null && key == this.lastKey) {
+            return this.lastChunk;
+        }
         Chunk c = this.chunks.get(key);
         if (c == null && !this.worker()) {
             // (The light thread has only the chunks it was given.)
@@ -1088,10 +1158,19 @@ public final class LightEngine {
                 this.chunks.put(key, c);
             }
         }
+        if (c != null) {
+            this.lastKey = key;
+            this.lastChunk = c;
+        }
         return c;
     }
 
     private boolean ready(int cx, int cz) {
+        long key = ChunkPos.asLong(cx, cz);
+        if (this.readyValid && key == this.readyKey) {
+            // Chunks don't unload during a batch, and the map only grows in one.
+            return true;
+        }
         for (int dx = -1; dx <= 1; dx++) {
             for (int dz = -1; dz <= 1; dz++) {
                 if (this.chunk(cx + dx, cz + dz) == null) {
@@ -1099,6 +1178,8 @@ public final class LightEngine {
                 }
             }
         }
+        this.readyKey = key;
+        this.readyValid = true;
         return true;
     }
 
@@ -1356,12 +1437,13 @@ public final class LightEngine {
 
     String stats() {
         return String.format("%s: %d batches, %d checks, %d light changes, %.1f ms, %d waiting for chunks, "
-                        + "worldgen: %d checks queued in %.1f ms%s",
+                        + "worldgen: %d checks queued in %.1f ms, batches over 20 ms: %d, longest %.1f ms%s",
                 this.world.provider.getDimensionType().getName(), this.batches, this.checks, this.changes,
-                this.nanos / 1e6, this.waitingCount, this.genChecks, this.genNanos / 1e6, VERIFY ? ", verify mismatches " + this.verifyBad : "")
+                this.nanos / 1e6, this.waitingCount, this.genChecks, this.genNanos / 1e6, this.slowBatches,
+                this.longestBatch / 1e6, VERIFY ? ", verify mismatches " + this.verifyBad : "")
                 + (this.handovers == 0 ? "" : String.format("; light thread: %d batches handed over, %.1f ms waited for,"
-                        + " %d checks done on the server thread, %d failures", this.handovers, this.waitNanos / 1e6,
-                        this.deferredCount, this.failures));
+                        + " %d checks done on the server thread, %d chunk sends without a sync, %d failures", this.handovers,
+                        this.waitNanos / 1e6, this.deferredCount, this.sendsSkipped, this.failures));
     }
 
     // ---------------------------------------------------------------------------------------------
