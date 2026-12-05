@@ -144,6 +144,11 @@ final class PatchTests {
             {"net.minecraft.item.ItemMonsterPlacer", "P101", new String[] {"eggId*4"}},
             // Forge's makeBakedQuad (the one that does the work) passes its UVs through shrink once.
             {"net.minecraft.client.renderer.block.model.FaceBakery", "P119", new String[] {"shrink"}},
+            // P120: the atlas load, the holder's two sizes, the slot placement and both animation uploads.
+            {"net.minecraft.client.renderer.texture.TextureMap", "P120", new String[] {"atlasBegin", "atlasUpload"}},
+            {"net.minecraft.client.renderer.texture.Stitcher$Holder", "P120-holder", new String[] {"paddedWidth", "paddedHeight"}},
+            {"net.minecraft.client.renderer.texture.Stitcher", "P120-slots", new String[] {"slotSprite"}},
+            {"net.minecraft.client.renderer.texture.TextureAtlasSprite", "P120-anim", new String[] {"atlasUpload*2"}},
     };
 
     private PatchTests() {
@@ -473,6 +478,7 @@ final class PatchTests {
             case "P99": cls = "ArrowShapesTransformer"; break;
             case "P101": cls = "SpawnEggAliasTransformer"; break;
             case "P119": cls = "TextureEdgeTransformer"; break;
+            case "P120": case "P120-holder": case "P120-slots": case "P120-anim": cls = "AtlasPaddingTransformer"; break;
             default: cls = "CameraHeightTransformer"; break;
         }
         return (IClassTransformer) Class.forName("com.exiledradio.backportcore.asm." + cls).newInstance();

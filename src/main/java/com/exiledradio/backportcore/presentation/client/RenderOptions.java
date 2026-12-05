@@ -263,8 +263,14 @@ public final class RenderOptions {
 
     /** From Core's client init. */
     static void init() {
-        Presentation.TEXTURE_FILTERING.onChange(v -> applyAnisotropy());
-        Presentation.MAX_ANISOTROPY.onChange(v -> applyAnisotropy());
+        Presentation.TEXTURE_FILTERING.onChange(v -> {
+            applyAnisotropy();
+            com.exiledradio.backportcore.render.client.AtlasPadding.optionChanged();
+        });
+        Presentation.MAX_ANISOTROPY.onChange(v -> {
+            applyAnisotropy();
+            com.exiledradio.backportcore.render.client.AtlasPadding.optionChanged();
+        });
     }
 
     /** Forge event handlers; public for the event bus. */
