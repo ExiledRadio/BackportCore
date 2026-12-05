@@ -68,7 +68,7 @@ usually work too.
 | Akashic Tome | 1.2-12 |
 | Alex's Mobs Legacy, Citadel Legacy | 1.7.0, 1.3.0 |
 | Artifacts | |
-| Biomes O' Plenty, Biome Bundle O Plenty | 7.0.1.2445, 1.0 |
+| Biomes O' Plenty, Biome Bundle O Plenty | 7.0.1.2445 (BIOMESOP worlds at y -64 to 319 from Caves & Cliffs Backport 1.3.0), 1.0 |
 | Better Biome Blend | 1.2.1 |
 | Defiled Lands | 1.4.3 |
 | Traverse | 1.6.0-69 |
