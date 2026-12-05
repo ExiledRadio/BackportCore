@@ -24,13 +24,15 @@ Players: install it when a mod you use needs it. What it does in game is below.
 
 ## In game
 
-*   **Vanilla's textures and look follow the newest installed backport**: 1.14's Texture Update first, then each later version's retextures, menus, F3 text, loading screens and wording. Prefer 1.12.2's look? Turn off Modern Textures.
+*   **Vanilla's textures and look follow the newest installed backport**: 1.14's Texture Update first, then each later version's retextures, menus, F3 text, loading screens and wording. Other mods' ores drawn on netherrack take the netherrack in use. Prefer 1.12.2's look? Turn off Modern Textures.
 *   **Waterlogging, built in** (new in 1.7.0): the backports' blocks and vanilla's stairs, slabs, fences, walls, panes, bars, trapdoors, signs, chests, ladders, rails and leaves hold water, as in 1.13. Fluidlogged API is no longer needed.
 *   **Simulation Distance and Chunk Updates** in Video Settings at every Look Version.
 *   **The debug stick**, as in 1.13: `/give @p backportcore:debug_stick`.
 *   **One copy of each shared block**, so the backports never add the same block twice.
 *   **Dynamic Trees support**: each spot gets one kind of tree, Dynamic Trees' or the backport's, never both.
 *   **Biome Weights** for every backport's biomes, on the settings Family page and on Create New World.
+
+![Netherrack, Netherending Ores' nether ores and quartz with 1.12.2's textures (left) and the modern ones (right)](https://media.forgecdn.net/attachments/2338/794/nether-textures-compare-jpg.jpg)
 
 ![The world loading screen with its chunk map](https://media.forgecdn.net/attachments/description/1788299/description_96f157fd-e1aa-4adf-9557-379587df89e1.gif)
 
