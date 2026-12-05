@@ -361,7 +361,7 @@ public final class ModernPacks implements IResourceManagerReloadListener {
 
     @Nullable
     private static ModernPack viewOf(IResourcePack pack) {
-        if (!(pack instanceof AbstractResourcePack)) {
+        if (!(pack instanceof AbstractResourcePack) || pack instanceof ModernPack) {
             return null;
         }
         synchronized (VIEWS) {

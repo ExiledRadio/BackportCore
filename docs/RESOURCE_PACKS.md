@@ -56,6 +56,11 @@ Since Core 1.8.0, resource packs made for 1.13 through 26.x work on 1.12.2. Sett
   the unicode pages holding the pack's glyphs, and `font/glyph_sizes.bin` for them, over the packs below. Glyphs taller
   than 1.12.2's 8 pixel cell (accented capitals) are pressed into it. Unifont (`unihex`) and TrueType providers are not
   read; 1.12.2's unicode pages are GNU Unifont already. (`client.modernpacks.ModernFonts`)
+- **OptiFine folders.** `optifine/` and `mcpatcher/` are served; in `.properties` files today's names become
+  1.12.2's: blocks by the Flattening table (`oak_planks` is `planks:variant=oak`), items by the item table (`red_dye`
+  is `dye` with `damage=1`), tile and texture names by 1.12.2's texture names, `components.custom_name` as
+  `nbt.display.Name`. A connected texture keyed by its file name gets 1.12.2's name as `matchTiles`. The view is a file
+  pack to OptiFine, which lists the pack's own files. (`client.modernpacks.OptiFineProperties`)
 - **Sounds.** `sounds.json` events later versions renamed (`block.note_block.harp`, `block.ender_chest.open` ...) are
   read under 1.12.2's names, also inside `"type": "event"` references.
 

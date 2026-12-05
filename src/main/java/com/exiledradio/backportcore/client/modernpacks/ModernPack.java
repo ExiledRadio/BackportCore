@@ -55,7 +55,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * The pack's own name, metadata and icon are its wrapped pack's.
  */
 @SideOnly(Side.CLIENT)
-final class ModernPack implements IResourcePack, Closeable {
+final class ModernPack extends net.minecraft.client.resources.AbstractResourcePack implements Closeable {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
@@ -79,7 +79,9 @@ final class ModernPack implements IResourcePack, Closeable {
     private final Set<String> domains = new HashSet<>();
     private final ModernFonts fonts = new ModernFonts(this);
 
-    private ModernPack(IResourcePack wrapped, Files files, JsonObject root, JsonObject pack) {
+    private ModernPack(IResourcePack wrapped, File file, Files files, JsonObject root, JsonObject pack) {
+        // A file pack to OptiFine, which lists a pack's own files (optifine/ctm/...) and reads each through the view.
+        super(file);
         this.wrapped = wrapped;
         this.files = files;
         this.format = PackMeta.format(pack);
@@ -114,7 +116,7 @@ final class ModernPack implements IResourcePack, Closeable {
                 files.close();
                 return null;
             }
-            return new ModernPack(pack, files, root, meta);
+            return new ModernPack(pack, file, files, root, meta);
         } catch (IOException | RuntimeException e) {
             BackportCore.LOGGER.warn("Modern resource packs: could not read {} ({}); it is used as 1.12.2 reads it.", file.getName(), e.toString());
             if (files != null) {
@@ -145,8 +147,15 @@ final class ModernPack implements IResourcePack, Closeable {
 
     private static final String MODELS = "models/" + ModernBlockModels.PREFIX;
     private static final String ITEM_MODELS = "models/item/";
+    /** OptiFine's folders: connected and custom item textures, colormaps, skies ... */
+    private static final String[] OPTIFINE = {"optifine/", "mcpatcher/"};
 
     private static boolean served(String path) {
+        for (String o : OPTIFINE) {
+            if (path.startsWith(o)) {
+                return true;
+            }
+        }
         if (SERVED_FILES.contains(path) || path.endsWith(".json")
                 && (path.startsWith("blockstates/") || path.startsWith(MODELS) || path.startsWith(ITEM_MODELS))) {
             return true;
@@ -209,6 +218,10 @@ final class ModernPack implements IResourcePack, Closeable {
         if (path.startsWith("blockstates/")) {
             String file = path.substring("blockstates/".length(), path.length() - ".json".length());
             return ns.equals("minecraft") && customizes(file) ? new Answer("blockstates/" + file + ".json (today's)", 'b') : null;
+        }
+        if (path.startsWith(OPTIFINE[0]) || path.startsWith(OPTIFINE[1])) {
+            String f = find(ns, path);
+            return f == null ? null : new Answer(f, path.endsWith(".properties") ? 'P' : 'r');
         }
         if (path.startsWith(ITEM_MODELS)) {
             String item = ns.equals("minecraft") ? ModernItemModels.modern(path.substring(ITEM_MODELS.length(), path.length() - ".json".length())) : null;
@@ -611,6 +624,13 @@ final class ModernPack implements IResourcePack, Closeable {
             throw new FileNotFoundException(location.toString());
         }
         switch (a.kind) {
+            case 'P': {
+                String text;
+                try (InputStream in = files.open(a.file)) {
+                    text = new String(org.apache.commons.io.IOUtils.toByteArray(in), StandardCharsets.ISO_8859_1);
+                }
+                return new ByteArrayInputStream(OptiFineProperties.translate(location.getPath(), text, line).getBytes(StandardCharsets.ISO_8859_1));
+            }
             case 'i':
                 return itemModel(location.getPath());
             case 'F':
@@ -643,6 +663,17 @@ final class ModernPack implements IResourcePack, Closeable {
             default:
                 return files.open(a.file);
         }
+    }
+
+    /** The pack's own file by its path in the pack (AbstractResourcePack's), as it is. */
+    @Override
+    protected InputStream getInputStreamByName(String name) throws IOException {
+        return files.open(name);
+    }
+
+    @Override
+    protected boolean hasResourceName(String name) {
+        return files.has(name);
     }
 
     @Override

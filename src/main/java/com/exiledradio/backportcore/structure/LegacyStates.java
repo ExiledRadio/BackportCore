@@ -50,6 +50,41 @@ public final class LegacyStates {
         return ModernItems.modernName(legacyName, meta);
     }
 
+    /**
+     * @param modernName today's block, as {@code minecraft:oak_planks}
+     * @param modernProps the properties asked for (others any)
+     * @return the 1.12.2 blocks it was, each with the properties every matching 1.12.2 state of it shares
+     *         ({@code minecraft:planks} {@code variant=oak}); empty when 1.12.2 had no such block
+     */
+    public static Map<String, Map<String, String>> legacyBlocks(String modernName, Map<String, String> modernProps) {
+        Map<String, Map<String, String>> out = new java.util.LinkedHashMap<String, Map<String, String>>();
+        for (Flattening.Entry e : Flattening.entries(modernName)) {
+            boolean fits = true;
+            for (Map.Entry<String, String> p : modernProps.entrySet()) {
+                String v = e.modern.get(p.getKey());
+                fits &= v == null || v.equals(p.getValue());
+            }
+            if (!fits) {
+                continue;
+            }
+            for (Map<String, String> legacy : e.legacy) {
+                Map<String, String> shared = out.get(e.legacyName);
+                if (shared == null) {
+                    out.put(e.legacyName, new TreeMap<String, String>(legacy));
+                } else {
+                    shared.entrySet().removeIf(s -> !s.getValue().equals(legacy.get(s.getKey())));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** @return {id, meta} of the 1.12.2 item today's {@code modernName} was, or null when its name and metadata did not change */
+    @Nullable
+    public static Object[] legacyItem(String modernName) {
+        return ModernItems.legacy(modernName);
+    }
+
     /** @return the properties of today's block's default state (1.16.5's), or an empty map */
     public static Map<String, String> defaults(String modernName) {
         return Flattening.defaults(modernName);

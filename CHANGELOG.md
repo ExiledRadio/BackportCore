@@ -19,7 +19,9 @@
     vanilla's newest filling in (`ModernBlockModels`, `structure.LegacyStates`, `tools/textures/pack_models.py`).
     Gray water served and tinted by today's biome colors, cauldrons too (`ModernWater`). Bitmap font providers rebuild
     `ascii.png`, the unicode pages and `glyph_sizes.bin` (`ModernFonts`). 1.21.4 `items/` definitions become 1.12.2 item
-    models with overrides for bow pull, clock, compass, fishing rod, elytra and damage (`ModernItemModels`).
+    models with overrides for bow pull, clock, compass, fishing rod, elytra and damage (`ModernItemModels`). OptiFine
+    `.properties` (connected and custom item textures, colormaps) take 1.12.2's block, item and texture names
+    (`OptiFineProperties`); the view is an `AbstractResourcePack` so OptiFine lists its files.
 *   Netherrack ore repaints (`client.BasePainter`) keep the resource pack's resolution: the ore is scaled up without
     blur over the pack's netherrack.
 
