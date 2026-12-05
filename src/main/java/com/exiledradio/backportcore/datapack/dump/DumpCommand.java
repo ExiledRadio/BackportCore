@@ -18,7 +18,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * {@code /backportdump <recipes|loot|tags|trades|advancements|all>}: writes {@link Dumps} to
+ * {@code /backportdump <recipes|loot|tags|trades|advancements|catalog|all>}: writes {@link Dumps} to
  * {@code <game>/backportcore/dumps/}. Permission level 3: a test tool for pack makers and the family's own checks.
  *
  * @since 1.8.0

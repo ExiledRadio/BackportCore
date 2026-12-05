@@ -68,7 +68,7 @@ import java.util.TreeMap;
 public final class Dumps {
 
     public static final List<String> KINDS = Collections.unmodifiableList(java.util.Arrays.asList(
-            "recipes", "loot", "tags", "trades", "advancements"));
+            "recipes", "loot", "tags", "trades", "advancements", "catalog"));
 
     /** Loot rolls per table, and the seed they start from. */
     public static final int ROLLS = 1000;
@@ -109,6 +109,7 @@ public final class Dumps {
             case "tags": return tags();
             case "trades": return trades(server.getWorld(0));
             case "advancements": return advancements(server);
+            case "catalog": return catalog();
             default: throw new IllegalArgumentException("unknown dump " + kind);
         }
     }
@@ -430,6 +431,26 @@ public final class Dumps {
     private static String offer(MerchantRecipe r) {
         return "[" + stack(r.getItemToBuy()) + (r.hasSecondItemToBuy() ? " + " + stack(r.getSecondItemToBuy()) : "")
                 + " => " + stack(r.getItemToSell()) + " uses " + r.getMaxTradeUses() + "]";
+    }
+
+    // ---- the catalog
+
+    /** Every row of the block and item catalog, and the release table, as Core loaded them. */
+    static List<String> catalog() {
+        List<String> out = new ArrayList<String>();
+        for (com.exiledradio.backportcore.catalog.Catalog.Version v : com.exiledradio.backportcore.catalog.Catalog.versions()) {
+            out.add("version " + v.text + " data " + v.dataVersion + " format " + v.format);
+        }
+        for (com.exiledradio.backportcore.catalog.Entry e : com.exiledradio.backportcore.catalog.Catalog.blocks()) {
+            out.add("block " + e.row());
+        }
+        for (com.exiledradio.backportcore.catalog.Entry e : com.exiledradio.backportcore.catalog.Catalog.items()) {
+            out.add("item " + e.row());
+        }
+        for (com.exiledradio.backportcore.catalog.Catalog.Rename r : com.exiledradio.backportcore.catalog.Catalog.renames()) {
+            out.add("rename " + r.dataVersion + " " + r.from + " -> " + r.to);
+        }
+        return out;
     }
 
     // ---- advancements
