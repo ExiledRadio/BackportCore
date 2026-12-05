@@ -66,7 +66,7 @@ import java.util.Map;
  * worldgenSources}), which 1.12.2 leaves until a player is near.
  *
  * <p>With Alfheim, Phosphor or Hesperus installed, their mixins are switched off before they apply ({@code
- * asm.LightTakeover}, P124) and this engine runs; if that fails it steps aside for them, with a warning. It steps aside
+ * asm.LightTakeover}, P127) and this engine runs; if that fails it steps aside for them, with a warning. It steps aside
  * for Cubic Chunks. Any other thread: a read sees the light as it is, a check runs vanilla's.
  */
 public final class LightEngine {
@@ -226,7 +226,7 @@ public final class LightEngine {
         } else if (Loader.isModLoaded("cubicchunks")) {
             off = "Cubic Chunks lights its own worlds";
         } else if (other != null) {
-            // P124 could not switch its mixins off (they were read first, or this mixin version has no way to).
+            // P127 could not switch its mixins off (they were read first, or this mixin version has no way to).
             off = other + " lights the world (its mixins were already loaded)";
             BackportCore.LOGGER.warn("Light engine off: {}'s lighting mixins could not be switched off, so {} lights"
                     + " the world as before.", other, other);

@@ -15,7 +15,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Patch P124 (docs/PATCHES.md): with {@code lighting.engine} on, Core's light engine takes over from Alfheim, Phosphor
+ * Patch P127 (docs/PATCHES.md): with {@code lighting.engine} on, Core's light engine takes over from Alfheim, Phosphor
  * and Hesperus. Their mixin configs ({@code mixins.alfheim.json}, {@code mixins.phosphor.json}) are switched off
  * before the mixin system reads them, so none of their changes to {@code World}, {@code Chunk} and the renderer
  * apply, and nothing is half-applied. Their jars still load (mods may check for them, and their API classes stay on

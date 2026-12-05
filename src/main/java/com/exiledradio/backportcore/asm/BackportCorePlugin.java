@@ -27,7 +27,7 @@ import java.util.Map;
 public final class BackportCorePlugin implements IFMLLoadingPlugin {
 
     public BackportCorePlugin() {
-        // P124: before any coremod queues its mixin configs.
+        // P127: before any coremod queues its mixin configs.
         LightTakeover.early();
     }
 
