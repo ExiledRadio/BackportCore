@@ -81,6 +81,17 @@ public final class ModernModels {
         LATER.put("entity/zombie_pigman", new Later("entity/piglin/zombified_piglin", 0));
         LATER.put("entity/illager/vex", new Later("entity/illager/vex", 12));
         LATER.put("entity/illager/vex_charging", new Later("entity/illager/vex_charging", 12));
+        // 1.14's horses (horse.client.HorseLook draws them): same names, 1.14's layout (format 4 is 1.13 too: from 1.15's 5);
+        // the armor moved in 1.21.2.
+        for (String h : new String[] {"horse_black", "horse_brown", "horse_chestnut", "horse_creamy", "horse_darkbrown", "horse_gray",
+                "horse_white", "horse_markings_white", "horse_markings_whitefield", "horse_markings_whitedots", "horse_markings_blackdots",
+                "donkey", "mule", "horse_skeleton", "horse_zombie"}) {
+            LATER.put("entity/horse/" + h, new Later("entity/horse/" + h, 5));
+        }
+        for (String a : new String[] {"iron", "gold", "diamond"}) {
+            LATER.put("entity/horse/armor/horse_armor_" + a, new Later("entity/equipment/horse_body/" + a, 0,
+                    "entity/horse/armor/horse_armor_" + a, 5));
+        }
     }
 
     /** Textures Core draws with the later model: what the views serve as the later file. */
@@ -104,6 +115,16 @@ public final class ModernModels {
         if (LATER.containsKey(name)) {
             CLAIMED.put(name, Boolean.TRUE);
         }
+    }
+
+    /** Gives up {@code name}: another mod draws the mob with 1.12.2's model, so the views serve 1.12.2's file again. */
+    public static void release(String name) {
+        CLAIMED.remove(name);
+    }
+
+    /** @return whether {@code pack} (a pack in the game's list) is a modern view serving 1.12.2 texture {@code name} as its later file */
+    public static boolean servesLater(net.minecraft.client.resources.IResourcePack pack, String name) {
+        return pack instanceof ModernPack && ((ModernPack) pack).later(name) != null;
     }
 
     /** @return whether a modern view serves 1.12.2 texture {@code name} (as {@code entity/bat}) as its later file */
@@ -186,6 +207,7 @@ public final class ModernModels {
             }
         }
         later = now;
+        ModernWater.reload(manager);
         for (Runnable s : SWITCHES) {
             s.run();
         }

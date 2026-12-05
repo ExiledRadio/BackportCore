@@ -107,6 +107,8 @@ final class PackNames {
     /** pattern mask folders (as {@code entity/banner/}) and the first line whose masks keep the opacity in alpha */
     private static final Map<String, Integer> MASKS = new HashMap<>();
     private static final Map<String, List<Name>> TEXTURES = new HashMap<>();
+    /** A later name -> the 1.12.2 textures it serves, each with the later name's marks. */
+    private static final Map<String, List<Name>> LEGACY = new HashMap<>();
     private static final Map<String, String> SOUNDS = new HashMap<>();
     /** The newest pack format of each release line in the texture table, in its order. */
     private static int[] lineFormats = new int[0];
@@ -139,6 +141,9 @@ final class PackNames {
                 names.add(new Name(parts[i].substring(0, bar), parts[i].substring(bar + 1)));
             }
             TEXTURES.put(parts[0], names);
+            for (Name n : names) {
+                LEGACY.computeIfAbsent(n.name, k -> new ArrayList<>()).add(new Name(parts[0], n.marks));
+            }
         });
         read("texture_layouts.txt", line -> {
             String[] parts = line.split(" ");
@@ -189,6 +194,24 @@ final class PackNames {
         load();
         List<Name> names = TEXTURES.get(name);
         return names == null ? null : Collections.unmodifiableList(names);
+    }
+
+    /**
+     * @return 1.12.2's name for a later version's texture {@code name} (as {@code block/oak_leaves}) when a pack made
+     *         for line {@code line} may serve it under that name, else null
+     */
+    @Nullable
+    static String legacyTexture(String name, int line) {
+        load();
+        List<Name> names = LEGACY.get(name);
+        if (names != null) {
+            for (Name n : names) {
+                if (n.fits(line)) {
+                    return n.name;
+                }
+            }
+        }
+        return null;
     }
 
     private static int lineIndex(String name) {

@@ -6,14 +6,18 @@
     reads as `.lang`; renamed sound events in `sounds.json` take 1.12.2's names (`structure/sound_names.txt`);
     1.20.2 overlays apply; 1.15+ chests are rebuilt in 1.12.2's layout, banner and shield pattern masks are read as
     1.12.2's and the dragon's wings get their underside back (`structure/texture_layouts.txt`,
-    `tools/textures/pack_layouts.py`); models, block states and shaders are left out. `pack.mcmeta` without `pack_format`
+    `tools/textures/pack_layouts.py`); shaders are left out. `pack.mcmeta` without `pack_format`
     (1.21.9's `min_format`/`max_format`) lists, and modern packs list without the incompatible mark. The pack list is
     read again at construction, so modern packs picked in options.txt stay picked. `horse.client.HorseLook` asks the
     views.
     1.21.4-1.21.5 pig, saddle, cow, mooshroom and magma cube are rebuilt in 1.12.2's layout (`tools/textures/pack_mobs.py`);
     mob and armor files are fit-checked against the faces 1.12.2's model draws (`tools/textures/models112.py`); 1.20.2+
-    GUI sprites are stitched into 1.12.2's sheets over the packs below (`tools/textures/pack_gui.py`). Left out: 26.1
-    rabbits, bat, vex, arrow, 26.x signs, zombified piglin, stream indicator.
+    GUI sprites are stitched into 1.12.2's sheets over the packs below (`tools/textures/pack_gui.py`). Later models drawn
+    with the pack's later files while vanilla's renderer draws the mob (`ModernModels`): 1.21.5 cow and mooshroom, 26.1
+    rabbits, 1.20.3 bat, 1.19.3 vex, zombified piglin, 1.14 horses and 1.21.2 horse armor. 26.2 signs and hanging signs
+    rebuilt. Block states and block models a pack changes are translated through the Flattening table, models from
+    vanilla's newest filling in (`ModernBlockModels`, `structure.LegacyStates`, `tools/textures/pack_models.py`).
+    Gray water served and tinted by today's biome colors, cauldrons too (`ModernWater`).
 *   Netherrack ore repaints (`client.BasePainter`) keep the resource pack's resolution: the ore is scaled up without
     blur over the pack's netherrack.
 

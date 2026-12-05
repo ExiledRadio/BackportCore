@@ -29,6 +29,7 @@ import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.IReloadableResourceManager;
+import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.IResourcePack;
 import net.minecraft.client.resources.ResourcePackRepository;
 import net.minecraft.entity.Entity;
@@ -168,7 +169,28 @@ public final class HorseLook {
      *         the newer look on), the layer that has 1.14's horse textures
      */
     public static boolean active() {
-        return ModernTextures.isActive();
+        return ModernTextures.isActive() || modernPack;
+    }
+
+    /** Whether a modern resource pack serves 1.14's horse textures (client.modernpacks.ModernModels), as of the last reload. */
+    private static volatile boolean modernPack;
+
+    /** Claims each kind's textures for the modern views (1.14's files as they are) unless another mod draws it. */
+    private static void claim(Map<Kind, String> foreign) {
+        IResourceManager manager = Minecraft.getMinecraft().getResourceManager();
+        boolean any = false;
+        for (Kind k : Kind.values()) {
+            for (String file : k.files()) {
+                String name = file.substring("assets/minecraft/textures/".length(), file.length() - ".png".length());
+                if (foreign.containsKey(k)) {
+                    com.exiledradio.backportcore.client.modernpacks.ModernModels.release(name);
+                } else {
+                    com.exiledradio.backportcore.client.modernpacks.ModernModels.claim(name);
+                    any |= com.exiledradio.backportcore.client.modernpacks.ModernModels.servedLater(manager, name);
+                }
+            }
+        }
+        modernPack = any;
     }
 
     private static void build() {
@@ -208,6 +230,7 @@ public final class HorseLook {
     }
 
     private static synchronized void apply(Map<Kind, String> foreign, String when) {
+        claim(foreign);
         if (applied && foreign.equals(FOREIGN)) {
             return;
         }
@@ -408,8 +431,10 @@ public final class HorseLook {
         for (IResourcePack pack : packs) {
             for (String file : kind.files()) {
                 ResourceLocation location = new ResourceLocation("minecraft", file.substring(prefix.length()));
+                String name = location.getPath().substring("textures/".length(), location.getPath().length() - ".png".length());
                 try {
-                    if (pack.resourceExists(location)) {
+                    // A modern pack's 1.14 file, which the newer model draws, is no override.
+                    if (pack.resourceExists(location) && !com.exiledradio.backportcore.client.modernpacks.ModernModels.servesLater(pack, name)) {
                         return pack.getPackName() + " (" + location.getPath() + ")";
                     }
                 } catch (RuntimeException e) {

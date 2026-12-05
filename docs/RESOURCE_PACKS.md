@@ -32,19 +32,28 @@ Since Core 1.8.0, resource packs made for 1.13 through 26.x work on 1.12.2. Sett
   the packs below serve, so anything the pack has no sprite for keeps their look.
 - **Generated ore textures.** Ores Core repaints on netherrack and Caves & Cliffs' modded deepslate ores use the
   pack's stone at the pack's resolution; the ore is enlarged without blur on top. Redone on every reload.
+- **Later mob models.** Where vanilla's renderer still draws the mob, Core draws the later model with the pack's later
+  file as it is: 1.21.5's cow and mooshroom (muzzle), 26.1's rabbits, 1.20.3's bat, 1.19.3's vex, the zombified piglin,
+  and 1.14's horses, donkeys, mules, skeleton and zombie horses with 1.14's (1.21.2's) horse armor
+  (`client.modernpacks.ModernModels`, `horse.client.HorseLook`). A mod's own renderer keeps 1.12.2's model and file.
+- **Signs.** 26.2's sign and hanging sign textures (block models since) are rebuilt in the entity layouts.
+- **Block states and block models.** A pack that draws a vanilla block its own way (its block state, or a model that
+  block state reaches: 3D leaves, random rotations, custom models) has that block state translated to 1.12.2's through
+  the Flattening table, split blocks merged back (variants, or multipart cases on 1.12.2's properties), and its models
+  translated: parents and textures renamed, rotations snapped to 1.12.2's 22.5° steps. Models and block states the
+  pack lacks come from vanilla's newest (`modernpacks/vanilla/`, `tools/textures/pack_models.py`). Item models stay
+  1.12.2's. (`client.modernpacks.ModernBlockModels`)
+- **Water.** The pack's gray water is served and tinted by today's biome water colors (water and cauldrons), unless
+  another mod colors water itself (Update Aquatic Backport). (`client.modernpacks.ModernWater`)
 - **Sounds.** `sounds.json` events later versions renamed (`block.note_block.harp`, `block.ender_chest.open` ...) are
   read under 1.12.2's names, also inside `"type": "event"` references.
 
 ## What is left out
 
-- Block states, models, shaders, fonts' JSON, particles, atlases, OptiFine/CTM folders and anything else outside
-  `textures/`, `sounds/`, `lang/`, `texts/`, `sounds.json` and `font/glyph_sizes.bin`. 1.13+ models and block states
-  don't load on 1.12.2.
-- Textures that can't be rebuilt faithfully: 26.1's rabbits (redrawn and re-laid-out together), 1.20.3's bat and
-  1.19.3's vex (new models), arrows, 26.x signs, the zombified piglin (the zombie pigman's file) and the stream
-  indicator. Each is checked per release line; the older look shows.
-- Villagers, zombie villagers, horses (Core picks the horse model from which pack serves them) and water (grayscale
-  since 1.13).
+- Shaders, particles, atlases, item models and anything else outside `textures/`, `sounds/`, `lang/`, `texts/`,
+  `sounds.json`, `font/glyph_sizes.bin` and the block states and models above.
+- The stream indicator; 1.12.2 has no use for `entity/arrow.png` (arrows draw `entity/projectiles/arrow`).
+- Villagers and zombie villagers.
 
 ## Tables
 

@@ -48,7 +48,9 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * <li>{@code lang/<code>.json} is served as {@code lang/<code>.lang}, and {@code sounds.json} with renamed sound events
  * under 1.12.2's names;</li>
  * <li>the overlay directories that apply to the pack's newest format are read before the pack's root;</li>
- * <li>block states, models, shaders and everything else 1.12.2 reads differently are left out.</li>
+ * <li>the pack's block states and block models are read as 1.12.2's ({@link ModernBlockModels}), for the blocks it
+ * draws its own way;</li>
+ * <li>shaders and everything else 1.12.2 reads differently are left out.</li>
  * </ul>
  * The pack's own name, metadata and icon are its wrapped pack's.
  */
@@ -140,8 +142,10 @@ final class ModernPack implements IResourcePack, Closeable {
         return files.has(file) ? file : null;
     }
 
+    private static final String MODELS = "models/" + ModernBlockModels.PREFIX;
+
     private static boolean served(String path) {
-        if (SERVED_FILES.contains(path)) {
+        if (SERVED_FILES.contains(path) || path.endsWith(".json") && (path.startsWith("blockstates/") || path.startsWith(MODELS))) {
             return true;
         }
         for (String s : SERVED) {
@@ -155,7 +159,9 @@ final class ModernPack implements IResourcePack, Closeable {
     /** What answers a location: a file of the pack, and how it is turned into 1.12.2's. */
     private static final class Answer {
         final String file;
-        final char kind; // r: as is, l: lang json, s: sounds.json, c: rebuilt from a layout, m: pattern mask, a: as RGBA
+        // r: as is, l: lang json, s: sounds.json, c: rebuilt from a layout, m: pattern mask, a: as RGBA,
+        // b: a block state built from today's, o: the pack's model translated, v: vanilla's newest model translated
+        final char kind;
         @Nullable
         final PackNames.Layout layout;
 
@@ -183,7 +189,8 @@ final class ModernPack implements IResourcePack, Closeable {
                 BackportCore.LOGGER.log(LOG ? org.apache.logging.log4j.Level.INFO : org.apache.logging.log4j.Level.DEBUG,
                         "Modern resource packs: {} {} <- {}{}", getPackName(), location, a.file,
                         a.kind == 'l' ? " (lang json)" : a.kind == 's' ? " (sounds renamed)" : a.kind == 'c' ? " (rebuilt in 1.12.2's layout)"
-                                : a.kind == 'm' ? " (pattern mask)" : a.kind == 'a' ? " (as RGBA)" : "");
+                                : a.kind == 'm' ? " (pattern mask)" : a.kind == 'a' ? " (as RGBA)" : a.kind == 'b' ? " (block state from today's)"
+                                : a.kind == 'o' ? " (model translated)" : a.kind == 'v' ? " (vanilla's newest model, translated)" : "");
             }
         }
         return a;
@@ -195,6 +202,22 @@ final class ModernPack implements IResourcePack, Closeable {
         String path = location.getPath();
         if (!served(path)) {
             return null;
+        }
+        if (path.startsWith("blockstates/")) {
+            String file = path.substring("blockstates/".length(), path.length() - ".json".length());
+            return ns.equals("minecraft") && customizes(file) ? new Answer("blockstates/" + file + ".json (today's)", 'b') : null;
+        }
+        if (path.startsWith(MODELS)) {
+            String model = path.substring(MODELS.length(), path.length() - ".json".length());
+            if (!ns.equals("minecraft")) {
+                return null;
+            }
+            String f = own(model);
+            if (f != null) {
+                return new Answer(f, 'o');
+            }
+            return ModernBlockModels.vanillaModel(model) != null && !ModernPacks.belowOwns(this, ns, path)
+                    ? new Answer("vanilla " + model, 'v') : null;
         }
         if (path.startsWith("lang/") && path.endsWith(".lang")) {
             String f = find(ns, path);
@@ -353,8 +376,10 @@ final class ModernPack implements IResourcePack, Closeable {
         if (!usedLater && find(ns, "textures/" + name + ".png") != null) {
             return ns + ":" + name;
         }
+        // Water's later texture is gray: served, and tinted by today's biome colors (ModernWater).
+        boolean water = ModernWater.TEXTURES.contains(name);
         for (PackNames.Name n : names) {
-            if (n.fits(line) && find(ns, "textures/" + n.name + ".png") != null) {
+            if ((n.fits(line) || water) && find(ns, "textures/" + n.name + ".png") != null) {
                 return ns + ":" + n.name;
             }
         }
@@ -370,6 +395,130 @@ final class ModernPack implements IResourcePack, Closeable {
         return "minecraft:" + name;
     }
 
+    // ---- block states and models ----
+
+    /** Block state files (1.12.2's) -> whether the pack draws a block of it its own way. */
+    private final Map<String, Boolean> customizes = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Models ({@link ModernBlockModels#ref}) -> whether the pack has it or a parent of it. */
+    private final Map<String, Boolean> modelOwned = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** @return the pack's file of today's model {@code ns/path}, or null */
+    @Nullable
+    private String own(String model) {
+        int slash = model.indexOf('/');
+        return slash < 0 ? null : find(model.substring(0, slash), "models/" + model.substring(slash + 1) + ".json");
+    }
+
+    /** @return whether the pack has its own file for 1.12.2 location {@code ns:path} (a translated model) */
+    boolean owns(String ns, String path) {
+        return ns.equals("minecraft") && path.startsWith(MODELS) && path.endsWith(".json")
+                && own(path.substring(MODELS.length(), path.length() - ".json".length())) != null;
+    }
+
+    /** @return the pack's block state of today's block {@code name}, else vanilla's newest */
+    @Nullable
+    private JsonObject modernState(String name) {
+        int colon = name.indexOf(':');
+        String f = find(name.substring(0, colon), "blockstates/" + name.substring(colon + 1) + ".json");
+        if (f != null) {
+            try {
+                return json(f).getAsJsonObject();
+            } catch (IOException | RuntimeException e) {
+                BackportCore.LOGGER.warn("Modern resource packs: {} has a block state 1.12.2 cannot read ({}): {}", getPackName(), f, e.toString());
+            }
+        }
+        return ModernBlockModels.vanillaState(name);
+    }
+
+    private boolean customizes(String file) {
+        if (!ModernBlockModels.ready()) {
+            return false;
+        }
+        Boolean c = customizes.get(file);
+        if (c == null) {
+            // The cauldron's water is today's gray water, tinted on today's models only.
+            c = "cauldron".equals(file) && find("minecraft", "textures/block/water_still.png") != null;
+            for (ModernBlockModels.State s : ModernBlockModels.states("minecraft", file)) {
+                if (c) {
+                    break;
+                }
+                int colon = s.modern.indexOf(':');
+                if (find(s.modern.substring(0, colon), "blockstates/" + s.modern.substring(colon + 1) + ".json") != null) {
+                    c = Boolean.TRUE;
+                    break;
+                }
+                JsonObject state = ModernBlockModels.vanillaState(s.modern);
+                if (state != null) {
+                    for (String m : ModernBlockModels.models(state)) {
+                        if (ownsModel(m, 0)) {
+                            c = Boolean.TRUE;
+                            break;
+                        }
+                    }
+                }
+                if (c) {
+                    break;
+                }
+            }
+            customizes.put(file, c);
+        }
+        return c;
+    }
+
+    /** @return whether the pack has model {@code m} ({@link ModernBlockModels#ref}) or one of its parents */
+    private boolean ownsModel(String m, int depth) {
+        Boolean o = modelOwned.get(m);
+        if (o != null) {
+            return o;
+        }
+        o = Boolean.FALSE;
+        if (own(m) != null) {
+            o = Boolean.TRUE;
+        } else if (depth < 16) {
+            JsonObject v = ModernBlockModels.vanillaModel(m);
+            if (v != null && v.has("parent")) {
+                String p = v.get("parent").getAsString();
+                o = !p.contains("builtin/") && ownsModel(ModernBlockModels.ref(p), depth + 1);
+            }
+        }
+        modelOwned.put(m, o);
+        return o;
+    }
+
+    private InputStream blockState(String path) throws IOException {
+        String file = path.substring("blockstates/".length(), path.length() - ".json".length());
+        JsonObject out = ModernBlockModels.blockState(ModernBlockModels.states("minecraft", file), this::modernState);
+        if (out == null) {
+            throw new FileNotFoundException(path);
+        }
+        return new ByteArrayInputStream(GSON.toJson(out).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private InputStream model(String path, boolean vanilla) throws IOException {
+        String model = path.substring(MODELS.length(), path.length() - ".json".length());
+        JsonObject in;
+        if (vanilla) {
+            in = ModernBlockModels.vanillaModel(model);
+        } else {
+            in = json(own(model)).getAsJsonObject();
+        }
+        if (in == null) {
+            throw new FileNotFoundException(path);
+        }
+        return new ByteArrayInputStream(GSON.toJson(ModernBlockModels.model(in, this::modelTexture)).getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** A model's texture: the pack's own under today's name, else 1.12.2's name for it (any pack may serve that), else today's. */
+    private String modelTexture(String ns, String path) {
+        if (find(ns, "textures/" + path + ".png") == null && ns.equals("minecraft")) {
+            String legacy = PackNames.legacyTexture(path, line);
+            if (legacy != null) {
+                return "minecraft:" + legacy;
+            }
+        }
+        return ns + ":" + path;
+    }
+
     // ---- IResourcePack ----
 
     @Override
@@ -379,6 +528,11 @@ final class ModernPack implements IResourcePack, Closeable {
             throw new FileNotFoundException(location.toString());
         }
         switch (a.kind) {
+            case 'b':
+                return blockState(location.getPath());
+            case 'o':
+            case 'v':
+                return model(location.getPath(), a.kind == 'v');
             case 'l':
                 return lang(a.file);
             case 's':

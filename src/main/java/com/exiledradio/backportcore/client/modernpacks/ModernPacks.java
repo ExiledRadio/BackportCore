@@ -298,6 +298,33 @@ public final class ModernPacks implements IResourceManagerReloadListener {
         return null;
     }
 
+    /** @return whether a modern view below {@code self} in namespace {@code ns} has its pack's own {@code assets/<ns>/<path>} */
+    static boolean belowOwns(IResourcePack self, String ns, String path) {
+        try {
+            if (!(Minecraft.getMinecraft().getResourceManager() instanceof SimpleReloadableResourceManager)) {
+                return false;
+            }
+            Map<String, FallbackResourceManager> domains = ObfuscationReflectionHelper.getPrivateValue(
+                    SimpleReloadableResourceManager.class, (SimpleReloadableResourceManager) Minecraft.getMinecraft().getResourceManager(),
+                    "field_110548_a");
+            FallbackResourceManager f = domains.get(ns);
+            if (f == null) {
+                return false;
+            }
+            List<IResourcePack> packs = packsOf(f);
+            int at = packs.indexOf(self);
+            for (int i = (at < 0 ? packs.size() : at) - 1; i >= 0; i--) {
+                IResourcePack p = packs.get(i);
+                if (p instanceof ModernPack && ((ModernPack) p).owns(ns, path)) {
+                    return true;
+                }
+            }
+        } catch (RuntimeException e) {
+            BackportCore.LOGGER.debug("Modern resource packs: nothing below for {}:{} ({})", ns, path, e.toString());
+        }
+        return false;
+    }
+
     private static List<IResourcePack> packsOf(FallbackResourceManager f) {
         return ObfuscationReflectionHelper.getPrivateValue(FallbackResourceManager.class, f, "field_110540_a");
     }

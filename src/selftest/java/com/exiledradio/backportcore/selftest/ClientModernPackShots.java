@@ -327,6 +327,10 @@ public final class ClientModernPackShots {
             }
             w.setBlockState(new BlockPos(3, Y, 2), Blocks.TALLGRASS.getStateFromMeta(1), 2);
             w.setBlockState(new BlockPos(9, Y, 2), Blocks.TALLGRASS.getStateFromMeta(1), 2);
+            // Water and a filled cauldron: a modern pack's gray water, tinted (client.modernpacks.ModernWater).
+            w.setBlockState(new BlockPos(5, Y - 1, 2), Blocks.WATER.getDefaultState(), 2);
+            w.setBlockState(new BlockPos(6, Y - 1, 2), Blocks.WATER.getDefaultState(), 2);
+            w.setBlockState(new BlockPos(11, Y, 2), Blocks.CAULDRON.getStateFromMeta(3), 2);
             IBlockState[] more = {Blocks.GRASS.getDefaultState(), Blocks.LOG.getDefaultState(), Blocks.LEAVES.getDefaultState(),
                     Blocks.BOOKSHELF.getDefaultState(), Blocks.CRAFTING_TABLE.getDefaultState(), Blocks.FURNACE.getDefaultState(),
                     Blocks.GLASS.getDefaultState(), Blocks.STONEBRICK.getDefaultState(), Blocks.IRON_ORE.getDefaultState(),
