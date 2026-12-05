@@ -293,3 +293,13 @@ team.visibility.always = team.visibility.always
 team.visibility.hideForOtherTeams = team.visibility.hideForOtherTeams
 team.visibility.hideForOwnTeam = team.visibility.hideForOwnTeam
 team.visibility.never = team.visibility.never
+# /datapack (Core's data packs): vanilla text.
+commands.datapack.list.available.none = commands.datapack.list.available.none
+commands.datapack.list.available.success = commands.datapack.list.available.success
+commands.datapack.list.enabled.none = commands.datapack.list.enabled.none
+commands.datapack.list.enabled.success = commands.datapack.list.enabled.success
+commands.datapack.modify.disable = commands.datapack.modify.disable
+commands.datapack.modify.enable = commands.datapack.modify.enable
+commands.datapack.unknown = commands.datapack.unknown
+commands.datapack.enable.failed = commands.datapack.enable.failed
+commands.datapack.disable.failed = commands.datapack.disable.failed

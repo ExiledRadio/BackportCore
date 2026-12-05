@@ -362,6 +362,10 @@ public final class BackportCore {
         event.registerServerCommand(new com.exiledradio.backportcore.structure.StructureCommand());
         // /reload also reads the tags again (tag/ReloadCommand), as today's does.
         event.registerServerCommand(new com.exiledradio.backportcore.tag.ReloadCommand());
+        // Today's /datapack over Core's data packs (datapack/), with dataPacks.enabled.
+        if (com.exiledradio.backportcore.datapack.PackRepository.active()) {
+            event.registerServerCommand(new com.exiledradio.backportcore.datapack.DatapackCommand());
+        }
         // Today's commands 1.12.2 lacks, each behind its own setting (command/).
         com.exiledradio.backportcore.command.ModernCommands.serverStarting(event);
     }
@@ -369,6 +373,7 @@ public final class BackportCore {
     @Mod.EventHandler
     public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent event) {
         com.exiledradio.backportcore.command.ModernCommands.serverStopped();
+        com.exiledradio.backportcore.datapack.PackRepository.reload();
         SpawnProgress.stop();
     }
 
