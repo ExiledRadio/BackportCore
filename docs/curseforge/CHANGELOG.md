@@ -3,6 +3,8 @@
 *   Fixed: with CTM (or Chisel) installed and Fluidlogged API removed, the game would not start (`NoClassDefFoundError: net/minecraft/block/Block`).
 *   Fixed: a crash while loading with Block Armor installed (`IconShapes.iconMask`). Another mod's armor model that armor trims can't read is now left without trims instead.
 *   Fixed: horses and other wide mobs placed when a chunk generates could spawn inside the blocks beside them and suffocate. They now need room for their whole body, as in current Java.
+*   Fixed: Tricky Trials Backport's netherite horse armor was invisible on horses with modern textures on. Core now draws it with current Java's netherite texture.
+*   Horses, donkeys and mules ignore food they won't eat, as in current Java, instead of getting angry and rearing (untamed) or letting you ride them (tamed). The food is used up only when eaten. With a 1.16 or later backport installed.
 
 # 1.7.0
 
