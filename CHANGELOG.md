@@ -1,3 +1,17 @@
+# 1.8.0
+
+*   **Light engine** (`light.LightEngine`, P123, setting `lighting.engine`, on, restart). Light checks queue and are
+    worked when the light is needed (a light read on the server thread, a chunk sent or saved, the end of the world's
+    tick), by 1.12.2's own light rule with no range limit. Fixes light left behind under large platforms (MC-117067,
+    MC-117094), worldgen light sources that light nothing (MC-3329) and light seams at chunk borders. Positions wait
+    until their chunk and the eight around it are loaded. Works with Caves & Cliffs' extended height. The client's
+    world has its own engine, worked a few milliseconds a frame (`lighting.client`); new chunks get sideways sky light
+    and their light sources worked at once (`lighting.worldgenSky`, `lighting.worldgenSources`). Light shapes for
+    stairs, slabs and other partial blocks (P126). With Alfheim, Phosphor or Hesperus installed, their lighting
+    mixins are switched off and this engine takes over (P127); it steps aside for Cubic Chunks. Multi-Core can work
+    its batches on a light thread of its own.
+*   Clients skip redrawing a chunk section when the light the server sends equals what they have.
+
 # 1.7.0
 
 *   Block textures drawn on a netherrack other than the one in use are redrawn on the one in use
