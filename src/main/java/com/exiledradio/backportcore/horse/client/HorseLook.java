@@ -28,6 +28,9 @@ import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.renderer.texture.TextureManager;
+import net.minecraft.client.resources.IReloadableResourceManager;
+import net.minecraft.client.resources.IResourcePack;
+import net.minecraft.client.resources.ResourcePackRepository;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.passive.AbstractHorse;
@@ -62,6 +65,10 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * <p>A horse another mod draws (its own renderer in the map, or a layer of its own on vanilla's) is left to that mod,
  * with 1.12.2's model, and 1.14's textures for it are withheld ({@link TextureLayers#withhold}) so its model keeps
  * 1.12.2's: a "Backport check: horse look" line names the mod.
+ *
+ * <p>The same goes for a kind with a texture in a resource pack the player picked (or the server sent): it sits above
+ * the modern pack and is laid out for 1.12.2's model, which on the newer one draws only scraps (no body, the head and
+ * legs apart). Asked again after each resource reload.
  */
 @SideOnly(Side.CLIENT)
 public final class HorseLook {
@@ -179,6 +186,11 @@ public final class HorseLook {
                 new ResourceLocation("textures/entity/horse/horse_skeleton.png")));
         MODERN.put(Kind.ZOMBIE, new ModernHorseRender(rm, new ModernHorseModel(0.0F), 1.0F,
                 new ResourceLocation("textures/entity/horse/horse_zombie.png")));
+        // A resource pack picked or dropped since: whose textures each kind has may have changed.
+        if (Minecraft.getMinecraft().getResourceManager() instanceof IReloadableResourceManager) {
+            ((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager())
+                    .registerReloadListener(manager -> refresh("after a resource reload"));
+        }
     }
 
     /** Looks again at who draws each kind; textures held back or let through since are read again. */
@@ -273,6 +285,10 @@ public final class HorseLook {
         String layer = foreignLayer(current);
         if (layer != null) {
             return "has a render layer " + layer + " from " + ModOwner.ofClassName(layer) + " for 1.12.2's model";
+        }
+        String pack = overridingPack(k);
+        if (pack != null) {
+            return "has its textures from " + pack + ", laid out for 1.12.2's model";
         }
         return null;
     }
@@ -371,6 +387,36 @@ public final class HorseLook {
         foreign.put(kind, why);
         apply(foreign, "on drawing one");
         return true;
+    }
+
+    /**
+     * @return the resource pack the player picked (or the server sent) that has one of this kind's textures, and so
+     *         serves it over the modern pack, laid out for 1.12.2's model; null when none has
+     */
+    @Nullable
+    private static String overridingPack(Kind kind) {
+        ResourcePackRepository repository = Minecraft.getMinecraft().getResourcePackRepository();
+        List<IResourcePack> packs = new ArrayList<IResourcePack>();
+        for (ResourcePackRepository.Entry entry : repository.getRepositoryEntries()) {
+            packs.add(entry.getResourcePack());
+        }
+        if (repository.getServerResourcePack() != null) {
+            packs.add(repository.getServerResourcePack());
+        }
+        String prefix = "assets/minecraft/";
+        for (IResourcePack pack : packs) {
+            for (String file : kind.files()) {
+                ResourceLocation location = new ResourceLocation("minecraft", file.substring(prefix.length()));
+                try {
+                    if (pack.resourceExists(location)) {
+                        return pack.getPackName() + " (" + location.getPath() + ")";
+                    }
+                } catch (RuntimeException e) {
+                    // An unreadable pack overrides nothing.
+                }
+            }
+        }
+        return null;
     }
 
     private static boolean outlines(Render<?> renderer) {
