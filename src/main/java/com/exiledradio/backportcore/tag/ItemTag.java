@@ -90,6 +90,13 @@ public final class ItemTag extends Tag<Item> {
                 any = true;
             }
         }
+        if (!any) {
+            Item own = Tags.family(ForgeRegistries.ITEMS, id);
+            if (own != null) {
+                out.addWhole(own);
+                any = true;
+            }
+        }
         return any;
     }
 

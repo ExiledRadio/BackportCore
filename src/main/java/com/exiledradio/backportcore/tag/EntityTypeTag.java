@@ -72,6 +72,9 @@ public final class EntityTypeTag extends Tag<EntityEntry> {
             String mapped = ModernPalette.entity(entry.id);
             found = registered(mapped.equals(entry.id) ? RENAMES.get(entry.id) : mapped);
         }
+        if (found == null && "minecraft".equals(Tags.location(entry.id).getNamespace())) {
+            found = Tags.family(ForgeRegistries.ENTITIES, entry.id);
+        }
         if (found == null) {
             return false;
         }

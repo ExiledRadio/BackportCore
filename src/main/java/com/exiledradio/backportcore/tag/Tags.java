@@ -259,6 +259,25 @@ public final class Tags {
         return colon < 0 ? new ResourceLocation("minecraft", id) : new ResourceLocation(id.substring(0, colon), id.substring(colon + 1));
     }
 
+    /**
+     * A backport's own copy of a {@code minecraft:} name 1.12.2 lacks ({@code minecraft:cod} is Update Aquatic's
+     * {@code updateaquaticbackport:cod}): the newest family mod that has the path, then Core. Since 1.7.1.
+     */
+    @javax.annotation.Nullable
+    static <V extends net.minecraftforge.registries.IForgeRegistryEntry<V>> V family(
+            net.minecraftforge.registries.IForgeRegistry<V> registry, String id) {
+        String path = location(id).getPath();
+        List<com.exiledradio.backportcore.settings.Family.Member> members = com.exiledradio.backportcore.settings.Family.MEMBERS;
+        for (int i = members.size() - 1; i >= 0; i--) {
+            ResourceLocation rl = new ResourceLocation(members.get(i).modid, path);
+            if (registry.containsKey(rl)) {
+                return registry.getValue(rl);
+            }
+        }
+        ResourceLocation core = new ResourceLocation("backportcore", path);
+        return registry.containsKey(core) ? registry.getValue(core) : null;
+    }
+
     static String normalize(String id) {
         String s = id.trim().toLowerCase(Locale.ROOT);
         if (s.startsWith("#")) {
