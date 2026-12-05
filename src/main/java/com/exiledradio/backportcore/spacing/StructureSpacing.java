@@ -677,17 +677,22 @@ public final class StructureSpacing {
     private static boolean dirtyFailed;
 
     /**
-     * Builds a start and logs whether it built anything: every loaded chunk from one west and north of the start to
-     * two east and south is marked clean first, and any that is marked changed after held a block the build set.
+     * Builds a start and logs whether it built anything: every loaded chunk within {@link #WATCH} chunks of the start
+     * is marked clean first, and any that is marked changed after held a block the build set. (Mods place a structure
+     * some way off the chunk they decide it for: Roguelike up to 100 blocks.) Chunks first loaded by the build are not
+     * watched.
      */
+    private static final int WATCH = 7;
+    private static final int SIDE = 2 * WATCH + 1;
+
     static void build(SpacedSet set, @Nullable IWorldGenerator generator, Random random, int chunkX, int chunkZ, World world,
                       IChunkGenerator chunkGenerator, IChunkProvider chunkProvider) {
-        Chunk[] around = new Chunk[16];
-        boolean[] was = new boolean[16];
+        Chunk[] around = new Chunk[SIDE * SIDE];
+        boolean[] was = new boolean[SIDE * SIDE];
         Field f = dirtyField();
         if (f != null) {
-            for (int i = 0; i < 16; i++) {
-                Chunk c = chunkProvider.getLoadedChunk(chunkX - 1 + (i & 3), chunkZ - 1 + (i >> 2));
+            for (int i = 0; i < around.length; i++) {
+                Chunk c = chunkProvider.getLoadedChunk(chunkX - WATCH + i % SIDE, chunkZ - WATCH + i / SIDE);
                 if (c != null) {
                     around[i] = c;
                     try {
@@ -706,7 +711,7 @@ public final class StructureSpacing {
             BackportCore.LOGGER.error("Structure spacing: {} threw building at chunk {}, {}.", set.id, chunkX, chunkZ, e);
         } finally {
             if (f != null) {
-                for (int i = 0; i < 16; i++) {
+                for (int i = 0; i < around.length; i++) {
                     Chunk c = around[i];
                     if (c != null) {
                         try {
