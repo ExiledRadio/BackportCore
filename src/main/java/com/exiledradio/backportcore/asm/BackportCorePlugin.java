@@ -125,6 +125,8 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
         // Nothing here touches FMLCommonHandler: its class makes Forge's EventBus, and loading EventBus before mixins
         // are prepared breaks mods with a mixin on it (Aqua Acrobatics: "MixinTargetAlreadyLoadedException", the
         // game never starts). The crash report section is registered in the mod's constructor.
+        // P65B on Cleanroom: after every transformer, Bloodmoon's included (EntityRenderer loads before mods are built).
+        BloodmoonLightmapTransformer.registerEarly();
     }
 
     @Nullable

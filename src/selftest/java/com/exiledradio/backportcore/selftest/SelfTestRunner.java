@@ -139,6 +139,7 @@ public final class SelfTestRunner {
                     case "simulation": SimulationTests.schedule(); break;
                     case "datastructures": DataStructureTests.schedule(); break;
                     case "worldgenspawn": WorldGenSpawnTests.schedule(); break;
+                    case "mechanics": MechanicsTests.schedule(); break;
                     case "tags": TagTests.schedule(); break;
                     case "jigsaw": JigsawBlockTests.schedule(); break;
                     case "structexport": StructureExportTests.schedule(); break;

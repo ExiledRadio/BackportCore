@@ -100,6 +100,8 @@ public final class BackportCore {
         // Core's own version-feel pieces (1.4.7), before any backport registers its own and before the startup reload.
         com.exiledradio.backportcore.presentation.versions.CoreLooks.register();
         if (event.getSide().isClient()) {
+            // P65B: Bloodmoon's lightmap tint fixed up after Bloodmoon's own transformer (Cleanroom's slots).
+            com.exiledradio.backportcore.asm.BloodmoonLightmapTransformer.register();
             com.exiledradio.backportcore.client.ModernTextures.install();
             com.exiledradio.backportcore.presentation.client.VanillaAssetPack.install();
             com.exiledradio.backportcore.presentation.client.HighContrastPack.install();
@@ -157,6 +159,7 @@ public final class BackportCore {
             com.exiledradio.backportcore.attribute.client.AttributeClient.preInit();
         }
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.mechanics.CreativeEating());
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.mechanics.HorseFeeding());
         com.exiledradio.backportcore.advancement.AdventuringTime.register();
         com.exiledradio.backportcore.presentation.PingNetwork.init();
         // 1.21.6's locator bar: other players' waypoints, for the clients that ask (locator/).

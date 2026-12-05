@@ -33,7 +33,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * the horse's texture ({@link #asLayer}); leather, tinted, is always this layer's.
  *
  * <p>Iron, gold and diamond take 1.14's textures by their 1.12.2 names, which the modern pack serves; leather horse
- * armor (Village &amp; Pillage Backport's {@code leather_horse_armor}) takes 1.14's leather texture, shipped by Core. Another
+ * armor (Village &amp; Pillage Backport's {@code leather_horse_armor}) takes 1.14's leather texture and netherite horse armor
+ * (Tricky Trials Backport's {@code netherite_horse_armor}) 26.3's netherite one, both shipped by Core. Another
  * mod's horse armor names its own texture ({@code Item#getHorseArmorTexture}), laid out for 1.12.2's model: it would
  * not fit this one, so it is not drawn here, and a "Backport check" line names it once.
  */
@@ -41,6 +42,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 class ModernHorseArmorLayer implements LayerRenderer<AbstractHorse> {
 
     static final ResourceLocation LEATHER = new ResourceLocation("backportcore", "textures/entity/horse/armor/horse_armor_leather.png");
+    /** 1.21.11's netherite horse armor (Tricky Trials Backport's {@code netherite_horse_armor}), 26.3's {@code horse_body/netherite}. */
+    static final ResourceLocation NETHERITE = new ResourceLocation("backportcore", "textures/entity/horse/armor/horse_armor_netherite.png");
     /** 1.14's leather default ({@code DyeableLeatherItem}, 10511680). */
     private static final int LEATHER_DEFAULT = 0xA06540;
 
@@ -131,6 +134,8 @@ class ModernHorseArmorLayer implements LayerRenderer<AbstractHorse> {
                 type = HorseArmorType.DIAMOND;
             } else if (item.getRegistryName() != null && "leather_horse_armor".equals(item.getRegistryName().getPath())) {
                 return LEATHER;
+            } else if (item.getRegistryName() != null && "netherite_horse_armor".equals(item.getRegistryName().getPath())) {
+                return NETHERITE;
             } else {
                 return modded(horse, stack);
             }

@@ -63,6 +63,36 @@ final class MechanicsTests {
                 player.capabilities.isCreativeMode = creative;
             }
         });
+        then(1, "horse feeding", world -> {
+            if (!(world instanceof net.minecraft.world.WorldServer)) {
+                return;
+            }
+            net.minecraft.entity.player.EntityPlayer player = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(
+                    (net.minecraft.world.WorldServer) world);
+            net.minecraft.entity.passive.EntityHorse horse = new net.minecraft.entity.passive.EntityHorse(world);
+            horse.setPosition(0.5D, 200.0D, 0.5D);
+            horse.setHealth(horse.getMaxHealth());
+            boolean creative = player.capabilities.isCreativeMode;
+            try {
+                player.capabilities.isCreativeMode = false;
+                ItemStack apples = new ItemStack(Items.GOLDEN_APPLE, 3);
+                boolean handled = com.exiledradio.backportcore.mechanics.HorseFeeding.feed(horse, player, apples);
+                check("horse feeding: an untamed horse eats a golden apple", handled && apples.getCount() == 2
+                        && horse.getTemper() == 10, apples + " temper " + horse.getTemper());
+                horse.setTemper(horse.getMaxTemper());
+                handled = com.exiledradio.backportcore.mechanics.HorseFeeding.feed(horse, player, apples);
+                check("horse feeding: at its most temper it ignores the food, not angry, nothing used up",
+                        handled && apples.getCount() == 2 && !horse.isRearing(), apples + " rearing " + horse.isRearing());
+                horse.setHorseTamed(true);
+                horse.setInLove(player);
+                handled = com.exiledradio.backportcore.mechanics.HorseFeeding.feed(horse, player, apples);
+                check("horse feeding: a tamed horse that will not eat keeps the player off its back",
+                        handled && !horse.isBeingRidden() && apples.getCount() == 2, apples);
+            } finally {
+                player.capabilities.isCreativeMode = creative;
+                horse.setDead();
+            }
+        });
         then(1, "map icons", world -> {
             MapDecoration.Type plains = MapIcons.get("plains_village", MapIcons.LIGHT_GRAY);
             check("map icon added past vanilla's ten", plains.ordinal() >= 10 && plains.getIcon() == (byte) plains.ordinal(), plains.ordinal());
