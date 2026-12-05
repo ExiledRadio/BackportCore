@@ -87,6 +87,7 @@ usually work too.
 | Recurrent Complex | 1.4.8.4 to 1.4.8.7 |
 | Dungeons and Taverns | 6.2.0 |
 | YUNG's Better Mineshafts | 2.2.1 |
+| Rex's Additional Structures | 2.5.0 |
 | Rustic | 1.1.7 |
 | Chisel | |
 | Charm | 1.4.1 |
