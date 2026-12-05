@@ -286,6 +286,9 @@ public final class ClientLightScenes {
 
     private void settled() {
         int q = clientQueued();
+        if (this.ticks % 20 == 0) {
+            LOGGER.info("LIGHTSCENES settle step={} tick={} queued={} {}", this.settling, this.ticks, q, engineStats());
+        }
         if (q <= 0 || ++this.ticks > 400) {
             if (q > 0) {
                 LOGGER.warn("LIGHTSCENES client light still has {} checks queued after 20 s", q);
