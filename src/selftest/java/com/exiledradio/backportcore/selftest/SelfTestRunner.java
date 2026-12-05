@@ -138,6 +138,7 @@ public final class SelfTestRunner {
                     case "locatebiome": BiomeLocateTests.schedule(); break;
                     case "simulation": SimulationTests.schedule(); break;
                     case "datastructures": DataStructureTests.schedule(); break;
+                    case "worldgenspawn": WorldGenSpawnTests.schedule(); break;
                     case "tags": TagTests.schedule(); break;
                     case "jigsaw": JigsawBlockTests.schedule(); break;
                     case "structexport": StructureExportTests.schedule(); break;
@@ -166,6 +167,7 @@ public final class SelfTestRunner {
         DuplicateTests.schedule();
         StructureTests.schedule();
         DataStructureTests.schedule();
+        WorldGenSpawnTests.schedule();
         TagTests.schedule();
         JigsawBlockTests.schedule();
         StructureExportTests.schedule();
