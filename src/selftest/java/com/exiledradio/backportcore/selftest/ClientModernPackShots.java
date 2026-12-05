@@ -274,6 +274,13 @@ public final class ClientModernPackShots {
             patterns.appendTag(t);
         }
         ItemStack banner = net.minecraft.item.ItemBanner.makeBanner(net.minecraft.item.EnumDyeColor.WHITE, patterns);
+        // A sign: 26.2 made signs block models on a 32x32 sheet.
+        w.setBlockState(new BlockPos(31, Y, 0), Blocks.STANDING_SIGN.getDefaultState(), 3);
+        net.minecraft.tileentity.TileEntity signTe = w.getTileEntity(new BlockPos(31, Y, 0));
+        if (signTe instanceof net.minecraft.tileentity.TileEntitySign) {
+            ((net.minecraft.tileentity.TileEntitySign) signTe).signText[1] = new net.minecraft.util.text.TextComponentString("Modern");
+            ((net.minecraft.tileentity.TileEntitySign) signTe).signText[2] = new net.minecraft.util.text.TextComponentString("packs");
+        }
         BlockPos bp = new BlockPos(39, Y, 0);
         w.setBlockState(bp, Blocks.STANDING_BANNER.getDefaultState(), 3);
         net.minecraft.tileentity.TileEntity te = w.getTileEntity(bp);
