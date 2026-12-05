@@ -12,6 +12,7 @@ public enum Feature {
     SNEAK_SPRINT_TOGGLES("sneakSprintToggles", "1.15"),
     GAME_MODE_SWITCHER("gameModeSwitcher", "1.16"),
     AUTOSAVE_INDICATOR("autosaveIndicator", "1.18"),
+    DEFAULT_SKINS("defaultSkins", "1.19.3"),
     NOTIFICATION_TIME("notificationTime", "1.19.4"),
     FRAME_CHARTS("frameCharts", "1.20.2"),
     REDUCE_FPS_WHEN_INACTIVE("reduceFpsWhenInactive", "1.21.2"),
@@ -57,6 +58,9 @@ public enum Feature {
                 break;
             case AUTOSAVE_INDICATOR:
                 v = s.autosaveIndicator;
+                break;
+            case DEFAULT_SKINS:
+                v = s.defaultSkins;
                 break;
             case NOTIFICATION_TIME:
                 v = s.notificationTime;

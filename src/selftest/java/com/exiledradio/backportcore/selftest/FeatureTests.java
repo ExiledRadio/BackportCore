@@ -75,8 +75,15 @@ final class FeatureTests {
                 }
             }
             check("features: each feature reads its config field", fields, bad);
-            check("features: 16 features, one config field each", Feature.values().length == 16
-                    && CoreConfig.FeatureSettings.class.getFields().length == 16, CoreConfig.FeatureSettings.class.getFields().length);
+            // 1.19.3 default skins: floorMod(uuid.hashCode(), 18), slim nine then wide nine (DefaultPlayerSkin).
+            check("features: default skin pick matches 1.19.3 (hash 0 slim Alex, 9 wide Alex, -1 wide Zuri)",
+                    com.exiledradio.backportcore.client.DefaultSkins.index(new java.util.UUID(0L, 0L)) == 0
+                            && com.exiledradio.backportcore.client.DefaultSkins.slim(0)
+                            && com.exiledradio.backportcore.client.DefaultSkins.index(new java.util.UUID(0L, 9L)) == 9
+                            && !com.exiledradio.backportcore.client.DefaultSkins.slim(9)
+                            && com.exiledradio.backportcore.client.DefaultSkins.index(new java.util.UUID(0L, 0xFFFFFFFFL)) == 17);
+            check("features: 17 features, one config field each", Feature.values().length == 17
+                    && CoreConfig.FeatureSettings.class.getFields().length == 17, CoreConfig.FeatureSettings.class.getFields().length);
             // A mod's request fills DEFAULT; the player's ON or OFF wins.
             Features.setForTests(Feature.LOCATOR_BAR, CoreConfig.FeatureSetting.DEFAULT);
             Features.request(Feature.LOCATOR_BAR, true);
