@@ -346,7 +346,7 @@ public final class ClientModernPackShots {
                     w.spawnEntity(e);
                 }
             }
-            String[] mobs2 = {"cow", "pig", "magma_cube", "mooshroom", "polar_bear", "spider", "witch", "villager_golem"};
+            String[] mobs2 = {"cow", "mooshroom", "rabbit", "bat", "zombie_pigman", "vex", "pig", "polar_bear"};
             for (int i = 0; i < mobs2.length; i++) {
                 net.minecraft.entity.Entity e = net.minecraft.entity.EntityList.createEntityByIDFromName(
                         new net.minecraft.util.ResourceLocation(mobs2[i]), w);
@@ -361,11 +361,13 @@ public final class ClientModernPackShots {
                         t.setInteger("Size", 1);
                         e.readFromNBT(t);
                     }
-                    e.setLocationAndAngles(50.0 + i * 2.4, Y, 1.5, 150F, 0F);
+                    boolean flies = e instanceof net.minecraft.entity.passive.EntityBat || e instanceof net.minecraft.entity.monster.EntityVex;
+                    e.setNoGravity(flies);
+                    e.setLocationAndAngles(50.0 + i * 2.4, Y + (flies ? 1.0 : 0.0), 1.5, 20F, 0F);
                     w.getChunk(((int) e.posX) >> 4, 0); // out of the spawn chunks: load it, or spawnEntity drops it
-                    ((net.minecraft.entity.EntityLiving) e).rotationYawHead = 150F;
-                    ((net.minecraft.entity.EntityLiving) e).renderYawOffset = 150F;
-                    ((net.minecraft.entity.EntityLiving) e).prevRenderYawOffset = 150F;
+                    ((net.minecraft.entity.EntityLiving) e).rotationYawHead = 20F;
+                    ((net.minecraft.entity.EntityLiving) e).renderYawOffset = 20F;
+                    ((net.minecraft.entity.EntityLiving) e).prevRenderYawOffset = 20F;
                     w.spawnEntity(e);
                 }
             }

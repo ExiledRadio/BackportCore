@@ -211,6 +211,10 @@ final class ModernPack implements IResourcePack, Closeable {
         if (path.startsWith("textures/")) {
             if (ns.equals("minecraft") && path.endsWith(".png")) {
                 String name = path.substring("textures/".length(), path.length() - ".png".length());
+                String later = later(name);
+                if (later != null) {
+                    return new Answer(later, 'r');
+                }
                 Answer rebuilt = rebuilt(name);
                 if (rebuilt != null) {
                     return rebuilt;
@@ -219,11 +223,42 @@ final class ModernPack implements IResourcePack, Closeable {
                 int mask = PackNames.maskLine(name);
                 return f == null ? null : new Answer(f, mask >= 0 ? (line >= mask ? 'm' : 'a') : PATTERN_BASES.contains(name) ? 'a' : 'r');
             }
+            if (path.endsWith(".png")) {
+                // A backport's texture whose vanilla counterpart a later line re-laid-out (its wood signs).
+                String name = path.substring("textures/".length(), path.length() - ".png".length());
+                for (String vanilla : BackportTextures.vanillaNames(ns, name)) {
+                    Answer rebuilt = rebuilt(vanilla);
+                    if (rebuilt != null) {
+                        return rebuilt;
+                    }
+                }
+            }
             String f = texture(ns, path);
             return f == null ? null : new Answer(f, 'r');
         }
         String f = find(ns, path);
         return f == null ? null : new Answer(f, 'r');
+    }
+
+    /**
+     * @return the pack's later file for 1.12.2 texture {@code name}, served as it is for the later model Core draws
+     *         ({@link ModernModels}), or null
+     */
+    @Nullable
+    String later(String name) {
+        ModernModels.Later l = ModernModels.claimed(name);
+        if (l == null) {
+            return null;
+        }
+        for (int i = 0; i < l.names.length; i++) {
+            if (newest >= l.formats[i]) {
+                String f = find("minecraft", "textures/" + l.names[i] + ".png");
+                if (f != null) {
+                    return f;
+                }
+            }
+        }
+        return null;
     }
 
     /** @return an answer rebuilding 1.12.2 texture {@code name} from the pack's re-laid-out files, when it has them all */

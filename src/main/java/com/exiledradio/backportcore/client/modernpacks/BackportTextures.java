@@ -23,7 +23,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * vanilla's {@code block/deepslate}; Core's supplied blocks are {@code backportcore:blocks/modern/<name>}). So a
  * backport's {@code block/}, {@code blocks/}, {@code item/} or {@code items/} texture takes the pack's vanilla
  * texture of the same name, under {@code block/} or {@code item/}, plus the few names vanilla changed since the backport
- * was written ({@link #ALIASES}). A backport is Core and every mod that requires it.
+ * was written ({@link #ALIASES}). An {@code entity/} texture takes the pack's vanilla one at the same path (Game Drops'
+ * 26.1 babies and rabbits, Caves &amp; Cliffs' goats ...). A backport is Core and every mod that requires it.
  */
 @SideOnly(Side.CLIENT)
 final class BackportTextures {
@@ -76,6 +77,9 @@ final class BackportTextures {
         } else if (name.startsWith("item/") || name.startsWith("items/")) {
             folder = "item/";
             rest = name.substring(name.indexOf('/') + 1);
+        } else if (name.startsWith("entity/")) {
+            // Entities keep their folders (entity/rabbit/rabbit_brown_baby): the same path, no aliases.
+            return Collections.singletonList(name);
         } else {
             return Collections.emptyList();
         }

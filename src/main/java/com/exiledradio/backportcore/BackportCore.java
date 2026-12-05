@@ -306,6 +306,7 @@ public final class BackportCore {
             com.exiledradio.backportcore.smithing.client.ArmorTrimsClient.loadComplete();
             com.exiledradio.backportcore.horse.client.HorseLook.loadComplete();
             com.exiledradio.backportcore.vex.client.VexLook.loadComplete();
+            com.exiledradio.backportcore.client.modernpacks.ModernModels.install();
             // Which HUD mods draw bars the backports then leave alone.
             com.exiledradio.backportcore.hud.HudCompat.log();
         }

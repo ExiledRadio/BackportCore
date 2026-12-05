@@ -152,6 +152,17 @@ public final class ModernPacks implements IResourceManagerReloadListener {
         return v == null ? pack : v;
     }
 
+    /** @return the modern view in place named {@code name} (an {@code IResource}'s pack name), or null */
+    @Nullable
+    static ModernPack viewNamed(String name) {
+        for (ModernPack v : current.values()) {
+            if (v != null && v.getPackName().equals(name)) {
+                return v;
+            }
+        }
+        return null;
+    }
+
     @Override
     public void onResourceManagerReload(IResourceManager manager) {
         if (!(manager instanceof SimpleReloadableResourceManager)) {
