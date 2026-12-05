@@ -235,6 +235,7 @@ public final class BackportCore {
             com.exiledradio.backportcore.recipe.book.client.ClientBooks.init();
             com.exiledradio.backportcore.gameevent.client.VibrationClient.init();
             com.exiledradio.backportcore.light.client.LightUpdatesClient.init();
+            com.exiledradio.backportcore.light.client.LightEngineClient.init();
             // 1.20's armor trims, worn and on item icons (smithing/).
             com.exiledradio.backportcore.smithing.client.ArmorTrimsClient.init();
             // 1.21.5's spawn eggs, each its own texture (client.SpawnEggModels).

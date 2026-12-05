@@ -71,6 +71,13 @@ public final class LightEngineTransformer implements IClassTransformer {
             return basicClass;
         }
         Asm.applied(PATCH, what);
+        if (LightTakeover.alfheim()) {
+            // P124: Alfheim's mixins are off, but mods still set the field its World mixin adds, by name (Universal
+            // Tweaks' Compact Machines proxy world sets it to null): the field is there, holding nothing.
+            node.fields.add(new org.objectweb.asm.tree.FieldNode(Opcodes.ACC_PRIVATE, "alfheim$lightingEngine",
+                    "Ljava/lang/Object;", null, null));
+            Asm.applied("P124", "Alfheim's World field for mods that set it (alfheim$lightingEngine)");
+        }
         return Asm.write(node);
     }
 
