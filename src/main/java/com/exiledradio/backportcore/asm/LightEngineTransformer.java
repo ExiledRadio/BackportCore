@@ -94,6 +94,18 @@ public final class LightEngineTransformer implements IClassTransformer {
             m.instructions.insert(call(0, "read", "(L" + CHUNK + ";)V"));
         }
         Asm.applied(PATCH, what);
+        // Mode B (Multi-Core's light thread): a mod's own light write waits for the thread's batch, and population
+        // (which reads light) waits until the light is final.
+        MethodNode direct = Asm.method(node, "setLightFor", "func_177431_a", "(L" + TYPE + ";L" + POS + ";I)V");
+        MethodNode populate = Asm.method(node, "populate", "func_186034_a", "(Lnet/minecraft/world/gen/IChunkGenerator;)V");
+        if (direct == null || populate == null) {
+            Asm.skipped(PATCH, "light thread waits (Chunk.setLightFor, populate)",
+                    (direct == null ? "setLightFor" : "populate") + " not found");
+        } else {
+            direct.instructions.insert(call(0, "direct", "(L" + CHUNK + ";)V"));
+            populate.instructions.insert(call(0, "populate", "(L" + CHUNK + ";)V"));
+            Asm.applied(PATCH, "light thread waits (Chunk.setLightFor, populate)");
+        }
         // relightBlock writes a column's sky light straight down, by itself, when the height map moves: the engine
         // checks those blocks instead, so light removed there spreads out as removed light.
         String relightWhat = "light engine sky columns (Chunk.relightBlock)";

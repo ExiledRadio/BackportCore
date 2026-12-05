@@ -11,9 +11,11 @@ import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.World;
@@ -29,6 +31,8 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 import java.util.IdentityHashMap;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Future;
 import java.util.Map;
 
 /**
@@ -109,6 +113,12 @@ public final class LightEngine {
     private static String off = "not set up";
     /** Queued checks over the server's engines: a light read does nothing more while this is 0. Server thread. */
     private static int queuedTotal;
+
+    /**
+     * Multi-Core's light thread ({@link #useThread}): server worlds' batches run there, and reads do not wait (Mode B).
+     * Null: batches run on the server thread, and light reads wait for them (Mode A, as Alfheim).
+     */
+    private static volatile ExecutorService executor;
     /** The client's engine, for {@link #clientWorld}, and the client thread (set by {@code client/LightEngineClient}). */
     private static LightEngine client;
     private static World clientWorld;
@@ -132,7 +142,7 @@ public final class LightEngine {
 
     /** One more queued check (the server's count; the client's engine keeps its own). */
     private void added() {
-        if (!this.remote) {
+        if (!this.remote && executor == null) {
             queuedTotal++;
         }
     }
@@ -156,6 +166,26 @@ public final class LightEngine {
     private boolean working;
 
     private final Long2ObjectOpenHashMap<Chunk> chunks = new Long2ObjectOpenHashMap<Chunk>();
+
+    // Mode B (light thread). The server thread adds checks to incoming while a batch runs on the thread; the thread
+    // owns queued, waiting, chunks and the light it writes until the batch is joined.
+    private final LongLinkedOpenHashSet[] incoming = {new LongLinkedOpenHashSet(), new LongLinkedOpenHashSet()};
+    /** Checks the thread could not do (a block that reads the world, a new section, a chunk it was not given). */
+    private final LongLinkedOpenHashSet[] deferred = {new LongLinkedOpenHashSet(), new LongLinkedOpenHashSet()};
+    /** Light changes made on the thread, told to the world's listeners on the server thread. */
+    private final it.unimi.dsi.fastutil.longs.LongArrayList lit = new it.unimi.dsi.fastutil.longs.LongArrayList();
+    /** Chunks loaded while a batch ran: their waiting checks go back once it is joined. */
+    private final it.unimi.dsi.fastutil.longs.LongArrayList loadedLater = new it.unimi.dsi.fastutil.longs.LongArrayList();
+    /** The chunks the thread was given (present in chunks, or known to be absent). */
+    private final LongOpenHashSet known = new LongOpenHashSet();
+    /** Given chunks that hold built-in water (its opacity is read from the world). */
+    private final LongOpenHashSet waterChunks = new LongOpenHashSet();
+    private final long[][] batchTodo = new long[2][];
+    private Future<?> pending;
+    long handovers;
+    long waitNanos;
+    long deferredCount;
+    long failures;
     private final LongArrayFIFOQueue[] darker = new LongArrayFIFOQueue[16];
     private final LongArrayFIFOQueue[] brighter = new LongArrayFIFOQueue[16];
     private final BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
@@ -286,9 +316,7 @@ public final class LightEngine {
             return true;
         }
         trace("check " + type, pack(pos.getX(), y, pos.getZ()));
-        if (e.queued[type.ordinal()].add(pack(pos.getX(), y, pos.getZ()))) {
-            e.added();
-        }
+        e.enqueue(type.ordinal(), pack(pos.getX(), y, pos.getZ()));
         return true;
     }
 
@@ -315,8 +343,8 @@ public final class LightEngine {
         }
         int wy = storage.getYLocation() + y;
         trace("relightSky", pack((chunk.x << 4) + x, wy, (chunk.z << 4) + z), value);
-        if (wy >= e.minY && wy < e.maxY && e.queued[0].add(pack((chunk.x << 4) + x, wy, (chunk.z << 4) + z))) {
-            e.added();
+        if (wy >= e.minY && wy < e.maxY) {
+            e.enqueue(0, pack((chunk.x << 4) + x, wy, (chunk.z << 4) + z));
         }
     }
 
@@ -333,6 +361,8 @@ public final class LightEngine {
         if (e == null || Thread.currentThread() != e.thread || !e.sky) {
             return;
         }
+        // It keeps and puts back the sky light of whole sections: the light thread must not be writing them.
+        e.join();
         int[] before = chunk.getHeightMap().clone();
         ExtendedBlockStorage[] array = chunk.getBlockStorageArray();
         byte[][] kept = new byte[array.length][];
@@ -418,13 +448,23 @@ public final class LightEngine {
     }
 
     private void queueSky(int x, int y, int z) {
-        if (y >= this.minY && y < this.maxY && this.queued[0].add(pack(x, y, z))) {
+        if (y >= this.minY && y < this.maxY) {
+            this.enqueue(0, pack(x, y, z));
+        }
+    }
+
+    /** A check from the server thread: on the queue, or (Mode B) on incoming, which the light thread never touches. */
+    private void enqueue(int type, long p) {
+        if (executor != null && !this.remote) {
+            this.incoming[type].add(p);
+        } else if (this.queued[type].add(p)) {
             this.added();
         }
     }
 
     /** HEAD of {@code Chunk.getLightFor} and {@code Chunk.getLightSubtracted}. */
     public static void read(Chunk chunk) {
+        // Mode B: reads see the light as it is (at most a tick and a batch behind); queuedTotal stays 0.
         if (queuedTotal != 0) {
             drain(chunk.getWorld());
         }
@@ -432,21 +472,237 @@ public final class LightEngine {
 
     /** HEAD of {@code SPacketChunkData(Chunk, int)}. */
     public static void send(Chunk chunk) {
-        if (queuedTotal != 0) {
+        if (executor != null) {
+            sync(chunk.getWorld());
+        } else if (queuedTotal != 0) {
             drain(chunk.getWorld());
         }
     }
 
     /** HEAD of {@code AnvilChunkLoader.saveChunk}. */
     public static void save(World world) {
-        if (queuedTotal != 0) {
+        if (executor != null) {
+            sync(world);
+        } else if (queuedTotal != 0) {
             drain(world);
         }
     }
 
+    /** HEAD of {@code Chunk.populate(IChunkGenerator)}: decoration reads light (snow, ice, leaves), so it is final. */
+    public static void populate(Chunk chunk) {
+        if (executor != null) {
+            sync(chunk.getWorld());
+        }
+    }
+
+    /** HEAD of {@code Chunk.setLightFor}: a mod writing light itself waits for the light thread's batch. */
+    public static void direct(Chunk chunk) {
+        if (executor != null && chunk.getWorld() != null && !chunk.getWorld().isRemote) {
+            LightEngine e = ENGINES.get(chunk.getWorld());
+            if (e != null && Thread.currentThread() == e.thread) {
+                e.join();
+            }
+        }
+    }
+
+    /**
+     * Multi-Core: run server worlds' light batches on this executor (one thread), Mode B. Called once, before worlds
+     * load; null goes back to Mode A.
+     */
+    public static void useThread(ExecutorService thread) {
+        executor = thread;
+        BackportCore.LOGGER.info(thread == null ? "Light engine: batches on the server thread."
+                : "Light engine: batches on Multi-Core's light thread; light reads do not wait.");
+    }
+
+    /** Mode B: the world's light final (send, save, unload, population): the batch joined, every check worked here. */
+    public static void sync(World world) {
+        if (world == null || world.isRemote) {
+            return;
+        }
+        LightEngine e = ENGINES.get(world);
+        if (e == null || Thread.currentThread() != e.thread) {
+            return;
+        }
+        e.join();
+        if (e.working) {
+            // Already working here (a hook reached from inside the batch).
+            return;
+        }
+        for (int t = 0; t < 2; t++) {
+            e.queued[t].addAll(e.deferred[t]);
+            e.deferred[t].clear();
+            e.queued[t].addAll(e.incoming[t]);
+            e.incoming[t].clear();
+        }
+        if (!e.queued[0].isEmpty() || !e.queued[1].isEmpty()) {
+            e.work(Integer.MAX_VALUE);
+        }
+    }
+
+    /** Mode B: waits for the batch on the light thread, if one runs, and takes its results (server thread). */
+    private void join() {
+        if (this.pending == null) {
+            return;
+        }
+        long t = System.nanoTime();
+        try {
+            this.pending.get();
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("interrupted waiting for the light thread", ex);
+        } catch (java.util.concurrent.ExecutionException ex) {
+            // The task catches everything itself (thread()).
+            BackportCore.LOGGER.error("Light engine: light thread task failed", ex);
+        }
+        this.waitNanos += System.nanoTime() - t;
+        this.pending = null;
+        for (int i = 0; i < this.lit.size(); i++) {
+            long p = this.lit.getLong(i);
+            this.world.notifyLightSet(new BlockPos(unpackX(p), unpackY(p), unpackZ(p)));
+        }
+        this.lit.clear();
+        this.lit.trim(TABLE);
+        for (int i = 0; i < this.loadedLater.size(); i++) {
+            long key = this.loadedLater.getLong(i);
+            this.loaded((int) key, (int) (key >> 32));
+        }
+        this.loadedLater.clear();
+    }
+
+    /**
+     * Mode B, end of the world's tick: the last batch joined, the checks the thread could not do worked here, and the
+     * tick's checks handed to the thread with the chunks around them. The server goes on while it works.
+     */
+    private void handover() {
+        this.join();
+        if (!this.deferred[0].isEmpty() || !this.deferred[1].isEmpty()) {
+            for (int t = 0; t < 2; t++) {
+                this.deferredCount += this.deferred[t].size();
+                this.queued[t].addAll(this.deferred[t]);
+                this.deferred[t].clear();
+                this.deferred[t].trim(TABLE);
+            }
+            this.work(Integer.MAX_VALUE);
+        }
+        for (int t = 0; t < 2; t++) {
+            this.queued[t].addAll(this.incoming[t]);
+            this.incoming[t].clear();
+            this.incoming[t].trim(TABLE);
+        }
+        if (this.queued[0].isEmpty() && this.queued[1].isEmpty()) {
+            return;
+        }
+        // The chunks within two of each queued check's chunk: the fill stays within one chunk of a check (light
+        // reaches 15 blocks), and reads one block past. Anything past them is deferred to the server thread.
+        this.known.clear();
+        this.waterChunks.clear();
+        this.chunks.clear();
+        boolean water = com.exiledradio.backportcore.waterlog.builtin.BuiltinWater.active();
+        LongOpenHashSet centers = new LongOpenHashSet();
+        long last = Long.MIN_VALUE;
+        for (int t = 0; t < 2; t++) {
+            for (LongIterator it = this.queued[t].iterator(); it.hasNext(); ) {
+                long p = it.nextLong();
+                long key = ChunkPos.asLong(unpackX(p) >> 4, unpackZ(p) >> 4);
+                if (key == last || !centers.add(key)) {
+                    last = key;
+                    continue;
+                }
+                last = key;
+                int cx = (int) key;
+                int cz = (int) (key >> 32);
+                for (int dx = -2; dx <= 2; dx++) {
+                    for (int dz = -2; dz <= 2; dz++) {
+                        long k = ChunkPos.asLong(cx + dx, cz + dz);
+                        if (!this.known.add(k)) {
+                            continue;
+                        }
+                        Chunk c = this.world.getChunkProvider().getLoadedChunk(cx + dx, cz + dz);
+                        if (c != null) {
+                            this.chunks.put(k, c);
+                            if (water) {
+                                com.exiledradio.backportcore.waterlog.builtin.ChunkWater w =
+                                        com.exiledradio.backportcore.waterlog.builtin.WaterStore.of(c);
+                                if (w != null && w.size() > 0) {
+                                    this.waterChunks.add(k);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        this.handovers++;
+        this.pending = executor.submit(this::thread);
+    }
+
+    /** The light thread's batch. */
+    private void thread() {
+        try {
+            this.work(Integer.MAX_VALUE);
+        } catch (Throwable t) {
+            this.failures++;
+            if (this.failures <= 3) {
+                BackportCore.LOGGER.error("Light engine: a batch failed on the light thread; its checks are redone on"
+                        + " the server thread.", t);
+            }
+            for (int i = 0; i < 2; i++) {
+                if (this.batchTodo[i] != null) {
+                    this.deferred[i].addAll(it.unimi.dsi.fastutil.longs.LongArrayList.wrap(this.batchTodo[i]));
+                }
+                this.deferred[i].addAll(this.queued[i]);
+                this.queued[i].clear();
+            }
+            for (int i = 0; i < 16; i++) {
+                this.darker[i].clear();
+                this.brighter[i].clear();
+            }
+            this.working = false;
+        } finally {
+            this.batchTodo[0] = null;
+            this.batchTodo[1] = null;
+        }
+    }
+
+    /** On the light thread: not the server thread the engine belongs to. */
+    private boolean worker() {
+        return Thread.currentThread() != this.thread;
+    }
+
+    private void defer(int type, long p) {
+        this.deferred[type].add(p);
+    }
+
+    /**
+     * Blocks whose class has its own position-aware light value or opacity (Forge's {@code getLightValue} and {@code
+     * getLightOpacity} with a world and a position): they may read the world, so the light thread leaves them to the
+     * server thread. For every other block the plain state values are the same.
+     */
+    private static final ClassValue<Boolean> READS_WORLD = new ClassValue<Boolean>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            try {
+                return type.getMethod("getLightOpacity", IBlockState.class, IBlockAccess.class, BlockPos.class)
+                        .getDeclaringClass() != Block.class
+                        || type.getMethod("getLightValue", IBlockState.class, IBlockAccess.class, BlockPos.class)
+                        .getDeclaringClass() != Block.class;
+            } catch (NoSuchMethodException e) {
+                return true;
+            }
+        }
+    };
+
+    /** On the light thread: whether this block's light values must come from the server thread. */
+    private boolean readsWorld(Chunk c, IBlockState state) {
+        return READS_WORLD.get(state.getBlock().getClass())
+                || state.getBlock() != Blocks.AIR && this.waterChunks.contains(ChunkPos.asLong(c.x, c.z));
+    }
+
     /** Works every queued check of the world, if it has an engine and this is its thread. */
     public static void drain(World world) {
-        if (world == null || world.isRemote) {
+        if (world == null || world.isRemote || executor != null) {
+            // Mode B: light changes reach the listeners when the thread's batch is joined.
             return;
         }
         LightEngine e = ENGINES.get(world);
@@ -506,9 +762,10 @@ public final class LightEngine {
                     if (set.isEmpty()) {
                         set.trim(TABLE);
                     }
-                    if (!this.remote) {
+                    if (!this.remote && executor == null) {
                         queuedTotal -= todo.length;
                     }
+                    this.batchTodo[type.ordinal()] = todo;
                     this.run(type, todo);
                 }
             }
@@ -535,13 +792,23 @@ public final class LightEngine {
             Chunk c = this.chunk(x >> 4, z >> 4);
             int cur = this.get(c, isSky, x, y, z);
             int raw = this.raw(c, isSky, x, y, z);
+            if (raw < 0) {
+                this.defer(type.ordinal(), p);
+                continue;
+            }
             trace("run " + type, p, cur, raw, c.getHeightValue(x & 15, z & 15));
             if (raw > cur) {
-                this.set(c, isSky, x, y, z, raw);
-                this.brighter[raw].enqueue(p);
+                if (this.set(c, isSky, x, y, z, raw)) {
+                    this.brighter[raw].enqueue(p);
+                } else {
+                    this.defer(type.ordinal(), p);
+                }
             } else if (raw < cur) {
                 int own = this.own(c, isSky, x, y, z);
-                this.set(c, isSky, x, y, z, own);
+                if (own < 0 || !this.set(c, isSky, x, y, z, own)) {
+                    this.defer(type.ordinal(), p);
+                    continue;
+                }
                 this.darker[cur].enqueue(p);
                 if (own > 0) {
                     this.brighter[own].enqueue(p);
@@ -568,7 +835,7 @@ public final class LightEngine {
             }
             int cur = this.get(c, isSky, x, y, z);
             int raw = this.raw(c, isSky, x, y, z);
-            if (cur != raw) {
+            if (raw >= 0 && cur != raw) {
                 this.verifyBad++;
                 if (logged++ < 3 && this.verifyBad < 200) {
                     StringBuilder n = new StringBuilder();
@@ -614,10 +881,18 @@ public final class LightEngine {
                     int own = this.own(c, isSky, nx, ny, nz);
                     int opacity = this.opacity(c, isSky, nx, ny, nz);
                     long np = pack(nx, ny, nz);
+                    if (own < 0 || opacity < 0) {
+                        // Checked on the server thread once this batch is done (it sees the light removed here).
+                        this.defer(type.ordinal(), np);
+                        continue;
+                    }
                     trace("darken from " + x + "," + y + "," + z + " at " + level, np, ln, own, opacity);
                     if (ln > own && (opacity >= 15 || ln <= level - opacity)) {
                         // Could have come from the removed light: remove it too.
-                        this.set(c, isSky, nx, ny, nz, own);
+                        if (!this.set(c, isSky, nx, ny, nz, own)) {
+                            this.defer(type.ordinal(), np);
+                            continue;
+                        }
                         this.darker[ln].enqueue(np);
                         if (own > 0) {
                             this.brighter[own].enqueue(np);
@@ -625,7 +900,10 @@ public final class LightEngine {
                     } else {
                         // Lit from elsewhere: spreads back in (at least at its own light, for a source never lit).
                         if (own > ln) {
-                            this.set(c, isSky, nx, ny, nz, own);
+                            if (!this.set(c, isSky, nx, ny, nz, own)) {
+                                this.defer(type.ordinal(), np);
+                                continue;
+                            }
                             ln = own;
                         }
                         this.brighter[ln].enqueue(np);
@@ -669,6 +947,10 @@ public final class LightEngine {
                         continue;
                     }
                     int opacity = this.opacity(c, isSky, nx, ny, nz);
+                    if (opacity < 0) {
+                        this.defer(type.ordinal(), pack(nx, ny, nz));
+                        continue;
+                    }
                     if (opacity >= 15) {
                         continue;
                     }
@@ -679,7 +961,10 @@ public final class LightEngine {
                         v = Math.max(v, this.own(c, false, nx, ny, nz));
                     }
                     if (v > cur) {
-                        this.set(c, isSky, nx, ny, nz, v);
+                        if (!this.set(c, isSky, nx, ny, nz, v)) {
+                            this.defer(type.ordinal(), pack(nx, ny, nz));
+                            continue;
+                        }
                         if (v > 1) {
                             this.brighter[v].enqueue(pack(nx, ny, nz));
                             top = Math.max(top, v);
@@ -704,6 +989,9 @@ public final class LightEngine {
             return 15;
         }
         int opacity = this.opacity(c, isSky, x, y, z);
+        if (own < 0 || opacity < 0) {
+            return -1;
+        }
         if (opacity >= 15) {
             return 0;
         }
@@ -747,7 +1035,15 @@ public final class LightEngine {
             return y >= c.getHeightValue(x & 15, z & 15) ? 15 : 0;
         }
         IBlockState state = this.state(c, x, y, z);
-        int emit = state.getLightValue(this.world, this.at.setPos(x, y, z));
+        int emit;
+        if (this.worker()) {
+            if (this.readsWorld(c, state)) {
+                return -1;
+            }
+            emit = state.getLightValue();
+        } else {
+            emit = state.getLightValue(this.world, this.at.setPos(x, y, z));
+        }
         return emit <= 0 ? 0 : Math.min(15, emit);
     }
 
@@ -757,6 +1053,17 @@ public final class LightEngine {
      */
     private int opacity(Chunk c, boolean isSky, int x, int y, int z) {
         IBlockState state = this.state(c, x, y, z);
+        if (this.worker()) {
+            // The light thread: the plain state values (the same for every block that does not read the world).
+            if (this.readsWorld(c, state)) {
+                return -1;
+            }
+            int plain = state.getLightOpacity();
+            if (plain >= 15 && !isSky && state.getLightValue() > 0) {
+                return 1;
+            }
+            return Math.max(1, plain);
+        }
         this.at.setPos(x, y, z);
         int opacity = WaterHooks.lightOpacity(state, this.world, this.at);
         if (opacity >= 15 && !isSky && state.getLightValue(this.world, this.at) > 0) {
@@ -772,7 +1079,8 @@ public final class LightEngine {
     private Chunk chunk(int cx, int cz) {
         long key = ChunkPos.asLong(cx, cz);
         Chunk c = this.chunks.get(key);
-        if (c == null) {
+        if (c == null && !this.worker()) {
+            // (The light thread has only the chunks it was given.)
             c = this.world.getChunkProvider().getLoadedChunk(cx, cz);
             if (c != null) {
                 this.chunks.put(key, c);
@@ -865,24 +1173,28 @@ public final class LightEngine {
         }
     }
 
-    private void set(Chunk c, boolean isSky, int x, int y, int z, int value) {
+    /** Sets the light; false when the light thread would need a new section here (the server thread makes those). */
+    private boolean set(Chunk c, boolean isSky, int x, int y, int z, int value) {
         int slot = this.slots[(y - this.minY) >> 4];
         ExtendedBlockStorage[] array = c.getBlockStorageArray();
         if (slot < 0 || slot >= array.length) {
-            return;
+            return true;
         }
         ExtendedBlockStorage s = array[slot];
         if (s == Chunk.NULL_BLOCK_STORAGE) {
             if (value == this.get(c, isSky, x, y, z)) {
-                return;
+                return true;
+            }
+            if (this.worker()) {
+                return false;
             }
             s = this.create(c, array, slot, y);
         }
         NibbleArray a = isSky ? s.getSkyLight() : s.getBlockLight();
         if (a == null || a.get(x & 15, y & 15, z & 15) == value) {
-            return;
+            return true;
         }
-        if (TRACE != Long.MIN_VALUE) {
+        if (TRACE != Long.MIN_VALUE && !this.worker()) {
             Chunk live = this.world.getChunkProvider().getLoadedChunk(x >> 4, z >> 4);
             trace("set " + (isSky ? "SKY" : "BLOCK"), pack(x, y, z), a.get(x & 15, y & 15, z & 15), value,
                     live == c, live == null ? null : live.getBlockStorageArray()[slot] == s, slot);
@@ -893,7 +1205,12 @@ public final class LightEngine {
         }
         c.markDirty();
         this.changes++;
-        this.world.notifyLightSet(new BlockPos(x, y, z));
+        if (this.worker()) {
+            this.lit.add(pack(x, y, z));
+        } else {
+            this.world.notifyLightSet(new BlockPos(x, y, z));
+        }
+        return true;
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -901,6 +1218,11 @@ public final class LightEngine {
     // ---------------------------------------------------------------------------------------------
 
     private void wait(EnumSkyBlock type, long p, int cx, int cz) {
+        if (this.worker() && !this.known.contains(ChunkPos.asLong(cx, cz))) {
+            // A chunk the light thread was not given (it may be loaded): the server thread does it.
+            this.defer(type.ordinal(), p);
+            return;
+        }
         if (this.waitingCount >= MAX_WAITING) {
             if (!this.warnedFull) {
                 this.warnedFull = true;
@@ -923,6 +1245,11 @@ public final class LightEngine {
 
     /** A chunk loaded: the checks waiting in it and the eight around it go back on the queue. */
     private void loaded(int cx, int cz) {
+        if (this.pending != null) {
+            // The light thread owns the waiting checks until its batch is joined.
+            this.loadedLater.add(ChunkPos.asLong(cx, cz));
+            return;
+        }
         if (this.waitingCount == 0) {
             return;
         }
@@ -939,9 +1266,7 @@ public final class LightEngine {
                     }
                     this.waitingCount -= set.size();
                     for (LongIterator it = set.iterator(); it.hasNext(); ) {
-                        if (this.queued[t].add(it.nextLong())) {
-                            this.added();
-                        }
+                        this.enqueue(t, it.nextLong());
                     }
                 }
             }
@@ -1016,8 +1341,8 @@ public final class LightEngine {
                     for (int lx = 0; lx < 16; lx++) {
                         if (light.get(lx, ly, lz) == 0 && s.get(lx, ly, lz).getLightValue() > 0) {
                             int y = by + ly;
-                            if (y >= this.minY && y < this.maxY && this.queued[1].add(pack(bx + lx, y, bz + lz))) {
-                                this.added();
+                            if (y >= this.minY && y < this.maxY) {
+                                this.enqueue(1, pack(bx + lx, y, bz + lz));
                                 this.genChecks++;
                             }
                         }
@@ -1031,7 +1356,10 @@ public final class LightEngine {
         return String.format("%s: %d batches, %d checks, %d light changes, %.1f ms, %d waiting for chunks, "
                         + "worldgen: %d checks queued in %.1f ms%s",
                 this.world.provider.getDimensionType().getName(), this.batches, this.checks, this.changes,
-                this.nanos / 1e6, this.waitingCount, this.genChecks, this.genNanos / 1e6, VERIFY ? ", verify mismatches " + this.verifyBad : "");
+                this.nanos / 1e6, this.waitingCount, this.genChecks, this.genNanos / 1e6, VERIFY ? ", verify mismatches " + this.verifyBad : "")
+                + (this.handovers == 0 ? "" : String.format("; light thread: %d batches handed over, %.1f ms waited for,"
+                        + " %d checks done on the server thread, %d failures", this.handovers, this.waitNanos / 1e6,
+                        this.deferredCount, this.failures));
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -1098,13 +1426,27 @@ public final class LightEngine {
         @SubscribeEvent(priority = EventPriority.HIGHEST)
         public void worldTick(TickEvent.WorldTickEvent event) {
             if (event.phase == TickEvent.Phase.END && !event.world.isRemote) {
-                drain(event.world);
+                if (executor != null) {
+                    LightEngine e = ENGINES.get(event.world);
+                    // A batch still running keeps running: this tick's checks wait for the next tick end.
+                    if (e != null && Thread.currentThread() == e.thread && (e.pending == null || e.pending.isDone())
+                            && !e.working) {
+                        e.handover();
+                    }
+                } else {
+                    drain(event.world);
+                }
             }
         }
 
         /** The client forgets the checks waiting in a chunk it drops: the server sends the chunk's light again. */
         @SubscribeEvent
         public void chunkUnload(ChunkEvent.Unload event) {
+            if (executor != null && !event.getWorld().isRemote) {
+                // The chunk leaves the world: its light, and its neighbors', final first (Mode B).
+                sync(event.getWorld());
+                return;
+            }
             LightEngine c = client;
             if (c != null && c.world == event.getWorld() && Thread.currentThread() == clientThread) {
                 c.dropWaiting(event.getChunk().x, event.getChunk().z);
@@ -1120,6 +1462,9 @@ public final class LightEngine {
                     BackportCore.LOGGER.info("Light engine, client {}", c.stats());
                 }
                 return;
+            }
+            if (executor != null) {
+                sync(event.getWorld());
             }
             LightEngine e = ENGINES.remove(event.getWorld());
             if (e != null) {
