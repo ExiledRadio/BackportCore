@@ -39,6 +39,9 @@
     no neighbor update, so an opened trapdoor kept its water in.
 *   `SIMULATION_DISTANCE` and `PRIORITIZE_CHUNK_UPDATES` have no `since`: Video Settings shows them at every Look
     Version. `tile.backportcore.sea_pickle.name` in every language.
+*   Patch P119 (`asm/TextureEdgeTransformer`, `render/client/TextureEdgeHooks`): block faces sample a quarter of an
+    atlas pixel inside their edges, as 1.14 (`FaceBakery.makeBakedQuad`), so neighbors in the texture atlas no longer
+    bleed in as lines along block edges (a gray grid on snow, colored dots on grass). Off with OptiFine, which has its own.
 
 # 1.6.3
 

@@ -142,6 +142,8 @@ final class PatchTests {
             {"net.minecraft.entity.projectile.EntityArrow", "P99", new String[] {"arrowTrace", "arrowStuckBox"}},
             // Every return of getNamedIdFrom (four in 1.12.2's) goes through the alias lookup.
             {"net.minecraft.item.ItemMonsterPlacer", "P101", new String[] {"eggId*4"}},
+            // Forge's makeBakedQuad (the one that does the work) passes its UVs through shrink once.
+            {"net.minecraft.client.renderer.block.model.FaceBakery", "P119", new String[] {"shrink"}},
     };
 
     private PatchTests() {
@@ -299,6 +301,12 @@ final class PatchTests {
                         // Forge pages the creative tabs (Arrays.copyOfRange, the tab count); the SRG jar is vanilla's,
                         // which has neither. The patch must leave it alone there; the dev chain above checks the patch.
                         check("SRG P47 on unpaged GuiContainerCreative: left alone (Forge's paging missing)", out == raw, Asm.state("P47"));
+                        continue;
+                    }
+                    if ("P119".equals(c[1])) {
+                        // Forge adds the ITransformation makeBakedQuad; the SRG jar is vanilla's, which has only the
+                        // ModelRotation one. The patch must leave it alone there; the dev chain above checks the patch.
+                        check("SRG P119 on unpatched FaceBakery: left alone (Forge's overload missing)", out == raw, Asm.state("P119"));
                         continue;
                     }
                     if (name.endsWith(".MapDecoration")) {
@@ -464,6 +472,7 @@ final class PatchTests {
             case "P100": cls = "WorldLoadWaitTransformer"; break;
             case "P99": cls = "ArrowShapesTransformer"; break;
             case "P101": cls = "SpawnEggAliasTransformer"; break;
+            case "P119": cls = "TextureEdgeTransformer"; break;
             default: cls = "CameraHeightTransformer"; break;
         }
         return (IClassTransformer) Class.forName("com.exiledradio.backportcore.asm." + cls).newInstance();
