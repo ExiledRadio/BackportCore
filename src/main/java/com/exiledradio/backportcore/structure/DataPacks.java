@@ -1,6 +1,8 @@
 package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.datapack.PackFormat;
+import com.exiledradio.backportcore.datapack.PackFormats;
 import com.exiledradio.backportcore.datapack.PackMeta;
 import com.exiledradio.backportcore.datapack.PackRepository;
 
@@ -58,6 +60,9 @@ public final class DataPacks {
     @Nullable
     private static List<File> classPathRoots;
     private static boolean dropInsScanned;
+    /** The format Core claimed when the overlays were picked: a backport registering later picks them again. */
+    @Nullable
+    private static PackFormat scannedClaim;
 
     private DataPacks() {
     }
@@ -255,6 +260,7 @@ public final class DataPacks {
         }
         dropInsScanned = true;
         if (PackRepository.active()) {
+            scannedClaim = PackFormats.claimed();
             PackRepository.reload();
             for (PackRepository.Pack p : PackRepository.enabledGlobalPacks()) {
                 Root root = dataPackRoot(p);
@@ -332,7 +338,7 @@ public final class DataPacks {
     }
 
     private static synchronized List<Root> dropIns() {
-        if (!dropInsScanned) {
+        if (!dropInsScanned || scannedClaim != null && !scannedClaim.equals(PackFormats.claimed())) {
             scanDropIns();
         }
         return new ArrayList<Root>(DROP_INS);
