@@ -14,14 +14,11 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
-import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkProvider;
 import net.minecraft.world.gen.IChunkGenerator;
 import net.minecraftforge.fml.common.IWorldGenerator;
-import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
 import javax.annotation.Nullable;
-import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -120,6 +117,10 @@ public final class StructureSpacing {
         private String generatorClass;
         private SpacedSet.Builder builder = SpacedSet.RUN;
         private int offsetX = 8, offsetY, offsetZ = 8;
+        private boolean inAll = true, everyChunk;
+        @Nullable
+        private java.util.function.Predicate<Biome> biomeTest;
+        private final List<String> features = new ArrayList<String>();
 
         Definition(String id) {
             this.id = id;
@@ -179,6 +180,37 @@ public final class StructureSpacing {
             return this;
         }
 
+        /**
+         * {@code WorldGenerator} classes (exact names) that run only in this set's starts, whoever calls them: for a
+         * mod whose one generator builds many structures. Each class must be named with {@link FeatureGates#target}
+         * before it loads (a mod's constructor), so the patch reaches it.
+         */
+        public Definition features(String... classNames) {
+            this.features.addAll(java.util.Arrays.asList(classNames));
+            return this;
+        }
+
+        /** A biome check beside the ids: the mod's own biome rules, so the grid does not pick land it refuses. */
+        public Definition biomeTest(java.util.function.Predicate<Biome> test) {
+            this.biomeTest = test;
+            return this;
+        }
+
+        /**
+         * Leaves this set out of {@link SpacedSet#ALL} both ways: for structures that share land with everything
+         * (underground dungeons every few chunks), which would otherwise keep every other set away.
+         */
+        public Definition notInAll() {
+            this.inAll = false;
+            return this;
+        }
+
+        /** Runs the builder in every chunk, for structures built piece by piece across chunks (see {@link SpacedSet#everyChunk}). */
+        public Definition everyChunk() {
+            this.everyChunk = true;
+            return this;
+        }
+
         public Definition locateOffset(int x, int y, int z) {
             this.offsetX = x;
             this.offsetY = y;
@@ -195,9 +227,14 @@ public final class StructureSpacing {
 
         /** At load complete, when biome tags can be read. */
         SpacedSet build() {
-            return new SpacedSet(this.id, new ScatteredPlacement(this.spacing, this.separation, this.salt, this.triangular),
+            SpacedSet s = new SpacedSet(this.id, new ScatteredPlacement(this.spacing, this.separation, this.salt, this.triangular),
                     this.frequency, tags(this.biomes), tags(this.biomesExcluded), this.dimensions, this.exclusionSet,
                     this.exclusionChunks, this.generatorClass, this.builder, this.offsetX, this.offsetY, this.offsetZ, "code");
+            s.inAll = this.inAll;
+            s.everyChunk = this.everyChunk;
+            s.biomeTest = this.biomeTest;
+            s.features = Collections.unmodifiableList(new ArrayList<String>(this.features));
+            return s;
         }
 
         private static Set<String> tags(List<String> idsOrTags) {
@@ -315,6 +352,7 @@ public final class StructureSpacing {
             WorldGenerators.gate(e.getKey(), new ClassGate(e.getValue()));
         }
         WorldGenerators.apply();
+        FeatureGates.load(SETS);
     }
 
     private static String ids(List<SpacedSet> sets) {
@@ -328,8 +366,9 @@ public final class StructureSpacing {
     /**
      * A set file: {@code placement} as today's {@code random_spread} (with {@code exclusion_zone}), {@code biomes},
      * {@code biomes_excluded}, {@code dimensions} and {@code source}: {@code {"type": "world_generator", "class": ...}}
-     * gates any generator by class name. A file for a set that code defined keeps the code's builder and anything the
-     * file leaves out.
+     * gates any generator by class name; {@code {"type": "feature", "classes": [...]}} gates {@code WorldGenerator}
+     * classes (each must also be listed for the patch: {@link FeatureGates#target}). A file for a set that code defined
+     * keeps the code's builder, its mode and anything the file leaves out.
      */
     private static SpacedSet read(String id, JsonObject json, @Nullable SpacedSet base, String origin) {
         JsonObject p = json.getAsJsonObject("placement");
@@ -373,6 +412,7 @@ public final class StructureSpacing {
         }
         String generator = base != null ? base.generatorClass : null;
         SpacedSet.Builder builder = base != null ? base.builder : SpacedSet.RUN;
+        List<String> features = base != null ? base.features : Collections.<String>emptyList();
         if (json.has("source")) {
             JsonObject src = json.getAsJsonObject("source");
             String type = src.get("type").getAsString();
@@ -382,15 +422,23 @@ public final class StructureSpacing {
                     builder = SpacedSet.RUN;
                 }
                 generator = cls;
+            } else if ("feature".equals(type) || "structurespacing:feature".equals(type)) {
+                features = new ArrayList<String>();
+                for (JsonElement e : src.getAsJsonArray("classes")) {
+                    features.add(e.getAsString());
+                }
+                generator = null;
             } else if (!"adapter".equals(type) && !"structurespacing:adapter".equals(type)) {
                 throw new IllegalArgumentException("unknown source type " + type);
             }
         }
-        if (generator == null) {
+        if (generator == null && features.isEmpty()) {
             throw new IllegalArgumentException("no source: give {\"type\": \"world_generator\", \"class\": ...}");
         }
-        return new SpacedSet(id, grid, frequency, biomes, excluded, dims, exclusionSet, exclusionChunks, generator, builder,
-                ox, oy, oz, origin);
+        SpacedSet out = new SpacedSet(id, grid, frequency, biomes, excluded, dims, exclusionSet, exclusionChunks, generator,
+                builder, ox, oy, oz, origin);
+        out.features = Collections.unmodifiableList(new ArrayList<String>(features));
+        return base != null ? out.with(base) : out;
     }
 
     /** Fills spacing, separation and salt a file leaves out from the code's set, and the type. */
@@ -437,12 +485,36 @@ public final class StructureSpacing {
 
     /** Whether managed sets decide where their structures go in this world: worlds made with structure spacing installed. */
     public static boolean enabled(World world) {
-        return SpawnLog.of(world).enabled(world);
+        return !BASELINE && SpawnLog.of(world).enabled(world);
     }
 
     /** Whether the set starts in this chunk (cached). */
     public static boolean isStart(World world, SpacedSet set, int chunkX, int chunkZ) {
         return verdict(world, set, chunkX, chunkZ, 0).result == Result.START;
+    }
+
+    /**
+     * The set's starts within {@code r} chunks (a square) of a chunk, in no order: for a builder of
+     * {@link Definition#everyChunk} structures, which builds the part of each that reaches its chunk.
+     */
+    public static List<ChunkPos> startsNear(World world, SpacedSet set, int chunkX, int chunkZ, int r) {
+        List<ChunkPos> out = new ArrayList<ChunkPos>();
+        int spacing = set.grid.spacing();
+        long seed = world.getSeed();
+        for (int rx = Math.floorDiv(chunkX - r, spacing); rx <= Math.floorDiv(chunkX + r, spacing); rx++) {
+            for (int rz = Math.floorDiv(chunkZ - r, spacing); rz <= Math.floorDiv(chunkZ + r, spacing); rz++) {
+                ChunkPos c = set.grid.candidate(seed, rx * spacing, rz * spacing);
+                if (Math.abs(c.x - chunkX) <= r && Math.abs(c.z - chunkZ) <= r && isStart(world, set, c.x, c.z)) {
+                    out.add(c);
+                }
+            }
+        }
+        return out;
+    }
+
+    /** Logs a start's outcome, for builders that build outside {@link SpacedSet.Builder} (every-chunk sets). */
+    public static void record(World world, SpacedSet set, int chunkX, int chunkZ, boolean built) {
+        SpawnLog.of(world).record(set.id, chunkX, chunkZ, built);
     }
 
     /** Why the set does or does not start in this chunk. */
@@ -458,6 +530,12 @@ public final class StructureSpacing {
         Boolean built = SpawnLog.of(world).built(set.id, chunkX, chunkZ);
         return built != null ? built : isStart(world, set, chunkX, chunkZ);
     }
+
+    /**
+     * {@code -Dbackportcore.spacing.baseline=true}: every set is loaded but none decides anything, and gated features
+     * still log where they built: the mods' own layout, to compare against.
+     */
+    static final boolean BASELINE = Boolean.getBoolean("backportcore.spacing.baseline");
 
     private static final int MAX_DEPTH = 8;
     private static final int CACHE_SIZE = 4096;
@@ -508,10 +586,11 @@ public final class StructureSpacing {
         if (!set.dimensions.contains(world.provider.getDimension())) {
             return DIMENSION;
         }
-        if (!set.biomes.isEmpty() || !set.biomesExcluded.isEmpty()) {
+        if (!set.biomes.isEmpty() || !set.biomesExcluded.isEmpty() || set.biomeTest != null) {
             Biome b = world.getBiomeProvider().getBiome(new BlockPos((chunkX << 4) + 8, 64, (chunkZ << 4) + 8), null);
             String id = b == null ? null : BiomeLocate.id(b);
-            if (id == null || !set.biomes.isEmpty() && !set.biomes.contains(id) || set.biomesExcluded.contains(id)) {
+            if (id == null || !set.biomes.isEmpty() && !set.biomes.contains(id) || set.biomesExcluded.contains(id)
+                    || set.biomeTest != null && !set.biomeTest.test(b)) {
                 return new Verdict(Result.BIOME, id);
             }
         }
@@ -659,6 +738,14 @@ public final class StructureSpacing {
                         continue;
                     }
                     managed = true;
+                    if (s.everyChunk) {
+                        try {
+                            s.builder.build(generator, random, chunkX, chunkZ, world, chunkGenerator, chunkProvider);
+                        } catch (RuntimeException | LinkageError e) {
+                            BackportCore.LOGGER.error("Structure spacing: {} threw building in chunk {}, {}.", s.id, chunkX, chunkZ, e);
+                        }
+                        return;
+                    }
                     if (isStart(world, s, chunkX, chunkZ)) {
                         build(s, generator, random, chunkX, chunkZ, world, chunkGenerator, chunkProvider);
                         return;
@@ -672,74 +759,17 @@ public final class StructureSpacing {
         }
     }
 
-    @Nullable
-    private static Field dirty;
-    private static boolean dirtyFailed;
-
-    /**
-     * Builds a start and logs whether it built anything: every loaded chunk within {@link #WATCH} chunks of the start
-     * is marked clean first, and any that is marked changed after held a block the build set. (Mods place a structure
-     * some way off the chunk they decide it for: Roguelike up to 100 blocks.) Chunks first loaded by the build are not
-     * watched.
-     */
-    private static final int WATCH = 7;
-    private static final int SIDE = 2 * WATCH + 1;
-
+    /** Builds a start and logs whether it built anything ({@link Watch}). */
     static void build(SpacedSet set, @Nullable IWorldGenerator generator, Random random, int chunkX, int chunkZ, World world,
                       IChunkGenerator chunkGenerator, IChunkProvider chunkProvider) {
-        Chunk[] around = new Chunk[SIDE * SIDE];
-        boolean[] was = new boolean[SIDE * SIDE];
-        Field f = dirtyField();
-        if (f != null) {
-            for (int i = 0; i < around.length; i++) {
-                Chunk c = chunkProvider.getLoadedChunk(chunkX - WATCH + i % SIDE, chunkZ - WATCH + i / SIDE);
-                if (c != null) {
-                    around[i] = c;
-                    try {
-                        was[i] = f.getBoolean(c);
-                        f.setBoolean(c, false);
-                    } catch (IllegalAccessException e) {
-                        around[i] = null;
-                    }
-                }
-            }
-        }
-        boolean built = false;
+        Watch watch = Watch.begin(chunkProvider, chunkX, chunkZ);
         try {
             set.builder.build(generator, random, chunkX, chunkZ, world, chunkGenerator, chunkProvider);
         } catch (RuntimeException | LinkageError e) {
             BackportCore.LOGGER.error("Structure spacing: {} threw building at chunk {}, {}.", set.id, chunkX, chunkZ, e);
         } finally {
-            if (f != null) {
-                for (int i = 0; i < around.length; i++) {
-                    Chunk c = around[i];
-                    if (c != null) {
-                        try {
-                            built |= f.getBoolean(c);
-                            f.setBoolean(c, was[i] || f.getBoolean(c));
-                        } catch (IllegalAccessException ignored) {
-                            // Read above.
-                        }
-                    }
-                }
-            } else {
-                built = true;
-            }
-            SpawnLog.of(world).record(set.id, chunkX, chunkZ, built);
+            SpawnLog.of(world).record(set.id, chunkX, chunkZ, watch.end());
         }
-    }
-
-    @Nullable
-    private static synchronized Field dirtyField() {
-        if (dirty == null && !dirtyFailed) {
-            try {
-                dirty = ReflectionHelper.findField(Chunk.class, "dirty", "field_76643_l");
-            } catch (RuntimeException e) {
-                dirtyFailed = true;
-                BackportCore.LOGGER.warn("Structure spacing: chunks' changed flag could not be read; every start is logged as built.");
-            }
-        }
-        return dirty;
     }
 
     /** For tests: forget every cached decision. */

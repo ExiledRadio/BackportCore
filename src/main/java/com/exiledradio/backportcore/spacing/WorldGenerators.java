@@ -94,6 +94,20 @@ public final class WorldGenerators {
         return generator instanceof Gated ? ((Gated) generator).generator : generator;
     }
 
+    /** @return the registered generator of this class (the mod's own, not a wrapper), or null */
+    @Nullable
+    public static IWorldGenerator find(String className) {
+        List<IWorldGenerator> sorted = sorted();
+        if (sorted != null) {
+            for (IWorldGenerator g : sorted) {
+                if (unwrap(g).getClass().getName().equals(className)) {
+                    return unwrap(g);
+                }
+            }
+        }
+        return null;
+    }
+
     /** @return every registered generator's class name (the mod's own, not a wrapper's), in Forge's run order */
     public static List<String> classNames() {
         List<String> out = new ArrayList<String>();
@@ -134,7 +148,7 @@ public final class WorldGenerators {
                 set.remove(e.getKey());
                 set.add(e.getValue());
                 index.put(e.getValue(), weight == null ? 0 : weight);
-                BackportCore.LOGGER.info("Structure spacing: {} now runs only where its structure set allows.",
+                BackportCore.LOGGER.info("Structure spacing: {} now runs through its structure sets' gate.",
                         unwrap(e.getKey()).getClass().getName());
             }
             // Forge sorts again on the next chunk.

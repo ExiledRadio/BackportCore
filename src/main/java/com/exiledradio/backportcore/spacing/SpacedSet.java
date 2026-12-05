@@ -62,6 +62,18 @@ public final class SpacedSet {
     final int offsetX, offsetY, offsetZ;
     /** Where it came from, for the log and {@code why}. */
     final String origin;
+    /** Whether {@link #ALL} names this set: false for a set that should neither keep others away nor be kept away. */
+    boolean inAll = true;
+    /**
+     * The builder runs in every chunk of a managed dimension, not only in starts: for structures built across many
+     * chunks, whose builder asks {@link StructureSpacing#startsNear} which starts reach the chunk.
+     */
+    boolean everyChunk;
+    /** A biome check beside the ids (a mod's own biome rules), or null. */
+    @Nullable
+    java.util.function.Predicate<net.minecraft.world.biome.Biome> biomeTest;
+    /** {@code WorldGenerator} classes gated by {@link FeatureGates}: each runs only in this set's starts. */
+    java.util.List<String> features = java.util.Collections.emptyList();
 
     SpacedSet(String id, ScatteredPlacement grid, float frequency, Set<String> biomes, Set<String> biomesExcluded,
               Set<Integer> dimensions, @Nullable String exclusionSet, int exclusionChunks, @Nullable String generatorClass,
@@ -106,11 +118,22 @@ public final class SpacedSet {
     /** Whether this set's zone keeps it away from {@code other}'s starts. */
     boolean covers(SpacedSet other) {
         return this.exclusionSet != null && this.exclusionChunks > 0
-                && (ALL.equals(this.exclusionSet) || this.exclusionSet.equals(other.id));
+                && (ALL.equals(this.exclusionSet) ? this.inAll && other.inAll : this.exclusionSet.equals(other.id));
     }
 
     boolean coversAll() {
-        return ALL.equals(this.exclusionSet) && this.exclusionChunks > 0;
+        return ALL.equals(this.exclusionSet) && this.exclusionChunks > 0 && this.inAll;
+    }
+
+    /** Copies what code gave and data cannot: the builder's mode, biome test and features. */
+    SpacedSet with(SpacedSet base) {
+        this.inAll = base.inAll;
+        this.everyChunk = base.everyChunk;
+        this.biomeTest = base.biomeTest;
+        if (this.features.isEmpty()) {
+            this.features = base.features;
+        }
+        return this;
     }
 
     @Override
