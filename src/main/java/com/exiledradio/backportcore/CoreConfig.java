@@ -417,6 +417,8 @@ public final class CoreConfig {
                 "is used as it is, as today's game does."
         })
         @Setting.Server
+        // Hidden until the loot phase of the data-pack plan reads pack loot tables.
+        @Setting.Hidden
         public boolean keepFamilyLootAdditions = true;
     }
 

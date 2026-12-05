@@ -524,7 +524,8 @@ public final class SettingsModel {
         String toggle = feature != null && !feature.toggle().isEmpty() ? feature.toggle() : "enabled";
         List<Field> nested = new ArrayList<Field>();
         for (Field f : instance.getClass().getDeclaredFields()) {
-            if (!Modifier.isPublic(f.getModifiers()) || Modifier.isStatic(f.getModifiers()) || f.isAnnotationPresent(Config.Ignore.class)) {
+            if (!Modifier.isPublic(f.getModifiers()) || Modifier.isStatic(f.getModifiers()) || f.isAnnotationPresent(Config.Ignore.class)
+                    || f.isAnnotationPresent(Setting.Hidden.class)) {
                 continue;
             }
             if (isValue(f.getType())) {

@@ -29,6 +29,15 @@ public final class Setting {
         String toggle() default "";
     }
 
+    /**
+     * Kept in the config file and read as usual, but not shown on the settings screen: a setting whose feature is not
+     * finished yet. Since Core 1.8.0.
+     */
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.FIELD)
+    public @interface Hidden {
+    }
+
     /** Read only by the client: each player sets it for their own game, also on a server. */
     @Retention(RetentionPolicy.RUNTIME)
     @Target(ElementType.FIELD)
