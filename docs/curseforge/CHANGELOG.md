@@ -13,6 +13,7 @@
 *   Fixed: lectern and book page sounds were missing their files.
 *   Simulation Distance and Chunk Updates are in Video Settings at every Look Version, not only 1.18 and later.
 *   Fixed: the sea pickle showed its internal name instead of "Sea Pickle".
+*   Fixed: the deepslate Core supplies (without Caves & Cliffs Backport) lay on its side when placed with `/fill` or `/setblock` without a data value, or by a structure that gives no axis. It now stands upright, as vanilla's.
 
 # 1.6.3
 

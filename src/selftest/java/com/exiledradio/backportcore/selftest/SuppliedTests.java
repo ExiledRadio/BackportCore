@@ -126,6 +126,10 @@ final class SuppliedTests {
             IBlockState x = ModernPalette.resolve("minecraft:deepslate[axis=x]").state;
             check("supplied: deepslate axis=x", x != null && x.getBlock() == deepslate && deepslate.getMetaFromState(x) == 4,
                     x == null ? null : deepslate.getMetaFromState(x));
+            check("supplied: deepslate's default state is axis=y, as vanilla's", deepslate.getMetaFromState(deepslate.getDefaultState()) == 0,
+                    deepslate.getDefaultState());
+            IBlockState bare = ModernPalette.resolve("minecraft:deepslate").state;
+            check("supplied: deepslate with no axis stands upright", bare != null && deepslate.getMetaFromState(bare) == 0, bare);
             check("supplied: deepslate's numbers are today's", deepslate.getBlockHardness(deepslate.getDefaultState(), world, BlockPos.ORIGIN) == 3.0F
                     && Math.abs(deepslate.getExplosionResistance(null) - 6.0F) < 0.01F && "pickaxe".equals(deepslate.getHarvestTool(deepslate.getDefaultState())),
                     deepslate.getExplosionResistance(null));
