@@ -44,6 +44,12 @@ public final class ClientModernPackShots {
     private static final String WORLD = "bc-modernpack-shots";
     private static final int Y = 4;
 
+    /** The shots' file name prefix: the variable's value, or {@code modernpacks}. */
+    private static String prefix() {
+        String v = System.getenv("BACKPORTCORE_MODERNPACKSHOTS");
+        return v == null || v.isEmpty() || v.equals("1") ? "modernpacks" : v;
+    }
+
     public static boolean active() {
         return System.getenv("BACKPORTCORE_MODERNPACKSHOTS") != null;
     }
@@ -59,7 +65,7 @@ public final class ClientModernPackShots {
 
     @SubscribeEvent
     public void hud(RenderGameOverlayEvent.Pre event) {
-        if (this.stage >= 3) {
+        if (this.stage >= 3 && this.stage < 5) {
             event.setCanceled(true);
         }
     }
@@ -95,7 +101,7 @@ public final class ClientModernPackShots {
                     resize.invoke(mc, 1600, 900);
                 }
                 if (mc.currentScreen instanceof GuiMainMenu && this.ticks > 80) {
-                    this.shot = "modernpacks-title";
+                    this.shot = prefix() + "-title";
                     this.stage = 0;
                     this.ticks = 0;
                 }
@@ -107,12 +113,14 @@ public final class ClientModernPackShots {
                 break;
             case 1:
                 if (this.ticks > 20) {
-                    this.shot = "modernpacks-list";
+                    this.shot = prefix() + "-list";
                     this.stage = 2;
                     this.ticks = 0;
                 }
                 break;
             case 2:
+                aboveDevForge(mc);
+                mc.refreshResources();
                 mc.displayGuiScreen(new GuiMainMenu());
                 FileUtils.deleteDirectory(new File(mc.gameDir, "saves/" + WORLD));
                 mc.gameSettings.tutorialStep = net.minecraft.client.tutorial.TutorialSteps.NONE;
@@ -121,6 +129,9 @@ public final class ClientModernPackShots {
                 this.ticks = 0;
                 break;
             case 3:
+                if (mc.currentScreen instanceof net.minecraft.client.gui.GuiIngameMenu) {
+                    mc.displayGuiScreen(null); // lost focus while the world loaded
+                }
                 if (mc.world != null && mc.player != null && mc.currentScreen == null && this.ticks > 40) {
                     build(mc);
                     mc.gameSettings.fovSetting = 70.0F;
@@ -131,14 +142,57 @@ public final class ClientModernPackShots {
                 break;
             case 4:
                 if (this.ticks > 80) {
-                    this.shot = "modernpacks-world";
+                    this.shot = prefix() + "-world";
                     this.stage = 5;
+                    this.ticks = 0;
                 }
                 break;
             case 5:
+                // The horse family side on, close (Core's 1.14 model with the modern layer's or the pack's textures).
+                if (this.ticks == 1) {
+                    MinecraftServer server = mc.getIntegratedServer();
+                    server.addScheduledTask(() -> {
+                        EntityPlayerMP p = server.getPlayerList().getPlayers().get(0);
+                        p.connection.setPlayerLocation(5.5, Y + 0.4, 19.0, 180F, 8F);
+                    });
+                }
+                if (this.ticks > 60) {
+                    this.shot = prefix() + "-horses";
+                    this.stage = 51;
+                    this.ticks = 0;
+                }
+                break;
+            case 51:
+                // Chests (single, double, trapped, ender), a patterned banner and shield: 1.15 re-laid them out.
+                if (this.ticks == 1) {
+                    MinecraftServer server = mc.getIntegratedServer();
+                    server.addScheduledTask(() -> {
+                        EntityPlayerMP p = server.getPlayerList().getPlayers().get(0);
+                        p.connection.setPlayerLocation(33.5, Y + 1.9, 7.5, 180F, 12F);
+                    });
+                }
+                if (this.ticks > 60) {
+                    this.shot = prefix() + "-chests";
+                    this.stage = 50;
+                    this.ticks = 0;
+                }
+                break;
+            case 50:
+                mc.gameSettings.hideGUI = false;
+                mc.displayGuiScreen(new net.minecraft.client.gui.inventory.GuiInventory(mc.player));
+                this.stage = 6;
+                this.ticks = 0;
+                break;
+            case 6:
+                if (this.ticks > 20) {
+                    this.shot = prefix() + "-inventory";
+                    this.stage = 7;
+                }
+                break;
+            case 7:
                 BackportCore.LOGGER.info("MODERN PACK SHOTS DONE");
                 mc.shutdown();
-                this.stage = 6;
+                this.stage = 8;
                 break;
             default:
                 break;
@@ -151,6 +205,49 @@ public final class ClientModernPackShots {
      * (backportcore:blocks/modern/deepslate from vanilla's block/deepslate, blue), a chest (1.15 layout: vanilla), and
      * tall grass (block/short_grass) in front; a diamond (item/diamond, purple) in a frame above.
      */
+    private static void chests(WorldServer w) {
+        net.minecraft.util.EnumFacing south = net.minecraft.util.EnumFacing.SOUTH;
+        w.setBlockState(new BlockPos(30, Y, 0), Blocks.CHEST.getDefaultState().withProperty(net.minecraft.block.BlockChest.FACING, south), 3);
+        w.setBlockState(new BlockPos(32, Y, 0), Blocks.CHEST.getDefaultState().withProperty(net.minecraft.block.BlockChest.FACING, south), 3);
+        w.setBlockState(new BlockPos(33, Y, 0), Blocks.CHEST.getDefaultState().withProperty(net.minecraft.block.BlockChest.FACING, south), 3);
+        w.setBlockState(new BlockPos(35, Y, 0), Blocks.TRAPPED_CHEST.getDefaultState().withProperty(net.minecraft.block.BlockChest.FACING, south), 3);
+        w.setBlockState(new BlockPos(37, Y, 0), Blocks.ENDER_CHEST.getDefaultState().withProperty(net.minecraft.block.BlockEnderChest.FACING, south), 3);
+        net.minecraft.nbt.NBTTagList patterns = new net.minecraft.nbt.NBTTagList();
+        String[][] ps = {{"bo", "11"}, {"cre", "0"}, {"bs", "14"}, {"mc", "4"}};
+        for (String[] p : ps) {
+            net.minecraft.nbt.NBTTagCompound t = new net.minecraft.nbt.NBTTagCompound();
+            t.setString("Pattern", p[0]);
+            t.setInteger("Color", Integer.parseInt(p[1]));
+            patterns.appendTag(t);
+        }
+        ItemStack banner = net.minecraft.item.ItemBanner.makeBanner(net.minecraft.item.EnumDyeColor.WHITE, patterns);
+        BlockPos bp = new BlockPos(39, Y, 0);
+        w.setBlockState(bp, Blocks.STANDING_BANNER.getDefaultState(), 3);
+        net.minecraft.tileentity.TileEntity te = w.getTileEntity(bp);
+        if (te instanceof net.minecraft.tileentity.TileEntityBanner) {
+            ((net.minecraft.tileentity.TileEntityBanner) te).setItemValues(banner, false);
+            te.markDirty();
+            w.notifyBlockUpdate(bp, w.getBlockState(bp), w.getBlockState(bp), 3);
+        }
+        ItemStack shield = new ItemStack(Items.SHIELD);
+        net.minecraft.nbt.NBTTagCompound tag = new net.minecraft.nbt.NBTTagCompound();
+        net.minecraft.nbt.NBTTagCompound bet = new net.minecraft.nbt.NBTTagCompound();
+        bet.setInteger("Base", 4); // shields store the base dye as 15 - color... any is fine
+        bet.setTag("Patterns", patterns.copy());
+        tag.setTag("BlockEntityTag", bet);
+        shield.setTagCompound(tag);
+        net.minecraft.entity.monster.EntityZombie z = new net.minecraft.entity.monster.EntityZombie(w);
+        z.setNoAI(true);
+        z.setLocationAndAngles(28.5, Y, 1.5, 0F, 0F);
+        z.rotationYawHead = 0F;
+        z.renderYawOffset = 0F;
+        z.prevRenderYawOffset = 0F;
+        z.setHeldItem(net.minecraft.util.EnumHand.OFF_HAND, shield);
+        z.setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, shield.copy());
+        z.setItemStackToSlot(net.minecraft.inventory.EntityEquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET)); // no burning
+        w.spawnEntity(z);
+    }
+
     private void build(Minecraft mc) {
         MinecraftServer server = mc.getIntegratedServer();
         server.addScheduledTask(() -> {
@@ -170,12 +267,59 @@ public final class ClientModernPackShots {
             }
             w.setBlockState(new BlockPos(3, Y, 2), Blocks.TALLGRASS.getStateFromMeta(1), 2);
             w.setBlockState(new BlockPos(9, Y, 2), Blocks.TALLGRASS.getStateFromMeta(1), 2);
+            IBlockState[] more = {Blocks.GRASS.getDefaultState(), Blocks.LOG.getDefaultState(), Blocks.LEAVES.getDefaultState(),
+                    Blocks.BOOKSHELF.getDefaultState(), Blocks.CRAFTING_TABLE.getDefaultState(), Blocks.FURNACE.getDefaultState(),
+                    Blocks.GLASS.getDefaultState(), Blocks.STONEBRICK.getDefaultState(), Blocks.IRON_ORE.getDefaultState(),
+                    Blocks.DIAMOND_ORE.getDefaultState(), Blocks.SANDSTONE.getDefaultState(), Blocks.BRICK_BLOCK.getDefaultState(),
+                    Blocks.WOOL.getStateFromMeta(14), Blocks.HARDENED_CLAY.getDefaultState()};
+            for (int i = 0; i < more.length; i++) {
+                w.setBlockState(new BlockPos(i - 1, Y + 2, -1), more[i], 2);
+            }
+            chests(w);
+            String[] horses = {"horse", "horse", "donkey", "mule", "skeleton_horse", "zombie_horse"};
+            int[] variants = {0 | 1 << 8, 3 | 4 << 8, 0, 0, 0, 0};
+            for (int i = 0; i < horses.length; i++) {
+                net.minecraft.entity.Entity e = net.minecraft.entity.EntityList.createEntityByIDFromName(
+                        new net.minecraft.util.ResourceLocation(horses[i]), w);
+                if (e instanceof net.minecraft.entity.EntityLiving) {
+                    ((net.minecraft.entity.EntityLiving) e).setNoAI(true);
+                    if (e instanceof net.minecraft.entity.passive.EntityHorse) {
+                        ((net.minecraft.entity.passive.EntityHorse) e).setHorseVariant(variants[i]);
+                    }
+                    e.setLocationAndAngles(i * 3.0 - 2.0, Y, 11.5, 90F, 0F);
+                    ((net.minecraft.entity.EntityLiving) e).rotationYawHead = 90F;
+                    ((net.minecraft.entity.EntityLiving) e).renderYawOffset = 90F;
+                    ((net.minecraft.entity.EntityLiving) e).prevRenderYawOffset = 90F;
+                    w.spawnEntity(e);
+                }
+            }
+            String[] mobs = {"cow", "pig", "zombie", "creeper", "skeleton", "sheep"};
+            for (int i = 0; i < mobs.length; i++) {
+                net.minecraft.entity.Entity e = net.minecraft.entity.EntityList.createEntityByIDFromName(
+                        new net.minecraft.util.ResourceLocation(mobs[i]), w);
+                if (e instanceof net.minecraft.entity.EntityLiving) {
+                    ((net.minecraft.entity.EntityLiving) e).setNoAI(true);
+                    e.setLocationAndAngles(i * 2.2 + 0.5, Y, 3.5, 180F, 0F);
+                    ((net.minecraft.entity.EntityLiving) e).rotationYawHead = 180F;
+                    ((net.minecraft.entity.EntityLiving) e).renderYawOffset = 180F;
+                    w.spawnEntity(e);
+                }
+            }
+            for (EntityPlayerMP p : server.getPlayerList().getPlayers()) {
+                net.minecraft.item.Item[] hot = {Items.DIAMOND_SWORD, Items.IRON_PICKAXE, Items.BOW, Items.APPLE, Items.BREAD,
+                        Items.ENDER_PEARL, Items.REDSTONE, Items.GOLDEN_APPLE, Items.COMPASS};
+                for (int i = 0; i < hot.length; i++) {
+                    p.inventory.setInventorySlotContents(i, new ItemStack(hot[i]));
+                }
+                p.inventory.armorInventory.set(3, new ItemStack(Items.IRON_HELMET));
+                p.inventory.armorInventory.set(2, new ItemStack(Items.DIAMOND_CHESTPLATE));
+            }
             EntityItemFrame frame = new EntityItemFrame(w, new BlockPos(6, Y + 1, 0), EnumFacing.SOUTH);
             frame.setDisplayedItem(new ItemStack(Items.DIAMOND));
             w.spawnEntity(frame);
             BackportCore.LOGGER.info("MODERN PACK SHOTS: Core deepslate block {}", deepslate == null ? "missing" : deepslate.getRegistryName());
         });
-        double eyeX = 6.5, eyeY = Y + 2.6, eyeZ = 6.5;
+        double eyeX = 6.5, eyeY = Y + 3.2, eyeZ = 9.5;
         double dx = 6.5 - eyeX, dy = (Y + 0.8) - eyeY, dz = 0.5 - eyeZ;
         float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
         float pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
@@ -185,6 +329,26 @@ public final class ClientModernPackShots {
             p.sendPlayerAbilities();
             p.connection.setPlayerLocation(eyeX, eyeY - p.getEyeHeight(), eyeZ, yaw, pitch);
         });
+    }
+
+    /** Dev only: Forge's merged jar holds every vanilla asset above Core's packs (as ClientNetherrackShots). */
+    @SuppressWarnings("unchecked")
+    private static void aboveDevForge(Minecraft mc) throws Exception {
+        java.util.List<net.minecraft.client.resources.IResourcePack> packs = (java.util.List<net.minecraft.client.resources.IResourcePack>)
+                ReflectionHelper.findField(Minecraft.class, "defaultResourcePacks", "field_110449_ao").get(mc);
+        net.minecraft.client.resources.IResourcePack modern = null;
+        net.minecraft.client.resources.IResourcePack forge = null;
+        for (net.minecraft.client.resources.IResourcePack p : packs) {
+            if ((BackportCore.MOD_ID + ":modern").equals(p.getPackName())) {
+                modern = p;
+            } else if (p.getPackName().endsWith(":Minecraft Forge")) {
+                forge = p;
+            }
+        }
+        if (modern != null && forge != null) {
+            packs.remove(modern);
+            packs.add(packs.indexOf(forge) + 1, modern);
+        }
     }
 
     @SubscribeEvent

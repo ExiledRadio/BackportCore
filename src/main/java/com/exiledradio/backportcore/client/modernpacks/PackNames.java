@@ -18,7 +18,8 @@ import com.exiledradio.backportcore.BackportCore;
 /**
  * The generated tables a modern pack is read through, from {@code tools/textures/pack_names.py}:
  * {@code structure/texture_names.txt} (every 1.12.2 texture by the names later release lines gave it, and whether that
- * line's file fits 1.12.2's models) and {@code structure/sound_names.txt} (renamed sound events, today's -> 1.12.2's).
+ * line's file fits 1.12.2's models), {@code structure/texture_layouts.txt} (textures a later line re-laid-out, rebuilt
+ * from its files) and {@code structure/sound_names.txt} (renamed sound events, today's -> 1.12.2's).
  */
 final class PackNames {
 
@@ -48,6 +49,51 @@ final class PackNames {
         }
     }
 
+    /** A texture a later line re-laid-out, rebuilt in 1.12.2's layout from the pack's files (texture_layouts.txt). */
+    static final class Layout {
+        final int width;
+        final int height;
+        /** the first line (an index into the texture table's lines) laid out the new way */
+        final int line;
+        /** the width of the sources at 16x: a pack's own size over it is the scale */
+        final int sourceWidth;
+        final List<Copy> copies = new ArrayList<>();
+
+        Layout(int width, int height, int line, int sourceWidth) {
+            this.width = width;
+            this.height = height;
+            this.line = line;
+            this.sourceWidth = sourceWidth;
+        }
+    }
+
+    /** One rectangle of a source texture, flipped, copied into the rebuilt texture; at 16x. */
+    static final class Copy {
+        final String source;
+        final int x, y, w, h, dx, dy;
+        final boolean flipH, flipV;
+
+        Copy(String spec) {
+            // source:x,y,w,h:flip>dx,dy
+            int c1 = spec.indexOf(':'), c2 = spec.indexOf(':', c1 + 1), gt = spec.indexOf('>');
+            source = spec.substring(0, c1);
+            String[] r = spec.substring(c1 + 1, c2).split(",");
+            x = Integer.parseInt(r[0]);
+            y = Integer.parseInt(r[1]);
+            w = Integer.parseInt(r[2]);
+            h = Integer.parseInt(r[3]);
+            String flip = spec.substring(c2 + 1, gt);
+            flipH = flip.contains("h");
+            flipV = flip.contains("v");
+            String[] d = spec.substring(gt + 1).split(",");
+            dx = Integer.parseInt(d[0]);
+            dy = Integer.parseInt(d[1]);
+        }
+    }
+
+    private static final Map<String, Layout> LAYOUTS = new HashMap<>();
+    /** pattern mask folders (as {@code entity/banner/}) and the first line whose masks keep the opacity in alpha */
+    private static final Map<String, Integer> MASKS = new HashMap<>();
     private static final Map<String, List<Name>> TEXTURES = new HashMap<>();
     private static final Map<String, String> SOUNDS = new HashMap<>();
     /** The newest pack format of each release line in the texture table, in its order. */
@@ -81,6 +127,18 @@ final class PackNames {
                 names.add(new Name(parts[i].substring(0, bar), parts[i].substring(bar + 1)));
             }
             TEXTURES.put(parts[0], names);
+        });
+        read("texture_layouts.txt", line -> {
+            String[] parts = line.split(" ");
+            if (parts[0].equals("mask")) {
+                MASKS.put(parts[1], lineIndex(parts[2]));
+                return;
+            }
+            Layout l = new Layout(Integer.parseInt(parts[1]), Integer.parseInt(parts[2]), lineIndex(parts[3]), Integer.parseInt(parts[4]));
+            for (int i = 5; i < parts.length; i++) {
+                l.copies.add(new Copy(parts[i]));
+            }
+            LAYOUTS.put(parts[0], l);
         });
         read("sound_names.txt", line -> {
             int space = line.indexOf(' ');
@@ -118,6 +176,33 @@ final class PackNames {
         load();
         List<Name> names = TEXTURES.get(name);
         return names == null ? null : Collections.unmodifiableList(names);
+    }
+
+    private static int lineIndex(String name) {
+        for (int i = 0; i < lineNames.length; i++) {
+            if (lineNames[i].equals(name)) {
+                return i;
+            }
+        }
+        throw new IllegalArgumentException("unknown release line " + name);
+    }
+
+    /** @return how 1.12.2 texture {@code name} is rebuilt from a later line's files, or null */
+    @Nullable
+    static Layout layout(String name) {
+        load();
+        return LAYOUTS.get(name);
+    }
+
+    /** @return the first line whose pattern mask {@code name} keeps its opacity in alpha, or -1 if it is no mask */
+    static int maskLine(String name) {
+        load();
+        for (Map.Entry<String, Integer> e : MASKS.entrySet()) {
+            if (name.startsWith(e.getKey())) {
+                return e.getValue();
+            }
+        }
+        return -1;
     }
 
     /** @return 1.12.2's name of a sound event a later version renamed, or the name itself */

@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.client.modernpacks;
 
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.io.File;
 import java.io.FileInputStream;
@@ -20,6 +21,7 @@ import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
 import javax.annotation.Nullable;
+import javax.imageio.ImageIO;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.google.gson.Gson;
@@ -57,6 +59,13 @@ final class ModernPack implements IResourcePack, Closeable {
 
     /** The top-level folders of a namespace a modern pack is read for; anything else (models, blockstates, shaders...) is not. */
     private static final String[] SERVED = {"textures/", "sounds/", "lang/", "texts/"};
+    /**
+     * The textures banner and shield patterns are painted over: 1.12.2 paints into an image of the base's own type, so
+     * a palette PNG (as packs optimized with oxipng ship) turns every dye into its nearest palette color. The masks
+     * themselves are skipped unless 8 bit RGBA.
+     */
+    private static final Set<String> PATTERN_BASES = new HashSet<>(java.util.Arrays.asList(
+            "entity/banner_base", "entity/shield_base", "entity/shield_base_nopattern"));
     private static final Set<String> SERVED_FILES = new HashSet<>(java.util.Arrays.asList("sounds.json", "font/glyph_sizes.bin"));
 
     final IResourcePack wrapped;
@@ -146,11 +155,18 @@ final class ModernPack implements IResourcePack, Closeable {
     /** What answers a location: a file of the pack, and how it is turned into 1.12.2's. */
     private static final class Answer {
         final String file;
-        final char kind; // r: as is, l: lang json, s: sounds.json
+        final char kind; // r: as is, l: lang json, s: sounds.json, c: rebuilt from a layout, m: pattern mask, a: as RGBA
+        @Nullable
+        final PackNames.Layout layout;
 
         Answer(String file, char kind) {
+            this(file, kind, null);
+        }
+
+        Answer(String file, char kind, @Nullable PackNames.Layout layout) {
             this.file = file;
             this.kind = kind;
+            this.layout = layout;
         }
     }
 
@@ -166,7 +182,8 @@ final class ModernPack implements IResourcePack, Closeable {
             if (!a.file.equals(asIs) || a.kind != 'r') {
                 BackportCore.LOGGER.log(LOG ? org.apache.logging.log4j.Level.INFO : org.apache.logging.log4j.Level.DEBUG,
                         "Modern resource packs: {} {} <- {}{}", getPackName(), location, a.file,
-                        a.kind == 'l' ? " (lang json)" : a.kind == 's' ? " (sounds renamed)" : "");
+                        a.kind == 'l' ? " (lang json)" : a.kind == 's' ? " (sounds renamed)" : a.kind == 'c' ? " (rebuilt in 1.12.2's layout)"
+                                : a.kind == 'm' ? " (pattern mask)" : a.kind == 'a' ? " (as RGBA)" : "");
             }
         }
         return a;
@@ -192,11 +209,41 @@ final class ModernPack implements IResourcePack, Closeable {
             return f == null ? null : new Answer(f, ns.equals("minecraft") ? 's' : 'r');
         }
         if (path.startsWith("textures/")) {
+            if (ns.equals("minecraft") && path.endsWith(".png")) {
+                String name = path.substring("textures/".length(), path.length() - ".png".length());
+                Answer rebuilt = rebuilt(name);
+                if (rebuilt != null) {
+                    return rebuilt;
+                }
+                String f = texture(ns, path);
+                int mask = PackNames.maskLine(name);
+                return f == null ? null : new Answer(f, mask >= 0 ? (line >= mask ? 'm' : 'a') : PATTERN_BASES.contains(name) ? 'a' : 'r');
+            }
             String f = texture(ns, path);
             return f == null ? null : new Answer(f, 'r');
         }
         String f = find(ns, path);
         return f == null ? null : new Answer(f, 'r');
+    }
+
+    /** @return an answer rebuilding 1.12.2 texture {@code name} from the pack's re-laid-out files, when it has them all */
+    @Nullable
+    private Answer rebuilt(String name) {
+        PackNames.Layout layout = PackNames.layout(name);
+        if (layout == null || line < layout.line) {
+            return null;
+        }
+        String first = null;
+        for (PackNames.Copy c : layout.copies) {
+            String f = find("minecraft", "textures/" + c.source + ".png");
+            if (f == null) {
+                return null;
+            }
+            if (first == null) {
+                first = f;
+            }
+        }
+        return new Answer(first, 'c', layout);
     }
 
     /** @return the pack's file for a 1.12.2 texture or its {@code .mcmeta}, or null */
@@ -272,6 +319,12 @@ final class ModernPack implements IResourcePack, Closeable {
                 return lang(a.file);
             case 's':
                 return sounds(a.file);
+            case 'c':
+                return rebuild(a.layout);
+            case 'm':
+                return mask(a.file);
+            case 'a':
+                return rgba(a.file);
             default:
                 return files.open(a.file);
         }
@@ -365,6 +418,73 @@ final class ModernPack implements IResourcePack, Closeable {
             j = out;
         }
         return new ByteArrayInputStream(GSON.toJson(j).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private BufferedImage image(String file) throws IOException {
+        try (InputStream in = files.open(file)) {
+            BufferedImage img = ImageIO.read(in);
+            if (img == null) {
+                throw new IOException("not an image: " + file);
+            }
+            return img;
+        }
+    }
+
+    private static InputStream png(BufferedImage img) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(img, "png", out);
+        return new ByteArrayInputStream(out.toByteArray());
+    }
+
+    /** A texture rebuilt in 1.12.2's layout from the pack's files, at the pack's size (its first file's over 16x's). */
+    private InputStream rebuild(PackNames.Layout layout) throws IOException {
+        Map<String, BufferedImage> sources = new java.util.HashMap<>();
+        for (PackNames.Copy c : layout.copies) {
+            if (!sources.containsKey(c.source)) {
+                sources.put(c.source, image(find("minecraft", "textures/" + c.source + ".png")));
+            }
+        }
+        int scale = Math.max(1, sources.get(layout.copies.get(0).source).getWidth() / layout.sourceWidth);
+        BufferedImage out = new BufferedImage(layout.width * scale, layout.height * scale, BufferedImage.TYPE_INT_ARGB);
+        for (PackNames.Copy c : layout.copies) {
+            BufferedImage src = sources.get(c.source);
+            int s = Math.max(1, src.getWidth() / layout.sourceWidth); // a source of another size than the first is read at its own
+            int w = c.w * scale, h = c.h * scale;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int sx = (c.x * scale + (c.flipH ? w - 1 - x : x)) * s / scale;
+                    int sy = (c.y * scale + (c.flipV ? h - 1 - y : y)) * s / scale;
+                    if (sx < src.getWidth() && sy < src.getHeight()) {
+                        out.setRGB(c.dx * scale + x, c.dy * scale + y, src.getRGB(sx, sy));
+                    }
+                }
+            }
+        }
+        return png(out);
+    }
+
+    /** The file as an 8 bit RGBA PNG. */
+    private InputStream rgba(String file) throws IOException {
+        BufferedImage in = image(file);
+        if (in.getType() == BufferedImage.TYPE_4BYTE_ABGR) {
+            return files.open(file);
+        }
+        BufferedImage out = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        out.getGraphics().drawImage(in, 0, 0, null);
+        return png(out);
+    }
+
+    /** A pattern mask made white with its opacity in alpha (1.15 on), as 1.12.2's gray one reading it from red. */
+    private InputStream mask(String file) throws IOException {
+        BufferedImage in = image(file);
+        BufferedImage out = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < in.getHeight(); y++) {
+            for (int x = 0; x < in.getWidth(); x++) {
+                int a = in.getRGB(x, y) >>> 24;
+                out.setRGB(x, y, a == 0 ? 0 : 0xFF000000 | a << 16 | a << 8 | a);
+            }
+        }
+        return png(out);
     }
 
     // ---- the pack's files ----

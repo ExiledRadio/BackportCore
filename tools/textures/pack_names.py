@@ -5,6 +5,8 @@
 Writes src/main/resources/assets/backportcore/structure/:
   texture_names.txt  every 1.12.2 texture, with the names later release lines gave it and whether that line's file
                      still fits 1.12.2's models and UVs (build.misfit, the check the texture layers use)
+  texture_layouts.txt  1.15's chests rebuilt in 1.12.2's layout (pack_layouts.py, checked against 1.14.4) and its
+                     banner and shield pattern masks read as 1.12.2's
   sound_names.txt    sound events later versions renamed, today's name -> 1.12.2's, paired by their sound files
 
 Texture names come from layers.follow (generate.py's 1.12.2 -> 1.14.4 names, then tables.RENAMES line by line).
@@ -19,6 +21,10 @@ from layers import REPO, ATLAS, load_jars, follow  # noqa: E402
 from build import misfit, without_sprites, prefixed  # noqa: E402
 from tables import ACCEPT, LINES, JARS  # noqa: E402
 from generate import LAYOUT_ONLY_115  # noqa: E402  (chests, the dragon, banner and shield patterns)
+import pack_layouts  # noqa: E402
+
+# Pattern masks 1.15 made white with the opacity in alpha; 1.12.2 reads the opacity from red.
+MASKS = ('entity/banner/', 'entity/shield/')
 
 OUT = os.path.join(REPO, 'src', 'main', 'resources', 'assets', 'backportcore', 'structure')
 
@@ -60,8 +66,11 @@ def textures():
             if o.startswith(ATLAS):
                 marks[i] = '+'
                 continue
+            if i > 0 and o.startswith(MASKS):
+                marks[i] = '+'  # 1.15's white masks: read back as 1.12.2's gray ones (texture_layouts.txt)
+                continue
             if i > 0 and o.startswith(LAYOUT_ONLY_115):
-                marks[i] = '-'  # re-laid-out for 1.15's renderer, which the pixel check cannot see
+                marks[i] = '-'  # re-laid-out for 1.15's renderer: chests are rebuilt (texture_layouts.txt), the dragon is not
                 continue
             try:
                 why = misfit(o, without_sprites(o, old.image(o)), without_sprites(o, jar.image(n)), jar.mcmeta(n))
@@ -121,6 +130,14 @@ def save(name, lines):
     print('%s: %d lines' % (name, len(lines)))
 
 
+def layouts():
+    bad = pack_layouts.verify(JARS['1.14.4'], JARS['1.15.2'])
+    if bad:
+        raise SystemExit('pack_layouts does not rebuild 1.14.4: ' + ', '.join(bad))
+    return pack_layouts.lines() + ['mask %s 1.15' % m for m in MASKS]
+
+
 if __name__ == '__main__':
+    save('texture_layouts.txt', layouts())
     save('sound_names.txt', sounds())
     save('texture_names.txt', textures())

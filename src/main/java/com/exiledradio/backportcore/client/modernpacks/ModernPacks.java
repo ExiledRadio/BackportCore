@@ -111,7 +111,9 @@ public final class ModernPacks implements IResourceManagerReloadListener {
                 }
             }
         }
-        if (!names.equals(mc.gameSettings.resourcePacks)) {
+        // A pack 1.12.2 could not read at all (no pack_format) was never removed from the settings, only left out of
+        // the repository: compare with what the repository picked.
+        if (!names.equals(mc.gameSettings.resourcePacks) || !entries.equals(repo.getRepositoryEntries())) {
             repo.setRepositories(entries);
             mc.gameSettings.resourcePacks.clear();
             mc.gameSettings.resourcePacks.addAll(names);
