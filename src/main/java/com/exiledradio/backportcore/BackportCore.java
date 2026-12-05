@@ -171,6 +171,9 @@ public final class BackportCore {
         com.exiledradio.backportcore.light.LightUpdates.init();
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.light.LightUpdates.Events());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.light.LateLight.Events());
+        // Core's light engine (lighting.engine, off by default; P123, light/LightEngine).
+        com.exiledradio.backportcore.light.LightEngine.init();
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.light.LightEngine.Events());
         // 26.3's /swing: the animation and its duration reach the client (command/swing/).
         com.exiledradio.backportcore.command.swing.Swings.init();
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.command.tick.TickEvents());

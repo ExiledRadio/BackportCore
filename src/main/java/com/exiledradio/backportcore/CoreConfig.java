@@ -84,7 +84,28 @@ public final class CoreConfig {
     @Config.Comment("How often the backports' biomes generate. Also on the Biome Weights page.")
     public static final BiomeSettings biomes = new BiomeSettings();
 
+    @Setting.Feature(icon = "minecraft:torch")
+    @Config.LangKey("config.backportcore.lighting")
+    @Config.Comment("How the server works out light: Core's light engine, with the light bugs later versions fixed.")
+    public static final Lighting lighting = new Lighting();
+
     private CoreConfig() {
+    }
+
+    public static final class Lighting {
+
+        @Config.Comment({
+                "Core's light engine for server worlds (and the server of a singleplayer game), in place of",
+                "1.12.2's: light checks queue and are worked when the light is needed, with no range limit and",
+                "none lost while chunks around are missing. Fixes light left behind under large platforms,",
+                "worldgen light sources that light nothing, and light seams at chunk borders. Steps aside for",
+                "Alfheim, Phosphor, Hesperus and Cubic Chunks. Testing: off by default.",
+                "",
+                "Takes effect the next time the game starts."
+        })
+        @Setting.Server
+        @Config.RequiresMcRestart
+        public boolean engine = false;
     }
 
     public static final class StructureSettings {
