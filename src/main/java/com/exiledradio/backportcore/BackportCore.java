@@ -362,6 +362,8 @@ public final class BackportCore {
         event.registerServerCommand(new com.exiledradio.backportcore.structure.StructureCommand());
         // /reload also reads the tags again (tag/ReloadCommand), as today's does.
         event.registerServerCommand(new com.exiledradio.backportcore.tag.ReloadCommand());
+        // Canonical dumps of recipes, loot, tags, trades and advancements, for comparing builds (datapack/dump).
+        event.registerServerCommand(new com.exiledradio.backportcore.datapack.dump.DumpCommand());
         // Today's /datapack over Core's data packs (datapack/), with dataPacks.enabled.
         if (com.exiledradio.backportcore.datapack.PackRepository.active()) {
             event.registerServerCommand(new com.exiledradio.backportcore.datapack.DatapackCommand());

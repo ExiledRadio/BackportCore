@@ -100,6 +100,14 @@ public final class TradeRegistry {
         levels.get(level - 1).add(trade);
     }
 
+    /**
+     * @return every career key with trades added, sorted (for dumps)
+     * @since 1.8.0
+     */
+    public static synchronized java.util.Set<String> villagerCareerKeys() {
+        return new java.util.TreeSet<String>(VILLAGER.keySet());
+    }
+
     /** @return the trades other mods added to a career at one level, in the order they were added */
     public static synchronized List<VillagerTrade> villagerTrades(String careerKey, int level) {
         List<List<VillagerTrade>> levels = VILLAGER.get(careerKey);
