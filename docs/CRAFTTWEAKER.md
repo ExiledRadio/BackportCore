@@ -155,6 +155,17 @@ mods.backport.WaterColors.setFog("minecraft:river", 0x0A0A40);
 - Needs the Biome Water Colors setting on. Colors apply as the script runs; put the script on the server and every
   client.
 
+![Four biomes with loud water colors, blending at their borders, and the yellow underwater fog](images/water-color-overrides.png)
+
+The same colors as a script:
+
+```zenscript
+mods.backport.WaterColors.set("minecraft:plains", 0xF2D21B, 0x3D3005);
+mods.backport.WaterColors.set("minecraft:river", 0xD3262B, 0x3A0709);
+mods.backport.WaterColors.set("minecraft:ocean", 0x8A2BE2, 0x1F0A3D);
+mods.backport.WaterColors.set("minecraft:swampland", 0x5BE33A, 0x0E3A08);
+```
+
 ## Loot tables
 
 These are loot tables, so use LootTweaker.
