@@ -261,20 +261,43 @@ public final class RenderOptions {
         }
     }
 
-    /** From Core's client init. */
+    /** Texture Filtering or Anisotropic Filtering changed while Video Settings was open: applied when it closes. */
+    private static boolean filteringPending;
+
+    /**
+     * From Core's client init. Like vanilla's Mipmap Levels, a change made on Video Settings waits for the screen to
+     * close (Done or Esc), then applies once: the anisotropy, and one atlas rebuild when P120's border no longer fits.
+     * Clicking through the values rebuilds nothing. A change made anywhere else applies at once.
+     */
     static void init() {
-        Presentation.TEXTURE_FILTERING.onChange(v -> {
-            applyAnisotropy();
-            com.exiledradio.backportcore.render.client.AtlasPadding.optionChanged();
-        });
-        Presentation.MAX_ANISOTROPY.onChange(v -> {
-            applyAnisotropy();
-            com.exiledradio.backportcore.render.client.AtlasPadding.optionChanged();
-        });
+        Presentation.TEXTURE_FILTERING.onChange(v -> filteringChanged());
+        Presentation.MAX_ANISOTROPY.onChange(v -> filteringChanged());
+    }
+
+    private static void filteringChanged() {
+        if (Minecraft.getMinecraft().currentScreen instanceof net.minecraft.client.gui.GuiVideoSettings) {
+            filteringPending = true;
+            return;
+        }
+        applyFiltering();
+    }
+
+    private static void applyFiltering() {
+        filteringPending = false;
+        applyAnisotropy();
+        com.exiledradio.backportcore.render.client.AtlasPadding.optionChanged();
     }
 
     /** Forge event handlers; public for the event bus. */
     public static final class Events {
+
+        /** Video Settings closing: a Texture Filtering change made on it applies now. */
+        @SubscribeEvent
+        public void onGuiOpen(net.minecraftforge.client.event.GuiOpenEvent event) {
+            if (filteringPending && !(event.getGui() instanceof net.minecraft.client.gui.GuiVideoSettings)) {
+                applyFiltering();
+            }
+        }
 
         @SubscribeEvent
         public void onStitched(TextureStitchEvent.Post event) {

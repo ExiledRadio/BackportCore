@@ -45,7 +45,8 @@
 *   Patch P120 (`asm/AtlasPaddingTransformer`, `render/client/AtlasPadding`): with Anisotropic texture filtering on,
     block atlas sprites get a border of their own edge texels, so distant and slanted block edges no longer show lines
     of the neighboring sprite. The atlas grows (about 1.5x to 4x, by mipmap level) only while Anisotropic is on;
-    switching it rebuilds the atlas. Off, the atlas is 1.12.2's.
+    as Mipmap Levels, a change on Video Settings applies (with one atlas rebuild) when the screen closes, not on each
+    click. Off, the atlas is 1.12.2's.
 
 # 1.6.3
 
