@@ -36,7 +36,7 @@ import java.util.concurrent.Future;
 import java.util.Map;
 
 /**
- * Core's light engine (P123, docs/PATCHES.md): {@code lighting.engine}, off by default.
+ * Core's light engine (P123, docs/PATCHES.md): {@code lighting.engine}, on by default.
  *
  * <p>1.12.2's {@code World.checkLightFor} relights one position at once, through a flood fill that stops 17 blocks
  * out and that does nothing at all unless those 17 blocks are loaded. Light removed farther out stays (the bright

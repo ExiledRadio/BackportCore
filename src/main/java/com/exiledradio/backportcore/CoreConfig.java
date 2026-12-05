@@ -99,13 +99,13 @@ public final class CoreConfig {
                 "needed, with no range limit and none lost while chunks around are missing. Fixes light left",
                 "behind under large platforms, worldgen light sources that light nothing, and light seams. With",
                 "Alfheim, Phosphor or Hesperus installed it takes over from them (their lighting changes are",
-                "switched off). Steps aside for Cubic Chunks. Testing: off by default.",
+                "switched off). Steps aside for Cubic Chunks. Off: 1.12.2's light.",
                 "",
                 "Takes effect the next time the game starts."
         })
         @Setting.Server
         @Config.RequiresMcRestart
-        public boolean engine = false;
+        public boolean engine = true;
 
         @Config.Comment({
                 "With the light engine on: when a chunk generates, sky light that comes in sideways (under",

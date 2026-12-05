@@ -63,12 +63,12 @@ public final class LightTakeover {
                 && Launch.classLoader.getResource("dev/redstudio/alfheim/asm/AlfheimPlugin.class") != null;
     }
 
-    /** {@code B:engine=true} inside the {@code lighting} category of Core's config file. */
+    /** {@code B:engine} inside the {@code lighting} category of Core's config file; on (its default) when not there. */
     private static boolean engineOn() throws java.io.IOException {
         File home = Launch.minecraftHome != null ? Launch.minecraftHome : new File(".");
         File cfg = new File(new File(home, "config"), "backportcore.cfg");
         if (!cfg.isFile()) {
-            return false;
+            return true;
         }
         boolean inLighting = false;
         for (String line : Files.readAllLines(cfg.toPath(), StandardCharsets.UTF_8)) {
@@ -81,7 +81,7 @@ public final class LightTakeover {
                 return t.substring("B:engine=".length()).trim().equalsIgnoreCase("true");
             }
         }
-        return false;
+        return true;
     }
 
     private static boolean off(String config) throws ReflectiveOperationException {
