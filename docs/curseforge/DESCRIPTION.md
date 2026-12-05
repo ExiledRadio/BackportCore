@@ -30,9 +30,12 @@ Players: install it when a mod you use needs it. What it does in game is below.
 *   **The debug stick**, as in 1.13: `/give @p backportcore:debug_stick`.
 *   **One copy of each shared block**, so the backports never add the same block twice.
 *   **Dynamic Trees support**: each spot gets one kind of tree, Dynamic Trees' or the backport's, never both.
-*   **Biome Weights** for every backport's biomes, on the settings Family page and on Create New World.
+*   **Biome Weights** for every backport's biomes: a slider for each biome, on the settings Family page and on Create New World, to make it more common, rarer or turn it off. They apply in every world type, Caves & Cliffs worlds included, and only to newly generated chunks.
+*   **Smithing in JEI and HEI**, with Trails & Tales Backport installed: a Smithing page shows every armor trim pattern on every armor piece it fits, other mods' armor included, in every material, with 1.20's armor stand preview. Netherite upgrades get a page each.
 
 ![Netherrack, Netherending Ores' nether ores and quartz with 1.12.2's textures (left) and the modern ones (right)](https://media.forgecdn.net/attachments/2338/794/nether-textures-compare-jpg.jpg)
+
+![Biome Weights on the settings Family page: Update Aquatic's oceans turned up and down](https://media.forgecdn.net/attachments/2339/78/image-png.png)
 
 ![The world loading screen with its chunk map](https://media.forgecdn.net/attachments/description/1788299/description_96f157fd-e1aa-4adf-9557-379587df89e1.gif)
 
