@@ -94,6 +94,7 @@ usually work too.
 | Spartan Weaponry | 1.5.3, 1.6.1 |
 | Lycanites Mobs | 2.0.8.9, 2.0.8.10 |
 | Little Maid Reengaged | 9.3.8.fp.058 (FirisPatch) |
+| Extra Golems | 7.1.9 (Nether Update Backport adds a netherite golem; the golem head builds Tricky Trials Backport's copper golem) |
 | Waystones | 4.1.0 |
 | MrCrayfish's Furniture | |
 | KAGIC | X11p13 |
