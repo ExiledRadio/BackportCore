@@ -47,6 +47,10 @@
     of the neighboring sprite. The atlas grows (about 1.5x to 4x, by mipmap level) only while Anisotropic is on;
     as Mipmap Levels, a change on Video Settings applies (with one atlas rebuild) when the screen closes, not on each
     click. Off, the atlas is 1.12.2's.
+*   1.19.3's creative tabs list what they list and 1.12.2's never did (`creative.client.ModernTabs.unlisted`): firework
+    rockets at flight 1 to 3 (Tools & Utilities, Combat), farmland, the dirt path, the brown and red mushroom blocks
+    and the mushroom stem (Natural Blocks). The stem is the brown mushroom block at meta 15 with its own model and
+    name; placed, it becomes the all_stem block (`creative.MushroomStem`).
 
 # 1.6.3
 

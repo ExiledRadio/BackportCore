@@ -232,6 +232,8 @@ minecraft:skull.5 minecraft:dragon_head
 minecraft:golden_apple.0 minecraft:golden_apple
 minecraft:golden_apple.1 minecraft:enchanted_golden_apple
 minecraft:fireworks.0 minecraft:firework_rocket
+minecraft:brown_mushroom_block.15 minecraft:mushroom_stem
+minecraft:red_mushroom_block.15 minecraft:mushroom_stem
 minecraft:firework_charge.0 minecraft:firework_star
 minecraft:dye.0 minecraft:ink_sac
 minecraft:dye.1 minecraft:red_dye
