@@ -174,6 +174,9 @@ public final class BackportCore {
         com.exiledradio.backportcore.light.LightUpdates.init();
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.light.LightUpdates.Events());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.light.LateLight.Events());
+        // Core's light engine (lighting.engine, on by default; P123, light/LightEngine).
+        com.exiledradio.backportcore.light.LightEngine.init();
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.light.LightEngine.Events());
         // 26.3's /swing: the animation and its duration reach the client (command/swing/).
         com.exiledradio.backportcore.command.swing.Swings.init();
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.command.tick.TickEvents());
@@ -235,6 +238,7 @@ public final class BackportCore {
             com.exiledradio.backportcore.recipe.book.client.ClientBooks.init();
             com.exiledradio.backportcore.gameevent.client.VibrationClient.init();
             com.exiledradio.backportcore.light.client.LightUpdatesClient.init();
+            com.exiledradio.backportcore.light.client.LightEngineClient.init();
             // 1.20's armor trims, worn and on item icons (smithing/).
             com.exiledradio.backportcore.smithing.client.ArmorTrimsClient.init();
             // 1.21.5's spawn eggs, each its own texture (client.SpawnEggModels).

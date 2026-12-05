@@ -104,6 +104,8 @@ public final class LightUpdates {
 
         /** Sends the changes of the chunks players have, and forgets every change. */
         void flush() {
+            // Core's light engine works its queue first, so this tick's light goes out with it.
+            LightEngine.drain(this.world);
             if (this.changed.isEmpty()) {
                 return;
             }

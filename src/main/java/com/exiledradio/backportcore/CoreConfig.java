@@ -84,7 +84,62 @@ public final class CoreConfig {
     @Config.Comment("How often the backports' biomes generate. Also on the Biome Weights page.")
     public static final BiomeSettings biomes = new BiomeSettings();
 
+    @Setting.Feature(icon = "minecraft:torch")
+    @Config.LangKey("config.backportcore.lighting")
+    @Config.Comment("How the game works out light: Core's light engine, with the light bugs later versions fixed.")
+    public static final Lighting lighting = new Lighting();
+
     private CoreConfig() {
+    }
+
+    public static final class Lighting {
+
+        @Config.Comment({
+                "Core's light engine, in place of 1.12.2's: light checks queue and are worked when the light is",
+                "needed, with no range limit and none lost while chunks around are missing. Fixes light left",
+                "behind under large platforms, worldgen light sources that light nothing, and light seams. With",
+                "Alfheim, Phosphor or Hesperus installed it takes over from them (their lighting changes are",
+                "switched off). Steps aside for Cubic Chunks. Off: 1.12.2's light.",
+                "",
+                "Takes effect the next time the game starts."
+        })
+        @Setting.Server
+        @Config.RequiresMcRestart
+        public boolean engine = true;
+
+        @Config.Comment({
+                "With the light engine on: when a chunk generates, sky light that comes in sideways (under",
+                "overhangs and cliffs, inside the chunk and across its borders) is worked out at once. 1.12.2",
+                "lights a new chunk's columns straight down and leaves the rest until a player is near, so",
+                "generated land has dark seams and patches until then.",
+                "",
+                "Takes effect the next time the game starts."
+        })
+        @Setting.Server
+        @Config.RequiresMcRestart
+        public boolean worldgenSky = true;
+
+        @Config.Comment({
+                "With the light engine on: the client lights its own world with it too (light the client works",
+                "out for block changes before the server's arrives), a few milliseconds of each frame at most,",
+                "so large changes don't freeze a frame.",
+                "",
+                "Takes effect the next time the game starts."
+        })
+        @Setting.Client
+        @Config.RequiresMcRestart
+        public boolean client = true;
+
+        @Config.Comment({
+                "With the light engine on: when a chunk generates, the light sources its terrain was made with",
+                "(lava at the bottom of the world, the Nether's lava and glowstone) are lit. 1.12.2 leaves them dark",
+                "until the chunk ticks near a player.",
+                "",
+                "Takes effect the next time the game starts."
+        })
+        @Setting.Server
+        @Config.RequiresMcRestart
+        public boolean worldgenSources = true;
     }
 
     public static final class StructureSettings {

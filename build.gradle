@@ -183,6 +183,14 @@ if (project.hasProperty('selftest')) {
 			include 'com/exiledradio/backportcore/selftest/lookshots/**'
 		}
 	}
+	// P3 client light scenes and frame times in a real instance: see selftest/lightscenes/LightScenesMod.
+	// `gradlew lightScenesJar reobfLightScenesJar -Pselftest=all`.
+	task lightScenesJar(type: Jar) {
+		classifier = 'lightscenes'
+		from(sourceSets.main.output) {
+			include 'com/exiledradio/backportcore/selftest/lightscenes/**'
+		}
+	}
 	// Trims on other mods' armor in a real instance: see selftest/trimshots/TrimShotsMod.
 	// `gradlew trimShotsJar reobfTrimShotsJar -Pselftest=all`.
 	task trimShotsJar(type: Jar) {
@@ -230,6 +238,7 @@ if (project.hasProperty('selftest')) {
 		fogShotsJar { mappingType = 'SEARGE' }
 		trimShotsJar { mappingType = 'SEARGE' }
 		lookShotsJar { mappingType = 'SEARGE' }
+		lightScenesJar { mappingType = 'SEARGE' }
 		monumentCheckJar { mappingType = 'SEARGE' }
 		dynamicTreesCheckJar { mappingType = 'SEARGE' }
 	}

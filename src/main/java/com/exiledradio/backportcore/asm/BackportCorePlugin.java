@@ -26,6 +26,11 @@ import java.util.Map;
 @IFMLLoadingPlugin.SortingIndex(1500)
 public final class BackportCorePlugin implements IFMLLoadingPlugin {
 
+    public BackportCorePlugin() {
+        // P127: before any coremod queues its mixin configs.
+        LightTakeover.early();
+    }
+
     /** Every transformer, in the order FML runs them. */
     static final String[] TRANSFORMERS = {
             WaterTravelTransformer.class.getName(),
@@ -100,6 +105,8 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             AtlasPaddingTransformer.class.getName(),
             SubscriberOrderTransformer.class.getName(),
             ItemBlockTransformer.class.getName(),
+            LightEngineTransformer.class.getName(),
+            LightShapesTransformer.class.getName(),
     };
 
     @Override
