@@ -816,6 +816,9 @@ death.attack.freeze.player=%1$s was frozen to death by %2$s
 
 # 1.6.0: today's tags (tag.Tags).
 config.backportcore.tags=Tags
+config.backportcore.dataPacks=Data Packs
+backportcore.general.datapacks.enabled=Data Packs
+backportcore.general.datapacks.keepfamilylootadditions=Keep Backports' Loot
 backportcore.general.tags.oredictionarytags=Ore Dictionary Tags
 # 1.6.0: 1.13 swimming as a shared rule (pose.Swimming), moved from Update Aquatic Backport; Core decides without it.
 config.backportcore.movement=Movement
@@ -973,7 +976,7 @@ backportcore.general.commands.teammsg.tooltip=1.14's /teammsg and its alias /tm:
 backportcore.general.commands.swing.tooltip=26.3's /swing: make entities swing an arm, with an animation and a duration (permission level 2).
 backportcore.general.commands.test.tooltip=1.21.5's /test (permission level 2): run, create, locate, reset, clear and stop tests built from test instance blocks and data pack test instances. Off: no /test; the test blocks stay.
 backportcore.general.commands.gamerulenames.tooltip=1.21.11's game rule names: /gamerule suggests, lists and answers with advance_time, spawn_phantoms and the rest from the 1.21.11 look on. The old names (doDaylightCycle) still work when typed, and worlds keep them. Off: the old names are shown; the new ones still work.
-config.backportcore.structure.tooltip=Structures read from today's data files (data/<namespace>/worldgen), in mod jars and in config/backportcore/structures.
+config.backportcore.structure.tooltip=Structures read from today's data files (data/<namespace>/worldgen), in mod jars and in config/backportcore/datapacks.
 backportcore.general.structure.datastructures.tooltip=Generate the jigsaw structures today's data files describe: every structure set in data/<namespace>/worldgen/structure_set of a mod jar, or of a structure pack (a folder, .zip or .jar laid out like a datapack) in config/backportcore/structures. Off: none of them start.\n\nOnly changes chunks generated after it is changed. Takes effect the next time the game starts.
 backportcore.general.structure.blacklist.tooltip=Structure or structure set ids that are not generated, such as 'examplemod:tower' or 'examplemod:towers'; 'examplemod:*' leaves out every one of that namespace.\n\nTakes effect the next time the game starts.
 backportcore.general.structure.exportmodern.tooltip=When the structure block saves a structure (<world>/structures/<name>.nbt), also save a copy in today's format to <world>/generated/minecraft/structure/<name>.nbt, which today's Java Edition loads with a structure block. The 1.12.2 file is unchanged. /backportcore export-structure converts structures saved before.
@@ -983,7 +986,10 @@ config.backportcore.freezing.tooltip=Freeze ticks (1.17's frozen counter, with 2
 backportcore.general.freezing.freezeimmunemobs.tooltip=Mobs that never freeze, by id (modid:name), besides 26.4's: polar bears, snow golems and every undead mob. Freeze ticks are shared by the family: Caves & Cliffs' powder snow and Game Drops' Freezing effect both add to them.
 backportcore.general.freezing.freezehurtsextramobs.tooltip=Mobs that take five times the freeze damage, besides blazes, magma cubes and striders.
 backportcore.general.freezing.freezeimmunewearables.tooltip=Armor items that keep their wearer from freezing, by id, besides every piece of leather armor.
-config.backportcore.tags.tooltip=Today's tags (data/<namespace>/tags), read from mod jars and config/backportcore/structures.
+config.backportcore.dataPacks.tooltip=Data packs of today's versions: config/backportcore/datapacks, and each world's datapacks folder.
+backportcore.general.datapacks.enabled.tooltip=Read data packs as today's game does: each folder, .zip or .jar in config/backportcore/datapacks (config/backportcore/structures, its old name, still counts) and in a world's datapacks folder, with its pack.mcmeta overlays for the newest installed backport's version and its filter. /datapack lists the packs, switches them on and off, and writes a report of what Core reads. Off: only config/backportcore/structures is read, as before, and there is no /datapack. Takes effect the next time the game starts.
+backportcore.general.datapacks.keepfamilylootadditions.tooltip=When a data pack replaces a chest's loot table, the backports still add their own items to it (sherds, smithing templates and the rest), as they do to vanilla's table. Off: the pack's table is used as it is, as today's game does.
+config.backportcore.tags.tooltip=Today's tags (data/<namespace>/tags), read from mod jars and config/backportcore/datapacks.
 backportcore.general.tags.oredictionarytags.tooltip=Make tags from the Ore Dictionary: #ore:<name> for each name as it is (#ore:ingotiron), and today's #forge: and #c: tags for the names that have one (ingotIron is #forge:ingots/iron and #c:ingots/iron). A tag file with "replace": true takes their place. Off: only tag files count.
 config.backportcore.movement.tooltip=How players move, as later versions have it, for games without a backport that brings its own setting.
 backportcore.general.movement.swimming.tooltip=1.13's swimming: sprint with your head under water to swim, lying flat in a 0.6-block-tall shape, moving faster and following where you look, through one-block gaps. With Update Aquatic Backport installed, its swimming.enabled decides instead. On a server, the server's setting counts.

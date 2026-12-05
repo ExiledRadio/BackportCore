@@ -1,0 +1,617 @@
+package com.exiledradio.backportcore.datapack;
+
+import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.datapack.codec.DecodeException;
+import com.exiledradio.backportcore.structure.DataPacks;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import net.minecraftforge.common.DimensionManager;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.ModContainer;
+
+import javax.annotation.Nullable;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.OutputStreamWriter;
+import java.io.Reader;
+import java.io.Writer;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+/**
+ * Every data pack the game has, lowest first: mod jars' {@code data/} ({@code mod/<modid>}), the old drop-in folder
+ * {@code config/backportcore/structures/} ({@code structures/<name>}), the drop-in folder
+ * {@code config/backportcore/datapacks/} ({@code global/<name>}), then the running world's {@code datapacks/}
+ * ({@code file/<name>}, as today's game names them; server only). Reads each pack's {@code pack.mcmeta} for its
+ * formats, overlays and filter, and keeps which packs are switched off: global packs in
+ * {@code config/backportcore/datapacks.json}, a world's in {@code <world>/backportcore/datapacks.json}. Mod jars' data
+ * is the family's base layer and is always on.
+ *
+ * <p>Only while {@code dataPacks.enabled} is on; off, Core reads {@code config/backportcore/structures/} and world
+ * folders as it did before.
+ *
+ * @since 1.8.0
+ */
+public final class PackRepository {
+
+    /** The drop-in folder (decision D4), under the config folder. */
+    public static final String GLOBAL_FOLDER = "backportcore/datapacks";
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+
+    /** Where a pack comes from, lowest first. */
+    public enum Source {
+        MOD("mod"),
+        /** {@code config/backportcore/structures/}, the old name of the drop-in folder. */
+        STRUCTURES("structures"),
+        GLOBAL("global"),
+        WORLD("file");
+
+        public final String prefix;
+
+        Source(String prefix) {
+            this.prefix = prefix;
+        }
+    }
+
+    /** One pack. */
+    public static final class Pack {
+        public final String id;
+        public final Source source;
+        /** The folder, {@code .zip} or {@code .jar}. */
+        public final File file;
+        /** Where the pack starts inside {@link #file}: {@code ""}, or one top folder ({@code "MyPack/"}). */
+        public final String base;
+        public final PackMeta meta;
+        /** Why {@code pack.mcmeta} did not read (then {@link #meta} is {@link PackMeta#NONE}), or null. */
+        @Nullable
+        public final String metaProblem;
+        final boolean hasMeta;
+        boolean enabled = true;
+        @Nullable
+        private List<String> files;
+
+        Pack(String id, Source source, File file, String base, PackMeta meta, @Nullable String metaProblem, boolean hasMeta) {
+            this.id = id;
+            this.source = source;
+            this.file = file;
+            this.base = base;
+            this.meta = meta;
+            this.metaProblem = metaProblem;
+            this.hasMeta = hasMeta;
+        }
+
+        public boolean enabled() {
+            return this.enabled;
+        }
+
+        /** @return true for a mod jar's data, which cannot be switched off */
+        public boolean required() {
+            return this.source == Source.MOD;
+        }
+
+        /** @return the overlays that apply at the format Core claims, in file order (later ones on top) */
+        public List<PackMeta.Overlay> overlays() {
+            return this.meta.overlaysFor(PackFormats.claimed());
+        }
+
+        /**
+         * @return the format the pack's base files are read at: the lowest {@code pack.mcmeta} states, else guessed from
+         *         its folder names (see {@link #formatGuessed()})
+         */
+        public PackFormat baseFormat() {
+            PackFormat f = this.meta.baseFormat();
+            return f != null ? f : guessFormat(files());
+        }
+
+        /** @return true when {@link #baseFormat()} is a guess (no readable {@code pack.mcmeta}) */
+        public boolean formatGuessed() {
+            return this.meta.baseFormat() == null;
+        }
+
+        /** @return every file of the pack, from the pack's root ({@code data/...}, overlay folders), sorted */
+        public synchronized List<String> files() {
+            if (this.files == null) {
+                List<String> out = new ArrayList<String>();
+                try {
+                    listFiles(this.file, this.base, this.source == Source.MOD, out);
+                } catch (IOException | RuntimeException e) {
+                    BackportCore.LOGGER.error("Could not list data pack {}.", this.id, e);
+                }
+                Collections.sort(out);
+                this.files = Collections.unmodifiableList(out);
+            }
+            return this.files;
+        }
+
+        /** @return the file at {@code path} from the pack's root, or null */
+        @Nullable
+        public InputStream open(String path) throws IOException {
+            return PackRepository.open(this.file, this.base + path);
+        }
+
+        @Override
+        public String toString() {
+            return this.id;
+        }
+    }
+
+    private static final Object LOCK = new Object();
+    @Nullable
+    private static List<Pack> modPacks;
+    @Nullable
+    private static List<Pack> globalPacks;
+    /** A world's packs by its folder; read again after {@link #reload}. */
+    private static final Map<File, List<Pack>> WORLD_PACKS = new HashMap<File, List<Pack>>();
+
+    private PackRepository() {
+    }
+
+    /** @return true while {@code dataPacks.enabled} is on */
+    public static boolean active() {
+        return CoreConfig.dataPacks.enabled;
+    }
+
+    // ---- folders
+
+    /** @return {@code config/backportcore/datapacks} */
+    public static File globalFolder() {
+        return new File(Loader.instance().getConfigDir(), GLOBAL_FOLDER);
+    }
+
+    private static File globalState() {
+        return new File(Loader.instance().getConfigDir(), "backportcore/datapacks.json");
+    }
+
+    @Nullable
+    private static File worldRoot() {
+        try {
+            return DimensionManager.getCurrentSaveRootDirectory();
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    private static File worldState(File world) {
+        return new File(world, "backportcore/datapacks.json");
+    }
+
+    // ---- the packs
+
+    /** Forgets every pack read, so the next call reads the folders again ({@code /reload}, tests). */
+    public static void reload() {
+        synchronized (LOCK) {
+            modPacks = null;
+            globalPacks = null;
+            WORLD_PACKS.clear();
+        }
+    }
+
+    /** @return the drop-in packs ({@code structures/}, then {@code datapacks/}), enabled or not, lowest first */
+    public static List<Pack> globalPacks() {
+        synchronized (LOCK) {
+            if (globalPacks == null) {
+                File folder = globalFolder();
+                if (!folder.isDirectory() && !folder.mkdirs()) {
+                    BackportCore.LOGGER.warn("Could not make {}.", folder);
+                }
+                List<Pack> out = new ArrayList<Pack>();
+                scanFolder(DataPacks.dropInFolder(), Source.STRUCTURES, out);
+                scanFolder(folder, Source.GLOBAL, out);
+                applyState(out, readState(globalState()));
+                globalPacks = Collections.unmodifiableList(out);
+            }
+            return globalPacks;
+        }
+    }
+
+    /** @return the drop-in packs that are on, lowest first */
+    public static List<Pack> enabledGlobalPacks() {
+        List<Pack> out = new ArrayList<Pack>();
+        for (Pack p : globalPacks()) {
+            if (p.enabled) {
+                out.add(p);
+            }
+        }
+        return out;
+    }
+
+    /** @return each mod jar's or class path folder's {@code data/}, one pack per jar (lists the jars: not at startup) */
+    public static List<Pack> modPacks() {
+        synchronized (LOCK) {
+            if (modPacks == null) {
+                Map<File, String> names = new LinkedHashMap<File, String>();
+                for (ModContainer mod : Loader.instance().getModList()) {
+                    File source = mod.getSource();
+                    if (source != null && !names.containsKey(source.getAbsoluteFile())) {
+                        names.put(source.getAbsoluteFile(), mod.getModId());
+                    }
+                }
+                List<Pack> out = new ArrayList<Pack>();
+                Set<String> ids = new LinkedHashSet<String>();
+                for (File root : DataPacks.sourceRoots()) {
+                    String name = names.get(root);
+                    if (name == null) {
+                        name = root.getName().toLowerCase(Locale.ROOT);
+                    }
+                    String id = Source.MOD.prefix + "/" + name;
+                    for (int n = 2; !ids.add(id); n++) {
+                        id = Source.MOD.prefix + "/" + name + "_" + n;
+                    }
+                    Pack p = new Pack(id, Source.MOD, root, "", PackMeta.NONE, null, false);
+                    if (hasData(p)) {
+                        out.add(p);
+                    }
+                }
+                modPacks = Collections.unmodifiableList(out);
+            }
+            return modPacks;
+        }
+    }
+
+    private static boolean hasData(Pack p) {
+        for (String f : p.files()) {
+            if (f.startsWith("data/")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @return the running world's packs, enabled or not, in name order; empty with no world */
+    public static List<Pack> worldPacks() {
+        File world = worldRoot();
+        return world == null ? Collections.<Pack>emptyList() : worldPacks(world);
+    }
+
+    /** @return the packs of the world saved in {@code world}, enabled or not, in name order */
+    public static List<Pack> worldPacks(File world) {
+        File key = world.getAbsoluteFile();
+        synchronized (LOCK) {
+            List<Pack> packs = WORLD_PACKS.get(key);
+            if (packs == null) {
+                List<Pack> out = new ArrayList<Pack>();
+                scanFolder(new File(world, "datapacks"), Source.WORLD, out);
+                applyState(out, readState(worldState(world)));
+                packs = Collections.unmodifiableList(out);
+                WORLD_PACKS.put(key, packs);
+            }
+            return packs;
+        }
+    }
+
+    /** @return every pack, lowest first: mods, drop-ins, then the world's */
+    public static List<Pack> all() {
+        List<Pack> out = new ArrayList<Pack>(modPacks());
+        out.addAll(globalPacks());
+        out.addAll(worldPacks());
+        return out;
+    }
+
+    /** @return the pack of that id ({@code file/MyPack}, or the name alone when only one pack has it), or null */
+    @Nullable
+    public static Pack find(String id) {
+        List<Pack> all = all();
+        for (Pack p : all) {
+            if (p.id.equals(id)) {
+                return p;
+            }
+        }
+        Pack only = null;
+        for (Pack p : all) {
+            if (p.id.substring(p.id.indexOf('/') + 1).equals(id)) {
+                if (only != null) {
+                    return null;
+                }
+                only = p;
+            }
+        }
+        return only;
+    }
+
+    /**
+     * Switches a pack on or off and saves it. A world's pack takes effect at once for what Core reads from world packs;
+     * a drop-in pack at the next {@code /reload} for tags, and at the next start for the rest.
+     *
+     * @return false for a mod's data, which cannot be switched off
+     */
+    public static boolean setEnabled(Pack pack, boolean on) {
+        if (pack.required()) {
+            return false;
+        }
+        synchronized (LOCK) {
+            pack.enabled = on;
+            if (pack.source == Source.WORLD) {
+                File world = worldRoot();
+                if (world != null) {
+                    writeState(worldState(world), worldPacks(world));
+                }
+            } else {
+                writeState(globalState(), globalPacks());
+            }
+        }
+        return true;
+    }
+
+    // ---- reading folders
+
+    private static void scanFolder(File folder, Source source, List<Pack> out) {
+        File[] files = folder.listFiles();
+        if (files == null) {
+            return;
+        }
+        Arrays.sort(files);
+        for (File f : files) {
+            Pack p = openPack(f, source);
+            if (p != null) {
+                out.add(p);
+            }
+        }
+    }
+
+    /** @return the pack in a folder, {@code .zip} or {@code .jar}, or null when it holds none */
+    @Nullable
+    static Pack openPack(File f, Source source) {
+        String lower = f.getName().toLowerCase(Locale.ROOT);
+        if (!f.isDirectory() && !lower.endsWith(".zip") && !lower.endsWith(".jar")) {
+            return null;
+        }
+        try {
+            String base = findBase(f);
+            if (base == null) {
+                if (source != Source.STRUCTURES) {
+                    BackportCore.LOGGER.warn("Data pack {} has no pack.mcmeta or data folder; it is left out.", f);
+                }
+                return null;
+            }
+            String id = source.prefix + "/" + f.getName();
+            PackMeta meta = PackMeta.NONE;
+            String problem = null;
+            boolean hasMeta = false;
+            try (InputStream in = open(f, base + "pack.mcmeta")) {
+                if (in != null) {
+                    hasMeta = true;
+                    try (Reader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
+                        meta = PackMeta.CODEC.decode(new JsonParser().parse(r), "");
+                    } catch (DecodeException e) {
+                        problem = e.getMessage();
+                    } catch (RuntimeException e) {
+                        problem = "not JSON: " + e.getMessage();
+                    }
+                }
+            }
+            if (problem != null) {
+                BackportCore.LOGGER.warn("Data pack {}: pack.mcmeta: {}", id, problem);
+            }
+            return new Pack(id, source, f, base, meta, problem, hasMeta);
+        } catch (IOException | RuntimeException e) {
+            BackportCore.LOGGER.error("Could not read data pack {}.", f, e);
+            return null;
+        }
+    }
+
+    /**
+     * @return where the pack starts: {@code ""} when {@code pack.mcmeta} or {@code data/} is at the root, the one top
+     *         folder holding them, or null when there is neither
+     */
+    @Nullable
+    private static String findBase(File f) throws IOException {
+        if (f.isDirectory()) {
+            if (new File(f, "pack.mcmeta").isFile() || new File(f, "data").isDirectory()) {
+                return "";
+            }
+            File[] inner = f.listFiles(c -> c.isDirectory() && (new File(c, "pack.mcmeta").isFile() || new File(c, "data").isDirectory()));
+            return inner != null && inner.length == 1 ? inner[0].getName() + "/" : null;
+        }
+        String found = null;
+        try (ZipFile zip = new ZipFile(f)) {
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                String n = entries.nextElement().getName().replace('\\', '/');
+                if (n.equals("pack.mcmeta") || n.startsWith("data/")) {
+                    return "";
+                }
+                int slash = n.indexOf('/');
+                if (slash > 0) {
+                    String rest = n.substring(slash + 1);
+                    if (rest.equals("pack.mcmeta") || rest.startsWith("data/")) {
+                        found = n.substring(0, slash + 1);
+                    }
+                }
+            }
+        }
+        return found;
+    }
+
+    @Nullable
+    static InputStream open(File f, String path) throws IOException {
+        if (f.isDirectory()) {
+            File file = new File(f, path);
+            return file.isFile() ? new FileInputStream(file) : null;
+        }
+        ZipFile zip = new ZipFile(f);
+        ZipEntry e = zip.getEntry(path);
+        if (e == null) {
+            zip.close();
+            return null;
+        }
+        byte[] bytes;
+        try (InputStream in = zip.getInputStream(e)) {
+            bytes = readAll(in);
+        } finally {
+            zip.close();
+        }
+        return new java.io.ByteArrayInputStream(bytes);
+    }
+
+    private static byte[] readAll(InputStream in) throws IOException {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            out.write(buf, 0, n);
+        }
+        return out.toByteArray();
+    }
+
+    /** Lists a pack's files from its root; a mod jar's only under {@code data/}. */
+    private static void listFiles(File f, String base, boolean dataOnly, List<String> out) throws IOException {
+        if (f.isDirectory()) {
+            File start = base.isEmpty() ? f : new File(f, base);
+            if (dataOnly) {
+                walk(new File(start, "data"), "data/", out);
+            } else {
+                walk(start, "", out);
+            }
+            return;
+        }
+        if (!f.isFile()) {
+            return;
+        }
+        try (ZipFile zip = new ZipFile(f)) {
+            Enumeration<? extends ZipEntry> entries = zip.entries();
+            while (entries.hasMoreElements()) {
+                ZipEntry e = entries.nextElement();
+                String n = e.getName().replace('\\', '/');
+                if (e.isDirectory() || !n.startsWith(base)) {
+                    continue;
+                }
+                String rel = n.substring(base.length());
+                if (!dataOnly || rel.startsWith("data/")) {
+                    out.add(rel);
+                }
+            }
+        }
+    }
+
+    private static void walk(File dir, String path, List<String> out) {
+        File[] children = dir.listFiles();
+        if (children == null) {
+            return;
+        }
+        for (File c : children) {
+            if (c.isDirectory()) {
+                walk(c, path + c.getName() + "/", out);
+            } else {
+                out.add(path + c.getName());
+            }
+        }
+    }
+
+    /**
+     * A pack without a readable {@code pack.mcmeta}: 1.21's singular folders ({@code recipe/}, {@code loot_table/},
+     * {@code tags/item/}) mean 1.21 on, the plural ones alone mean 1.20.5's format; neither, or both, Core's newest.
+     */
+    static PackFormat guessFormat(List<String> files) {
+        boolean singular = false;
+        boolean plural = false;
+        for (String f : files) {
+            int slash = f.startsWith("data/") ? f.indexOf('/', 5) : -1;
+            if (slash < 0) {
+                continue;
+            }
+            String rest = f.substring(slash + 1);
+            for (String s : new String[] {"recipe/", "loot_table/", "advancement/", "function/", "predicate/", "item_modifier/", "tags/item/", "tags/block/"}) {
+                if (rest.startsWith(s)) {
+                    singular = true;
+                }
+            }
+            for (String s : new String[] {"recipes/", "loot_tables/", "advancements/", "functions/", "predicates/", "item_modifiers/", "tags/items/", "tags/blocks/"}) {
+                if (rest.startsWith(s)) {
+                    plural = true;
+                }
+            }
+        }
+        return plural && !singular ? PackFormat.of(41) : singular && !plural ? PackFormat.of(48) : PackFormats.newest();
+    }
+
+    // ---- state
+
+    private static final class State {
+        final Set<String> enabled = new LinkedHashSet<String>();
+        final Set<String> disabled = new LinkedHashSet<String>();
+    }
+
+    private static State readState(File file) {
+        State s = new State();
+        if (!file.isFile()) {
+            return s;
+        }
+        try (Reader r = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
+            JsonObject o = new JsonParser().parse(r).getAsJsonObject();
+            for (String key : new String[] {"Enabled", "Disabled"}) {
+                JsonElement e = o.get(key);
+                if (e != null && e.isJsonArray()) {
+                    for (JsonElement x : e.getAsJsonArray()) {
+                        (key.equals("Enabled") ? s.enabled : s.disabled).add(x.getAsString());
+                    }
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            BackportCore.LOGGER.error("Could not read {}; every pack is on.", file, e);
+        }
+        return s;
+    }
+
+    /** Packs named in Disabled are off; every other pack is on (a new pack starts on, as in today's game). */
+    private static void applyState(List<Pack> packs, State state) {
+        for (Pack p : packs) {
+            p.enabled = !state.disabled.contains(p.id);
+        }
+    }
+
+    private static void writeState(File file, List<Pack> packs) {
+        JsonObject o = new JsonObject();
+        JsonArray on = new JsonArray();
+        JsonArray off = new JsonArray();
+        Set<String> sorted = new TreeSet<String>();
+        for (Pack p : packs) {
+            sorted.add(p.id);
+        }
+        for (Pack p : packs) {
+            (p.enabled ? on : off).add(p.id);
+        }
+        // Keep packs switched off that are missing now, so putting one back keeps it off.
+        State old = readState(file);
+        for (String id : old.disabled) {
+            if (!sorted.contains(id)) {
+                off.add(id);
+            }
+        }
+        o.add("Enabled", on);
+        o.add("Disabled", off);
+        File dir = file.getParentFile();
+        if (dir != null && !dir.isDirectory() && !dir.mkdirs()) {
+            BackportCore.LOGGER.error("Could not make {}.", dir);
+            return;
+        }
+        try (Writer w = new OutputStreamWriter(new java.io.FileOutputStream(file), StandardCharsets.UTF_8)) {
+            GSON.toJson(o, w);
+        } catch (IOException e) {
+            BackportCore.LOGGER.error("Could not save {}.", file, e);
+        }
+    }
+}

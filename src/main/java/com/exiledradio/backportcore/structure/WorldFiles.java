@@ -1,5 +1,8 @@
 package com.exiledradio.backportcore.structure;
 
+import com.exiledradio.backportcore.datapack.PackMeta;
+import com.exiledradio.backportcore.datapack.PackRepository;
+
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.DimensionManager;
 
@@ -83,7 +86,7 @@ public final class WorldFiles {
         if (root == null) {
             return out;
         }
-        for (File pack : packs(root)) {
+        for (File pack : listOrder(root)) {
             File[] namespaces = new File(pack, "data").listFiles(File::isDirectory);
             if (namespaces == null) {
                 continue;
@@ -118,8 +121,45 @@ public final class WorldFiles {
         }
     }
 
-    /** Folder data packs in name order (zipped ones are not read). */
+    /** {@link #packs}, each pack's own folder before its overlays, so an overlay's file replaces the pack's in {@link #list}. */
+    private static List<File> listOrder(File root) {
+        if (!PackRepository.active()) {
+            return packs(root);
+        }
+        List<File> out = new ArrayList<File>();
+        for (PackRepository.Pack p : PackRepository.worldPacks(root)) {
+            if (!p.enabled() || !p.file.isDirectory()) {
+                continue;
+            }
+            File base = p.base.isEmpty() ? p.file : new File(p.file, p.base);
+            out.add(base);
+            for (PackMeta.Overlay o : p.overlays()) {
+                out.add(new File(base, o.directory));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Folder data packs in name order (zipped ones are not read). With {@code dataPacks.enabled}, only the packs that
+     * are on, each as its overlays' folders for the format Core claims (last overlay first), then its own.
+     */
     private static List<File> packs(File root) {
+        if (PackRepository.active()) {
+            List<File> out = new ArrayList<File>();
+            for (PackRepository.Pack p : PackRepository.worldPacks(root)) {
+                if (!p.enabled() || !p.file.isDirectory()) {
+                    continue;
+                }
+                File base = p.base.isEmpty() ? p.file : new File(p.file, p.base);
+                List<PackMeta.Overlay> overlays = p.overlays();
+                for (int i = overlays.size() - 1; i >= 0; i--) {
+                    out.add(new File(base, overlays.get(i).directory));
+                }
+                out.add(base);
+            }
+            return out;
+        }
         File[] packs = new File(root, "datapacks").listFiles(File::isDirectory);
         if (packs == null) {
             return new ArrayList<File>();

@@ -1,6 +1,8 @@
 package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.datapack.PackMeta;
+import com.exiledradio.backportcore.datapack.PackRepository;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
@@ -64,6 +66,11 @@ public final class DataPacks {
     private abstract static class Root {
         final String name;
         final String base;
+        /** The pack's folder or archive, for the change stamp; null for none. */
+        @Nullable
+        File source;
+        /** The pack's {@code filter}: hides lower packs' files (data packs only). */
+        List<PackMeta.Filter> filters = Collections.emptyList();
 
         Root(String name, String base) {
             this.name = name;
@@ -125,8 +132,13 @@ public final class DataPacks {
         final Map<String, byte[]> files = new LinkedHashMap<String, byte[]>();
 
         ArchiveRoot(File file) throws IOException {
+            this(file, null);
+        }
+
+        /** @param forcedBase where the pack starts inside the archive, or null to find it */
+        ArchiveRoot(File file, @Nullable String forcedBase) throws IOException {
             super(file.getName(), "");
-            String base = null;
+            String base = forcedBase;
             try (ZipFile zip = new ZipFile(file)) {
                 List<String> names = new ArrayList<String>();
                 Enumeration<? extends ZipEntry> entries = zip.entries();
@@ -136,7 +148,7 @@ public final class DataPacks {
                         names.add(e.getName().replace('\\', '/'));
                     }
                 }
-                for (String n : names) {
+                for (String n : forcedBase != null ? java.util.Collections.<String>emptyList() : names) {
                     if (n.startsWith("data/")) {
                         base = "";
                         break;
@@ -191,6 +203,38 @@ public final class DataPacks {
         return out.toByteArray();
     }
 
+    /** A data pack with overlays: the overlays' files over the base's, the last overlay on top. */
+    private static final class LayeredRoot extends Root {
+        /** Lowest first: the pack's base, then its overlays in order. */
+        final List<Root> layers;
+
+        LayeredRoot(String name, List<Root> layers) {
+            super(name, "");
+            this.layers = layers;
+        }
+
+        @Nullable
+        @Override
+        InputStream open(String path) throws IOException {
+            for (int i = this.layers.size() - 1; i >= 0; i--) {
+                InputStream in = this.layers.get(i).open(path);
+                if (in != null) {
+                    return in;
+                }
+            }
+            return null;
+        }
+
+        @Override
+        List<String> list(String prefix) throws IOException {
+            Set<String> out = new java.util.TreeSet<String>();
+            for (Root r : this.layers) {
+                out.addAll(r.list(prefix));
+            }
+            return new ArrayList<String>(out);
+        }
+    }
+
     // ---- the drop-in folder
 
     /** @return the drop-in folder ({@code config/backportcore/structures}) */
@@ -198,13 +242,31 @@ public final class DataPacks {
         return new File(Loader.instance().getConfigDir(), DROP_IN);
     }
 
-    /** Reads the drop-in folder again (at startup, and for tests). Creates it, empty, if it is missing. */
+    /**
+     * Reads the drop-in folders again (at startup, {@code /reload}, and for tests). Creates them, empty, if they are
+     * missing. With {@code dataPacks.enabled} on, the packs are {@link PackRepository}'s drop-in packs that are on
+     * ({@code config/backportcore/structures/}, then {@code config/backportcore/datapacks/}), each with its overlays for
+     * the format Core claims and its filter; off, only {@code config/backportcore/structures/}, as before 1.8.0.
+     */
     public static synchronized void scanDropIns() {
         DROP_INS.clear();
         synchronized (JAR_NAMES) {
             JAR_NAMES.clear();
         }
         dropInsScanned = true;
+        if (PackRepository.active()) {
+            PackRepository.reload();
+            for (PackRepository.Pack p : PackRepository.enabledGlobalPacks()) {
+                Root root = dataPackRoot(p);
+                if (root != null) {
+                    DROP_INS.add(root);
+                }
+            }
+            if (!DROP_INS.isEmpty()) {
+                BackportCore.LOGGER.info("Data packs in {} and {}: {}", PackRepository.globalFolder(), dropInFolder(), DROP_INS);
+            }
+            return;
+        }
         File folder = dropInFolder();
         if (!folder.isDirectory() && !folder.mkdirs()) {
             return;
@@ -217,12 +279,56 @@ public final class DataPacks {
         for (File pack : packs) {
             Root root = openPack(pack, "Structure pack");
             if (root != null) {
+                root.source = pack;
                 DROP_INS.add(root);
             }
         }
         if (!DROP_INS.isEmpty()) {
             BackportCore.LOGGER.info("Structure packs in {}: {}", folder, DROP_INS);
         }
+    }
+
+    /** @return a drop-in data pack as a root: its base, its overlays on top, its filter; null if it cannot be read */
+    @Nullable
+    private static Root dataPackRoot(PackRepository.Pack p) {
+        try {
+            List<Root> layers = new ArrayList<Root>();
+            layers.add(layer(p, p.base));
+            for (PackMeta.Overlay o : p.overlays()) {
+                layers.add(layer(p, p.base + o.directory + "/"));
+            }
+            Root root = layers.size() == 1 ? layers.get(0) : new LayeredRoot(p.file.getName(), layers);
+            root.source = p.file;
+            root.filters = p.meta.filters;
+            return root;
+        } catch (IOException | RuntimeException e) {
+            BackportCore.LOGGER.error("Could not read data pack {}.", p.file, e);
+            return null;
+        }
+    }
+
+    private static Root layer(PackRepository.Pack p, String base) throws IOException {
+        return p.file.isDirectory() ? new FolderRoot(p.file, base) : new ArchiveRoot(p.file, base);
+    }
+
+    /**
+     * @param index the root the file is from: its place in the drop-in list, or -1 for a jar or class path folder
+     * @return true when a drop-in pack above it filters the file out
+     */
+    private static boolean hiddenAbove(List<Root> roots, String path, int index) {
+        for (int i = index + 1; i < roots.size(); i++) {
+            for (PackMeta.Filter f : roots.get(i).filters) {
+                if (f.matchesDataPath(path)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** @return the mod jars and class path folders Core looks through for {@code data/}, in load order */
+    public static List<File> sourceRoots() {
+        return new ArrayList<File>(classPathRoots());
     }
 
     private static synchronized List<Root> dropIns() {
@@ -334,7 +440,12 @@ public final class DataPacks {
      */
     @Nullable
     public static InputStream open(String path) {
-        for (Root r : dropIns()) {
+        List<Root> roots = dropIns();
+        for (int i = 0; i < roots.size(); i++) {
+            Root r = roots.get(i);
+            if (hiddenAbove(roots, path, i)) {
+                continue;
+            }
             try {
                 InputStream in = r.open(path);
                 if (in != null) {
@@ -343,6 +454,9 @@ public final class DataPacks {
             } catch (IOException e) {
                 BackportCore.LOGGER.error("Could not read {} from structure pack {}.", path, r, e);
             }
+        }
+        if (hiddenAbove(roots, path, -1)) {
+            return null;
         }
         return DataPacks.class.getResourceAsStream("/" + path);
     }
@@ -383,8 +497,11 @@ public final class DataPacks {
      */
     public static List<JsonElement> jsonAll(String path) {
         List<JsonElement> out = new ArrayList<JsonElement>();
+        List<Root> roots = dropIns();
         try {
-            Enumeration<URL> urls = DataPacks.class.getClassLoader().getResources(path);
+            // A data pack's filter can hide every jar's copy.
+            Enumeration<URL> urls = hiddenAbove(roots, path, -1) ? Collections.<URL>emptyEnumeration()
+                    : DataPacks.class.getClassLoader().getResources(path);
             Set<String> seen = new LinkedHashSet<String>();
             while (urls.hasMoreElements()) {
                 URL u = urls.nextElement();
@@ -398,7 +515,11 @@ public final class DataPacks {
         } catch (IOException e) {
             BackportCore.LOGGER.error("Could not list {} on the class path.", path, e);
         }
-        for (Root r : dropIns()) {
+        for (int i = 0; i < roots.size(); i++) {
+            Root r = roots.get(i);
+            if (hiddenAbove(roots, path, i)) {
+                continue;
+            }
             try {
                 InputStream in = r.open(path);
                 if (in != null) {
@@ -437,6 +558,17 @@ public final class DataPacks {
             }
         }
         for (Root r : dropIns()) {
+            if (!r.filters.isEmpty()) {
+                // A data pack's filter hides the files of everything below it.
+                out.values().removeIf(path -> {
+                    for (PackMeta.Filter f : r.filters) {
+                        if (f.matchesDataPath(path)) {
+                            return true;
+                        }
+                    }
+                    return false;
+                });
+            }
             try {
                 collect(r, folder, ext, out);
             } catch (IOException | RuntimeException e) {
@@ -575,7 +707,7 @@ public final class DataPacks {
             } catch (IOException | RuntimeException e) {
                 BackportCore.LOGGER.error("Could not look through structure pack {}.", r, e);
             }
-            File f = new File(folder, r.name);
+            File f = r.source != null ? r.source : new File(folder, r.name);
             stamp.append(f).append('|').append(f.isFile() ? f.length() : -1).append('|').append(newest(f)).append('\n');
         }
         return new ArrayList<Found>(out.values());

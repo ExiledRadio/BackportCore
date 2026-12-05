@@ -56,7 +56,7 @@ public final class CoreConfig {
 
     @Setting.Feature(icon = "minecraft:structure_block", toggle = "dataStructures")
     @Config.LangKey("config.backportcore.structure")
-    @Config.Comment("Structures read from today's data files (data/<namespace>/worldgen), in mod jars and in config/backportcore/structures.")
+    @Config.Comment("Structures read from today's data files (data/<namespace>/worldgen), in mod jars and in config/backportcore/datapacks.")
     public static final StructureSettings structure = new StructureSettings();
 
     @Setting.Feature(icon = "minecraft:snowball")
@@ -66,8 +66,13 @@ public final class CoreConfig {
 
     @Setting.Feature(icon = "minecraft:name_tag")
     @Config.LangKey("config.backportcore.tags")
-    @Config.Comment("Today's tags (data/<namespace>/tags), read from mod jars and config/backportcore/structures.")
+    @Config.Comment("Today's tags (data/<namespace>/tags), read from mod jars and config/backportcore/datapacks.")
     public static final TagSettings tags = new TagSettings();
+
+    @Setting.Feature(icon = "minecraft:book")
+    @Config.LangKey("config.backportcore.dataPacks")
+    @Config.Comment("Data packs of today's versions: config/backportcore/datapacks, and each world's datapacks folder.")
+    public static final DataPackSettings dataPacks = new DataPackSettings();
 
     @Setting.Feature(icon = "minecraft:fish")
     @Config.LangKey("config.backportcore.movement")
@@ -389,6 +394,30 @@ public final class CoreConfig {
         })
         @Setting.Server
         public boolean oreDictionaryTags = true;
+    }
+
+    public static final class DataPackSettings {
+
+        @Config.Comment({
+                "Read data packs as today's game does: each folder, .zip or .jar in config/backportcore/datapacks",
+                "(config/backportcore/structures, its old name, still counts) and in a world's datapacks folder,",
+                "with its pack.mcmeta overlays for the newest installed backport's version and its filter.",
+                "/datapack lists the packs, switches them on and off, and writes a report of what Core reads.",
+                "Off: only config/backportcore/structures is read, as before, and there is no /datapack.",
+                "",
+                "Takes effect the next time the game starts."
+        })
+        @Setting.Server
+        @Config.RequiresMcRestart
+        public boolean enabled = true;
+
+        @Config.Comment({
+                "When a data pack replaces a chest's loot table, the backports still add their own items to it",
+                "(sherds, smithing templates and the rest), as they do to vanilla's table. Off: the pack's table",
+                "is used as it is, as today's game does."
+        })
+        @Setting.Server
+        public boolean keepFamilyLootAdditions = true;
     }
 
     public static final class Movement {
