@@ -1,0 +1,10 @@
+FML 8.0.99.99
+backportcore 1.7.1
+backportcore_deepwater 1
+backportcore_dtcheck 1
+backportcore_monumentcheck 1
+backportcore_selftest 1
+fluidlogged_api 3.3.3
+forge 14.23.5.2847
+mcp 9.42
+minecraft 1.12.2

@@ -228,7 +228,7 @@ final class DataPackTests {
             }
             List<String> recipes = Dumps.lines(server, "recipes");
             check("dump: recipes hold vanilla's", recipes.stream().anyMatch(l -> l.startsWith("minecraft:crafting_table |")), "");
-            check("dump: smelting listed", recipes.stream().anyMatch(l -> l.startsWith("minecraft:iron_ore@0 -> minecraft:iron_ingot@0")), "");
+            check("dump: smelting listed", recipes.stream().anyMatch(l -> l.startsWith("minecraft:iron_ore@* -> minecraft:iron_ingot@0")), "");
             List<String> loot = Dumps.lines(server, "loot");
             check("dump: loot holds the dungeon chest with rolls", loot.contains("== minecraft:chests/simple_dungeon") && loot.stream().anyMatch(l -> l.startsWith("  minecraft:saddle@0 ")), "");
             Set<String> blockTags = Tags.ids(com.exiledradio.backportcore.tag.TagRegistry.BLOCK);

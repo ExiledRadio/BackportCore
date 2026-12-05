@@ -203,7 +203,12 @@ public final class Dumps {
         }
         StringBuilder sb = new StringBuilder();
         sb.append(s.getItem().getRegistryName()).append('@');
-        sb.append(s.getMetadata() == OreDictionary.WILDCARD_VALUE ? "*" : Integer.toString(s.getMetadata()));
+        if (s.getItem() instanceof net.minecraft.item.ItemMap) {
+            // A map's metadata is its map number, which depends on how many maps the world has made.
+            sb.append('#');
+        } else {
+            sb.append(s.getMetadata() == OreDictionary.WILDCARD_VALUE ? "*" : Integer.toString(s.getMetadata()));
+        }
         if (s.getCount() != 1) {
             sb.append(" x").append(s.getCount());
         }
@@ -237,7 +242,7 @@ public final class Dumps {
             }
             if (gson != null) {
                 try {
-                    out.add(PRETTY.toJson(new JsonParser().parse(gson.toJson(table))));
+                    out.addAll(java.util.Arrays.asList(PRETTY.toJson(new JsonParser().parse(gson.toJson(table))).split("\n")));
                 } catch (RuntimeException e) {
                     out.add("could not write as JSON: " + e);
                 }
@@ -352,6 +357,11 @@ public final class Dumps {
                         EntityVillager.ITradeList list = lists.get(i);
                         StringBuilder sb = new StringBuilder(key).append(" level ").append(level + 1).append(" #").append(i)
                                 .append(" ").append(type(list)).append(" :");
+                        if (list.getClass().getName().equals("net.minecraft.entity.passive.EntityVillager$TreasureMapForEmeralds")) {
+                            // Sampling it would search for a structure and save a new map in the world.
+                            out.add(sb.append(" (a treasure map: not sampled)").toString());
+                            continue;
+                        }
                         try {
                             EntityVillager villager = new EntityVillager(world);
                             villager.setProfession(prof);
