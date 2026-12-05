@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.waterlog.builtin;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.init.Items;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
@@ -29,7 +30,17 @@ public final class WaterBuckets {
         RayTraceResult hit = event.getTarget();
         World world = event.getWorld();
         ItemStack stack = event.getEmptyBucket();
-        if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK || stack.isEmpty()) {
+        if (stack.isEmpty()) {
+            return;
+        }
+        BlockPos keptOnRay = stack.getItem() == Items.BUCKET ? keptOnRay(world, event.getEntityPlayer(), hit) : null;
+        if (keptOnRay != null) {
+            // The water in a block's open part (above a closed trapdoor): 1.12.2's ray passes through to the block
+            // behind, where 26.3's bucket stops at the water itself.
+            EnumFacing side = hit != null && hit.typeOfHit == RayTraceResult.Type.BLOCK ? hit.sideHit : EnumFacing.UP;
+            hit = new RayTraceResult(new net.minecraft.util.math.Vec3d(keptOnRay), side, keptOnRay);
+        }
+        if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK) {
             return;
         }
         BlockPos pos = hit.getBlockPos();
@@ -82,6 +93,37 @@ public final class WaterBuckets {
             event.setFilledBucket(new ItemStack(Items.BUCKET));
             event.setResult(Event.Result.ALLOW);
         }
+    }
+
+    /**
+     * The first block along the empty bucket's ray (as {@code Item.rayTrace} aims it) that keeps water, before
+     * whatever vanilla's ray hit; null if none. A block keeping water counts as full of it, as 26.3's fluid shapes do.
+     */
+    @javax.annotation.Nullable
+    static BlockPos keptOnRay(World world, @javax.annotation.Nullable EntityPlayer player, @javax.annotation.Nullable RayTraceResult hit) {
+        if (player == null) {
+            return null;
+        }
+        net.minecraft.util.math.Vec3d eyes = new net.minecraft.util.math.Vec3d(player.posX, player.posY + player.getEyeHeight(), player.posZ);
+        float yawCos = net.minecraft.util.math.MathHelper.cos(-player.rotationYaw * 0.017453292F - (float) Math.PI);
+        float yawSin = net.minecraft.util.math.MathHelper.sin(-player.rotationYaw * 0.017453292F - (float) Math.PI);
+        float pitchCos = -net.minecraft.util.math.MathHelper.cos(-player.rotationPitch * 0.017453292F);
+        float pitchSin = net.minecraft.util.math.MathHelper.sin(-player.rotationPitch * 0.017453292F);
+        net.minecraft.util.math.Vec3d look = new net.minecraft.util.math.Vec3d(yawSin * pitchCos, pitchSin, yawCos * pitchCos);
+        double reach = player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue();
+        double limit = hit != null && hit.typeOfHit == RayTraceResult.Type.BLOCK ? Math.min(reach, hit.hitVec.distanceTo(eyes) + 0.01D) : reach;
+        BlockPos last = null;
+        for (double d = 0.0D; d <= limit; d += 0.05D) {
+            BlockPos p = new BlockPos(eyes.x + look.x * d, eyes.y + look.y * d, eyes.z + look.z * d);
+            if (p.equals(last)) {
+                continue;
+            }
+            last = p;
+            if (Holders.holds(world.getBlockState(p).getBlock()) && BuiltinWater.kept(world, p)) {
+                return p;
+            }
+        }
+        return null;
     }
 
     /**
