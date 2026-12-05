@@ -1,5 +1,6 @@
 # 1.7.1
 
+*   With a 26.4 backport, chest and hopper minecarts and chest boats drop their contents only with `doEntityDrops` on, as in 26.4. 1.12.2 dropped them anyway when they were broken.
 *   Fixed: with CTM (or Chisel) installed and Fluidlogged API removed, the game would not start (`NoClassDefFoundError: net/minecraft/block/Block`).
 *   Fixed: a crash while loading with Block Armor installed (`IconShapes.iconMask`). Another mod's armor model that armor trims can't read is now left without trims instead.
 
