@@ -101,6 +101,7 @@ public final class BackportCore {
         com.exiledradio.backportcore.presentation.versions.CoreLooks.register();
         if (event.getSide().isClient()) {
             com.exiledradio.backportcore.client.ModernTextures.install();
+            com.exiledradio.backportcore.client.modernpacks.ModernPacks.install();
             com.exiledradio.backportcore.presentation.client.VanillaAssetPack.install();
             com.exiledradio.backportcore.presentation.client.HighContrastPack.install();
         }

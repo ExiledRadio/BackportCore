@@ -398,10 +398,11 @@ public final class HorseLook {
         ResourcePackRepository repository = Minecraft.getMinecraft().getResourcePackRepository();
         List<IResourcePack> packs = new ArrayList<IResourcePack>();
         for (ResourcePackRepository.Entry entry : repository.getRepositoryEntries()) {
-            packs.add(entry.getResourcePack());
+            // What the game reads: a modern pack's view never serves horses (client.modernpacks.ModernPack).
+            packs.add(com.exiledradio.backportcore.client.modernpacks.ModernPacks.view(entry.getResourcePack()));
         }
         if (repository.getServerResourcePack() != null) {
-            packs.add(repository.getServerResourcePack());
+            packs.add(com.exiledradio.backportcore.client.modernpacks.ModernPacks.view(repository.getServerResourcePack()));
         }
         String prefix = "assets/minecraft/";
         for (IResourcePack pack : packs) {

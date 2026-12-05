@@ -1,3 +1,15 @@
+# 1.8.0
+
+*   **Modern resource packs** (`client.modernpacks`, docs/RESOURCE_PACKS.md, setting `textures.modernResourcePacks`, on,
+    restart). Packs made for 1.13 to 26.x are read through a view: 1.12.2's texture names are answered from later names
+    (`structure/texture_names.txt`, `tools/textures/pack_names.py`), skipping files a line re-laid-out (1.15 chests and
+    the like); the backports' block and item textures take the pack's vanilla texture of the same name; `lang/*.json`
+    reads as `.lang`; renamed sound events in `sounds.json` take 1.12.2's names (`structure/sound_names.txt`);
+    1.20.2 overlays apply; models, block states and shaders are left out. `pack.mcmeta` without `pack_format`
+    (1.21.9's `min_format`/`max_format`) lists, and modern packs list without the incompatible mark. The pack list is
+    read again at construction, so modern packs picked in options.txt stay picked. `horse.client.HorseLook` asks the
+    views.
+
 # 1.7.0
 
 *   Block textures drawn on a netherrack other than the one in use are redrawn on the one in use

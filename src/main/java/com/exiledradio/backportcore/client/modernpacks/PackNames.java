@@ -1,0 +1,145 @@
+package com.exiledradio.backportcore.client.modernpacks;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import javax.annotation.Nullable;
+
+import com.exiledradio.backportcore.BackportCore;
+
+/**
+ * The generated tables a modern pack is read through, from {@code tools/textures/pack_names.py}:
+ * {@code structure/texture_names.txt} (every 1.12.2 texture by the names later release lines gave it, and whether that
+ * line's file fits 1.12.2's models) and {@code structure/sound_names.txt} (renamed sound events, today's -> 1.12.2's).
+ */
+final class PackNames {
+
+    /** A name a release line gave a 1.12.2 texture, with one mark per line: + fits, - does not, . absent. */
+    static final class Name {
+        final String name;
+        final String marks;
+
+        Name(String name, String marks) {
+            this.name = name;
+            this.marks = marks;
+        }
+
+        /** @return whether a pack made for line {@code line} (an index into the table's lines) may serve this file */
+        boolean fits(int line) {
+            int at = Math.min(Math.max(line, 0), marks.length() - 1);
+            char c = marks.charAt(at);
+            // A line that does not use the name: the nearest line that does, older first, decides.
+            for (int d = 1; c == '.' && d < marks.length(); d++) {
+                if (at - d >= 0 && marks.charAt(at - d) != '.') {
+                    c = marks.charAt(at - d);
+                } else if (at + d < marks.length() && marks.charAt(at + d) != '.') {
+                    c = marks.charAt(at + d);
+                }
+            }
+            return c == '+';
+        }
+    }
+
+    private static final Map<String, List<Name>> TEXTURES = new HashMap<>();
+    private static final Map<String, String> SOUNDS = new HashMap<>();
+    /** The newest pack format of each release line in the texture table, in its order. */
+    private static int[] lineFormats = new int[0];
+    private static String[] lineNames = new String[0];
+    private static boolean loaded;
+
+    private PackNames() {
+    }
+
+    private static synchronized void load() {
+        if (loaded) {
+            return;
+        }
+        loaded = true;
+        read("texture_names.txt", line -> {
+            String[] parts = line.split(" ");
+            if (parts[0].equals("lines")) {
+                lineFormats = new int[parts.length - 1];
+                lineNames = new String[parts.length - 1];
+                for (int i = 1; i < parts.length; i++) {
+                    int colon = parts[i].indexOf(':');
+                    lineNames[i - 1] = parts[i].substring(0, colon);
+                    lineFormats[i - 1] = Integer.parseInt(parts[i].substring(colon + 1));
+                }
+                return;
+            }
+            List<Name> names = new ArrayList<>(parts.length - 1);
+            for (int i = 1; i < parts.length; i++) {
+                int bar = parts[i].indexOf('|');
+                names.add(new Name(parts[i].substring(0, bar), parts[i].substring(bar + 1)));
+            }
+            TEXTURES.put(parts[0], names);
+        });
+        read("sound_names.txt", line -> {
+            int space = line.indexOf(' ');
+            SOUNDS.put(line.substring(0, space), line.substring(space + 1));
+        });
+    }
+
+    private interface LineReader {
+        void accept(String line);
+    }
+
+    private static void read(String file, LineReader reader) {
+        String path = "/assets/" + BackportCore.MOD_ID + "/structure/" + file;
+        try (InputStream in = PackNames.class.getResourceAsStream(path)) {
+            if (in == null) {
+                BackportCore.LOGGER.error("Modern resource packs: {} is missing from the jar.", path);
+                return;
+            }
+            BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+            String line;
+            while ((line = r.readLine()) != null) {
+                line = line.trim();
+                if (!line.isEmpty() && !line.startsWith("#")) {
+                    reader.accept(line);
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            BackportCore.LOGGER.error("Modern resource packs: could not read {}.", path, e);
+        }
+    }
+
+    /** @return the later names of 1.12.2 texture {@code name} (as {@code blocks/stone}), newest first; null if none */
+    @Nullable
+    static List<Name> texture(String name) {
+        load();
+        List<Name> names = TEXTURES.get(name);
+        return names == null ? null : Collections.unmodifiableList(names);
+    }
+
+    /** @return 1.12.2's name of a sound event a later version renamed, or the name itself */
+    static String sound(String name) {
+        load();
+        String old = SOUNDS.get(name);
+        return old == null ? name : old;
+    }
+
+    /** @return the release line (an index into the texture table's lines) a pack of this format was made for */
+    static int line(int format) {
+        load();
+        for (int i = 0; i < lineFormats.length; i++) {
+            if (format <= lineFormats[i]) {
+                return i;
+            }
+        }
+        return lineFormats.length - 1;
+    }
+
+    static String lineName(int line) {
+        load();
+        return line >= 0 && line < lineNames.length ? lineNames[line] : "?";
+    }
+}
