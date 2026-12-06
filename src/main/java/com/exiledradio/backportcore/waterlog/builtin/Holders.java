@@ -159,6 +159,16 @@ public final class Holders {
         return name != null && "notreepunching".equals(name.getNamespace()) && name.getPath().startsWith("loose_rock");
     }
 
+    /**
+     * @return whether world generation's placement of this block keeps or takes water: our own blocks (seagrass, kelp,
+     * dripstone and lichen in flooded caves, which their features place wet) and ground rocks (No Tree Punching puts
+     * its rocks in place of seagrass). Other blocks a generator places into water are dry, as a 26.3 feature or
+     * structure sets them without {@code waterlogged=true}.
+     */
+    public static boolean wetInWorldGen(Block block) {
+        return block instanceof Waterloggable || isGroundRock(block);
+    }
+
     /** @return whether a block of this state needs water to exist */
     public static boolean required(IBlockState state) {
         Block block = state.getBlock();
