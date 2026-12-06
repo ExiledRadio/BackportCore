@@ -33,7 +33,7 @@ public final class CoreMoves {
     /** Client: what the connected server said; null while not connected, false until it says. */
     private static volatile Boolean serverCrawl;
     private static volatile Boolean serverCrouch;
-    /** Client: the connected server takes Core's Crawl key (Core 1.7.2 or later on the server). */
+    /** Client: the connected server takes Core's Crawl key (Core 1.8.0 or later on the server). */
     private static volatile boolean serverCrawlKey;
 
     /** Core's short crouch, as a pose rule of its own. */
@@ -112,7 +112,7 @@ public final class CoreMoves {
         serverCrawlKey = false;
     }
 
-    /** Client: whether the server takes the Crawl key, sent after the switches (1.7.2). */
+    /** Client: whether the server takes the Crawl key, sent after the switches (1.8.0). */
     public static void receivedCrawlKey(boolean takes) {
         serverCrawlKey = takes;
     }

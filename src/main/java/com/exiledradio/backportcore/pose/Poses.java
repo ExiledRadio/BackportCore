@@ -284,7 +284,7 @@ public final class Poses {
     }
 
     /**
-     * Sets whether a player holds Core's Crawl key (1.7.2): on the server from the player's client
+     * Sets whether a player holds Core's Crawl key (1.8.0): on the server from the player's client
      * ({@code PoseNetwork.CrawlKeyPacket}), on a client for its own player.
      */
     static void setCrawlKey(EntityPlayer player, boolean down) {
@@ -300,7 +300,7 @@ public final class Poses {
     }
 
     /**
-     * @return true if the player crawls by the Crawl key (1.7.2; not in 1.14, where crawling is only forced): the key is
+     * @return true if the player crawls by the Crawl key (1.8.0; not in 1.14, where crawling is only forced): the key is
      * down or toggled on, crawling is on and may pose them, and they are on land, not flying, riding, climbing or
      * spectating. Under water the key does nothing; sprinting there swims.
      */

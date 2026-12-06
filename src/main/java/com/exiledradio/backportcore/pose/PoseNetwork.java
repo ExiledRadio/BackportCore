@@ -117,7 +117,7 @@ public final class PoseNetwork {
     }
 
     /**
-     * Client: the Crawl key went down or up (1.7.2). Only to a server that said it takes it
+     * Client: the Crawl key went down or up (1.8.0). Only to a server that said it takes it
      * ({@link SwimSwitchPacket#crawlKey}): an older server has no message 2 on this channel.
      */
     public static void sendCrawlKey(boolean down) {
@@ -148,7 +148,7 @@ public final class PoseNetwork {
         boolean on;
         boolean crawl;
         boolean crouch;
-        /** 1.7.2: the server takes the Crawl key (message 2). Always true when sent; missing from older servers. */
+        /** 1.8.0: the server takes the Crawl key (message 2). Always true when sent; missing from older servers. */
         boolean crawlKey = true;
 
         public SwimSwitchPacket() {
@@ -203,7 +203,7 @@ public final class PoseNetwork {
         }
     }
 
-    /** Client to server (1.7.2): the player's Crawl key is down (or toggled on) or not, one byte. */
+    /** Client to server (1.8.0): the player's Crawl key is down (or toggled on) or not, one byte. */
     public static final class CrawlKeyPacket implements IMessage {
 
         boolean down;
