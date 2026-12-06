@@ -57,6 +57,7 @@ public final class PresentationClient {
         MinecraftForge.EVENT_BUS.register(new CreateWorldTabs());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.settings.client.CreateWorldBiomeWeights());
         com.exiledradio.backportcore.compat.client.OtgReplacedBiomeColors.init();
+        com.exiledradio.backportcore.compat.client.OtgWorldTypeChoice.init();
         MinecraftForge.EVENT_BUS.register(new RenderOptions.Events());
         MinecraftForge.EVENT_BUS.register(new DebugScreen.Events());
         MinecraftForge.EVENT_BUS.register(new SoundChannels.Events());
