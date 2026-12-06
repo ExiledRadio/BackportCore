@@ -94,6 +94,9 @@ final class ModernCommandTests {
         // C2 experience
         experience();
         // C2 end experience
+        // C2 teleport
+        teleport();
+        // C2 end teleport
         then(1, "modern commands: cleanup", world -> {
             for (EntityPlayerMP player : new EntityPlayerMP[] {a, b}) {
                 server().getPlayerList().getPlayers().remove(player);
@@ -142,6 +145,39 @@ final class ModernCommandTests {
     }
     // C2 end experience
 
+    // C2 teleport
+    /** {@code /tp} and {@code /teleport} with {@code facing}; 1.12.2's forms unchanged. */
+    private static void teleport() {
+        then(1, "tp: facing", world -> {
+            check("tp: Core's /tp and /teleport registered", registered("tp", com.exiledradio.backportcore.command.TeleportFacing.Tp.class)
+                    && registered("teleport", com.exiledradio.backportcore.command.TeleportFacing.Teleport.class), "");
+            Recorder gm = new Recorder(server(), 2, null);
+            String p = pig.getCachedUniqueIdString();
+            String c = cow.getCachedUniqueIdString();
+            int x = spawn.getX();
+            int y = spawn.getY();
+            int z = spawn.getZ();
+            check("tp <pig> x y z (1.12.2's form): 1.12.2's message", gm.run("tp " + p + " " + x + " " + y + " " + (z + 6)).contains("commands.tp.success.coordinates")
+                    && Math.abs(pig.posZ - (z + 6.5)) < 0.01, gm.keys);
+            check("tp <pig> x y z facing x y z+5: looks south", gm.run("tp " + p + " " + x + " " + y + " " + (z + 4) + " facing " + x + " " + y + " " + (z + 9))
+                    .contains("commands.teleport.success.location.single") && Math.abs(pig.posZ - (z + 4.5)) < 0.01 && Math.abs(pig.rotationYaw) < 0.01F, pig.rotationYaw);
+            cow.setPosition(x + 3.5, y, z + 4.5);
+            check("teleport <pig> x y z facing entity <cow>: looks east", gm.run("teleport " + p + " " + x + " " + y + " " + (z + 4) + " facing entity " + c)
+                    .contains("commands.teleport.success.location.single") && Math.abs(pig.rotationYaw + 90.0F) < 0.01F, pig.rotationYaw);
+            gm.run("tp " + p + " " + x + " " + y + " " + (z + 4) + " facing entity " + c + " eyes");
+            check("tp ... facing entity <cow> eyes: looks up", pig.rotationPitch < -5.0F, pig.rotationPitch);
+            Object[] m = args("commands.teleport.success.location.multiple", keep(gm, "tp @e[tag=bcst_c2] ~ 80 ~ facing 0 80 0"));
+            check("tp @e[tag=..] ~ 80 ~ facing: 'Teleported 2 entities'", m != null && Integer.valueOf(2).equals(m[0]), gm.keys);
+            check("tp ... facing entity <cow> knee: bad anchor", gm.run("tp " + p + " " + x + " " + y + " " + z + " facing entity " + c + " knee")
+                    .contains("argument.anchor.invalid"), gm.keys);
+            check("tp <pig> 40000000 70 0 facing 0 70 0: 'Invalid position for teleport'", gm.run("tp " + p + " 40000000 70 0 facing 0 70 0")
+                    .contains("commands.teleport.invalidPosition"), gm.keys);
+            check("tp <pig> x y z facing 1 2: usage", gm.run("tp " + p + " " + x + " " + y + " " + z + " facing 1 2").contains("commands.generic.usage"), gm.keys);
+            pig.setPosition(x + 0.5, y, z + 3.5);
+            cow.setPosition(x + 3.5, y, z + 3.5);
+        });
+    }
+    // C2 end teleport
 
 
 

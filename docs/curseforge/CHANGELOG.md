@@ -3,6 +3,7 @@
 *   New Crawl key (Controls > Backport Core, unbound by default): toggle or hold to crawl on land. Not added when Aqua Acrobatics is installed, which has its own. Needs Core 1.8.0 on the server too.
 *   `/effect` takes today's syntax: `/effect give <targets> <effect> [seconds|infinite] [amplifier] [hideParticles]` and `/effect clear [targets] [effect]`, with today's messages. `infinite` effects never run out and show as ∞ from the 1.19.4 look on; milk still clears them. The old `/effect <player> ...` keeps working. Setting: Modern Command Syntax (on).
 *   `/experience add|set|query` (and `/xp add|set|query`) with points or levels, today's messages. The old `/xp 5L` keeps working.
+*   `/tp` and `/teleport` take `facing <x y z>` and `facing entity <target> [eyes|feet]`. Every old form keeps working.
 
 # 1.7.1
 

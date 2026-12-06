@@ -28,6 +28,8 @@ public final class ModernCommands {
             event.registerServerCommand(new EffectCommand());
             event.registerServerCommand(new ExperienceCommand("experience"));
             event.registerServerCommand(new ExperienceCommand("xp"));
+            event.registerServerCommand(new TeleportFacing.Tp());
+            event.registerServerCommand(new TeleportFacing.Teleport());
         }
         if (on.random) {
             event.registerServerCommand(new RandomCommand());
