@@ -111,9 +111,13 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             ItemBlockTransformer.class.getName(),
             LightEngineTransformer.class.getName(),
             LightShapesTransformer.class.getName(),
+<<<<<<< HEAD
             FeatureGateTransformer.class.getName(),
             TabCompleteTransformer.class.getName(),
             DefaultSkinTransformer.class.getName(),
+=======
+            InfiniteEffectsTransformer.class.getName(),
+>>>>>>> claude/core-modern-effect
     };
 
     @Override

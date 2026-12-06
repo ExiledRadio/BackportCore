@@ -7,8 +7,12 @@
 *   (On branch `claude/core-test-blocks`.) Added 1.21.5's test block (start, log, fail and accept), test instance block and `/test`, for building and running block-based tests from data packs. Operator only, in Operator Utilities.
 
 *   New Crawl key (Controls > Backport Core, unbound by default): toggle or hold to crawl on land. Not added when Aqua Acrobatics is installed, which has its own. Needs Core 1.8.0 on the server too.
+<<<<<<< HEAD
 *   Smooth water colors: where two biomes' water colors meet (warm and cold oceans, swamps, rivers), the color now fades smoothly across each block instead of changing block by block in square steps, as with Sodium in current Java. On while Biome Blend (Video Settings) is not OFF. Works with OptiFine too; Celeritas keeps its own water drawing.
 *   Biome Blend now shows in Video Settings with OptiFine installed (OptiFine 1.12.2 has no Smooth Biomes button), and sets how widely OptiFine averages water, grass and leaf colors too.
+=======
+*   `/effect` takes today's syntax: `/effect give <targets> <effect> [seconds|infinite] [amplifier] [hideParticles]` and `/effect clear [targets] [effect]`, with today's messages. `infinite` effects never run out and show as ∞ from the 1.19.4 look on; milk still clears them. The old `/effect <player> ...` keeps working. Setting: Modern Command Syntax (on).
+>>>>>>> claude/core-modern-effect
 
 # 1.7.1
 

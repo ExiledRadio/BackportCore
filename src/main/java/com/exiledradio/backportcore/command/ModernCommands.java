@@ -24,6 +24,9 @@ public final class ModernCommands {
         if (on.tick) {
             TickEvents.serverStarting(event);
         }
+        if (on.modernSyntax) {
+            event.registerServerCommand(new EffectCommand());
+        }
         if (on.random) {
             event.registerServerCommand(new RandomCommand());
         }
