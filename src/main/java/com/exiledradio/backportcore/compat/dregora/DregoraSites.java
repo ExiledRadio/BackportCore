@@ -78,7 +78,7 @@ public final class DregoraSites {
 
         /** Blocks over which the land around the site ramps down (or up) to its ground. */
         int margin() {
-            return this == TOWER ? 56 : 40;
+            return this == TOWER ? 56 : 64;
         }
 
         /** Caves this far under the ground are filled, so the streets do not open onto them. */
