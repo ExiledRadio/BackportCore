@@ -125,9 +125,16 @@ public final class ItemOwnership {
         return lookup(ForgeRegistries.ITEMS, itemProvided(name) ? itemOwner(name) : fallbackModId, name);
     }
 
-    /** @return the owner's effect if it provides it, else {@code fallbackModId}'s; null if neither is registered */
+    /**
+     * @return the effect under {@code minecraft:} (where the family registers its effects, as current Java), else the
+     *         owner's if it provides it (an older owner jar), else {@code fallbackModId}'s; null if none is registered
+     */
     @Nullable
     public static Potion effect(String name, String fallbackModId) {
+        Potion vanilla = lookup(ForgeRegistries.POTIONS, "minecraft", name);
+        if (vanilla != null) {
+            return vanilla;
+        }
         return lookup(ForgeRegistries.POTIONS, effectProvided(name) ? effectOwner(name) : fallbackModId, name);
     }
 

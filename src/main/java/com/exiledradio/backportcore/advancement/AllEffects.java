@@ -110,7 +110,7 @@ public final class AllEffects {
         changed = null;
     }
 
-    /** {@link #register(String, Supplier)} by the effect's own name ({@code wildupdatebackport:darkness} is Darkness). */
+    /** {@link #register(String, Supplier)} by the path of the effect's name ({@code minecraft:darkness} is Darkness). */
     public static void register(final Potion effect) {
         ResourceLocation name = effect.getRegistryName();
         if (name != null) {
@@ -149,7 +149,7 @@ public final class AllEffects {
         if (p != null && p.getRegistryName() != null && ForgeRegistries.POTIONS.containsValue(p)) {
             return p;
         }
-        // Vanilla's own: 1.12.2's 20 and Blindness. No later effect is registered under minecraft: in 1.12.2.
+        // Vanilla's own (1.12.2's 20 and Blindness), or a backport's under minecraft: as current Java names it.
         return ForgeRegistries.POTIONS.getValue(new ResourceLocation(full));
     }
 
