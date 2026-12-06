@@ -4,6 +4,7 @@
 *   `/effect` takes today's syntax: `/effect give <targets> <effect> [seconds|infinite] [amplifier] [hideParticles]` and `/effect clear [targets] [effect]`, with today's messages. `infinite` effects never run out and show as ∞ from the 1.19.4 look on; milk still clears them. The old `/effect <player> ...` keeps working. Setting: Modern Command Syntax (on).
 *   `/experience add|set|query` (and `/xp add|set|query`) with points or levels, today's messages. The old `/xp 5L` keeps working.
 *   `/tp` and `/teleport` take `facing <x y z>` and `facing entity <target> [eyes|feet]`. Every old form keeps working.
+*   `/enchant` takes `minecraft:` enchantment names, works on any mob holding an item, and reports with today's messages.
 
 # 1.7.1
 

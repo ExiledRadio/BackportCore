@@ -97,6 +97,9 @@ final class ModernCommandTests {
         // C2 teleport
         teleport();
         // C2 end teleport
+        // C2 enchant
+        enchant();
+        // C2 end enchant
         then(1, "modern commands: cleanup", world -> {
             for (EntityPlayerMP player : new EntityPlayerMP[] {a, b}) {
                 server().getPlayerList().getPlayers().remove(player);
@@ -179,6 +182,27 @@ final class ModernCommandTests {
     }
     // C2 end teleport
 
+    // C2 enchant
+    /** {@code /enchant <targets> <enchantment> [<level>]}: 1.12.2's numbers, {@code minecraft:} names, 26.3's errors. */
+    private static void enchant() {
+        then(1, "enchant: old and modern forms", world -> {
+            check("enchant: Core's /enchant registered", registered("enchant", com.exiledradio.backportcore.command.EnchantCommand.class), "");
+            Recorder gm = new Recorder(server(), 2, null);
+            a.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+            check("enchant PoseCmdA 16 2 (1.12.2's number): sharpness II", gm.run("enchant PoseCmdA 16 2").contains("commands.enchant.success.single")
+                    && net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(Enchantments.SHARPNESS, a.getHeldItemMainhand()) == 2, gm.keys);
+            check("enchant PoseCmdA minecraft:unbreaking 3", gm.run("enchant PoseCmdA minecraft:unbreaking 3").contains("commands.enchant.success.single")
+                    && net.minecraft.enchantment.EnchantmentHelper.getEnchantmentLevel(Enchantments.UNBREAKING, a.getHeldItemMainhand()) == 3, gm.keys);
+            check("enchant PoseCmdA sharpness 9: above its maximum", gm.run("enchant PoseCmdA sharpness 9").contains("commands.enchant.failed.level"), gm.keys);
+            check("enchant PoseCmdA smite: clashes with sharpness", gm.run("enchant PoseCmdA smite").contains("commands.enchant.failed.incompatible"), gm.keys);
+            check("enchant <pig> sharpness: holds nothing", gm.run("enchant " + pig.getCachedUniqueIdString() + " sharpness").contains("commands.enchant.failed.itemless"), gm.keys);
+            check("enchant @e[tag=bcst_c2] sharpness: none can take it", gm.run("enchant @e[tag=bcst_c2] sharpness").contains("commands.enchant.failed"), gm.keys);
+            check("enchant PoseCmdA nosuch: 'Can't find element'", gm.run("enchant PoseCmdA nosuch").contains("argument.resource.not_found"), gm.keys);
+            check("enchant PoseCmdA: usage", gm.run("enchant PoseCmdA").contains("commands.generic.usage"), gm.keys);
+            a.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+        });
+    }
+    // C2 end enchant
 
 
 
