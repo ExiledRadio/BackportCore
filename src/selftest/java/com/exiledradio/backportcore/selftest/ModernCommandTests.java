@@ -109,6 +109,9 @@ final class ModernCommandTests {
         // C2 spawn
         spawn();
         // C2 end spawn
+        // C2 settings
+        settings();
+        // C2 end settings
         then(1, "modern commands: cleanup", world -> {
             for (EntityPlayerMP player : new EntityPlayerMP[] {a, b}) {
                 server().getPlayerList().getPlayers().remove(player);
@@ -296,5 +299,35 @@ final class ModernCommandTests {
     }
     // C2 end spawn
 
+    // C2 settings
+    /** {@code /defaultgamemode} and {@code /difficulty}: names and 1.12.2's numbers. */
+    private static void settings() {
+        then(1, "defaultgamemode, difficulty", world -> {
+            check("settings: Core's /defaultgamemode and /difficulty registered",
+                    registered("defaultgamemode", com.exiledradio.backportcore.command.WorldSettingCommands.DefaultGameMode.class)
+                    && registered("difficulty", com.exiledradio.backportcore.command.WorldSettingCommands.Difficulty.class), "");
+            Recorder gm = new Recorder(server(), 2, null);
+            GameType type = world.getWorldInfo().getGameType();
+            Object[] d = args("commands.defaultgamemode.success", keep(gm, "defaultgamemode 1"));
+            check("defaultgamemode 1 (1.12.2's number): creative", d != null && server().getGameType() == GameType.CREATIVE
+                    && "gameMode.creative".equals(((TextComponentTranslation) d[0]).getKey()), gm.keys);
+            check("defaultgamemode adventure", gm.run("defaultgamemode adventure").contains("commands.defaultgamemode.success")
+                    && server().getGameType() == GameType.ADVENTURE, server().getGameType());
+            check("defaultgamemode wizard: 'Unknown game mode'", gm.run("defaultgamemode wizard").contains("argument.gamemode.invalid"), gm.keys);
+            server().setGameType(type);
+
+            EnumDifficulty difficulty = world.getDifficulty();
+            check("difficulty: 'The difficulty is ...'", gm.run("difficulty").contains("commands.difficulty.query"), gm.keys);
+            check("difficulty 3 (1.12.2's number): hard", gm.run("difficulty 3").contains("commands.difficulty.success")
+                    && world.getDifficulty() == EnumDifficulty.HARD, world.getDifficulty());
+            check("difficulty hard again: 'did not change'", gm.run("difficulty hard").contains("commands.difficulty.failure"), gm.keys);
+            check("difficulty e (1.12.2's letter): easy", gm.run("difficulty e").contains("commands.difficulty.success")
+                    && world.getDifficulty() == EnumDifficulty.EASY, world.getDifficulty());
+            check("difficulty nightmare: 1.12.2's error", !gm.run("difficulty nightmare").isEmpty()
+                    && !gm.keys.contains("commands.difficulty.success"), gm.keys);
+            server().setDifficultyForAllWorlds(difficulty);
+        });
+    }
+    // C2 end settings
 
 }

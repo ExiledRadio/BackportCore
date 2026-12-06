@@ -8,6 +8,7 @@
 *   `/clear` takes plain item ids (`/clear @a minecraft:stone`) and reports with today's messages. The old data value and NBT arguments keep working, so a most-to-remove count goes fourth: `/clear @a stone -1 5`.
 *   `/weather clear|rain|thunder [duration]` takes today's time units (`600t`, `30s`, `1d`); without a duration it picks today's random length. A bare number is still seconds, as before.
 *   `/setworldspawn [pos [angle]]` and `/spawnpoint [targets [pos [angle]]]` with today's messages. The angle is accepted but not kept (1.12.2 can't store it).
+*   `/defaultgamemode` and `/difficulty` suggest today's names and still take the old numbers; `/difficulty` alone tells the current one.
 
 # 1.7.1
 

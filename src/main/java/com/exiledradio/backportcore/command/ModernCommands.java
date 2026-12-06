@@ -35,6 +35,8 @@ public final class ModernCommands {
             event.registerServerCommand(new WeatherCommand());
             event.registerServerCommand(new SpawnCommands.WorldSpawn());
             event.registerServerCommand(new SpawnCommands.PlayerSpawn());
+            event.registerServerCommand(new WorldSettingCommands.DefaultGameMode());
+            event.registerServerCommand(new WorldSettingCommands.Difficulty());
         }
         if (on.random) {
             event.registerServerCommand(new RandomCommand());
