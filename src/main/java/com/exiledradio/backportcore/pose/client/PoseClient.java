@@ -7,6 +7,7 @@ import com.exiledradio.backportcore.pose.PoseAccess;
 import com.exiledradio.backportcore.pose.Poses;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.CoreConfig;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -51,6 +52,8 @@ public final class PoseClient {
     private static Entity cameraEntity;
     private static float cameraHeight;
     private static float prevCameraHeight;
+    /** Another installed mod eases the camera height (or resizes players), so Core leaves it alone. */
+    private static Boolean smoothCameraByOthers;
 
     /** One third-person draw of a player. */
     static final class Frame {
@@ -262,12 +265,26 @@ public final class PoseClient {
         }
     }
 
-    /** Patch P5: where the camera sits above the entity's feet this frame. */
+    /**
+     * Patch P5: where the camera sits above the entity's feet this frame. Eased for every eye height change
+     * (sneaking, swimming, crawling, gliding), as 1.14 does (MC-48401), whether or not the pose features are on.
+     */
     static float cameraEyeHeight(Entity entity, float partialTicks) {
-        if (entity != cameraEntity || !Poses.active()) {
+        if (entity != cameraEntity || !smoothCamera()) {
             return entity.getEyeHeight();
         }
         return prevCameraHeight + (cameraHeight - prevCameraHeight) * partialTicks;
+    }
+
+    /**
+     * @return true if Core eases the camera height: setting {@code movement.smoothCameraHeight} is on and no installed
+     * mod does it already (Aqua Acrobatics, or another mod that resizes players; RandomPatches has its own setting)
+     */
+    static boolean smoothCamera() {
+        if (smoothCameraByOthers == null) {
+            smoothCameraByOthers = Poses.standsDown() || Loader.isModLoaded("randompatches");
+        }
+        return CoreConfig.movement.smoothCameraHeight && !smoothCameraByOthers;
     }
 
     /**
