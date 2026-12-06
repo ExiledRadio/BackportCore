@@ -188,6 +188,23 @@ public final class DregoraSites {
         if (site.parts.isEmpty()) {
             return null;
         }
+        // Only on land of its biome: over ocean the overlay leaves the ocean (Caves & Cliffs), and a site there would
+        // be a dry crater walled by water.
+        if (world.getBiomeProvider().getBiome(new BlockPos(patch.x, 64, patch.z), null) != patch.biome) {
+            BackportCore.LOGGER.info("Dregora: no {} site at {}, {}: the ground there isn't its biome (ocean?).",
+                    kind == Kind.TOWER ? "Brutal Tower" : "city", patch.x, patch.z);
+            return null;
+        }
+        int step = Math.max(1, site.parts.size() / 48);
+        for (int i = 0; i < site.parts.size(); i += step) {
+            Part p = site.parts.get(i);
+            Biome b = world.getBiomeProvider().getBiome(new BlockPos((p.minX + p.maxX) >> 1, 64, (p.minZ + p.maxZ) >> 1), null);
+            if (b != patch.biome && (b == null || net.minecraftforge.common.BiomeDictionary.hasType(b, net.minecraftforge.common.BiomeDictionary.Type.OCEAN))) {
+                BackportCore.LOGGER.info("Dregora: no {} site at {}, {}: part of it would be over the ocean.",
+                        kind == Kind.TOWER ? "Brutal Tower" : "city", patch.x, patch.z);
+                return null;
+            }
+        }
         // Above the tower's 256 blocks, and above the city's street level, the site is open sky as in the preset.
         site.clearFrom = kind == Kind.TOWER ? baseY + 256 : baseY + 17;
         BackportCore.LOGGER.info("Dregora: {} site at {}, {} ({} parts, chunks x {}..{} z {}..{}).", kind == Kind.TOWER ? "Brutal Tower" : "city",
@@ -203,6 +220,7 @@ public final class DregoraSites {
      */
     public static final class Decisions extends net.minecraft.world.storage.WorldSavedData {
         static final String NAME = "backportcore_dregora_sites";
+        private static final int MARGIN = 4;
         private final Set<Long> allowed = new HashSet<>();
         private final Set<Long> refused = new HashSet<>();
 
@@ -230,14 +248,16 @@ public final class DregoraSites {
             boolean fresh = true;
             if (world instanceof WorldServer) {
                 net.minecraft.world.gen.ChunkProviderServer p = ((WorldServer) world).getChunkProvider();
-                for (long c : site.columns) {
-                    int cx = (int) (c >> 32);
-                    int cz = (int) c;
-                    // A chunk generating right now is loaded but not yet populated: it doesn't count.
-                    Chunk loaded = p.getLoadedChunk(cx, cz);
-                    if (loaded != null ? loaded.isTerrainPopulated() : p.isChunkGeneratedAt(cx, cz)) {
-                        fresh = false;
-                        break;
+                // The site and the ground around it that blends it in (up to four chunks out).
+                outer:
+                for (int cx = site.minCX - MARGIN; cx <= site.maxCX + MARGIN; cx++) {
+                    for (int cz = site.minCZ - MARGIN; cz <= site.maxCZ + MARGIN; cz++) {
+                        // A chunk generating right now is loaded but not yet populated: it doesn't count.
+                        Chunk loaded = p.getLoadedChunk(cx, cz);
+                        if (loaded != null ? loaded.isTerrainPopulated() : p.isChunkGeneratedAt(cx, cz)) {
+                            fresh = false;
+                            break outer;
+                        }
                     }
                 }
             }
