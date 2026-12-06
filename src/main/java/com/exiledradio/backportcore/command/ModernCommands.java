@@ -32,6 +32,7 @@ public final class ModernCommands {
             event.registerServerCommand(new TeleportFacing.Teleport());
             event.registerServerCommand(new EnchantCommand());
             event.registerServerCommand(new ClearCommand());
+            event.registerServerCommand(new WeatherCommand());
         }
         if (on.random) {
             event.registerServerCommand(new RandomCommand());

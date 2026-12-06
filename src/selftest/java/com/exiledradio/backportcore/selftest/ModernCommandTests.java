@@ -103,6 +103,9 @@ final class ModernCommandTests {
         // C2 clear
         clear();
         // C2 end clear
+        // C2 weather
+        weather();
+        // C2 end weather
         then(1, "modern commands: cleanup", world -> {
             for (EntityPlayerMP player : new EntityPlayerMP[] {a, b}) {
                 server().getPlayerList().getPlayers().remove(player);
@@ -234,6 +237,28 @@ final class ModernCommandTests {
     }
     // C2 end clear
 
+    // C2 weather
+    /** {@code /weather}: 26.3's units and random lengths; a bare number stays 1.12.2's seconds. */
+    private static void weather() {
+        then(1, "weather: old and modern forms", world -> {
+            check("weather: Core's /weather registered", registered("weather", com.exiledradio.backportcore.command.WeatherCommand.class), "");
+            Recorder gm = new Recorder(server(), 2, null);
+            WorldInfo info = server().worlds[0].getWorldInfo();
+            check("weather rain 30 (1.12.2's seconds): 600 ticks", gm.run("weather rain 30").contains("commands.weather.set.rain")
+                    && info.isRaining() && !info.isThundering() && info.getRainTime() == 600, info.getRainTime());
+            check("weather thunder 100t: 100 ticks", gm.run("weather thunder 100t").contains("commands.weather.set.thunder")
+                    && info.isThundering() && info.getThunderTime() == 100, info.getThunderTime());
+            check("weather clear 1d: 24000 ticks", gm.run("weather clear 1d").contains("commands.weather.set.clear")
+                    && !info.isRaining() && info.getCleanWeatherTime() == 24000, info.getCleanWeatherTime());
+            gm.run("weather rain");
+            check("weather rain: 26.3's random 12000 to 24000", info.getRainTime() >= 12000 && info.getRainTime() <= 24000, info.getRainTime());
+            check("weather rain 5x: 'Invalid unit'", gm.run("weather rain 5x").contains("argument.time.invalid_unit"), gm.keys);
+            check("weather snow: usage", gm.run("weather snow").contains("commands.generic.usage"), gm.keys);
+            gm.run("weather clear");
+            check("weather clear: 26.3's random 12000 to 180000", info.getCleanWeatherTime() >= 12000 && info.getCleanWeatherTime() <= 180000, info.getCleanWeatherTime());
+        });
+    }
+    // C2 end weather
 
 
 
