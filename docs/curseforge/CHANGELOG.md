@@ -9,6 +9,7 @@
 *   `/weather clear|rain|thunder [duration]` takes today's time units (`600t`, `30s`, `1d`); without a duration it picks today's random length. A bare number is still seconds, as before.
 *   `/setworldspawn [pos [angle]]` and `/spawnpoint [targets [pos [angle]]]` with today's messages. The angle is accepted but not kept (1.12.2 can't store it).
 *   `/defaultgamemode` and `/difficulty` suggest today's names and still take the old numbers; `/difficulty` alone tells the current one.
+*   New `/tag <targets> add|remove|list` and `/team` (list, add, remove, empty, join, leave, modify) as today, on the same tags and teams as `/scoreboard`, which keeps working.
 
 # 1.7.1
 

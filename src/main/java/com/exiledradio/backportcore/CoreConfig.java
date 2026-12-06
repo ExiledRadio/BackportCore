@@ -211,8 +211,9 @@ public final class CoreConfig {
         public boolean tick = true;
 
         @Config.Comment({
-                "Modern 26.3 command syntax accepted alongside 1.12.2's: /effect give and /effect clear, with",
-                "infinite durations. The old forms still work. Off: vanilla's commands."
+                "Modern 26.3 command syntax accepted alongside 1.12.2's: /effect (with infinite durations),",
+                "/experience, /tp facing, /enchant, /clear, /weather, /setworldspawn, /spawnpoint, /defaultgamemode,",
+                "/difficulty, /tag and /team. The old forms still work. Off: vanilla's commands."
         })
         @Setting.Server
         public boolean modernSyntax = true;

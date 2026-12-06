@@ -112,6 +112,10 @@ final class ModernCommandTests {
         // C2 settings
         settings();
         // C2 end settings
+        // C2 tagteam
+        tag();
+        team();
+        // C2 end tagteam
         then(1, "modern commands: cleanup", world -> {
             for (EntityPlayerMP player : new EntityPlayerMP[] {a, b}) {
                 server().getPlayerList().getPlayers().remove(player);
@@ -330,4 +334,66 @@ final class ModernCommandTests {
     }
     // C2 end settings
 
+    // C2 tagteam
+    /** {@code /tag}: the same tags as {@code /scoreboard players tag}. */
+    private static void tag() {
+        then(1, "tag", world -> {
+            check("tag: Core's /tag registered", registered("tag", com.exiledradio.backportcore.command.TagCommand.class), "");
+            Recorder gm = new Recorder(server(), 2, null);
+            String p = pig.getCachedUniqueIdString();
+            check("tag <pig> add bcst_a", gm.run("tag " + p + " add bcst_a").contains("commands.tag.add.success.single") && pig.getTags().contains("bcst_a"), gm.keys);
+            check("tag <pig> add bcst_a again: 'already has the tag'", gm.run("tag " + p + " add bcst_a").contains("commands.tag.add.failed"), gm.keys);
+            Object[] m = args("commands.tag.add.success.multiple", keep(gm, "tag @e[tag=bcst_c2] add bcst_b"));
+            check("tag @e[tag=bcst_c2] add bcst_b: '... to 2 entities'", m != null && Integer.valueOf(2).equals(m[1]), gm.keys);
+            Object[] l = args("commands.tag.list.single.success", keep(gm, "tag " + p + " list"));
+            check("tag <pig> list: 3 tags", l != null && Integer.valueOf(3).equals(l[1]), gm.keys);
+            check("tag <pig> remove bcst_a", gm.run("tag " + p + " remove bcst_a").contains("commands.tag.remove.success.single") && !pig.getTags().contains("bcst_a"), gm.keys);
+            check("tag <pig> remove bcst_a again: 'does not have this tag'", gm.run("tag " + p + " remove bcst_a").contains("commands.tag.remove.failed"), gm.keys);
+            check("scoreboard players tag <pig> add bcst_old (1.12.2's form) still works", gm.run("scoreboard players tag " + p + " add bcst_old")
+                    .contains("commands.scoreboard.players.tag.success.add") && pig.getTags().contains("bcst_old"), gm.keys);
+            // 26.3 counts only entities with tags, so one tagless entity reads "no tags on the 0 entities"; kept as 26.3 has it.
+            Object[] e = args("commands.tag.list.multiple.empty", keep(gm, "tag PoseCmdA list"));
+            check("tag PoseCmdA list: no tags, 26.3's 'There are no tags on the 0 entities'", e != null && Integer.valueOf(0).equals(e[0]), gm.keys);
+            check("tag <pig> paint red: usage", gm.run("tag " + p + " paint red").contains("commands.generic.usage"), gm.keys);
+            pig.removeTag("bcst_b");
+            pig.removeTag("bcst_old");
+            cow.removeTag("bcst_b");
+        });
+    }
+
+    /** {@code /team} over 1.12.2's teams; {@code /scoreboard teams} keeps working on the same teams. */
+    private static void team() {
+        then(1, "team", world -> {
+            check("team: Core's /team registered", registered("team", com.exiledradio.backportcore.command.TeamCommand.class), "");
+            Recorder gm = new Recorder(server(), 2, null);
+            check("team add bcst_t", gm.run("team add bcst_t").contains("commands.team.add.success")
+                    && world.getScoreboard().getTeam("bcst_t") != null, gm.keys);
+            check("team add bcst_t again: 'A team already exists'", gm.run("team add bcst_t").contains("commands.team.add.duplicate"), gm.keys);
+            check("team join bcst_t PoseCmdA", gm.run("team join bcst_t PoseCmdA").contains("commands.team.join.success.single")
+                    && world.getScoreboard().getPlayersTeam("PoseCmdA") != null, gm.keys);
+            Object[] l = args("commands.team.list.members.success", keep(gm, "team list bcst_t"));
+            check("team list bcst_t: 1 member", l != null && Integer.valueOf(1).equals(l[1]), gm.keys);
+            ScorePlayerTeam team = world.getScoreboard().getTeam("bcst_t");
+            check("team modify bcst_t color red", gm.run("team modify bcst_t color red").contains("commands.team.option.color.success")
+                    && team.getColor() == net.minecraft.util.text.TextFormatting.RED, team.getColor());
+            check("team modify bcst_t color red again: unchanged", gm.run("team modify bcst_t color red").contains("commands.team.option.color.unchanged"), gm.keys);
+            check("team modify bcst_t friendlyFire false", gm.run("team modify bcst_t friendlyFire false").contains("commands.team.option.friendlyfire.disabled")
+                    && !team.getAllowFriendlyFire(), gm.keys);
+            check("team modify bcst_t nametagVisibility hideForOwnTeam", gm.run("team modify bcst_t nametagVisibility hideForOwnTeam")
+                    .contains("commands.team.option.nametagVisibility.success")
+                    && team.getNameTagVisibility() == net.minecraft.scoreboard.Team.EnumVisible.HIDE_FOR_OWN_TEAM, gm.keys);
+            check("team modify bcst_t color mauve: 'Unknown color'", gm.run("team modify bcst_t color mauve").contains("argument.color.invalid"), gm.keys);
+            check("team leave PoseCmdA", gm.run("team leave PoseCmdA").contains("commands.team.leave.success.single")
+                    && world.getScoreboard().getPlayersTeam("PoseCmdA") == null, gm.keys);
+            check("team empty bcst_t: already empty", gm.run("team empty bcst_t").contains("commands.team.empty.unchanged"), gm.keys);
+            check("team remove bcst_t", gm.run("team remove bcst_t").contains("commands.team.remove.success")
+                    && world.getScoreboard().getTeam("bcst_t") == null, gm.keys);
+            check("team remove bcst_t again: 'Unknown team'", gm.run("team remove bcst_t").contains("team.notFound"), gm.keys);
+            check("scoreboard teams add bcst_old (1.12.2's form) still works", gm.run("scoreboard teams add bcst_old")
+                    .contains("commands.scoreboard.teams.add.success"), gm.keys);
+            check("team remove bcst_old: the same teams", gm.run("team remove bcst_old").contains("commands.team.remove.success"), gm.keys);
+            check("team paint: usage", gm.run("team paint").contains("commands.generic.usage"), gm.keys);
+        });
+    }
+    // C2 end tagteam
 }
