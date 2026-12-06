@@ -19,6 +19,9 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.world.GameType;
+import net.minecraftforge.client.event.RenderPlayerEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import org.lwjgl.opengl.GL11;
 
@@ -32,6 +35,10 @@ import java.util.UUID;
  * elytra pose, and the creative Inventory tab: the model drawn by Core with the scissor test on, the scissor exactly the
  * box at the GUI scale, the feet inside the box, and the scissor test off again after the screen. With the inventory
  * look off, 1.12.2's drawing (Core draws none). Screenshots {@code preview-<case>.png}.
+ *
+ * <p>Core 1.8.0: a {@code RenderPlayerEvent.Post} handler that throws (as Star Tech 1.1.1's with a null layer model) no
+ * longer crashes the creative Inventory tab: the preview stops, the matrix stack is as before. With
+ * {@code lookAndFeel.inventoryPlayer} off, no player is drawn.
  */
 final class ClientPreviewTests {
 
@@ -44,6 +51,17 @@ final class ClientPreviewTests {
     private static int drawnAt;
     private static boolean elytra;
     private static Method setFlag;
+    private static boolean playerWas = true;
+    private static int depthAt;
+    private static Thrower thrower;
+
+    /** A RenderPlayerEvent.Post handler that throws, as Star Tech 1.1.1's does with another mod's null layer model. */
+    public static final class Thrower {
+        @SubscribeEvent
+        public void post(RenderPlayerEvent.Post event) {
+            throw new NullPointerException("self-test: a RenderPlayerEvent.Post handler that throws");
+        }
+    }
 
     private ClientPreviewTests() {
     }
@@ -78,6 +96,9 @@ final class ClientPreviewTests {
                 }
                 lookWas = CoreConfig.lookAndFeel.inventory;
                 CoreConfig.lookAndFeel.inventory = true;
+                playerWas = CoreConfig.lookAndFeel.inventoryPlayer;
+                CoreConfig.lookAndFeel.inventoryPlayer = true;
+                InventoryPreview.clearFailure();
                 check("preview: 1.20.2's look (clipped)", VanillaRevisions.inventoryPreviewClipped(), Presentation.newest());
                 mc.player.getRecipeBook().setGuiOpen(false);
                 gameType(mc, GameType.SURVIVAL);
@@ -143,13 +164,43 @@ final class ClientPreviewTests {
                     checkBox(mc, "creative", gui.getGuiLeft(), gui.getGuiTop(), new int[] {73, 6, 105, 49});
                     shot(mc, "creative");
                 }
+                // Another mod's player render handler throws: no crash, the preview stops.
+                depthAt = GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH);
+                thrower = new Thrower();
+                MinecraftForge.EVENT_BUS.register(thrower);
+                drawnAt = InventoryPreview.drawn;
+                step = 40;
+                wait = 10;
+                return;
+            }
+            case 40: {
+                check("preview (handler throws): the error is caught", InventoryPreview.failure != null, InventoryPreview.failure);
+                check("preview (handler throws): the creative screen is still open", mc.currentScreen instanceof GuiContainerCreative, mc.currentScreen);
+                check("preview (handler throws): the preview stops", !InventoryPreview.shown() && InventoryPreview.drawn <= drawnAt + 1,
+                        (InventoryPreview.drawn - drawnAt) + " drawn");
+                check("preview (handler throws): the matrix stack as before", GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH) == depthAt,
+                        GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH) + " want " + depthAt);
+                check("preview (handler throws): the scissor test off", !GL11.glIsEnabled(GL11.GL_SCISSOR_TEST), "");
+                shot(mc, "thrown");
+                unthrow();
+                InventoryPreview.clearFailure();
+                // The setting off: no player drawn.
+                CoreConfig.lookAndFeel.inventoryPlayer = false;
+                drawnAt = InventoryPreview.drawn;
+                step = 41;
+                wait = 10;
+                return;
+            }
+            case 41:
+                check("preview (setting off): no player drawn", InventoryPreview.drawn == drawnAt && !InventoryPreview.shown(),
+                        (InventoryPreview.drawn - drawnAt) + " drawn");
+                CoreConfig.lookAndFeel.inventoryPlayer = true;
                 // The look off: 1.12.2's drawEntityOnScreen, nothing of Core's.
                 CoreConfig.lookAndFeel.inventory = false;
                 mc.displayGuiScreen(null);
                 gameType(mc, GameType.SURVIVAL);
                 step = 30;
                 return;
-            }
             case 30:
                 if (mc.player.capabilities.isCreativeMode || mc.playerController.isInCreativeMode()) {
                     return;
@@ -202,6 +253,13 @@ final class ClientPreviewTests {
         }
     }
 
+    private static void unthrow() {
+        if (thrower != null) {
+            MinecraftForge.EVENT_BUS.unregister(thrower);
+            thrower = null;
+        }
+    }
+
     private static void shot(Minecraft mc, String what) {
         ScreenShotHelper.saveScreenshot(mc.gameDir, "preview-" + what + ".png", mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
     }
@@ -212,6 +270,9 @@ final class ClientPreviewTests {
             flag(mc, false);
         }
         CoreConfig.lookAndFeel.inventory = lookWas;
+        CoreConfig.lookAndFeel.inventoryPlayer = playerWas;
+        unthrow();
+        InventoryPreview.clearFailure();
         if (added) {
             try {
                 java.lang.reflect.Field f = Presentation.class.getDeclaredField("VERSIONS");

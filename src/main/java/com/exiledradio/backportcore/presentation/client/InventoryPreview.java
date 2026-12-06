@@ -1,11 +1,15 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.gui.inventory.GuiInventory;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
+import net.minecraft.client.renderer.RenderHelper;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -25,6 +29,11 @@ import java.nio.IntBuffer;
  * left and top and the mouse come back out of them: the survival inventory passes {@code (i + 51, j + 75, 30,
  * i + 51 - mouseX, j + 25 - mouseY)}, the creative Inventory tab {@code (i + 88, j + 45, 20, i + 88 - mouseX,
  * j + 15 - mouseY)}. Other mods' calls of {@code drawEntityOnScreen} are not patched.
+ *
+ * <p>Both screens, at any look: off with {@code lookAndFeel.inventoryPlayer}. When drawing the player throws (another
+ * mod's {@code RenderPlayerEvent} handler, such as Star Tech 1.1.1's {@code onRenderPlayerPost} with a layer whose model
+ * is null), the matrix stack, the entity's rotations and the lighting are put back, the error is logged once and the
+ * preview stays off until restart, instead of the game crashing on every inventory frame.
  */
 @SideOnly(Side.CLIENT)
 public final class InventoryPreview {
@@ -53,6 +62,106 @@ public final class InventoryPreview {
 
     /** P78, the survival inventory. */
     public static void survival(int posX, int posY, int scale, float mouseX, float mouseY, EntityLivingBase entity) {
+        if (!shown()) {
+            return;
+        }
+        Saved saved = new Saved(entity);
+        try {
+            survivalUnguarded(posX, posY, scale, mouseX, mouseY, entity);
+        } catch (RuntimeException | LinkageError e) {
+            failed(saved, e);
+        }
+    }
+
+    /** P78, the creative Inventory tab. */
+    public static void creative(int posX, int posY, int scale, float mouseX, float mouseY, EntityLivingBase entity) {
+        if (!shown()) {
+            return;
+        }
+        Saved saved = new Saved(entity);
+        try {
+            creativeUnguarded(posX, posY, scale, mouseX, mouseY, entity);
+        } catch (RuntimeException | LinkageError e) {
+            failed(saved, e);
+        }
+    }
+
+    /** Whether the player is drawn in the inventories: the setting on, and no draw has thrown this run. */
+    public static boolean shown() {
+        return CoreConfig.lookAndFeel.inventoryPlayer && failure == null;
+    }
+
+    /** The first error drawing the preview threw this run (the preview is off after it), or null. */
+    public static volatile Throwable failure;
+
+    /** For the client self-test: forget a failure, so the preview draws again. */
+    public static void clearFailure() {
+        failure = null;
+    }
+
+    /** What {@code drawEntityOnScreen} changes on the entity and puts back only when it returns. */
+    private static final class Saved {
+        final EntityLivingBase entity;
+        final float yawOffset;
+        final float yaw;
+        final float pitch;
+        final float prevHeadYaw;
+        final float headYaw;
+        final double motionX;
+        final double motionZ;
+        final int depth;
+
+        Saved(EntityLivingBase entity) {
+            this.entity = entity;
+            yawOffset = entity.renderYawOffset;
+            yaw = entity.rotationYaw;
+            pitch = entity.rotationPitch;
+            prevHeadYaw = entity.prevRotationYawHead;
+            headYaw = entity.rotationYawHead;
+            motionX = entity.motionX;
+            motionZ = entity.motionZ;
+            depth = GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH);
+        }
+    }
+
+    /** Puts back what the thrown draw left (its matrices, drawEntityOnScreen's tail, the entity), logs once, stops the preview. */
+    private static void failed(Saved saved, Throwable e) {
+        EntityLivingBase entity = saved.entity;
+        entity.renderYawOffset = saved.yawOffset;
+        entity.rotationYaw = saved.yaw;
+        entity.rotationPitch = saved.pitch;
+        entity.prevRotationYawHead = saved.prevHeadYaw;
+        entity.rotationYawHead = saved.headYaw;
+        entity.motionX = saved.motionX;
+        entity.motionZ = saved.motionZ;
+        for (int i = GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH); i > saved.depth; i--) {
+            GlStateManager.popMatrix();
+        }
+        Minecraft.getMinecraft().getRenderManager().setRenderShadow(true);
+        RenderHelper.disableStandardItemLighting();
+        GlStateManager.disableRescaleNormal();
+        GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+        GlStateManager.disableTexture2D();
+        GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+        GlStateManager.enableTexture2D();
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        failure = e;
+        BackportCore.LOGGER.error("Drawing the player in the inventory threw at {}. The inventory player preview is off until the game"
+                + " restarts. This is usually another mod's player render handler; report it to that mod. To keep it off, turn off"
+                + " Look and Feel > Player in Inventory (lookAndFeel.inventoryPlayer).", origin(e), e);
+    }
+
+    /** The first stack frame of the innermost cause: where the draw threw. */
+    static String origin(Throwable e) {
+        Throwable root = e;
+        while (root.getCause() != null && root.getCause() != root) {
+            root = root.getCause();
+        }
+        StackTraceElement[] trace = root.getStackTrace();
+        return root.getClass().getName() + (trace.length > 0 ? " in " + trace[0] : "");
+    }
+
+    private static void survivalUnguarded(int posX, int posY, int scale, float mouseX, float mouseY, EntityLivingBase entity) {
         if (!VanillaRevisions.inventoryPreviewClipped()) {
             GuiInventory.drawEntityOnScreen(posX, posY, scale, mouseX, mouseY, entity);
             return;
@@ -62,8 +171,7 @@ public final class InventoryPreview {
         draw(left, top, SURVIVAL_BOX, scale, posX - mouseX, posY - 50 - mouseY, entity);
     }
 
-    /** P78, the creative Inventory tab. */
-    public static void creative(int posX, int posY, int scale, float mouseX, float mouseY, EntityLivingBase entity) {
+    private static void creativeUnguarded(int posX, int posY, int scale, float mouseX, float mouseY, EntityLivingBase entity) {
         if (!VanillaRevisions.inventoryPreviewClipped()) {
             GuiInventory.drawEntityOnScreen(posX, posY, scale, mouseX, mouseY, entity);
             return;
