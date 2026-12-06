@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.compat.dregora;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Random;
 
 import javax.annotation.Nullable;
 
@@ -13,9 +14,9 @@ import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.BiomeDictionary;
-import net.minecraftforge.common.BiomeManager;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.EntityEntry;
@@ -47,6 +48,9 @@ public final class DregoraBiomes {
         final int sky;
         final int grass;
         final int foliage;
+        /** The preset's biome config, once read (postInit). */
+        @Nullable
+        DregoraDecor.Config config;
 
         Blight(String name, String otgId, float height, float variation, float temp, float rain, int water, int sky,
                int grass, int foliage, boolean snow) {
@@ -60,7 +64,7 @@ public final class DregoraBiomes {
             this.spawnableCaveCreatureList.clear();
             this.decorator.treesPerChunk = -999;
             this.decorator.flowersPerChunk = 0;
-            this.decorator.grassPerChunk = 1;
+            this.decorator.grassPerChunk = 0;
         }
 
         private static BiomeProperties props(String name, float height, float variation, float temp, float rain, int water, boolean snow) {
@@ -73,6 +77,14 @@ public final class DregoraBiomes {
                 p.setRainDisabled();
             }
             return p;
+        }
+
+        @Override
+        public void decorate(World world, Random rand, BlockPos pos) {
+            super.decorate(world, rand, pos);
+            if (this.config != null) {
+                DregoraDecor.decorate(world, rand, pos, this.config);
+            }
         }
 
         @Override
@@ -97,6 +109,7 @@ public final class DregoraBiomes {
     /** From preInit, with Dregora installed. */
     static void preInit() {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new DregoraBiomes.Events());
+        DregoraOverlay.register();
     }
 
     public static final class Events {
@@ -126,10 +139,6 @@ public final class DregoraBiomes {
             types(ruinsOfBlight, "RARE", "SWAMP", "JUNGLE", "DEAD", "WET", "HOT");
             types(lairOfTheThing, "PLAINS", "COLD", "SNOWY", "WASTELAND", "DEAD");
             types(nuclearRuins, "HOT", "DRY", "SANDY", "SPOOKY", "DEAD");
-            BiomeManager.addBiome(BiomeManager.BiomeType.WARM, new BiomeManager.BiomeEntry(abyssalRift, 2));
-            BiomeManager.addBiome(BiomeManager.BiomeType.WARM, new BiomeManager.BiomeEntry(ruinsOfBlight, 2));
-            BiomeManager.addBiome(BiomeManager.BiomeType.ICY, new BiomeManager.BiomeEntry(lairOfTheThing, 2));
-            BiomeManager.addBiome(BiomeManager.BiomeType.DESERT, new BiomeManager.BiomeEntry(nuclearRuins, 2));
         }
     }
 
@@ -177,6 +186,14 @@ public final class DregoraBiomes {
     static void spawns() {
         if (abyssalRift == null) {
             return;
+        }
+        String[] files = {"abyssal rift.bc", "ruins of blight.bc", "lair of the thing.bc", "nuclear ruins.bc"};
+        Blight[] all = all();
+        for (int i = 0; i < all.length; i++) {
+            all[i].config = DregoraDecor.read(files[i]);
+            if (all[i].config != null) {
+                BackportCore.LOGGER.info("Dregora: {} has {} resources from the preset.", files[i], all[i].config.resources.size());
+            }
         }
         String[][] monsters = {{"defiledlands:host", "100"}, {"minecraft:wither_skeleton", "90"}, {"minecraft:enderman", "30"},
                 {"defiledlands:shambler", "60"}, {"lycanitesmobs:morock", "1"}};
