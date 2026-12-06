@@ -18,6 +18,15 @@ public final class DregoraWorlds {
         return Loader.isModLoaded("dregorarl");
     }
 
+    /** From preInit: the blight biomes register, the sites build in generated chunks. */
+    public static void preInit() {
+        if (!installed()) {
+            return;
+        }
+        DregoraBiomes.preInit();
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new DregoraSites.Events());
+    }
+
     /** From init. */
     public static void init() {
         if (!installed()) {
@@ -25,6 +34,20 @@ public final class DregoraWorlds {
         }
         if (Loader.isModLoaded("iceandfire")) {
             DregoraLairs.register();
+        }
+    }
+
+    /** From postInit. */
+    public static void postInit() {
+        if (installed()) {
+            DregoraBiomes.spawns();
+        }
+    }
+
+    /** From server started: the quests are loaded. */
+    public static void serverStarted() {
+        if (installed() && Loader.isModLoaded("betterquesting")) {
+            DregoraQuests.retarget();
         }
     }
 
