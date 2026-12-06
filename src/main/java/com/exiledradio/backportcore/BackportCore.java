@@ -173,6 +173,9 @@ public final class BackportCore {
         com.exiledradio.backportcore.command.tick.TickNetwork.init();
         // Today's jigsaw block: its screen's two packets (block/).
         com.exiledradio.backportcore.block.JigsawNetwork.init();
+        // 1.21.5's test blocks: their screens' packets, and the test runner's tick (block/, gametest/).
+        com.exiledradio.backportcore.block.TestBlocksNetwork.init();
+        com.exiledradio.backportcore.gametest.GameTestTicker.init();
         // 1.14's light update packet: light the server changes in a chunk its players have reaches them (light/).
         com.exiledradio.backportcore.light.LightUpdates.init();
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.light.LightUpdates.Events());

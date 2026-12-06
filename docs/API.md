@@ -1053,6 +1053,36 @@ Today's jigsaw block, `backportcore:jigsaw`, to build and test jigsaw structures
 - **Not done**: saving in today's format. A file saved in game has 1.12.2's block names and `DataVersion` 1343: Core
   reads it, today's game does not.
 
+### Test blocks and `/test` (`block.BlockTestBlock`, `block.BlockTestInstance`, `gametest.*`, 1.8.0)
+
+1.21.5's GameTest blocks, `backportcore:test_block` and `backportcore:test_instance_block` (`minecraft:` names in
+structure files map to them). Operator blocks as the jigsaw: placed, opened and broken only by a creative player with
+permission level 2; hardness -1, no drops; in 1.19.3's Operator Utilities after the debug stick, as 26.3 lists them.
+
+- **Test block**: `mode` (`start`, `log`, `fail`, `accept`; metadata is the ordinal, one item per mode). Tile entity
+  `mode`, `message`, `powered`. A start block powers its neighbors (15) when its test starts; log, fail and accept
+  trigger on a rising redstone edge. Screen (`block.client.TestBlockScreen`): 1.21.5's message field, mode button,
+  Done and Cancel; Done sends `TestBlocksNetwork.SetTestBlock` on channel `backportcore_test`.
+- **Test instance block**: tile entity `data` (`test`, `size`, `rotation`, `ignore_entities`, `status`,
+  `error_message`), 1.21.5's keys. Its structure starts at the block plus (0, 1, 1). Drawn with a structure-block box
+  and a beacon beam: gray running, green passed, red a required test failed, orange an optional one. Screen
+  (`block.client.TestInstanceScreen`): test id (described as you type), size, rotation, entities, Reset and Load,
+  Save Structure, Load and Run, Done, Cancel; `TestBlocksNetwork.InstanceAction` and `InstanceStatus`.
+- **Tests** are data pack files, as 1.21.5's: `data/<ns>/test_instance/<path>.json` (`type` `minecraft:block_based`
+  or `minecraft:function`, `environment`, `structure`, `max_ticks`, `setup_ticks`, `required`, `rotation`,
+  `manual_only`, `max_attempts`, `required_successes`, `sky_access`) and `data/<ns>/test_environment/<path>.json`
+  (`all_of`, `game_rules` by 1.12.2 rule name, `time_of_day`, `weather`; `function` is accepted and does nothing).
+  Read from mod jars, Core's structure packs and the world's folder data packs (`<world>/datapacks/<pack>/data/`), at
+  server start and again when an unknown id is asked for. Core ships `minecraft:always_pass` (function test) and
+  `minecraft:default`. Structures: the world's first (Save Structure writes `<world>/structures/<path>.nbt`), then
+  `ModernTemplate`'s.
+- **Running**: `gametest.GameTestRunner` and `GameTestTicker` as 1.21.5's: batches by environment, grid placement,
+  barriers around each structure, timeouts (`test.error.timeout.no_result`), retries and flaky tests. Results go to
+  the world's players and onto the test instance block. Ticks stop while `/tick freeze` holds.
+- **Not done**: Java test functions (only `always_pass`), test debug markers and the red error box,
+  `/test pos`'s copy to clipboard (it suggests the line instead), loading unloaded chunks to find tests (only loaded
+  ones are searched). `/test export*` writes SNBT to `<game dir>/gametest/<ns>/structure/`.
+
 ### Seed parity (`StructureRandoms`, `VanillaPlacements`, `NetherStructureSlots`, 1.1.0)
 
 ```java
@@ -1238,7 +1268,7 @@ set of block states, as today's `PoiTypes`. Core matches them by registry name, 
 | `beehive`, `bee_nest` | `beehive`, `bee_nest` | Buzzy Bees |
 | `lodestone` | `lodestone` | Nether Update |
 | `lightning_rod` | `lightning_rod` and its 7 weathered and waxed names | Caves & Cliffs (Tricky Trials' copper) |
-| `test_instance` | `test_instance_block` | none |
+| `test_instance` | `test_instance_block` | Core (1.8.0) |
 
 Every state of those blocks counts, under `minecraft:` or a family member's mod id (`settings.Family`); another
 mod's block of the same name does not. A backport adds others, or another mod's blocks, with:

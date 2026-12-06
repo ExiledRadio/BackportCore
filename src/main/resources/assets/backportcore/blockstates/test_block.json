@@ -1,0 +1,16 @@
+{
+  "variants": {
+    "mode=accept": {
+      "model": "backportcore:test_block_accept"
+    },
+    "mode=fail": {
+      "model": "backportcore:test_block_fail"
+    },
+    "mode=log": {
+      "model": "backportcore:test_block_log"
+    },
+    "mode=start": {
+      "model": "backportcore:test_block_start"
+    }
+  }
+}

@@ -262,6 +262,13 @@ public final class CoreConfig {
         public boolean swing = true;
 
         @Config.Comment({
+                "1.21.5's /test (permission level 2): run, create, locate, reset, clear and stop tests built",
+                "from test instance blocks and data pack test instances. Off: no /test; the test blocks stay."
+        })
+        @Setting.Server
+        public boolean test = true;
+
+        @Config.Comment({
                 "1.21.11's game rule names: /gamerule suggests, lists and answers with advance_time,",
                 "spawn_phantoms and the rest from the 1.21.11 look on. The old names (doDaylightCycle) still",
                 "work when typed, and worlds keep them. Off: the old names are shown; the new ones still work."

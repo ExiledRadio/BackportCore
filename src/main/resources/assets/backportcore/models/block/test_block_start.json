@@ -1,0 +1,6 @@
+{
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "backportcore:blocks/test_block_start"
+  }
+}
