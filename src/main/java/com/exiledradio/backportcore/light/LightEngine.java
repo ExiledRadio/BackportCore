@@ -325,9 +325,26 @@ public final class LightEngine {
             return true;
         }
         trace("check " + type, pack(pos.getX(), y, pos.getZ()));
+        if (e.remote) {
+            // The client: a block change's light is worked before the change is drawn, as vanilla's is. Celeritas
+            // meshes a changed section in this frame's render pass; a check still queued behind a backlog (chunks
+            // streaming in) would draw the torch with the old light, then again with the new: a flicker. So the
+            // newest checks go first, and the first few of each frame are worked at once.
+            if (e.queued[type.ordinal()].addAndMoveToFirst(pack(pos.getX(), y, pos.getZ())) && !e.working
+                    && e.immediate < CLIENT_IMMEDIATE) {
+                e.immediate++;
+                e.work(CLIENT_IMMEDIATE);
+            }
+            return true;
+        }
         e.enqueue(type.ordinal(), pack(pos.getX(), y, pos.getZ()));
         return true;
     }
+
+    /** Client checks worked at once each frame; past this a burst (an explosion, a fill) waits for the frame budget. */
+    private static final int CLIENT_IMMEDIATE = 64;
+    /** Client checks worked at once this frame. */
+    private int immediate;
 
     /** HEAD of {@code Chunk.relightBlock}. */
     public static void relightStart(Chunk chunk, int x, int y, int z) {
@@ -825,11 +842,8 @@ public final class LightEngine {
         this.loadedLater.clear();
     }
 
-    /**
-     * Mode B, end of the world's tick: the last batch joined, the checks the thread could not do worked here, and the
-     * tick's checks handed to the thread with the chunks around them. The server goes on while it works.
-     */
-    private void handover() {
+    /** Mode B, end of tick, before {@link LightUpdates} sends: the last batch joined and the deferred checks worked. */
+    private void joinAndDefer() {
         this.join();
         if (!this.deferred[0].isEmpty() || !this.deferred[1].isEmpty()) {
             for (int t = 0; t < 2; t++) {
@@ -839,6 +853,16 @@ public final class LightEngine {
                 this.deferred[t].trim(TABLE);
             }
             this.work(Integer.MAX_VALUE);
+        }
+    }
+
+    /**
+     * Mode B, end of tick, after {@link LightUpdates} sent: the tick's checks handed to the light thread. After the send,
+     * so the light packets copy no section the thread is writing (a torn copy reached the client as a flicker).
+     */
+    private void submit() {
+        if (this.pending != null) {
+            return;
         }
         for (int t = 0; t < 2; t++) {
             this.queued[t].addAll(this.incoming[t]);
@@ -979,6 +1003,7 @@ public final class LightEngine {
         if (e == null || e.working || Thread.currentThread() != clientThread || e.world != clientWorld) {
             return;
         }
+        e.immediate = 0;
         long start = System.nanoTime();
         while (!e.queued[0].isEmpty() || !e.queued[1].isEmpty()) {
             e.work(CLIENT_BATCH);
@@ -1817,10 +1842,21 @@ public final class LightEngine {
                     // A batch still running keeps running: this tick's checks wait for the next tick end.
                     if (e != null && Thread.currentThread() == e.thread && (e.pending == null || e.pending.isDone())
                             && !e.working) {
-                        e.handover();
+                        e.joinAndDefer();
                     }
                 } else {
                     drain(event.world);
+                }
+            }
+        }
+
+        /** Mode B: the next batch starts once this tick's light is sent ({@link LightUpdates} listens between). */
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        public void worldTickSubmit(TickEvent.WorldTickEvent event) {
+            if (event.phase == TickEvent.Phase.END && !event.world.isRemote && executor != null) {
+                LightEngine e = ENGINES.get(event.world);
+                if (e != null && Thread.currentThread() == e.thread && !e.working) {
+                    e.submit();
                 }
             }
         }
