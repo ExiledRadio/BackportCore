@@ -164,6 +164,12 @@ public final class LightEngine {
             new Long2ObjectOpenHashMap<LongOpenHashSet>(), new Long2ObjectOpenHashMap<LongOpenHashSet>()};
     private int waitingCount;
     private boolean warnedFull;
+    /**
+     * Chunks whose waiting checks were let go (the chunk unloaded with them, or the waiting list was full): relit from
+     * their columns and sources once the chunks around them are loaded. A chunk key each, where a check is a long.
+     */
+    private final LongOpenHashSet relight = new LongOpenHashSet();
+    long relit;
     private boolean working;
 
     private final Long2ObjectOpenHashMap<Chunk> chunks = new Long2ObjectOpenHashMap<Chunk>();
@@ -1557,8 +1563,11 @@ public final class LightEngine {
         if (this.waitingCount >= MAX_WAITING) {
             if (!this.warnedFull) {
                 this.warnedFull = true;
-                BackportCore.LOGGER.warn("Light engine: {} light checks are waiting for chunks in {}; dropping more.",
-                        this.waitingCount, this.world.provider.getDimensionType().getName());
+                BackportCore.LOGGER.warn("Light engine: {} light checks are waiting for chunks in {}; more are kept as"
+                        + " chunks to relight.", this.waitingCount, this.world.provider.getDimensionType().getName());
+            }
+            if (!this.remote) {
+                this.relight.add(ChunkPos.asLong(cx, cz));
             }
             return;
         }
@@ -1585,10 +1594,7 @@ public final class LightEngine {
             this.loadedLater.add(ChunkPos.asLong(cx, cz));
             return;
         }
-        if (this.waitingCount == 0) {
-            return;
-        }
-        for (int t = 0; t < 2; t++) {
+        for (int t = 0; t < 2 && this.waitingCount != 0; t++) {
             Long2ObjectOpenHashMap<LongOpenHashSet> map = this.waiting[t];
             if (map.isEmpty()) {
                 continue;
@@ -1609,6 +1615,55 @@ public final class LightEngine {
                         this.enqueue(t, it.nextLong());
                     }
                 }
+            }
+        }
+        this.relightAround(cx, cz);
+    }
+
+    /** The chunks to relight in the 3 x 3 around a loaded chunk whose own 3 x 3 is now loaded: relit. */
+    private void relightAround(int cx, int cz) {
+        if (this.relight.isEmpty()) {
+            return;
+        }
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                long key = ChunkPos.asLong(cx + dx, cz + dz);
+                if (!this.relight.contains(key) || !this.loadedAround(cx + dx, cz + dz, cx, cz)) {
+                    continue;
+                }
+                Chunk c = this.world.getChunkProvider().getLoadedChunk(cx + dx, cz + dz);
+                if (c == null) {
+                    continue;
+                }
+                this.relight.remove(key);
+                this.relit++;
+                if (this.sky) {
+                    this.skyGaps(c);
+                }
+                this.sources(c, true);
+            }
+        }
+    }
+
+    /**
+     * Server, a chunk unloading: its waiting checks go (they held it in memory for good: an explorer's edge chunks
+     * filled the waiting list, and every check after that was dropped, leaving shadows until a block changed near
+     * them). The chunk is kept as one to relight when it loads again with the chunks around it.
+     */
+    private void unloadWaiting(int cx, int cz) {
+        long key = ChunkPos.asLong(cx, cz);
+        boolean had = false;
+        for (int t = 0; t < 2; t++) {
+            LongOpenHashSet set = this.waiting[t].remove(key);
+            if (set != null) {
+                this.waitingCount -= set.size();
+                had = true;
+            }
+        }
+        if (had) {
+            this.relight.add(key);
+            if (this.waitingCount < MAX_WAITING / 2) {
+                this.warnedFull = false;
             }
         }
     }
@@ -1764,6 +1819,8 @@ public final class LightEngine {
                 this.nanos / 1e6, this.waitingCount, this.genChecks, this.genNanos / 1e6, this.slowBatches,
                 this.longestBatch / 1e6, VERIFY ? ", verify mismatches " + this.verifyBad : "")
                 + (this.waitsKept == 0 ? "" : ", " + this.waitsKept + " waiting chunks left waiting")
+                + (this.relit == 0 && this.relight.isEmpty() ? "" : ", " + this.relit + " chunks relit, "
+                        + this.relight.size() + " to relight")
                 + (this.lightPopulations == 0 ? "" : ", " + this.lightPopulations + " chunk light populations")
                 + (this.handovers == 0 ? "" : String.format("; light thread: %d batches handed over, %.1f ms waited for,"
                         + " %d checks done on the server thread, %d chunk sends without a sync, %d failures, chunk sends"
@@ -1864,9 +1921,15 @@ public final class LightEngine {
         /** The client forgets the checks waiting in a chunk it drops: the server sends the chunk's light again. */
         @SubscribeEvent
         public void chunkUnload(ChunkEvent.Unload event) {
-            if (executor != null && !event.getWorld().isRemote) {
-                // The chunk leaves the world: its light, and its neighbors', final first (Mode B).
-                sync(event.getWorld());
+            if (!event.getWorld().isRemote) {
+                if (executor != null) {
+                    // The chunk leaves the world: its light, and its neighbors', final first (Mode B).
+                    sync(event.getWorld());
+                }
+                LightEngine e = ENGINES.get(event.getWorld());
+                if (e != null && Thread.currentThread() == e.thread && e.pending == null && !e.working) {
+                    e.unloadWaiting(event.getChunk().x, event.getChunk().z);
+                }
                 return;
             }
             LightEngine c = client;
