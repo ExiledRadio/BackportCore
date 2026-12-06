@@ -1326,7 +1326,11 @@ public final class LightEngine {
         }
     }
 
-    /** A chunk loaded: the checks waiting in it and the eight around it go back on the queue. */
+    /**
+     * A chunk loaded: the checks waiting in it and the eight around it go back on the queue, for those of the nine
+     * whose own 3 x 3 is now all loaded. A check whose chunk still misses a neighbor would only fail {@code ready} and
+     * wait again (at a pregen's edge each waiting chunk was put back once per neighbor that loaded).
+     */
     private void loaded(int cx, int cz) {
         if (this.pending != null) {
             // The light thread owns the waiting checks until its batch is joined.
@@ -1343,10 +1347,15 @@ public final class LightEngine {
             }
             for (int dx = -1; dx <= 1; dx++) {
                 for (int dz = -1; dz <= 1; dz++) {
-                    LongOpenHashSet set = map.remove(ChunkPos.asLong(cx + dx, cz + dz));
-                    if (set == null) {
+                    long key = ChunkPos.asLong(cx + dx, cz + dz);
+                    if (!map.containsKey(key)) {
                         continue;
                     }
+                    if (!this.loadedAround(cx + dx, cz + dz, cx, cz)) {
+                        this.waitsKept++;
+                        continue;
+                    }
+                    LongOpenHashSet set = map.remove(key);
                     this.waitingCount -= set.size();
                     for (LongIterator it = set.iterator(); it.hasNext(); ) {
                         this.enqueue(t, it.nextLong());
@@ -1354,6 +1363,23 @@ public final class LightEngine {
                 }
             }
         }
+    }
+
+    /** Waiting chunks a load left waiting: a neighbor of theirs still missing. */
+    long waitsKept;
+
+    /** The 3 x 3 around a chunk loaded; the chunk whose load event this is counts as loaded. */
+    private boolean loadedAround(int cx, int cz, int justX, int justZ) {
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dz = -1; dz <= 1; dz++) {
+                int x = cx + dx;
+                int z = cz + dz;
+                if ((x != justX || z != justZ) && this.world.getChunkProvider().getLoadedChunk(x, z) == null) {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
 
     long genNanos;
@@ -1441,6 +1467,7 @@ public final class LightEngine {
                 this.world.provider.getDimensionType().getName(), this.batches, this.checks, this.changes,
                 this.nanos / 1e6, this.waitingCount, this.genChecks, this.genNanos / 1e6, this.slowBatches,
                 this.longestBatch / 1e6, VERIFY ? ", verify mismatches " + this.verifyBad : "")
+                + (this.waitsKept == 0 ? "" : ", " + this.waitsKept + " waiting chunks left waiting")
                 + (this.handovers == 0 ? "" : String.format("; light thread: %d batches handed over, %.1f ms waited for,"
                         + " %d checks done on the server thread, %d chunk sends without a sync, %d failures", this.handovers,
                         this.waitNanos / 1e6, this.deferredCount, this.sendsSkipped, this.failures));
