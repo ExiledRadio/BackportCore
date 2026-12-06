@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.command;
 
+import com.exiledradio.backportcore.ownership.EffectIds;
 import com.exiledradio.backportcore.presentation.Presentation;
 
 import net.minecraft.command.CommandEffect;
@@ -15,7 +16,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.TextComponentTranslation;
-import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
@@ -208,10 +208,9 @@ public final class EffectCommand extends CommandEffect {
     }
 
     /**
-     * An effect by registry name ({@code speed}, {@code minecraft:speed}, a mod's {@code modid:name}) or by 1.12.2's
-     * number.
+     * An effect by today's name ({@code speed}, {@code minecraft:darkness}), a family mod's old one
+     * ({@code wildupdatebackport:darkness}), another mod's {@code modid:name}, or 1.12.2's number.
      */
-    // TODO: one line: return com.exiledradio.backportcore.ownership.EffectIds.resolve(word); once EffectIds is merged.
     @Nullable
     private static Potion effect(String word) {
         try {
@@ -222,7 +221,7 @@ public final class EffectCommand extends CommandEffect {
         } catch (NumberFormatException ignored) {
             // a name
         }
-        return ForgeRegistries.POTIONS.getValue(id(word));
+        return EffectIds.resolve(word);
     }
 
     /** By namespace and path: 1.12.2's one-string constructor drops a one-letter namespace. */
@@ -231,11 +230,9 @@ public final class EffectCommand extends CommandEffect {
         return colon < 0 ? new ResourceLocation("minecraft", word) : new ResourceLocation(word.substring(0, colon), word.substring(colon + 1));
     }
 
-    /** The effect names Tab offers: today's ids. */
-    // TODO: one line: return com.exiledradio.backportcore.ownership.EffectIds.names(); once EffectIds is merged
-    // (backports' effects such as wildupdatebackport:darkness then show as minecraft:darkness).
+    /** The effect names Tab offers: today's ids ({@code minecraft:darkness}, not a family mod's old one). */
     private static java.util.Collection<?> effectNames() {
-        return ForgeRegistries.POTIONS.getKeys();
+        return EffectIds.names();
     }
 
     @Override
