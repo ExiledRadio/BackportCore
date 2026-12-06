@@ -31,14 +31,22 @@ public final class TerrainAdaptation {
 
     /** Today's {@code TerrainAdjustment}. 1.18.2's {@code adapt_noise} is BEARD_THIN, its strongholds' pieces BURY. */
     public enum Kind {
-        NONE, BURY, BEARD_THIN, BEARD_BOX, ENCAPSULATE
+        NONE, BURY, BEARD_THIN, BEARD_BOX, ENCAPSULATE,
+        /**
+         * In no version of Minecraft: the ground levels itself to the pieces over a wide margin, for big sites on fixed
+         * heights (RLCraft Dregora's cities and Brutal Tower, built from OTG objects). In a piece's footprint the
+         * ground's top is the piece's ground, all above it is air and caves just under it are filled; past the
+         * footprint the ground ramps back to its own height over the piece's margin. Its pieces implement
+         * {@link PlateauPiece}; any other piece is levelled at its box's floor with a 24-block margin.
+         */
+        PLATEAU
     }
 
     /** Lays out the starts of one kind near a chunk. */
     @FunctionalInterface
     public interface Planner {
         /**
-         * Gives every start of this kind whose box, grown by 12 blocks, reaches chunk (chunkX, chunkZ), laying out
+         * Gives every start of this kind whose box, grown by 12 blocks (a {@link Kind#PLATEAU} kind: by its margin), reaches chunk (chunkX, chunkZ), laying out
          * any not laid out yet exactly as the populate step would (and keeping it, so the populate step builds the
          * same). Server thread; must not load or generate chunks. Empty starts may be left out.
          */
@@ -55,6 +63,21 @@ public final class TerrainAdaptation {
 
         /** The piece's jigsaw junctions: source x, source ground y, source z, three ints each (may be empty). */
         int[] junctions();
+    }
+
+    /**
+     * A piece the terrain levels itself to ({@link Kind#PLATEAU}). The planner of a plateau kind gives every start
+     * whose box, grown by the largest margin of its pieces, reaches the chunk.
+     */
+    public interface PlateauPiece {
+        /** The first block above the ground: the ground's top block is one below. */
+        int groundY();
+
+        /** Blocks past the footprint over which the ground ramps back to its own height (at least 1). */
+        int margin();
+
+        /** How far under the ground caves are filled (0 for none). */
+        int depth();
     }
 
     /** One registered kind. */
