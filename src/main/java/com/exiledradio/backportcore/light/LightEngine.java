@@ -8,6 +8,7 @@ import com.exiledradio.backportcore.waterlog.builtin.WaterHooks;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
+import it.unimi.dsi.fastutil.longs.LongArrayList;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
@@ -172,6 +173,12 @@ public final class LightEngine {
     private final LongLinkedOpenHashSet[] incoming = {new LongLinkedOpenHashSet(), new LongLinkedOpenHashSet()};
     /** Mode B: the chunks incoming's checks are in, so a chunk send far from them needn't work the queue. */
     private final LongOpenHashSet incomingChunks = new LongOpenHashSet();
+    /** Mode B: incoming's checks by chunk, so a chunk send takes those around it without walking all of incoming. */
+    @SuppressWarnings("unchecked")
+    private final Long2ObjectOpenHashMap<LongArrayList>[] incomingBy = new Long2ObjectOpenHashMap[] {
+            new Long2ObjectOpenHashMap<LongArrayList>(), new Long2ObjectOpenHashMap<LongArrayList>()};
+    private final long[] lastByKey = new long[2];
+    private final LongArrayList[] lastByList = new LongArrayList[2];
     /** Checks the thread could not do (a block that reads the world, a new section, a chunk it was not given). */
     private final LongLinkedOpenHashSet[] deferred = {new LongLinkedOpenHashSet(), new LongLinkedOpenHashSet()};
     /** Light changes made on the thread, told to the world's listeners on the server thread. */
@@ -464,6 +471,17 @@ public final class LightEngine {
                     this.lastIncoming = key;
                     this.incomingChunks.add(key);
                 }
+                LongArrayList list = this.lastByList[type];
+                if (list == null || key != this.lastByKey[type]) {
+                    list = this.incomingBy[type].get(key);
+                    if (list == null) {
+                        list = new LongArrayList();
+                        this.incomingBy[type].put(key, list);
+                    }
+                    this.lastByKey[type] = key;
+                    this.lastByList[type] = list;
+                }
+                list.add(p);
             }
         } else if (this.queued[type].add(p)) {
             this.added();
@@ -478,6 +496,59 @@ public final class LightEngine {
         }
     }
 
+    /**
+     * HEAD of {@code PlayerChunkMapEntry.sendToPlayers}, Mode B: true holds the chunk's first send (the entry tries
+     * again next tick) while light checks in it or the eight around it wait for the light thread, so the thread does
+     * them instead of the send's sync on the server thread. A chunk is held {@link #HOLD_TICKS} times at most; then
+     * it is sent and its 3 x 3 synced here, as before.
+     */
+    public static boolean holdSend(net.minecraft.server.management.PlayerChunkMapEntry entry) {
+        if (executor == null || entry.isSentToPlayers()) {
+            return false;
+        }
+        Chunk chunk = entry.getChunk();
+        if (chunk == null || !chunk.isPopulated()) {
+            return false;
+        }
+        LightEngine e = ENGINES.get(chunk.getWorld());
+        if (e == null || Thread.currentThread() != e.thread || e.working) {
+            return false;
+        }
+        long key = ChunkPos.asLong(chunk.x, chunk.z);
+        boolean pendingNear;
+        if (e.pending != null && !e.pending.isDone()) {
+            // The thread is still on the last batch: its chunks may be these.
+            pendingNear = true;
+        } else {
+            e.join();
+            pendingNear = !e.deferred[0].isEmpty() || !e.deferred[1].isEmpty() || e.incomingNear(chunk.x, chunk.z);
+        }
+        if (!pendingNear) {
+            e.held.remove(key);
+            return false;
+        }
+        int n = e.held.get(key);
+        if (n >= HOLD_TICKS) {
+            e.held.remove(key);
+            e.sendsHeldOut++;
+            return false;
+        }
+        if (n == 0 && e.held.size() >= 4096) {
+            // Entries of chunks that unloaded before their send.
+            e.held.clear();
+            e.held.trim(TABLE);
+        }
+        e.held.put(key, n + 1);
+        e.sendsHeld++;
+        return true;
+    }
+
+    /** Ticks a chunk's first send waits for the light thread at most. */
+    static final int HOLD_TICKS = 3;
+    private final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap held = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+    long sendsHeld;
+    long sendsHeldOut;
+
     /** HEAD of {@code SPacketChunkData(Chunk, int)}. */
     public static void send(Chunk chunk) {
         if (executor != null) {
@@ -488,6 +559,12 @@ public final class LightEngine {
                 e.join();
                 if (e.deferred[0].isEmpty() && e.deferred[1].isEmpty() && !e.incomingNear(chunk.x, chunk.z)) {
                     e.sendsSkipped++;
+                    return;
+                }
+                if (!e.working) {
+                    // Only the checks in the chunk and the eight around it; the rest go to the light thread at the
+                    // tick's end (a full sync here worked the whole tick's checks on the server thread).
+                    e.syncAround(chunk.x - 1, chunk.z - 1, chunk.x + 1, chunk.z + 1);
                     return;
                 }
             }
@@ -519,6 +596,11 @@ public final class LightEngine {
         this.incomingChunks.clear();
         this.incomingChunks.trim(TABLE);
         this.lastIncoming = Long.MIN_VALUE;
+        for (int t = 0; t < 2; t++) {
+            this.incomingBy[t].clear();
+            this.incomingBy[t].trim(TABLE);
+            this.lastByList[t] = null;
+        }
     }
 
     /** HEAD of {@code AnvilChunkLoader.saveChunk}. */
@@ -536,6 +618,87 @@ public final class LightEngine {
             sync(chunk.getWorld());
         }
     }
+
+    /**
+     * Mode B, server thread, batch joined: works the incoming and deferred checks in chunks x0..x1, z0..z1 (light reaches
+     * 15 blocks, so checks farther out can't change the light there); the rest stay for the light thread.
+     */
+    private void syncAround(int x0, int z0, int x1, int z1) {
+        boolean deferredAny = !this.deferred[0].isEmpty() || !this.deferred[1].isEmpty();
+        if (!deferredAny && this.allIncomingWithin(x0, z0, x1, z1)) {
+            // Every incoming check is in the square: a full sync, no scan.
+            sync(this.world);
+            return;
+        }
+        int taken = 0;
+        for (int t = 0; t < 2; t++) {
+            for (int cx = x0; cx <= x1; cx++) {
+                for (int cz = z0; cz <= z1; cz++) {
+                    LongArrayList list = this.incomingBy[t].remove(ChunkPos.asLong(cx, cz));
+                    if (list == null) {
+                        continue;
+                    }
+                    for (int i = 0; i < list.size(); i++) {
+                        long p = list.getLong(i);
+                        this.partialScanned++;
+                        if (this.incoming[t].remove(p)) {
+                            this.queued[t].add(p);
+                            taken++;
+                        }
+                    }
+                }
+            }
+            this.lastByList[t] = null;
+            if (deferredAny) {
+                taken += this.take(this.deferred[t], this.queued[t], x0, z0, x1, z1);
+            }
+        }
+        for (int cx = x0; cx <= x1; cx++) {
+            for (int cz = z0; cz <= z1; cz++) {
+                this.incomingChunks.remove(ChunkPos.asLong(cx, cz));
+            }
+        }
+        // The last chunk added to may be one just removed: the next check there must add it again.
+        this.lastIncoming = Long.MIN_VALUE;
+        this.partialSyncs++;
+        this.partialChecks += taken;
+        if (!this.queued[0].isEmpty() || !this.queued[1].isEmpty()) {
+            this.work(Integer.MAX_VALUE);
+        }
+    }
+
+    private boolean allIncomingWithin(int x0, int z0, int x1, int z1) {
+        for (LongIterator it = this.incomingChunks.iterator(); it.hasNext(); ) {
+            long key = it.nextLong();
+            int cx = (int) key;
+            int cz = (int) (key >> 32);
+            if (cx < x0 || cx > x1 || cz < z0 || cz > z1) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Moves the checks of {@code from} in chunks x0..x1, z0..z1 to {@code to}, in order. */
+    private int take(LongLinkedOpenHashSet from, LongLinkedOpenHashSet to, int x0, int z0, int x1, int z1) {
+        int n = 0;
+        for (LongIterator it = from.iterator(); it.hasNext(); ) {
+            long p = it.nextLong();
+            this.partialScanned++;
+            int cx = unpackX(p) >> 4;
+            int cz = unpackZ(p) >> 4;
+            if (cx >= x0 && cx <= x1 && cz >= z0 && cz <= z1) {
+                to.add(p);
+                it.remove();
+                n++;
+            }
+        }
+        return n;
+    }
+
+    long partialSyncs;
+    long partialChecks;
+    long partialScanned;
 
     /** HEAD of {@code Chunk.setLightFor}: a mod writing light itself waits for the light thread's batch. */
     public static void direct(Chunk chunk) {
@@ -1510,8 +1673,11 @@ public final class LightEngine {
                 this.longestBatch / 1e6, VERIFY ? ", verify mismatches " + this.verifyBad : "")
                 + (this.waitsKept == 0 ? "" : ", " + this.waitsKept + " waiting chunks left waiting")
                 + (this.handovers == 0 ? "" : String.format("; light thread: %d batches handed over, %.1f ms waited for,"
-                        + " %d checks done on the server thread, %d chunk sends without a sync, %d failures", this.handovers,
-                        this.waitNanos / 1e6, this.deferredCount, this.sendsSkipped, this.failures));
+                        + " %d checks done on the server thread, %d chunk sends without a sync, %d failures, chunk sends"
+                        + " that synced only their 3 x 3: %d (%d checks, %d looked at), sends held for the thread: %d (%d sent"
+                        + " after the most holds)", this.handovers,
+                        this.waitNanos / 1e6, this.deferredCount, this.sendsSkipped, this.failures, this.partialSyncs,
+                        this.partialChecks, this.partialScanned, this.sendsHeld, this.sendsHeldOut));
     }
 
     // ---------------------------------------------------------------------------------------------

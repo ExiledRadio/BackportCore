@@ -18,7 +18,10 @@ import org.objectweb.asm.tree.VarInsnNode;
  *   <li>{@code Chunk.getLightFor} and {@code Chunk.getLightSubtracted} start with {@code LightEngine.read(this)};</li>
  *   <li>{@code SPacketChunkData(Chunk, int)} starts with {@code LightEngine.send(chunk)}, before its super call (a
  *       static call on an argument only);</li>
- *   <li>{@code AnvilChunkLoader.saveChunk} starts with {@code LightEngine.save(world)}.</li>
+ *   <li>{@code AnvilChunkLoader.saveChunk} starts with {@code LightEngine.save(world)};</li>
+ *   <li>{@code PlayerChunkMapEntry.sendToPlayers} starts with {@code if (LightEngine.holdSend(this)) return false;}
+ *       (one branch at the head, like the first): a chunk whose light is still pending waits a tick or more for the
+ *       light thread instead of the server thread working it.</li>
  * </ul>
  * Straight-line code but the first; no frame changes.
  */
@@ -45,6 +48,8 @@ public final class LightEngineTransformer implements IClassTransformer {
                 return this.packet(basicClass);
             case "net.minecraft.world.chunk.storage.AnvilChunkLoader":
                 return this.save(basicClass);
+            case "net.minecraft.server.management.PlayerChunkMapEntry":
+                return this.entry(basicClass);
             default:
                 return basicClass;
         }
@@ -164,6 +169,29 @@ public final class LightEngineTransformer implements IClassTransformer {
             return basicClass;
         }
         m.instructions.insert(call(1, "send", "(L" + CHUNK + ";)V"));
+        Asm.applied(PATCH, what);
+        return Asm.write(node);
+    }
+
+    private byte[] entry(byte[] basicClass) {
+        String what = "light engine holds chunk sends for the light thread (PlayerChunkMapEntry.sendToPlayers)";
+        ClassNode node = Asm.read(basicClass);
+        MethodNode m = Asm.method(node, "sendToPlayers", "func_187272_b", "()Z");
+        if (m == null) {
+            Asm.skipped(PATCH, what, "sendToPlayers not found");
+            return basicClass;
+        }
+        InsnList test = new InsnList();
+        test.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        test.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "holdSend",
+                "(Lnet/minecraft/server/management/PlayerChunkMapEntry;)Z", false));
+        InsnList body = new InsnList();
+        body.add(new InsnNode(Opcodes.ICONST_0));
+        body.add(new InsnNode(Opcodes.IRETURN));
+        if (!AsmUtil.ifAtHead(node, m, test, body)) {
+            Asm.skipped(PATCH, what, "sendToPlayers starts on a frame");
+            return basicClass;
+        }
         Asm.applied(PATCH, what);
         return Asm.write(node);
     }
