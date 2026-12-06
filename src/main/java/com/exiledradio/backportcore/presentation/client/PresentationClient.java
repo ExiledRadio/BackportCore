@@ -79,6 +79,14 @@ public final class PresentationClient {
         MinecraftForge.EVENT_BUS.register(new RecipeBookLook.Events());
         DebugScreen.init();
         RenderOptions.init();
+        // Celeritas's own Video Settings gets a Backport Core page; by name, as a build without its jar leaves the class out.
+        if (net.minecraftforge.fml.common.Loader.isModLoaded("celeritas")) {
+            try {
+                Class.forName("com.exiledradio.backportcore.compat.client.CeleritasVideoPage").getMethod("register").invoke(null);
+            } catch (ReflectiveOperationException | LinkageError e) {
+                com.exiledradio.backportcore.BackportCore.LOGGER.warn("Celeritas: no Backport Core video page: {}", e.toString());
+            }
+        }
         com.exiledradio.backportcore.presentation.Presentation.EXCLUSIVE_FULLSCREEN.onChange(on -> BorderlessFullscreen.optionChanged(Minecraft.getMinecraft()));
         MinecraftForge.EVENT_BUS.register(new DebugScale.Events());
         MinecraftForge.EVENT_BUS.register(new PanoramaCapture.Events());

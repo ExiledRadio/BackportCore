@@ -125,6 +125,16 @@ public final class CycleOption extends PresentationOption {
         return this;
     }
 
+    /** @return the values as saved, in click order (a copy). Since Core 1.8.0. */
+    public String[] names() {
+        return this.names.clone();
+    }
+
+    /** @return each value's lang key, in click order (a copy). Since Core 1.8.0. */
+    public String[] valueKeys() {
+        return this.valueKeys.clone();
+    }
+
     private int indexOf(String name) {
         for (int i = 0; i < this.names.length; i++) {
             if (this.names[i].equals(name)) {

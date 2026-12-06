@@ -92,6 +92,18 @@ dependencies {
 	deobfProvided 'curse.maven:dynamic-trees-252818:3812473'
 }
 
+// Celeritas 2.5.0-dev (not on any maven; a local jar, -PceleritasJar=<path>): compile only, for
+// compat/client/CeleritasVideoPage, the one class that links against it (only its option API, so the jar's SRG names
+// never matter). Core's client init reaches that class by name. Without the jar (JitPack) the class is left out.
+def celeritasJar = file(project.findProperty('celeritasJar') ?: 'E:/MincraftModding/ThirdParty/Celeritas/01-celeritas-forge-mc12.2-2.5.0-dev.jar')
+if (celeritasJar.isFile()) {
+	dependencies {
+		provided files(celeritasJar)
+	}
+} else {
+	sourceSets.main.java.exclude 'com/exiledradio/backportcore/compat/client/CeleritasVideoPage.java'
+}
+
 // Every other mod is reached by name and reflection, behind a Loader.isModLoaded check. No Mixin.
 
 // The library's own coremod (package asm; every patch in docs/PATCHES.md). The release jar and the dev

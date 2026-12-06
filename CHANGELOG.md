@@ -16,6 +16,13 @@
     state goes to the server (`PoseNetwork.CrawlKeyPacket`), which sizes the player by it, and only to a server that
     said it takes it (a 1.8.0 server); older servers never get it. Not registered while the pose engine stands down
     for a mod with its own crawling, such as Aqua Acrobatics, which has its own key.
+*   **Celeritas video page** (`compat.client.CeleritasVideoPage`, the one class that links to Celeritas; compile-only
+    local jar, `-PceleritasJar`, left out of builds without it). Celeritas replaces Video Settings, so Core's video
+    options get a Backport Core page in its sidebar (`OptionGUIConstructionEvent`), built each time from
+    `Presentation.optionsOn(VIDEO)` in `VideoSections` order, one group per section. Toggles are tick boxes, sliders
+    step through Core's steps with Core's value text (`SliderOption.valueText(double)`), cycles cycle. Left out where
+    Celeritas has its own: Biome Blend, See-Through Leaves, Show Vignette, Chunk Fade, and the Preset. A Texture
+    Filtering change waits for Celeritas's Apply, then applies once (`RenderOptions.applyPendingFiltering`).
 *   **Modern resource packs** (`client.modernpacks`, docs/RESOURCE_PACKS.md, setting `textures.modernResourcePacks`, on,
     restart). Packs made for 1.13 to 26.x are read through a view: 1.12.2's texture names are answered from later names
     (`structure/texture_names.txt`, `tools/textures/pack_names.py`), skipping files a line re-laid-out; the backports' block and item textures take the pack's vanilla texture of the same name; `lang/*.json`
