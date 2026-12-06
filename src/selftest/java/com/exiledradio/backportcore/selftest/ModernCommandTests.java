@@ -106,6 +106,9 @@ final class ModernCommandTests {
         // C2 weather
         weather();
         // C2 end weather
+        // C2 spawn
+        spawn();
+        // C2 end spawn
         then(1, "modern commands: cleanup", world -> {
             for (EntityPlayerMP player : new EntityPlayerMP[] {a, b}) {
                 server().getPlayerList().getPlayers().remove(player);
@@ -260,6 +263,38 @@ final class ModernCommandTests {
     }
     // C2 end weather
 
+    // C2 spawn
+    /** {@code /setworldspawn} and {@code /spawnpoint} with an angle (checked, not kept). */
+    private static void spawn() {
+        then(1, "setworldspawn, spawnpoint", world -> {
+            check("spawn: Core's /setworldspawn and /spawnpoint registered", registered("setworldspawn", com.exiledradio.backportcore.command.SpawnCommands.WorldSpawn.class)
+                    && registered("spawnpoint", com.exiledradio.backportcore.command.SpawnCommands.PlayerSpawn.class), "");
+            Recorder gm = new Recorder(server(), 2, null);
+            BlockPos old = world.getSpawnPoint();
+            int x = spawn.getX();
+            int y = spawn.getY();
+            int z = spawn.getZ();
+            Object[] s = args("commands.setworldspawn.success.new", keep(gm, "setworldspawn " + x + " " + y + " " + (z + 1)));
+            check("setworldspawn x y z (1.12.2's form): 'Set the world spawn point to ... in minecraft:overworld'", s != null
+                    && "minecraft:overworld".equals(s[5]) && world.getSpawnPoint().equals(new BlockPos(x, y, z + 1)), gm.keys);
+            check("setworldspawn x y z 90 0: the angle is taken", gm.run("setworldspawn " + x + " " + y + " " + (z + 2) + " 90 0")
+                    .contains("commands.setworldspawn.success.new") && world.getSpawnPoint().equals(new BlockPos(x, y, z + 2)), gm.keys);
+            check("setworldspawn x y z 90: usage", gm.run("setworldspawn " + x + " " + y + " " + z + " 90").contains("commands.generic.usage"), gm.keys);
+            check("setworldspawn x y z 90 up: not a number", gm.run("setworldspawn " + x + " " + y + " " + z + " 90 up").contains("commands.generic.num.invalid"), gm.keys);
+            world.setSpawnPoint(old);
+
+            check("spawnpoint PoseCmdA (1.12.2's form): the player's own position", gm.run("spawnpoint PoseCmdA").contains("commands.spawnpoint.success")
+                    && a.getPosition().equals(a.getBedLocation(0)), a.getBedLocation(0));
+            check("spawnpoint PoseCmdA x y z", gm.run("spawnpoint PoseCmdA " + x + " " + y + " " + (z + 5)).contains("commands.spawnpoint.success.single.new")
+                    && new BlockPos(x, y, z + 5).equals(a.getBedLocation(0)) && a.isSpawnForced(0), a.getBedLocation(0));
+            Object[] m = args("commands.spawnpoint.success.multiple.new", keep(gm, "spawnpoint @a " + x + " " + y + " " + (z + 6) + " 45 10"));
+            check("spawnpoint @a x y z 45 10: 'for 2 players'", m != null && Integer.valueOf(2).equals(m[6])
+                    && new BlockPos(x, y, z + 6).equals(b.getBedLocation(0)), gm.keys);
+            check("spawnpoint PoseCmdA x y: usage", gm.run("spawnpoint PoseCmdA " + x + " " + y).contains("commands.generic.usage"), gm.keys);
+            check("spawnpoint from the console: needs a player", gm.run("spawnpoint").contains("permissions.requires.player"), gm.keys);
+        });
+    }
+    // C2 end spawn
 
 
 }

@@ -33,6 +33,8 @@ public final class ModernCommands {
             event.registerServerCommand(new EnchantCommand());
             event.registerServerCommand(new ClearCommand());
             event.registerServerCommand(new WeatherCommand());
+            event.registerServerCommand(new SpawnCommands.WorldSpawn());
+            event.registerServerCommand(new SpawnCommands.PlayerSpawn());
         }
         if (on.random) {
             event.registerServerCommand(new RandomCommand());
