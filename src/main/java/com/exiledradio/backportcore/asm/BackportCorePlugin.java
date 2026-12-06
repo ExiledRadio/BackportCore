@@ -109,6 +109,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             LightEngineTransformer.class.getName(),
             LightShapesTransformer.class.getName(),
             FeatureGateTransformer.class.getName(),
+            TabCompleteTransformer.class.getName(),
     };
 
     @Override
