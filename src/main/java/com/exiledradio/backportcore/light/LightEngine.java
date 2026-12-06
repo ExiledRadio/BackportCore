@@ -492,8 +492,13 @@ public final class LightEngine {
      * HEAD of {@code Chunk.checkLight()} (light population, from the chunk's first ticks): true to return at once.
      * 1.12.2 checks every open block below each column's first opaque one and every emitter, thousands of checks a
      * chunk, and does it all again every tick while a neighbor is missing. The engine queues the chunk's sky gaps
-     * (against the neighbors there, both ways) and its emitters once and marks the chunk populated, as vanilla does
-     * when it gets through; checks whose neighbors are missing wait for them.
+     * (against the neighbors there, both ways) and its emitters once; checks whose neighbors are missing wait for them.
+     * The chunk is marked light-populated when vanilla marks it: once the chunks around it are loaded (in a world with
+     * sky); until then each tick asks again and only that is tested. Light-populated is half of
+     * {@code Chunk.isPopulated}, which lets the chunk be sent: with the chunks around it loaded, every population that
+     * writes into it has run. Marked earlier, the chunk went to players before its neighbors' population wrote into
+     * it, and worldgen that writes without telling clients (Quark's stone, structure pieces) left blocks the client
+     * never got.
      */
     public static boolean chunkLight(Chunk chunk) {
         World w = chunk.getWorld();
@@ -505,7 +510,17 @@ public final class LightEngine {
             return false;
         }
         chunk.setTerrainPopulated(true);
-        chunk.setLightPopulated(true);
+        boolean around = !w.provider.hasSkyLight() || w.isAreaLoaded(new BlockPos((chunk.x << 4) - 1, 0, (chunk.z << 4) - 1),
+                new BlockPos((chunk.x << 4) + 16, w.getSeaLevel(), (chunk.z << 4) + 16));
+        boolean first = e.lightQueued.add(chunk);
+        if (around) {
+            chunk.setLightPopulated(true);
+            e.lightQueued.remove(chunk);
+        }
+        if (!first) {
+            // Queued on an earlier tick: it only waited for the chunks around it.
+            return true;
+        }
         long t = System.nanoTime();
         if (e.sky) {
             e.skyGaps(chunk);
@@ -517,6 +532,8 @@ public final class LightEngine {
     }
 
     long lightPopulations;
+    /** Chunks whose light population is queued and that wait for the chunks around them (server thread only). */
+    private final java.util.Set<Chunk> lightQueued = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<Chunk, Boolean>());
 
     /** HEAD of {@code Chunk.getLightFor} and {@code Chunk.getLightSubtracted}. */
     public static void read(Chunk chunk) {
