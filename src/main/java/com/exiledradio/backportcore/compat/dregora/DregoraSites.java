@@ -150,6 +150,9 @@ public final class DregoraSites {
         }
         if (s == null) {
             s = plan(world, kind, rx, rz);
+            if (s != null && !Decisions.of(world).allow(world, key, s)) {
+                s = null;
+            }
             synchronized (map) {
                 map.put(key, s == null ? NONE : s);
             }
@@ -190,6 +193,96 @@ public final class DregoraSites {
         BackportCore.LOGGER.info("Dregora: {} site at {}, {} ({} parts, chunks x {}..{} z {}..{}).", kind == Kind.TOWER ? "Brutal Tower" : "city",
                 fx * 16, fz * 16, site.parts.size(), site.minCX, site.maxCX, site.minCZ, site.maxCZ);
         return site;
+    }
+
+    /**
+     * Which sites a world builds, kept with the world. A site is decided the first time it is planned: it is built only
+     * if none of its chunks exist yet, so a world explored before (an older version, or before Dregora's sites) never
+     * gets a tower or city cut off by ground that was already there. Once allowed it stays allowed, as its chunks fill
+     * in over later sessions.
+     */
+    public static final class Decisions extends net.minecraft.world.storage.WorldSavedData {
+        static final String NAME = "backportcore_dregora_sites";
+        private final Set<Long> allowed = new HashSet<>();
+        private final Set<Long> refused = new HashSet<>();
+
+        public Decisions(String name) {
+            super(name);
+        }
+
+        static Decisions of(World world) {
+            net.minecraft.world.storage.MapStorage storage = world.getPerWorldStorage();
+            Decisions d = (Decisions) storage.getOrLoadData(Decisions.class, NAME);
+            if (d == null) {
+                d = new Decisions(NAME);
+                storage.setData(NAME, d);
+            }
+            return d;
+        }
+
+        synchronized boolean allow(World world, long key, Site site) {
+            if (this.allowed.contains(key)) {
+                return true;
+            }
+            if (this.refused.contains(key)) {
+                return false;
+            }
+            boolean fresh = true;
+            if (world instanceof WorldServer) {
+                net.minecraft.world.gen.ChunkProviderServer p = ((WorldServer) world).getChunkProvider();
+                for (long c : site.columns) {
+                    int cx = (int) (c >> 32);
+                    int cz = (int) c;
+                    // A chunk generating right now is loaded but not yet populated: it doesn't count.
+                    Chunk loaded = p.getLoadedChunk(cx, cz);
+                    if (loaded != null ? loaded.isTerrainPopulated() : p.isChunkGeneratedAt(cx, cz)) {
+                        fresh = false;
+                        break;
+                    }
+                }
+            }
+            (fresh ? this.allowed : this.refused).add(key);
+            markDirty();
+            if (!fresh) {
+                BackportCore.LOGGER.info("Dregora: skipped a {} site at chunks x {}..{} z {}..{}: part of it was already generated.",
+                        site.kind == Kind.TOWER ? "Brutal Tower" : "city", site.minCX, site.maxCX, site.minCZ, site.maxCZ);
+            }
+            return fresh;
+        }
+
+        @Override
+        public void readFromNBT(NBTTagCompound nbt) {
+            for (long k : longs(nbt, "allowed")) {
+                this.allowed.add(k);
+            }
+            for (long k : longs(nbt, "refused")) {
+                this.refused.add(k);
+            }
+        }
+
+        private static long[] longs(NBTTagCompound nbt, String key) {
+            net.minecraft.nbt.NBTTagList list = nbt.getTagList(key + "L", 4);
+            long[] out = new long[list.tagCount()];
+            for (int i = 0; i < out.length; i++) {
+                out[i] = ((net.minecraft.nbt.NBTTagLong) list.get(i)).getLong();
+            }
+            return out;
+        }
+
+        @Override
+        public synchronized NBTTagCompound writeToNBT(NBTTagCompound nbt) {
+            nbt.setTag("allowedL", list(this.allowed));
+            nbt.setTag("refusedL", list(this.refused));
+            return nbt;
+        }
+
+        private static net.minecraft.nbt.NBTTagList list(Set<Long> set) {
+            net.minecraft.nbt.NBTTagList l = new net.minecraft.nbt.NBTTagList();
+            for (long k : set) {
+                l.appendTag(new net.minecraft.nbt.NBTTagLong(k));
+            }
+            return l;
+        }
     }
 
     private static final class Node {
