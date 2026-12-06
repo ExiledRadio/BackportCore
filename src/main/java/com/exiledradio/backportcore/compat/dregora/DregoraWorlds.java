@@ -25,6 +25,7 @@ public final class DregoraWorlds {
         }
         DregoraBiomes.preInit();
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new DregoraSites.Events());
+        DregoraSites.registerTerrainAdaptation();
     }
 
     /** From init. */

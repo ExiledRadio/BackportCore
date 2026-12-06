@@ -14,6 +14,7 @@ import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.structure.TerrainAdaptation;
 import com.exiledradio.backportcore.terrain.WorldHeights;
 
 import net.minecraft.block.Block;
@@ -30,6 +31,10 @@ import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
+import net.minecraft.world.gen.structure.StructureBoundingBox;
+import net.minecraft.world.gen.structure.StructureComponent;
+import net.minecraft.world.gen.structure.StructureStart;
+import net.minecraft.world.gen.structure.template.TemplateManager;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
@@ -63,6 +68,22 @@ public final class DregoraSites {
 
         boolean fits(Biome b) {
             return this == TOWER ? DregoraBiomes.isAbyssal(b) : DregoraBiomes.isCity(b);
+        }
+
+        /** Where the site's ground is, from its base: the first block above it. */
+        int groundAbove() {
+            // The city's tiles have their street floors 16 above the base; the tower's basin rim tops out about 64 up.
+            return this == TOWER ? 64 : 17;
+        }
+
+        /** Blocks over which the land around the site ramps down (or up) to its ground. */
+        int margin() {
+            return this == TOWER ? 56 : 64;
+        }
+
+        /** Caves this far under the ground are filled, so the streets do not open onto them. */
+        int depth() {
+            return this == TOWER ? 16 : 12;
         }
     }
 
@@ -100,6 +121,11 @@ public final class DregoraSites {
         /** Chunk columns the site covers (key x, z), cleared above {@link #clearFrom}. */
         final Set<Long> columns = new HashSet<>();
         int clearFrom;
+        /** The first block above the site's ground (terrain adaptation). */
+        int groundY;
+        /** The site as a structure start for terrain adaptation, made when first asked for. */
+        @Nullable
+        StructureStart start;
         int minCX = Integer.MAX_VALUE;
         int maxCX = Integer.MIN_VALUE;
         int minCZ = Integer.MAX_VALUE;
@@ -207,6 +233,7 @@ public final class DregoraSites {
         }
         // Above the tower's 256 blocks, and above the city's street level, the site is open sky as in the preset.
         site.clearFrom = kind == Kind.TOWER ? baseY + 256 : baseY + 17;
+        site.groundY = baseY + kind.groundAbove();
         BackportCore.LOGGER.info("Dregora: {} site at {}, {} ({} parts, chunks x {}..{} z {}..{}).", kind == Kind.TOWER ? "Brutal Tower" : "city",
                 fx * 16, fz * 16, site.parts.size(), site.minCX, site.maxCX, site.minCZ, site.maxCZ);
         return site;
@@ -396,6 +423,103 @@ public final class DregoraSites {
 
     private static long chunkKey(int cx, int cz) {
         return (long) cx << 32 | (cz & 0xFFFFFFFFL);
+    }
+
+    // ---- terrain adaptation
+
+    /**
+     * Caves &amp; Cliffs' 1.18 terrain levels itself to the sites as it is filled ({@link TerrainAdaptation.Kind#PLATEAU}):
+     * flat ground at the city's street level and at the tower's basin rim, ramping back to the land around over a wide
+     * margin, in place of the square pits and cut walls the sites leave in terrain made without them in mind.
+     */
+    static void registerTerrainAdaptation() {
+        for (final Kind kind : Kind.values()) {
+            TerrainAdaptation.register(kind == Kind.TOWER ? "dregora:brutal_tower" : "dregora:city", TerrainAdaptation.Kind.PLATEAU,
+                    (world, cx, cz, out) -> {
+                        if (world.provider.getDimension() != 0 || !DregoraWorlds.otherWorldType(world) || DregoraBiomes.abyssalRift == null) {
+                            return;
+                        }
+                        int reach = (kind.margin() + 15) >> 4;
+                        int s = kind.spacing;
+                        int rx0 = Math.floorDiv(cx, s);
+                        int rz0 = Math.floorDiv(cz, s);
+                        for (int rx = rx0 - 1; rx <= rx0 + 1; rx++) {
+                            for (int rz = rz0 - 1; rz <= rz0 + 1; rz++) {
+                                Site site = site(world, kind, rx, rz);
+                                if (site != null && cx >= site.minCX - reach && cx <= site.maxCX + reach
+                                        && cz >= site.minCZ - reach && cz <= site.maxCZ + reach) {
+                                    out.accept(start(site));
+                                }
+                            }
+                        }
+                    });
+        }
+    }
+
+    private static StructureStart start(Site site) {
+        synchronized (site) {
+            if (site.start == null) {
+                SiteStart start = new SiteStart();
+                for (Part p : site.parts) {
+                    start.add(new SitePiece(p.minX, p.minZ, p.maxX, p.maxZ, site.groundY, site.kind));
+                }
+                site.start = start;
+            }
+            return site.start;
+        }
+    }
+
+    /** A site's parts, for terrain adaptation only (the site builds itself: {@link #build(World, Chunk)}). */
+    private static final class SiteStart extends StructureStart {
+        void add(StructureComponent c) {
+            this.components.add(c);
+            if (this.boundingBox == null) {
+                this.boundingBox = new StructureBoundingBox(c.getBoundingBox());
+            } else {
+                this.boundingBox.expandTo(c.getBoundingBox());
+            }
+        }
+    }
+
+    /** One part's footprint, levelled at the site's ground. */
+    private static final class SitePiece extends StructureComponent implements TerrainAdaptation.PlateauPiece {
+        private final int ground;
+        private final Kind kind;
+
+        SitePiece(int minX, int minZ, int maxX, int maxZ, int ground, Kind kind) {
+            super(0);
+            this.ground = ground;
+            this.kind = kind;
+            this.boundingBox = new StructureBoundingBox(minX, ground - Math.max(1, kind.depth()), minZ, maxX, ground, maxZ);
+        }
+
+        @Override
+        public int groundY() {
+            return ground;
+        }
+
+        @Override
+        public int margin() {
+            return kind.margin();
+        }
+
+        @Override
+        public int depth() {
+            return kind.depth();
+        }
+
+        @Override
+        protected void writeStructureToNBT(NBTTagCompound tag) {
+        }
+
+        @Override
+        protected void readStructureFromNBT(NBTTagCompound tag, TemplateManager templates) {
+        }
+
+        @Override
+        public boolean addComponentParts(World world, Random random, StructureBoundingBox box) {
+            return true;
+        }
     }
 
     // ---- building a chunk
