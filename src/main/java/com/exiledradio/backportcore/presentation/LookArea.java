@@ -45,7 +45,7 @@ public enum LookArea {
     /** Vanilla's text as each version words it. */
     WORDING("wording", "1.20.2"),
     /** Vanilla's textures as each version has them (Core's existing {@code textures.modernTextures}). */
-    TEXTURES("modernTextures", "1.14");
+    TEXTURES("modernTextures", "1.14", "1.19.3");
 
     private final String field;
     private final GameVersion[] coreVersions;

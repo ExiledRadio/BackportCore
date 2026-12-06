@@ -630,6 +630,12 @@ public final class CoreConfig {
         @Setting.Look("features")
         public FeatureSetting autosaveIndicator = FeatureSetting.DEFAULT;
 
+        @Config.Comment({"1.19.3's default skins: Steve, Alex, Ari, Efe, Kai, Makena, Noor, Sunny and Zuri, slim and wide,",
+                "for players with no skin (offline). Picked from the UUID as modern vanilla does, so a player gets the same",
+                "default as in modern versions. DEFAULT follows the look (Textures); ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting defaultSkins = FeatureSetting.DEFAULT;
+
         @Config.Comment({"1.19.4's Notification Time: how long toasts, subtitles and the held item's name stay.", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
         @Setting.Look("features")
         public FeatureSetting notificationTime = FeatureSetting.DEFAULT;
