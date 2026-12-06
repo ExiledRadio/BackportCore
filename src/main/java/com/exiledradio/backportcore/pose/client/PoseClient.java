@@ -79,6 +79,7 @@ public final class PoseClient {
     public static void init() {
         PoseAccess.setOwnPlayer(p -> p == Minecraft.getMinecraft().player);
         MinecraftForge.EVENT_BUS.register(new PoseClient());
+        CrawlKey.init();
     }
 
     /**

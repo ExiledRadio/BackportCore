@@ -43,6 +43,7 @@ public final class PoseNetwork {
         channel = NetworkRegistry.INSTANCE.newSimpleChannel(CHANNEL);
         channel.registerMessage(PosePacket.Handler.class, PosePacket.class, 0, Side.CLIENT);
         channel.registerMessage(SwimSwitchPacket.Handler.class, SwimSwitchPacket.class, 1, Side.CLIENT);
+        channel.registerMessage(CrawlKeyPacket.Handler.class, CrawlKeyPacket.class, 2, Side.SERVER);
     }
 
     /** The first version whose clients read {@link SwimSwitchPacket}; an older one has no message 1 on this channel. */
@@ -115,6 +116,16 @@ public final class PoseNetwork {
         return new DefaultArtifactVersion(version).compareTo(new DefaultArtifactVersion(SWIM_SWITCH_SINCE)) >= 0;
     }
 
+    /**
+     * Client: the Crawl key went down or up (1.8.0). Only to a server that said it takes it
+     * ({@link SwimSwitchPacket#crawlKey}): an older server has no message 2 on this channel.
+     */
+    public static void sendCrawlKey(boolean down) {
+        if (channel != null && CoreMoves.serverTakesCrawlKey()) {
+            channel.sendToServer(new CrawlKeyPacket(down));
+        }
+    }
+
     static void sendToTrackers(EntityPlayer player, Pose pose) {
         if (channel != null) {
             channel.sendToAllTracking(new PosePacket(player.getEntityId(), pose), player);
@@ -137,6 +148,8 @@ public final class PoseNetwork {
         boolean on;
         boolean crawl;
         boolean crouch;
+        /** 1.8.0: the server takes the Crawl key (message 2). Always true when sent; missing from older servers. */
+        boolean crawlKey = true;
 
         public SwimSwitchPacket() {
         }
@@ -156,6 +169,7 @@ public final class PoseNetwork {
             this.on = buf.readBoolean();
             this.crawl = buf.isReadable() && buf.readBoolean();
             this.crouch = buf.isReadable() && buf.readBoolean();
+            this.crawlKey = buf.isReadable() && buf.readBoolean();
         }
 
         @Override
@@ -163,6 +177,7 @@ public final class PoseNetwork {
             buf.writeBoolean(this.on);
             buf.writeBoolean(this.crawl);
             buf.writeBoolean(this.crouch);
+            buf.writeBoolean(this.crawlKey);
         }
 
         public boolean on() {
@@ -182,6 +197,40 @@ public final class PoseNetwork {
             public IMessage onMessage(SwimSwitchPacket message, MessageContext ctx) {
                 Swimming.receivedServerSwitch(message.on);
                 CoreMoves.receivedServerSwitches(message.crawl, message.crouch);
+                CoreMoves.receivedCrawlKey(message.crawlKey);
+                return null;
+            }
+        }
+    }
+
+    /** Client to server (1.8.0): the player's Crawl key is down (or toggled on) or not, one byte. */
+    public static final class CrawlKeyPacket implements IMessage {
+
+        boolean down;
+
+        public CrawlKeyPacket() {
+        }
+
+        public CrawlKeyPacket(boolean down) {
+            this.down = down;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.down = buf.readBoolean();
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            buf.writeBoolean(this.down);
+        }
+
+        public static final class Handler implements IMessageHandler<CrawlKeyPacket, IMessage> {
+            @Override
+            public IMessage onMessage(CrawlKeyPacket message, MessageContext ctx) {
+                EntityPlayerMP player = ctx.getServerHandler().player;
+                boolean down = message.down;
+                player.getServerWorld().addScheduledTask(() -> Poses.setCrawlKey(player, down));
                 return null;
             }
         }

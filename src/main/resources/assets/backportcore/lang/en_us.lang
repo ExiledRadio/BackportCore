@@ -698,6 +698,8 @@ config.backportcore.movement=Movement
 backportcore.general.movement.swimming=Swimming
 backportcore.general.movement.crawling=Crawling
 backportcore.general.movement.shortcrouch=Short Crouch
+backportcore.general.movement.crawlkeytoggle=Crawl Key Toggles
+key.backportcore.crawl=Crawl
 
 # 1.5.2: current Java's waterlogging for vanilla's blocks (waterlog.fluidlogged.WaterRules), with Fluidlogged API.
 config.backportcore.waterlogging=Waterlogging
@@ -845,6 +847,7 @@ backportcore.general.tags.oredictionarytags.tooltip=Make tags from the Ore Dicti
 config.backportcore.movement.tooltip=How players move, as later versions have it, for games without a backport that brings its own setting.
 backportcore.general.movement.swimming.tooltip=1.13's swimming: sprint with your head under water to swim, lying flat in a 0.6-block-tall shape, moving faster and following where you look, through one-block gaps. With Update Aquatic Backport installed, its swimming.enabled decides instead. On a server, the server's setting counts.
 backportcore.general.movement.crawling.tooltip=1.14's crawling: with no room to stand or crouch, such as under a trapdoor, you lie flat and crawl. With Village & Pillage Backport or Update Aquatic Backport installed, their Crawling setting decides instead. On a server, the server's setting counts, for players with Backport Core 1.6.1 or later.
+backportcore.general.movement.crawlkeytoggle.tooltip=How the Crawl key works (Options > Controls > Movement; unbound by default): on, a press starts crawling and the next press stops it; off, you crawl while you hold it. Works on land where crawling is on, and on a server only if it has Backport Core 1.8.0 or later.
 backportcore.general.movement.shortcrouch.tooltip=1.14's shorter crouch: crouching makes you 1.5 blocks tall, so you fit through 1.5-block gaps. With Village & Pillage Backport installed, its Short Crouch setting decides instead. On a server, the server's setting counts, for players with Backport Core 1.6.1 or later.
 config.backportcore.waterlogging.tooltip=Which blocks hold water, and whose waterlogging holds it.
 backportcore.general.waterlogging.vanillablocks.tooltip=How vanilla's blocks, and other mods' blocks built on them, hold water. VANILLA: as in current Java. Doors, fence gates, buttons, pressure plates, levers, redstone, heads and the rest stay dry, and a door placed in water leaves an air pocket; stairs, slabs, fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves take only water sources. SNEAK: the same, but sneak while placing one of the dry blocks, or while emptying a bucket into it, and it keeps the water. ALWAYS: Fluidlogged API's own list decides. The backports' own blocks follow current Java either way. With Backport Core's own waterlogging, ALWAYS adds the doors, fence gates and the rest to the blocks holding water. Blocks already holding water keep it.
