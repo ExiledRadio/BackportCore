@@ -19,6 +19,23 @@ final class PackMixinUnlocks {
     private PackMixinUnlocks() {
     }
 
+    /**
+     * From the coremod's constructor, before any mixin toggle is read: the mixin system drops the config itself
+     * (MixinBooter's blacklist, or Cleanroom's config modifier). Later removal through FermiumBooter comes too late
+     * where CleanMix has already added the config.
+     */
+    static void early() {
+        for (String config : LATE) {
+            try {
+                if (LightTakeover.off(config)) {
+                    Asm.LOG.info("Pack unlocks: {} switched off early.", config);
+                }
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError e) {
+                Asm.LOG.debug("Pack unlocks: could not switch off {} early ({})", config, e.toString());
+            }
+        }
+    }
+
     static void apply() {
         Class<?> api;
         try {
