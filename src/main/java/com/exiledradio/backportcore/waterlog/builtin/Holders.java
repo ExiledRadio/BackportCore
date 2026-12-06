@@ -109,6 +109,9 @@ public final class Holders {
         if (tagged(TAG, block)) {
             return true;
         }
+        if (isGroundRock(block)) {
+            return true;
+        }
         for (Predicate<Block> rule : EXTRA) {
             if (rule.test(block)) {
                 return true;
@@ -143,6 +146,17 @@ public final class Holders {
     public static boolean acceptsFlowing(IBlockState state) {
         Block block = state.getBlock();
         return block instanceof Waterloggable && ((Waterloggable) block).acceptsFlowingWater(state);
+    }
+
+    /**
+     * Other mods' small ground rocks, which current Java's look-alikes (pointed dripstone, small amethyst buds) hold
+     * water like: No Tree Punching's loose rocks ({@code notreepunching:loose_rock/*}), which RLCraft Dregora scatters
+     * on ocean floors, where they left an air hole in the water. Water sources only. Only matches when No Tree
+     * Punching is installed (by registry name, no class of it is loaded).
+     */
+    public static boolean isGroundRock(Block block) {
+        ResourceLocation name = block == null ? null : block.getRegistryName();
+        return name != null && "notreepunching".equals(name.getNamespace()) && name.getPath().startsWith("loose_rock");
     }
 
     /** @return whether a block of this state needs water to exist */
