@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "backportcore:test_instance_block"
+    }
+  }
+}

@@ -142,6 +142,7 @@ public final class SelfTestRunner {
                     case "mechanics": MechanicsTests.schedule(); break;
                     case "tags": TagTests.schedule(); break;
                     case "jigsaw": JigsawBlockTests.schedule(); break;
+                    case "testblocks": TestBlockTests.schedule(); break;
                     case "structexport": StructureExportTests.schedule(); break;
                     case "debugstick": DebugStickTests.schedule(); break;
                     case "goat": GoatTests.schedule(); break;
@@ -171,6 +172,7 @@ public final class SelfTestRunner {
         WorldGenSpawnTests.schedule();
         TagTests.schedule();
         JigsawBlockTests.schedule();
+        TestBlockTests.schedule();
         StructureExportTests.schedule();
         DebugStickTests.schedule();
         GoatTests.schedule();

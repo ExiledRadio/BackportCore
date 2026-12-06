@@ -45,9 +45,15 @@ public final class ModernCommands {
         if (on.swing) {
             event.registerServerCommand(new com.exiledradio.backportcore.command.swing.SwingCommand());
         }
+        // 1.21.5's test instances: read now, as today's game reads its registries when the server starts.
+        com.exiledradio.backportcore.gametest.GameTestRegistry.reload();
+        if (on.test) {
+            event.registerServerCommand(new com.exiledradio.backportcore.gametest.TestCommand());
+        }
     }
 
     public static void serverStopped() {
         TickEvents.serverStopped();
+        com.exiledradio.backportcore.gametest.GameTestTicker.SINGLETON.reset();
     }
 }

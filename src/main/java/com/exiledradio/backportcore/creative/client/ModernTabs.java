@@ -492,6 +492,13 @@ public final class ModernTabs {
             if (item != null && item != Items.AIR) {
                 out.add(new ItemStack(item));
             }
+            if ("minecraft:debug_stick".equals(id)) {
+                // 1.21.5's test blocks, where 26.3 lists them (Core's, since 1.8.0; the table predates them).
+                out.add(new ItemStack(com.exiledradio.backportcore.block.CoreBlocks.testInstanceItem));
+                for (com.exiledradio.backportcore.block.TestBlockMode mode : com.exiledradio.backportcore.block.TestBlockMode.values()) {
+                    out.add(com.exiledradio.backportcore.block.ItemTestBlock.stack(mode));
+                }
+            }
         }
         return out;
     }

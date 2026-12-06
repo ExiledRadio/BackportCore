@@ -1,5 +1,7 @@
 # 1.8.0
 
+*   (On branch `claude/core-test-blocks`.) Added 1.21.5's test block (start, log, fail and accept), test instance block and `/test`, for building and running block-based tests from data packs. Operator only, in Operator Utilities.
+
 *   New Crawl key (Controls > Backport Core, unbound by default): toggle or hold to crawl on land. Not added when Aqua Acrobatics is installed, which has its own. Needs Core 1.8.0 on the server too.
 *   Smooth camera height when crouching (MC-48401), as in 1.14: the camera glides to its new height instead of jumping, also when swimming, crawling or gliding. It works with Core's swimming, crawling and shorter crouch off, so Aqua Acrobatics isn't needed for it. Setting: Smooth Camera Height (on). Off by itself with Aqua Acrobatics or RandomPatches, which have their own.
 
