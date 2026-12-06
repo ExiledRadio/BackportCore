@@ -1,5 +1,6 @@
 # 1.8.0
 
+*   With Celeritas, Backport Core's video options (Cloud Distance, Weather Radius, Texture Filtering, Entity Distance, Simulation Distance and the rest) are on a Backport Core page of Celeritas's Video Settings. Celeritas's own Biome Blend, Leaves, Vignette and Chunk Fade-In Duration stand in for Core's.
 *   New Crawl key (Controls > Movement, unbound by default): toggle or hold to crawl on land. Not added when Aqua Acrobatics is installed, which has its own. Needs Core 1.8.0 on the server too.
 *   Fixed: No Tree Punching's loose rocks left air holes in the water with Core's built-in waterlogging (Dregora's ocean floors). They now hold a water source, placed by hand or by world generation, as before with Fluidlogged API.
 # 1.7.2

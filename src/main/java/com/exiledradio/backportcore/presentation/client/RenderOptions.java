@@ -275,11 +275,20 @@ public final class RenderOptions {
     }
 
     private static void filteringChanged() {
-        if (Minecraft.getMinecraft().currentScreen instanceof net.minecraft.client.gui.GuiVideoSettings) {
+        net.minecraft.client.gui.GuiScreen screen = Minecraft.getMinecraft().currentScreen;
+        if (screen instanceof net.minecraft.client.gui.GuiVideoSettings
+                || screen != null && com.exiledradio.backportcore.compat.client.CeleritasVideoPage.SCREEN.equals(screen.getClass().getName())) {
             filteringPending = true;
             return;
         }
         applyFiltering();
+    }
+
+    /** Celeritas's Apply: a Texture Filtering change made on its screen applies now, once. */
+    public static void applyPendingFiltering() {
+        if (filteringPending) {
+            applyFiltering();
+        }
     }
 
     private static void applyFiltering() {

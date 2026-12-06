@@ -93,6 +93,11 @@ public final class SliderOption extends PresentationOption {
         return this.max;
     }
 
+    /** @return the step, 0 for none. Since Core 1.8.0. */
+    public double step() {
+        return this.step;
+    }
+
     public double defaultValue() {
         return this.defaultValue;
     }
@@ -166,7 +171,14 @@ public final class SliderOption extends PresentationOption {
 
     /** @return the value as shown after the label, before any {@link #valueKey}: "50%" or "2.5" */
     public String valueText() {
-        double v = get();
+        return valueText(get());
+    }
+
+    /** @return value {@code v} as {@link #valueText()} shows it (Celeritas's slider labels each step). Since Core 1.8.0. */
+    public String valueText(double v) {
+        if (canonical() != null) {
+            return ((SliderOption) canonical()).valueText(v);
+        }
         if (this.text != null) {
             return this.text.apply(v);
         }

@@ -85,6 +85,7 @@ backportcore.settings.look.menus=Menus and Buttons
 backportcore.settings.look.menus.tooltip=Menu backgrounds, buttons, the pause and death screens and the options screens.
 backportcore.settings.look.video=Video Settings
 backportcore.settings.look.video.tooltip=The Video Settings screen and its options.
+backportcore.options.celeritas.page=Backport Core
 backportcore.settings.look.chat=Chat
 backportcore.settings.look.chat.tooltip=Command suggestions and the chat options.
 backportcore.settings.look.debug=F3 and Debug
