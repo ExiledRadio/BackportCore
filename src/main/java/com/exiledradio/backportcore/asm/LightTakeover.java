@@ -84,7 +84,7 @@ public final class LightTakeover {
         return true;
     }
 
-    static boolean off(String config) throws ReflectiveOperationException {
+    private static boolean off(String config) throws ReflectiveOperationException {
         Class<?> c;
         try {
             c = Class.forName("org.spongepowered.asm.mixin.transformer.Config", true, Launch.classLoader);

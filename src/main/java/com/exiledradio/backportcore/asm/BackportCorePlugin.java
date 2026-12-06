@@ -29,8 +29,6 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
     public BackportCorePlugin() {
         // P127: before any coremod queues its mixin configs.
         LightTakeover.early();
-        // RLCraft Dregora's world type lock (EagleMixins), before FermiumBooter adds mods' mixin toggles.
-        PackMixinUnlocks.early();
     }
 
     /** Every transformer, in the order FML runs them. */
