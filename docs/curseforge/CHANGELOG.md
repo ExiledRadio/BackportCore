@@ -5,7 +5,8 @@
 
 *   Fixed: IndustrialCraft 2's items and blocks showed raw names (such as `ic2.resource.copper_ore`) until F3+T. Core's language reload at startup no longer drops text other mods add by hand.
 *   New Crawl key (Controls > Backport Core, unbound by default): toggle or hold to crawl on land. Not added when Aqua Acrobatics is installed, which has its own. Needs Core 1.8.0 on the server too.
-*   Smooth water colors: where two biomes' water colors meet (warm and cold oceans, swamps, rivers), the color now fades smoothly across each block instead of changing block by block in square steps, as with Sodium in current Java. On while Biome Blend (Video Settings) is not OFF. OptiFine and Celeritas keep their own water drawing.
+*   Smooth water colors: where two biomes' water colors meet (warm and cold oceans, swamps, rivers), the color now fades smoothly across each block instead of changing block by block in square steps, as with Sodium in current Java. On while Biome Blend (Video Settings) is not OFF. Works with OptiFine too; Celeritas keeps its own water drawing.
+*   Biome Blend now shows in Video Settings with OptiFine installed (OptiFine 1.12.2 has no Smooth Biomes button), and sets how widely OptiFine averages water, grass and leaf colors too.
 
 # 1.7.1
 

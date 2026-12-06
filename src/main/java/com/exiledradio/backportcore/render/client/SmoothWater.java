@@ -26,10 +26,13 @@ import java.nio.ByteBuffer;
  * which is what this does for the vanilla renderer: after the call, the water's new vertices get their color scaled
  * by (corner color / block color), so the side shading and any other tint in them stay.
  *
- * <p>On only while Video Settings shows Biome Blend and it is not OFF ({@link BiomeBlend#smooth}): with OptiFine's
- * screen the option is OptiFine's Smooth Biomes and its renderer is left alone. Celeritas, Vintagium and Nothirium
- * draw water with their own renderer, so this never runs there. Lava and blocks whose color handler gives one color
- * everywhere are untouched.
+ * <p>On only while Video Settings shows Biome Blend and it is not OFF ({@link BiomeBlend#smooth}). OptiFine's
+ * {@code renderFluid} has the same arguments and is patched the same way; its water color is OptiFine's own average
+ * (given Biome Blend's radius by P68b), and the corner ratios here come from {@code BlockColors}, which for water
+ * gives the same biome colors (a Custom Colors water colormap is scaled by the vanilla ratios). Vertex positions are
+ * read through the buffer's translation, which OptiFine's render regions make region-relative. Celeritas, Vintagium
+ * and Nothirium draw water with their own renderer, so this never runs there. Lava and blocks whose color handler
+ * gives one color everywhere are untouched.
  */
 @SideOnly(Side.CLIENT)
 public final class SmoothWater {
@@ -102,7 +105,7 @@ public final class SmoothWater {
         double ox = (double) xOffset.invokeExact(buffer);
         double oy = (double) yOffset.invokeExact(buffer);
         double oz = (double) zOffset.invokeExact(buffer);
-        s.prepare(buffer, from, ox, oy, oz);
+        s.prepare(buffer, from, pos);
 
         // The 3 by 3 block colors around the water, at its height.
         int[] t = s.tints;
@@ -190,11 +193,15 @@ public final class SmoothWater {
         int originZ;
         int radius;
 
-        /** A new chunk (or a new build of the same chunk, or a new blend) forgets the colors kept so far. */
-        void prepare(BufferBuilder buffer, int from, double ox, double oy, double oz) {
-            int x = (int) Math.round(-ox);
-            int y = (int) Math.round(-oy);
-            int z = (int) Math.round(-oz);
+        /**
+         * A new chunk (or a new build of the same chunk, or a new blend) forgets the colors kept so far. The grid sits
+         * on the water's 16-block section, not on the buffer's translation: OptiFine's render regions translate the
+         * buffer to the region, not the section.
+         */
+        void prepare(BufferBuilder buffer, int from, BlockPos pos) {
+            int x = pos.getX() >> 4 << 4;
+            int y = pos.getY() >> 4 << 4;
+            int z = pos.getZ() >> 4 << 4;
             if (buffer != lastBuffer || from < lastStart || x != originX || y != originY || z != originZ
                     || radius != BiomeBlend.radius) {
                 lastBuffer = buffer;
