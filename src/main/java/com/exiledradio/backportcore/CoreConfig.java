@@ -425,6 +425,17 @@ public final class CoreConfig {
         })
         @Setting.Client
         public boolean crawlKeyToggle = true;
+
+        @Config.Comment({
+                "1.14's smooth camera height (MC-48401): when your eye height changes, as when you crouch, swim, crawl",
+                "or glide, the camera glides to it over a few ticks instead of jumping. Works with swimming, crawling",
+                "and the shorter crouch off.",
+                "",
+                "Client only; a server ignores it. Off by itself with Aqua Acrobatics or RandomPatches installed,",
+                "which have their own."
+        })
+        @Setting.Client
+        public boolean smoothCameraHeight = true;
     }
 
     public static final class Recipes {

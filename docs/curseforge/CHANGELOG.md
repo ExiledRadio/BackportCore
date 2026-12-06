@@ -11,6 +11,7 @@
 *   Smooth water colors: where two biomes' water colors meet (warm and cold oceans, swamps, rivers), the color now fades smoothly across each block instead of changing block by block in square steps, as with Sodium in current Java. On while Biome Blend (Video Settings) is not OFF. Works with OptiFine too; Celeritas keeps its own water drawing.
 *   Biome Blend now shows in Video Settings with OptiFine installed (OptiFine 1.12.2 has no Smooth Biomes button), and sets how widely OptiFine averages water, grass and leaf colors too.
 *   `/effect` takes today's syntax: `/effect give <targets> <effect> [seconds|infinite] [amplifier] [hideParticles]` and `/effect clear [targets] [effect]`, with today's messages. `infinite` effects never run out and show as ∞ from the 1.19.4 look on; milk still clears them. The old `/effect <player> ...` keeps working. Setting: Modern Command Syntax (on).
+*   Smooth camera height when crouching (MC-48401), as in 1.14: the camera glides to its new height instead of jumping, also when swimming, crawling or gliding. It works with Core's swimming, crawling and shorter crouch off, so Aqua Acrobatics isn't needed for it. Setting: Smooth Camera Height (on). Off by itself with Aqua Acrobatics or RandomPatches, which have their own.
 
 # 1.7.1
 

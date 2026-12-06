@@ -43,6 +43,11 @@
 *   After a lag spike of over two seconds, the server skips the ticks it missed, as 1.13+ does (P38b,
     `TickHooks.overloaded`). 1.12.2 ran two seconds of ticks back to back, so mobs raced around for a moment after
     loading new terrain.
+*   Smooth camera height (MC-48401, setting `movement.smoothCameraHeight`, client, on): P5's eased camera height no
+    longer waits for the pose features (`Poses.active()`). Every eye height change of the camera entity is eased as
+    1.14's `ActiveRenderInfo.interpolateHeight`, plain 1.12.2 sneaking included, with swimming, crawling and the
+    shorter crouch all off. Off when Aqua Acrobatics (or another player resizer, `Poses.standsDown()`) or
+    RandomPatches (`smoothEyeLevelChanges`) is installed, so the camera is not eased twice.
 
 # 1.7.0
 
