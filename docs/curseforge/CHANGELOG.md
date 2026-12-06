@@ -2,6 +2,7 @@
 
 *   New Crawl key (Controls > Backport Core, unbound by default): toggle or hold to crawl on land. Not added when Aqua Acrobatics is installed, which has its own. Needs Core 1.8.0 on the server too.
 *   Smooth camera height when crouching (MC-48401), as in 1.14: the camera glides to its new height instead of jumping, also when swimming, crawling or gliding. It works with Core's swimming, crawling and shorter crouch off, so Aqua Acrobatics isn't needed for it. Setting: Smooth Camera Height (on). Off by itself with Aqua Acrobatics or RandomPatches, which have their own.
+*   Fixed: a crash when opening the inventory or the creative Inventory tab with a mod whose player render handler fails there, such as Star Tech. Core now stops drawing the player in the inventory for that session and logs which mod failed. New setting: Player in Inventory (on), to turn the player there off.
 
 # 1.7.1
 

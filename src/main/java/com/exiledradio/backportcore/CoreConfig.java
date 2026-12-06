@@ -561,6 +561,14 @@ public final class CoreConfig {
         @Setting.Client
         public boolean inventory = true;
 
+        @Config.Comment({
+                "Draw your player in the survival inventory and the creative Inventory tab. Off: no player there.",
+                "For mods that crash while the inventory draws the player (Core already stops drawing it for the",
+                "rest of the session when that happens). Client only; a server ignores it."
+        })
+        @Setting.Client
+        public boolean inventoryPlayer = true;
+
         @Config.Comment("The newer menu music, in-game music and music options. Off: 1.12.2's.")
         @Setting.Client
         public boolean music = true;

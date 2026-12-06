@@ -24,6 +24,12 @@
     1.14's `ActiveRenderInfo.interpolateHeight`, plain 1.12.2 sneaking included, with swimming, crawling and the
     shorter crouch all off. Off when Aqua Acrobatics (or another player resizer, `Poses.standsDown()`) or
     RandomPatches (`smoothEyeLevelChanges`) is installed, so the camera is not eased twice.
+*   Inventory player preview guard (P78, `InventoryPreview`, setting `lookAndFeel.inventoryPlayer`, client, on). When
+    drawing the player in the survival or creative inventory throws (Star Tech 1.1.1's `onRenderPlayerPost` reads a
+    null `ModelBiped` from another mod's player layer), the matrix stack, the entity's rotations and the lighting are
+    put back, the error is logged once with where it threw, and the preview stays off until restart. The game no
+    longer crashes on the creative Inventory tab. The new setting turns the preview off outright. Covers both the
+    1.20.2 and the 1.12.2 preview.
 
 # 1.7.0
 

@@ -75,6 +75,8 @@ public final class LookFeelPage {
         // HUD switches that follow no look version (hud/HudCompat), beside the single features.
         KNOWN.put("backportcore/lookandfeel/airAfterSurfacing", "features");
         KNOWN.put("backportcore/lookandfeel/hudModsStepAside", "features");
+        // Not a look version: a way out for mods that crash while the inventory draws the player.
+        KNOWN.put("backportcore/lookandfeel/inventoryPlayer", "inventory");
 
         // The backports' switches as they are today.
         KNOWN.put("trailsandtalesbackport/lookandfeel/enabled", "backports");
