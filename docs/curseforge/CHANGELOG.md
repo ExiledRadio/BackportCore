@@ -1,6 +1,6 @@
 # 1.8.0
 
-*   New Crawl key (Controls > Movement, unbound by default): toggle or hold to crawl on land. Not added when Aqua Acrobatics is installed, which has its own. Needs Core 1.8.0 on the server too.
+*   New Crawl key (Controls > Backport Core, unbound by default): toggle or hold to crawl on land. Not added when Aqua Acrobatics is installed, which has its own. Needs Core 1.8.0 on the server too.
 
 # 1.7.1
 
