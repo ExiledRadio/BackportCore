@@ -40,6 +40,9 @@
     (`OptiFineProperties`); the view is an `AbstractResourcePack` so OptiFine lists its files.
 *   Netherrack ore repaints (`client.BasePainter`) keep the resource pack's resolution: the ore is scaled up without
     blur over the pack's netherrack.
+*   After a lag spike of over two seconds, the server skips the ticks it missed, as 1.13+ does (P38b,
+    `TickHooks.overloaded`). 1.12.2 ran two seconds of ticks back to back, so mobs raced around for a moment after
+    loading new terrain.
 
 # 1.7.0
 
