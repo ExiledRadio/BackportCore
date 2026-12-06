@@ -160,12 +160,38 @@ public final class Look116Client {
         if (mc.player == null) {
             return false;
         }
+        if (futureMcSwitcher()) {
+            // Future MC draws its own switcher on F3 + F4: an overlay it closes when F3 comes up, a key event that never
+            // reaches it while a screen is open. Two switchers opened and Future MC's stayed on screen; its one is used.
+            return true;
+        }
         if (!mc.player.canUseCommand(2, "")) {
             PresentationHooks.debugFeedback("debug.gamemodes.error");
         } else {
             mc.displayGuiScreen(new GuiGameModeSwitcher());
         }
         return true;
+    }
+
+    private static Boolean futureMc;
+
+    /** @return true if Future MC is installed with its own F3 + F4 switcher on ({@code FConfig.netherUpdate.gameModeSwitcher}) */
+    static boolean futureMcSwitcher() {
+        if (futureMc == null) {
+            boolean on = false;
+            if (net.minecraftforge.fml.common.Loader.isModLoaded("futuremc")) {
+                try {
+                    Class<?> c = Class.forName("thedarkcolour.futuremc.config.FConfig");
+                    Object config = c.getField("INSTANCE").get(null);
+                    Object nether = c.getMethod("getNetherUpdate").invoke(config);
+                    on = nether.getClass().getField("gameModeSwitcher").getBoolean(nether);
+                } catch (ReflectiveOperationException | LinkageError e) {
+                    on = true; // a Future MC whose config can't be read: 0.2.21 ships its switcher on
+                }
+            }
+            futureMc = on;
+        }
+        return futureMc;
     }
 
     /**
