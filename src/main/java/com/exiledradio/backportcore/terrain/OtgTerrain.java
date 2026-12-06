@@ -49,6 +49,9 @@ public final class OtgTerrain implements ColumnTerrain {
     private final Method coordinate;
     private final Method primer;
 
+    /** Set on a thread while it samples OTG's terrain. */
+    private static final ThreadLocal<Boolean> SAMPLING = new ThreadLocal<Boolean>();
+
     private final Map<Long, int[]> chunks = new LinkedHashMap<Long, int[]>(64, 0.75F, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<Long, int[]> eldest) {
@@ -125,7 +128,19 @@ public final class OtgTerrain implements ColumnTerrain {
         long key = ((long) chunkX << 32) ^ (chunkZ & 0xFFFFFFFFL);
         int[] column = this.chunks.get(key);
         if (column == null) {
-            column = sample(chunkX, chunkZ);
+            if (SAMPLING.get() != null) {
+                // Asked again from inside a sample: OTG fires ReplaceBiomeBlocks for our own provider too, and a mod
+                // planning structures there (Tricky Trials' chamber shell) asks for terrain again. Sampling once more
+                // would recurse until the stack overflows and leave OTG's biome cache broken (every later chunk
+                // fails). That event is for a throwaway primer, so a flat answer, never cached, is enough.
+                return TerrainHeights.pack(64, 64, false);
+            }
+            SAMPLING.set(Boolean.TRUE);
+            try {
+                column = sample(chunkX, chunkZ);
+            } finally {
+                SAMPLING.remove();
+            }
             this.chunks.put(key, column);
         }
         return column[(z & 15) << 4 | (x & 15)];
