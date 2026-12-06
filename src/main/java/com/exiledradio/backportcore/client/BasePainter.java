@@ -151,15 +151,31 @@ final class BasePainter {
         }
         int[] oldMean = mean(was), newMean = mean(now);
         int[] shift = {newMean[0] - oldMean[0], newMean[1] - oldMean[1], newMean[2] - oldMean[2]};
-        BufferedImage out = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < h; y++) {
-            for (int x = 0; x < w; x++) {
-                int local = (y % f) * w + x;
-                int p = img.getRGB(x, y);
-                out.setRGB(x, y, opaque(p) ? pixel(p, was[local], now[local], shades, shift) : p);
+        // A base at a higher resolution (a 32x resource pack's netherrack under a 16x mod texture) shows at its own:
+        // the texture is enlarged by whole pixels, nearest, and the base's own pixels fill in where it shows.
+        int k = scale(w, newBase.getWidth());
+        int[] fine = k == 1 ? now : scaled(newBase, w * k, f * k);
+        BufferedImage out = new BufferedImage(w * k, h * k, BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < h * k; y++) {
+            for (int x = 0; x < w * k; x++) {
+                int local = (y / k % f) * w + x / k;
+                int p = img.getRGB(x / k, y / k);
+                int q = opaque(p) ? pixel(p, was[local], now[local], shades, shift) : p;
+                if (k > 1 && opaque(p) && (q & 0xFFFFFF) == (now[local] & 0xFFFFFF)) {
+                    q = (q & 0xFF000000) | (fine[(y % (f * k)) * w * k + x] & 0xFFFFFF);
+                }
+                out.setRGB(x, y, q);
             }
         }
         return out;
+    }
+
+    /** @return how many times a texture w wide is enlarged to show a base this wide at its own resolution (at most 512 wide) */
+    static int scale(int w, int baseWidth) {
+        if (baseWidth <= w || baseWidth % w != 0) {
+            return 1;
+        }
+        return Math.min(baseWidth / w, Math.max(1, 512 / w));
     }
 
     private static int pixel(int p, int was, int now, Set<Integer> shades, int[] shift) {

@@ -11,6 +11,30 @@
     mixins are switched off and this engine takes over (P127); it steps aside for Cubic Chunks. Multi-Core can work
     its batches on a light thread of its own.
 *   Clients skip redrawing a chunk section when the light the server sends equals what they have.
+*   **Modern resource packs** (`client.modernpacks`, docs/RESOURCE_PACKS.md, setting `textures.modernResourcePacks`, on,
+    restart). Packs made for 1.13 to 26.x are read through a view: 1.12.2's texture names are answered from later names
+    (`structure/texture_names.txt`, `tools/textures/pack_names.py`), skipping files a line re-laid-out; the backports' block and item textures take the pack's vanilla texture of the same name; `lang/*.json`
+    reads as `.lang`; renamed sound events in `sounds.json` take 1.12.2's names (`structure/sound_names.txt`);
+    1.20.2 overlays apply; 1.15+ chests are rebuilt in 1.12.2's layout, banner and shield pattern masks are read as
+    1.12.2's and the dragon's wings get their underside back (`structure/texture_layouts.txt`,
+    `tools/textures/pack_layouts.py`); shaders are left out. `pack.mcmeta` without `pack_format`
+    (1.21.9's `min_format`/`max_format`) lists, and modern packs list without the incompatible mark. The pack list is
+    read again at construction, so modern packs picked in options.txt stay picked. `horse.client.HorseLook` asks the
+    views.
+    1.21.4-1.21.5 pig, saddle, cow, mooshroom and magma cube are rebuilt in 1.12.2's layout (`tools/textures/pack_mobs.py`);
+    mob and armor files are fit-checked against the faces 1.12.2's model draws (`tools/textures/models112.py`); 1.20.2+
+    GUI sprites are stitched into 1.12.2's sheets over the packs below (`tools/textures/pack_gui.py`). Later models drawn
+    with the pack's later files while vanilla's renderer draws the mob (`ModernModels`): 1.21.5 cow and mooshroom, 26.1
+    rabbits, 1.20.3 bat, 1.19.3 vex, zombified piglin, 1.14 horses and 1.21.2 horse armor. 26.2 signs and hanging signs
+    rebuilt. Block states and block models a pack changes are translated through the Flattening table, models from
+    vanilla's newest filling in (`ModernBlockModels`, `structure.LegacyStates`, `tools/textures/pack_models.py`).
+    Gray water served and tinted by today's biome colors, cauldrons too (`ModernWater`). Bitmap font providers rebuild
+    `ascii.png`, the unicode pages and `glyph_sizes.bin` (`ModernFonts`). 1.21.4 `items/` definitions become 1.12.2 item
+    models with overrides for bow pull, clock, compass, fishing rod, elytra and damage (`ModernItemModels`). OptiFine
+    `.properties` (connected and custom item textures, colormaps) take 1.12.2's block, item and texture names
+    (`OptiFineProperties`); the view is an `AbstractResourcePack` so OptiFine lists its files.
+*   Netherrack ore repaints (`client.BasePainter`) keep the resource pack's resolution: the ore is scaled up without
+    blur over the pack's netherrack.
 
 # 1.7.0
 

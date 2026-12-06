@@ -103,6 +103,7 @@ public final class BackportCore {
             // P65B: Bloodmoon's lightmap tint fixed up after Bloodmoon's own transformer (Cleanroom's slots).
             com.exiledradio.backportcore.asm.BloodmoonLightmapTransformer.register();
             com.exiledradio.backportcore.client.ModernTextures.install();
+            com.exiledradio.backportcore.client.modernpacks.ModernPacks.install();
             com.exiledradio.backportcore.presentation.client.VanillaAssetPack.install();
             com.exiledradio.backportcore.presentation.client.HighContrastPack.install();
         }
@@ -312,6 +313,7 @@ public final class BackportCore {
             com.exiledradio.backportcore.smithing.client.ArmorTrimsClient.loadComplete();
             com.exiledradio.backportcore.horse.client.HorseLook.loadComplete();
             com.exiledradio.backportcore.vex.client.VexLook.loadComplete();
+            com.exiledradio.backportcore.client.modernpacks.ModernModels.install();
             // Which HUD mods draw bars the backports then leave alone.
             com.exiledradio.backportcore.hud.HudCompat.log();
         }

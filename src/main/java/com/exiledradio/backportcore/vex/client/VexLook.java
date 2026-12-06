@@ -96,6 +96,11 @@ public final class VexLook {
     public static void loadComplete() {
         modern = new ModernVexRender(Minecraft.getMinecraft().getRenderManager());
         refresh("at load complete");
+        if (foreign == null) {
+            // Vanilla's renderer draws vexes, so the newer model can: a modern pack's 1.19.3+ vex is served as it is.
+            com.exiledradio.backportcore.client.modernpacks.ModernModels.claim("entity/illager/vex");
+            com.exiledradio.backportcore.client.modernpacks.ModernModels.claim("entity/illager/vex_charging");
+        }
         onReload(Minecraft.getMinecraft().getResourceManager());
     }
 
@@ -107,16 +112,21 @@ public final class VexLook {
     private static void onReload(IResourceManager rm) {
         // The 1.14 layer has a vex too (1.14's, laid out as 1.12.2's): only the 1.19 layer's fit the newer model.
         boolean all = true;
-        for (String file : FILES) {
-            TextureLayers.Layer layer = TextureLayers.layerFor(file, Presentation.newest(LookArea.TEXTURES));
-            all &= layer != null && layer.since != null && layer.since.isAtLeast("1.19");
-        }
-        for (ResourceLocation rl : TEXTURES) {
-            try (IResource r = rm.getResource(rl)) {
-                all &= (BackportCore.MOD_ID + ":modern").equals(r.getResourcePackName());
-            } catch (Exception e) {
-                all = false;
+        for (int i = 0; i < TEXTURES.length; i++) {
+            // A modern resource pack's 1.19.3+ vex (client.modernpacks.ModernModels) fits the newer model too.
+            String path = TEXTURES[i].getPath();
+            if (com.exiledradio.backportcore.client.modernpacks.ModernModels.servedLater(rm,
+                    path.substring("textures/".length(), path.length() - ".png".length()))) {
+                continue;
             }
+            TextureLayers.Layer layer = TextureLayers.layerFor(FILES.get(i), Presentation.newest(LookArea.TEXTURES));
+            boolean ok = layer != null && layer.since != null && layer.since.isAtLeast("1.19");
+            try (IResource r = rm.getResource(TEXTURES[i])) {
+                ok &= (BackportCore.MOD_ID + ":modern").equals(r.getResourcePackName());
+            } catch (Exception e) {
+                ok = false;
+            }
+            all &= ok;
         }
         if (all != served || !checked) {
             checked = true;
