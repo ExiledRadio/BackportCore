@@ -89,7 +89,29 @@ public final class CoreConfig {
     @Config.Comment("How the game works out light: Core's light engine, with the light bugs later versions fixed.")
     public static final Lighting lighting = new Lighting();
 
+    @Setting.Feature(icon = "minecraft:clock")
+    @Config.LangKey("config.backportcore.simulation")
+    @Config.Comment("1.18's Simulation Distance: how far from players the world keeps ticking.")
+    public static final Simulation simulation = new Simulation();
+
     private CoreConfig() {
+    }
+
+    public static final class Simulation {
+
+        @Config.Comment({
+                "Dedicated servers: use simulation-distance from server.properties (default 10) even when no",
+                "1.18 or newer backport is installed. Entities, block entities, block ticks and random ticks then",
+                "run only that far from a player; entities farther out only check whether they despawn. Forced",
+                "and spawn chunks still tick. Off: the distance applies only with a 1.18+ backport installed, and",
+                "without one the server ticks as 1.12.2 does. The game's own world always follows the Simulation",
+                "Distance video setting.",
+                "",
+                "Takes effect the next time the server starts."
+        })
+        @Setting.Server
+        @Config.RequiresWorldRestart
+        public boolean forceOnServers = false;
     }
 
     public static final class Lighting {
