@@ -41,8 +41,10 @@ public abstract class Tag<T> {
         final Set<T> values = new LinkedHashSet<T>();
         /** Some file, code or the Ore Dictionary bridge has it. */
         boolean defined;
-        /** A required entry is missing: the tag is empty, as today's game leaves it. */
+        /** A required entry is missing: the tag keeps the entries this game has. */
         boolean failed;
+        /** An entity type tag has {@code minecraft:player}, which 1.12.2 has no type for. */
+        boolean players;
         final List<String> missing = new ArrayList<String>();
         /** The {@link Tags#generation()} it was read at. */
         int generation = -1;
@@ -67,6 +69,7 @@ public abstract class Tag<T> {
         }
 
         void addAll(Contents<T> other) {
+            this.players |= other.players;
             for (T v : other.whole) {
                 addWhole(v);
             }
@@ -81,6 +84,7 @@ public abstract class Tag<T> {
             this.whole.clear();
             this.metas.clear();
             this.values.clear();
+            this.players = false;
         }
     }
 
@@ -140,7 +144,11 @@ public abstract class Tag<T> {
         return contents().defined;
     }
 
-    /** @return true if the tag left out a required entry that is missing, and so is empty */
+    /**
+     * @return true if a required entry is missing (an id 1.12.2 and the installed mods lack, or a tag no one has). The
+     * tag keeps the entries that are there: today's game would leave it empty, but a tag written for a newer game
+     * mostly names blocks 1.12.2 does not have.
+     */
     public boolean failed() {
         return contents().failed;
     }
@@ -196,7 +204,7 @@ public abstract class Tag<T> {
             if (e.tag) {
                 Tag<T> other = Tags.get(this.registry, e.id);
                 Contents<T> oc = other.contents(visiting);
-                found = oc.defined && !oc.failed;
+                found = oc.defined;
                 if (found) {
                     out.addAll(oc);
                 }
@@ -214,10 +222,10 @@ public abstract class Tag<T> {
             }
         }
         if (!out.missing.isEmpty()) {
-            BackportCore.LOGGER.error("Tag #{} ({}) is left empty: it needs {}, which this game lacks. Mark such an entry "
-                    + "{{\"id\": ..., \"required\": false}} to skip it instead.", this.id, this.registry, out.missing);
+            // Load complete names every such tag in one line; this is for debug.log.
+            BackportCore.LOGGER.debug("Tag #{} ({}) lacks {}, which this game does not have; it keeps the rest.", this.id,
+                    this.registry, out.missing);
             out.failed = true;
-            out.clear();
         }
         return out;
     }

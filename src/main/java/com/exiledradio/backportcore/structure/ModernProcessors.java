@@ -1,6 +1,8 @@
 package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.tag.BlockTag;
+import com.exiledradio.backportcore.tag.Tags;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -36,8 +38,9 @@ import java.util.Set;
  * {@code random_block_match}, {@code random_blockstate_match} tests and {@code always_true},
  * {@code linear_pos}, {@code axis_aligned_linear_pos} position tests), {@code block_ignore},
  * {@code block_rot}, {@code gravity}, {@code block_age}, {@code blackstone_replace},
- * {@code lava_submerged_block}, {@code jigsaw_replacement} and {@code nop} (both of which
- * {@link ModernTemplate} does already). An unknown type is logged once and skipped.
+ * {@code lava_submerged_block}, {@code protected_blocks}, {@code jigsaw_replacement} and {@code nop} (both of which
+ * {@link ModernTemplate} does already). {@code capped} works on a whole piece, so a structure's own code applies it
+ * (Trails &amp; Tales' trail ruins). An unknown type is logged once and skipped.
  */
 public final class ModernProcessors {
 
@@ -165,6 +168,21 @@ public final class ModernProcessors {
                     break;
                 case "minecraft:lava_submerged_block":
                     specs.add(pivot -> lavaSubmerged());
+                    break;
+                case "minecraft:protected_blocks": {
+                    // What stands in the world there and is in the tag is never replaced (1.18's
+                    // ProtectedBlockProcessor). An unloaded position is left to the block: no chunk is loaded for it.
+                    BlockTag tag = Tags.block(string(p, "value", "minecraft:features_cannot_replace"));
+                    specs.add(pivot -> (world, pos, block, random) ->
+                            world.isBlockLoaded(pos) && tag.contains(world.getBlockState(pos)) ? null : block);
+                    break;
+                }
+                case "minecraft:capped":
+                    // Applies its delegate to a few of a whole piece's blocks: a step over the piece, which Core's
+                    // block-by-block processors cannot take. Trails & Tales applies the trail ruins' own.
+                    if (REPORTED.add(type)) {
+                        BackportCore.LOGGER.debug("Structure processor {} is left to the structure's own code.", type);
+                    }
                     break;
                 case "minecraft:jigsaw_replacement":
                 case "minecraft:nop":

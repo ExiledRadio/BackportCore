@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.tag;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.structure.ModernPalette;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.IProperty;
@@ -9,12 +10,15 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
  * A block tag. An entry is a block ({@code minecraft:wool}), one metadata of it ({@code minecraft:wool@14}), or the
  * metadata whose state has some properties ({@code minecraft:log[variant=oak]}, every axis of oak logs). Properties
- * are matched on the state each metadata reads as, so only properties kept in metadata narrow an entry.
+ * are matched on the state each metadata reads as, so only properties kept in metadata narrow an entry. A
+ * {@code minecraft:} name 1.12.2 lacks is read as today's ({@code minecraft:podzol} is dirt 2), through the Flattening
+ * table and the backports that own today's blocks.
  *
  * @since 1.6.0
  */
@@ -37,7 +41,8 @@ public final class BlockTag extends Tag<Block> {
     protected boolean add(TagEntry entry, Contents<Block> out) {
         ResourceLocation rl = Tags.location(entry.id);
         if (!ForgeRegistries.BLOCKS.containsKey(rl)) {
-            return false;
+            return entry.properties == null && entry.meta == TagEntry.ANY && "minecraft".equals(rl.getNamespace())
+                    && addModern(entry.id, out);
         }
         Block block = ForgeRegistries.BLOCKS.getValue(rl);
         if (entry.properties == null) {
@@ -77,6 +82,25 @@ public final class BlockTag extends Tag<Block> {
             BackportCore.LOGGER.warn("Tag entry {} ({}) matches no metadata of {}.", entry, entry.source, rl);
         }
         return any;
+    }
+
+    /**
+     * A name of today's game 1.12.2 lacks ({@code minecraft:coarse_dirt}, {@code minecraft:bamboo}): the states it
+     * became ({@link ModernPalette#legacyStates}). A 1.12.2 block counts with those metadata only; a backport's or
+     * Core's own block with every metadata. Since 1.7.1.
+     */
+    static boolean addModern(String id, Contents<Block> out) {
+        List<IBlockState> states = ModernPalette.legacyStates(id);
+        for (IBlockState state : states) {
+            Block block = state.getBlock();
+            ResourceLocation name = block.getRegistryName();
+            if (name != null && "minecraft".equals(name.getNamespace())) {
+                out.addMeta(block, block.getMetaFromState(state));
+            } else {
+                out.addWhole(block);
+            }
+        }
+        return !states.isEmpty();
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
