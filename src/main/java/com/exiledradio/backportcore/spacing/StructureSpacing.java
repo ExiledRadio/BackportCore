@@ -351,7 +351,7 @@ public final class StructureSpacing {
             }
             WorldGenerators.gate(e.getKey(), new ClassGate(e.getValue()));
         }
-        WorldGenerators.apply();
+        // The swap itself waits for the server to start (WorldGenerators.apply), after every other mod's load complete.
         FeatureGates.load(SETS);
     }
 
@@ -488,9 +488,49 @@ public final class StructureSpacing {
         return !BASELINE && SpawnLog.of(world).enabled(world);
     }
 
-    /** Whether the set starts in this chunk (cached). */
+    /**
+     * Whether the set starts in this chunk: the grid's verdict (cached), then, for a set in {@link SpacedSet#ALL}, no
+     * other generator's structure around it ({@link Occupancy}, asked each time).
+     */
     public static boolean isStart(World world, SpacedSet set, int chunkX, int chunkZ) {
+        return verdict(world, set, chunkX, chunkZ, 0).result == Result.START && occupant(world, set, chunkX, chunkZ) == null;
+    }
+
+    /** The grid's verdict alone, without {@link Occupancy}: for code that claims room ahead of a start. */
+    public static boolean isGridStart(World world, SpacedSet set, int chunkX, int chunkZ) {
         return verdict(world, set, chunkX, chunkZ, 0).result == Result.START;
+    }
+
+    /**
+     * Structures that some other generator places on its own terms (OTG's), which a managed start keeps clear of.
+     * Asked as the start would build, so its answer may change as that generator plans more of the world.
+     */
+    @FunctionalInterface
+    public interface Occupancy {
+        /** @return what stands at or around this chunk (for {@code why}), or null where it is free */
+        @Nullable
+        String occupant(World world, int chunkX, int chunkZ);
+    }
+
+    private static final List<Occupancy> OCCUPANCY = new java.util.concurrent.CopyOnWriteArrayList<Occupancy>();
+
+    /** Adds a source of other generators' structures. */
+    public static void occupancy(Occupancy occupancy) {
+        OCCUPANCY.add(occupancy);
+    }
+
+    @Nullable
+    private static String occupant(World world, SpacedSet set, int chunkX, int chunkZ) {
+        if (!set.inAll || OCCUPANCY.isEmpty() || !enabled(world)) {
+            return null;
+        }
+        for (Occupancy o : OCCUPANCY) {
+            String found = o.occupant(world, chunkX, chunkZ);
+            if (found != null) {
+                return found;
+            }
+        }
+        return null;
     }
 
     /**
@@ -512,6 +552,21 @@ public final class StructureSpacing {
         return out;
     }
 
+    /**
+     * Runs code that may build a start and tells whether it changed any block around the chunk, for gates that run a
+     * mod's generator themselves and {@link #record} the outcome.
+     */
+    public static boolean watched(IChunkProvider chunkProvider, int chunkX, int chunkZ, Runnable run) {
+        Watch watch = Watch.begin(chunkProvider, chunkX, chunkZ);
+        try {
+            run.run();
+        } catch (RuntimeException | Error e) {
+            watch.end();
+            throw e;
+        }
+        return watch.end();
+    }
+
     /** Logs a start's outcome, for builders that build outside {@link SpacedSet.Builder} (every-chunk sets). */
     public static void record(World world, SpacedSet set, int chunkX, int chunkZ, boolean built) {
         SpawnLog.of(world).record(set.id, chunkX, chunkZ, built);
@@ -522,7 +577,14 @@ public final class StructureSpacing {
         if (!enabled(world)) {
             return OFF;
         }
-        return verdict(world, set, chunkX, chunkZ, 0);
+        Verdict v = verdict(world, set, chunkX, chunkZ, 0);
+        if (v.result == Result.START) {
+            String other = occupant(world, set, chunkX, chunkZ);
+            if (other != null) {
+                return new Verdict(Result.EXCLUDED, other);
+            }
+        }
+        return v;
     }
 
     /** /locate: a logged start answers for itself; beyond, the grid's start. */
@@ -728,8 +790,8 @@ public final class StructureSpacing {
         }
 
         @Override
-        public void generate(IWorldGenerator generator, Random random, int chunkX, int chunkZ, World world,
-                             IChunkGenerator chunkGenerator, IChunkProvider chunkProvider) {
+        public void generate(IWorldGenerator generator, IWorldGenerator registered, Random random, int chunkX,
+                             int chunkZ, World world, IChunkGenerator chunkGenerator, IChunkProvider chunkProvider) {
             int dim = world.provider.getDimension();
             boolean managed = false;
             if (enabled(world)) {
@@ -753,8 +815,8 @@ public final class StructureSpacing {
                 }
             }
             if (!managed) {
-                // A dimension no set takes over, or a world made before: as the mod has it.
-                generator.generate(random, chunkX, chunkZ, world, chunkGenerator, chunkProvider);
+                // A dimension no set takes over, or a world made before: as the mod (and any wrapper) has it.
+                registered.generate(random, chunkX, chunkZ, world, chunkGenerator, chunkProvider);
             }
         }
     }

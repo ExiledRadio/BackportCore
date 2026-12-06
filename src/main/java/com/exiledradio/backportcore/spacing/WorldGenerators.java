@@ -39,19 +39,23 @@ public final class WorldGenerators {
          * Called where Forge would call {@code generator.generate} for the chunk. Run it, skip it, or build in its
          * place.
          *
-         * @param generator the mod's own generator
+         * @param generator  the mod's own generator
+         * @param registered what Forge had in the list: the mod's generator, or another mod's wrapper around it
+         *                   (RLTweaker's), which is what runs where nothing is built in its place
          */
-        void generate(IWorldGenerator generator, Random random, int chunkX, int chunkZ, World world,
-                      IChunkGenerator chunkGenerator, IChunkProvider chunkProvider);
+        void generate(IWorldGenerator generator, IWorldGenerator registered, Random random, int chunkX, int chunkZ,
+                      World world, IChunkGenerator chunkGenerator, IChunkProvider chunkProvider);
     }
 
     /** The wrapper that stands in Forge's lists for a gated generator. */
     public static final class Gated implements IWorldGenerator {
         private final IWorldGenerator generator;
+        private final IWorldGenerator registered;
         private final Gate gate;
 
-        Gated(IWorldGenerator generator, Gate gate) {
+        Gated(IWorldGenerator generator, IWorldGenerator registered, Gate gate) {
             this.generator = generator;
+            this.registered = registered;
             this.gate = gate;
         }
 
@@ -62,7 +66,8 @@ public final class WorldGenerators {
         @Override
         public void generate(Random random, int chunkX, int chunkZ, World world, IChunkGenerator chunkGenerator,
                              IChunkProvider chunkProvider) {
-            this.gate.generate(this.generator, random, chunkX, chunkZ, world, chunkGenerator, chunkProvider);
+            this.gate.generate(this.generator, this.registered, random, chunkX, chunkZ, world, chunkGenerator,
+                    chunkProvider);
         }
 
         @Override
@@ -79,7 +84,7 @@ public final class WorldGenerators {
     }
 
     /**
-     * Gates every generator of this class (its exact class name). Takes effect at load complete, or at once when
+     * Gates every generator of this class (its exact class name). Takes effect as a server starts, or at once when
      * called later; a second gate for the same class replaces the first.
      */
     public static synchronized void gate(String generatorClass, Gate gate) {
@@ -89,9 +94,60 @@ public final class WorldGenerators {
         }
     }
 
-    /** @return the mod's own generator behind a wrapper, else the generator itself */
+    /**
+     * @return the mod's own generator behind a wrapper, else the generator itself. Sees through Core's own wrapper and
+     * through another mod's that hands its generator out by {@code getWrappedGenerator()} (RLTweaker wraps Battle
+     * Towers and others that way).
+     */
     public static IWorldGenerator unwrap(IWorldGenerator generator) {
-        return generator instanceof Gated ? ((Gated) generator).generator : generator;
+        IWorldGenerator g = generator;
+        for (int depth = 0; depth < 8; depth++) {
+            IWorldGenerator inner = g instanceof Gated ? ((Gated) g).generator : foreignInner(g);
+            if (inner == null || inner == g) {
+                return g;
+            }
+            g = inner;
+        }
+        return g;
+    }
+
+    /** Class -> its {@code getWrappedGenerator()}, or null where it has none. */
+    private static final Map<Class<?>, java.lang.reflect.Method> WRAPPED_GETTERS =
+            new java.util.concurrent.ConcurrentHashMap<Class<?>, java.lang.reflect.Method>();
+    private static final java.lang.reflect.Method NONE;
+
+    static {
+        try {
+            NONE = Object.class.getMethod("toString");
+        } catch (NoSuchMethodException e) {
+            throw new ExceptionInInitializerError(e);
+        }
+    }
+
+    @Nullable
+    private static IWorldGenerator foreignInner(IWorldGenerator g) {
+        java.lang.reflect.Method m = WRAPPED_GETTERS.get(g.getClass());
+        if (m == null) {
+            m = NONE;
+            try {
+                java.lang.reflect.Method found = g.getClass().getMethod("getWrappedGenerator");
+                if (IWorldGenerator.class.isAssignableFrom(found.getReturnType())) {
+                    found.setAccessible(true);
+                    m = found;
+                }
+            } catch (NoSuchMethodException | SecurityException ignored) {
+                // Not a wrapper.
+            }
+            WRAPPED_GETTERS.put(g.getClass(), m);
+        }
+        if (m == NONE) {
+            return null;
+        }
+        try {
+            return (IWorldGenerator) m.invoke(g);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return null;
+        }
     }
 
     /** @return the registered generator of this class (the mod's own, not a wrapper), or null */
@@ -122,7 +178,10 @@ public final class WorldGenerators {
 
     private static boolean wrapped;
 
-    /** From Core's load complete, after every mod registered its generators; again as a server starts. */
+    /**
+     * As a server starts, once every mod registered its generators and any other mod (RLTweaker at its load
+     * complete) wrapped them. Not before: a mod that looks a generator up by its class would no longer find it.
+     */
     public static synchronized void apply() {
         wrapped = true;
         if (failed || GATES.isEmpty()) {
@@ -138,7 +197,8 @@ public final class WorldGenerators {
                 if (gate == null || g instanceof Gated && ((Gated) g).gate == gate) {
                     continue;
                 }
-                swaps.put(g, new Gated(own, gate));
+                IWorldGenerator registered = g instanceof Gated ? ((Gated) g).registered : g;
+                swaps.put(g, new Gated(own, registered, gate));
             }
             if (swaps.isEmpty()) {
                 return;

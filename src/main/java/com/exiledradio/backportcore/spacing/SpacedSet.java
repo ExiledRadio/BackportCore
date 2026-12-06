@@ -111,6 +111,11 @@ public final class SpacedSet {
     }
 
     @Nullable
+    /** @return whether {@link #ALL} names this set (false for underground sets that keep out of the shared zones) */
+    public boolean inAll() {
+        return this.inAll;
+    }
+
     public String generatorClass() {
         return this.generatorClass;
     }
