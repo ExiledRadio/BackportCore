@@ -45,6 +45,37 @@ public final class Args {
         }
     }
 
+    /**
+     * 26.3's {@code EntityArgument.entities()}: any number of entities, by selector, player name or UUID. None found
+     * fails with "No entity was found". The command must not name this word in {@code isUsernameIndex}.
+     */
+    public static List<Entity> entities(MinecraftServer server, ICommandSender sender, String word) throws CommandException {
+        if (EntitySelector.isSelector(word)) {
+            List<Entity> found = EntitySelector.matchEntities(sender, word, Entity.class);
+            if (found.isEmpty()) {
+                throw new CommandException("argument.entity.notfound.entity");
+            }
+            return found;
+        }
+        try {
+            return java.util.Collections.singletonList(CommandBase.getEntity(server, sender, word));
+        } catch (EntityNotFoundException e) {
+            throw new CommandException("argument.entity.notfound.entity");
+        }
+    }
+
+    /** {@code IntegerArgumentType.integer(min, max)}: "Integer must not be less than %s: found %s" and the like. */
+    public static int intArg(String word, int min, int max) throws CommandException {
+        int value = intArg(word);
+        if (value < min) {
+            throw new CommandException("argument.integer.low", min, value);
+        }
+        if (value > max) {
+            throw new CommandException("argument.integer.big", max, value);
+        }
+        return value;
+    }
+
     /** 26.3's {@code EntityArgument.player()}: one player ("Only one player is allowed..."; "No player was found"). */
     public static EntityPlayerMP player(MinecraftServer server, ICommandSender sender, String word) throws CommandException {
         if (EntitySelector.isSelector(word)) {
