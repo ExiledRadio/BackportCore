@@ -100,6 +100,9 @@ final class ModernCommandTests {
         // C2 enchant
         enchant();
         // C2 end enchant
+        // C2 clear
+        clear();
+        // C2 end clear
         then(1, "modern commands: cleanup", world -> {
             for (EntityPlayerMP player : new EntityPlayerMP[] {a, b}) {
                 server().getPlayerList().getPlayers().remove(player);
@@ -204,6 +207,32 @@ final class ModernCommandTests {
     }
     // C2 end enchant
 
+    // C2 clear
+    /** {@code /clear [<targets>] [<item>] [<maxCount>]} beside 1.12.2's data value and NBT. */
+    private static void clear() {
+        then(1, "clear: old and modern forms", world -> {
+            check("clear: Core's /clear registered", registered("clear", com.exiledradio.backportcore.command.ClearCommand.class), "");
+            Recorder gm = new Recorder(server(), 2, null);
+            a.inventory.clear();
+            b.inventory.clear();
+            a.inventory.addItemStackToInventory(new ItemStack(Blocks.STONE, 10));
+            a.inventory.addItemStackToInventory(new ItemStack(Blocks.DIRT, 5));
+            Object[] r = args("commands.clear.success.single", keep(gm, "clear PoseCmdA minecraft:stone 0 3"));
+            check("clear PoseCmdA minecraft:stone 0 3 (1.12.2's data value): removes 3", r != null && Integer.valueOf(3).equals(r[0]), gm.keys);
+            r = args("commands.clear.test.single", keep(gm, "clear PoseCmdA stone -1 0"));
+            check("clear PoseCmdA stone -1 0: counts 7, removes none", r != null && Integer.valueOf(7).equals(r[0]), gm.keys);
+            r = args("commands.clear.success.single", keep(gm, "clear PoseCmdA stone"));
+            check("clear PoseCmdA stone: 'Removed 7 item(s) from player PoseCmdA'", r != null && Integer.valueOf(7).equals(r[0]), gm.keys);
+            check("clear PoseCmdA stone again: 'No items were found on player PoseCmdA'", gm.run("clear PoseCmdA stone").contains("clear.failed.single"), gm.keys);
+            check("clear @a stone: 'No items were found on 2 players'", gm.run("clear @a stone").contains("clear.failed.multiple"), gm.keys);
+            check("clear PoseCmdA minecraft:nosuch: 'Unknown item'", gm.run("clear PoseCmdA minecraft:nosuch").contains("argument.item.id.invalid"), gm.keys);
+            check("clear PoseCmdA dirt -1 -1 {bad: 1.12.2's tag error", gm.run("clear PoseCmdA dirt -1 -1 {bad").contains("commands.clear.tagError"), gm.keys);
+            check("clear @a: one player had items, 'from player PoseCmdA'", gm.run("clear @a").contains("commands.clear.success.single")
+                    && a.inventory.isEmpty(), gm.keys);
+            check("clear from the console: needs a player", gm.run("clear").contains("permissions.requires.player"), gm.keys);
+        });
+    }
+    // C2 end clear
 
 
 

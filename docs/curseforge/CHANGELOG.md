@@ -5,6 +5,7 @@
 *   `/experience add|set|query` (and `/xp add|set|query`) with points or levels, today's messages. The old `/xp 5L` keeps working.
 *   `/tp` and `/teleport` take `facing <x y z>` and `facing entity <target> [eyes|feet]`. Every old form keeps working.
 *   `/enchant` takes `minecraft:` enchantment names, works on any mob holding an item, and reports with today's messages.
+*   `/clear` takes plain item ids (`/clear @a minecraft:stone`) and reports with today's messages. The old data value and NBT arguments keep working, so a most-to-remove count goes fourth: `/clear @a stone -1 5`.
 
 # 1.7.1
 
