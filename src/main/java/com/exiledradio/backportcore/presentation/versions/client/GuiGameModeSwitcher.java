@@ -122,6 +122,7 @@ public final class GuiGameModeSwitcher extends GuiScreen {
 
     @Override
     public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        Look116Client.hideFutureMc();
         if (checkToClose()) {
             return;
         }

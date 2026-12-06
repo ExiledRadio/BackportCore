@@ -160,38 +160,44 @@ public final class Look116Client {
         if (mc.player == null) {
             return false;
         }
-        if (futureMcSwitcher()) {
-            // Future MC draws its own switcher on F3 + F4: an overlay it closes when F3 comes up, a key event that never
-            // reaches it while a screen is open. Two switchers opened and Future MC's stayed on screen; its one is used.
-            return true;
-        }
         if (!mc.player.canUseCommand(2, "")) {
             PresentationHooks.debugFeedback("debug.gamemodes.error");
         } else {
             mc.displayGuiScreen(new GuiGameModeSwitcher());
         }
+        hideFutureMc();
         return true;
     }
 
-    private static Boolean futureMc;
+    private static java.lang.reflect.Field futureMc;
+    private static boolean futureMcLooked;
 
-    /** @return true if Future MC is installed with its own F3 + F4 switcher on ({@code FConfig.netherUpdate.gameModeSwitcher}) */
-    static boolean futureMcSwitcher() {
-        if (futureMc == null) {
-            boolean on = false;
+    /**
+     * Future MC draws its own switcher on F3 + F4: an overlay it closes when F3 comes up, a key event that never reaches
+     * it while Core's switcher screen is open, so both showed and Future MC's stayed on screen. Core's is the one used:
+     * Future MC's is hidden whenever Core's opens and each frame it is open ({@code ClientEvents.showGameModeSwitcher}).
+     */
+    static void hideFutureMc() {
+        if (!futureMcLooked) {
+            futureMcLooked = true;
             if (net.minecraftforge.fml.common.Loader.isModLoaded("futuremc")) {
                 try {
-                    Class<?> c = Class.forName("thedarkcolour.futuremc.config.FConfig");
-                    Object config = c.getField("INSTANCE").get(null);
-                    Object nether = c.getMethod("getNetherUpdate").invoke(config);
-                    on = nether.getClass().getField("gameModeSwitcher").getBoolean(nether);
-                } catch (ReflectiveOperationException | LinkageError e) {
-                    on = true; // a Future MC whose config can't be read: 0.2.21 ships its switcher on
+                    java.lang.reflect.Field f = Class.forName("thedarkcolour.futuremc.client.ClientEvents")
+                            .getDeclaredField("showGameModeSwitcher");
+                    f.setAccessible(true);
+                    futureMc = f;
+                } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+                    futureMc = null;
                 }
             }
-            futureMc = on;
         }
-        return futureMc;
+        if (futureMc != null) {
+            try {
+                futureMc.setBoolean(null, false);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                futureMc = null;
+            }
+        }
     }
 
     /**
