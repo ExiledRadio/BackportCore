@@ -2,6 +2,7 @@
 
 *   New Crawl key (Controls > Movement, unbound by default): toggle or hold to crawl on land. Not added when Aqua Acrobatics is installed, which has its own. Needs Core 1.8.0 on the server too.
 *   Fixed: No Tree Punching's loose rocks left air holes in the water with Core's built-in waterlogging (Dregora's ocean floors). They now hold a water source, placed by hand or by world generation, as before with Fluidlogged API.
+*   Fixed: with Core's built-in waterlogging, structures and trees that world generation builds in water (Dregora's villages in the sea) held water in their stairs, slabs, fences and leaves, which then flooded their rooms. While a chunk generates, only the backports' own blocks and loose rocks keep water now; anything else a generator places into water is dry, and air it places leaves no water behind. Placing blocks by hand into water still waterlogs them.
 # 1.7.2
 
 *   Fixed: IndustrialCraft 2's items and blocks showed raw names (such as `ic2.resource.copper_ore`) until F3+T. Core's language reload at startup no longer drops text other mods add by hand.
