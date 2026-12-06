@@ -1,6 +1,7 @@
 # 1.8.0
 
 *   New Crawl key (Controls > Backport Core, unbound by default): toggle or hold to crawl on land. Not added when Aqua Acrobatics is installed, which has its own. Needs Core 1.8.0 on the server too.
+*   Smooth water colors: where two biomes' water colors meet (warm and cold oceans, swamps, rivers), the color now fades smoothly across each block instead of changing block by block in square steps, as with Sodium in current Java. On while Biome Blend (Video Settings) is not OFF. OptiFine and Celeritas keep their own water drawing.
 
 # 1.7.1
 
