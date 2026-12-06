@@ -103,6 +103,7 @@ public final class BackportCore {
             // P65B: Bloodmoon's lightmap tint fixed up after Bloodmoon's own transformer (Cleanroom's slots).
             com.exiledradio.backportcore.asm.BloodmoonLightmapTransformer.register();
             com.exiledradio.backportcore.client.ModernTextures.install();
+            com.exiledradio.backportcore.client.modernpacks.ModernPacks.install();
             com.exiledradio.backportcore.presentation.client.VanillaAssetPack.install();
             com.exiledradio.backportcore.presentation.client.HighContrastPack.install();
         }
@@ -112,6 +113,8 @@ public final class BackportCore {
     public void preInit(FMLPreInitializationEvent event) {
         // The supplied blocks decide after every mod's lowest-priority block registration (supply/SuppliedBlocks.Late).
         com.exiledradio.backportcore.supply.SuppliedBlocks.subscribeLate();
+        // RLCraft Dregora's endgame biomes and sites for other world types (compat/dregora/).
+        com.exiledradio.backportcore.compat.dregora.DregoraWorlds.preInit();
         MinecraftForge.EVENT_BUS.register(new CoreConfig.EventHandler());
         // Blocks more than one backport needs, owned here since 1.5.1 (shared/, docs/SHARED_BLOCKS.md).
         com.exiledradio.backportcore.shared.SharedBlocks.preInit();
@@ -256,6 +259,8 @@ public final class BackportCore {
         DuplicateBlocks.hideFromCreative();
         // The goat's natural spawning, with the settings of the backport that asked (goat/Goats).
         com.exiledradio.backportcore.goat.Goats.init();
+        // RLCraft Dregora made as another world type: its preset's missing content (compat/dregora/).
+        com.exiledradio.backportcore.compat.dregora.DregoraWorlds.init();
         if (event.getSide().isClient()) {
             com.exiledradio.backportcore.presentation.client.PresentationClient.initLate();
             // The backports' items in vanilla's tabs, each by its vanilla neighbor (creative/).
@@ -276,6 +281,7 @@ public final class BackportCore {
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
         com.exiledradio.backportcore.pose.Swimming.postInit();
+        com.exiledradio.backportcore.compat.dregora.DregoraWorlds.postInit();
         DuplicateBlocks.removeLateRecipes();
         // World generators of another mod whose duplicate blocks are hidden.
         DuplicateBlocks.removeGenerators();
@@ -314,6 +320,7 @@ public final class BackportCore {
             com.exiledradio.backportcore.smithing.client.ArmorTrimsClient.loadComplete();
             com.exiledradio.backportcore.horse.client.HorseLook.loadComplete();
             com.exiledradio.backportcore.vex.client.VexLook.loadComplete();
+            com.exiledradio.backportcore.client.modernpacks.ModernModels.install();
             // Which HUD mods draw bars the backports then leave alone.
             com.exiledradio.backportcore.hud.HudCompat.log();
         }
@@ -367,6 +374,8 @@ public final class BackportCore {
     public void serverStarted(FMLServerStartedEvent event) {
         // With nothing prepared (1.21.9), a singleplayer world goes on to the chunks around the joining player.
         SpawnProgress.finish(!event.getSide().isServer());
+        // RLCraft Dregora's biome quests, in a world of another world type (compat/dregora/).
+        com.exiledradio.backportcore.compat.dregora.DregoraWorlds.serverStarted();
         // Who generates the overworld, the nether and the end ("Backport check:", util/WorldGenCheck).
         com.exiledradio.backportcore.util.WorldGenCheck.check();
         com.exiledradio.backportcore.util.CrashCheck.selfTest();

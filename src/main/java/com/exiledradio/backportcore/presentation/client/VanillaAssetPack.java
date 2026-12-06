@@ -178,7 +178,7 @@ public final class VanillaAssetPack implements IResourcePack {
             return;
         }
         if (!Presentation.vanillaTexts().isEmpty()) {
-            mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+            reloadLanguages(mc);
         }
         int textures = 0;
         for (String path : Presentation.assets().keySet()) {
@@ -195,6 +195,72 @@ public final class VanillaAssetPack implements IResourcePack {
         }
         BackportCore.LOGGER.info("Presentation: vanilla text from {} folder(s) and {} asset(s) in place ({} reloaded textures)",
                 Presentation.vanillaTexts().size(), Presentation.assets().size(), textures);
+    }
+
+    /**
+     * Reads the languages again without losing what other mods put into the tables by hand. A language-only reload
+     * empties the client's {@code Locale} map and the {@code LanguageMap}, but runs no other mod's reload listener:
+     * IndustrialCraft 2 (and others) add their keys to those maps from their own listener, so their names would show
+     * as raw keys until the next full reload (F3+T). Every key the reload no longer has is put back as it was; keys
+     * the files have take the files' (newest) text.
+     */
+    private static void reloadLanguages(Minecraft mc) {
+        Map<String, String> localeBefore = copy(localeMap());
+        Map<String, String> languageBefore = copy(languageMap());
+        mc.getLanguageManager().onResourceManagerReload(mc.getResourceManager());
+        int kept = putBack(localeMap(), localeBefore);
+        synchronized (net.minecraft.util.text.translation.LanguageMap.class) {
+            putBack(languageMap(), languageBefore);
+        }
+        if (kept > 0) {
+            BackportCore.LOGGER.info("Presentation: kept {} language key(s) other mods added by hand", kept);
+        }
+    }
+
+    @Nullable
+    private static Map<String, String> copy(@Nullable Map<String, String> map) {
+        return map == null ? null : new java.util.HashMap<>(map);
+    }
+
+    private static int putBack(@Nullable Map<String, String> now, @Nullable Map<String, String> before) {
+        if (now == null || before == null) {
+            return 0;
+        }
+        int kept = 0;
+        for (Map.Entry<String, String> e : before.entrySet()) {
+            if (now.putIfAbsent(e.getKey(), e.getValue()) == null) {
+                kept++;
+            }
+        }
+        return kept;
+    }
+
+    /** The client's current {@code Locale} map ({@code I18n.i18nLocale.properties}), or null when it can't be read. */
+    @Nullable
+    @SuppressWarnings("unchecked")
+    private static Map<String, String> localeMap() {
+        try {
+            Object locale = ReflectionHelper.findField(net.minecraft.client.resources.I18n.class, "i18nLocale", "field_135054_a").get(null);
+            return locale == null ? null : (Map<String, String>) ReflectionHelper.findField(net.minecraft.client.resources.Locale.class,
+                    "properties", "field_135032_a").get(locale);
+        } catch (Exception e) {
+            BackportCore.LOGGER.warn("Presentation: could not read the client language map", e);
+            return null;
+        }
+    }
+
+    /** {@code LanguageMap}'s map ({@code languageList}), or null when it can't be read. */
+    @Nullable
+    @SuppressWarnings("unchecked")
+    private static Map<String, String> languageMap() {
+        try {
+            Object instance = ReflectionHelper.findField(net.minecraft.util.text.translation.LanguageMap.class, "instance", "field_74817_a").get(null);
+            return (Map<String, String>) ReflectionHelper.findField(net.minecraft.util.text.translation.LanguageMap.class,
+                    "languageList", "field_74816_c").get(instance);
+        } catch (Exception e) {
+            BackportCore.LOGGER.warn("Presentation: could not read the language map", e);
+            return null;
+        }
     }
 
     /** For the self-tests: what the pack serves now, path to source. */

@@ -704,6 +704,19 @@ public final class CoreConfig {
         })
         @Setting.Client
         public boolean modernTextures = true;
+
+        @Config.Comment({
+                "Read resource packs made for 1.13 to 26.x: their textures under today's names stand in for",
+                "1.12.2's (and for the backports' own blocks and items of the same name), their lang .json",
+                "files and renamed sounds are read, overlays apply, and the pack list stops marking them as",
+                "made for a newer version. Block states, models, shaders and textures a later version laid",
+                "out for a new model are left out. Off reads them as plain 1.12.2 does.",
+                "",
+                "Client only; a server ignores it. Takes effect the next time the game starts."
+        })
+        @Setting.Client
+        @Config.RequiresMcRestart
+        public boolean modernResourcePacks = true;
     }
 
     /** Writes edits made through the in-game config screen back onto the fields. */

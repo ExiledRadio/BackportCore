@@ -210,7 +210,20 @@ public final class WaterRules {
         if (decide(event.state, event.fluidState, event.access, event.pos) == Boolean.FALSE) {
             event.setCanceled(true);
             event.setResult(Event.Result.DENY);
+        } else if (isGroundRock(event.state.getBlock()) && !event.fluidState.isEmpty() && event.fluidState.isSource()
+                && FluidloggedUtils.isCompatibleFluid(event.fluidState.getFluid(), FluidRegistry.WATER)) {
+            event.setResult(Event.Result.ALLOW);
         }
+    }
+
+    /**
+     * Other mods' small ground rocks, which current Java's look-alikes (pointed dripstone, small amethyst buds) hold
+     * water like: No Tree Punching's loose rocks ({@code notreepunching:loose_rock/*}), which RLCraft Dregora scatters
+     * on ocean floors too, where they left an air hole in the water. Water sources only.
+     */
+    static boolean isGroundRock(Block block) {
+        net.minecraft.util.ResourceLocation name = block.getRegistryName();
+        return name != null && "notreepunching".equals(name.getNamespace()) && name.getPath().startsWith("loose_rock");
     }
 
     /**

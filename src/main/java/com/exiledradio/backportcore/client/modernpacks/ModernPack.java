@@ -1,0 +1,972 @@
+package com.exiledradio.backportcore.client.modernpacks;
+
+import java.awt.image.BufferedImage;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.Closeable;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileNotFoundException;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Enumeration;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
+
+import javax.annotation.Nullable;
+import javax.imageio.ImageIO;
+
+import com.exiledradio.backportcore.BackportCore;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+import net.minecraft.client.resources.IResourcePack;
+import net.minecraft.client.resources.data.IMetadataSection;
+import net.minecraft.client.resources.data.MetadataSerializer;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
+
+/**
+ * A resource pack made for 1.13 or later, read as 1.12.2 expects (see docs/RESOURCE_PACKS.md):
+ * <ul>
+ * <li>1.12.2's texture names are answered from the pack's later names ({@link PackNames}), when the pack's file still
+ * fits 1.12.2's models; the pack's own files under 1.12.2's names win;</li>
+ * <li>a backport's block and item textures are answered from the pack's vanilla texture of the same name
+ * ({@link BackportTextures});</li>
+ * <li>{@code lang/<code>.json} is served as {@code lang/<code>.lang}, and {@code sounds.json} with renamed sound events
+ * under 1.12.2's names;</li>
+ * <li>the overlay directories that apply to the pack's newest format are read before the pack's root;</li>
+ * <li>the pack's block states and block models are read as 1.12.2's ({@link ModernBlockModels}), for the blocks it
+ * draws its own way;</li>
+ * <li>shaders and everything else 1.12.2 reads differently are left out.</li>
+ * </ul>
+ * The pack's own name, metadata and icon are its wrapped pack's.
+ */
+@SideOnly(Side.CLIENT)
+final class ModernPack extends net.minecraft.client.resources.AbstractResourcePack implements Closeable {
+
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+
+    /** The top-level folders of a namespace a modern pack is read for; anything else (models, blockstates, shaders...) is not. */
+    private static final String[] SERVED = {"textures/", "sounds/", "lang/", "texts/"};
+    /**
+     * The textures banner and shield patterns are painted over: 1.12.2 paints into an image of the base's own type, so
+     * a palette PNG (as packs optimized with oxipng ship) turns every dye into its nearest palette color. The masks
+     * themselves are skipped unless 8 bit RGBA.
+     */
+    private static final Set<String> PATTERN_BASES = new HashSet<>(java.util.Arrays.asList(
+            "entity/banner_base", "entity/shield_base", "entity/shield_base_nopattern"));
+    private static final Set<String> SERVED_FILES = new HashSet<>(java.util.Arrays.asList("sounds.json", "font/glyph_sizes.bin"));
+
+    final IResourcePack wrapped;
+    final int format;
+    final int newest;
+    final int line;
+    private final List<String> overlays;
+    private final Files files;
+    private final Set<String> domains = new HashSet<>();
+    private final ModernFonts fonts = new ModernFonts(this);
+
+    private ModernPack(IResourcePack wrapped, File file, Files files, JsonObject root, JsonObject pack) {
+        // A file pack to OptiFine, which lists a pack's own files (optifine/ctm/...) and reads each through the view.
+        super(file);
+        this.wrapped = wrapped;
+        this.files = files;
+        this.format = PackMeta.format(pack);
+        this.newest = Math.max(format, PackMeta.newest(pack));
+        this.line = PackNames.line(newest);
+        this.overlays = PackMeta.overlays(root, newest);
+        domains.addAll(files.domains(""));
+        for (String dir : overlays) {
+            domains.addAll(files.domains(dir + "/"));
+        }
+        if (domains.contains("minecraft")) {
+            domains.addAll(BackportTextures.namespaces());
+        }
+    }
+
+    /** @return a modern view of {@code pack}, or null when it is not a pack made for a later version */
+    @Nullable
+    static ModernPack of(IResourcePack pack, File file) {
+        Files files = null;
+        try {
+            files = file.isDirectory() ? new Folder(file) : new Zip(file);
+            if (!files.has("pack.mcmeta")) {
+                files.close();
+                return null;
+            }
+            JsonObject root;
+            try (InputStream in = files.open("pack.mcmeta")) {
+                root = new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            }
+            JsonObject meta = root.getAsJsonObject("pack");
+            if (meta == null || PackMeta.format(meta) <= PackMeta.OURS) {
+                files.close();
+                return null;
+            }
+            return new ModernPack(pack, file, files, root, meta);
+        } catch (IOException | RuntimeException e) {
+            BackportCore.LOGGER.warn("Modern resource packs: could not read {} ({}); it is used as 1.12.2 reads it.", file.getName(), e.toString());
+            if (files != null) {
+                try {
+                    files.close();
+                } catch (IOException ignored) {
+                    // nothing to do
+                }
+            }
+            return null;
+        }
+    }
+
+    // ---- lookups ----
+
+    /** @return the file (path in the pack) that answers {@code assets/<ns>/<path>}, overlays first, or null */
+    @Nullable
+    String find(String ns, String path) {
+        String file = "assets/" + ns + "/" + path;
+        for (int i = overlays.size() - 1; i >= 0; i--) {
+            String in = overlays.get(i) + "/" + file;
+            if (files.has(in)) {
+                return in;
+            }
+        }
+        return files.has(file) ? file : null;
+    }
+
+    private static final String MODELS = "models/" + ModernBlockModels.PREFIX;
+    private static final String ITEM_MODELS = "models/item/";
+    /** OptiFine's folders: connected and custom item textures, colormaps, skies ... */
+    private static final String[] OPTIFINE = {"optifine/", "mcpatcher/"};
+
+    private static boolean served(String path) {
+        for (String o : OPTIFINE) {
+            if (path.startsWith(o)) {
+                return true;
+            }
+        }
+        if (SERVED_FILES.contains(path) || path.endsWith(".json")
+                && (path.startsWith("blockstates/") || path.startsWith(MODELS) || path.startsWith(ITEM_MODELS))) {
+            return true;
+        }
+        for (String s : SERVED) {
+            if (path.startsWith(s)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** What answers a location: a file of the pack, and how it is turned into 1.12.2's. */
+    private static final class Answer {
+        final String file;
+        // r: as is, l: lang json, s: sounds.json, c: rebuilt from a layout, m: pattern mask, a: as RGBA,
+        // b: a block state built from today's, o: the pack's model translated, v: vanilla's newest model translated
+        final char kind;
+        @Nullable
+        final PackNames.Layout layout;
+
+        Answer(String file, char kind) {
+            this(file, kind, null);
+        }
+
+        Answer(String file, char kind, @Nullable PackNames.Layout layout) {
+            this.file = file;
+            this.kind = kind;
+            this.layout = layout;
+        }
+    }
+
+    /** Every location a view answers from another file is logged once: at debug, or at info with {@code -Dbackportcore.modernpacks.log=true}. */
+    private static final boolean LOG = Boolean.getBoolean("backportcore.modernpacks.log");
+    private final Set<String> logged = java.util.Collections.synchronizedSet(new HashSet<String>());
+
+    @Nullable
+    private Answer answer(ResourceLocation location) {
+        Answer a = answer0(location);
+        if (a != null && logged.add(location.toString())) {
+            String asIs = "assets/" + location.getNamespace() + "/" + location.getPath();
+            if (!a.file.equals(asIs) || a.kind != 'r') {
+                BackportCore.LOGGER.log(LOG ? org.apache.logging.log4j.Level.INFO : org.apache.logging.log4j.Level.DEBUG,
+                        "Modern resource packs: {} {} <- {}{}", getPackName(), location, a.file,
+                        a.kind == 'l' ? " (lang json)" : a.kind == 's' ? " (sounds renamed)" : a.kind == 'c' ? " (rebuilt in 1.12.2's layout)"
+                                : a.kind == 'm' ? " (pattern mask)" : a.kind == 'a' ? " (as RGBA)" : a.kind == 'b' ? " (block state from today's)"
+                                : a.kind == 'o' ? " (model translated)" : a.kind == 'v' ? " (vanilla's newest model, translated)" : "");
+            }
+        }
+        return a;
+    }
+
+    @Nullable
+    private Answer answer0(ResourceLocation location) {
+        String ns = location.getNamespace();
+        String path = location.getPath();
+        if (!served(path)) {
+            return null;
+        }
+        if (path.startsWith("blockstates/")) {
+            String file = path.substring("blockstates/".length(), path.length() - ".json".length());
+            return ns.equals("minecraft") && customizes(file) ? new Answer("blockstates/" + file + ".json (today's)", 'b') : null;
+        }
+        if (path.startsWith(OPTIFINE[0]) || path.startsWith(OPTIFINE[1])) {
+            String f = find(ns, path);
+            return f == null ? null : new Answer(f, path.endsWith(".properties") ? 'P' : 'r');
+        }
+        if (path.startsWith(ITEM_MODELS)) {
+            String item = ns.equals("minecraft") ? ModernItemModels.modern(path.substring(ITEM_MODELS.length(), path.length() - ".json".length())) : null;
+            return item != null && customizesItem(item) ? new Answer("items/" + item + ".json (today's)", 'i') : null;
+        }
+        if (path.startsWith(MODELS)) {
+            String model = path.substring(MODELS.length(), path.length() - ".json".length());
+            if (!ns.equals("minecraft")) {
+                return null;
+            }
+            String f = own(model);
+            if (f != null) {
+                return new Answer(f, 'o');
+            }
+            return ModernBlockModels.vanillaModel(model) != null && !ModernPacks.belowOwns(this, ns, path)
+                    ? new Answer("vanilla " + model, 'v') : null;
+        }
+        if (path.startsWith("lang/") && path.endsWith(".lang")) {
+            String f = find(ns, path);
+            if (f != null) {
+                return new Answer(f, 'r');
+            }
+            f = find(ns, path.substring(0, path.length() - 5) + ".json");
+            return f == null ? null : new Answer(f, 'l');
+        }
+        if (path.equals("font/glyph_sizes.bin") && ns.equals("minecraft")) {
+            String f = find(ns, path);
+            return f != null ? new Answer(f, 'r') : fontPages().isEmpty() ? null : new Answer("font providers", 'G');
+        }
+        if (path.equals("sounds.json")) {
+            String f = find(ns, path);
+            return f == null ? null : new Answer(f, ns.equals("minecraft") ? 's' : 'r');
+        }
+        if (path.startsWith("textures/")) {
+            if (ns.equals("minecraft") && path.endsWith(".png")) {
+                String name = path.substring("textures/".length(), path.length() - ".png".length());
+                if (name.equals("font/ascii")) {
+                    return fonts.drawsAscii() ? new Answer("font providers", 'F') : null;
+                }
+                if (name.startsWith("font/unicode_page_") && fontPages().contains(name)) {
+                    return new Answer("font providers", 'U');
+                }
+                String later = later(name);
+                if (later != null) {
+                    return new Answer(later, 'r');
+                }
+                Answer rebuilt = rebuilt(name);
+                if (rebuilt != null) {
+                    return rebuilt;
+                }
+                String f = texture(ns, path);
+                int mask = PackNames.maskLine(name);
+                return f == null ? null : new Answer(f, mask >= 0 ? (line >= mask ? 'm' : 'a') : PATTERN_BASES.contains(name) ? 'a' : 'r');
+            }
+            if (path.endsWith(".png")) {
+                // A backport's texture whose vanilla counterpart a later line re-laid-out (its wood signs).
+                String name = path.substring("textures/".length(), path.length() - ".png".length());
+                for (String vanilla : BackportTextures.vanillaNames(ns, name)) {
+                    Answer rebuilt = rebuilt(vanilla);
+                    if (rebuilt != null) {
+                        return rebuilt;
+                    }
+                }
+            }
+            String f = texture(ns, path);
+            return f == null ? null : new Answer(f, 'r');
+        }
+        String f = find(ns, path);
+        return f == null ? null : new Answer(f, 'r');
+    }
+
+    /**
+     * @return the pack's later file for 1.12.2 texture {@code name}, served as it is for the later model Core draws
+     *         ({@link ModernModels}), or null
+     */
+    @Nullable
+    String later(String name) {
+        ModernModels.Later l = ModernModels.claimed(name);
+        if (l == null) {
+            return null;
+        }
+        for (int i = 0; i < l.names.length; i++) {
+            if (newest >= l.formats[i]) {
+                String f = find("minecraft", "textures/" + l.names[i] + ".png");
+                if (f != null) {
+                    return f;
+                }
+            }
+        }
+        return null;
+    }
+
+    /** @return an answer rebuilding 1.12.2 texture {@code name} from the pack's re-laid-out files, when it has them all */
+    @Nullable
+    private Answer rebuilt(String name) {
+        PackNames.Layout layout = PackNames.layout(name);
+        if (layout == null || newest < layout.format) {
+            return null;
+        }
+        String first = null;
+        boolean own = false;
+        for (PackNames.Copy c : layout.copies) {
+            String f = source(c);
+            own |= c.sources[0].equals(name);
+            if (f == null && !layout.below) {
+                return null;
+            }
+            if (first == null) {
+                first = f;
+            }
+        }
+        if (layout.below) {
+            // A sheet 1.20.2 split up: rebuilt when the pack has any of its parts, unless the pack keeps the whole
+            // sheet under its old name too (for older versions), which then serves as is.
+            if (!own && find("minecraft", "textures/" + name + ".png") != null) {
+                return null;
+            }
+            for (PackNames.Copy c : layout.copies) {
+                if (first == null) {
+                    first = source(c);
+                }
+            }
+            if (first == null) {
+                return null;
+            }
+        }
+        return new Answer(first, 'c', layout);
+    }
+
+    /** @return the pack's file for a copy's source, under the first of its names the pack has, or null */
+    @Nullable
+    private String source(PackNames.Copy c) {
+        for (String s : c.sources) {
+            String f = find("minecraft", "textures/" + s + ".png");
+            if (f != null) {
+                return f;
+            }
+        }
+        return null;
+    }
+
+    /** @return the pack's file for a 1.12.2 texture or its {@code .mcmeta}, or null */
+    @Nullable
+    private String texture(String ns, String path) {
+        boolean meta = path.endsWith(".png.mcmeta");
+        if (!meta && !path.endsWith(".png")) {
+            return find(ns, path);
+        }
+        String name = path.substring("textures/".length(), path.length() - (meta ? ".png.mcmeta".length() : ".png".length()));
+        String base = textureBase(ns, name);
+        if (base == null) {
+            return null;
+        }
+        return meta ? find(base.substring(0, base.indexOf(':')), "textures/" + base.substring(base.indexOf(':') + 1) + ".png.mcmeta")
+                : find(base.substring(0, base.indexOf(':')), "textures/" + base.substring(base.indexOf(':') + 1) + ".png");
+    }
+
+    /** @return {@code namespace:name} of the pack's image that serves texture {@code ns:name}, or null */
+    @Nullable
+    private String textureBase(String ns, String name) {
+        if (!ns.equals("minecraft")) {
+            if (find(ns, "textures/" + name + ".png") != null) {
+                return ns + ":" + name;
+            }
+            for (String vanilla : BackportTextures.vanillaNames(ns, name)) {
+                String b = vanillaBase(vanilla);
+                if (b != null) {
+                    return b;
+                }
+            }
+            return null;
+        }
+        List<PackNames.Name> names = PackNames.texture(name);
+        if (names == null) {
+            return find(ns, "textures/" + name + ".png") != null ? ns + ":" + name : null;
+        }
+        boolean usedLater = false;
+        for (PackNames.Name n : names) {
+            usedLater |= n.name.equals(name);
+        }
+        // A name only 1.12.2 used: the pack has it on purpose, for 1.12.2.
+        if (!usedLater && find(ns, "textures/" + name + ".png") != null) {
+            return ns + ":" + name;
+        }
+        // Water's later texture is gray: served, and tinted by today's biome colors (ModernWater).
+        boolean water = ModernWater.TEXTURES.contains(name);
+        for (PackNames.Name n : names) {
+            if ((n.fits(line) || water) && find(ns, "textures/" + n.name + ".png") != null) {
+                return ns + ":" + n.name;
+            }
+        }
+        return null;
+    }
+
+    /** @return {@code minecraft:name} when the pack has vanilla texture {@code name} (a later version's name) and it fits */
+    @Nullable
+    private String vanillaBase(String name) {
+        if (find("minecraft", "textures/" + name + ".png") == null) {
+            return null;
+        }
+        return "minecraft:" + name;
+    }
+
+    // ---- fonts ----
+
+    private volatile Set<String> fontPages;
+
+    /** @return the unicode pages ({@code font/unicode_page_XX}) rebuilt from the pack's font: those it draws and has no file for */
+    private Set<String> fontPages() {
+        Set<String> p = fontPages;
+        if (p == null) {
+            p = new HashSet<>();
+            for (int page = 0; page < 256; page++) {
+                String name = String.format("font/unicode_page_%02x", page);
+                if (fonts.drawsPage(page) && texture("minecraft", "textures/" + name + ".png") == null) {
+                    p.add(name);
+                }
+            }
+            fontPages = p;
+        }
+        return p;
+    }
+
+    // ---- block states and models ----
+
+    /** Block state files (1.12.2's) -> whether the pack draws a block of it its own way. */
+    private final Map<String, Boolean> customizes = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Models ({@link ModernBlockModels#ref}) -> whether the pack has it or a parent of it. */
+    private final Map<String, Boolean> modelOwned = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** @return the pack's file of today's model {@code ns/path}, or null */
+    @Nullable
+    private String own(String model) {
+        int slash = model.indexOf('/');
+        return slash < 0 ? null : find(model.substring(0, slash), "models/" + model.substring(slash + 1) + ".json");
+    }
+
+    /** @return whether the pack has its own file for 1.12.2 location {@code ns:path} (a translated model) */
+    boolean owns(String ns, String path) {
+        return ns.equals("minecraft") && path.startsWith(MODELS) && path.endsWith(".json")
+                && own(path.substring(MODELS.length(), path.length() - ".json".length())) != null;
+    }
+
+    /** Items (today's ids) -> whether the pack draws it its own way. */
+    private final Map<String, Boolean> customizesItem = new java.util.concurrent.ConcurrentHashMap<>();
+
+    /** @return the pack's definition of item {@code id} (1.21.4's {@code items/}), else vanilla's newest */
+    @Nullable
+    private JsonObject itemDefinition(String id) {
+        String f = find("minecraft", "items/" + id + ".json");
+        if (f != null) {
+            try {
+                return json(f).getAsJsonObject();
+            } catch (IOException | RuntimeException e) {
+                BackportCore.LOGGER.warn("Modern resource packs: {} has an item model definition 1.12.2 cannot read ({}): {}", getPackName(), f, e.toString());
+            }
+        }
+        return ModernItemModels.vanilla(id);
+    }
+
+    private boolean customizesItem(String id) {
+        Boolean c = customizesItem.get(id);
+        if (c == null) {
+            c = Boolean.FALSE;
+            JsonObject def = itemDefinition(id);
+            if (def != null && ModernItemModels.itemModel(def, id) != null) {
+                c = find("minecraft", "items/" + id + ".json") != null;
+                for (String m : ModernItemModels.models(def, id)) {
+                    if (c) {
+                        break;
+                    }
+                    c = ownsModel(m, 0);
+                }
+            }
+            customizesItem.put(id, c);
+        }
+        return c;
+    }
+
+    private InputStream itemModel(String path) throws IOException {
+        String id = ModernItemModels.modern(path.substring(ITEM_MODELS.length(), path.length() - ".json".length()));
+        JsonObject def = id == null ? null : itemDefinition(id);
+        JsonObject out = def == null ? null : ModernItemModels.itemModel(def, id);
+        if (out == null) {
+            throw new FileNotFoundException(path);
+        }
+        return new ByteArrayInputStream(GSON.toJson(out).getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** @return the pack's block state of today's block {@code name}, else vanilla's newest */
+    @Nullable
+    private JsonObject modernState(String name) {
+        int colon = name.indexOf(':');
+        String f = find(name.substring(0, colon), "blockstates/" + name.substring(colon + 1) + ".json");
+        if (f != null) {
+            try {
+                return json(f).getAsJsonObject();
+            } catch (IOException | RuntimeException e) {
+                BackportCore.LOGGER.warn("Modern resource packs: {} has a block state 1.12.2 cannot read ({}): {}", getPackName(), f, e.toString());
+            }
+        }
+        return ModernBlockModels.vanillaState(name);
+    }
+
+    private boolean customizes(String file) {
+        if (!ModernBlockModels.ready()) {
+            return false;
+        }
+        Boolean c = customizes.get(file);
+        if (c == null) {
+            // The cauldron's water is today's gray water, tinted on today's models only.
+            c = "cauldron".equals(file) && find("minecraft", "textures/block/water_still.png") != null;
+            for (ModernBlockModels.State s : ModernBlockModels.states("minecraft", file)) {
+                if (c) {
+                    break;
+                }
+                int colon = s.modern.indexOf(':');
+                if (find(s.modern.substring(0, colon), "blockstates/" + s.modern.substring(colon + 1) + ".json") != null) {
+                    c = Boolean.TRUE;
+                    break;
+                }
+                JsonObject state = ModernBlockModels.vanillaState(s.modern);
+                if (state != null) {
+                    for (String m : ModernBlockModels.models(state)) {
+                        if (ownsModel(m, 0)) {
+                            c = Boolean.TRUE;
+                            break;
+                        }
+                    }
+                }
+                if (c) {
+                    break;
+                }
+            }
+            customizes.put(file, c);
+        }
+        return c;
+    }
+
+    /** @return whether the pack has model {@code m} ({@link ModernBlockModels#ref}) or one of its parents */
+    private boolean ownsModel(String m, int depth) {
+        Boolean o = modelOwned.get(m);
+        if (o != null) {
+            return o;
+        }
+        o = Boolean.FALSE;
+        if (own(m) != null) {
+            o = Boolean.TRUE;
+        } else if (depth < 16) {
+            JsonObject v = ModernBlockModels.vanillaModel(m);
+            if (v != null && v.has("parent")) {
+                String p = v.get("parent").getAsString();
+                o = !p.contains("builtin/") && ownsModel(ModernBlockModels.ref(p), depth + 1);
+            }
+        }
+        modelOwned.put(m, o);
+        return o;
+    }
+
+    private InputStream blockState(String path) throws IOException {
+        String file = path.substring("blockstates/".length(), path.length() - ".json".length());
+        JsonObject out = ModernBlockModels.blockState(ModernBlockModels.states("minecraft", file), this::modernState);
+        if (out == null) {
+            throw new FileNotFoundException(path);
+        }
+        return new ByteArrayInputStream(GSON.toJson(out).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private InputStream model(String path, boolean vanilla) throws IOException {
+        String model = path.substring(MODELS.length(), path.length() - ".json".length());
+        JsonObject in;
+        if (vanilla) {
+            in = ModernBlockModels.vanillaModel(model);
+        } else {
+            in = json(own(model)).getAsJsonObject();
+        }
+        if (in == null) {
+            throw new FileNotFoundException(path);
+        }
+        return new ByteArrayInputStream(GSON.toJson(ModernBlockModels.model(in, this::modelTexture)).getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** A model's texture: the pack's own under today's name, else 1.12.2's name for it (any pack may serve that), else today's. */
+    private String modelTexture(String ns, String path) {
+        if (find(ns, "textures/" + path + ".png") == null && ns.equals("minecraft")) {
+            String legacy = PackNames.legacyTexture(path, line);
+            if (legacy != null) {
+                return "minecraft:" + legacy;
+            }
+        }
+        return ns + ":" + path;
+    }
+
+    // ---- IResourcePack ----
+
+    @Override
+    public InputStream getInputStream(ResourceLocation location) throws IOException {
+        Answer a = answer(location);
+        if (a == null) {
+            throw new FileNotFoundException(location.toString());
+        }
+        switch (a.kind) {
+            case 'P': {
+                String text;
+                try (InputStream in = files.open(a.file)) {
+                    text = new String(org.apache.commons.io.IOUtils.toByteArray(in), StandardCharsets.ISO_8859_1);
+                }
+                return new ByteArrayInputStream(OptiFineProperties.translate(location.getPath(), text, line).getBytes(StandardCharsets.ISO_8859_1));
+            }
+            case 'i':
+                return itemModel(location.getPath());
+            case 'F':
+                return png(fonts.ascii(ModernPacks.below(this, location)));
+            case 'U': {
+                String p = location.getPath();
+                int page = Integer.parseInt(p.substring(p.length() - ".png".length() - 2, p.length() - ".png".length()), 16);
+                return png(fonts.page(page, ModernPacks.below(this, location)));
+            }
+            case 'G': {
+                Set<String> pages = fontPages();
+                return new ByteArrayInputStream(fonts.glyphSizes(ModernPacks.belowBytes(this, location),
+                        page -> pages.contains(String.format("font/unicode_page_%02x", page))));
+            }
+            case 'b':
+                return blockState(location.getPath());
+            case 'o':
+            case 'v':
+                return model(location.getPath(), a.kind == 'v');
+            case 'l':
+                return lang(a.file);
+            case 's':
+                return sounds(a.file);
+            case 'c':
+                return rebuild(a.layout);
+            case 'm':
+                return mask(a.file);
+            case 'a':
+                return rgba(a.file);
+            default:
+                return files.open(a.file);
+        }
+    }
+
+    /** The pack's own file by its path in the pack (AbstractResourcePack's), as it is. */
+    @Override
+    protected InputStream getInputStreamByName(String name) throws IOException {
+        return files.open(name);
+    }
+
+    @Override
+    protected boolean hasResourceName(String name) {
+        return files.has(name);
+    }
+
+    @Override
+    public boolean resourceExists(ResourceLocation location) {
+        try {
+            return answer(location) != null;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    @Override
+    public Set<String> getResourceDomains() {
+        return domains;
+    }
+
+    @Nullable
+    @Override
+    public <T extends IMetadataSection> T getPackMetadata(MetadataSerializer serializer, String section) throws IOException {
+        return wrapped.getPackMetadata(serializer, section);
+    }
+
+    @Override
+    public BufferedImage getPackImage() throws IOException {
+        return wrapped.getPackImage();
+    }
+
+    @Override
+    public String getPackName() {
+        return wrapped.getPackName();
+    }
+
+    @Override
+    public void close() throws IOException {
+        files.close();
+    }
+
+    @Override
+    public String toString() {
+        return "ModernPack[" + getPackName() + ", format " + format + (newest != format ? "-" + newest : "") + ", read as "
+                + PackNames.lineName(line) + (overlays.isEmpty() ? "" : ", overlays " + overlays) + "]";
+    }
+
+    // ---- conversions ----
+
+    JsonElement json(String file) throws IOException {
+        try (InputStream in = files.open(file)) {
+            return new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8));
+        }
+    }
+
+    /** {@code lang/<code>.json} as 1.12.2's {@code key=value} lines. Keys are kept: those 1.12.2 shares take effect. */
+    private InputStream lang(String file) throws IOException {
+        StringBuilder out = new StringBuilder();
+        JsonElement j = json(file);
+        if (j.isJsonObject()) {
+            for (Map.Entry<String, JsonElement> e : j.getAsJsonObject().entrySet()) {
+                if (e.getValue().isJsonPrimitive() && e.getKey().indexOf('=') < 0) {
+                    out.append(e.getKey()).append('=').append(e.getValue().getAsString().replace('\n', ' ').replace("\r", ""))
+                            .append('\n');
+                }
+            }
+        }
+        return new ByteArrayInputStream(out.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** {@code sounds.json} with every sound event a later version renamed under 1.12.2's name. */
+    private InputStream sounds(String file) throws IOException {
+        JsonElement j = json(file);
+        if (j.isJsonObject()) {
+            JsonObject out = new JsonObject();
+            for (Map.Entry<String, JsonElement> e : j.getAsJsonObject().entrySet()) {
+                String name = PackNames.sound(e.getKey());
+                // The pack's own entry under 1.12.2's name, if it has one, wins over a renamed one.
+                if (!name.equals(e.getKey()) && j.getAsJsonObject().has(name)) {
+                    continue;
+                }
+                JsonElement v = e.getValue();
+                if (v.isJsonObject() && v.getAsJsonObject().get("sounds") instanceof JsonArray) {
+                    for (JsonElement s : v.getAsJsonObject().getAsJsonArray("sounds")) {
+                        if (s.isJsonObject() && s.getAsJsonObject().has("type") && "event".equals(s.getAsJsonObject().get("type").getAsString())) {
+                            s.getAsJsonObject().addProperty("name", PackNames.sound(s.getAsJsonObject().get("name").getAsString()));
+                        }
+                    }
+                }
+                out.add(name, v);
+            }
+            j = out;
+        }
+        return new ByteArrayInputStream(GSON.toJson(j).getBytes(StandardCharsets.UTF_8));
+    }
+
+    BufferedImage image(String file) throws IOException {
+        try (InputStream in = files.open(file)) {
+            BufferedImage img = ImageIO.read(in);
+            if (img == null) {
+                throw new IOException("not an image: " + file);
+            }
+            return img;
+        }
+    }
+
+    private static InputStream png(BufferedImage img) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        ImageIO.write(img, "png", out);
+        return new ByteArrayInputStream(out.toByteArray());
+    }
+
+    /** A texture rebuilt in 1.12.2's layout from the pack's files, at the pack's size (its first file's over 16x's). */
+    private InputStream rebuild(PackNames.Layout layout) throws IOException {
+        Map<PackNames.Copy, BufferedImage> sources = new java.util.HashMap<>();
+        Map<String, BufferedImage> read = new java.util.HashMap<>();
+        int scale = 0;
+        for (PackNames.Copy c : layout.copies) {
+            String f = source(c);
+            if (f == null) {
+                continue;
+            }
+            BufferedImage img = read.get(f);
+            if (img == null) {
+                img = image(f);
+                read.put(f, img);
+            }
+            int sw = c.sourceWidth > 0 ? c.sourceWidth : layout.sourceWidth;
+            int s = Math.max(1, img.getWidth() / sw);
+            // a whole sprite of another shape (nine-sliced or animated in the pack) cannot be copied as a rectangle
+            if (c.sourceWidth > 0 && img.getHeight() != c.h * s) {
+                continue;
+            }
+            sources.put(c, img);
+            scale = Math.max(scale, s);
+        }
+        scale = Math.max(1, scale);
+        BufferedImage out = new BufferedImage(layout.width * scale, layout.height * scale, BufferedImage.TYPE_INT_ARGB);
+        if (layout.below) {
+            BufferedImage under = ModernPacks.below(this, new ResourceLocation("minecraft", "textures/" + layout.name + ".png"));
+            if (under != null) {
+                java.awt.Graphics2D g = out.createGraphics();
+                g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+                g.drawImage(under, 0, 0, out.getWidth(), out.getHeight(), null);
+                g.dispose();
+            }
+        }
+        for (PackNames.Copy c : layout.copies) {
+            BufferedImage src = sources.get(c);
+            if (src == null) {
+                continue;
+            }
+            int sw = c.sourceWidth > 0 ? c.sourceWidth : layout.sourceWidth;
+            int s = Math.max(1, src.getWidth() / sw); // a source of another size than the output is read at its own
+            // the sheet's own remaining background goes over what is below; a sprite replaces its whole rectangle
+            boolean over = c.sources[0].equals(layout.name);
+            int w = c.w * scale, h = c.h * scale;
+            for (int y = 0; y < h; y++) {
+                for (int x = 0; x < w; x++) {
+                    int sx = (c.x * scale + (c.flipH ? w - 1 - x : x)) * s / scale;
+                    int sy = (c.y * scale + (c.flipV ? h - 1 - y : y)) * s / scale;
+                    if (sx < src.getWidth() && sy < src.getHeight()) {
+                        int argb = src.getRGB(sx, sy);
+                        if (!over || (argb >>> 24) != 0) {
+                            out.setRGB(c.dx * scale + x, c.dy * scale + y, argb);
+                        }
+                    }
+                }
+            }
+        }
+        return png(out);
+    }
+
+    /** The file as an 8 bit RGBA PNG. */
+    private InputStream rgba(String file) throws IOException {
+        BufferedImage in = image(file);
+        if (in.getType() == BufferedImage.TYPE_4BYTE_ABGR) {
+            return files.open(file);
+        }
+        BufferedImage out = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        out.getGraphics().drawImage(in, 0, 0, null);
+        return png(out);
+    }
+
+    /** A pattern mask made white with its opacity in alpha (1.15 on), as 1.12.2's gray one reading it from red. */
+    private InputStream mask(String file) throws IOException {
+        BufferedImage in = image(file);
+        BufferedImage out = new BufferedImage(in.getWidth(), in.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < in.getHeight(); y++) {
+            for (int x = 0; x < in.getWidth(); x++) {
+                int a = in.getRGB(x, y) >>> 24;
+                out.setRGB(x, y, a == 0 ? 0 : 0xFF000000 | a << 16 | a << 8 | a);
+            }
+        }
+        return png(out);
+    }
+
+    // ---- the pack's files ----
+
+    private interface Files extends Closeable {
+        boolean has(String path);
+
+        InputStream open(String path) throws IOException;
+
+        /** @return the namespaces under {@code <prefix>assets/} */
+        Set<String> domains(String prefix);
+    }
+
+    private static final class Zip implements Files {
+        private final ZipFile zip;
+        private final Set<String> names = new HashSet<>();
+
+        Zip(File file) throws IOException {
+            zip = new ZipFile(file);
+            Enumeration<? extends ZipEntry> e = zip.entries();
+            while (e.hasMoreElements()) {
+                ZipEntry z = e.nextElement();
+                if (!z.isDirectory()) {
+                    names.add(z.getName());
+                }
+            }
+        }
+
+        @Override
+        public boolean has(String path) {
+            return names.contains(path);
+        }
+
+        @Override
+        public InputStream open(String path) throws IOException {
+            ZipEntry e = zip.getEntry(path);
+            if (e == null) {
+                throw new FileNotFoundException(path);
+            }
+            return zip.getInputStream(e);
+        }
+
+        @Override
+        public Set<String> domains(String prefix) {
+            Set<String> out = new HashSet<>();
+            String start = prefix + "assets/";
+            for (String n : names) {
+                if (n.startsWith(start)) {
+                    int slash = n.indexOf('/', start.length());
+                    if (slash > start.length()) {
+                        out.add(n.substring(start.length(), slash));
+                    }
+                }
+            }
+            return out;
+        }
+
+        @Override
+        public void close() throws IOException {
+            zip.close();
+        }
+    }
+
+    private static final class Folder implements Files {
+        private final File root;
+
+        Folder(File root) {
+            this.root = root;
+        }
+
+        @Override
+        public boolean has(String path) {
+            return new File(root, path).isFile();
+        }
+
+        @Override
+        public InputStream open(String path) throws IOException {
+            return new FileInputStream(new File(root, path));
+        }
+
+        @Override
+        public Set<String> domains(String prefix) {
+            Set<String> out = new HashSet<>();
+            File[] dirs = new File(root, prefix + "assets").listFiles(File::isDirectory);
+            if (dirs != null) {
+                for (File d : dirs) {
+                    out.add(d.getName());
+                }
+            }
+            return out;
+        }
+
+        @Override
+        public void close() {
+        }
+    }
+
+    static List<String> describe(List<ModernPack> packs) {
+        List<String> out = new ArrayList<>();
+        for (ModernPack p : packs) {
+            out.add(p.toString());
+        }
+        return out;
+    }
+}
