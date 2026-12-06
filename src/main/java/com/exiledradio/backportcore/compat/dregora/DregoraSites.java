@@ -48,8 +48,8 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
  */
 public final class DregoraSites {
     enum Kind {
-        TOWER("abyssal_tower", 72, 0x5DEECE66DL),
-        CITY("CityGrid", 40, 0x2545F4914F6CDD1DL);
+        TOWER("abyssal_tower", DregoraOverlay.REGION, 0x5DEECE66DL),
+        CITY("CityGrid", DregoraOverlay.REGION, 0x2545F4914F6CDD1DL);
 
         final String root;
         final int spacing;
@@ -161,23 +161,12 @@ public final class DregoraSites {
     private static Site plan(World world, Kind kind, int rx, int rz) {
         long seed = world.getSeed() ^ rx * 341873128712L ^ rz * 132897987541L ^ kind.salt;
         Random rand = new Random(seed);
-        int s = kind.spacing;
-        int found = -1;
-        int fx = 0;
-        int fz = 0;
-        for (int i = 0; i < 40 && found < 0; i++) {
-            int cx = rx * s + 12 + rand.nextInt(s - 24);
-            int cz = rz * s + 12 + rand.nextInt(s - 24);
-            Biome b = world.getBiomeProvider().getBiome(new BlockPos(cx * 16 + 8, 64, cz * 16 + 8), null);
-            if (b != null && kind.fits(b)) {
-                found = i;
-                fx = cx;
-                fz = cz;
-            }
-        }
-        if (found < 0) {
+        DregoraOverlay.Patch patch = DregoraOverlay.patch(world.getSeed(), rx, rz);
+        if (patch == null || !kind.fits(patch.biome)) {
             return null;
         }
+        int fx = patch.x >> 4;
+        int fz = patch.z >> 4;
         Bo4 root = Bo4.header(kind.root);
         if (root == null) {
             return null;
@@ -198,8 +187,8 @@ public final class DregoraSites {
         }
         // Above the tower's 256 blocks, and above the city's street level, the site is open sky as in the preset.
         site.clearFrom = kind == Kind.TOWER ? baseY + 256 : baseY + 17;
-        BackportCore.LOGGER.info("Dregora: {} site at {}, {} ({} parts).", kind == Kind.TOWER ? "Brutal Tower" : "city",
-                fx * 16, fz * 16, site.parts.size());
+        BackportCore.LOGGER.info("Dregora: {} site at {}, {} ({} parts, chunks x {}..{} z {}..{}).", kind == Kind.TOWER ? "Brutal Tower" : "city",
+                fx * 16, fz * 16, site.parts.size(), site.minCX, site.maxCX, site.minCZ, site.maxCZ);
         return site;
     }
 
@@ -537,6 +526,7 @@ public final class DregoraSites {
                 return;
             }
             try {
+                DregoraDecor.surface(world, event.getChunk());
                 build(world, event.getChunk());
             } catch (RuntimeException e) {
                 BackportCore.LOGGER.warn("Dregora: a site's chunk {}, {} failed.", event.getChunk().x, event.getChunk().z, e);

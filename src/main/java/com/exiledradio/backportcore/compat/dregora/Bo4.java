@@ -33,7 +33,9 @@ import net.minecraftforge.fml.common.ModContainer;
  */
 final class Bo4 {
     /** Where the preset's objects are. */
-    private static final String ROOT = "assets/worldpacker/DregoraRL/WorldObjects/";
+    private static final String PRESET = "assets/worldpacker/DregoraRL/";
+    private static final Map<String, String> BO3S = new HashMap<>();
+    private static final Map<String, String> CONFIGS = new HashMap<>();
 
     final String path;
     String spawnHeight = "highestBlock";
@@ -91,12 +93,14 @@ final class Bo4 {
     });
     private static final Map<String, NBTTagCompound> NBT = Collections.synchronizedMap(new HashMap<String, NBTTagCompound>());
 
-    /** Every object by lowercase name; empty when the preset is not found. */
+    /** Every BO4 object by lowercase name; empty when the preset is not found. */
     static synchronized Map<String, String> index() {
         if (index != null) {
             return index;
         }
         index = new HashMap<>();
+        BO3S.clear();
+        CONFIGS.clear();
         try {
             ModContainer mod = Loader.instance().getIndexedModList().get("dregorarl");
             File source = mod == null ? null : mod.getSource();
@@ -105,23 +109,37 @@ final class Bo4 {
                 java.util.Enumeration<JarEntry> entries = jar.entries();
                 while (entries.hasMoreElements()) {
                     String name = entries.nextElement().getName();
-                    if (name.startsWith(ROOT) && name.toLowerCase(Locale.ROOT).endsWith(".bo4")) {
+                    if (name.startsWith(PRESET)) {
                         add(name);
                     }
                 }
             }
             if (index.isEmpty()) {
-                File dir = new File("mods/OpenTerrainGenerator/worlds/DregoraRL/WorldObjects");
+                File dir = new File("mods/OpenTerrainGenerator/worlds/DregoraRL");
                 if (dir.isDirectory()) {
-                    disk = dir.getParentFile();
-                    walk(dir, "WorldObjects/");
+                    disk = dir;
+                    walk(dir, "");
                 }
             }
         } catch (IOException e) {
             BackportCore.LOGGER.warn("Dregora: could not read the preset's objects.", e);
         }
-        BackportCore.LOGGER.info("Dregora: {} of the preset's BO4 objects found.", index.size());
+        BackportCore.LOGGER.info("Dregora: {} BO4 and {} BO3 objects and {} biome configs of the preset found.", index.size(),
+                BO3S.size(), CONFIGS.size());
         return index;
+    }
+
+    /** Every BO3 object by lowercase name. */
+    static Map<String, String> bo3s() {
+        index();
+        return BO3S;
+    }
+
+    /** A biome config's path by its lowercase file name ("abyssal rift.bc"), or null. */
+    @Nullable
+    static String config(String fileName) {
+        index();
+        return CONFIGS.get(fileName.toLowerCase(Locale.ROOT));
     }
 
     private static void walk(File dir, String prefix) {
@@ -132,7 +150,7 @@ final class Bo4 {
         for (File f : files) {
             if (f.isDirectory()) {
                 walk(f, prefix + f.getName() + "/");
-            } else if (f.getName().toLowerCase(Locale.ROOT).endsWith(".bo4")) {
+            } else {
                 add(prefix + f.getName());
             }
         }
@@ -140,15 +158,27 @@ final class Bo4 {
 
     private static void add(String path) {
         String file = path.substring(path.lastIndexOf('/') + 1);
-        String name = file.substring(0, file.length() - 4).toLowerCase(Locale.ROOT);
-        String old = index.get(name);
+        String lower = file.toLowerCase(Locale.ROOT);
+        Map<String, String> map;
+        if (lower.endsWith(".bo4")) {
+            map = index;
+        } else if (lower.endsWith(".bo3")) {
+            map = BO3S;
+        } else if (lower.endsWith(".bc")) {
+            CONFIGS.put(lower, path);
+            return;
+        } else {
+            return;
+        }
+        String name = lower.substring(0, lower.length() - 4);
+        String old = map.get(name);
         // The same name twice: the shallower one, as OTG's search finds it first.
         if (old == null || old.length() > path.length()) {
-            index.put(name, path);
+            map.put(name, path);
         }
     }
 
-    private static InputStream open(String path) throws IOException {
+    static InputStream open(String path) throws IOException {
         if (jar != null) {
             JarEntry e = jar.getJarEntry(path);
             if (e == null) {
