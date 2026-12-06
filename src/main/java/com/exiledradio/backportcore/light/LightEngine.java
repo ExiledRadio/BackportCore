@@ -1289,7 +1289,7 @@ public final class LightEngine {
      */
     private int own(Chunk c, boolean isSky, int x, int y, int z) {
         if (isSky) {
-            return y >= c.getHeightValue(x & 15, z & 15) ? 15 : 0;
+            return y >= this.maxY || y >= c.getHeightValue(x & 15, z & 15) ? 15 : 0;
         }
         IBlockState state = this.state(c, x, y, z);
         int emit;
@@ -1376,7 +1376,11 @@ public final class LightEngine {
         return true;
     }
 
+    /** The section at y, or none outside the world's heights (a height map can say more than the top). */
     private ExtendedBlockStorage section(Chunk c, int y) {
+        if (y < this.minY || y >= this.maxY) {
+            return Chunk.NULL_BLOCK_STORAGE;
+        }
         int slot = this.slots[(y - this.minY) >> 4];
         ExtendedBlockStorage[] array = c.getBlockStorageArray();
         return slot < 0 || slot >= array.length ? null : array[slot];
@@ -1388,6 +1392,12 @@ public final class LightEngine {
     }
 
     private int get(Chunk c, boolean isSky, int x, int y, int z) {
+        if (y >= this.maxY) {
+            return isSky ? 15 : 0;
+        }
+        if (y < this.minY) {
+            return 0;
+        }
         ExtendedBlockStorage s = this.section(c, y);
         if (s == Chunk.NULL_BLOCK_STORAGE) {
             return isSky && y >= c.getHeightValue(x & 15, z & 15) ? 15 : 0;
@@ -1451,6 +1461,9 @@ public final class LightEngine {
 
     /** Sets the light; false when the light thread would need a new section here (the server thread makes those). */
     private boolean set(Chunk c, boolean isSky, int x, int y, int z, int value) {
+        if (y < this.minY || y >= this.maxY) {
+            return true;
+        }
         int slot = this.slots[(y - this.minY) >> 4];
         ExtendedBlockStorage[] array = c.getBlockStorageArray();
         if (slot < 0 || slot >= array.length) {
@@ -1627,7 +1640,8 @@ public final class LightEngine {
      * that faded light get light sideways too, so the gap starts there rather than at the neighbor's height.
      */
     private int litBottom(Chunk c, int lx, int lz) {
-        int h = c.getHeightValue(lx, lz);
+        // Clamped: a height map can hold more than the top (a mod's block at the top of the world).
+        int h = Math.min(c.getHeightValue(lx, lz), this.maxY);
         int x = (c.x << 4) + lx;
         int z = (c.z << 4) + lz;
         int y = h - 1;
@@ -1643,7 +1657,8 @@ public final class LightEngine {
      * the neighbor's light fades down through water or leaves, the blocks darker than that light allows.
      */
     private void gap(Chunk c, int x, int z, int h, Chunk n, int nx, int nz) {
-        int nh = n.getHeightValue(nx & 15, nz & 15);
+        int nh = Math.min(n.getHeightValue(nx & 15, nz & 15), this.maxY);
+        h = Math.min(h, this.maxY);
         for (int y = Math.max(nh, this.minY); y < h; y++) {
             this.queueSky(x, y, z);
             this.genChecks++;
