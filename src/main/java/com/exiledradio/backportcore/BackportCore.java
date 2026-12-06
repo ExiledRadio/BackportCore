@@ -257,6 +257,8 @@ public final class BackportCore {
         DuplicateBlocks.hideFromCreative();
         // The goat's natural spawning, with the settings of the backport that asked (goat/Goats).
         com.exiledradio.backportcore.goat.Goats.init();
+        // RLCraft Dregora made as another world type: its preset's missing content (compat/dregora/).
+        com.exiledradio.backportcore.compat.dregora.DregoraWorlds.init();
         if (event.getSide().isClient()) {
             com.exiledradio.backportcore.presentation.client.PresentationClient.initLate();
             // The backports' items in vanilla's tabs, each by its vanilla neighbor (creative/).
