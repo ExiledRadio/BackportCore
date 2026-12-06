@@ -14,6 +14,11 @@ public final class PoseAccess {
         Poses.ownPlayer = own;
     }
 
+    /** The client's own player holds Core's Crawl key or not (1.7.2). */
+    public static void setCrawlKey(EntityPlayer player, boolean down) {
+        Poses.setCrawlKey(player, down);
+    }
+
     public static void received(EntityPlayer player, Pose pose) {
         Poses.received(player, pose);
     }

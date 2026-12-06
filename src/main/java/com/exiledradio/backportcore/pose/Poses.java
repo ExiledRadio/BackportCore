@@ -266,6 +266,8 @@ public final class Poses {
             pose = Pose.SWIMMING;
         } else if (anyRule(player, 1)) {
             pose = Pose.SPIN_ATTACK;
+        } else if (crawlKey(player)) {
+            pose = Pose.SWIMMING;
         } else if (player.isSneaking() && !player.capabilities.isFlying) {
             pose = Pose.SNEAKING;
         } else {
@@ -279,6 +281,33 @@ public final class Poses {
             }
         }
         return pose;
+    }
+
+    /**
+     * Sets whether a player holds Core's Crawl key (1.7.2): on the server from the player's client
+     * ({@code PoseNetwork.CrawlKeyPacket}), on a client for its own player.
+     */
+    static void setCrawlKey(EntityPlayer player, boolean down) {
+        PoseState state = STATES.get(player);
+        if (state == null) {
+            if (!down) {
+                return;
+            }
+            state = new PoseState();
+            STATES.put(player, state);
+        }
+        state.crawlKey = down;
+    }
+
+    /**
+     * @return true if the player crawls by the Crawl key (1.7.2; not in 1.14, where crawling is only forced): the key is
+     * down or toggled on, crawling is on and may pose them, and they are on land, not flying, riding, climbing or
+     * spectating. Under water the key does nothing; sprinting there swims.
+     */
+    static boolean crawlKey(EntityPlayer player) {
+        PoseState state = STATES.get(player);
+        return state != null && state.crawlKey && Crawling.on() && Crawling.appliesTo(player) && !player.isInWater()
+                && !player.capabilities.isFlying && !player.isRiding() && !player.isSpectator() && !player.isOnLadder();
     }
 
     private static boolean anyRule(EntityPlayer player, int which) {

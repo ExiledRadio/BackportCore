@@ -76,6 +76,11 @@ public final class Crawling {
         return false;
     }
 
+    /** @return true if crawling may pose this player now (Core's own switch counts only for clients that read it) */
+    static boolean appliesTo(EntityPlayer player) {
+        return RULES.appliesTo(player);
+    }
+
     /** @return true if this owner asked for crawling and its switch is on now */
     public static boolean on(String owner) {
         BooleanSupplier on = OWNERS.get(owner);

@@ -301,6 +301,16 @@ public final class CoreConfig {
         })
         @Setting.Server
         public boolean shortCrouch = true;
+
+        @Config.Comment({
+                "How the Crawl key works (Options > Controls > Movement; unbound by default): on, a press starts",
+                "crawling and the next press stops it; off, you crawl while you hold it. It works where crawling is",
+                "on, on land, and on a server only if the server has Backport Core 1.7.2 or later.",
+                "",
+                "Client only; a server ignores it. Not shown with Aqua Acrobatics installed, which has its own."
+        })
+        @Setting.Client
+        public boolean crawlKeyToggle = true;
     }
 
     public static final class Recipes {

@@ -33,6 +33,8 @@ public final class CoreMoves {
     /** Client: what the connected server said; null while not connected, false until it says. */
     private static volatile Boolean serverCrawl;
     private static volatile Boolean serverCrouch;
+    /** Client: the connected server takes Core's Crawl key (Core 1.7.2 or later on the server). */
+    private static volatile boolean serverCrawlKey;
 
     /** Core's short crouch, as a pose rule of its own. */
     private static final PoseRules CROUCH = new PoseRules() {
@@ -107,5 +109,16 @@ public final class CoreMoves {
     public static void receivedServerSwitches(Boolean crawl, Boolean crouch) {
         serverCrawl = crawl;
         serverCrouch = crouch;
+        serverCrawlKey = false;
+    }
+
+    /** Client: whether the server takes the Crawl key, sent after the switches (1.7.2). */
+    public static void receivedCrawlKey(boolean takes) {
+        serverCrawlKey = takes;
+    }
+
+    /** @return true if the client may send the Crawl key: the connected server reads it (pose channel message 2) */
+    public static boolean serverTakesCrawlKey() {
+        return serverCrawlKey;
     }
 }
