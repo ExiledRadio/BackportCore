@@ -33,6 +33,19 @@ public final class TickHooks {
 
     // ---- P38: MinecraftServer.run --------------------------------------------------------------------------------
 
+    /** P38b, the {@code 2000L} the loop compares its lag with: 1.20.3's one second plus 20 ticks (2000 ms at 20 a second). */
+    public static long overloadMs() {
+        return 1000L + 20L * slotMs;
+    }
+
+    /**
+     * P38b, in place of {@code j = 2000L} once the loop has warned it can't keep up: as 1.13+, the missed ticks are
+     * skipped and only the part of a tick left over is kept, where 1.12.2 ran 2000 ms of ticks back to back.
+     */
+    public static long overloaded(long lagMs) {
+        return lagMs % slotMs;
+    }
+
     /** Every {@code 50L} of {@code MinecraftServer.run}: how long the tick the loop waits for lasts. */
     public static long msPerTick() {
         return slotMs;

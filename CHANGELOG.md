@@ -16,6 +16,9 @@
     state goes to the server (`PoseNetwork.CrawlKeyPacket`), which sizes the player by it, and only to a server that
     said it takes it (a 1.8.0 server); older servers never get it. Not registered while the pose engine stands down
     for a mod with its own crawling, such as Aqua Acrobatics, which has its own key.
+*   After a lag spike of over two seconds, the server skips the ticks it missed, as 1.13+ does (P38b,
+    `TickHooks.overloaded`). 1.12.2 ran two seconds of ticks back to back, so mobs raced around for a moment after
+    loading new terrain.
 
 # 1.7.0
 

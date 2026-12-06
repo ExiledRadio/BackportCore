@@ -38,6 +38,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class TickTransformer implements IClassTransformer {
 
     static final String LOOP = "P38";
+    static final String OVERLOAD = "P38b";
     static final String FREEZE = "P39";
     static final String CLIENT = "P40";
     private static final String HOOKS = "com/exiledradio/backportcore/command/tick/TickHooks";
@@ -110,7 +111,30 @@ public final class TickTransformer implements IClassTransformer {
         update.instructions.set(functions.get(0), new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "functions",
                 "(Lnet/minecraft/advancements/FunctionManager;)V", false));
         Asm.applied(LOOP, what);
+        overload(run);
         return Asm.write(node);
+    }
+
+    /**
+     * P38b, the overload: {@code if (j > 2000L && ...) { warn; j = 2000L; }} becomes
+     * {@code if (j > TickHooks.overloadMs() && ...) { warn; j = TickHooks.overloaded(j); }}. 1.12.2 still runs the
+     * 2000 ms it kept, 40 ticks back to back, so mobs race for two seconds after a lag spike; 1.13+ skips the ticks
+     * it missed, as the warning says.
+     */
+    private static void overload(MethodNode run) {
+        String what = "overloaded server skips its missed ticks (MinecraftServer.run)";
+        List<LdcInsnNode> limits = Asm.constants(run, 2000L);
+        AbstractInsnNode store = limits.size() == 2 ? limits.get(1).getNext() : null;
+        if (store == null || store.getOpcode() != Opcodes.LSTORE) {
+            Asm.skipped(OVERLOAD, what, "unexpected shape (" + limits.size() + " x 2000L)");
+            return;
+        }
+        int lag = ((VarInsnNode) store).var;
+        run.instructions.set(limits.get(0), new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "overloadMs", "()J", false));
+        LdcInsnNode kept = limits.get(1);
+        run.instructions.insertBefore(kept, new VarInsnNode(Opcodes.LLOAD, lag));
+        run.instructions.set(kept, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "overloaded", "(J)J", false));
+        Asm.applied(OVERLOAD, what);
     }
 
     // ---- P39 -------------------------------------------------------------------------------------------------------
