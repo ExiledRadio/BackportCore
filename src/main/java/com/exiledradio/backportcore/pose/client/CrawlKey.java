@@ -47,7 +47,7 @@ public final class CrawlKey {
         if (key != null || Poses.standsDown()) {
             return;
         }
-        key = new KeyBinding("key.backportcore.crawl", KeyConflictContext.IN_GAME, Keyboard.KEY_NONE, "key.categories.movement");
+        key = new KeyBinding("key.backportcore.crawl", KeyConflictContext.IN_GAME, Keyboard.KEY_NONE, "key.categories.backportcore");
         ClientRegistry.registerKeyBinding(key);
         MinecraftForge.EVENT_BUS.register(new CrawlKey());
     }

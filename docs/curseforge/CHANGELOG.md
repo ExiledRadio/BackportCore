@@ -4,6 +4,7 @@
 # 1.7.2
 
 *   Fixed: IndustrialCraft 2's items and blocks showed raw names (such as `ic2.resource.copper_ore`) until F3+T. Core's language reload at startup no longer drops text other mods add by hand.
+*   New Crawl key (Controls > Backport Core, unbound by default): toggle or hold to crawl on land. Not added when Aqua Acrobatics is installed, which has its own. Needs Core 1.8.0 on the server too.
 
 # 1.7.1
 

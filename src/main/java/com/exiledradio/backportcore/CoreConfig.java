@@ -403,7 +403,7 @@ public final class CoreConfig {
         public boolean shortCrouch = true;
 
         @Config.Comment({
-                "How the Crawl key works (Options > Controls > Movement; unbound by default): on, a press starts",
+                "How the Crawl key works (Options > Controls > Backport Core; unbound by default): on, a press starts",
                 "crawling and the next press stops it; off, you crawl while you hold it. It works where crawling is",
                 "on, on land, and on a server only if the server has Backport Core 1.8.0 or later.",
                 "",
