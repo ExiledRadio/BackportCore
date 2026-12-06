@@ -111,6 +111,25 @@ public final class LightEngineTransformer implements IClassTransformer {
             populate.instructions.insert(call(0, "populate", "(L" + CHUNK + ";)V"));
             Asm.applied(PATCH, "light thread waits (Chunk.setLightFor, populate)");
         }
+        // A chunk's light population (vanilla walks every column's open blocks and emitters, checking each, and
+        // walks again every tick until its neighbors are loaded): the engine queues the chunk's sky gaps and light
+        // sources once instead.
+        String popWhat = "light engine chunk light population (Chunk.checkLight)";
+        MethodNode pop = Asm.method(node, "checkLight", "func_150809_p", "()V");
+        if (pop == null) {
+            Asm.skipped(PATCH, popWhat, "checkLight not found");
+        } else {
+            InsnList test = new InsnList();
+            test.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            test.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "chunkLight", "(L" + CHUNK + ";)Z", false));
+            InsnList body = new InsnList();
+            body.add(new InsnNode(Opcodes.RETURN));
+            if (AsmUtil.ifAtHead(node, pop, test, body)) {
+                Asm.applied(PATCH, popWhat);
+            } else {
+                Asm.skipped(PATCH, popWhat, "checkLight starts on a frame");
+            }
+        }
         // relightBlock writes a column's sky light straight down, by itself, when the height map moves: the engine
         // checks those blocks instead, so light removed there spreads out as removed light.
         String relightWhat = "light engine sky columns (Chunk.relightBlock)";

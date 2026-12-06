@@ -488,6 +488,36 @@ public final class LightEngine {
         }
     }
 
+    /**
+     * HEAD of {@code Chunk.checkLight()} (light population, from the chunk's first ticks): true to return at once.
+     * 1.12.2 checks every open block below each column's first opaque one and every emitter, thousands of checks a
+     * chunk, and does it all again every tick while a neighbor is missing. The engine queues the chunk's sky gaps
+     * (against the neighbors there, both ways) and its emitters once and marks the chunk populated, as vanilla does
+     * when it gets through; checks whose neighbors are missing wait for them.
+     */
+    public static boolean chunkLight(Chunk chunk) {
+        World w = chunk.getWorld();
+        if (w == null || w.isRemote) {
+            return false;
+        }
+        LightEngine e = of(w);
+        if (e == null || Thread.currentThread() != e.thread) {
+            return false;
+        }
+        chunk.setTerrainPopulated(true);
+        chunk.setLightPopulated(true);
+        long t = System.nanoTime();
+        if (e.sky) {
+            e.skyGaps(chunk);
+        }
+        e.sources(chunk, true);
+        e.genNanos += System.nanoTime() - t;
+        e.lightPopulations++;
+        return true;
+    }
+
+    long lightPopulations;
+
     /** HEAD of {@code Chunk.getLightFor} and {@code Chunk.getLightSubtracted}. */
     public static void read(Chunk chunk) {
         // Mode B: reads see the light as it is (at most a tick and a batch behind); queuedTotal stays 0.
@@ -1629,6 +1659,11 @@ public final class LightEngine {
 
     /** A new chunk's light sources from the generator, which 1.12.2 leaves unlit until the chunk ticks: checked. */
     private void sources(Chunk c) {
+        this.sources(c, false);
+    }
+
+    /** {@code all}: every emitter, lit or not (a chunk loaded with its light unfinished). */
+    private void sources(Chunk c, boolean all) {
         int bx = c.x << 4;
         int bz = c.z << 4;
         for (ExtendedBlockStorage s : c.getBlockStorageArray()) {
@@ -1640,7 +1675,7 @@ public final class LightEngine {
             for (int ly = 0; ly < 16; ly++) {
                 for (int lz = 0; lz < 16; lz++) {
                     for (int lx = 0; lx < 16; lx++) {
-                        if (light.get(lx, ly, lz) == 0 && this.emits(s.get(lx, ly, lz), bx + lx, by + ly, bz + lz)) {
+                        if ((all || light.get(lx, ly, lz) == 0) && this.emits(s.get(lx, ly, lz), bx + lx, by + ly, bz + lz)) {
                             int y = by + ly;
                             if (y >= this.minY && y < this.maxY) {
                                 this.enqueue(1, pack(bx + lx, y, bz + lz));
@@ -1672,6 +1707,7 @@ public final class LightEngine {
                 this.nanos / 1e6, this.waitingCount, this.genChecks, this.genNanos / 1e6, this.slowBatches,
                 this.longestBatch / 1e6, VERIFY ? ", verify mismatches " + this.verifyBad : "")
                 + (this.waitsKept == 0 ? "" : ", " + this.waitsKept + " waiting chunks left waiting")
+                + (this.lightPopulations == 0 ? "" : ", " + this.lightPopulations + " chunk light populations")
                 + (this.handovers == 0 ? "" : String.format("; light thread: %d batches handed over, %.1f ms waited for,"
                         + " %d checks done on the server thread, %d chunk sends without a sync, %d failures, chunk sends"
                         + " that synced only their 3 x 3: %d (%d checks, %d looked at), sends held for the thread: %d (%d sent"
