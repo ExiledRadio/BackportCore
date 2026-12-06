@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.settings.Family;
 import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraft.potion.Potion;
+import net.minecraft.potion.PotionType;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -63,10 +64,28 @@ public final class CopyRemapping {
     public void effects(RegistryEvent.MissingMappings<Potion> event) {
         for (RegistryEvent.MissingMappings.Mapping<Potion> m : event.getAllMappings()) {
             String path = m.key.getPath();
-            Potion owner = target(ForgeRegistries.POTIONS, m.key, ItemOwnership.effectProvided(path) ? ItemOwnership.effectOwner(path) : null);
+            Potion owner = target(ForgeRegistries.POTIONS, m.key, "minecraft");
+            if (owner == null) {
+                owner = target(ForgeRegistries.POTIONS, m.key, ItemOwnership.effectProvided(path) ? ItemOwnership.effectOwner(path) : null);
+            }
             if (owner != null) {
                 m.remap(owner);
                 log(m.key, owner.getRegistryName());
+            }
+        }
+    }
+
+    /**
+     * Family effects and potion types go by {@code minecraft:} ids, as current Java: a family mod's old name (its own,
+     * or a copy's whose owner is gone) becomes {@code minecraft:<name>} when that is registered.
+     */
+    @SubscribeEvent
+    public void potionTypes(RegistryEvent.MissingMappings<PotionType> event) {
+        for (RegistryEvent.MissingMappings.Mapping<PotionType> m : event.getAllMappings()) {
+            PotionType type = target(ForgeRegistries.POTION_TYPES, m.key, "minecraft");
+            if (type != null) {
+                m.remap(type);
+                log(m.key, type.getRegistryName());
             }
         }
     }
@@ -89,6 +108,10 @@ public final class CopyRemapping {
 
     private static void log(ResourceLocation from, @Nullable ResourceLocation to) {
         remapped++;
-        BackportCore.LOGGER.info("Ownership: {} is {}'s now (its owner is installed).", from, to);
+        if (to != null && "minecraft".equals(to.getNamespace())) {
+            BackportCore.LOGGER.info("Ownership: {} goes by {} now (current Java's id).", from, to);
+        } else {
+            BackportCore.LOGGER.info("Ownership: {} is {}'s now (its owner is installed).", from, to);
+        }
     }
 }
