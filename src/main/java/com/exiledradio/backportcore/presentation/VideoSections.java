@@ -46,10 +46,10 @@ public final class VideoSections {
      * Options OptiFine has a setting of its own for, left off Video Settings when OptiFine's screen is there (and
      * Core's own then leave the drawing to OptiFine's): Texture Filtering and Anisotropic Filtering (OptiFine's
      * Anisotropic Filtering, Quality), Show Vignette (its Vignette, Details), Chunk Fade Time (OptiFine draws the
-     * chunks, and Core's fade is off with it) and Update Aquatic's Biome Blend (its Smooth Biomes, Quality).
+     * chunks, and Core's fade is off with it). Biome Blend stays: OptiFine 1.12.2 has no Smooth Biomes button, and P68b
+     * gives its own color averaging Biome Blend's radius.
      */
-    public static final List<String> OPTIFINE_HAS = Arrays.asList("~texture_filtering", "~max_anisotropy", "~vignette", "~chunk_fade",
-            "~biome_blend_radius");
+    public static final List<String> OPTIFINE_HAS = Arrays.asList("~texture_filtering", "~max_anisotropy", "~vignette", "~chunk_fade");
 
     private VideoSections() {
     }
