@@ -643,6 +643,24 @@ final class CommandTests {
                 check("effect: Tab offers minecraft: effect names", cmd.getTabCompletions(server(), gm, new String[] {"give", p, "spe"}, null).contains("minecraft:speed"), "");
                 check("effect: Tab offers infinite", cmd.getTabCompletions(server(), gm, new String[] {"give", p, "speed", "i"}, null).contains("infinite"), "");
             }
+            check("effect give <pig> wildupdatebackport:speed: a family mod's old prefix finds minecraft:speed (EffectIds)",
+                    gm.run("effect give " + p + " wildupdatebackport:speed 10 3").contains("commands.effect.give.success.single")
+                    && active(effectPig, "speed").getAmplifier() == 3, gm.keys);
+            check("effect: Tab offers no family-prefixed effect names", new com.exiledradio.backportcore.command.EffectCommand()
+                    .getTabCompletions(server(), gm, new String[] {"give", p, ""}, null).stream().noneMatch(n -> n.startsWith("wildupdatebackport:")), "");
+            if (net.minecraftforge.fml.common.registry.ForgeRegistries.POTIONS.containsKey(new net.minecraft.util.ResourceLocation("minecraft", "darkness"))) {
+                Recorder pigGm = new Recorder(server(), 2, effectPig);
+                check("effect give @s minecraft:darkness infinite", pigGm.run("effect give @s minecraft:darkness infinite").contains("commands.effect.give.success.single")
+                        && active(effectPig, "minecraft:darkness") != null
+                        && active(effectPig, "minecraft:darkness").getDuration() == com.exiledradio.backportcore.command.InfiniteEffects.INFINITE, pigGm.keys);
+                check("effect give @s wildupdatebackport:darkness: the old name still finds it", pigGm.run("effect give @s wildupdatebackport:darkness 5 1")
+                        .contains("commands.effect.give.success.single"), pigGm.keys);
+                check("effect: Tab offers minecraft:darkness", new com.exiledradio.backportcore.command.EffectCommand()
+                        .getTabCompletions(server(), gm, new String[] {"give", p, "dark"}, null).contains("minecraft:darkness"), "");
+                pigGm.run("effect clear @s minecraft:darkness");
+            } else {
+                net.minecraftforge.fml.common.FMLLog.log.info("SELFTEST NOTE effect: no minecraft:darkness registered here (Wild Update not loaded); darkness checks skipped");
+            }
             speedLeft = active(effectPig, "speed").getDuration();
             // An empty server stops ticking entities after 300 ticks; the countdown checks need them ticking.
             world.resetUpdateEntityTick();
