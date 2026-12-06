@@ -1,5 +1,7 @@
 # 1.8.0
 
+*   (On branch `claude/core-test-blocks`.) Added 1.21.5's test block (start, log, fail and accept), test instance block and `/test`, for building and running block-based tests from data packs. Operator only, in Operator Utilities.
+
 *   New Crawl key (Controls > Backport Core, unbound by default): toggle or hold to crawl on land. Not added when Aqua Acrobatics is installed, which has its own. Needs Core 1.8.0 on the server too.
 
 # 1.7.1

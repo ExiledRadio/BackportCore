@@ -15,7 +15,7 @@ import java.util.List;
  * and folder data packs ({@code <world>/datapacks/<pack>/data/<namespace>/...}), where today's game reads a world's
  * template pools and templates. Asked only for a name no mod's jar has. Since 1.4.5.
  */
-final class WorldFiles {
+public final class WorldFiles {
 
     private WorldFiles() {
     }
@@ -32,7 +32,7 @@ final class WorldFiles {
 
     /** @return the world's file of a template, or null */
     @Nullable
-    static File template(ResourceLocation id) {
+    public static File template(ResourceLocation id) {
         File root = root();
         if (root == null) {
             return null;
@@ -68,6 +68,54 @@ final class WorldFiles {
             }
         }
         return null;
+    }
+
+    /**
+     * Every file of a folder data pack folder in every namespace: {@code list("test_instance", ".json")} finds
+     * {@code <world>/datapacks/<pack>/data/<ns>/test_instance/<path>.json}, a later pack replacing an earlier one's
+     * file of the same id. Since 1.8.0.
+     *
+     * @return id ({@code <ns>:<path>}, without the extension) to the file, in the order found
+     */
+    public static java.util.Map<ResourceLocation, File> list(String folder, String ext) {
+        java.util.Map<ResourceLocation, File> out = new java.util.LinkedHashMap<ResourceLocation, File>();
+        File root = root();
+        if (root == null) {
+            return out;
+        }
+        for (File pack : packs(root)) {
+            File[] namespaces = new File(pack, "data").listFiles(File::isDirectory);
+            if (namespaces == null) {
+                continue;
+            }
+            Arrays.sort(namespaces);
+            for (File ns : namespaces) {
+                walk(new File(ns, folder), "", ns.getName(), ext, out);
+            }
+        }
+        return out;
+    }
+
+    private static void walk(File dir, String path, String ns, String ext, java.util.Map<ResourceLocation, File> out) {
+        File[] children = dir.listFiles();
+        if (children == null) {
+            return;
+        }
+        Arrays.sort(children);
+        for (File c : children) {
+            if (c.isDirectory()) {
+                walk(c, path + c.getName() + "/", ns, ext, out);
+            } else if (c.getName().endsWith(ext)) {
+                String id = path + c.getName().substring(0, c.getName().length() - ext.length());
+                try {
+                    ResourceLocation key = new ResourceLocation(ns, id);
+                    out.remove(key);
+                    out.put(key, c);
+                } catch (RuntimeException ignored) {
+                    // not a valid id: today's game skips such a file too
+                }
+            }
+        }
     }
 
     /** Folder data packs in name order (zipped ones are not read). */
