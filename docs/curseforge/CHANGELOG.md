@@ -1,3 +1,7 @@
+# 1.7.2
+
+*   Fixed: IndustrialCraft 2's items and blocks showed raw names (such as `ic2.resource.copper_ore`) until F3+T. Core's language reload at startup no longer drops text other mods add by hand.
+
 # 1.7.1
 
 *   With a 26.4 backport, chest and hopper minecarts and chest boats drop their contents only with `doEntityDrops` on, as in 26.4. 1.12.2 dropped them anyway when they were broken.
