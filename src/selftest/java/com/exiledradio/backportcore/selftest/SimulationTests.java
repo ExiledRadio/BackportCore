@@ -189,6 +189,51 @@ final class SimulationTests {
                 }
             }
         });
+        then(1, "P135: ticks taken out while block ticks run", world -> {
+            check("P135: applied", "applied".equals(com.exiledradio.backportcore.asm.Asm.state("P135")),
+                    com.exiledradio.backportcore.asm.Asm.state("P135"));
+            // What tickUpdates does: walk this tick's list, taking each entry off; a block tick in between generates a
+            // chunk whose decoration takes its ticks out with remove (Trails & Tales Backport's archaeology does).
+            java.util.List<net.minecraft.world.NextTickListEntry> thisTick = net.minecraftforge.fml.common.ObfuscationReflectionHelper
+                    .getPrivateValue(net.minecraft.world.WorldServer.class, world, "field_94579_S");
+            BlockPos a = new BlockPos(world.getSpawnPoint().getX() + 20, 200, world.getSpawnPoint().getZ() + 20);
+            world.getChunk(a);
+            BlockPos b = a.east();
+            BlockPos queued = a.south();
+            thisTick.add(new net.minecraft.world.NextTickListEntry(a, Blocks.STONE_BUTTON));
+            thisTick.add(new net.minecraft.world.NextTickListEntry(b, Blocks.STONE_BUTTON));
+            world.scheduleUpdate(queued, Blocks.STONE_BUTTON, 50);
+            String error = "none";
+            int walked = 0;
+            boolean queuedTaken = false;
+            boolean thisTickHandedOver = false;
+            try {
+                java.util.Iterator<net.minecraft.world.NextTickListEntry> it = thisTick.iterator();
+                while (it.hasNext()) {
+                    it.next();
+                    it.remove();
+                    walked++;
+                    if (walked == 1) {
+                        java.util.List<net.minecraft.world.NextTickListEntry> taken = world.getPendingBlockUpdates(
+                                new net.minecraft.world.gen.structure.StructureBoundingBox(a.getX() - 2, 0, a.getZ() - 2, a.getX() + 3, 255, a.getZ() + 3), true);
+                        if (taken != null) {
+                            for (net.minecraft.world.NextTickListEntry e : taken) {
+                                queuedTaken |= e.position.equals(queued);
+                                thisTickHandedOver |= e.position.equals(b);
+                            }
+                        }
+                    }
+                }
+            } catch (RuntimeException e) {
+                error = e.toString();
+            } finally {
+                thisTick.clear();
+            }
+            check("P135: no ConcurrentModificationException, the walk reaches the second entry", "none".equals(error) && walked == 2,
+                    error + ", walked " + walked);
+            check("P135: the queued tick is still taken out", queuedTaken, "");
+            check("P135: this tick's entry stays to run (not handed over)", !thisTickHandedOver, "");
+        });
         then(1, "simulation distance: the square edges (26.3's chunk levels)", world -> {
             FakePlayer p = new FakePlayer(world, new com.mojang.authlib.GameProfile(UUID.randomUUID(), "[SelfTestSim]"));
             p.chunkCoordX = 1000;
