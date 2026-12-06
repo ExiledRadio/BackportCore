@@ -1398,7 +1398,8 @@ public final class LightEngine {
      * A new chunk's sky gaps: 1.12.2's {@code generateSkylightMap} lit each column straight down and left the
      * sideways light to {@code recheckGaps}, which runs only while a player is near. For each pair of side-by-side
      * columns (inside the chunk, and across its borders with the chunks already there) the taller column's blocks
-     * between the two heights are checked, and the light spreads on from them.
+     * between the two heights are checked, and the light spreads on from them; so are the blocks below a neighbor's
+     * height that its light, fading down through water or leaves, should reach sideways.
      */
     private void skyGaps(Chunk c) {
         int bx = c.x << 4;
@@ -1411,7 +1412,7 @@ public final class LightEngine {
                     int nlz = lz + DZ[d];
                     if (nlx >= 0 && nlx < 16 && nlz >= 0 && nlz < 16) {
                         // Inside: each column against its lower neighbors (the pair's other side does the rest).
-                        this.gap(bx + lx, bz + lz, c.getHeightValue(nlx, nlz), h);
+                        this.gap(c, bx + lx, bz + lz, h, c, bx + nlx, bz + nlz);
                         continue;
                     }
                     Chunk n = this.world.getChunkProvider().getLoadedChunk((bx + nlx) >> 4, (bz + nlz) >> 4);
@@ -1420,18 +1421,46 @@ public final class LightEngine {
                     }
                     int nh = n.getHeightValue(nlx & 15, nlz & 15);
                     // Across a border both ways: the chunk there was lit without this one.
-                    this.gap(bx + lx, bz + lz, nh, h);
-                    this.gap(bx + nlx, bz + nlz, h, nh);
+                    this.gap(c, bx + lx, bz + lz, h, n, bx + nlx, bz + nlz);
+                    this.gap(n, bx + nlx, bz + nlz, nh, c, bx + lx, bz + lz);
                 }
             }
         }
     }
 
-    /** The column at x, z (height h) between a neighbor's height and its own, if the neighbor's is lower. */
-    private void gap(int x, int z, int neighbor, int h) {
-        for (int y = Math.max(neighbor, this.minY); y < h; y++) {
+    /**
+     * The lowest y of a column's sky light from above: its height, or lower where the top blocks let light through
+     * (water, leaves, ice: {@code generateSkylightMap} lights them straight down, fading). A neighbor's blocks beside
+     * that faded light get light sideways too, so the gap starts there rather than at the neighbor's height.
+     */
+    private int litBottom(Chunk c, int lx, int lz) {
+        int h = c.getHeightValue(lx, lz);
+        int x = (c.x << 4) + lx;
+        int z = (c.z << 4) + lz;
+        int y = h - 1;
+        while (y >= this.minY && h - y <= 15 && this.get(c, true, x, y, z) > 1) {
+            y--;
+        }
+        return y + 1;
+    }
+
+    /**
+     * The column at x, z (chunk c, height h) beside the neighbor column nx, nz (chunk n): its blocks from the
+     * neighbor's height to its own, checked (the neighbor sees the sky there); and below the neighbor's height, where
+     * the neighbor's light fades down through water or leaves, the blocks darker than that light allows.
+     */
+    private void gap(Chunk c, int x, int z, int h, Chunk n, int nx, int nz) {
+        int nh = n.getHeightValue(nx & 15, nz & 15);
+        for (int y = Math.max(nh, this.minY); y < h; y++) {
             this.queueSky(x, y, z);
             this.genChecks++;
+        }
+        int top = Math.min(nh, h);
+        for (int y = Math.max(this.litBottom(n, nx & 15, nz & 15), this.minY); y < top; y++) {
+            if (this.get(c, true, x, y, z) < this.get(n, true, nx, y, nz) - 1) {
+                this.queueSky(x, y, z);
+                this.genChecks++;
+            }
         }
     }
 
@@ -1448,7 +1477,7 @@ public final class LightEngine {
             for (int ly = 0; ly < 16; ly++) {
                 for (int lz = 0; lz < 16; lz++) {
                     for (int lx = 0; lx < 16; lx++) {
-                        if (light.get(lx, ly, lz) == 0 && s.get(lx, ly, lz).getLightValue() > 0) {
+                        if (light.get(lx, ly, lz) == 0 && this.emits(s.get(lx, ly, lz), bx + lx, by + ly, bz + lz)) {
                             int y = by + ly;
                             if (y >= this.minY && y < this.maxY) {
                                 this.enqueue(1, pack(bx + lx, y, bz + lz));
@@ -1459,6 +1488,18 @@ public final class LightEngine {
                 }
             }
         }
+    }
+
+    /** A generated block's light value: blocks with their own position-aware value are asked with the world. */
+    private boolean emits(IBlockState state, int x, int y, int z) {
+        if (state.getLightValue() > 0) {
+            return true;
+        }
+        if (state.getBlock() == Blocks.AIR || !READS_WORLD.get(state.getBlock().getClass())) {
+            return false;
+        }
+        // (Server thread, while the light thread may be using this.at.)
+        return state.getLightValue(this.world, new BlockPos(x, y, z)) > 0;
     }
 
     String stats() {
