@@ -26,6 +26,8 @@ public final class ModernCommands {
         }
         if (on.modernSyntax) {
             event.registerServerCommand(new EffectCommand());
+            event.registerServerCommand(new ExperienceCommand("experience"));
+            event.registerServerCommand(new ExperienceCommand("xp"));
         }
         if (on.random) {
             event.registerServerCommand(new RandomCommand());

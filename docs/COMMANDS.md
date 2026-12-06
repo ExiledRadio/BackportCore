@@ -185,6 +185,7 @@ Every command below is still in 26.3, so nothing was removed. Permission levels 
 | `/spectate` | Core | `spectate [<target> [<player>]]` | `commands.spectate.*` | Same. |
 | `/teammsg`, `/tm` | Core | `teammsg <message>` | `chat.type.team.*` | Same. No chat filtering (1.19's signed chat is not in 1.12.2). |
 | `/effect` | Core (`commands.modernSyntax`) | `effect give <targets> <effect> [<seconds>\|infinite] [<amplifier>] [<hideParticles>]`, `effect clear [<targets>] [<effect>]` | `commands.effect.give.*`, `commands.effect.clear.*` | Same, with `infinite` (patch P134: never counts down, shows as "∞" from the 1.19.4 look on). 1.12.2's `effect <player> <effect>\|clear ...` still works, and 1.12.2's effect numbers are taken. A player named `give` or `clear`: the modern form wins when the line reads as one. Result: the entities changed. A higher-level effect replaces an infinite one for good (1.12.2 has no hidden effects to return to). |
+| `/experience`, `/xp` | Core (`commands.modernSyntax`) | `experience (add\|set) <targets> <amount> [points\|levels]`, `experience query <target> (points\|levels)` | `commands.experience.*` | Same; `/xp` takes it too. 1.12.2's `xp <amount>[L] [<player>]` still works with its own messages. A negative `add ... points` takes points back across levels, as 26.3. Result: the players changed, or the queried value. |
 | `/swing` | Core | `swing [<targets> [mainhand\|offhand [<animation> [<duration>]]]]` | `commands.swing.*` | Same. |
 | `/locate` | Core | `locate structure <structure>`, `locate biome <biome>`, `locate poi <poi>` | `commands.locate.*` | Same. Tab completes by prefix, word and namespace (1.12.2's Tab). |
 | `/seed` | Core | `seed` | `commands.seed.success` | Same from the 1.15 look on (copyable). |
@@ -209,7 +210,7 @@ Fixed in this pass (1.6.0 / GD 1.2.0 / UA 1.4.0):
 *   `/time` (GD): `query` suggests timelines only for the overworld's clock; an unknown clock is named by its id.
 
 Setting `commands.modernSyntax` (on): 26.3's syntax is taken alongside 1.12.2's, for the commands that changed shape
-(`/effect` so far). The old forms keep working, so old command blocks are safe. Off: vanilla 1.12.2's commands.
+(the rows marked `commands.modernSyntax` above). The old forms keep working, so old command blocks are safe. Off: vanilla 1.12.2's commands.
 
 Not possible in 1.12.2: brigadier's parse errors with the `<--[HERE]` marker; the `@n` selector; selector
 suggestions in Tab (1.12.2 suggests player names for every command).
