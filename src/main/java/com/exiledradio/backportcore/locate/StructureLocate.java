@@ -589,6 +589,15 @@ public final class StructureLocate {
         return out;
     }
 
+    /** @return every grid set's factory, by set name (Structure Spacing keeps its sets away from these) */
+    public static synchronized Map<String, PlacementFactory> placements() {
+        Map<String, PlacementFactory> out = new LinkedHashMap<String, PlacementFactory>();
+        for (SetEntry set : SETS.values()) {
+            out.put(set.name, set.factory);
+        }
+        return out;
+    }
+
     /** @return every grid set name, for the self-tests and the log */
     public static synchronized List<String> sets() {
         return new ArrayList<String>(SETS.keySet());

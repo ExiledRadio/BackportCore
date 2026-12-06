@@ -297,6 +297,8 @@ public final class BackportCore {
         com.exiledradio.backportcore.util.PatchCheck.check();
         // Structures from today's data files, after every backport registered the structures it generates itself.
         com.exiledradio.backportcore.structure.DataStructures.load();
+        // Other mods' structures on today's grids (spacing/), after every mod registered its world generators.
+        com.exiledradio.backportcore.spacing.StructureSpacing.load();
         // Today's tags (tag/Tags): each worked out once, so a missing entry is in the log now.
         com.exiledradio.backportcore.tag.Tags.loadComplete();
         // What this game makes of each of those names (config/backportcore/modern_blocks_report.txt).
@@ -324,6 +326,8 @@ public final class BackportCore {
         // Again, for a mod that registers tile entities late.
         com.exiledradio.backportcore.util.VanillaTileEntityIds.check("as the server starts");
         com.exiledradio.backportcore.util.PatchCheck.check();
+        // Generators a mod registered late get their gates too.
+        com.exiledradio.backportcore.spacing.WorldGenerators.apply();
         // No entity gets id 0, which 1.12.2's firework rocket cannot boost (mechanics/FirstEntityId).
         com.exiledradio.backportcore.mechanics.FirstEntityId.skipZero();
         // 1.18's Simulation Distance: the client's option, or server.properties on a dedicated server (simulation/).
