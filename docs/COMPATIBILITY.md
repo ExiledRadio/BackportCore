@@ -22,6 +22,12 @@ usually work too.
   option is the supported 256-tall Nether. The Nether's layout no longer matches 1.16 for the same seed, and the 1.16
   features generate in the lower 128 blocks of a tall Nether.
 - **NetherEx** needs Nether API alongside Nether Update Backport: without it, NetherEx's biomes don't generate.
+- **YUNG's Better Caves** and **Better Mineshafts**: from Caves & Cliffs Backport's next version, in Caves & Cliffs worlds Better
+  Caves carves from y 0 up and 1.18's caves stay below y 0, and Better Mineshafts builds the mineshafts. Better Caves'
+  flat bedrock layer is left out there, since the bottom is at y -64. In Default worlds both work as on their own.
+- **YUNG's Law**: from Caves & Cliffs Backport's next version its rules also reach below y 0, and Ore Deletion Mode removes the
+  deepslate forms of the ores in its whitelist. Add `cavesandcliffsbackport:copper_ore` to the whitelist to remove
+  copper too.
 
 ## Known conflicts
 
@@ -84,7 +90,7 @@ usually work too.
 | Pillar | 1.3.3 |
 | Recurrent Complex | 1.4.8.4 to 1.4.8.7 |
 | Dungeons and Taverns | 6.2.0 |
-| YUNG's Better Mineshafts | 2.2.1 |
+| YUNG's Better Caves, Better Mineshafts, YUNG's Law | 1.12.2-2.0.4, 2.2.1, 1.0.4 |
 | Rustic | 1.1.7 |
 | Chisel | |
 | Charm | 1.4.1 |
