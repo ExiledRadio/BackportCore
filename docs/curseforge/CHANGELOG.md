@@ -1,3 +1,7 @@
+# 1.8.0
+
+*   New Crawl key (Controls > Movement, unbound by default): toggle or hold to crawl on land. Not added when Aqua Acrobatics is installed, which has its own. Needs Core 1.8.0 on the server too.
+
 # 1.7.1
 
 *   With a 26.4 backport, chest and hopper minecarts and chest boats drop their contents only with `doEntityDrops` on, as in 26.4. 1.12.2 dropped them anyway when they were broken.

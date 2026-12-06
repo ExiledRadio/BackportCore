@@ -11,6 +11,11 @@
     mixins are switched off and this engine takes over (P127); it steps aside for Cubic Chunks. Multi-Core can work
     its batches on a light thread of its own.
 *   Clients skip redrawing a chunk section when the light the server sends equals what they have.
+*   **Crawl key** (`pose.client.CrawlKey`, setting `movement.crawlKeyToggle`, client). An optional Crawl key in
+    Controls > Movement, unbound by default: toggle (default) or hold to crawl on land where crawling is on. The key
+    state goes to the server (`PoseNetwork.CrawlKeyPacket`), which sizes the player by it, and only to a server that
+    said it takes it (a 1.8.0 server); older servers never get it. Not registered while the pose engine stands down
+    for a mod with its own crawling, such as Aqua Acrobatics, which has its own key.
 
 # 1.7.0
 
