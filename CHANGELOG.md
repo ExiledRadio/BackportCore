@@ -11,6 +11,10 @@
     mixins are switched off and this engine takes over (P127); it steps aside for Cubic Chunks. Multi-Core can work
     its batches on a light thread of its own.
 *   Clients skip redrawing a chunk section when the light the server sends equals what they have.
+*   Fancy Block Particles' place animation no longer makes light flicker (P136, `compat.client.FbpPlaceLight`). FBP
+    swaps a placed block for a dummy with no light or opacity until the animation lands, so a placed torch went dark
+    and lit again, and with the light engine the server's light pulled it back the other way meanwhile. The dummy now
+    has the light and opacity of the block it stands in for.
 *   **Crawl key** (`pose.client.CrawlKey`, setting `movement.crawlKeyToggle`, client). An optional Crawl key in
     Controls > Backport Core, unbound by default: toggle (default) or hold to crawl on land where crawling is on. The key
     state goes to the server (`PoseNetwork.CrawlKeyPacket`), which sizes the player by it, and only to a server that

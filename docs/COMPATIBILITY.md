@@ -51,6 +51,7 @@ usually work too.
 | Valkyrie | 0.3-Dev-5 |
 | Entity Culling | 6.3.1, 6.5.0 |
 | EntityCulling | 1.6.3 |
+| Fancy Block Particles (place animation keeps the block's light, P136) | 2.4.1 |
 | Particle Culling | 1.4.3 |
 | RenderLib | 1.2.8, 1.4.5 |
 | Red Core | 0.7.1 |
