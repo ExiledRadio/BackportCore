@@ -511,22 +511,43 @@ public final class LightEngine {
     }
 
     /**
-     * A saved chunk loaded: any block at or above its column's height with sky light below 15 (a section left dark by
-     * {@link #newSection}'s bug before it was fixed) is checked, and the light spreads on from there.
+     * A saved chunk loaded: a block in the open (at or above its column's height, nothing at all above it) with sky light
+     * below 15 is checked, and the light spreads on from there: a section left dark by {@link #newSection}'s bug before
+     * it was fixed, whose cover was cut away later. Blocks under something the height map leaves out (Dynamic Trees'
+     * crowns) are left as they are.
      */
     private void darkAboveGround(Chunk c) {
+        ExtendedBlockStorage[] array = c.getBlockStorageArray();
         int bx = c.x << 4;
         int bz = c.z << 4;
         int found = 0;
-        for (ExtendedBlockStorage s : c.getBlockStorageArray()) {
-            if (s == Chunk.NULL_BLOCK_STORAGE || s.getSkyLight() == null) {
-                continue;
-            }
-            NibbleArray sky = s.getSkyLight();
-            int base = s.getYLocation();
-            for (int lz = 0; lz < 16; lz++) {
-                for (int lx = 0; lx < 16; lx++) {
-                    for (int ly = Math.max(0, c.getHeightValue(lx, lz) - base); ly < 16; ly++) {
+        for (int lz = 0; lz < 16; lz++) {
+            for (int lx = 0; lx < 16; lx++) {
+                int from = c.getHeightValue(lx, lz);
+                // Above the highest block of any kind in the column.
+                int top = Integer.MIN_VALUE;
+                for (int i = array.length - 1; i >= 0 && top == Integer.MIN_VALUE; i--) {
+                    ExtendedBlockStorage s = array[i];
+                    if (s == Chunk.NULL_BLOCK_STORAGE || s.isEmpty()) {
+                        continue;
+                    }
+                    for (int ly = 15; ly >= 0; ly--) {
+                        if (s.get(lx, ly, lz).getMaterial() != net.minecraft.block.material.Material.AIR) {
+                            top = s.getYLocation() + ly;
+                            break;
+                        }
+                    }
+                }
+                if (top != Integer.MIN_VALUE) {
+                    from = Math.max(from, top + 1);
+                }
+                for (ExtendedBlockStorage s : array) {
+                    if (s == Chunk.NULL_BLOCK_STORAGE || s.getSkyLight() == null) {
+                        continue;
+                    }
+                    int base = s.getYLocation();
+                    NibbleArray sky = s.getSkyLight();
+                    for (int ly = Math.max(0, from - base); ly < 16; ly++) {
                         if (sky.get(lx, ly, lz) != 15) {
                             this.queueSky(bx + lx, base + ly, bz + lz);
                             found++;
@@ -1930,7 +1951,7 @@ public final class LightEngine {
                 + (this.sectionsSkipped + this.sectionsScanned == 0 ? "" : ", source scan: " + this.sectionsSkipped
                         + " sections skipped by palette, " + this.sectionsScanned + " scanned"
                         + (VERIFY ? ", skipped with a source " + this.skipBad : ""))
-                + (this.darkChunks == 0 ? "" : ", " + this.darkRepaired + " dark blocks above ground rechecked in "
+                + (this.darkChunks == 0 ? "" : ", " + this.darkRepaired + " dark blocks in the open rechecked in "
                         + this.darkChunks + " saved chunks")
                 + (this.handovers == 0 ? "" : String.format("; light thread: %d batches handed over, %.1f ms waited for,"
                         + " %d checks done on the server thread, %d chunk sends without a sync, %d failures, chunk sends"
