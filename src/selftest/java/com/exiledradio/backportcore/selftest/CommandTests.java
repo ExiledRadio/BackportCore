@@ -190,6 +190,8 @@ final class CommandTests {
         scheduleTick();
         scheduleRandom();
         scheduleOthers();
+        scheduleEffect();
+        ModernCommandTests.schedule();
     }
 
     private static void scheduleTick() {
@@ -545,5 +547,140 @@ final class CommandTests {
         check("swing needs level 2", none.run("swing " + p).contains("commands.generic.permission"), none.keys);
         Recorder pigSource = new Recorder(server(), 2, pig);
         check("swing with no targets: the command's own entity", pigSource.run("swing").contains("commands.swing.success.single"), pigSource.keys);
+    }
+
+    // /effect (EffectCommand, P134): entities carried between the steps.
+    private static EntityPig effectPig;
+    private static EntityCow effectCow;
+    private static int speedLeft;
+
+    private static net.minecraft.potion.PotionEffect active(net.minecraft.entity.EntityLivingBase e, String name) {
+        return e.getActivePotionEffect(net.minecraft.potion.Potion.getPotionFromResourceLocation(name));
+    }
+
+    /** The duration a packet writes (its getter is client only). */
+    private static int sentDuration(net.minecraft.network.play.server.SPacketEntityEffect packet) {
+        net.minecraft.network.PacketBuffer buf = new net.minecraft.network.PacketBuffer(io.netty.buffer.Unpooled.buffer());
+        try {
+            packet.writePacketData(buf);
+        } catch (java.io.IOException e) {
+            return -1;
+        }
+        buf.readVarInt();
+        buf.readByte();
+        buf.readByte();
+        return buf.readVarInt();
+    }
+
+    /** 26.3's {@code /effect give} and {@code /effect clear} beside 1.12.2's, and infinite effects (P134). */
+    private static void scheduleEffect() {
+        then(1, "effect: old and modern forms", world -> {
+            check("effect: Core's /effect registered", server().getCommandManager().getCommands().get("effect")
+                    instanceof com.exiledradio.backportcore.command.EffectCommand, server().getCommandManager().getCommands().get("effect"));
+            check("effect: P134 applied (countdown)", "applied".equals(Asm.state("P134-countdown")), Asm.state("P134-countdown"));
+            BlockPos spawn = world.getTopSolidOrLiquidBlock(world.getSpawnPoint());
+            effectPig = new EntityPig(world);
+            effectPig.setPosition(spawn.getX() + 0.5, spawn.getY() + 1, spawn.getZ() + 2.5);
+            effectPig.setNoAI(true);
+            effectPig.addTag("bcst_effect");
+            world.spawnEntity(effectPig);
+            effectCow = new EntityCow(world);
+            effectCow.setPosition(spawn.getX() + 2.5, spawn.getY() + 1, spawn.getZ() + 2.5);
+            effectCow.setNoAI(true);
+            effectCow.addTag("bcst_effect");
+            world.spawnEntity(effectCow);
+            Recorder gm = new Recorder(server(), 2, null);
+            String p = effectPig.getCachedUniqueIdString();
+
+            check("effect <pig> speed 10 1 (1.12.2's form): vanilla's message", gm.run("effect " + p + " speed 10 1").contains("commands.effect.success")
+                    && active(effectPig, "speed") != null && active(effectPig, "speed").getDuration() == 200 && active(effectPig, "speed").getAmplifier() == 1, gm.keys);
+            check("effect <pig> clear (1.12.2's form)", gm.run("effect " + p + " clear").contains("commands.effect.success.removed.all")
+                    && effectPig.getActivePotionEffects().isEmpty(), gm.keys);
+
+            List<ITextComponent> lines = runAndKeep(gm, "effect give " + p + " minecraft:speed 10 2");
+            Object[] a = args("commands.effect.give.success.single", lines);
+            check("effect give <pig> minecraft:speed 10 2: 'Applied effect Speed to Pig'", a != null
+                    && a[0] instanceof TextComponentTranslation && "effect.moveSpeed".equals(((TextComponentTranslation) a[0]).getKey()), gm.keys);
+            check("effect give: 10 seconds is 200 ticks, amplifier 2", active(effectPig, "speed") != null
+                    && active(effectPig, "speed").getDuration() == 200 && active(effectPig, "speed").getAmplifier() == 2, active(effectPig, "speed"));
+            check("effect give <pig> speed 5 1: weaker, 'Unable to apply this effect'", gm.run("effect give " + p + " speed 5 1").contains("commands.effect.give.failed"), gm.keys);
+            check("effect give <pig> 3 (1.12.2's number): haste, 30 seconds by default", gm.run("effect give " + p + " 3").contains("commands.effect.give.success.single")
+                    && active(effectPig, "haste") != null && active(effectPig, "haste").getDuration() == 600, gm.keys);
+            check("effect give <pig> regeneration infinite 0 true", gm.run("effect give " + p + " regeneration infinite 0 true").contains("commands.effect.give.success.single")
+                    && active(effectPig, "regeneration") != null && active(effectPig, "regeneration").getDuration() == com.exiledradio.backportcore.command.InfiniteEffects.INFINITE
+                    && !active(effectPig, "regeneration").doesShowParticles(), active(effectPig, "regeneration"));
+            lines = runAndKeep(gm, "effect give @e[tag=bcst_effect] jump_boost 20");
+            a = args("commands.effect.give.success.multiple", lines);
+            check("effect give @e[tag=..] jump_boost 20: 'Applied effect Jump Boost to 2 targets'", a != null && Integer.valueOf(2).equals(a[1]), gm.keys);
+
+            check("effect give <pig> nosuch: 'Can't find element'", gm.run("effect give " + p + " nosuch").contains("argument.resource.not_found"), gm.keys);
+            check("effect give <pig> speed 0: 'Integer must not be less than 1'", gm.run("effect give " + p + " speed 0").contains("argument.integer.low"), gm.keys);
+            check("effect give <pig> speed 1000001: too big", gm.run("effect give " + p + " speed 1000001").contains("argument.integer.big"), gm.keys);
+            check("effect give <pig> speed 10 256: amplifier too big", gm.run("effect give " + p + " speed 10 256").contains("argument.integer.big"), gm.keys);
+            check("effect give <pig> speed 10 1 maybe: 'Invalid boolean'", gm.run("effect give " + p + " speed 10 1 maybe").contains("parsing.bool.invalid"), gm.keys);
+            check("effect give Nobody_Here speed: 'No entity was found'", gm.run("effect give Nobody_Here speed").contains("argument.entity.notfound.entity"), gm.keys);
+            check("effect give <pig>: usage", gm.run("effect give " + p).contains("commands.generic.usage"), gm.keys);
+            check("effect clear from the console: 'An entity is required'", gm.run("effect clear").contains("permissions.requires.entity"), gm.keys);
+
+            check("effect clear <pig> haste: 'Removed effect Haste from Pig'", gm.run("effect clear " + p + " haste").contains("commands.effect.clear.specific.success.single")
+                    && active(effectPig, "haste") == null, gm.keys);
+            check("effect clear <pig> haste again: 'Target doesn't have the requested effect'", gm.run("effect clear " + p + " haste").contains("commands.effect.clear.specific.failed"), gm.keys);
+            lines = runAndKeep(gm, "effect clear @e[tag=bcst_effect] jump_boost");
+            a = args("commands.effect.clear.specific.success.multiple", lines);
+            check("effect clear @e[tag=..] jump_boost: '... from 2 targets'", a != null && Integer.valueOf(2).equals(a[1]), gm.keys);
+
+            net.minecraft.network.play.server.SPacketEntityEffect inf = new net.minecraft.network.play.server.SPacketEntityEffect(effectPig.getEntityId(),
+                    active(effectPig, "regeneration"));
+            net.minecraft.network.play.server.SPacketEntityEffect longOne = new net.minecraft.network.play.server.SPacketEntityEffect(effectPig.getEntityId(),
+                    new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.SPEED, 40000));
+            check("effect: P134 applied (packet)", "applied".equals(Asm.state("P134-packet")), Asm.state("P134-packet"));
+            int infSent = sentDuration(inf);
+            int longSent = sentDuration(longOne);
+            check("effect: an infinite effect is sent uncapped, a long one capped at 32767", infSent == Integer.MAX_VALUE
+                    && longSent == 32767, infSent + "/" + longSent);
+            if (com.exiledradio.backportcore.presentation.Presentation.isAtLeast("1.13")) {
+                com.exiledradio.backportcore.command.EffectCommand cmd = new com.exiledradio.backportcore.command.EffectCommand();
+                check("effect: Tab offers give and clear", cmd.getTabCompletions(server(), gm, new String[] {""}, null).containsAll(java.util.Arrays.asList("give", "clear")), "");
+                check("effect: Tab offers minecraft: effect names", cmd.getTabCompletions(server(), gm, new String[] {"give", p, "spe"}, null).contains("minecraft:speed"), "");
+                check("effect: Tab offers infinite", cmd.getTabCompletions(server(), gm, new String[] {"give", p, "speed", "i"}, null).contains("infinite"), "");
+            }
+            check("effect give <pig> wildupdatebackport:speed: a family mod's old prefix finds minecraft:speed (EffectIds)",
+                    gm.run("effect give " + p + " wildupdatebackport:speed 10 3").contains("commands.effect.give.success.single")
+                    && active(effectPig, "speed").getAmplifier() == 3, gm.keys);
+            check("effect: Tab offers no family-prefixed effect names", new com.exiledradio.backportcore.command.EffectCommand()
+                    .getTabCompletions(server(), gm, new String[] {"give", p, ""}, null).stream().noneMatch(n -> n.startsWith("wildupdatebackport:")), "");
+            if (net.minecraftforge.fml.common.registry.ForgeRegistries.POTIONS.containsKey(new net.minecraft.util.ResourceLocation("minecraft", "darkness"))) {
+                Recorder pigGm = new Recorder(server(), 2, effectPig);
+                check("effect give @s minecraft:darkness infinite", pigGm.run("effect give @s minecraft:darkness infinite").contains("commands.effect.give.success.single")
+                        && active(effectPig, "minecraft:darkness") != null
+                        && active(effectPig, "minecraft:darkness").getDuration() == com.exiledradio.backportcore.command.InfiniteEffects.INFINITE, pigGm.keys);
+                check("effect give @s wildupdatebackport:darkness: the old name still finds it", pigGm.run("effect give @s wildupdatebackport:darkness 5 1")
+                        .contains("commands.effect.give.success.single"), pigGm.keys);
+                check("effect: Tab offers minecraft:darkness", new com.exiledradio.backportcore.command.EffectCommand()
+                        .getTabCompletions(server(), gm, new String[] {"give", p, "dark"}, null).contains("minecraft:darkness"), "");
+                pigGm.run("effect clear @s minecraft:darkness");
+            } else {
+                net.minecraftforge.fml.common.FMLLog.log.info("SELFTEST NOTE effect: no minecraft:darkness registered here (Wild Update not loaded); darkness checks skipped");
+            }
+            speedLeft = active(effectPig, "speed").getDuration();
+            // An empty server stops ticking entities after 300 ticks; the countdown checks need them ticking.
+            world.resetUpdateEntityTick();
+        });
+        then(5, "effect: infinite holds, clear all, milk", world -> {
+            net.minecraft.potion.PotionEffect regen = active(effectPig, "regeneration");
+            check("effect: infinite regeneration did not count down over 5 ticks", regen != null
+                    && regen.getDuration() == com.exiledradio.backportcore.command.InfiniteEffects.INFINITE, regen);
+            check("effect: a timed effect still counts down", active(effectPig, "speed") != null && active(effectPig, "speed").getDuration() < speedLeft,
+                    speedLeft + " -> " + (active(effectPig, "speed") == null ? "gone" : active(effectPig, "speed").getDuration()));
+            Recorder pigSource = new Recorder(server(), 2, effectPig);
+            check("effect clear (no targets): the command's own entity, 'Removed every effect from Pig'",
+                    pigSource.run("effect clear").contains("commands.effect.clear.everything.success.single") && effectPig.getActivePotionEffects().isEmpty(), pigSource.keys);
+            check("effect clear again: 'Target has no effects to remove'", pigSource.run("effect clear").contains("commands.effect.clear.everything.failed"), pigSource.keys);
+            pigSource.run("effect give @s slowness infinite");
+            effectPig.curePotionEffects(new net.minecraft.item.ItemStack(net.minecraft.init.Items.MILK_BUCKET));
+            check("effect: milk clears an infinite effect", effectPig.getActivePotionEffects().isEmpty(), effectPig.getActivePotionEffects());
+            effectPig.setDead();
+            effectCow.setDead();
+        });
     }
 }

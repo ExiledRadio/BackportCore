@@ -24,6 +24,22 @@ public final class ModernCommands {
         if (on.tick) {
             TickEvents.serverStarting(event);
         }
+        if (on.modernSyntax) {
+            event.registerServerCommand(new EffectCommand());
+            event.registerServerCommand(new ExperienceCommand("experience"));
+            event.registerServerCommand(new ExperienceCommand("xp"));
+            event.registerServerCommand(new TeleportFacing.Tp());
+            event.registerServerCommand(new TeleportFacing.Teleport());
+            event.registerServerCommand(new EnchantCommand());
+            event.registerServerCommand(new ClearCommand());
+            event.registerServerCommand(new WeatherCommand());
+            event.registerServerCommand(new SpawnCommands.WorldSpawn());
+            event.registerServerCommand(new SpawnCommands.PlayerSpawn());
+            event.registerServerCommand(new WorldSettingCommands.DefaultGameMode());
+            event.registerServerCommand(new WorldSettingCommands.Difficulty());
+            event.registerServerCommand(new TagCommand());
+            event.registerServerCommand(new TeamCommand());
+        }
         if (on.random) {
             event.registerServerCommand(new RandomCommand());
         }

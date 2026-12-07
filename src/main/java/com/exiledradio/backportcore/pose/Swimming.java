@@ -101,8 +101,14 @@ public final class Swimming {
 
     /** From Backport Core's post-init: the effects that change swimming, when Update Aquatic Backport has them. */
     public static void postInit() {
-        dolphinsGrace = Potion.REGISTRY.getObject(new ResourceLocation("updateaquaticbackport", "dolphins_grace"));
-        slowFalling = Potion.REGISTRY.getObject(new ResourceLocation("updateaquaticbackport", "slow_falling"));
+        dolphinsGrace = uaEffect("dolphins_grace");
+        slowFalling = uaEffect("slow_falling");
+    }
+
+    /** Update Aquatic's effect: {@code minecraft:<name>}, or {@code updateaquaticbackport:<name>} from an older jar. */
+    private static Potion uaEffect(String name) {
+        Potion p = Potion.REGISTRY.getObject(new ResourceLocation("minecraft", name));
+        return p != null ? p : Potion.REGISTRY.getObject(new ResourceLocation("updateaquaticbackport", name));
     }
 
     static synchronized void enable(String owner, BooleanSupplier on) {

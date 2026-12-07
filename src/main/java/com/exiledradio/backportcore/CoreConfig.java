@@ -210,6 +210,14 @@ public final class CoreConfig {
         @Setting.Server
         public boolean tick = true;
 
+        @Config.Comment({
+                "Modern 26.3 command syntax accepted alongside 1.12.2's: /effect (with infinite durations),",
+                "/experience, /tp facing, /enchant, /clear, /weather, /setworldspawn, /spawnpoint, /defaultgamemode,",
+                "/difficulty, /tag and /team. The old forms still work. Off: vanilla's commands."
+        })
+        @Setting.Server
+        public boolean modernSyntax = true;
+
         @Config.Comment("1.20.2's /random: random value, random roll and random reset, with saved sequences.")
         @Setting.Server
         public boolean random = true;
