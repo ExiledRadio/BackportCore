@@ -154,7 +154,7 @@ public final class ModernPacks implements IResourceManagerReloadListener {
 
     /** @return the modern view in place named {@code name} (an {@code IResource}'s pack name), or null */
     @Nullable
-    static ModernPack viewNamed(String name) {
+    public static ModernPack viewNamed(String name) {
         for (ModernPack v : current.values()) {
             if (v != null && v.getPackName().equals(name)) {
                 return v;

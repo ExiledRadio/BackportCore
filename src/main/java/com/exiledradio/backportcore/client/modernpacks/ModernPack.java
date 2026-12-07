@@ -55,7 +55,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * The pack's own name, metadata and icon are its wrapped pack's.
  */
 @SideOnly(Side.CLIENT)
-final class ModernPack extends net.minecraft.client.resources.AbstractResourcePack implements Closeable {
+public final class ModernPack extends net.minecraft.client.resources.AbstractResourcePack implements Closeable {
 
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
@@ -1031,6 +1031,11 @@ final class ModernPack extends net.minecraft.client.resources.AbstractResourcePa
 
     /** @return the version this pack is read as (its newest format's), or null when that is not a version */
     @Nullable
+    /** @return the newest pack format the pack says it supports */
+    public int newestFormat() {
+        return newest;
+    }
+
     com.exiledradio.backportcore.presentation.GameVersion madeFor() {
         try {
             return com.exiledradio.backportcore.presentation.GameVersion.parse(PackNames.lineName(line));

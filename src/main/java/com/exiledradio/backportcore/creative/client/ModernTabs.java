@@ -210,6 +210,13 @@ public final class ModernTabs {
                 .getResource(new ResourceLocation(TABS_TEXTURE))) {
             String pack = r.getResourcePackName();
             boolean ours = (BackportCore.MOD_ID + ":vanilla_by_version").equals(pack);
+            // A pack made for 1.19.3 (pack format 12) or later draws 1.19.3's 26-pixel tabs: its own tabs.png, or one
+            // rebuilt from its 1.20.2 sprites in that layout.
+            com.exiledradio.backportcore.client.modernpacks.ModernPack view = ours ? null
+                    : com.exiledradio.backportcore.client.modernpacks.ModernPacks.viewNamed(pack);
+            if (view != null && view.newestFormat() >= 12) {
+                ours = true;
+            }
             if (!ours) {
                 BackportCore.LOGGER.info("Creative tabs: {} comes from {}; drawing its 1.12.2 sprites at 1.19.3's width", TABS_TEXTURE, pack);
             }
