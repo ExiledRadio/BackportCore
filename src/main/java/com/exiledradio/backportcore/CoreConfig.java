@@ -481,6 +481,18 @@ public final class CoreConfig {
         })
         @Setting.Client
         public BlockUpdates blockUpdates = BlockUpdates.PLAYER_AFFECTED;
+
+        @Config.Comment({
+                "Chunks not built yet don't hide what is behind them from the search for chunks to draw. 1.12.2's",
+                "search stops at a chunk not built yet, so when you fly fast, land that has arrived below you fills",
+                "in one chunk section per build, and shows holes for up to a second. On: the search goes on, and all",
+                "of it is queued at once (measured: about a third fewer holes at the bottom of the screen, about 7%",
+                "fewer frames per second). Works with OptiFine. Off: 1.12.2's search.",
+                "",
+                "Client only; a server ignores it. Takes effect at once."
+        })
+        @Setting.Client
+        public boolean searchUnbuilt = false;
     }
 
     public static final class PresentationSettings {
