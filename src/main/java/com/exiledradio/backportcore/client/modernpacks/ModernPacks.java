@@ -363,6 +363,44 @@ public final class ModernPacks implements IResourceManagerReloadListener {
         return false;
     }
 
+    private static final ThreadLocal<String[]> OPTIFINE_FILES = new ThreadLocal<>();
+
+    /** P137, head of OptiFine's {@code ResUtils.collectFiles}: a modern view lists its own files, both spellings. */
+    public static void optiFineList(IResourcePack pack, String[] prefixes, String[] suffixes) {
+        String[] files = null;
+        if (pack instanceof ModernPack && prefixes != null) {
+            try {
+                files = ((ModernPack) pack).optiFineFiles(prefixes, suffixes);
+            } catch (RuntimeException e) {
+                BackportCore.LOGGER.warn("Modern resource packs: could not list {} for OptiFine ({})", pack.getPackName(), e.toString());
+            }
+        }
+        OPTIFINE_FILES.set(files);
+    }
+
+    /** P137, each return of {@code ResUtils.collectFiles}: a modern view's list in place of OptiFine's own. */
+    public static String[] optiFineFiles(String[] found) {
+        String[] mine = OPTIFINE_FILES.get();
+        OPTIFINE_FILES.remove();
+        return mine != null ? mine : found;
+    }
+
+    /** P137: OptiFine's packs (Config.getResourcePacks), each modern pack replaced by its view. */
+    public static IResourcePack[] forOptiFine(IResourcePack[] packs) {
+        Map<IResourcePack, ModernPack> views = current;
+        if (packs == null || views.isEmpty()) {
+            return packs;
+        }
+        IResourcePack[] out = packs.clone();
+        for (int i = 0; i < out.length; i++) {
+            ModernPack v = views.get(out[i]);
+            if (v != null) {
+                out[i] = v;
+            }
+        }
+        return out;
+    }
+
     /** @return whether any pack below {@code self} (vanilla's and the mods' included) has {@code location} */
     static boolean belowExists(IResourcePack self, net.minecraft.util.ResourceLocation location) {
         try {

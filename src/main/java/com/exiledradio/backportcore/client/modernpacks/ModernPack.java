@@ -221,6 +221,11 @@ final class ModernPack extends net.minecraft.client.resources.AbstractResourcePa
         }
         if (path.startsWith(OPTIFINE[0]) || path.startsWith(OPTIFINE[1])) {
             String f = find(ns, path);
+            if (f == null) {
+                // OptiFine 1.12.2 reads mcpatcher/, where packs since 1.13 have optifine/ (and the other way round).
+                f = path.startsWith(OPTIFINE[1]) ? find(ns, OPTIFINE[0] + path.substring(OPTIFINE[1].length()))
+                        : find(ns, OPTIFINE[1] + path.substring(OPTIFINE[0].length()));
+            }
             return f == null ? null : new Answer(f, path.endsWith(".properties") ? 'P' : 'r');
         }
         if (path.startsWith(ITEM_MODELS)) {
@@ -1199,6 +1204,9 @@ final class ModernPack extends net.minecraft.client.resources.AbstractResourcePa
 
         /** @return the namespaces under {@code <prefix>assets/} */
         Set<String> domains(String prefix);
+
+        /** @return every file's path in the pack */
+        List<String> names();
     }
 
     private static final class Zip implements Files {
@@ -1219,6 +1227,11 @@ final class ModernPack extends net.minecraft.client.resources.AbstractResourcePa
         @Override
         public boolean has(String path) {
             return names.contains(path);
+        }
+
+        @Override
+        public List<String> names() {
+            return new ArrayList<>(names);
         }
 
         @Override
@@ -1281,8 +1294,71 @@ final class ModernPack extends net.minecraft.client.resources.AbstractResourcePa
         }
 
         @Override
+        public List<String> names() {
+            List<String> out = new ArrayList<>();
+            java.util.ArrayDeque<File> todo = new java.util.ArrayDeque<>();
+            todo.add(root);
+            String base = root.getAbsolutePath();
+            while (!todo.isEmpty()) {
+                File[] in = todo.poll().listFiles();
+                if (in == null) {
+                    continue;
+                }
+                for (File f : in) {
+                    if (f.isDirectory()) {
+                        todo.add(f);
+                    } else {
+                        out.add(f.getAbsolutePath().substring(base.length() + 1).replace(File.separatorChar, '/'));
+                    }
+                }
+            }
+            return out;
+        }
+
+        @Override
         public void close() {
         }
+    }
+
+    /**
+     * P137: the pack's OptiFine files (OptiFine's {@code ResUtils.collectFiles}) under the prefixes OptiFine asks for.
+     * OptiFine 1.12.2 asks for {@code mcpatcher/...}; packs made since 1.13 use {@code optifine/...}, which is listed
+     * under the name asked for and served from the pack's spelling ({@link #answer0}).
+     */
+    String[] optiFineFiles(String[] prefixes, @Nullable String[] suffixes) {
+        Set<String> out = new java.util.TreeSet<>();
+        for (String name : files.names()) {
+            String p = name;
+            for (String dir : overlays) {
+                if (p.startsWith(dir + "/")) {
+                    p = p.substring(dir.length() + 1);
+                    break;
+                }
+            }
+            if (!p.startsWith("assets/minecraft/")) {
+                continue;
+            }
+            p = p.substring("assets/minecraft/".length());
+            String other = p.startsWith(OPTIFINE[0]) ? OPTIFINE[1] + p.substring(OPTIFINE[0].length())
+                    : p.startsWith(OPTIFINE[1]) ? OPTIFINE[0] + p.substring(OPTIFINE[1].length()) : null;
+            for (String c : other == null ? new String[] {p} : new String[] {p, other}) {
+                if (!c.equals(c.toLowerCase(java.util.Locale.ROOT))) {
+                    continue;
+                }
+                boolean prefix = false;
+                for (String pre : prefixes) {
+                    prefix |= c.startsWith(pre);
+                }
+                boolean suffix = suffixes == null || suffixes.length == 0;
+                for (String suf : suffixes == null ? new String[0] : suffixes) {
+                    suffix |= c.endsWith(suf);
+                }
+                if (prefix && suffix) {
+                    out.add(c);
+                }
+            }
+        }
+        return out.toArray(new String[0]);
     }
 
     static List<String> describe(List<ModernPack> packs) {

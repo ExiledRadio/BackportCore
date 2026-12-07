@@ -78,6 +78,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             BiomeBlendTransformer.class.getName(),
             SmoothWaterTransformer.class.getName(),
             OptiFineBiomeBlendTransformer.class.getName(),
+            OptiFinePacksTransformer.class.getName(),
             MapFacingTransformer.class.getName(),
             ModListLogoTransformer.class.getName(),
             SimulationTransformer.class.getName(),
