@@ -821,6 +821,12 @@ backportcore.general.movement.crawling=Crawling
 backportcore.general.movement.shortcrouch=Short Crouch
 backportcore.general.movement.crawlkeytoggle=Crawl Key Toggles
 backportcore.general.movement.smoothcameraheight=Smooth Camera Height
+backportcore.general.lighting.engine=Light Engine
+backportcore.general.lighting.client=Client Light Engine
+backportcore.general.lighting.worldgensky=Sideways Sky Light in New Chunks
+backportcore.general.lighting.worldgensources=Light Sources in New Chunks
+backportcore.general.simulation.forceonservers=Use on Dedicated Servers
+backportcore.general.textures.modernresourcepacks=Modern Resource Packs
 key.backportcore.crawl=Crawl
 key.categories.backportcore=Backport Core
 
