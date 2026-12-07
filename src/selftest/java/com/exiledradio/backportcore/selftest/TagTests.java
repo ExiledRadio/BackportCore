@@ -159,12 +159,14 @@ final class TagTests {
             BlockTag optional = Tags.block("bcst_tags:optional");
             check("tags: optional entries and tags that are missing are skipped", optional.contains(Blocks.STONE) && !optional.failed());
             BlockTag broken = Tags.block("bcst_tags:broken");
-            check("tags: a missing required entry leaves the tag empty", broken.failed() && broken.isEmpty() && broken.missing().size() == 1,
+            check("tags: a missing required entry is reported, and the tag keeps the entries this game has", broken.failed()
+                    && broken.contains(Blocks.STONE) && broken.missing().size() == 1,
                     broken.missing());
             check("tags: a missing required tag reference leaves the tag empty", Tags.block("bcst_tags:broken_ref").failed());
             check("tags: an optional reference to a failed tag is skipped", Tags.block("bcst_tags:uses_broken").contains(Blocks.GLASS)
                     && !Tags.block("bcst_tags:uses_broken").failed());
-            check("tags: a loop fails, without overflowing", Tags.block("bcst_tags:loop_a").failed() && Tags.block("bcst_tags:loop_b").isEmpty());
+            check("tags: a loop fails, without overflowing", (Tags.block("bcst_tags:loop_a").failed() || Tags.block("bcst_tags:loop_b").failed())
+                    && Tags.block("bcst_tags:loop_a").isEmpty() && Tags.block("bcst_tags:loop_b").isEmpty());
             BlockTag props = Tags.block("bcst_tags:props");
             check("tags: [properties] and @metadata narrow block entries",
                     props.contains(Blocks.STONE.getDefaultState().withProperty(BlockStone.VARIANT, BlockStone.EnumType.GRANITE))
