@@ -198,6 +198,29 @@ public final class CoreConfig {
         })
         @Setting.Server
         public boolean exportModern = true;
+
+        @Config.Comment({
+                "Structure spacing: other mods' structures placed as today's game places structures, each set on its",
+                "own grid (spacing, separation, salt) and kept away from other structures. Sets are files in",
+                "config/structurespacing/sets/<namespace>/<name>.json. Off: other mods place their structures as",
+                "they always have.",
+                "",
+                "Only changes chunks generated after it is changed. Takes effect the next time the game starts."
+        })
+        @Setting.Server
+        @Setting.NewChunks
+        @Config.RequiresMcRestart
+        public boolean spacing = true;
+
+        @Config.Comment({
+                "Structure spacing in worlds made before it was installed. Off: those worlds keep every mod's own",
+                "placement, so no seam runs along the edge of the land already generated.",
+                "",
+                "Decided once per world, the first time the world loads with structure spacing."
+        })
+        @Setting.Server
+        @Setting.NewChunks
+        public boolean spacingExistingWorlds = false;
     }
 
     public static final class Commands {
@@ -576,6 +599,14 @@ public final class CoreConfig {
         @Setting.Client
         public boolean inventory = true;
 
+        @Config.Comment({
+                "Draw your player in the survival inventory and the creative Inventory tab. Off: no player there.",
+                "For mods that crash while the inventory draws the player (Core already stops drawing it for the",
+                "rest of the session when that happens). Client only; a server ignores it."
+        })
+        @Setting.Client
+        public boolean inventoryPlayer = true;
+
         @Config.Comment("The newer menu music, in-game music and music options. Off: 1.12.2's.")
         @Setting.Client
         public boolean music = true;
@@ -632,6 +663,12 @@ public final class CoreConfig {
         @Config.Comment({"1.18's autosave indicator: \"Saving world\" at the bottom right while a save runs.", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
         @Setting.Look("features")
         public FeatureSetting autosaveIndicator = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"1.19.3's default skins: Steve, Alex, Ari, Efe, Kai, Makena, Noor, Sunny and Zuri, slim and wide,",
+                "for players with no skin (offline). Picked from the UUID as modern vanilla does, so a player gets the same",
+                "default as in modern versions. DEFAULT follows the look (Textures); ON and OFF ignore it. Client only."})
+        @Setting.Look("features")
+        public FeatureSetting defaultSkins = FeatureSetting.DEFAULT;
 
         @Config.Comment({"1.19.4's Notification Time: how long toasts, subtitles and the held item's name stay.", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
         @Setting.Look("features")
@@ -707,6 +744,19 @@ public final class CoreConfig {
         })
         @Setting.Client
         public boolean modernTextures = true;
+
+        @Config.Comment({
+                "Read resource packs made for 1.13 to 26.x: their textures under today's names stand in for",
+                "1.12.2's (and for the backports' own blocks and items of the same name), their lang .json",
+                "files and renamed sounds are read, overlays apply, and the pack list stops marking them as",
+                "made for a newer version. Block states, models, shaders and textures a later version laid",
+                "out for a new model are left out. Off reads them as plain 1.12.2 does.",
+                "",
+                "Client only; a server ignores it. Takes effect the next time the game starts."
+        })
+        @Setting.Client
+        @Config.RequiresMcRestart
+        public boolean modernResourcePacks = true;
     }
 
     /** Writes edits made through the in-game config screen back onto the fields. */

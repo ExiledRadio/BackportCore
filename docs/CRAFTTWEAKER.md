@@ -7,8 +7,9 @@ Each handler has `add`, `remove` and `removeAll`. A remove takes out matching re
 Anything added after a remove stays, so `removeAll()` then `add(...)` leaves only your recipes. Item counts in a
 remove don't matter.
 
-Changes apply in CraftTweaker's post-init, with its other late changes, and show in `crafttweaker.log`. Put the
-same scripts on the server and every client, as with any CraftTweaker script.
+Changes apply in CraftTweaker's post-init, with its other late changes, and show in `crafttweaker.log`. Armor
+trims, the loom, copper waxing and raw ore machines apply as the script runs instead. Put the same scripts on the
+server and every client, as with any CraftTweaker script.
 
 To see what a system does now, run `/backporttweaks` (operators). With no arguments it lists the systems and the
 mods that apply them.
@@ -189,10 +190,77 @@ barter.addItemEntry(<minecraft:gold_nugget>, 20);
 
 Trial spawner mobs come from Tricky Trials Backport's pack files, not scripts.
 
-## Not covered yet
+## Armor trims
 
-- Armor trim materials and patterns.
-- Loom patterns.
-- Copper waxing items (config `waxItems`).
-- Caves & Cliffs' raw ore recipes in other mods' machines. They are added after CraftTweaker runs, so those mods'
-  own CraftTweaker handlers can't remove them.
+`mods.backport.ArmorTrims`: the trim patterns and materials from Trails & Tales and Tricky Trials Backport. An id
+is `modid:name`. Run `/backporttweaks armortrims` for the ones there are.
+
+```zenscript
+// addMaterial(id, item, palette, color)
+mods.backport.ArmorTrims.addMaterial("mypack:obsidian", <minecraft:obsidian>, "mypack:obsidian", 0x2E1F47);
+mods.backport.ArmorTrims.removeMaterial("trailsandtalesbackport:quartz");
+
+// addPattern(id, template)
+mods.backport.ArmorTrims.addPattern("mypack:zigzag", <mypack:zigzag_template>);
+mods.backport.ArmorTrims.removePattern("trickytrialsbackport:bolt");
+```
+
+- A material's palette is `<ns>:textures/trims/color_palettes/<path>.png`, 8x1 like 1.20's. An existing one works,
+  such as `trailsandtalesbackport:amethyst`.
+- A pattern's textures are `<ns>:textures/trims/models/armor/<path>.png` and `<path>_leggings.png`, grayscale like
+  1.20's. The template is any item.
+- New textures and the names (`trim_material.<ns>.<path>`, `trim_pattern.<ns>.<path>`) come from a resource pack.
+- Changes apply as the script runs. A removed one no longer trims, and armor already trimmed with it shows no trim.
+- Adding an id that exists replaces it. The first material whose item matches wins.
+
+## Loom
+
+`mods.backport.Loom`: the banner patterns Village & Pillage Backport's loom offers. A pattern is its 1.12.2 name
+(`creeper`, `stripe_top`) or its short name (`cre`, `ts`), other mods' patterns included.
+
+```zenscript
+// add(pattern) puts it in the free list; add(pattern, item) needs that item in the pattern slot
+mods.backport.Loom.add("creeper");
+mods.backport.Loom.add("bricks", <minecraft:brick>);
+
+mods.backport.Loom.remove("mojang");
+mods.backport.Loom.removeAll();
+```
+
+- An added pattern replaces its old place: `add("creeper")` makes the creeper free.
+- The item isn't used up, as with a banner pattern item.
+- Run `/backporttweaks loom` for the list in order.
+
+## Copper waxing
+
+`mods.backport.CopperWax`: what waxes Caves & Cliffs Backport's copper by hand or from a dispenser, besides the
+config's `copper.waxItems` and items with the ore name `honeycomb`.
+
+```zenscript
+mods.backport.CopperWax.add(<minecraft:slime_ball>);
+mods.backport.CopperWax.remove(<buzzybeesbackport:honeycomb>);
+mods.backport.CopperWax.removeAll();
+```
+
+Crafting recipes that take honeycomb are CraftTweaker's own `recipes` handler.
+
+## Raw ores in other mods' machines
+
+`mods.backport.RawOreMachines`: Caves & Cliffs Backport's raw ore recipes in other mods' ore machines
+(`deepslate.rawOreMachineYield`). They are added in post-init, after most machines' own CraftTweaker changes, so
+remove them here, not with the machine's handler. A machine is its mod id: `thermalexpansion`,
+`thermalfoundation`, `mekanism`, `immersiveengineering`, `nuclearcraft`, `techreborn` or `enderio`.
+
+```zenscript
+// remove(rawOre) in every machine, or remove(rawOre, mod)
+mods.backport.RawOreMachines.remove(<cavesandcliffsbackport:raw_tin>);
+mods.backport.RawOreMachines.remove(<cavesandcliffsbackport:raw_osmium>, "mekanism");
+
+// removeAll() or removeAll(mod)
+mods.backport.RawOreMachines.removeAll("enderio");
+```
+
+- A machine with no raw ore recipe of ours still takes the raw ore through its ore names (`oreTin`), at the ore's
+  yield. To stop that, add the ore name or `*` to the config's `deepslate.rawOreOreNames`.
+- To add a raw ore recipe of your own, use the machine's handler.
+- Run `/backporttweaks raworemachines` (after a world loads) for what each machine got and what scripts took out.

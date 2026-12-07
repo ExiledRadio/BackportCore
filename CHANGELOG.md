@@ -16,6 +16,37 @@
     state goes to the server (`PoseNetwork.CrawlKeyPacket`), which sizes the player by it, and only to a server that
     said it takes it (a 1.8.0 server); older servers never get it. Not registered while the pose engine stands down
     for a mod with its own crawling, such as Aqua Acrobatics, which has its own key.
+*   **Celeritas video page** (`compat.client.CeleritasVideoPage`, the one class that links to Celeritas; compile-only
+    local jar, `-PceleritasJar`, left out of builds without it). Celeritas replaces Video Settings, so Core's video
+    options get a Backport Core page in its sidebar (`OptionGUIConstructionEvent`), built each time from
+    `Presentation.optionsOn(VIDEO)` in `VideoSections` order, one group per section. Toggles are tick boxes, sliders
+    step through Core's steps with Core's value text (`SliderOption.valueText(double)`), cycles cycle. Left out where
+    Celeritas has its own: Biome Blend, See-Through Leaves, Show Vignette, Chunk Fade, and the Preset. A Texture
+    Filtering change waits for Celeritas's Apply, then applies once (`RenderOptions.applyPendingFiltering`).
+*   **Modern resource packs** (`client.modernpacks`, docs/RESOURCE_PACKS.md, setting `textures.modernResourcePacks`, on,
+    restart). Packs made for 1.13 to 26.x are read through a view: 1.12.2's texture names are answered from later names
+    (`structure/texture_names.txt`, `tools/textures/pack_names.py`), skipping files a line re-laid-out; the backports' block and item textures take the pack's vanilla texture of the same name; `lang/*.json`
+    reads as `.lang`; renamed sound events in `sounds.json` take 1.12.2's names (`structure/sound_names.txt`);
+    1.20.2 overlays apply; 1.15+ chests are rebuilt in 1.12.2's layout, banner and shield pattern masks are read as
+    1.12.2's and the dragon's wings get their underside back (`structure/texture_layouts.txt`,
+    `tools/textures/pack_layouts.py`); shaders are left out. `pack.mcmeta` without `pack_format`
+    (1.21.9's `min_format`/`max_format`) lists, and modern packs list without the incompatible mark. The pack list is
+    read again at construction, so modern packs picked in options.txt stay picked. `horse.client.HorseLook` asks the
+    views.
+    1.21.4-1.21.5 pig, saddle, cow, mooshroom and magma cube are rebuilt in 1.12.2's layout (`tools/textures/pack_mobs.py`);
+    mob and armor files are fit-checked against the faces 1.12.2's model draws (`tools/textures/models112.py`); 1.20.2+
+    GUI sprites are stitched into 1.12.2's sheets over the packs below (`tools/textures/pack_gui.py`). Later models drawn
+    with the pack's later files while vanilla's renderer draws the mob (`ModernModels`): 1.21.5 cow and mooshroom, 26.1
+    rabbits, 1.20.3 bat, 1.19.3 vex, zombified piglin, 1.14 horses and 1.21.2 horse armor. 26.2 signs and hanging signs
+    rebuilt. Block states and block models a pack changes are translated through the Flattening table, models from
+    vanilla's newest filling in (`ModernBlockModels`, `structure.LegacyStates`, `tools/textures/pack_models.py`).
+    Gray water served and tinted by today's biome colors, cauldrons too (`ModernWater`). Bitmap font providers rebuild
+    `ascii.png`, the unicode pages and `glyph_sizes.bin` (`ModernFonts`). 1.21.4 `items/` definitions become 1.12.2 item
+    models with overrides for bow pull, clock, compass, fishing rod, elytra and damage (`ModernItemModels`). OptiFine
+    `.properties` (connected and custom item textures, colormaps) take 1.12.2's block, item and texture names
+    (`OptiFineProperties`); the view is an `AbstractResourcePack` so OptiFine lists its files.
+*   Netherrack ore repaints (`client.BasePainter`) keep the resource pack's resolution: the ore is scaled up without
+    blur over the pack's netherrack.
 *   After a lag spike of over two seconds, the server skips the ticks it missed, as 1.13+ does (P38b,
     `TickHooks.overloaded`). 1.12.2 ran two seconds of ticks back to back, so mobs raced around for a moment after
     loading new terrain.
@@ -24,6 +55,12 @@
     1.14's `ActiveRenderInfo.interpolateHeight`, plain 1.12.2 sneaking included, with swimming, crawling and the
     shorter crouch all off. Off when Aqua Acrobatics (or another player resizer, `Poses.standsDown()`) or
     RandomPatches (`smoothEyeLevelChanges`) is installed, so the camera is not eased twice.
+*   Inventory player preview guard (P78, `InventoryPreview`, setting `lookAndFeel.inventoryPlayer`, client, on). When
+    drawing the player in the survival or creative inventory throws (Star Tech 1.1.1's `onRenderPlayerPost` reads a
+    null `ModelBiped` from another mod's player layer), the matrix stack, the entity's rotations and the lighting are
+    put back, the error is logged once with where it threw, and the preview stays off until restart. The game no
+    longer crashes on the creative Inventory tab. The new setting turns the preview off outright. Covers both the
+    1.20.2 and the 1.12.2 preview.
 
 # 1.7.0
 

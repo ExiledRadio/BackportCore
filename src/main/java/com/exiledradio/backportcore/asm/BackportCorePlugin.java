@@ -51,6 +51,8 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             ExtendedFluidStatesTransformer.class.getName(),
             FluidDisplaceTransformer.class.getName(),
             QuarkCandlesTransformer.class.getName(),
+            OtgWorldTypeTransformer.class.getName(),
+            SeaSerpentWaterTransformer.class.getName(),
             MenuFramerateTransformer.class.getName(),
             SlotHighlightTransformer.class.getName(),
             InventoryPreviewTransformer.class.getName(),
@@ -74,6 +76,8 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             FullscreenTransformer.class.getName(),
             BiomeColorTransformer.class.getName(),
             BiomeBlendTransformer.class.getName(),
+            SmoothWaterTransformer.class.getName(),
+            OptiFineBiomeBlendTransformer.class.getName(),
             MapFacingTransformer.class.getName(),
             ModListLogoTransformer.class.getName(),
             SimulationTransformer.class.getName(),
@@ -108,6 +112,9 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             ItemBlockTransformer.class.getName(),
             LightEngineTransformer.class.getName(),
             LightShapesTransformer.class.getName(),
+            FeatureGateTransformer.class.getName(),
+            TabCompleteTransformer.class.getName(),
+            DefaultSkinTransformer.class.getName(),
             InfiniteEffectsTransformer.class.getName(),
     };
 

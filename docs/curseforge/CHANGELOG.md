@@ -1,10 +1,20 @@
 # 1.8.0
 
+*   With Celeritas, Backport Core's video options (Cloud Distance, Weather Radius, Texture Filtering, Entity Distance, Simulation Distance and the rest) are on a Backport Core page of Celeritas's Video Settings. Celeritas's own Biome Blend, Leaves, Vignette and Chunk Fade-In Duration stand in for Core's.
+*   New Crawl key (Controls > Movement, unbound by default): toggle or hold to crawl on land. Not added when Aqua Acrobatics is installed, which has its own. Needs Core 1.8.0 on the server too.
+*   Fixed: No Tree Punching's loose rocks left air holes in the water with Core's built-in waterlogging (Dregora's ocean floors). They now hold a water source, placed by hand or by world generation, as before with Fluidlogged API.
+*   Fixed: with Core's built-in waterlogging, structures and trees that world generation builds in water (Dregora's villages in the sea) held water in their stairs, slabs, fences and leaves, which then flooded their rooms. While a chunk generates, only the backports' own blocks and loose rocks keep water now; anything else a generator places into water is dry, and air it places leaves no water behind. Placing blocks by hand into water still waterlogs them.
+# 1.7.2
+
+*   Fixed: IndustrialCraft 2's items and blocks showed raw names (such as `ic2.resource.copper_ore`) until F3+T. Core's language reload at startup no longer drops text other mods add by hand.
 *   (On branch `claude/core-test-blocks`.) Added 1.21.5's test block (start, log, fail and accept), test instance block and `/test`, for building and running block-based tests from data packs. Operator only, in Operator Utilities.
 
 *   New Crawl key (Controls > Backport Core, unbound by default): toggle or hold to crawl on land. Not added when Aqua Acrobatics is installed, which has its own. Needs Core 1.8.0 on the server too.
-*   Smooth camera height when crouching (MC-48401), as in 1.14: the camera glides to its new height instead of jumping, also when swimming, crawling or gliding. It works with Core's swimming, crawling and shorter crouch off, so Aqua Acrobatics isn't needed for it. Setting: Smooth Camera Height (on). Off by itself with Aqua Acrobatics or RandomPatches, which have their own.
+*   Smooth water colors: where two biomes' water colors meet (warm and cold oceans, swamps, rivers), the color now fades smoothly across each block instead of changing block by block in square steps, as with Sodium in current Java. On while Biome Blend (Video Settings) is not OFF. Works with OptiFine too; Celeritas keeps its own water drawing.
+*   Biome Blend now shows in Video Settings with OptiFine installed (OptiFine 1.12.2 has no Smooth Biomes button), and sets how widely OptiFine averages water, grass and leaf colors too.
 *   `/effect` takes today's syntax: `/effect give <targets> <effect> [seconds|infinite] [amplifier] [hideParticles]` and `/effect clear [targets] [effect]`, with today's messages. `infinite` effects never run out and show as ∞ from the 1.19.4 look on; milk still clears them. The old `/effect <player> ...` keeps working. Setting: Modern Command Syntax (on).
+*   Smooth camera height when crouching (MC-48401), as in 1.14: the camera glides to its new height instead of jumping, also when swimming, crawling or gliding. It works with Core's swimming, crawling and shorter crouch off, so Aqua Acrobatics isn't needed for it. Setting: Smooth Camera Height (on). Off by itself with Aqua Acrobatics or RandomPatches, which have their own.
+*   Fixed: a crash when opening the inventory or the creative Inventory tab with a mod whose player render handler fails there, such as Star Tech. Core now stops drawing the player in the inventory for that session and logs which mod failed. New setting: Player in Inventory (on), to turn the player there off.
 *   `/experience add|set|query` (and `/xp add|set|query`) with points or levels, today's messages. The old `/xp 5L` keeps working.
 *   `/tp` and `/teleport` take `facing <x y z>` and `facing entity <target> [eyes|feet]`. Every old form keeps working.
 *   `/enchant` takes `minecraft:` enchantment names, works on any mob holding an item, and reports with today's messages.

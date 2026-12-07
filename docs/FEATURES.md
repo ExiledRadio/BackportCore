@@ -21,6 +21,7 @@ fallback (Accessibility options go to Chat Settings, Mouse options to Controls).
 | `sneakSprintToggles` | 1.15 | Sneak and Sprint: Hold or Toggle (Accessibility). |
 | `gameModeSwitcher` | 1.16 | F3 + F4 game mode switcher. |
 | `autosaveIndicator` | 1.18 | "Saving world" at the bottom right during a save (Video Settings). |
+| `defaultSkins` | 1.19.3 | The nine default skins, slim and wide, for players with no skin; picked from the UUID as modern vanilla does. Follows Textures. |
 | `notificationTime` | 1.19.4 | How long toasts, subtitles and the held item's name stay (Accessibility). |
 | `frameCharts` | 1.20.2 | F3 + 1 and F3 + 2 charts in place of the lagometer. |
 | `reduceFpsWhenInactive` | 1.21.2 | Lower frame rate while away or minimized (Video Settings). |

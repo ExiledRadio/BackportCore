@@ -52,6 +52,14 @@ public final class TickHooks {
     }
 
     /**
+     * Each of LLibrary's tick rate calls, which take the place of the {@code 50L}: its length (50 unless its
+     * {@code /tickrate} changed it) scaled by Core's tick rate, so both apply.
+     */
+    public static long msPerTick(long llibraryMs) {
+        return llibraryMs == 50L ? slotMs : Math.max(1L, llibraryMs * slotMs / 50L);
+    }
+
+    /**
      * Every {@code this.tick()} of {@code MinecraftServer.run}. Runs ticks for one {@link #msPerTick()} slot: one tick
      * at 20 per second; several when a tick is shorter than a millisecond; and while sprinting, ticks back to back
      * for up to 50 ms (26.3's loop runs a sprint tick with no wait at all; 1.12.2's sleeps at least 1 ms between

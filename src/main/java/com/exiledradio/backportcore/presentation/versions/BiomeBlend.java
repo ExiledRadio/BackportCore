@@ -16,6 +16,12 @@ public final class BiomeBlend {
     /** 1.12.2's 3x3 until the client sets it. Read by the chunk builder threads, set by the client thread. */
     public static volatile int radius = 1;
 
+    /**
+     * Patch P133 ({@code render.client.SmoothWater}): water tinted per corner rather than per block, as Sodium. True
+     * while Video Settings shows Biome Blend and it is not OFF; set by the client with {@link #radius}.
+     */
+    public static volatile boolean smooth;
+
     private BiomeBlend() {
     }
 

@@ -97,8 +97,10 @@ public final class Look113Client {
             return;
         }
         int r = wantedRadius();
-        if (r != BiomeBlend.radius) {
+        boolean smooth = Look113.BIOME_BLEND.isShown() && r > 0;
+        if (r != BiomeBlend.radius || smooth != BiomeBlend.smooth) {
             BiomeBlend.radius = r;
+            BiomeBlend.smooth = smooth;
             Minecraft mc = Minecraft.getMinecraft();
             if (mc.renderGlobal != null && mc.world != null) {
                 mc.renderGlobal.loadRenderers();

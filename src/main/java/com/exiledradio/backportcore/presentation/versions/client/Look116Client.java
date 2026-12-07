@@ -165,7 +165,39 @@ public final class Look116Client {
         } else {
             mc.displayGuiScreen(new GuiGameModeSwitcher());
         }
+        hideFutureMc();
         return true;
+    }
+
+    private static java.lang.reflect.Field futureMc;
+    private static boolean futureMcLooked;
+
+    /**
+     * Future MC draws its own switcher on F3 + F4: an overlay it closes when F3 comes up, a key event that never reaches
+     * it while Core's switcher screen is open, so both showed and Future MC's stayed on screen. Core's is the one used:
+     * Future MC's is hidden whenever Core's opens and each frame it is open ({@code ClientEvents.showGameModeSwitcher}).
+     */
+    static void hideFutureMc() {
+        if (!futureMcLooked) {
+            futureMcLooked = true;
+            if (net.minecraftforge.fml.common.Loader.isModLoaded("futuremc")) {
+                try {
+                    java.lang.reflect.Field f = Class.forName("thedarkcolour.futuremc.client.ClientEvents")
+                            .getDeclaredField("showGameModeSwitcher");
+                    f.setAccessible(true);
+                    futureMc = f;
+                } catch (ReflectiveOperationException | LinkageError | RuntimeException e) {
+                    futureMc = null;
+                }
+            }
+        }
+        if (futureMc != null) {
+            try {
+                futureMc.setBoolean(null, false);
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                futureMc = null;
+            }
+        }
     }
 
     /**

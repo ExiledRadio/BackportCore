@@ -109,6 +109,9 @@ public final class Holders {
         if (tagged(TAG, block)) {
             return true;
         }
+        if (isGroundRock(block)) {
+            return true;
+        }
         for (Predicate<Block> rule : EXTRA) {
             if (rule.test(block)) {
                 return true;
@@ -143,6 +146,27 @@ public final class Holders {
     public static boolean acceptsFlowing(IBlockState state) {
         Block block = state.getBlock();
         return block instanceof Waterloggable && ((Waterloggable) block).acceptsFlowingWater(state);
+    }
+
+    /**
+     * Other mods' small ground rocks, which current Java's look-alikes (pointed dripstone, small amethyst buds) hold
+     * water like: No Tree Punching's loose rocks ({@code notreepunching:loose_rock/*}), which RLCraft Dregora scatters
+     * on ocean floors, where they left an air hole in the water. Water sources only. Only matches when No Tree
+     * Punching is installed (by registry name, no class of it is loaded).
+     */
+    public static boolean isGroundRock(Block block) {
+        ResourceLocation name = block == null ? null : block.getRegistryName();
+        return name != null && "notreepunching".equals(name.getNamespace()) && name.getPath().startsWith("loose_rock");
+    }
+
+    /**
+     * @return whether world generation's placement of this block keeps or takes water: our own blocks (seagrass, kelp,
+     * dripstone and lichen in flooded caves, which their features place wet) and ground rocks (No Tree Punching puts
+     * its rocks in place of seagrass). Other blocks a generator places into water are dry, as a 26.3 feature or
+     * structure sets them without {@code waterlogged=true}.
+     */
+    public static boolean wetInWorldGen(Block block) {
+        return block instanceof Waterloggable || isGroundRock(block);
     }
 
     /** @return whether a block of this state needs water to exist */

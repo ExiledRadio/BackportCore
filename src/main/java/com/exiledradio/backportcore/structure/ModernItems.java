@@ -140,6 +140,13 @@ public final class ModernItems {
         return null;
     }
 
+    /** @return {id, meta} of the 1.12.2 item today's {@code modernName} was, or null when its name and metadata did not change */
+    @Nullable
+    static Object[] legacy(String modernName) {
+        Legacy l = table().get(normalize(modernName));
+        return l == null ? null : new Object[] {l.id.toString(), l.meta};
+    }
+
     /** @return the table's size, for the self-tests */
     public static int tableSize() {
         return table().size();

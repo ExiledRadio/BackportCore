@@ -73,7 +73,8 @@ public final class RenderOptions {
     /**
      * P26, at the head of {@code RenderGlobal.renderClouds}: the clouds' far plane reaches the cloud distance, and
      * they fade out by it (1.21.6's {@code FogCloudsEnd}, from the camera to the cloud distance) instead of by the
-     * render distance. Not under water, in lava, while blind, or for a world with its own cloud renderer.
+     * render distance. Not under water, in lava, while blind, or for a world with its own cloud renderer. Darkness
+ * pulls that end in to 15 blocks with its factor, as 26.3 does ({@code DarknessFogEnvironment} sets {@code cloudEnd}).
      */
     static void cloudsBegin() {
         int blocks = cloudBlocks();
@@ -101,8 +102,10 @@ public final class RenderOptions {
         boolean blind = viewer instanceof net.minecraft.entity.EntityLivingBase
                 && ((net.minecraft.entity.EntityLivingBase) viewer).isPotionActive(MobEffects.BLINDNESS);
         if (!blind && GL11.glGetInteger(GL11.GL_FOG_MODE) == GL11.GL_LINEAR) {
+            // 26.3's DarknessFogEnvironment: the clouds' fog end, like the world's, goes to 15 blocks with Darkness.
+            float darkness = ModernLightmap.darkness(mc.getRenderPartialTicks());
             GlStateManager.setFogStart(0.0F);
-            GlStateManager.setFogEnd(blocks);
+            GlStateManager.setFogEnd(blocks + (15.0F - blocks) * darkness);
         }
         cloudFrames++;
     }
@@ -275,11 +278,20 @@ public final class RenderOptions {
     }
 
     private static void filteringChanged() {
-        if (Minecraft.getMinecraft().currentScreen instanceof net.minecraft.client.gui.GuiVideoSettings) {
+        net.minecraft.client.gui.GuiScreen screen = Minecraft.getMinecraft().currentScreen;
+        if (screen instanceof net.minecraft.client.gui.GuiVideoSettings
+                || screen != null && com.exiledradio.backportcore.compat.client.CeleritasVideoPage.SCREEN.equals(screen.getClass().getName())) {
             filteringPending = true;
             return;
         }
         applyFiltering();
+    }
+
+    /** Celeritas's Apply: a Texture Filtering change made on its screen applies now, once. */
+    public static void applyPendingFiltering() {
+        if (filteringPending) {
+            applyFiltering();
+        }
     }
 
     private static void applyFiltering() {
