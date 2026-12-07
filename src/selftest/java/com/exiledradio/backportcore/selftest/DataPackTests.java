@@ -131,9 +131,16 @@ final class DataPackTests {
             write(new File(l, "data/" + NS + "/loot_tables/sub.json"), "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:book\","
                     + "\"functions\":[{\"function\":\"minecraft:enchant_randomly\",\"enchantments\":[\"minecraft:sharpness\"]},"
                     + "{\"function\":\"minecraft:set_name\",\"name\":\"{\\\"text\\\":\\\"Named\\\"}\"}]}]}]}");
+            // Block drops: a 1.21 pack's stone drops a diamond, or itself with silk touch.
+            write(new File(l, "data/minecraft/loot_tables/blocks/stone.json"), "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:alternatives\",\"children\":["
+                    + "{\"type\":\"minecraft:item\",\"name\":\"minecraft:stone\",\"conditions\":[{\"condition\":\"minecraft:match_tool\",\"predicate\":"
+                    + "{\"enchantments\":[{\"enchantment\":\"minecraft:silk_touch\",\"levels\":{\"min\":1}}]}}]},"
+                    + "{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond\"}]}]}]}");
             // A world pack.
             File worldPack = new File(DimensionManager.getCurrentSaveRootDirectory(), "datapacks/bcst_world");
             write(new File(worldPack, "pack.mcmeta"), "{\"pack\":{\"pack_format\":48}}");
+            // 1.21's loot_table folder, in the world's pack; the global pack's sub.json is under it.
+            write(new File(worldPack, "data/" + NS + "/loot_table/sub.json"), "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:emerald\"}]}]}");
             write(new File(worldPack, "data/" + NS + "/worldgen/template_pool/p.json"), "{\"elements\":[]}");
             DataPacks.scanDropIns();
             Tags.filesChanged();
@@ -254,11 +261,36 @@ final class DataPackTests {
             }
             check("datapacks: loot grass is a 1.20 pack's short grass", grass, seen);
             check("datapacks: loot alternatives skip a missing item, uniform rolls", planks == 3, seen);
-            check("datapacks: loot table reference, enchant_randomly on a book, set_name", book, seen);
+            check("datapacks: a world pack's table is above a global pack's", seen.indexOf("emerald") >= 0 && !book, seen);
+            com.exiledradio.backportcore.loot.PackLootTables.Found worldSub = com.exiledradio.backportcore.loot.PackLootTables.find(NS + ":sub");
+            check("datapacks: world pack table read at its format", worldSub != null && PackFormat.of(48).equals(worldSub.format), worldSub == null ? null : worldSub.path);
             ws.getLootTableManager().reloadLootTables();
             net.minecraft.world.storage.loot.LootTable dungeon = ws.getLootTableManager().getLootTableFromLocation(
                     net.minecraft.world.storage.loot.LootTableList.CHESTS_SIMPLE_DUNGEON);
             List<net.minecraft.item.ItemStack> chest = dungeon.generateLootForPools(new java.util.Random(2), lctx);
+            // P137: an id 1.12.2 has no file for.
+            net.minecraft.world.storage.loot.LootTable mine = ws.getLootTableManager().getLootTableFromLocation(new ResourceLocation(NS, "modern"));
+            check("datapacks: a pack table 1.12.2 has no file for loads (P137)", mine != net.minecraft.world.storage.loot.LootTable.EMPTY_LOOT_TABLE
+                    && !mine.generateLootForPools(new java.util.Random(3), lctx).isEmpty(), com.exiledradio.backportcore.asm.Asm.state("P137"));
+            // Block drops.
+            net.minecraft.util.math.BlockPos pos = new net.minecraft.util.math.BlockPos(0, 250, 0);
+            net.minecraftforge.common.util.FakePlayer fake = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(ws);
+            fake.setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, new net.minecraft.item.ItemStack(net.minecraft.init.Items.DIAMOND_PICKAXE));
+            net.minecraft.util.NonNullList<net.minecraft.item.ItemStack> drops = net.minecraft.util.NonNullList.create();
+            drops.add(new net.minecraft.item.ItemStack(net.minecraft.init.Blocks.COBBLESTONE));
+            net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, ws, pos, net.minecraft.init.Blocks.STONE.getDefaultState(), 0, 1.0F, false, fake);
+            check("datapacks: a pack's block table gives stone's drops", drops.size() == 1 && drops.get(0).getItem() == net.minecraft.init.Items.DIAMOND, drops);
+            net.minecraft.item.ItemStack silk = new net.minecraft.item.ItemStack(net.minecraft.init.Items.DIAMOND_PICKAXE);
+            silk.addEnchantment(net.minecraft.init.Enchantments.SILK_TOUCH, 1);
+            fake.setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, silk);
+            drops.clear();
+            net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, ws, pos, net.minecraft.init.Blocks.STONE.getDefaultState(), 0, 1.0F, true, fake);
+            check("datapacks: match_tool silk touch in a block table", drops.size() == 1 && drops.get(0).getItem() == net.minecraft.item.Item.getItemFromBlock(net.minecraft.init.Blocks.STONE), drops);
+            drops.clear();
+            drops.add(new net.minecraft.item.ItemStack(net.minecraft.init.Blocks.DIRT));
+            net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(drops, ws, pos, net.minecraft.init.Blocks.DIRT.getDefaultState(), 0, 1.0F, false, fake);
+            check("datapacks: a block no pack names drops as before", drops.size() == 1 && drops.get(0).getItem() == net.minecraft.item.Item.getItemFromBlock(net.minecraft.init.Blocks.DIRT), drops);
+            fake.setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, net.minecraft.item.ItemStack.EMPTY);
             check("datapacks: a pack replaces 1.12.2's dungeon chest", chest.size() >= 1 && chest.get(0).getItem() == net.minecraft.init.Items.DIAMOND
                     && chest.get(0).getCount() == 5, chest);
         });

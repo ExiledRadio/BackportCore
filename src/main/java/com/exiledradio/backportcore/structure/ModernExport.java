@@ -440,6 +440,11 @@ public final class ModernExport {
         return state(state, state, null, new Notes()).text();
     }
 
+    /** @return today's block id for a 1.12.2 block state ({@code minecraft:granite} for stone's metadata 1). Since 1.8.0. */
+    public static String modernName(IBlockState state) {
+        return state(state, state, null, new Notes()).name;
+    }
+
     /** Today's palette entry for a 1.12.2 block. */
     static State state(IBlockState stored, IBlockState actual, @Nullable NBTTagCompound tile, Notes notes) {
         Block block = stored.getBlock();

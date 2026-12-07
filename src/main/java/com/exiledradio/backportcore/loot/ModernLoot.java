@@ -63,7 +63,7 @@ public final class ModernLoot {
 
     /** Functions that change only what 1.12.2 cannot show or keep (components, banners, maps): the item stays as it is. */
     private static final Set<String> KEEP = new HashSet<String>(java.util.Arrays.asList(
-            "explosion_decay", "apply_bonus", "copy_name", "copy_nbt", "copy_components", "copy_state", "copy_custom_data",
+            "explosion_decay", "copy_name", "copy_nbt", "copy_components", "copy_state", "copy_custom_data",
             "set_contents", "modify_contents", "set_loot_table", "set_stew_effect", "exploration_map", "set_banner_pattern",
             "set_instrument", "fill_player_head", "set_attributes", "set_book_cover", "set_written_book_pages",
             "set_writable_book_pages", "toggle_tooltips", "set_fireworks", "set_firework_explosion", "set_custom_model_data",
@@ -80,12 +80,30 @@ public final class ModernLoot {
         /** The pack's format; null reads ids as today's. */
         @Nullable
         public final PackFormat format;
+        /** A block drop's world, when there is no 1.12.2 loot context. */
+        @Nullable
+        private WorldServer blockWorld;
+        /** The tool that broke the block, or EMPTY. */
+        private ItemStack tool = ItemStack.EMPTY;
         int depth;
 
         public Context(Random random, @Nullable LootContext legacy, @Nullable PackFormat format) {
             this.random = random;
             this.legacy = legacy;
             this.format = format;
+        }
+
+        /** A block broken with this tool (EMPTY for none: a hand, a piston, an explosion). */
+        public Context forBlock(WorldServer world, ItemStack tool) {
+            this.blockWorld = world;
+            this.tool = tool == null ? ItemStack.EMPTY : tool;
+            return this;
+        }
+
+        /** @return the tool's level of an enchantment (today's id), 0 with no tool */
+        int toolLevel(String enchantment) {
+            Enchantment e = enchantment(enchantment);
+            return e == null || this.tool.isEmpty() ? 0 : EnchantmentHelper.getEnchantmentLevel(e, this.tool);
         }
 
         float luck() {
@@ -107,7 +125,7 @@ public final class ModernLoot {
 
         @Nullable
         WorldServer world() {
-            return this.legacy == null ? null : this.legacy.getWorld();
+            return this.legacy == null ? this.blockWorld : this.legacy.getWorld();
         }
     }
 
@@ -504,7 +522,11 @@ public final class ModernLoot {
                 return true;
             case "table_bonus": {
                 JsonArray chances = c.getAsJsonArray("chances");
-                return chances != null && chances.size() > 0 && ctx.random.nextFloat() < chances.get(0).getAsFloat();
+                if (chances == null || chances.size() == 0) {
+                    return false;
+                }
+                int level = ctx.toolLevel(string(c, "enchantment", "minecraft:fortune"));
+                return ctx.random.nextFloat() < chances.get(Math.min(level, chances.size() - 1)).getAsFloat();
             }
             case "entity_properties":
                 return entityProperties(c, ctx);
@@ -517,12 +539,109 @@ public final class ModernLoot {
                         && (!c.has("thundering") || c.get("thundering").getAsBoolean() == w.isThundering());
             }
             case "match_tool":
+                return matchTool(c.has("predicate") && c.get("predicate").isJsonObject() ? c.getAsJsonObject("predicate") : new JsonObject(), ctx);
             case "damage_source_properties":
                 return false;
             default:
                 report("condition " + type);
                 return false;
         }
+    }
+
+    /**
+     * An item predicate on the tool: {@code items} (an id, a list, or 1.20.5's {@code #tag}), 1.13-1.20's {@code tag},
+     * {@code enchantments} and 1.20.5's {@code predicates."minecraft:enchantments"} with {@code levels}. Any other
+     * test makes it false.
+     */
+    private static boolean matchTool(JsonObject p, Context ctx) {
+        ItemStack tool = ctx.tool;
+        for (Map.Entry<String, JsonElement> e : p.entrySet()) {
+            switch (e.getKey()) {
+                case "items": {
+                    if (tool.isEmpty()) {
+                        return false;
+                    }
+                    JsonElement items = e.getValue();
+                    if (items.isJsonPrimitive() && items.getAsString().startsWith("#")) {
+                        if (!Tags.item(items.getAsString().substring(1)).contains(tool)) {
+                            return false;
+                        }
+                        break;
+                    }
+                    boolean any = false;
+                    for (JsonElement i : items.isJsonArray() ? items.getAsJsonArray() : single(items)) {
+                        ItemStack want = item(i.getAsString(), ctx.format);
+                        any |= !want.isEmpty() && want.getItem() == tool.getItem()
+                                && (!want.getHasSubtypes() || want.getMetadata() == tool.getMetadata());
+                    }
+                    if (!any) {
+                        return false;
+                    }
+                    break;
+                }
+                case "tag":
+                    if (tool.isEmpty() || !Tags.item(e.getValue().getAsString()).contains(tool)) {
+                        return false;
+                    }
+                    break;
+                case "enchantments":
+                    if (!enchantmentTests(e.getValue(), "enchantment", ctx)) {
+                        return false;
+                    }
+                    break;
+                case "predicates": {
+                    for (Map.Entry<String, JsonElement> sub : e.getValue().getAsJsonObject().entrySet()) {
+                        if (!"minecraft:enchantments".equals(sub.getKey()) && !"enchantments".equals(sub.getKey())) {
+                            report("match_tool predicate " + sub.getKey());
+                            return false;
+                        }
+                        if (!enchantmentTests(sub.getValue(), "enchantments", ctx)) {
+                            return false;
+                        }
+                    }
+                    break;
+                }
+                default:
+                    report("match_tool test " + e.getKey());
+                    return false;
+            }
+        }
+        return true;
+    }
+
+    private static JsonArray single(JsonElement e) {
+        JsonArray a = new JsonArray();
+        a.add(e);
+        return a;
+    }
+
+    /** Each test: the tool's level of {@code key}'s enchantment (any, with none named) within {@code levels}. */
+    private static boolean enchantmentTests(JsonElement tests, String key, Context ctx) {
+        for (JsonElement t : tests.isJsonArray() ? tests.getAsJsonArray() : single(tests)) {
+            JsonObject o = t.getAsJsonObject();
+            int level;
+            if (o.has(key) && o.get(key).isJsonPrimitive()) {
+                level = ctx.toolLevel(o.get(key).getAsString());
+            } else {
+                level = ctx.tool.isEmpty() ? 0 : EnchantmentHelper.getEnchantments(ctx.tool).size() > 0 ? 1 : 0;
+            }
+            int min = 1;
+            int max = Integer.MAX_VALUE;
+            if (o.has("levels")) {
+                JsonElement l = o.get("levels");
+                if (l.isJsonPrimitive()) {
+                    min = max = l.getAsInt();
+                } else {
+                    JsonObject lo = l.getAsJsonObject();
+                    min = lo.has("min") ? lo.get("min").getAsInt() : 1;
+                    max = lo.has("max") ? lo.get("max").getAsInt() : Integer.MAX_VALUE;
+                }
+            }
+            if (level < min || level > max) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static boolean isLooting(String id) {
@@ -701,6 +820,8 @@ public final class ModernLoot {
                 }
                 return stack;
             }
+            case "apply_bonus":
+                return applyBonus(fn, stack, ctx);
             case "set_item": {
                 ItemStack other = item(string(fn, "item", "minecraft:air"), ctx.format);
                 if (other.isEmpty()) {
@@ -717,6 +838,38 @@ public final class ModernLoot {
                 }
                 return stack;
         }
+    }
+
+    /** Fortune's formulas: {@code ore_drops}, {@code uniform_bonus_count}, {@code binomial_with_bonus_count}. */
+    private static ItemStack applyBonus(JsonObject fn, ItemStack stack, Context ctx) {
+        int level = ctx.toolLevel(string(fn, "enchantment", "minecraft:fortune"));
+        JsonObject params = fn.has("parameters") ? fn.getAsJsonObject("parameters") : new JsonObject();
+        int count = stack.getCount();
+        switch (name(string(fn, "formula", ""))) {
+            case "ore_drops":
+                if (level > 0) {
+                    count *= Math.max(ctx.random.nextInt(level + 2) - 1, 0) + 1;
+                }
+                break;
+            case "uniform_bonus_count":
+                count += ctx.random.nextInt(Math.round(params.has("bonusMultiplier") ? params.get("bonusMultiplier").getAsFloat() : 1.0F) * level + 1);
+                break;
+            case "binomial_with_bonus_count": {
+                int n = level + (params.has("extra") ? params.get("extra").getAsInt() : 0);
+                float p = params.has("probability") ? params.get("probability").getAsFloat() : 0.5F;
+                for (int i = 0; i < n; i++) {
+                    if (ctx.random.nextFloat() < p) {
+                        count++;
+                    }
+                }
+                break;
+            }
+            default:
+                report("apply_bonus formula " + string(fn, "formula", ""));
+                break;
+        }
+        stack.setCount(count);
+        return stack;
     }
 
     private static ItemStack looting(JsonObject fn, ItemStack stack, Context ctx) {

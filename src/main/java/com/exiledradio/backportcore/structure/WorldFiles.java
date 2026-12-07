@@ -121,6 +121,52 @@ public final class WorldFiles {
         }
     }
 
+    /** A world data pack's file and the format it is written for. Since 1.8.0. */
+    public static final class Sourced {
+        public final File file;
+        public final com.exiledradio.backportcore.datapack.PackFormat format;
+
+        Sourced(File file, com.exiledradio.backportcore.datapack.PackFormat format) {
+            this.file = file;
+            this.format = format;
+        }
+    }
+
+    /**
+     * @return the topmost world data pack's file of {@code folder} and id, with its format (an overlay's file at the
+     *         format Core claims; a pack with no pack.mcmeta at that format too); null with data packs off. Since 1.8.0.
+     */
+    @Nullable
+    public static Sourced dataSourced(String folder, ResourceLocation id, String ext) {
+        File root = root();
+        if (root == null || !PackRepository.active()) {
+            return null;
+        }
+        List<PackRepository.Pack> packs = PackRepository.worldPacks(root);
+        com.exiledradio.backportcore.datapack.PackFormat claimed = com.exiledradio.backportcore.datapack.PackFormats.claimed();
+        String rel = "data/" + id.getNamespace() + "/" + folder + "/" + id.getPath() + ext;
+        for (int i = packs.size() - 1; i >= 0; i--) {
+            PackRepository.Pack p = packs.get(i);
+            if (!p.enabled() || !p.file.isDirectory()) {
+                continue;
+            }
+            File base = p.base.isEmpty() ? p.file : new File(p.file, p.base);
+            List<PackMeta.Overlay> overlays = p.overlays();
+            for (int o = overlays.size() - 1; o >= 0; o--) {
+                File f = new File(new File(base, overlays.get(o).directory), rel);
+                if (f.isFile()) {
+                    return new Sourced(f, claimed);
+                }
+            }
+            File f = new File(base, rel);
+            if (f.isFile()) {
+                com.exiledradio.backportcore.datapack.PackFormat own = p.meta.baseFormat();
+                return new Sourced(f, own == null ? claimed : own);
+            }
+        }
+        return null;
+    }
+
     /** {@link #packs}, each pack's own folder before its overlays, so an overlay's file replaces the pack's in {@link #list}. */
     private static List<File> listOrder(File root) {
         if (!PackRepository.active()) {

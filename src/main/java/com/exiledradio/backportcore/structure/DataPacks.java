@@ -322,7 +322,8 @@ public final class DataPacks {
         try {
             List<Root> layers = new ArrayList<Root>();
             Root base = layer(p, p.base);
-            base.format = p.meta.baseFormat();
+            // A pack with no pack.mcmeta is still a data pack: read for the format Core claims.
+            base.format = p.meta.baseFormat() != null ? p.meta.baseFormat() : PackFormats.claimed();
             layers.add(base);
             for (PackMeta.Overlay o : p.overlays()) {
                 // An overlay applies at the format Core claims, so its files are written for that one.
