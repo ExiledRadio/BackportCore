@@ -176,6 +176,38 @@ public final class LightEngineTransformer implements IClassTransformer {
         } else {
             Asm.applied(PATCH, mapWhat + " x" + swapped);
         }
+        // A block placed in a new section below its column's height (under a tree, a tower) makes no sky map: 1.12.2
+        // leaves the whole section's sky light at 0. The new section gets the light the absent one read.
+        String sectionWhat = "light engine new sections' sky light (Chunk.setBlockState)";
+        int sections = 0;
+        if (setState != null) {
+            for (org.objectweb.asm.tree.AbstractInsnNode n = setState.instructions.getFirst(); n != null; n = n.getNext()) {
+                if (n.getOpcode() != Opcodes.INVOKESPECIAL || !storage.equals(((MethodInsnNode) n).owner)
+                        || !"<init>".equals(((MethodInsnNode) n).name)) {
+                    continue;
+                }
+                org.objectweb.asm.tree.AbstractInsnNode next = n.getNext();
+                while (next != null && next.getOpcode() < 0) {
+                    next = next.getNext();
+                }
+                if (next == null || next.getOpcode() != Opcodes.ASTORE) {
+                    continue;
+                }
+                InsnList hook = new InsnList();
+                hook.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                hook.add(new VarInsnNode(Opcodes.ALOAD, ((VarInsnNode) next).var));
+                hook.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "newSection",
+                        "(L" + CHUNK + ";L" + storage + ";)V", false));
+                setState.instructions.insert(next, hook);
+                sections++;
+                n = next;
+            }
+        }
+        if (sections == 0) {
+            Asm.skipped(PATCH, sectionWhat, "no new section stored to a local");
+        } else {
+            Asm.applied(PATCH, sectionWhat + " x" + sections);
+        }
         return Asm.write(node);
     }
 

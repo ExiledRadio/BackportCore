@@ -86,6 +86,8 @@ public final class LightEngine {
     /** Tests: "x,y,z" of one block whose checks and writes are logged. */
     private static final LongOpenHashSet TRACED = traceKeys(System.getProperty("backportcore.lightTrace"));
     private static final long TRACE = TRACED.isEmpty() ? Long.MIN_VALUE : 0;
+    /** Light trace on: call sites build their message only then. */
+    private static final boolean TRACING = !TRACED.isEmpty();
 
     private static LongOpenHashSet traceKeys(String s) {
         LongOpenHashSet set = new LongOpenHashSet();
@@ -330,7 +332,9 @@ public final class LightEngine {
         if (y < e.minY || y >= e.maxY) {
             return true;
         }
-        trace("check " + type, pack(pos.getX(), y, pos.getZ()));
+        if (TRACING) {
+            trace("check " + type, pack(pos.getX(), y, pos.getZ()));
+        }
         if (e.remote) {
             // The client: a block change's light is worked before the change is drawn, as vanilla's is. Celeritas
             // meshes a changed section in this frame's render pass; a check still queued behind a backlog (chunks
@@ -374,7 +378,9 @@ public final class LightEngine {
             return;
         }
         int wy = storage.getYLocation() + y;
-        trace("relightSky", pack((chunk.x << 4) + x, wy, (chunk.z << 4) + z), value);
+        if (TRACING) {
+            trace("relightSky", pack((chunk.x << 4) + x, wy, (chunk.z << 4) + z), value);
+        }
         if (wy >= e.minY && wy < e.maxY) {
             e.enqueue(0, pack((chunk.x << 4) + x, wy, (chunk.z << 4) + z));
         }
@@ -478,6 +484,86 @@ public final class LightEngine {
             }
         }
     }
+
+    /**
+     * In {@code Chunk.setBlockState}, a new section made for a block, before it goes into the chunk: its sky light as the
+     * absent section read (15 from each column's height up). 1.12.2 leaves it at 0 unless the block is at or above its
+     * column's height (then the sky map fills it): a block placed under a tree or a structure's upper part left the whole
+     * section dark, lit only by what crept in from its sides, and the shadow stayed once what stood above was gone.
+     */
+    public static void newSection(Chunk chunk, ExtendedBlockStorage s) {
+        if (!active || s == null || s.getSkyLight() == null) {
+            return;
+        }
+        World w = chunk.getWorld();
+        if (w == null || !w.provider.hasSkyLight()) {
+            return;
+        }
+        NibbleArray sky = s.getSkyLight();
+        int base = s.getYLocation();
+        for (int lz = 0; lz < 16; lz++) {
+            for (int lx = 0; lx < 16; lx++) {
+                for (int ly = Math.max(0, chunk.getHeightValue(lx, lz) - base); ly < 16; ly++) {
+                    sky.set(lx, ly, lz, 15);
+                }
+            }
+        }
+    }
+
+    /**
+     * A saved chunk loaded: a block in the open (at or above its column's height, nothing at all above it) with sky light
+     * below 15 is checked, and the light spreads on from there: a section left dark by {@link #newSection}'s bug before
+     * it was fixed, whose cover was cut away later. Blocks under something the height map leaves out (Dynamic Trees'
+     * crowns) are left as they are.
+     */
+    private void darkAboveGround(Chunk c) {
+        ExtendedBlockStorage[] array = c.getBlockStorageArray();
+        int bx = c.x << 4;
+        int bz = c.z << 4;
+        int found = 0;
+        for (int lz = 0; lz < 16; lz++) {
+            for (int lx = 0; lx < 16; lx++) {
+                int from = c.getHeightValue(lx, lz);
+                // Above the highest block of any kind in the column.
+                int top = Integer.MIN_VALUE;
+                for (int i = array.length - 1; i >= 0 && top == Integer.MIN_VALUE; i--) {
+                    ExtendedBlockStorage s = array[i];
+                    if (s == Chunk.NULL_BLOCK_STORAGE || s.isEmpty()) {
+                        continue;
+                    }
+                    for (int ly = 15; ly >= 0; ly--) {
+                        if (s.get(lx, ly, lz).getMaterial() != net.minecraft.block.material.Material.AIR) {
+                            top = s.getYLocation() + ly;
+                            break;
+                        }
+                    }
+                }
+                if (top != Integer.MIN_VALUE) {
+                    from = Math.max(from, top + 1);
+                }
+                for (ExtendedBlockStorage s : array) {
+                    if (s == Chunk.NULL_BLOCK_STORAGE || s.getSkyLight() == null) {
+                        continue;
+                    }
+                    int base = s.getYLocation();
+                    NibbleArray sky = s.getSkyLight();
+                    for (int ly = Math.max(0, from - base); ly < 16; ly++) {
+                        if (sky.get(lx, ly, lz) != 15) {
+                            this.queueSky(bx + lx, base + ly, bz + lz);
+                            found++;
+                        }
+                    }
+                }
+            }
+        }
+        if (found != 0) {
+            this.darkRepaired += found;
+            this.darkChunks++;
+        }
+    }
+
+    long darkRepaired;
+    long darkChunks;
 
     private void queueSky(int x, int y, int z) {
         if (y >= this.minY && y < this.maxY) {
@@ -1101,7 +1187,9 @@ public final class LightEngine {
                 this.defer(type.ordinal(), p);
                 continue;
             }
-            trace("run " + type, p, cur, raw, c.getHeightValue(x & 15, z & 15));
+            if (TRACING) {
+                trace("run " + type, p, cur, raw, c.getHeightValue(x & 15, z & 15));
+            }
             if (raw > cur) {
                 if (this.set(c, isSky, x, y, z, raw)) {
                     this.brighter[raw].enqueue(p);
@@ -1191,7 +1279,9 @@ public final class LightEngine {
                         this.defer(type.ordinal(), np);
                         continue;
                     }
-                    trace("darken from " + x + "," + y + "," + z + " at " + level, np, ln, own, opacity);
+                    if (TRACING) {
+                        trace("darken from " + x + "," + y + "," + z + " at " + level, np, ln, own, opacity);
+                    }
                     if (ln > own && (opacity >= 15 || ln <= level - opacity)) {
                         // Could have come from the removed light: remove it too.
                         if (!this.set(c, isSky, nx, ny, nz, own)) {
@@ -1533,8 +1623,10 @@ public final class LightEngine {
         }
         if (TRACE != Long.MIN_VALUE && !this.worker()) {
             Chunk live = this.world.getChunkProvider().getLoadedChunk(x >> 4, z >> 4);
-            trace("set " + (isSky ? "SKY" : "BLOCK"), pack(x, y, z), a.get(x & 15, y & 15, z & 15), value,
-                    live == c, live == null ? null : live.getBlockStorageArray()[slot] == s, slot);
+            if (TRACING) {
+                trace("set " + (isSky ? "SKY" : "BLOCK"), pack(x, y, z), a.get(x & 15, y & 15, z & 15), value,
+                        live == c, live == null ? null : live.getBlockStorageArray()[slot] == s, slot);
+            }
         }
         a.set(x & 15, y & 15, z & 15, value);
         if (VERIFY && this.touched.size() < 1_000_000) {
@@ -1784,6 +1876,15 @@ public final class LightEngine {
             }
             int by = s.getYLocation();
             NibbleArray light = s.getBlockLight();
+            if (!SectionPalettes.mayHave(s, this::mayEmit)) {
+                // No state in the section's palette gives light: nothing below would be queued.
+                this.sectionsSkipped++;
+                if (VERIFY) {
+                    this.verifySkipped(s, bx, bz);
+                }
+                continue;
+            }
+            this.sectionsScanned++;
             for (int ly = 0; ly < 16; ly++) {
                 for (int lz = 0; lz < 16; lz++) {
                     for (int lx = 0; lx < 16; lx++) {
@@ -1794,6 +1895,31 @@ public final class LightEngine {
                                 this.genChecks++;
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    long sectionsSkipped;
+    long sectionsScanned;
+    long skipBad;
+
+    /** Whether a state could give light anywhere ({@link #emits} without a position). */
+    private boolean mayEmit(IBlockState state) {
+        return state.getLightValue() > 0
+                || state.getBlock() != Blocks.AIR && READS_WORLD.get(state.getBlock().getClass());
+    }
+
+    /** backportcore.lightVerify: a section the palette skipped is scanned anyway; any emitter is a mismatch. */
+    private void verifySkipped(ExtendedBlockStorage s, int bx, int bz) {
+        int by = s.getYLocation();
+        for (int ly = 0; ly < 16; ly++) {
+            for (int lz = 0; lz < 16; lz++) {
+                for (int lx = 0; lx < 16; lx++) {
+                    if (this.emits(s.get(lx, ly, lz), bx + lx, by + ly, bz + lz)) {
+                        this.skipBad++;
+                        return;
                     }
                 }
             }
@@ -1822,6 +1948,11 @@ public final class LightEngine {
                 + (this.relit == 0 && this.relight.isEmpty() ? "" : ", " + this.relit + " chunks relit, "
                         + this.relight.size() + " to relight")
                 + (this.lightPopulations == 0 ? "" : ", " + this.lightPopulations + " chunk light populations")
+                + (this.sectionsSkipped + this.sectionsScanned == 0 ? "" : ", source scan: " + this.sectionsSkipped
+                        + " sections skipped by palette, " + this.sectionsScanned + " scanned"
+                        + (VERIFY ? ", skipped with a source " + this.skipBad : ""))
+                + (this.darkChunks == 0 ? "" : ", " + this.darkRepaired + " dark blocks in the open rechecked in "
+                        + this.darkChunks + " saved chunks")
                 + (this.handovers == 0 ? "" : String.format("; light thread: %d batches handed over, %.1f ms waited for,"
                         + " %d checks done on the server thread, %d chunk sends without a sync, %d failures, chunk sends"
                         + " that synced only their 3 x 3: %d (%d checks, %d looked at), sends held for the thread: %d (%d sent"
@@ -1885,6 +2016,10 @@ public final class LightEngine {
                         e.sources(c);
                     }
                     e.genNanos += System.nanoTime() - t;
+                }
+                if (c.isTerrainPopulated() && e.sky && Thread.currentThread() == e.thread) {
+                    // Saved light (light-populated or not yet): sections a placed block left dark before newSection.
+                    e.darkAboveGround(c);
                 }
                 e.loaded(c.x, c.z);
             }
