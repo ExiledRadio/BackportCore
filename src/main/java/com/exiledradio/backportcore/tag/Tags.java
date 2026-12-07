@@ -2,6 +2,8 @@ package com.exiledradio.backportcore.tag;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.catalog.At;
+import com.exiledradio.backportcore.catalog.Catalog;
 import com.exiledradio.backportcore.locate.BiomeLocate;
 import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.structure.DataTags;
@@ -11,6 +13,7 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.oredict.OreDictionary;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -248,6 +251,21 @@ public final class Tags {
             oreDictGeneration = generation;
         }
         return oreDict;
+    }
+
+    /**
+     * @return today's name of a data pack entry's vanilla block or item ({@code minecraft:grass} in a 1.20 pack is
+     *         {@code minecraft:short_grass}); null for a jar's or code's entry, an entry with @ or [ ], or an id the
+     *         catalog does not know at the pack's release (a mod's)
+     */
+    @Nullable
+    static String todayName(TagEntry entry, boolean block) {
+        if (!entry.modern()) {
+            return null;
+        }
+        At at = Catalog.at(entry.format);
+        com.exiledradio.backportcore.catalog.Entry e = block ? at.block(entry.id) : at.item(entry.id);
+        return e == null ? null : e.id;
     }
 
     /**

@@ -83,7 +83,8 @@ public final class TagFiles {
             if (!listed(folder, path)) {
                 continue;
             }
-            for (JsonElement file : DataPacks.jsonAll(path)) {
+            for (DataPacks.Sourced copy : DataPacks.jsonAllSourced(path)) {
+                JsonElement file = copy.json;
                 merged.anyFile = true;
                 if (!file.isJsonObject()) {
                     BackportCore.LOGGER.error("Tag file {} is not a JSON object; it is left out.", path);
@@ -98,7 +99,7 @@ public final class TagFiles {
                 }
                 for (JsonElement v : o.getAsJsonArray("values")) {
                     try {
-                        out.add(TagEntry.read(v, path));
+                        out.add(TagEntry.read(v, path, copy.format));
                     } catch (RuntimeException e) {
                         BackportCore.LOGGER.error("Tag file {}: entry {} cannot be read ({}); it is left out.", path, v, e.getMessage());
                     }

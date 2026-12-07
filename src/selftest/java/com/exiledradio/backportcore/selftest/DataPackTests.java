@@ -108,6 +108,11 @@ final class DataPackTests {
             write(new File(global(), "bcst_dp_bad/pack.mcmeta"), "{\"pack\":{\"pack_format\":\"x\"}}");
             write(new File(global(), "bcst_dp_bad/data/" + NS + "/tags/item/bad.json"), tag("minecraft:stone"));
             write(new File(alias(), "bcst_dp_alias/data/" + NS + "/tags/item/alias.json"), tag("minecraft:cobblestone"));
+            // Phase 1: a 1.20 pack's tags name blocks and items as 1.20 does.
+            File m = new File(global(), "bcst_dp_modern");
+            write(new File(m, "pack.mcmeta"), "{\"pack\":{\"pack_format\":15}}");
+            write(new File(m, "data/" + NS + "/tags/block/modern.json"), tag("minecraft:grass", "minecraft:stone", "minecraft:oak_planks", "minecraft:oak_log"));
+            write(new File(m, "data/" + NS + "/tags/item/modern.json"), tag("minecraft:stone", "minecraft:oak_planks", "minecraft:white_wool"));
             // A world pack.
             File worldPack = new File(DimensionManager.getCurrentSaveRootDirectory(), "datapacks/bcst_world");
             write(new File(worldPack, "pack.mcmeta"), "{\"pack\":{\"pack_format\":48}}");
@@ -146,6 +151,20 @@ final class DataPackTests {
             check("datapacks: filter hides it from open() too", !DataPacks.exists("data/" + NS + "/tags/item/hidden_one.json"));
             check("datapacks: zipped pack's file read", tags.containsKey(new ResourceLocation(NS, "c")), tags.keySet());
             check("datapacks: structures/ still read", tags.containsKey(new ResourceLocation(NS, "alias")), tags.keySet());
+            net.minecraft.block.Block tall = net.minecraft.init.Blocks.TALLGRASS;
+            com.exiledradio.backportcore.tag.BlockTag mb = Tags.block(NS + ":modern");
+            check("datapacks: a 1.20 pack's grass is short grass, not the grass block",
+                    mb.contains(tall, 1) && !mb.contains(net.minecraft.init.Blocks.GRASS), mb.values() + " missing " + mb.missing());
+            check("datapacks: a 1.20 pack's stone is not granite", mb.contains(net.minecraft.init.Blocks.STONE, 0)
+                    && !mb.contains(net.minecraft.init.Blocks.STONE, 1), "");
+            check("datapacks: a 1.20 pack's oak planks and every oak log axis", mb.contains(net.minecraft.init.Blocks.PLANKS, 0)
+                    && !mb.contains(net.minecraft.init.Blocks.PLANKS, 1) && mb.contains(net.minecraft.init.Blocks.LOG, 0)
+                    && mb.contains(net.minecraft.init.Blocks.LOG, 4) && mb.contains(net.minecraft.init.Blocks.LOG, 8), "");
+            com.exiledradio.backportcore.tag.ItemTag mi = Tags.item(NS + ":modern");
+            check("datapacks: a 1.20 pack's items", mi.contains(new net.minecraft.item.ItemStack(net.minecraft.init.Blocks.STONE, 1, 0))
+                    && !mi.contains(new net.minecraft.item.ItemStack(net.minecraft.init.Blocks.STONE, 1, 1))
+                    && mi.contains(new net.minecraft.item.ItemStack(net.minecraft.init.Blocks.WOOL, 1, 0))
+                    && !mi.contains(new net.minecraft.item.ItemStack(net.minecraft.init.Blocks.WOOL, 1, 14)), mi.stacks() + " missing " + mi.missing());
             check("datapacks: world pack found, on", PackRepository.find("file/bcst_world") != null && PackRepository.find("file/bcst_world").enabled(), PackRepository.worldPacks());
             check("datapacks: format table", PackFormats.of(GameVersion.parse("1.20.1")).equals(PackFormat.of(15))
                     && PackFormats.of(GameVersion.parse("1.21.11")).equals(new PackFormat(94, 1))
@@ -198,6 +217,7 @@ final class DataPackTests {
             deleteTree(new File(global(), "bcst_dp_a"));
             deleteTree(new File(global(), "bcst_dp_b.zip"));
             deleteTree(new File(global(), "bcst_dp_bad"));
+            deleteTree(new File(global(), "bcst_dp_modern"));
             deleteTree(new File(alias(), "bcst_dp_alias"));
             deleteTree(new File(DimensionManager.getCurrentSaveRootDirectory(), "datapacks/bcst_world"));
             deleteTree(new File(DimensionManager.getCurrentSaveRootDirectory(), "backportcore/datapacks.json"));

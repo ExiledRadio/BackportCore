@@ -76,6 +76,15 @@ public final class DataPacks {
         File source;
         /** The pack's {@code filter}: hides lower packs' files (data packs only). */
         List<PackMeta.Filter> filters = Collections.emptyList();
+        /** The format this root's files are written for; null for jars and structure packs (today's or 1.12.2's ids). */
+        @Nullable
+        PackFormat format;
+
+        /** @return the format the file at this path is written for (the layer it comes from, for a layered pack) */
+        @Nullable
+        PackFormat formatOf(String path) throws IOException {
+            return this.format;
+        }
 
         Root(String name, String base) {
             this.name = name;
@@ -230,6 +239,19 @@ public final class DataPacks {
             return null;
         }
 
+        @Nullable
+        @Override
+        PackFormat formatOf(String path) throws IOException {
+            for (int i = this.layers.size() - 1; i >= 0; i--) {
+                InputStream in = this.layers.get(i).open(path);
+                if (in != null) {
+                    in.close();
+                    return this.layers.get(i).format;
+                }
+            }
+            return this.format;
+        }
+
         @Override
         List<String> list(String prefix) throws IOException {
             Set<String> out = new java.util.TreeSet<String>();
@@ -299,11 +321,17 @@ public final class DataPacks {
     private static Root dataPackRoot(PackRepository.Pack p) {
         try {
             List<Root> layers = new ArrayList<Root>();
-            layers.add(layer(p, p.base));
+            Root base = layer(p, p.base);
+            base.format = p.meta.baseFormat();
+            layers.add(base);
             for (PackMeta.Overlay o : p.overlays()) {
-                layers.add(layer(p, p.base + o.directory + "/"));
+                // An overlay applies at the format Core claims, so its files are written for that one.
+                Root overlay = layer(p, p.base + o.directory + "/");
+                overlay.format = PackFormats.claimed();
+                layers.add(overlay);
             }
             Root root = layers.size() == 1 ? layers.get(0) : new LayeredRoot(p.file.getName(), layers);
+            root.format = base.format;
             root.source = p.file;
             root.filters = p.meta.filters;
             return root;
@@ -503,6 +531,28 @@ public final class DataPacks {
      */
     public static List<JsonElement> jsonAll(String path) {
         List<JsonElement> out = new ArrayList<JsonElement>();
+        for (Sourced s : jsonAllSourced(path)) {
+            out.add(s.json);
+        }
+        return out;
+    }
+
+    /** A copy of a file, and the format its pack is written for. Since 1.8.0. */
+    public static final class Sourced {
+        public final JsonElement json;
+        /** The data pack's format for this file; null for a mod jar's or a structure pack's (today's or 1.12.2's ids). */
+        @Nullable
+        public final PackFormat format;
+
+        Sourced(JsonElement json, @Nullable PackFormat format) {
+            this.json = json;
+            this.format = format;
+        }
+    }
+
+    /** {@link #jsonAll}, each copy with the format it is written for. Since 1.8.0. */
+    public static List<Sourced> jsonAllSourced(String path) {
+        List<Sourced> out = new ArrayList<Sourced>();
         List<Root> roots = dropIns();
         try {
             // A data pack's filter can hide every jar's copy.
@@ -514,7 +564,7 @@ public final class DataPacks {
                 if (seen.add(u.toString())) {
                     JsonElement e = parse(u.openStream(), u.toString());
                     if (e != null) {
-                        out.add(e);
+                        out.add(new Sourced(e, null));
                     }
                 }
             }
@@ -531,7 +581,7 @@ public final class DataPacks {
                 if (in != null) {
                     JsonElement e = parse(in, r + ": " + path);
                     if (e != null) {
-                        out.add(e);
+                        out.add(new Sourced(e, r.formatOf(path)));
                     }
                 }
             } catch (IOException e) {

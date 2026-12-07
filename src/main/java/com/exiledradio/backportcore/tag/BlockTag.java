@@ -39,6 +39,12 @@ public final class BlockTag extends Tag<Block> {
 
     @Override
     protected boolean add(TagEntry entry, Contents<Block> out) {
+        // A data pack's vanilla id is that release's name, read through the catalog before 1.12.2's registry: a 1.20
+        // pack's minecraft:grass is today's short grass, and its minecraft:stone is not granite.
+        String today = Tags.todayName(entry, true);
+        if (today != null && addModern(today, out)) {
+            return true;
+        }
         ResourceLocation rl = Tags.location(entry.id);
         if (!ForgeRegistries.BLOCKS.containsKey(rl)) {
             return entry.properties == null && entry.meta == TagEntry.ANY && "minecraft".equals(rl.getNamespace())
