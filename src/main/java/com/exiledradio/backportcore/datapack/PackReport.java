@@ -239,11 +239,20 @@ public final class PackReport {
         if (rest.startsWith("loot_modifiers/")) {
             return "loot modifiers";
         }
+        if (rest.startsWith("loot_table/") || rest.startsWith("loot_tables/")) {
+            return "loot tables";
+        }
+        if (rest.startsWith("recipe/") || rest.startsWith("recipes/")) {
+            return "recipes (at startup)";
+        }
         return null;
     }
 
     /** @return what reads a world pack's file today (the jigsaw block's pools and templates), or null */
     private static String worldReader(String rest, boolean folder) {
+        if (rest.startsWith("loot_table/") || rest.startsWith("loot_tables/")) {
+            return "loot tables";
+        }
         if (!folder) {
             return null;
         }
@@ -262,10 +271,7 @@ public final class PackReport {
         switch (top) {
             case "recipe":
             case "recipes":
-                return "recipes (phase 3)";
-            case "loot_table":
-            case "loot_tables":
-                return "loot tables (phase 2)";
+                return "a world pack's recipes (phase 9)";
             case "advancement":
             case "advancements":
                 return "advancements (phase 4)";

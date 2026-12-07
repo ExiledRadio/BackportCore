@@ -1,0 +1,645 @@
+package com.exiledradio.backportcore.recipe;
+
+import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.datapack.PackFormat;
+import com.exiledradio.backportcore.loot.ModernLoot;
+import com.exiledradio.backportcore.structure.DataPacks;
+import com.exiledradio.backportcore.tag.ItemTag;
+import com.exiledradio.backportcore.tag.Tags;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
+import it.unimi.dsi.fastutil.ints.IntComparators;
+import it.unimi.dsi.fastutil.ints.IntList;
+import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.FurnaceRecipes;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.item.crafting.Ingredient;
+import net.minecraft.client.util.RecipeItemHelper;
+import net.minecraft.util.NonNullList;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.common.crafting.CraftingHelper;
+import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.oredict.OreDictionary;
+import net.minecraftforge.oredict.ShapedOreRecipe;
+import net.minecraftforge.oredict.ShapelessOreRecipe;
+import net.minecraftforge.registries.IForgeRegistry;
+import net.minecraftforge.registries.IForgeRegistryModifiable;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Recipes from the global data packs ({@code data/<ns>/recipe/} from 1.21, {@code recipes/} before), in every
+ * format from 1.13 to 26.x: crafting (shaped, shapeless, transmute) into the recipe registry, smelting into
+ * {@link FurnaceRecipes}. Ids are read as the pack's release names them.
+ *
+ * <p>A pack's recipe replaces the one of the same id, else the 1.12.2 or family recipe that makes the same item
+ * from the same ingredients in the same shape (1.12.2's ids differ: {@code wooden_door} for {@code oak_door}). A
+ * recipe that a loader condition turns off ({@code neoforge:false}, {@code forge:false}, {@code fabric:not} of
+ * nothing), or that makes nothing, removes that recipe instead. {@code data/<ns>/backportcore/removed_recipes.json}
+ * ({@code {"recipes": ["minecraft:wooden_door", ...]}}) removes recipes by their 1.12.2 id.
+ *
+ * <p>World packs' recipes would need the client told (1.12.2's recipes are a registry): not read.
+ */
+public final class PackRecipes {
+
+    /** For the report and the self-test. */
+    public static volatile int added;
+    public static volatile int replaced;
+    public static volatile int removed;
+    public static volatile int smelting;
+    public static final List<String> SKIPPED = Collections.synchronizedList(new ArrayList<String>());
+
+    /** Smelting is added in post-init, when every furnace recipe and ore name is in. */
+    private static final List<Pending> PENDING_SMELTING = new ArrayList<Pending>();
+
+    public PackRecipes() {
+    }
+
+    private static final class Pending {
+        final ResourceLocation id;
+        final JsonObject json;
+        @Nullable
+        final PackFormat format;
+
+        Pending(ResourceLocation id, JsonObject json, @Nullable PackFormat format) {
+            this.id = id;
+            this.json = json;
+            this.format = format;
+        }
+    }
+
+    /** @return every pack recipe, the topmost pack's copy of each id, in id order */
+    static Map<ResourceLocation, Pending> read() {
+        Map<ResourceLocation, Pending> out = new LinkedHashMap<ResourceLocation, Pending>();
+        for (String folder : new String[] {"recipes", "recipe"}) {
+            for (Map.Entry<ResourceLocation, String> e : DataPacks.list(folder, ".json").entrySet()) {
+                ResourceLocation id = e.getKey();
+                DataPacks.Sourced top = null;
+                for (DataPacks.Sourced s : DataPacks.jsonAllSourced("data/" + id.getNamespace() + "/" + folder + "/" + id.getPath() + ".json")) {
+                    if (s.format != null && s.json != null && s.json.isJsonObject()) {
+                        top = s;
+                    }
+                }
+                if (top != null) {
+                    out.put(id, new Pending(id, top.json.getAsJsonObject(), top.format));
+                }
+            }
+        }
+        return out;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void registerRecipes(RegistryEvent.Register<IRecipe> event) {
+        IForgeRegistry<IRecipe> registry = event.getRegistry();
+        for (ResourceLocation id : removals()) {
+            remove(registry, id);
+        }
+        for (Pending p : read().values()) {
+            try {
+                crafting(registry, p);
+            } catch (RuntimeException e) {
+                skip(p.id, "does not read: " + e);
+            }
+        }
+        if (added + replaced + removed > 0) {
+            BackportCore.LOGGER.info("Data pack recipes: {} added, {} replaced, {} removed, {} skipped.", added, replaced, removed, SKIPPED.size());
+        }
+    }
+
+    /** From post-init: the furnace recipes. */
+    public static void postInit() {
+        synchronized (PENDING_SMELTING) {
+            for (Pending p : PENDING_SMELTING) {
+                try {
+                    smelt(p);
+                } catch (RuntimeException e) {
+                    skip(p.id, "does not read: " + e);
+                }
+            }
+            PENDING_SMELTING.clear();
+        }
+    }
+
+    private static List<ResourceLocation> removals() {
+        List<ResourceLocation> out = new ArrayList<ResourceLocation>();
+        for (Map.Entry<ResourceLocation, String> e : DataPacks.list("backportcore", ".json").entrySet()) {
+            if (!"removed_recipes".equals(e.getKey().getPath())) {
+                continue;
+            }
+            for (JsonElement json : DataPacks.jsonAll("data/" + e.getKey().getNamespace() + "/backportcore/removed_recipes.json")) {
+                if (json.isJsonObject() && json.getAsJsonObject().has("recipes")) {
+                    for (JsonElement r : json.getAsJsonObject().getAsJsonArray("recipes")) {
+                        out.add(location(r.getAsString()));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    // ---- crafting
+
+    private static void crafting(IForgeRegistry<IRecipe> registry, Pending p) {
+        JsonObject json = p.json;
+        String type = ModernLoot.name(ModernLoot.string(json, "type", ""));
+        switch (type) {
+            case "smelting":
+                synchronized (PENDING_SMELTING) {
+                    PENDING_SMELTING.add(p);
+                }
+                return;
+            case "crafting_shaped":
+            case "crafting_shapeless":
+            case "crafting_transmute":
+                break;
+            case "blasting":
+            case "smoking":
+            case "campfire_cooking":
+            case "stonecutting":
+            case "smithing_transform":
+            case "smithing_trim":
+                skip(p.id, type + " is not read yet");
+                return;
+            default:
+                // crafting_special_* and crafting_decorated_pot are 1.12.2's or the family's own dynamic recipes.
+                if (!type.startsWith("crafting_special") && !"crafting_decorated_pot".equals(type) && !"crafting_dye".equals(type)
+                        && !"crafting_imbue".equals(type)) {
+                    skip(p.id, "type " + type + " is not read");
+                }
+                return;
+        }
+        IRecipe made = off(json) ? null : build(type, json, p.format);
+        IRecipe old = registry.containsKey(p.id) ? registry.getValue(p.id) : made == null ? null : same(registry, made);
+        if (made == null) {
+            if (off(json) || makesNothing(json, p.format)) {
+                if (old != null && remove(registry, old.getRegistryName())) {
+                    removed++;
+                }
+            } else {
+                skip(p.id, "names an item this game does not have");
+            }
+            return;
+        }
+        if (old != null) {
+            remove(registry, old.getRegistryName());
+            replaced++;
+        } else {
+            added++;
+        }
+        made.setRegistryName(p.id);
+        registry.register(made);
+    }
+
+    @Nullable
+    private static IRecipe build(String type, JsonObject json, @Nullable PackFormat format) {
+        ItemStack result = result(json.get("result"), json, format);
+        if (result.isEmpty()) {
+            return null;
+        }
+        ResourceLocation group = json.has("group") ? new ResourceLocation(BackportCore.MOD_ID, json.get("group").getAsString()) : null;
+        if ("crafting_shapeless".equals(type) || "crafting_transmute".equals(type)) {
+            NonNullList<Ingredient> input = NonNullList.create();
+            if ("crafting_transmute".equals(type)) {
+                input.add(ingredient(json.get("input"), format));
+                input.add(ingredient(json.get("material"), format));
+            } else {
+                for (JsonElement e : json.getAsJsonArray("ingredients")) {
+                    input.add(ingredient(e, format));
+                }
+            }
+            for (Ingredient i : input) {
+                if (i == null) {
+                    return null;
+                }
+            }
+            return "crafting_transmute".equals(type) ? new Transmute(group, input, result) : new ShapelessOreRecipe(group, input, result);
+        }
+        JsonArray pattern = json.getAsJsonArray("pattern");
+        Map<Character, Ingredient> key = new LinkedHashMap<Character, Ingredient>();
+        key.put(' ', Ingredient.EMPTY);
+        for (Map.Entry<String, JsonElement> e : json.getAsJsonObject("key").entrySet()) {
+            Ingredient i = ingredient(e.getValue(), format);
+            if (i == null) {
+                return null;
+            }
+            key.put(e.getKey().charAt(0), i);
+        }
+        CraftingHelper.ShapedPrimer primer = new CraftingHelper.ShapedPrimer();
+        primer.height = pattern.size();
+        primer.width = pattern.get(0).getAsString().length();
+        primer.mirrored = true;
+        primer.input = NonNullList.withSize(primer.width * primer.height, Ingredient.EMPTY);
+        for (int y = 0; y < primer.height; y++) {
+            String row = pattern.get(y).getAsString();
+            for (int x = 0; x < primer.width && x < row.length(); x++) {
+                Ingredient i = key.get(row.charAt(x));
+                if (i == null) {
+                    throw new IllegalArgumentException("pattern names '" + row.charAt(x) + "', which the key lacks");
+                }
+                primer.input.set(y * primer.width + x, i);
+            }
+        }
+        return new ShapedOreRecipe(group, result, primer);
+    }
+
+    /** Today's transmute: the input's tag (a shulker box's contents) goes over to the result. */
+    static final class Transmute extends ShapelessOreRecipe {
+        Transmute(@Nullable ResourceLocation group, NonNullList<Ingredient> input, ItemStack result) {
+            super(group, input, result);
+        }
+
+        @Override
+        public ItemStack getCraftingResult(InventoryCrafting inv) {
+            ItemStack out = super.getCraftingResult(inv);
+            Ingredient first = this.input.get(0);
+            for (int i = 0; i < inv.getSizeInventory(); i++) {
+                ItemStack s = inv.getStackInSlot(i);
+                if (!s.isEmpty() && first.apply(s) && s.hasTagCompound()) {
+                    out.setTagCompound(s.getTagCompound().copy());
+                    break;
+                }
+            }
+            return out;
+        }
+    }
+
+    /** @return the registry's recipe that makes the same item from the same ingredients in the same shape, or null */
+    @Nullable
+    static IRecipe same(IForgeRegistry<IRecipe> registry, IRecipe made) {
+        ItemStack out = made.getRecipeOutput();
+        for (IRecipe r : registry) {
+            ItemStack o = r.getRecipeOutput();
+            if (o.isEmpty() || o.getItem() != out.getItem() || o.getMetadata() != out.getMetadata()) {
+                continue;
+            }
+            if (sameShape(r, made)) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    private static boolean sameShape(IRecipe a, IRecipe b) {
+        boolean shapedA = a instanceof net.minecraftforge.common.crafting.IShapedRecipe;
+        boolean shapedB = b instanceof net.minecraftforge.common.crafting.IShapedRecipe;
+        List<Ingredient> ia = filled(a.getIngredients());
+        List<Ingredient> ib = filled(b.getIngredients());
+        if (shapedA != shapedB || ia.size() != ib.size()) {
+            return false;
+        }
+        if (shapedA) {
+            net.minecraftforge.common.crafting.IShapedRecipe sa = (net.minecraftforge.common.crafting.IShapedRecipe) a;
+            net.minecraftforge.common.crafting.IShapedRecipe sb = (net.minecraftforge.common.crafting.IShapedRecipe) b;
+            if (sa.getRecipeWidth() != sb.getRecipeWidth() || sa.getRecipeHeight() != sb.getRecipeHeight()) {
+                return false;
+            }
+            List<Ingredient> fa = a.getIngredients();
+            List<Ingredient> fb = b.getIngredients();
+            for (int i = 0; i < fa.size() && i < fb.size(); i++) {
+                if (!overlap(fa.get(i), fb.get(i))) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        List<Ingredient> left = new ArrayList<Ingredient>(ib);
+        for (Ingredient i : ia) {
+            Iterator<Ingredient> it = left.iterator();
+            boolean found = false;
+            while (it.hasNext()) {
+                if (overlap(i, it.next())) {
+                    it.remove();
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static List<Ingredient> filled(List<Ingredient> list) {
+        List<Ingredient> out = new ArrayList<Ingredient>();
+        for (Ingredient i : list) {
+            if (i != Ingredient.EMPTY && i.getMatchingStacks().length > 0) {
+                out.add(i);
+            }
+        }
+        return out;
+    }
+
+    private static boolean overlap(Ingredient a, Ingredient b) {
+        boolean emptyA = a == Ingredient.EMPTY || a.getMatchingStacks().length == 0;
+        boolean emptyB = b == Ingredient.EMPTY || b.getMatchingStacks().length == 0;
+        if (emptyA || emptyB) {
+            return emptyA == emptyB;
+        }
+        for (ItemStack s : a.getMatchingStacks()) {
+            if (b.apply(s)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean remove(IForgeRegistry<IRecipe> registry, @Nullable ResourceLocation id) {
+        if (id == null || !(registry instanceof IForgeRegistryModifiable) || !registry.containsKey(id)) {
+            return false;
+        }
+        ((IForgeRegistryModifiable<IRecipe>) registry).remove(id);
+        return true;
+    }
+
+    // ---- smelting
+
+    private static void smelt(Pending p) {
+        if (off(p.json)) {
+            return;
+        }
+        ItemStack result = result(p.json.get("result"), p.json, p.format);
+        Ingredient input = ingredient(p.json.get("ingredient"), p.format);
+        if (result.isEmpty() || input == null) {
+            skip(p.id, "names an item this game does not have");
+            return;
+        }
+        float xp = p.json.has("experience") ? p.json.get("experience").getAsFloat() : 0.0F;
+        Map<ItemStack, ItemStack> list = FurnaceRecipes.instance().getSmeltingList();
+        for (ItemStack in : input.getMatchingStacks()) {
+            // One result per input: the pack's replaces the furnace's.
+            for (Iterator<Map.Entry<ItemStack, ItemStack>> it = list.entrySet().iterator(); it.hasNext(); ) {
+                ItemStack key = it.next().getKey();
+                if (key.getItem() == in.getItem() && (key.getMetadata() == OreDictionary.WILDCARD_VALUE || in.getMetadata() == OreDictionary.WILDCARD_VALUE
+                        || key.getMetadata() == in.getMetadata())) {
+                    it.remove();
+                }
+            }
+            FurnaceRecipes.instance().addSmeltingRecipe(in.copy(), result.copy(), xp);
+            smelting++;
+        }
+    }
+
+    // ---- reading
+
+    /** {@code neoforge:conditions}, {@code forge:conditions}, {@code fabric:load_conditions} that are always false. */
+    static boolean off(JsonObject json) {
+        for (String key : new String[] {"neoforge:conditions", "forge:conditions", "conditions", "fabric:load_conditions"}) {
+            JsonArray list = json.has(key) && json.get(key).isJsonArray() ? json.getAsJsonArray(key) : null;
+            if (list == null) {
+                continue;
+            }
+            for (JsonElement c : list) {
+                if (c.isJsonObject() && alwaysFalse(c.getAsJsonObject())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean alwaysFalse(JsonObject c) {
+        String type = ModernLoot.string(c, "type", ModernLoot.string(c, "condition", ""));
+        if ("neoforge:false".equals(type) || "forge:false".equals(type)) {
+            return true;
+        }
+        if ("fabric:not".equals(type) || "neoforge:not".equals(type) || "forge:not".equals(type)) {
+            JsonElement v = c.get("value");
+            return v != null && v.isJsonObject() && alwaysTrue(v.getAsJsonObject());
+        }
+        return false;
+    }
+
+    private static boolean alwaysTrue(JsonObject c) {
+        String type = ModernLoot.string(c, "type", ModernLoot.string(c, "condition", ""));
+        return "neoforge:true".equals(type) || "forge:true".equals(type) || "fabric:true".equals(type)
+                || "fabric:all_mods_loaded".equals(type) && (!c.has("values") || c.getAsJsonArray("values").size() == 0);
+    }
+
+    private static boolean makesNothing(JsonObject json, @Nullable PackFormat format) {
+        JsonElement r = json.get("result");
+        if (r == null) {
+            return true;
+        }
+        String id = r.isJsonPrimitive() ? r.getAsString() : ModernLoot.string(r.getAsJsonObject(), "id", ModernLoot.string(r.getAsJsonObject(), "item", ""));
+        return id.isEmpty() || "minecraft:air".equals(id) || "air".equals(id);
+    }
+
+    /**
+     * 1.13-1.20.4 {@code {"item": id, "count": n}} (a bare id string for smelting and stonecutting), 1.20.5 on
+     * {@code {"id": id, "count": n, "components": ...}}; 1.12.2's {@code "data"}. Stonecutting's {@code "count"}
+     * sits beside the result before 1.20.5.
+     */
+    static ItemStack result(@Nullable JsonElement r, JsonObject recipe, @Nullable PackFormat format) {
+        if (r == null || r.isJsonNull()) {
+            return ItemStack.EMPTY;
+        }
+        String id;
+        int count = recipe.has("count") ? recipe.get("count").getAsInt() : 1;
+        JsonObject o = r.isJsonObject() ? r.getAsJsonObject() : null;
+        if (o == null) {
+            id = r.getAsString();
+        } else {
+            id = ModernLoot.string(o, "id", ModernLoot.string(o, "item", ""));
+            if (o.has("count")) {
+                count = o.get("count").getAsInt();
+            }
+        }
+        ItemStack stack = ModernLoot.item(id, format);
+        if (stack.isEmpty()) {
+            return stack;
+        }
+        stack = stack.copy();
+        if (o != null && o.has("data")) {
+            stack.setItemDamage(o.get("data").getAsInt());
+        }
+        stack.setCount(Math.max(1, count));
+        return stack;
+    }
+
+    /**
+     * 1.13-1.21.1 {@code {"item": id}}, {@code {"tag": id}} or a list of them; 1.21.2 on {@code "id"},
+     * {@code "#tag"} or a list of those; 1.12.2's {@code {"item": id, "data": n}} and {@code {"type": "forge:ore_dict",
+     * "ore": name}}.
+     *
+     * @return the ingredient, or null when none of its items exist
+     */
+    @Nullable
+    static Ingredient ingredient(@Nullable JsonElement e, @Nullable PackFormat format) {
+        if (e == null || e.isJsonNull()) {
+            return null;
+        }
+        List<ItemStack> items = new ArrayList<ItemStack>();
+        List<ItemTag> tags = new ArrayList<ItemTag>();
+        List<String> ores = new ArrayList<String>();
+        collect(e, format, items, tags, ores);
+        if (items.isEmpty() && tags.isEmpty() && ores.isEmpty()) {
+            return null;
+        }
+        return new PackIngredient(items, tags, ores);
+    }
+
+    private static void collect(JsonElement e, @Nullable PackFormat format, List<ItemStack> items, List<ItemTag> tags, List<String> ores) {
+        if (e.isJsonArray()) {
+            for (JsonElement c : e.getAsJsonArray()) {
+                collect(c, format, items, tags, ores);
+            }
+            return;
+        }
+        if (e.isJsonPrimitive()) {
+            String s = e.getAsString();
+            if (s.startsWith("#")) {
+                tags.add(Tags.item(s.substring(1)));
+            } else {
+                add(items, ModernLoot.item(s, format));
+            }
+            return;
+        }
+        JsonObject o = e.getAsJsonObject();
+        if (o.has("tag")) {
+            tags.add(Tags.item(o.get("tag").getAsString()));
+        } else if (o.has("ore")) {
+            ores.add(o.get("ore").getAsString());
+        } else if (o.has("item")) {
+            ItemStack s = ModernLoot.item(o.get("item").getAsString(), format);
+            if (!s.isEmpty() && o.has("data")) {
+                s = s.copy();
+                s.setItemDamage(o.get("data").getAsInt());
+            }
+            add(items, s);
+        }
+    }
+
+    private static void add(List<ItemStack> items, ItemStack s) {
+        if (!s.isEmpty()) {
+            ItemStack one = s.copy();
+            one.setCount(1);
+            items.add(one);
+        }
+    }
+
+    /** Items, item tags and ore names, looked up when asked (tags and ore names fill in after the recipes load). */
+    static final class PackIngredient extends Ingredient {
+        private final List<ItemStack> items;
+        private final List<ItemTag> tags;
+        private final List<String> ores;
+        @Nullable
+        private ItemStack[] stacks;
+        @Nullable
+        private IntList packed;
+
+        PackIngredient(List<ItemStack> items, List<ItemTag> tags, List<String> ores) {
+            super(0);
+            this.items = items;
+            this.tags = tags;
+            this.ores = ores;
+        }
+
+        @Override
+        public ItemStack[] getMatchingStacks() {
+            if (this.stacks == null) {
+                List<ItemStack> all = new ArrayList<ItemStack>();
+                for (ItemStack s : this.items) {
+                    expand(s, all);
+                }
+                for (ItemTag t : this.tags) {
+                    for (ItemStack s : t.stacks()) {
+                        expand(s, all);
+                    }
+                }
+                for (String ore : this.ores) {
+                    for (ItemStack s : OreDictionary.getOres(ore, false)) {
+                        expand(s, all);
+                    }
+                }
+                this.stacks = all.toArray(new ItemStack[0]);
+            }
+            return this.stacks;
+        }
+
+        private static void expand(ItemStack s, List<ItemStack> into) {
+            if (s.getMetadata() == OreDictionary.WILDCARD_VALUE) {
+                NonNullList<ItemStack> subs = NonNullList.create();
+                s.getItem().getSubItems(net.minecraft.creativetab.CreativeTabs.SEARCH, subs);
+                if (subs.isEmpty()) {
+                    into.add(s);
+                } else {
+                    into.addAll(subs);
+                }
+            } else {
+                into.add(s);
+            }
+        }
+
+        @Override
+        public boolean apply(@Nullable ItemStack stack) {
+            if (stack == null || stack.isEmpty()) {
+                return false;
+            }
+            for (ItemStack s : this.items) {
+                if (OreDictionary.itemMatches(s, stack, false)) {
+                    return true;
+                }
+            }
+            for (ItemTag t : this.tags) {
+                if (t.contains(stack)) {
+                    return true;
+                }
+            }
+            for (String ore : this.ores) {
+                for (ItemStack s : OreDictionary.getOres(ore, false)) {
+                    if (OreDictionary.itemMatches(s, stack, false)) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public IntList getValidItemStacksPacked() {
+            if (this.packed == null) {
+                this.packed = new IntArrayList();
+                for (ItemStack s : getMatchingStacks()) {
+                    this.packed.add(RecipeItemHelper.pack(s));
+                }
+                this.packed.sort(IntComparators.NATURAL_COMPARATOR);
+            }
+            return this.packed;
+        }
+
+        @Override
+        public boolean isSimple() {
+            return false;
+        }
+
+        @Override
+        protected void invalidate() {
+            this.stacks = null;
+            this.packed = null;
+        }
+    }
+
+    private static void skip(ResourceLocation id, String why) {
+        SKIPPED.add(id + ": " + why);
+        BackportCore.LOGGER.info("Data pack recipe {} skipped: {}", id, why);
+    }
+
+    private static ResourceLocation location(String id) {
+        String s = id.toLowerCase(Locale.ROOT);
+        int colon = s.indexOf(':');
+        return colon < 0 ? new ResourceLocation("minecraft", s) : new ResourceLocation(s.substring(0, colon), s.substring(colon + 1));
+    }
+}

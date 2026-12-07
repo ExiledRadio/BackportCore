@@ -1,0 +1,118 @@
+package com.exiledradio.backportcore.selftest;
+
+import com.exiledradio.backportcore.datapack.PackRepository;
+import com.exiledradio.backportcore.recipe.PackRecipes;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.inventory.Container;
+import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.CraftingManager;
+import net.minecraft.item.crafting.FurnaceRecipes;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
+import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
+import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
+
+/**
+ * Data pack recipes (Phase 3): two global packs written in pre-init, as recipes are read once at startup.
+ * A 1.20.1 pack (format 15) replaces 1.12.2's wooden door by shape, adds a shapeless recipe with a 1.20 id,
+ * removes the bookshelf through a false loader condition and smelts sand into a diamond; a 1.21.4 pack
+ * (format 61) uses string ingredients and an {@code id} result. Group {@code datapacks}.
+ */
+final class RecipePackTests {
+
+    private RecipePackTests() {
+    }
+
+    private static File old() {
+        return new File(PackRepository.globalFolder(), "bcst_dp_recipes");
+    }
+
+    private static File modern() {
+        return new File(PackRepository.globalFolder(), "bcst_dp_recipes2");
+    }
+
+    private static void write(File f, String text) throws IOException {
+        f.getParentFile().mkdirs();
+        Files.write(f.toPath(), text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    static void preInit() {
+        try {
+            File a = old();
+            write(new File(a, "pack.mcmeta"), "{\"pack\":{\"pack_format\":15,\"description\":\"recipes\"}}");
+            write(new File(a, "data/minecraft/recipes/oak_door.json"), "{\"type\":\"minecraft:crafting_shaped\",\"pattern\":[\"##\",\"##\",\"##\"],"
+                    + "\"key\":{\"#\":{\"item\":\"minecraft:oak_planks\"}},\"result\":{\"item\":\"minecraft:oak_door\",\"count\":1}}");
+            write(new File(a, "data/bcst/recipes/grass_diamond.json"), "{\"type\":\"minecraft:crafting_shapeless\","
+                    + "\"ingredients\":[{\"tag\":\"minecraft:planks\"},{\"item\":\"minecraft:grass\"}],\"result\":{\"item\":\"minecraft:diamond\"}}");
+            write(new File(a, "data/minecraft/recipes/bookshelf.json"), "{\"type\":\"minecraft:crafting_shaped\","
+                    + "\"forge:conditions\":[{\"type\":\"forge:false\"}],\"pattern\":[\"#\"],\"key\":{\"#\":{\"item\":\"minecraft:dirt\"}},"
+                    + "\"result\":{\"item\":\"minecraft:bookshelf\"}}");
+            write(new File(a, "data/bcst/recipes/sand_diamond.json"), "{\"type\":\"minecraft:smelting\","
+                    + "\"ingredient\":{\"item\":\"minecraft:sand\"},\"result\":\"minecraft:diamond\",\"experience\":2.0,\"cookingtime\":200}");
+            File b = modern();
+            write(new File(b, "pack.mcmeta"), "{\"pack\":{\"pack_format\":61,\"description\":\"recipes 1.21.4\"}}");
+            write(new File(b, "data/bcst/recipe/log_emerald.json"), "{\"type\":\"minecraft:crafting_shaped\",\"pattern\":[\"L\",\"S\"],"
+                    + "\"key\":{\"L\":\"#minecraft:logs\",\"S\":\"minecraft:stick\"},\"result\":{\"id\":\"minecraft:emerald\",\"count\":2}}");
+            // Core may have looked at the packs already in its own pre-init; a real pack is there before startup.
+            com.exiledradio.backportcore.structure.DataPacks.scanDropIns();
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    private static ItemStack craft(net.minecraft.world.World world, int w, int h, ItemStack... grid) {
+        InventoryCrafting inv = new InventoryCrafting(new Container() {
+            @Override
+            public boolean canInteractWith(EntityPlayer player) {
+                return false;
+            }
+        }, w, h);
+        for (int i = 0; i < grid.length; i++) {
+            inv.setInventorySlotContents(i, grid[i]);
+        }
+        return CraftingManager.findMatchingResult(inv, world);
+    }
+
+    static void schedule() {
+        then(1, "datapacks: recipes", world -> {
+            ItemStack plank = new ItemStack(Blocks.PLANKS, 1, 0);
+            ItemStack door = craft(world, 2, 3, plank, plank, plank, plank, plank, plank);
+            check("recipes: a 1.20 pack's oak_door replaces 1.12.2's wooden_door by shape", door.getItem() == Items.OAK_DOOR && door.getCount() == 1
+                    && !ForgeRegistries.RECIPES.containsKey(new ResourceLocation("minecraft", "wooden_door")), door);
+            ItemStack diamond = craft(world, 2, 1, new ItemStack(Blocks.PLANKS, 1, 2), new ItemStack(Blocks.TALLGRASS, 1, 1));
+            check("recipes: shapeless with a tag and a 1.20 id (grass is short grass)", diamond.getItem() == Items.DIAMOND, diamond);
+            IRecipe shelf = ForgeRegistries.RECIPES.getValue(new ResourceLocation("minecraft", "bookshelf"));
+            check("recipes: forge:false removes the bookshelf", shelf == null, shelf);
+            ItemStack smelt = FurnaceRecipes.instance().getSmeltingResult(new ItemStack(Blocks.SAND));
+            check("recipes: smelting replaces sand's glass", smelt.getItem() == Items.DIAMOND, smelt);
+            ItemStack emerald = craft(world, 1, 2, new ItemStack(Blocks.LOG, 1, 1), new ItemStack(Items.STICK));
+            check("recipes: a 1.21.4 pack's string ingredients and id result", emerald.getItem() == Items.EMERALD && emerald.getCount() == 2, emerald);
+            check("recipes: counts", PackRecipes.added >= 2 && PackRecipes.replaced >= 1 && PackRecipes.removed >= 1 && PackRecipes.smelting >= 1,
+                    PackRecipes.added + " added, " + PackRecipes.replaced + " replaced, " + PackRecipes.removed + " removed, " + PackRecipes.smelting
+                    + " smelting, skipped " + PackRecipes.SKIPPED);
+            deleteTree(old());
+            deleteTree(modern());
+        });
+    }
+
+    private static void deleteTree(File f) {
+        File[] kids = f.listFiles();
+        if (kids != null) {
+            for (File k : kids) {
+                deleteTree(k);
+            }
+        }
+        f.delete();
+    }
+}

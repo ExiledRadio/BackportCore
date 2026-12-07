@@ -93,7 +93,7 @@ final class DataPackTests {
             write(new File(a, "ov_old/data/" + NS + "/tags/item/old.json"), tag("minecraft:gravel"));
             write(new File(a, "ov_new/data/" + NS + "/tags/item/new.json"), tag("minecraft:sand"));
             write(new File(a, "data/" + NS + "/tags/item/hidden_one.json"), tag("minecraft:clay"));
-            write(new File(a, "data/" + NS + "/recipe/x.json"), "{\"type\":\"minecraft:crafting_shapeless\"}");
+            write(new File(a, "data/" + NS + "/advancement/x.json"), "{\"criteria\":{}}");
             write(new File(a, "data/" + NS + "/loot_table/y.json"), "{\"pools\":[]}");
             // B: zipped inside one top folder, 1.21.9's min/max_format, a filter hiding A's hidden_* tags.
             File b = new File(global(), "bcst_dp_b.zip");
@@ -231,7 +231,7 @@ final class DataPackTests {
             File report = new File(server.getDataDirectory(), "backportcore/datapack-report.txt");
             String text = report.isFile() ? new String(Files.readAllBytes(report.toPath()), StandardCharsets.UTF_8) : "";
             check("datapacks: /datapack report written", r > 0 && text.contains("global/bcst_dp_a"), report);
-            check("datapacks: report names the phase", text.contains("not read yet: data/" + NS + "/recipe/x.json (recipes (phase 3))"), "");
+            check("datapacks: report names the phase", text.contains("not read yet: data/" + NS + "/advancement/x.json (advancements (phase 4))"), "");
             check("datapacks: report marks hidden files", text.contains("hidden by a filter: data/" + NS + "/tags/item/hidden_one.json"), "");
             check("datapacks: report reads world template pools", text.contains("read: data/" + NS + "/worldgen/template_pool/p.json"), "");
             PackReport rep = PackReport.of(PackRepository.all());
