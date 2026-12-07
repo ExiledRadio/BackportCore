@@ -296,6 +296,32 @@ public final class Tags {
         return registry.containsKey(core) ? registry.getValue(core) : null;
     }
 
+    /**
+     * @return 1.12.2's stack for today's item id, as an item tag reads it: {@link ModernItems}, the item of the block
+     *         state it became, or a family mod's or Core's item of that path; EMPTY when nothing has it. Since 1.8.0.
+     */
+    public static net.minecraft.item.ItemStack modernStack(String todayId) {
+        String id = normalize(todayId);
+        net.minecraft.item.ItemStack stack = com.exiledradio.backportcore.structure.ModernItems.stack(id);
+        if (!stack.isEmpty()) {
+            return stack;
+        }
+        for (net.minecraft.block.state.IBlockState state : com.exiledradio.backportcore.structure.ModernPalette.legacyStates(id)) {
+            net.minecraft.item.Item item = net.minecraft.item.Item.getItemFromBlock(state.getBlock());
+            if (item != net.minecraft.init.Items.AIR) {
+                return new net.minecraft.item.ItemStack(item, 1, state.getBlock().damageDropped(state));
+            }
+        }
+        net.minecraft.item.Item own = family(net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS, id);
+        return own == null ? net.minecraft.item.ItemStack.EMPTY : new net.minecraft.item.ItemStack(own);
+    }
+
+    /** @return a family mod's or Core's enchantment for today's id 1.12.2 lacks ({@code minecraft:swift_sneak}), or null. Since 1.8.0. */
+    @Nullable
+    public static net.minecraft.enchantment.Enchantment familyEnchantment(String todayId) {
+        return family(net.minecraftforge.fml.common.registry.ForgeRegistries.ENCHANTMENTS, normalize(todayId));
+    }
+
     static String normalize(String id) {
         String s = id.trim().toLowerCase(Locale.ROOT);
         if (s.startsWith("#")) {

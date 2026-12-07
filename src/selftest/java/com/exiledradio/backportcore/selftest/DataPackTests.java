@@ -17,6 +17,7 @@ import com.google.gson.JsonParser;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 
@@ -113,6 +114,23 @@ final class DataPackTests {
             write(new File(m, "pack.mcmeta"), "{\"pack\":{\"pack_format\":15}}");
             write(new File(m, "data/" + NS + "/tags/block/modern.json"), tag("minecraft:grass", "minecraft:stone", "minecraft:oak_planks", "minecraft:oak_log"));
             write(new File(m, "data/" + NS + "/tags/item/modern.json"), tag("minecraft:stone", "minecraft:oak_planks", "minecraft:white_wool"));
+            // Phase 2: a 1.20 pack's loot tables (loot_tables/, 1.20's folder).
+            File l = new File(global(), "bcst_dp_loot");
+            write(new File(l, "pack.mcmeta"), "{\"pack\":{\"pack_format\":15}}");
+            write(new File(l, "data/minecraft/loot_tables/chests/simple_dungeon.json"), "{\"pools\":[{\"rolls\":1,\"entries\":["
+                    + "{\"type\":\"minecraft:item\",\"name\":\"minecraft:diamond\",\"functions\":[{\"function\":\"minecraft:set_count\",\"count\":5}]}]}]}");
+            write(new File(l, "data/" + NS + "/loot_tables/modern.json"), "{\"pools\":["
+                    // grass in a 1.20 pack is short grass: 1.12.2's tall grass, metadata 1
+                    + "{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:grass\"}]},"
+                    // an item no mod has drops out of the pool; alternatives takes the first child that holds
+                    + "{\"rolls\":{\"type\":\"minecraft:uniform\",\"min\":3,\"max\":3},\"entries\":[{\"type\":\"minecraft:alternatives\",\"children\":["
+                    + "{\"type\":\"minecraft:item\",\"name\":\"minecraft:no_such_item\"},"
+                    + "{\"type\":\"minecraft:item\",\"name\":\"minecraft:oak_planks\",\"conditions\":[{\"condition\":\"minecraft:random_chance\",\"chance\":1.0}]}]}]},"
+                    // a referenced table, and a set_name and enchant on a book
+                    + "{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:loot_table\",\"name\":\"" + NS + ":sub\"}]}]}");
+            write(new File(l, "data/" + NS + "/loot_tables/sub.json"), "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:book\","
+                    + "\"functions\":[{\"function\":\"minecraft:enchant_randomly\",\"enchantments\":[\"minecraft:sharpness\"]},"
+                    + "{\"function\":\"minecraft:set_name\",\"name\":\"{\\\"text\\\":\\\"Named\\\"}\"}]}]}]}");
             // A world pack.
             File worldPack = new File(DimensionManager.getCurrentSaveRootDirectory(), "datapacks/bcst_world");
             write(new File(worldPack, "pack.mcmeta"), "{\"pack\":{\"pack_format\":48}}");
@@ -213,11 +231,43 @@ final class DataPackTests {
             PackReport.Entry bad = rep.entry(PackRepository.find("global/bcst_dp_bad"));
             check("datapacks: report notes a bad pack.mcmeta", bad != null && bad.notes.get(0).startsWith("pack.mcmeta does not read"), bad == null ? null : bad.notes);
         });
+        then(1, "datapacks: pack loot tables", world -> {
+            com.exiledradio.backportcore.loot.PackLootTables.Found modern = com.exiledradio.backportcore.loot.PackLootTables.find(NS + ":modern");
+            if (!check("datapacks: pack loot table found", modern != null && PackFormat.of(15).equals(modern.format), modern == null ? null : modern.path)) {
+                return;
+            }
+            WorldServer ws = (WorldServer) world;
+            net.minecraft.world.storage.loot.LootContext lctx = new net.minecraft.world.storage.loot.LootContext.Builder(ws).build();
+            List<net.minecraft.item.ItemStack> got = com.exiledradio.backportcore.loot.ModernLoot.roll(modern.json,
+                    new com.exiledradio.backportcore.loot.ModernLoot.Context(new java.util.Random(1), lctx, modern.format));
+            StringBuilder seen = new StringBuilder();
+            int planks = 0;
+            boolean grass = false;
+            boolean book = false;
+            for (net.minecraft.item.ItemStack s : got) {
+                seen.append(s).append(s.hasDisplayName() ? "(" + s.getDisplayName() + ")" : "").append(' ');
+                grass |= s.getItem() == net.minecraft.item.Item.getItemFromBlock(net.minecraft.init.Blocks.TALLGRASS) && s.getMetadata() == 1;
+                if (s.getItem() == net.minecraft.item.Item.getItemFromBlock(net.minecraft.init.Blocks.PLANKS) && s.getMetadata() == 0) {
+                    planks += s.getCount();
+                }
+                book |= s.getItem() == net.minecraft.init.Items.ENCHANTED_BOOK && "Named".equals(s.getDisplayName());
+            }
+            check("datapacks: loot grass is a 1.20 pack's short grass", grass, seen);
+            check("datapacks: loot alternatives skip a missing item, uniform rolls", planks == 3, seen);
+            check("datapacks: loot table reference, enchant_randomly on a book, set_name", book, seen);
+            ws.getLootTableManager().reloadLootTables();
+            net.minecraft.world.storage.loot.LootTable dungeon = ws.getLootTableManager().getLootTableFromLocation(
+                    net.minecraft.world.storage.loot.LootTableList.CHESTS_SIMPLE_DUNGEON);
+            List<net.minecraft.item.ItemStack> chest = dungeon.generateLootForPools(new java.util.Random(2), lctx);
+            check("datapacks: a pack replaces 1.12.2's dungeon chest", chest.size() >= 1 && chest.get(0).getItem() == net.minecraft.init.Items.DIAMOND
+                    && chest.get(0).getCount() == 5, chest);
+        });
         then(1, "datapacks: cleanup", world -> {
             deleteTree(new File(global(), "bcst_dp_a"));
             deleteTree(new File(global(), "bcst_dp_b.zip"));
             deleteTree(new File(global(), "bcst_dp_bad"));
             deleteTree(new File(global(), "bcst_dp_modern"));
+            deleteTree(new File(global(), "bcst_dp_loot"));
             deleteTree(new File(alias(), "bcst_dp_alias"));
             deleteTree(new File(DimensionManager.getCurrentSaveRootDirectory(), "datapacks/bcst_world"));
             deleteTree(new File(DimensionManager.getCurrentSaveRootDirectory(), "backportcore/datapacks.json"));
@@ -226,6 +276,7 @@ final class DataPackTests {
             }
             DataPacks.scanDropIns();
             Tags.filesChanged();
+            world.getLootTableManager().reloadLootTables();
             check("datapacks: cleaned up", PackRepository.find("global/bcst_dp_a") == null);
         });
     }

@@ -53,6 +53,9 @@ final class LootHooks {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void onTableLoad(LootTableLoadEvent event) {
         LootTable table = event.getTable();
+        if (table != null) {
+            PackLootTables.afterAdditions(table);
+        }
         if (table == null || table == LootTable.EMPTY_LOOT_TABLE || table instanceof ModifiedLootTable) {
             return;
         }

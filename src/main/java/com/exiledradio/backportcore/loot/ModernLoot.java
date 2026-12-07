@@ -1,0 +1,847 @@
+package com.exiledradio.backportcore.loot;
+
+import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.catalog.Catalog;
+import com.exiledradio.backportcore.catalog.Entry;
+import com.exiledradio.backportcore.datapack.PackFormat;
+import com.exiledradio.backportcore.structure.ModernPalette;
+import com.exiledradio.backportcore.tag.Tags;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.EnchantmentData;
+import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.Entity;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemEnchantedBook;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.FurnaceRecipes;
+import net.minecraft.nbt.JsonToNBT;
+import net.minecraft.nbt.NBTException;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagString;
+import net.minecraft.potion.PotionType;
+import net.minecraft.potion.PotionUtils;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.world.WorldServer;
+import net.minecraft.world.storage.loot.LootContext;
+import net.minecraft.world.storage.loot.LootTable;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+
+/**
+ * Rolls a loot table file of today's game (any release from 1.13 to 26.x) on 1.12.2. Ids are read at roll time, as
+ * the pack's release names them ({@link Catalog#at}), so an item no installed mod has is left out of its pool and the
+ * other entries keep their weights.
+ *
+ * <p>Entries: {@code item}, {@code tag}, {@code loot_table} (by id or inline), {@code empty}, {@code dynamic} (gives
+ * nothing), {@code alternatives}, {@code group}, {@code sequence}. Numbers: plain, {@code constant}, {@code uniform},
+ * {@code binomial}, {@code sum}, 1.13-1.16's {@code {min, max}}; {@code score}, {@code storage} and
+ * {@code enchantment_level} are 0. Conditions and functions: see {@link #condition} and {@link #function}; one this
+ * reader lacks is logged once (a condition counts as false, a function leaves the item as it is). Conditions and
+ * functions are read under {@code condition}/{@code function} and 26.3's {@code type}.
+ *
+ * @since 1.8.0
+ */
+public final class ModernLoot {
+
+    private static final Set<String> REPORTED = Collections.synchronizedSet(new HashSet<String>());
+
+    /** Functions that change only what 1.12.2 cannot show or keep (components, banners, maps): the item stays as it is. */
+    private static final Set<String> KEEP = new HashSet<String>(java.util.Arrays.asList(
+            "explosion_decay", "apply_bonus", "copy_name", "copy_nbt", "copy_components", "copy_state", "copy_custom_data",
+            "set_contents", "modify_contents", "set_loot_table", "set_stew_effect", "exploration_map", "set_banner_pattern",
+            "set_instrument", "fill_player_head", "set_attributes", "set_book_cover", "set_written_book_pages",
+            "set_writable_book_pages", "toggle_tooltips", "set_fireworks", "set_firework_explosion", "set_custom_model_data",
+            "set_ominous_bottle_amplifier", "set_random_dyes", "set_random_potion", "discard"));
+
+    private ModernLoot() {
+    }
+
+    /** One roll: the random, the 1.12.2 context it came from, and the format of the pack the table is from. */
+    public static final class Context {
+        public final Random random;
+        @Nullable
+        public final LootContext legacy;
+        /** The pack's format; null reads ids as today's. */
+        @Nullable
+        public final PackFormat format;
+        int depth;
+
+        public Context(Random random, @Nullable LootContext legacy, @Nullable PackFormat format) {
+            this.random = random;
+            this.legacy = legacy;
+            this.format = format;
+        }
+
+        float luck() {
+            return this.legacy == null ? 0.0F : this.legacy.getLuck();
+        }
+
+        int looting() {
+            return this.legacy == null ? 0 : Math.max(0, this.legacy.getLootingModifier());
+        }
+
+        boolean killedByPlayer() {
+            return this.legacy != null && this.legacy.getKillerPlayer() != null;
+        }
+
+        @Nullable
+        Entity entity() {
+            return this.legacy == null ? null : this.legacy.getLootedEntity();
+        }
+
+        @Nullable
+        WorldServer world() {
+            return this.legacy == null ? null : this.legacy.getWorld();
+        }
+    }
+
+    /** Rolls a whole table: every pool, then the table's functions. */
+    public static List<ItemStack> roll(JsonObject table, Context ctx) {
+        List<ItemStack> out = new ArrayList<ItemStack>();
+        if (ctx.depth > 16 || !table.has("pools")) {
+            return out;
+        }
+        for (JsonElement p : table.getAsJsonArray("pools")) {
+            if (p.isJsonObject()) {
+                rollPool(p.getAsJsonObject(), ctx, out, Collections.<Candidate>emptyList());
+            }
+        }
+        return applyFunctions(table, out, ctx);
+    }
+
+    // ---- pools and entries
+
+    /** A choice in a pool roll: its weight, and what it adds. */
+    interface Candidate {
+        int weight();
+
+        void add(List<ItemStack> out, Context ctx);
+    }
+
+    /**
+     * Rolls one pool into {@code out}: its rolls, each a weighted pick among the entries that expand (and the
+     * {@code extra} candidates 1.12.2 code added to the pool), then the pool's functions.
+     */
+    static void rollPool(JsonObject pool, Context ctx, List<ItemStack> out, List<Candidate> extra) {
+        if (!conditions(pool, ctx)) {
+            return;
+        }
+        int rolls = intOf(pool.get("rolls"), ctx, 1) + MathHelper.floor(floatOf(pool.get("bonus_rolls"), ctx, 0.0F) * ctx.luck());
+        List<ItemStack> made = new ArrayList<ItemStack>();
+        JsonArray entries = pool.has("entries") ? pool.getAsJsonArray("entries") : new JsonArray();
+        for (int r = 0; r < rolls; r++) {
+            List<Candidate> live = new ArrayList<Candidate>();
+            for (JsonElement e : entries) {
+                if (e.isJsonObject()) {
+                    expand(e.getAsJsonObject(), ctx, live);
+                }
+            }
+            live.addAll(extra);
+            Candidate chosen = pick(live, ctx.random);
+            if (chosen != null) {
+                chosen.add(made, ctx);
+            }
+        }
+        out.addAll(applyFunctions(pool, made, ctx));
+    }
+
+    @Nullable
+    private static Candidate pick(List<Candidate> live, Random random) {
+        if (live.isEmpty()) {
+            return null;
+        }
+        if (live.size() == 1) {
+            return live.get(0);
+        }
+        int total = 0;
+        for (Candidate c : live) {
+            total += Math.max(0, c.weight());
+        }
+        if (total <= 0) {
+            return null;
+        }
+        int at = random.nextInt(total);
+        for (Candidate c : live) {
+            at -= Math.max(0, c.weight());
+            if (at < 0) {
+                return c;
+            }
+        }
+        return null;
+    }
+
+    /** @return true when the entry expanded (its conditions held and, for an item, the item exists) */
+    private static boolean expand(JsonObject e, Context ctx, List<Candidate> out) {
+        if (!conditions(e, ctx)) {
+            return false;
+        }
+        String type = name(string(e, "type", "item"));
+        switch (type) {
+            case "alternatives":
+                for (JsonElement c : children(e)) {
+                    if (c.isJsonObject() && expand(c.getAsJsonObject(), ctx, out)) {
+                        return true;
+                    }
+                }
+                return false;
+            case "group":
+                for (JsonElement c : children(e)) {
+                    if (c.isJsonObject()) {
+                        expand(c.getAsJsonObject(), ctx, out);
+                    }
+                }
+                return true;
+            case "sequence":
+                for (JsonElement c : children(e)) {
+                    if (c.isJsonObject() && !expand(c.getAsJsonObject(), ctx, out)) {
+                        return false;
+                    }
+                }
+                return true;
+            case "item": {
+                ItemStack stack = item(string(e, "name", "minecraft:air"), ctx.format);
+                if (stack.isEmpty()) {
+                    return false;
+                }
+                out.add(leaf(e, ctx, (list, c) -> list.add(stack.copy())));
+                return true;
+            }
+            case "tag": {
+                String tag = string(e, "name", "");
+                List<ItemStack> stacks = new ArrayList<ItemStack>();
+                for (ItemStack s : Tags.item(tag).stacks()) {
+                    ItemStack one = s.copy();
+                    if (one.getMetadata() == net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE) {
+                        one.setItemDamage(0);
+                    }
+                    stacks.add(one);
+                }
+                if (e.has("expand") && e.get("expand").getAsBoolean()) {
+                    for (ItemStack s : stacks) {
+                        out.add(leaf(e, ctx, (list, c) -> list.add(s.copy())));
+                    }
+                    return !stacks.isEmpty();
+                }
+                out.add(leaf(e, ctx, (list, c) -> {
+                    for (ItemStack s : stacks) {
+                        list.add(s.copy());
+                    }
+                }));
+                return true;
+            }
+            case "loot_table": {
+                JsonElement value = e.has("value") ? e.get("value") : e.get("name");
+                out.add(leaf(e, ctx, (list, c) -> list.addAll(rollReference(value, c))));
+                return true;
+            }
+            case "empty":
+            case "dynamic":
+                out.add(leaf(e, ctx, (list, c) -> {
+                }));
+                return true;
+            default:
+                report("entry type " + type);
+                return false;
+        }
+    }
+
+    private static JsonArray children(JsonObject e) {
+        return e.has("children") ? e.getAsJsonArray("children") : new JsonArray();
+    }
+
+    private interface Adds {
+        void add(List<ItemStack> out, Context ctx);
+    }
+
+    /** A leaf entry: weight and quality with luck, and the entry's functions over what it adds. */
+    private static Candidate leaf(JsonObject e, Context ctx, Adds adds) {
+        int weight = Math.max(0, MathHelper.floor(intOf(e.get("weight"), ctx, 1) + intOf(e.get("quality"), ctx, 0) * ctx.luck()));
+        return new Candidate() {
+            @Override
+            public int weight() {
+                return weight;
+            }
+
+            @Override
+            public void add(List<ItemStack> out, Context c) {
+                List<ItemStack> made = new ArrayList<ItemStack>();
+                adds.add(made, c);
+                out.addAll(applyFunctions(e, made, c));
+            }
+        };
+    }
+
+    private static List<ItemStack> rollReference(@Nullable JsonElement value, Context ctx) {
+        if (value == null) {
+            return Collections.emptyList();
+        }
+        ctx.depth++;
+        try {
+            if (value.isJsonObject()) {
+                return roll(value.getAsJsonObject(), ctx);
+            }
+            String id = value.getAsString();
+            PackLootTables.Found found = PackLootTables.find(id);
+            if (found != null) {
+                Context sub = new Context(ctx.random, ctx.legacy, found.format);
+                sub.depth = ctx.depth;
+                return roll(found.json, sub);
+            }
+            WorldServer world = ctx.world();
+            if (world == null || ctx.legacy == null) {
+                return Collections.emptyList();
+            }
+            String legacy = ModernPalette.lootTable(id);
+            LootTable t = world.getLootTableManager().getLootTableFromLocation(location(legacy == null ? id : legacy));
+            return t.generateLootForPools(ctx.random, ctx.legacy);
+        } finally {
+            ctx.depth--;
+        }
+    }
+
+    // ---- ids
+
+    /** @return 1.12.2's stack for an item id as a pack of this format names it (count 1), or EMPTY */
+    public static ItemStack item(String id, @Nullable PackFormat format) {
+        String name = id.indexOf(':') < 0 ? "minecraft:" + id : id;
+        Entry today = format == null ? Catalog.item(name) : Catalog.at(format).item(name);
+        if (today != null) {
+            ItemStack s = Tags.modernStack(today.id);
+            if (!s.isEmpty()) {
+                return s;
+            }
+        }
+        if ("minecraft:air".equals(name)) {
+            return ItemStack.EMPTY;
+        }
+        return Tags.modernStack(name);
+    }
+
+    @Nullable
+    static Enchantment enchantment(String id) {
+        String name = id.indexOf(':') < 0 ? "minecraft:" + id : id;
+        if ("minecraft:sweeping_edge".equals(name)) {
+            name = "minecraft:sweeping";
+        }
+        Enchantment e = Enchantment.getEnchantmentByLocation(name);
+        if (e == null && name.startsWith("minecraft:")) {
+            e = Tags.familyEnchantment(name);
+        }
+        return e;
+    }
+
+    private static ResourceLocation location(String id) {
+        int colon = id.indexOf(':');
+        return colon < 0 ? new ResourceLocation("minecraft", id) : new ResourceLocation(id.substring(0, colon), id.substring(colon + 1));
+    }
+
+    // ---- numbers
+
+    static float floatOf(@Nullable JsonElement e, Context ctx, float fallback) {
+        if (e == null || e.isJsonNull()) {
+            return fallback;
+        }
+        if (e.isJsonPrimitive()) {
+            return e.getAsFloat();
+        }
+        JsonObject o = e.getAsJsonObject();
+        String type = o.has("type") ? name(o.get("type").getAsString()) : (o.has("min") || o.has("max") ? "uniform" : "constant");
+        switch (type) {
+            case "constant":
+                return floatOf(o.get("value"), ctx, fallback);
+            case "uniform": {
+                float min = floatOf(o.get("min"), ctx, 0.0F);
+                float max = floatOf(o.get("max"), ctx, min);
+                return max <= min ? min : min + ctx.random.nextFloat() * (max - min);
+            }
+            case "binomial":
+                return binomial(o, ctx);
+            case "sum": {
+                float sum = 0.0F;
+                if (o.has("summands")) {
+                    for (JsonElement s : o.getAsJsonArray("summands")) {
+                        sum += floatOf(s, ctx, 0.0F);
+                    }
+                }
+                return sum;
+            }
+            default:
+                // score, storage, enchantment_level: nothing to read on 1.12.2
+                return 0.0F;
+        }
+    }
+
+    static int intOf(@Nullable JsonElement e, Context ctx, int fallback) {
+        if (e == null || e.isJsonNull()) {
+            return fallback;
+        }
+        if (e.isJsonPrimitive()) {
+            return Math.round(e.getAsFloat());
+        }
+        JsonObject o = e.getAsJsonObject();
+        String type = o.has("type") ? name(o.get("type").getAsString()) : (o.has("min") || o.has("max") ? "uniform" : "constant");
+        if ("uniform".equals(type)) {
+            int min = o.has("type") ? intOf(o.get("min"), ctx, 0) : MathHelper.floor(floatOf(o.get("min"), ctx, 0.0F));
+            int max = o.has("type") ? intOf(o.get("max"), ctx, min) : MathHelper.floor(floatOf(o.get("max"), ctx, min));
+            return max <= min ? min : MathHelper.getInt(ctx.random, min, max);
+        }
+        if ("binomial".equals(type)) {
+            return (int) binomial(o, ctx);
+        }
+        return Math.round(floatOf(e, ctx, fallback));
+    }
+
+    private static float binomial(JsonObject o, Context ctx) {
+        int n = intOf(o.get("n"), ctx, 0);
+        float p = floatOf(o.get("p"), ctx, 0.0F);
+        int k = 0;
+        for (int i = 0; i < n; i++) {
+            if (ctx.random.nextFloat() < p) {
+                k++;
+            }
+        }
+        return k;
+    }
+
+    /** 1.21's level-based value at an enchantment level. */
+    static float levelBased(@Nullable JsonElement e, int level, float fallback) {
+        if (e == null || e.isJsonNull()) {
+            return fallback;
+        }
+        if (e.isJsonPrimitive()) {
+            return e.getAsFloat();
+        }
+        JsonObject o = e.getAsJsonObject();
+        switch (name(string(o, "type", "constant"))) {
+            case "linear":
+                return levelBased(o.get("base"), level, 0.0F) + levelBased(o.get("per_level_above_first"), level, 0.0F) * (level - 1);
+            case "clamped":
+                return MathHelper.clamp(levelBased(o.get("value"), level, 0.0F), levelBased(o.get("min"), level, 0.0F),
+                        levelBased(o.get("max"), level, Float.MAX_VALUE));
+            case "fraction": {
+                float d = levelBased(o.get("denominator"), level, 1.0F);
+                return d == 0.0F ? 0.0F : levelBased(o.get("numerator"), level, 0.0F) / d;
+            }
+            case "levels_squared":
+                return level * level + levelBased(o.get("added"), level, 0.0F);
+            default:
+                return levelBased(o.get("value"), level, fallback);
+        }
+    }
+
+    // ---- conditions
+
+    static boolean conditions(JsonObject holder, Context ctx) {
+        if (!holder.has("conditions")) {
+            return true;
+        }
+        for (JsonElement c : holder.getAsJsonArray("conditions")) {
+            if (!c.isJsonObject() || !condition(c.getAsJsonObject(), ctx)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * {@code random_chance}, {@code random_chance_with_looting}, {@code random_chance_with_enchanted_bonus},
+     * {@code killed_by_player}, {@code inverted}, {@code any_of}/{@code alternative}, {@code all_of},
+     * {@code survives_explosion} (no explosion rolls these tables), {@code table_bonus} (no tool: its first chance),
+     * {@code entity_properties} (the entity's {@code is_on_fire} flag only), {@code weather_check}; {@code match_tool}
+     * and {@code damage_source_properties} are false (no tool or source to test here).
+     */
+    static boolean condition(JsonObject c, Context ctx) {
+        String type = name(string(c, "condition", string(c, "type", "")));
+        switch (type) {
+            case "random_chance":
+                return ctx.random.nextFloat() < floatOf(c.get("chance"), ctx, 1.0F);
+            case "random_chance_with_looting":
+                return ctx.random.nextFloat() < floatOf(c.get("chance"), ctx, 0.0F) + ctx.looting() * floatOf(c.get("looting_multiplier"), ctx, 0.0F);
+            case "random_chance_with_enchanted_bonus": {
+                int level = isLooting(string(c, "enchantment", "minecraft:looting")) ? ctx.looting() : 0;
+                float chance = level > 0 ? levelBased(c.get("enchanted_chance"), level, 0.0F)
+                        : floatOf(c.get("unenchanted_chance"), ctx, 0.0F);
+                return ctx.random.nextFloat() < chance;
+            }
+            case "killed_by_player": {
+                boolean inverse = c.has("inverse") && c.get("inverse").getAsBoolean();
+                return ctx.killedByPlayer() != inverse;
+            }
+            case "inverted":
+                return c.has("term") && !condition(c.getAsJsonObject("term"), ctx);
+            case "alternative":
+            case "any_of":
+                for (JsonElement t : c.getAsJsonArray("terms")) {
+                    if (condition(t.getAsJsonObject(), ctx)) {
+                        return true;
+                    }
+                }
+                return false;
+            case "all_of":
+                for (JsonElement t : c.getAsJsonArray("terms")) {
+                    if (!condition(t.getAsJsonObject(), ctx)) {
+                        return false;
+                    }
+                }
+                return true;
+            case "survives_explosion":
+                return true;
+            case "table_bonus": {
+                JsonArray chances = c.getAsJsonArray("chances");
+                return chances != null && chances.size() > 0 && ctx.random.nextFloat() < chances.get(0).getAsFloat();
+            }
+            case "entity_properties":
+                return entityProperties(c, ctx);
+            case "weather_check": {
+                WorldServer w = ctx.world();
+                if (w == null) {
+                    return false;
+                }
+                return (!c.has("raining") || c.get("raining").getAsBoolean() == w.isRaining())
+                        && (!c.has("thundering") || c.get("thundering").getAsBoolean() == w.isThundering());
+            }
+            case "match_tool":
+            case "damage_source_properties":
+                return false;
+            default:
+                report("condition " + type);
+                return false;
+        }
+    }
+
+    private static boolean isLooting(String id) {
+        return "minecraft:looting".equals(id.indexOf(':') < 0 ? "minecraft:" + id : id);
+    }
+
+    private static boolean entityProperties(JsonObject c, Context ctx) {
+        Entity entity = ctx.entity();
+        if (entity == null) {
+            return false;
+        }
+        if (!c.has("predicate") || !c.get("predicate").isJsonObject()) {
+            return true;
+        }
+        JsonObject p = c.getAsJsonObject("predicate");
+        for (Map.Entry<String, JsonElement> e : p.entrySet()) {
+            if (!"flags".equals(e.getKey())) {
+                report("entity_properties predicate " + e.getKey());
+                return false;
+            }
+        }
+        JsonObject flags = p.has("flags") ? p.getAsJsonObject("flags") : new JsonObject();
+        for (Map.Entry<String, JsonElement> f : flags.entrySet()) {
+            boolean want = f.getValue().getAsBoolean();
+            boolean have;
+            switch (f.getKey()) {
+                case "is_on_fire": have = entity.isBurning(); break;
+                case "is_sneaking": have = entity.isSneaking(); break;
+                case "is_sprinting": have = entity.isSprinting(); break;
+                case "is_baby": have = entity instanceof net.minecraft.entity.EntityAgeable && ((net.minecraft.entity.EntityAgeable) entity).isChild(); break;
+                default:
+                    report("entity flag " + f.getKey());
+                    return false;
+            }
+            if (have != want) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    // ---- functions
+
+    static List<ItemStack> applyFunctions(JsonObject holder, List<ItemStack> made, Context ctx) {
+        if (!holder.has("functions") || made.isEmpty()) {
+            return made;
+        }
+        List<ItemStack> out = new ArrayList<ItemStack>();
+        for (ItemStack stack : made) {
+            ItemStack s = functions(holder.getAsJsonArray("functions"), stack, ctx);
+            if (s != null && !s.isEmpty()) {
+                out.add(s);
+            }
+        }
+        return out;
+    }
+
+    @Nullable
+    private static ItemStack functions(JsonArray list, ItemStack stack, Context ctx) {
+        for (JsonElement f : list) {
+            if (!f.isJsonObject()) {
+                continue;
+            }
+            JsonObject fn = f.getAsJsonObject();
+            if (!conditions(fn, ctx)) {
+                continue;
+            }
+            stack = function(fn, stack, ctx);
+            if (stack == null || stack.isEmpty()) {
+                return null;
+            }
+        }
+        return stack;
+    }
+
+    /**
+     * {@code set_count}, {@code set_damage}, {@code set_name}, {@code set_lore}, {@code set_enchantments},
+     * {@code enchant_randomly} (1.13's {@code enchantments}, 1.20.5's {@code options}), {@code enchant_with_levels},
+     * {@code set_potion}, {@code set_nbt}/{@code set_custom_data}, {@code furnace_smelt}, {@code looting_enchant} and
+     * 1.21's {@code enchanted_count_increase}, {@code limit_count}, {@code set_item}, {@code sequence}; those in
+     * {@link #KEEP} leave the item as it is.
+     */
+    @Nullable
+    static ItemStack function(JsonObject fn, ItemStack stack, Context ctx) {
+        String type = name(string(fn, "function", string(fn, "type", "")));
+        switch (type) {
+            case "set_count": {
+                int count = intOf(fn.get("count"), ctx, 1);
+                stack.setCount(Math.max(0, fn.has("add") && fn.get("add").getAsBoolean() ? stack.getCount() + count : count));
+                return stack;
+            }
+            case "set_damage": {
+                if (stack.isItemStackDamageable()) {
+                    float f = floatOf(fn.get("damage"), ctx, 1.0F);
+                    if (fn.has("add") && fn.get("add").getAsBoolean()) {
+                        f += 1.0F - (float) stack.getItemDamage() / stack.getMaxDamage();
+                    }
+                    stack.setItemDamage(MathHelper.floor((1.0F - MathHelper.clamp(f, 0.0F, 1.0F)) * stack.getMaxDamage()));
+                }
+                return stack;
+            }
+            case "set_name": {
+                String text = text(fn.get("name"));
+                if (text != null) {
+                    stack.setStackDisplayName(text);
+                }
+                return stack;
+            }
+            case "set_lore": {
+                if (fn.has("lore") && fn.get("lore").isJsonArray()) {
+                    NBTTagList lore = new NBTTagList();
+                    for (JsonElement l : fn.getAsJsonArray("lore")) {
+                        String t = text(l);
+                        lore.appendTag(new NBTTagString(t == null ? "" : t));
+                    }
+                    stack.getOrCreateSubCompound("display").setTag("Lore", lore);
+                }
+                return stack;
+            }
+            case "set_enchantments": {
+                List<EnchantmentData> list = new ArrayList<EnchantmentData>();
+                if (fn.has("enchantments") && fn.get("enchantments").isJsonObject()) {
+                    for (Map.Entry<String, JsonElement> e : fn.getAsJsonObject("enchantments").entrySet()) {
+                        Enchantment ench = enchantment(e.getKey());
+                        int level = intOf(e.getValue(), ctx, 1);
+                        if (ench != null && level > 0) {
+                            list.add(new EnchantmentData(ench, level));
+                        }
+                    }
+                }
+                return enchant(stack, list);
+            }
+            case "enchant_randomly":
+                return enchantRandomly(fn, stack, ctx);
+            case "enchant_with_levels": {
+                boolean treasure = !fn.has("treasure") || fn.get("treasure").getAsBoolean();
+                return EnchantmentHelper.addRandomEnchantment(ctx.random, stack, intOf(fn.get("levels"), ctx, 1), treasure);
+            }
+            case "set_potion": {
+                PotionType potion = PotionType.REGISTRY.getObject(location(string(fn, "id", "minecraft:empty")));
+                if (potion != null) {
+                    PotionUtils.addPotionToItemStack(stack, potion);
+                }
+                return stack;
+            }
+            case "set_nbt":
+            case "set_custom_data":
+                return withTag(stack, fn.get("tag"));
+            case "furnace_smelt": {
+                ItemStack smelted = FurnaceRecipes.instance().getSmeltingResult(stack);
+                if (smelted.isEmpty()) {
+                    return stack;
+                }
+                ItemStack out = smelted.copy();
+                out.setCount(stack.getCount());
+                return out;
+            }
+            case "looting_enchant":
+                return looting(fn, stack, ctx);
+            case "enchanted_count_increase":
+                return isLooting(string(fn, "enchantment", "minecraft:looting")) ? looting(fn, stack, ctx) : stack;
+            case "limit_count": {
+                JsonElement limit = fn.get("limit");
+                if (limit != null && limit.isJsonObject()) {
+                    JsonObject l = limit.getAsJsonObject();
+                    int count = stack.getCount();
+                    if (l.has("min")) {
+                        count = Math.max(count, intOf(l.get("min"), ctx, count));
+                    }
+                    if (l.has("max")) {
+                        count = Math.min(count, intOf(l.get("max"), ctx, count));
+                    }
+                    stack.setCount(count);
+                } else if (limit != null) {
+                    stack.setCount(Math.min(stack.getCount(), intOf(limit, ctx, stack.getCount())));
+                }
+                return stack;
+            }
+            case "set_item": {
+                ItemStack other = item(string(fn, "item", "minecraft:air"), ctx.format);
+                if (other.isEmpty()) {
+                    return stack;
+                }
+                other.setCount(stack.getCount());
+                return other;
+            }
+            case "sequence":
+                return fn.has("functions") ? functions(fn.getAsJsonArray("functions"), stack, ctx) : stack;
+            default:
+                if (!KEEP.contains(type)) {
+                    report("function " + type);
+                }
+                return stack;
+        }
+    }
+
+    private static ItemStack looting(JsonObject fn, ItemStack stack, Context ctx) {
+        int looting = ctx.looting();
+        if (looting <= 0 || !ctx.killedByPlayer() && ctx.legacy != null && ctx.legacy.getKiller() == null) {
+            return stack;
+        }
+        float add = floatOf(fn.get("count"), ctx, 0.0F) * looting;
+        int count = stack.getCount() + Math.round(add);
+        int limit = fn.has("limit") ? fn.get("limit").getAsInt() : 0;
+        stack.setCount(limit > 0 ? Math.min(count, limit) : count);
+        return stack;
+    }
+
+    private static ItemStack enchantRandomly(JsonObject fn, ItemStack stack, Context ctx) {
+        boolean book = stack.getItem() == Items.BOOK;
+        List<Enchantment> options = new ArrayList<Enchantment>();
+        JsonElement listed = fn.has("options") ? fn.get("options") : fn.get("enchantments");
+        if (listed != null && listed.isJsonPrimitive() && listed.getAsString().startsWith("#")) {
+            // An enchantment tag (1.21's #minecraft:on_random_loot): 1.12.2 has no enchantment tags, so every
+            // enchantment, as 1.20's enchant_randomly with no list.
+            listed = null;
+        }
+        if (listed != null) {
+            List<String> ids = new ArrayList<String>();
+            if (listed.isJsonArray()) {
+                for (JsonElement o : listed.getAsJsonArray()) {
+                    ids.add(o.getAsString());
+                }
+            } else {
+                ids.add(listed.getAsString());
+            }
+            for (String id : ids) {
+                Enchantment e = enchantment(id);
+                if (e != null && (book || e.canApply(stack))) {
+                    options.add(e);
+                }
+            }
+        } else {
+            for (Enchantment e : Enchantment.REGISTRY) {
+                if (book || e.canApply(stack)) {
+                    options.add(e);
+                }
+            }
+        }
+        if (options.isEmpty()) {
+            return stack;
+        }
+        Enchantment e = options.get(ctx.random.nextInt(options.size()));
+        int level = MathHelper.getInt(ctx.random, e.getMinLevel(), e.getMaxLevel());
+        return enchant(stack, Collections.singletonList(new EnchantmentData(e, level)));
+    }
+
+    private static ItemStack enchant(ItemStack stack, List<EnchantmentData> list) {
+        if (list.isEmpty()) {
+            return stack;
+        }
+        ItemStack out = stack;
+        if (stack.getItem() == Items.BOOK) {
+            out = new ItemStack(Items.ENCHANTED_BOOK, stack.getCount());
+        }
+        for (EnchantmentData d : list) {
+            if (out.getItem() == Items.ENCHANTED_BOOK) {
+                ItemEnchantedBook.addEnchantment(out, d);
+            } else {
+                out.addEnchantment(d.enchantment, d.enchantmentLevel);
+            }
+        }
+        return out;
+    }
+
+    private static ItemStack withTag(ItemStack stack, @Nullable JsonElement tag) {
+        if (tag == null) {
+            return stack;
+        }
+        try {
+            NBTTagCompound nbt = JsonToNBT.getTagFromJson(tag.isJsonPrimitive() ? tag.getAsString() : tag.toString());
+            NBTTagCompound mine = stack.hasTagCompound() ? stack.getTagCompound() : new NBTTagCompound();
+            mine.merge(nbt);
+            stack.setTagCompound(mine);
+        } catch (NBTException e) {
+            report("bad nbt " + tag);
+        }
+        return stack;
+    }
+
+    /** @return a text component's plain text (a string, or JSON text), or null */
+    @Nullable
+    private static String text(@Nullable JsonElement e) {
+        if (e == null || e.isJsonNull()) {
+            return null;
+        }
+        try {
+            if (e.isJsonPrimitive()) {
+                String s = e.getAsString();
+                // 1.14-1.20.4 write the component as a JSON string; 1.20.5 on as JSON itself.
+                if (s.startsWith("{") || s.startsWith("[") || s.startsWith("\"")) {
+                    ITextComponent c = ITextComponent.Serializer.jsonToComponent(s);
+                    return c == null ? s : c.getUnformattedText();
+                }
+                return s;
+            }
+            ITextComponent c = ITextComponent.Serializer.fromJsonLenient(e.toString());
+            return c == null ? null : c.getUnformattedText();
+        } catch (RuntimeException ex) {
+            return e.isJsonPrimitive() ? e.getAsString() : null;
+        }
+    }
+
+    // ---- small helpers
+
+    /** {@code minecraft:item} and {@code item} are {@code item}. */
+    static String name(String id) {
+        int colon = id.indexOf(':');
+        return (colon < 0 ? id : id.substring(colon + 1)).toLowerCase(Locale.ROOT);
+    }
+
+    static String string(JsonObject o, String key, String fallback) {
+        JsonElement e = o.get(key);
+        return e != null && e.isJsonPrimitive() ? e.getAsString() : fallback;
+    }
+
+    private static void report(String what) {
+        if (REPORTED.add(what)) {
+            BackportCore.LOGGER.info("Data pack loot: {} is not read on 1.12.2; it is skipped.", what);
+        }
+    }
+}

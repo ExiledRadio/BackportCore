@@ -125,6 +125,7 @@ public final class LootModifiers {
         registerType(new ResourceLocation(BackportCore.MOD_ID, "none"), json -> (list, ctx) -> list);
         ModernConditions.register();
         MinecraftForge.EVENT_BUS.register(new LootHooks());
+        MinecraftForge.EVENT_BUS.register(new PackLootTables());
     }
 
     // ---------------------------------------------------------------------------------------------
