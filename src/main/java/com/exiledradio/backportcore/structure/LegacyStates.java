@@ -37,7 +37,29 @@ public final class LegacyStates {
      */
     @Nullable
     public static Modern modern(String legacyName, Map<String, String> props) {
+        if ("minecraft:double_plant".equals(legacyName) && "upper".equals(props.get("half"))) {
+            // The Flattening table sends every upper half to peony's (1.13's fixer then reads the lower half); a full
+            // 1.12.2 state (getActualState) names its variant, so it becomes that plant's own top.
+            String plant = DOUBLE_PLANT_TOPS.get(props.get("variant"));
+            if (plant != null) {
+                Map<String, String> half = new java.util.HashMap<String, String>();
+                half.put("half", "upper");
+                return new Modern(plant, half);
+            }
+        }
         return index().get(key(legacyName, props));
+    }
+
+    /** 1.12.2's {@code double_plant} variants and the blocks they became. */
+    private static final Map<String, String> DOUBLE_PLANT_TOPS = new java.util.HashMap<String, String>();
+
+    static {
+        DOUBLE_PLANT_TOPS.put("sunflower", "minecraft:sunflower");
+        DOUBLE_PLANT_TOPS.put("syringa", "minecraft:lilac");
+        DOUBLE_PLANT_TOPS.put("double_grass", "minecraft:tall_grass");
+        DOUBLE_PLANT_TOPS.put("double_fern", "minecraft:large_fern");
+        DOUBLE_PLANT_TOPS.put("double_rose", "minecraft:rose_bush");
+        DOUBLE_PLANT_TOPS.put("paeonia", "minecraft:peony");
     }
 
     /**
