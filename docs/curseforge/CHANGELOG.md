@@ -15,6 +15,14 @@
 *   `/effect` takes today's syntax: `/effect give <targets> <effect> [seconds|infinite] [amplifier] [hideParticles]` and `/effect clear [targets] [effect]`, with today's messages. `infinite` effects never run out and show as ∞ from the 1.19.4 look on; milk still clears them. The old `/effect <player> ...` keeps working. Setting: Modern Command Syntax (on).
 *   Smooth camera height when crouching (MC-48401), as in 1.14: the camera glides to its new height instead of jumping, also when swimming, crawling or gliding. It works with Core's swimming, crawling and shorter crouch off, so Aqua Acrobatics isn't needed for it. Setting: Smooth Camera Height (on). Off by itself with Aqua Acrobatics or RandomPatches, which have their own.
 *   Fixed: a crash when opening the inventory or the creative Inventory tab with a mod whose player render handler fails there, such as Star Tech. Core now stops drawing the player in the inventory for that session and logs which mod failed. New setting: Player in Inventory (on), to turn the player there off.
+*   `/experience add|set|query` (and `/xp add|set|query`) with points or levels, today's messages. The old `/xp 5L` keeps working.
+*   `/tp` and `/teleport` take `facing <x y z>` and `facing entity <target> [eyes|feet]`. Every old form keeps working.
+*   `/enchant` takes `minecraft:` enchantment names, works on any mob holding an item, and reports with today's messages.
+*   `/clear` takes plain item ids (`/clear @a minecraft:stone`) and reports with today's messages. The old data value and NBT arguments keep working, so a most-to-remove count goes fourth: `/clear @a stone -1 5`.
+*   `/weather clear|rain|thunder [duration]` takes today's time units (`600t`, `30s`, `1d`); without a duration it picks today's random length. A bare number is still seconds, as before.
+*   `/setworldspawn [pos [angle]]` and `/spawnpoint [targets [pos [angle]]]` with today's messages. The angle is accepted but not kept (1.12.2 can't store it).
+*   `/defaultgamemode` and `/difficulty` suggest today's names and still take the old numbers; `/difficulty` alone tells the current one.
+*   New `/tag <targets> add|remove|list` and `/team` (list, add, remove, empty, join, leave, modify) as today, on the same tags and teams as `/scoreboard`, which keeps working.
 
 # 1.7.1
 

@@ -64,6 +64,21 @@ public final class Args {
         }
     }
 
+    /**
+     * 26.3's {@code EntityArgument.players()}: any number of players, by selector, name or UUID ("No player was
+     * found" when none).
+     */
+    public static List<EntityPlayerMP> players(MinecraftServer server, ICommandSender sender, String word) throws CommandException {
+        if (EntitySelector.isSelector(word)) {
+            List<EntityPlayerMP> found = EntitySelector.matchEntities(sender, word, EntityPlayerMP.class);
+            if (found.isEmpty()) {
+                throw new CommandException("argument.entity.notfound.player");
+            }
+            return found;
+        }
+        return java.util.Collections.singletonList(player(server, sender, word));
+    }
+
     /** {@code IntegerArgumentType.integer(min, max)}: "Integer must not be less than %s: found %s" and the like. */
     public static int intArg(String word, int min, int max) throws CommandException {
         int value = intArg(word);

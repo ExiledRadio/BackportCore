@@ -191,6 +191,7 @@ final class CommandTests {
         scheduleRandom();
         scheduleOthers();
         scheduleEffect();
+        ModernCommandTests.schedule();
     }
 
     private static void scheduleTick() {
