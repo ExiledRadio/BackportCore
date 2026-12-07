@@ -711,6 +711,16 @@ final class ModernPack extends net.minecraft.client.resources.AbstractResourcePa
         files.close();
     }
 
+    /** @return the version this pack is read as (its newest format's), or null when that is not a version */
+    @Nullable
+    com.exiledradio.backportcore.presentation.GameVersion madeFor() {
+        try {
+            return com.exiledradio.backportcore.presentation.GameVersion.parse(PackNames.lineName(line));
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
     @Override
     public String toString() {
         return "ModernPack[" + getPackName() + ", format " + format + (newest != format ? "-" + newest : "") + ", read as "

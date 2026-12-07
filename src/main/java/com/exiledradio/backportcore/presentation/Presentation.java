@@ -695,7 +695,26 @@ public final class Presentation {
             return installed;
         }
         com.exiledradio.backportcore.CoreConfig.LookAndFeelSettings s = com.exiledradio.backportcore.CoreConfig.lookAndFeel;
-        return resolveLook(installed, s.newerLook && (area == null || area.switchOn()), s.newestLook);
+        GameVersion v = resolveLook(installed, s.newerLook && (area == null || area.switchOn()), s.newestLook);
+        GameVersion pack = packTextures;
+        if (area == LookArea.TEXTURES && pack != null) {
+            // A picked resource pack made for a later version draws that version's textures, whatever the settings:
+            // it has only those (each mob's own spawn egg, not 1.12.2's tinted one), and the default would show.
+            GameVersion lifted = installed.compareTo(pack) < 0 ? installed : pack;
+            if (lifted.compareTo(v) > 0) {
+                return lifted;
+            }
+        }
+        return v;
+    }
+
+    /** The newest version a picked modern resource pack was made for, or null: the Textures look is at least that. */
+    @Nullable
+    private static volatile GameVersion packTextures;
+
+    /** From the client's modern resource packs at each resource load: the newest version a picked pack was made for. */
+    public static void setPackTextures(@Nullable GameVersion version) {
+        packTextures = version;
     }
 
     /**

@@ -263,6 +263,14 @@ public final class ModernPacks implements IResourceManagerReloadListener {
             }
         }
         BackportCore.LOGGER.info("Modern resource packs: {}", ModernPack.describe(new ArrayList<>(views.values())));
+        com.exiledradio.backportcore.presentation.GameVersion newest = null;
+        for (ModernPack v : views.values()) {
+            com.exiledradio.backportcore.presentation.GameVersion made = v.madeFor();
+            if (made != null && (newest == null || made.compareTo(newest) > 0)) {
+                newest = made;
+            }
+        }
+        com.exiledradio.backportcore.presentation.Presentation.setPackTextures(newest);
     }
 
     /**
