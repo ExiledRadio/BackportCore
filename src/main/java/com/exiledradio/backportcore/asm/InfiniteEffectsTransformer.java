@@ -5,6 +5,7 @@ import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.IntInsnNode;
@@ -12,17 +13,15 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * Patch P134 (docs/PATCHES.md): 1.19.4's infinite effects ({@code command.InfiniteEffects}). Three classes, each all
  * or nothing, one log line when its shape differs:
  * <ul>
  * <li>{@code PotionEffect.onUpdate}: {@code if (InfiniteEffects.tick(this, entity)) return true;} first.</li>
- * <li>{@code SPacketEntityEffect(int, PotionEffect)}: before its return,
- * {@code this.duration = InfiniteEffects.packetDuration(this.duration, effect)} (the field found as the one the
- * 32767 cap stores to).</li>
+ * <li>{@code SPacketEntityEffect(int, PotionEffect)}: where the two branches of the 32767 cap meet,
+ * {@code this.duration = InfiniteEffects.packetDuration(this.duration, effect)} (the field found as the one the cap
+ * stores to). Not before the return: there Mojang's frames have dropped {@code effect} (VerifyError in a real game).
+ * At the join the frame still holds it, as vanilla reads it after.</li>
  * <li>{@code Potion.getPotionDurationString} (client only): each returned string through
  * {@code presentation.client.EffectDurations.text(text, effect)}.</li>
  * </ul>
@@ -84,11 +83,7 @@ public final class InfiniteEffectsTransformer implements IClassTransformer {
         }
         FieldInsnNode cap = null;
         int caps = 0;
-        List<AbstractInsnNode> returns = new ArrayList<AbstractInsnNode>();
         for (AbstractInsnNode insn : m.instructions.toArray()) {
-            if (insn.getOpcode() == Opcodes.RETURN) {
-                returns.add(insn);
-            }
             if (insn.getOpcode() == Opcodes.PUTFIELD && "I".equals(((FieldInsnNode) insn).desc)) {
                 AbstractInsnNode before = insn.getPrevious();
                 if (before instanceof IntInsnNode && before.getOpcode() == Opcodes.SIPUSH && ((IntInsnNode) before).operand == 32767) {
@@ -97,8 +92,25 @@ public final class InfiniteEffectsTransformer implements IClassTransformer {
                 }
             }
         }
-        if (caps != 1 || returns.size() != 1) {
-            Asm.skipped(PATCH + "-packet", what, caps + " stores of 32767, " + returns.size() + " returns");
+        if (caps != 1) {
+            Asm.skipped(PATCH + "-packet", what, caps + " stores of 32767");
+            return bytes;
+        }
+        // The other branch's store to the same field, then the join: the first frame after it, with only labels and
+        // line numbers between.
+        AbstractInsnNode last = null;
+        for (AbstractInsnNode insn : m.instructions.toArray()) {
+            if (insn.getOpcode() == Opcodes.PUTFIELD && cap.owner.equals(((FieldInsnNode) insn).owner)
+                    && cap.name.equals(((FieldInsnNode) insn).name)) {
+                last = insn;
+            }
+        }
+        AbstractInsnNode join = last == null || last == cap ? null : last.getNext();
+        while (join != null && join.getOpcode() < 0 && !(join instanceof FrameNode)) {
+            join = join.getNext();
+        }
+        if (!(join instanceof FrameNode)) {
+            Asm.skipped(PATCH + "-packet", what, "no join after the cap");
             return bytes;
         }
         InsnList fix = new InsnList();
@@ -108,7 +120,8 @@ public final class InfiniteEffectsTransformer implements IClassTransformer {
         fix.add(new VarInsnNode(Opcodes.ALOAD, 2));
         fix.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK, "packetDuration", "(IL" + EFFECT + ";)I", false));
         fix.add(new FieldInsnNode(Opcodes.PUTFIELD, cap.owner, cap.name, cap.desc));
-        m.instructions.insertBefore(returns.get(0), fix);
+        m.instructions.insert(join, fix);
+        m.maxStack = Math.max(m.maxStack, 3);
         Asm.applied(PATCH + "-packet", what);
         return Asm.write(node);
     }

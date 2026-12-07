@@ -11,10 +11,12 @@ import org.objectweb.asm.tree.VarInsnNode;
 
 /**
  * Patch P125 (docs/PATCHES.md): 1.19.3's default skins ({@code client.DefaultSkins}). In
- * {@code DefaultPlayerSkin.getDefaultSkin(UUID)} and {@code getSkinType(UUID)} every {@code ARETURN} passes its value
- * through {@code DefaultSkins.skin(value, uuid)} or {@code DefaultSkins.type(value, uuid)} first. Straight-line code
- * before each return: the frames stay valid, and vanilla's body still runs (other mods' patches on it keep working).
- * Both methods must be found, or the class is left alone.
+ * {@code DefaultPlayerSkin.getDefaultSkin(UUID)} and {@code getSkinType(UUID)} the first line hands the UUID to
+ * {@code DefaultSkins.enterSkin} or {@code enterType}, and every {@code ARETURN} passes its value through
+ * {@code DefaultSkins.skin(value)} or {@code type(value)} first. The returns must not load the parameter: Mojang's
+ * frames mark it TOP once vanilla stops reading it (VerifyError in a real client). Straight-line code: the frames stay
+ * valid, and vanilla's body still runs (other mods' patches on it keep working). Both methods must be found, or the
+ * class is left alone.
  */
 public final class DefaultSkinTransformer implements IClassTransformer {
 
@@ -39,8 +41,8 @@ public final class DefaultSkinTransformer implements IClassTransformer {
             Asm.skipped(PATCH, WHAT, "getDefaultSkin or getSkinType missing or not static");
             return basicClass;
         }
-        int a = wrapReturns(skin, "skin", "(Lnet/minecraft/util/ResourceLocation;Ljava/util/UUID;)Lnet/minecraft/util/ResourceLocation;");
-        int b = wrapReturns(type, "type", "(Ljava/lang/String;Ljava/util/UUID;)Ljava/lang/String;");
+        int a = wrapReturns(skin, "enterSkin", "skin", "(Lnet/minecraft/util/ResourceLocation;)Lnet/minecraft/util/ResourceLocation;");
+        int b = wrapReturns(type, "enterType", "type", "(Ljava/lang/String;)Ljava/lang/String;");
         if (a == 0 || b == 0) {
             Asm.skipped(PATCH, WHAT, "no return found");
             return basicClass;
@@ -49,19 +51,22 @@ public final class DefaultSkinTransformer implements IClassTransformer {
         return Asm.write(node);
     }
 
-    private static int wrapReturns(MethodNode m, String hook, String desc) {
+    private static int wrapReturns(MethodNode m, String enter, String hook, String desc) {
         int n = 0;
         for (AbstractInsnNode insn = m.instructions.getFirst(); insn != null; insn = insn.getNext()) {
             if (insn.getOpcode() == Opcodes.ARETURN) {
                 InsnList wrap = new InsnList();
-                wrap.add(new VarInsnNode(Opcodes.ALOAD, 0));
-                wrap.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, hook, desc, false));
-                m.instructions.insertBefore(insn, wrap);
+                m.instructions.insertBefore(insn, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, hook, desc, false));
                 n++;
             }
         }
         if (n > 0) {
-            m.maxStack += 1;
+            // The method's first instruction: the implicit first frame still holds the parameter.
+            InsnList head = new InsnList();
+            head.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, enter, "(Ljava/util/UUID;)V", false));
+            m.instructions.insert(head);
+            m.maxStack = Math.max(m.maxStack, 1);
         }
         return n;
     }

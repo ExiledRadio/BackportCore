@@ -42,6 +42,37 @@ public final class DefaultSkins {
         return index < NAMES.length;
     }
 
+    /** The UUIDs P125's methods were called with, kept from their first line for their returns (see below). */
+    private static final ThreadLocal<UUID> SKIN_UUID = new ThreadLocal<UUID>();
+    private static final ThreadLocal<UUID> TYPE_UUID = new ThreadLocal<UUID>();
+
+    /**
+     * P125, first line of {@code getDefaultSkin(UUID)}. Mojang's frames drop the parameter once vanilla stops
+     * reading it, so a return can't load it (VerifyError); it is kept here instead.
+     */
+    public static void enterSkin(UUID uuid) {
+        SKIN_UUID.set(uuid);
+    }
+
+    /** P125, first line of {@code getSkinType(UUID)}: as {@link #enterSkin}. */
+    public static void enterType(UUID uuid) {
+        TYPE_UUID.set(uuid);
+    }
+
+    /** P125, each return of {@code getDefaultSkin(UUID)}, with the UUID {@link #enterSkin} kept. */
+    public static ResourceLocation skin(ResourceLocation vanilla) {
+        UUID uuid = SKIN_UUID.get();
+        SKIN_UUID.remove();
+        return skin(vanilla, uuid);
+    }
+
+    /** P125, each return of {@code getSkinType(UUID)}, with the UUID {@link #enterType} kept. */
+    public static String type(String vanilla) {
+        UUID uuid = TYPE_UUID.get();
+        TYPE_UUID.remove();
+        return type(vanilla, uuid);
+    }
+
     /** P125: the result of {@code getDefaultSkin(UUID)}, or 1.19.3's when the feature is on. */
     public static ResourceLocation skin(ResourceLocation vanilla, UUID uuid) {
         return uuid != null && on() ? TEXTURES[index(uuid)] : vanilla;
