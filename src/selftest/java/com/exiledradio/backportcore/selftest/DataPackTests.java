@@ -309,6 +309,16 @@ final class DataPackTests {
                     && "marked".equals(own.get(0).getDisplayName())
                     && !net.minecraft.potion.PotionUtils.getEffectsFromStack(own.get(0)).isEmpty(), own + " " + (own.isEmpty() ? "" : own.get(0).getDisplayName() + " " + own.get(0).getTagCompound()));
             List<net.minecraft.item.ItemStack> fallback = com.exiledradio.backportcore.loot.ModernLoot.roll(ws, "minecraft:chests/simple_dungeon", new java.util.Random(1), 0.0F);
+            com.exiledradio.backportcore.loot.ModernLoot.registerFunction("bcst:mark", (fn, stack, ctx) -> com.exiledradio.backportcore.loot.ModernLoot.PASS);
+            List<net.minecraft.item.ItemStack> passed = com.exiledradio.backportcore.loot.ModernLoot.roll(ws, "bcst:own", new java.util.Random(1), 0.0F);
+            check("datapacks: a function that passes leaves it to the one before", !passed.isEmpty() && "marked".equals(passed.get(0).getDisplayName()), passed);
+            List<net.minecraft.item.ItemStack> map = com.exiledradio.backportcore.loot.ModernLoot.roll(new com.google.gson.JsonParser().parse(
+                    "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:map\",\"modifier\":"
+                    + "{\"type\":\"minecraft:exploration_map\",\"destination\":\"#minecraft:on_ocean_explorer_maps\",\"decoration\":\"monument\"},"
+                    + "\"condition\":{\"type\":\"minecraft:random_chance\",\"chance\":1.0}}]}]}").getAsJsonObject(),
+                    new com.exiledradio.backportcore.loot.ModernLoot.Context(new java.util.Random(1), new net.minecraft.world.storage.loot.LootContext.Builder(ws).build(), null).at(new net.minecraft.util.math.BlockPos(0, 64, 0)));
+            check("datapacks: 26.3 modifier and condition keys, ocean explorer map", map.size() == 1
+                    && (map.get(0).getItem() == net.minecraft.init.Items.FILLED_MAP || ws.findNearestStructure("Monument", new net.minecraft.util.math.BlockPos(0, 64, 0), true) == null), map);
             check("datapacks: roll by id reads a pack table first", fallback.size() >= 1 && fallback.get(0).getItem() == net.minecraft.init.Items.DIAMOND, fallback);
         });
         then(1, "datapacks: cleanup", world -> {

@@ -194,7 +194,7 @@ public final class PackLootTables {
         net.minecraft.item.ItemStack tool = event.getHarvester() == null ? net.minecraft.item.ItemStack.EMPTY
                 : event.getHarvester().getHeldItemMainhand();
         ModernLoot.Context ctx = new ModernLoot.Context(event.getWorld().rand, null, found.format)
-                .forBlock((net.minecraft.world.WorldServer) event.getWorld(), tool);
+                .forBlock((net.minecraft.world.WorldServer) event.getWorld(), tool).at(event.getPos());
         List<net.minecraft.item.ItemStack> drops = ModernLoot.roll(found.json, ctx);
         event.getDrops().clear();
         for (net.minecraft.item.ItemStack stack : drops) {
@@ -246,7 +246,7 @@ public final class PackLootTables {
 
     /** One {@link ModernLootPool} per pack pool, named as 1.12.2's pool at that place, so a backport finds it. */
     static LootTable build(Found found, List<String> legacyNames) {
-        JsonArray functions = found.json.has("functions") ? found.json.getAsJsonArray("functions") : null;
+        JsonArray functions = ModernLoot.list(found.json, "functions", "modifier");
         List<LootPool> pools = new ArrayList<LootPool>();
         JsonArray list = found.json.has("pools") ? found.json.getAsJsonArray("pools") : new JsonArray();
         int i = 0;

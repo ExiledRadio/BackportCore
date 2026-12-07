@@ -64,13 +64,16 @@ public final class ModernLoot {
     /** Functions that change only what 1.12.2 cannot show or keep (components, banners, maps): the item stays as it is. */
     private static final Set<String> KEEP = new HashSet<String>(java.util.Arrays.asList(
             "explosion_decay", "copy_name", "copy_nbt", "copy_components", "copy_state", "copy_custom_data",
-            "set_contents", "modify_contents", "set_loot_table", "set_stew_effect", "exploration_map", "set_banner_pattern",
+            "set_contents", "modify_contents", "set_loot_table", "set_stew_effect", "set_banner_pattern",
             "set_instrument", "fill_player_head", "set_attributes", "set_book_cover", "set_written_book_pages",
             "set_writable_book_pages", "toggle_tooltips", "set_fireworks", "set_firework_explosion", "set_custom_model_data",
             "set_ominous_bottle_amplifier", "set_random_dyes", "set_random_potion", "discard"));
 
     /** Functions a mod adds or reads its own way, by name without namespace; read before the built-in ones. */
-    private static final Map<String, Function> FUNCTIONS = new java.util.concurrent.ConcurrentHashMap<String, Function>();
+    private static final Map<String, List<Function>> FUNCTIONS = new java.util.concurrent.ConcurrentHashMap<String, List<Function>>();
+
+    /** What a {@link Function} returns for a function it leaves to the next one (another mod's, then Core's). */
+    public static final ItemStack PASS = new ItemStack(Items.AIR);
     /** Where tables no pack has come from (a mod's own modern tables), in the order they were added. */
     private static final List<TableSource> SOURCES = new java.util.concurrent.CopyOnWriteArrayList<TableSource>();
 
@@ -89,9 +92,21 @@ public final class ModernLoot {
         JsonElement table(String id);
     }
 
-    /** Reads a function the way a mod needs; replaces Core's own reading of that name. */
+    /** Reads a function the way a mod needs, before Core's own reading of that name; the newest first. Return {@link #PASS} to leave it to the next. */
     public static void registerFunction(String name, Function function) {
-        FUNCTIONS.put(name(name), function);
+        FUNCTIONS.computeIfAbsent(name(name), k -> new java.util.concurrent.CopyOnWriteArrayList<Function>()).add(0, function);
+    }
+
+    /** A loot condition a mod adds or reads its own way. */
+    public interface Condition {
+        boolean test(JsonObject condition, Context ctx);
+    }
+
+    private static final Map<String, Condition> CONDITIONS = new java.util.concurrent.ConcurrentHashMap<String, Condition>();
+
+    /** Reads a condition the way a mod needs; replaces Core's own reading of that name. */
+    public static void registerCondition(String name, Condition condition) {
+        CONDITIONS.put(name(name), condition);
     }
 
     /** Adds tables to look in after the data packs, for an id and for a {@code loot_table} entry. */
@@ -108,21 +123,26 @@ public final class ModernLoot {
     private static final Set<String> BUILT_IN = new HashSet<String>(java.util.Arrays.asList(
             "set_count", "set_damage", "set_name", "set_lore", "set_enchantments", "enchant_randomly", "enchant_with_levels",
             "set_potion", "set_nbt", "set_custom_data", "furnace_smelt", "looting_enchant", "enchanted_count_increase",
-            "limit_count", "apply_bonus", "set_item", "sequence"));
+            "limit_count", "apply_bonus", "set_item", "sequence", "exploration_map"));
 
     /**
      * Rolls a table by its modern id: a data pack's first, then a mod's own source, then 1.12.2's
      * table of that name. Stacks come split to their item's size.
      */
     public static List<ItemStack> roll(WorldServer world, String id, Random random, float luck) {
-        LootContext legacy = new LootContext.Builder(world).withLuck(luck).build();
+        return roll(id, random, new LootContext.Builder(world).withLuck(luck).build(), null);
+    }
+
+    /** {@link #roll(WorldServer, String, Random, float)} inside a 1.12.2 roll, at an origin (a container's block) or null. */
+    public static List<ItemStack> roll(String id, Random random, LootContext legacy, @Nullable net.minecraft.util.math.BlockPos origin) {
+        WorldServer world = legacy.getWorld();
         List<ItemStack> out;
         PackLootTables.Found found = PackLootTables.find(id);
         JsonElement own = found == null ? source(id) : null;
         if (found != null) {
-            out = roll(found.json, new Context(random, legacy, found.format));
+            out = roll(found.json, new Context(random, legacy, found.format).at(origin));
         } else if (own != null && own.isJsonObject()) {
-            out = roll(own.getAsJsonObject(), new Context(random, legacy, null));
+            out = roll(own.getAsJsonObject(), new Context(random, legacy, null).at(origin));
         } else {
             String old = ModernPalette.lootTable(id);
             LootTable t = world.getLootTableManager().getLootTableFromLocation(location(old == null ? id : old));
@@ -165,6 +185,24 @@ public final class ModernLoot {
         /** The tool that broke the block, or EMPTY. */
         private ItemStack tool = ItemStack.EMPTY;
         int depth;
+        @Nullable
+        private net.minecraft.util.math.BlockPos origin;
+
+        /** The roll's origin (a container's or a block's position). */
+        public Context at(@Nullable net.minecraft.util.math.BlockPos origin) {
+            this.origin = origin;
+            return this;
+        }
+
+        /** @return the origin; else the looted entity's or the player's block; null with none */
+        @Nullable
+        public net.minecraft.util.math.BlockPos origin() {
+            if (this.origin != null) {
+                return this.origin;
+            }
+            Entity e = this.legacy == null ? null : this.legacy.getLootedEntity() != null ? this.legacy.getLootedEntity() : this.legacy.getKillerPlayer();
+            return e == null ? null : new net.minecraft.util.math.BlockPos(e);
+        }
 
         public Context(Random random, @Nullable LootContext legacy, @Nullable PackFormat format) {
             this.random = random;
@@ -203,7 +241,7 @@ public final class ModernLoot {
         }
 
         @Nullable
-        WorldServer world() {
+        public WorldServer world() {
             return this.legacy == null ? this.blockWorld : this.legacy.getWorld();
         }
     }
@@ -397,12 +435,14 @@ public final class ModernLoot {
             PackLootTables.Found found = PackLootTables.find(id);
             if (found != null) {
                 Context sub = new Context(ctx.random, ctx.legacy, found.format);
+                sub.origin = ctx.origin;
                 sub.depth = ctx.depth;
                 return roll(found.json, sub);
             }
             JsonElement own = source(id);
             if (own != null && own.isJsonObject()) {
                 Context sub = new Context(ctx.random, ctx.legacy, null);
+                sub.origin = ctx.origin;
                 sub.depth = ctx.depth;
                 sub.blockWorld = ctx.blockWorld;
                 sub.tool = ctx.tool;
@@ -553,10 +593,11 @@ public final class ModernLoot {
     // ---- conditions
 
     static boolean conditions(JsonObject holder, Context ctx) {
-        if (!holder.has("conditions")) {
+        JsonArray list = list(holder, "conditions", "condition");
+        if (list == null) {
             return true;
         }
-        for (JsonElement c : holder.getAsJsonArray("conditions")) {
+        for (JsonElement c : list) {
             if (!c.isJsonObject() || !condition(c.getAsJsonObject(), ctx)) {
                 return false;
             }
@@ -573,6 +614,10 @@ public final class ModernLoot {
      */
     static boolean condition(JsonObject c, Context ctx) {
         String type = name(string(c, "condition", string(c, "type", "")));
+        Condition own = CONDITIONS.get(type);
+        if (own != null) {
+            return own.test(c, ctx);
+        }
         switch (type) {
             case "random_chance":
                 return ctx.random.nextFloat() < floatOf(c.get("chance"), ctx, 1.0F);
@@ -773,12 +818,13 @@ public final class ModernLoot {
     // ---- functions
 
     static List<ItemStack> applyFunctions(JsonObject holder, List<ItemStack> made, Context ctx) {
-        if (!holder.has("functions") || made.isEmpty()) {
+        JsonArray list = list(holder, "functions", "modifier");
+        if (list == null || made.isEmpty()) {
             return made;
         }
         List<ItemStack> out = new ArrayList<ItemStack>();
         for (ItemStack stack : made) {
-            ItemStack s = functions(holder.getAsJsonArray("functions"), stack, ctx);
+            ItemStack s = functions(list, stack, ctx);
             if (s != null && !s.isEmpty()) {
                 out.add(s);
             }
@@ -814,11 +860,18 @@ public final class ModernLoot {
     @Nullable
     static ItemStack function(JsonObject fn, ItemStack stack, Context ctx) {
         String type = name(string(fn, "function", string(fn, "type", "")));
-        Function own = FUNCTIONS.get(type);
+        List<Function> own = FUNCTIONS.get(type);
         if (own != null) {
-            return own.apply(fn, stack, ctx);
+            for (Function f : own) {
+                ItemStack made = f.apply(fn, stack, ctx);
+                if (made != PASS) {
+                    return made;
+                }
+            }
         }
         switch (type) {
+            case "exploration_map":
+                return explorationMap(fn, stack, ctx);
             case "set_count": {
                 int count = intOf(fn.get("count"), ctx, 1);
                 stack.setCount(Math.max(0, fn.has("add") && fn.get("add").getAsBoolean() ? stack.getCount() + count : count));
@@ -835,6 +888,12 @@ public final class ModernLoot {
                 return stack;
             }
             case "set_name": {
+                String key = translateOnly(fn.get("name"));
+                if (key != null) {
+                    // A bare translation stays one, so each client reads it in its own language.
+                    stack.setTranslatableName(key);
+                    return stack;
+                }
                 String text = text(fn.get("name"));
                 if (text != null) {
                     stack.setStackDisplayName(text);
@@ -920,7 +979,10 @@ public final class ModernLoot {
                 return other;
             }
             case "sequence":
-                return fn.has("functions") ? functions(fn.getAsJsonArray("functions"), stack, ctx) : stack;
+            {
+                JsonArray list = list(fn, "functions", "modifier");
+                return list != null ? functions(list, stack, ctx) : stack;
+            }
             default:
                 if (!KEEP.contains(type)) {
                     report("function " + type);
@@ -1070,6 +1132,34 @@ public final class ModernLoot {
 
     // ---- small helpers
 
+    /**
+     * A holder's list: up to 26.2 {@code "functions"} and {@code "conditions"}, arrays; from 26.3
+     * {@code "modifier"} and {@code "condition"}, one object or an array.
+     */
+    @Nullable
+    public static JsonArray list(JsonObject holder, String plural, String singular) {
+        JsonElement e = holder.has(plural) ? holder.get(plural) : holder.get(singular);
+        if (e == null || e.isJsonNull()) {
+            return null;
+        }
+        if (e.isJsonArray()) {
+            return e.getAsJsonArray();
+        }
+        JsonArray one = new JsonArray();
+        one.add(e);
+        return one;
+    }
+
+    /** @return the key of a name that is only a translation ({"translate": k}), else null */
+    @Nullable
+    private static String translateOnly(@Nullable JsonElement e) {
+        if (e == null || !e.isJsonObject()) {
+            return null;
+        }
+        JsonObject o = e.getAsJsonObject();
+        return o.size() == 1 && o.has("translate") && o.get("translate").isJsonPrimitive() ? o.get("translate").getAsString() : null;
+    }
+
     /** {@code minecraft:item} and {@code item} are {@code item}. */
     public static String name(String id) {
         int colon = id.indexOf(':');
@@ -1079,6 +1169,72 @@ public final class ModernLoot {
     public static String string(JsonObject o, String key, String fallback) {
         JsonElement e = o.get(key);
         return e != null && e.isJsonPrimitive() ? e.getAsString() : fallback;
+    }
+
+    // ---- maps
+
+    /**
+     * Explorer maps: 1.12.2's own monument and mansion, and every kind a mod finds through Core's
+     * {@link com.exiledradio.backportcore.structure.Structures} (buried treasure, ocean ruins, trial chambers...).
+     * A destination tag {@code on_<kind>_maps} or {@code on_<kind>_explorer_maps} stands for that kind. With no
+     * structure found the item stays as it is, as vanilla leaves it (1.21's tables then filter it out).
+     */
+    private static ItemStack explorationMap(JsonObject fn, ItemStack stack, Context ctx) {
+        String destination = name(string(fn, "destination", "on_treasure_maps").replace("#", ""));
+        String kind = explorationKind(destination);
+        WorldServer world = ctx.world();
+        net.minecraft.util.math.BlockPos origin = ctx.origin();
+        if (kind == null || world == null || origin == null) {
+            if (kind == null) {
+                report("exploration_map to " + destination);
+            }
+            return stack;
+        }
+        boolean skip = !fn.has("skip_existing_chunks") || fn.get("skip_existing_chunks").getAsBoolean();
+        net.minecraft.util.math.BlockPos target = "Monument".equals(kind) || "Mansion".equals(kind)
+                ? world.findNearestStructure(kind, origin, skip)
+                : com.exiledradio.backportcore.structure.Structures.nearest(world, kind, origin, intOf(fn.get("search_radius"), ctx, 50));
+        if (target == null) {
+            return stack;
+        }
+        net.minecraft.world.storage.MapDecoration.Type type;
+        try {
+            type = net.minecraft.world.storage.MapDecoration.Type.valueOf(name(string(fn, "decoration", "mansion")).toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            type = net.minecraft.world.storage.MapDecoration.Type.TARGET_X;
+        }
+        ItemStack map = net.minecraft.item.ItemMap.setupNewMap(world, target.getX(), target.getZ(), (byte) intOf(fn.get("zoom"), ctx, 2), true, true);
+        net.minecraft.item.ItemMap.renderBiomePreviewMap(world, map);
+        net.minecraft.world.storage.MapData.addTargetDecoration(map, target, "+", type);
+        map.setTranslatableName("filled_map." + kind.toLowerCase(Locale.ROOT));
+        map.setCount(stack.getCount());
+        return map;
+    }
+
+    /** @return the structure kind of a map destination: "Monument" and "Mansion" for 1.12.2's own, null for none */
+    @Nullable
+    static String explorationKind(String destination) {
+        switch (destination) {
+            case "on_ocean_explorer_maps":
+            case "monument":
+            case "ocean_monument":
+                return "Monument";
+            case "on_woodland_explorer_maps":
+            case "mansion":
+            case "woodland_mansion":
+                return "Mansion";
+            case "on_treasure_maps":
+                return com.exiledradio.backportcore.structure.Structures.BURIED_TREASURE;
+            default:
+                break;
+        }
+        String kind = destination;
+        if (kind.startsWith("on_")) {
+            kind = kind.substring(3);
+            kind = kind.endsWith("_explorer_maps") ? kind.substring(0, kind.length() - 14)
+                    : kind.endsWith("_maps") ? kind.substring(0, kind.length() - 5) : kind;
+        }
+        return com.exiledradio.backportcore.structure.Structures.has(kind) ? kind : null;
     }
 
     // ---- potions
