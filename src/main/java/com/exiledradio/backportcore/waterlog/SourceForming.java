@@ -51,18 +51,28 @@ public final class SourceForming {
             return;
         }
         BlockPos pos = event.getPos();
-        consider(world, pos);
+        net.minecraft.world.chunk.Chunk chunk = world.getChunk(pos);
+        consider(world, chunk, pos);
         for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
-            consider(world, pos.offset(side));
+            consider(world, chunk, pos.offset(side));
         }
-        consider(world, pos.up());
+        consider(world, chunk, pos.up());
     }
 
-    private static void consider(World world, BlockPos pos) {
-        if (!world.isBlockLoaded(pos)) {
-            return;
+    private static void consider(World world, net.minecraft.world.chunk.Chunk chunk, BlockPos pos) {
+        IBlockState state;
+        if (pos.getX() >> 4 == chunk.x && pos.getZ() >> 4 == chunk.z) {
+            // In the changed block's chunk (loaded): read it there, as isBlockLoaded and getBlockState would.
+            if (world.isOutsideBuildHeight(pos)) {
+                return;
+            }
+            state = chunk.getBlockState(pos);
+        } else {
+            if (!world.isBlockLoaded(pos)) {
+                return;
+            }
+            state = world.getBlockState(pos);
         }
-        IBlockState state = world.getBlockState(pos);
         if (!(state.getBlock() instanceof Waterloggable) || Waterlogging.hasWater(world, pos)) {
             return;
         }
