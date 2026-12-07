@@ -2017,8 +2017,8 @@ public final class LightEngine {
                     }
                     e.genNanos += System.nanoTime() - t;
                 }
-                if (c.isLightPopulated() && e.sky && Thread.currentThread() == e.thread) {
-                    // Saved light: sections a placed block left dark before newSection.
+                if (c.isTerrainPopulated() && e.sky && Thread.currentThread() == e.thread) {
+                    // Saved light (light-populated or not yet): sections a placed block left dark before newSection.
                     e.darkAboveGround(c);
                 }
                 e.loaded(c.x, c.z);
