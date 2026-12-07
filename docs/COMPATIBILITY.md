@@ -22,6 +22,11 @@ usually work too.
   option is the supported 256-tall Nether. The Nether's layout no longer matches 1.16 for the same seed, and the 1.16
   features generate in the lower 128 blocks of a tall Nether.
 - **NetherEx** needs Nether API alongside Nether Update Backport: without it, NetherEx's biomes don't generate.
+- **YUNG's Better Caves** and **Better Mineshafts** work in Default worlds. In Caves & Cliffs worlds (the default type
+  for new worlds) they don't generate yet: those worlds keep 1.18's caves and mineshafts. Caves & Cliffs Backport's
+  next version hands them the caves from y 0 up and the mineshafts, with 1.18's caves kept below y 0.
+- **YUNG's Law** works from y 0 to its Max Altitude, so in Caves & Cliffs worlds the deepslate below y 0 can still be
+  strip mined, and Ore Deletion Mode skips deepslate ores. Both are fixed in Caves & Cliffs Backport's next version.
 
 ## Known conflicts
 
@@ -57,6 +62,7 @@ usually work too.
 | Async Logger | 2.2.3 |
 | SerializationIsBad | |
 | Distant Horizons | 3.3.3 |
+| Chunk Pregenerator | 4.4.9.3 |
 | Cleanroom, Fugue, Scalar Legacy | 0.5.17; 0.23.6, 0.25.5; 1.0.0, 1.0.1 |
 
 ## Content
@@ -72,6 +78,7 @@ usually work too.
 | Better Biome Blend | 1.2.1 |
 | Defiled Lands | 1.4.3 |
 | Traverse | 1.6.0-69 |
+| Project: Vibrant Journeys | 1.6.4 |
 | Better Nether | 0.1.8.6 |
 | Nether API, NetherEx | 1.5.4, 2.2.5 |
 | Quark, Quark: RotN Edition, Quark Oddities | r1.6-179; r1.6-192, r1.6-194 |
@@ -84,7 +91,8 @@ usually work too.
 | Pillar | 1.3.3 |
 | Recurrent Complex | 1.4.8.4 to 1.4.8.7 |
 | Dungeons and Taverns | 6.2.0 |
-| YUNG's Better Mineshafts | 2.2.1 |
+| YUNG's Better Caves, Better Mineshafts, YUNG's Law | 1.12.2-2.0.4, 2.2.1, 1.0.4 |
+| Rex's Additional Structures | 2.5.0 |
 | Rustic | 1.1.7 |
 | Chisel | |
 | Charm | 1.4.1 |
