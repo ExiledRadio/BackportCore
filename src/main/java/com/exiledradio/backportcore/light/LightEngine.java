@@ -1784,6 +1784,15 @@ public final class LightEngine {
             }
             int by = s.getYLocation();
             NibbleArray light = s.getBlockLight();
+            if (!SectionPalettes.mayHave(s, this::mayEmit)) {
+                // No state in the section's palette gives light: nothing below would be queued.
+                this.sectionsSkipped++;
+                if (VERIFY) {
+                    this.verifySkipped(s, bx, bz);
+                }
+                continue;
+            }
+            this.sectionsScanned++;
             for (int ly = 0; ly < 16; ly++) {
                 for (int lz = 0; lz < 16; lz++) {
                     for (int lx = 0; lx < 16; lx++) {
@@ -1794,6 +1803,31 @@ public final class LightEngine {
                                 this.genChecks++;
                             }
                         }
+                    }
+                }
+            }
+        }
+    }
+
+    long sectionsSkipped;
+    long sectionsScanned;
+    long skipBad;
+
+    /** Whether a state could give light anywhere ({@link #emits} without a position). */
+    private boolean mayEmit(IBlockState state) {
+        return state.getLightValue() > 0
+                || state.getBlock() != Blocks.AIR && READS_WORLD.get(state.getBlock().getClass());
+    }
+
+    /** backportcore.lightVerify: a section the palette skipped is scanned anyway; any emitter is a mismatch. */
+    private void verifySkipped(ExtendedBlockStorage s, int bx, int bz) {
+        int by = s.getYLocation();
+        for (int ly = 0; ly < 16; ly++) {
+            for (int lz = 0; lz < 16; lz++) {
+                for (int lx = 0; lx < 16; lx++) {
+                    if (this.emits(s.get(lx, ly, lz), bx + lx, by + ly, bz + lz)) {
+                        this.skipBad++;
+                        return;
                     }
                 }
             }
@@ -1822,6 +1856,9 @@ public final class LightEngine {
                 + (this.relit == 0 && this.relight.isEmpty() ? "" : ", " + this.relit + " chunks relit, "
                         + this.relight.size() + " to relight")
                 + (this.lightPopulations == 0 ? "" : ", " + this.lightPopulations + " chunk light populations")
+                + (this.sectionsSkipped + this.sectionsScanned == 0 ? "" : ", source scan: " + this.sectionsSkipped
+                        + " sections skipped by palette, " + this.sectionsScanned + " scanned"
+                        + (VERIFY ? ", skipped with a source " + this.skipBad : ""))
                 + (this.handovers == 0 ? "" : String.format("; light thread: %d batches handed over, %.1f ms waited for,"
                         + " %d checks done on the server thread, %d chunk sends without a sync, %d failures, chunk sends"
                         + " that synced only their 3 x 3: %d (%d checks, %d looked at), sends held for the thread: %d (%d sent"
