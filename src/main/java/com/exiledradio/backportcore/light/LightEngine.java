@@ -86,6 +86,8 @@ public final class LightEngine {
     /** Tests: "x,y,z" of one block whose checks and writes are logged. */
     private static final LongOpenHashSet TRACED = traceKeys(System.getProperty("backportcore.lightTrace"));
     private static final long TRACE = TRACED.isEmpty() ? Long.MIN_VALUE : 0;
+    /** Light trace on: call sites build their message only then. */
+    private static final boolean TRACING = !TRACED.isEmpty();
 
     private static LongOpenHashSet traceKeys(String s) {
         LongOpenHashSet set = new LongOpenHashSet();
@@ -330,7 +332,9 @@ public final class LightEngine {
         if (y < e.minY || y >= e.maxY) {
             return true;
         }
-        trace("check " + type, pack(pos.getX(), y, pos.getZ()));
+        if (TRACING) {
+            trace("check " + type, pack(pos.getX(), y, pos.getZ()));
+        }
         if (e.remote) {
             // The client: a block change's light is worked before the change is drawn, as vanilla's is. Celeritas
             // meshes a changed section in this frame's render pass; a check still queued behind a backlog (chunks
@@ -374,7 +378,9 @@ public final class LightEngine {
             return;
         }
         int wy = storage.getYLocation() + y;
-        trace("relightSky", pack((chunk.x << 4) + x, wy, (chunk.z << 4) + z), value);
+        if (TRACING) {
+            trace("relightSky", pack((chunk.x << 4) + x, wy, (chunk.z << 4) + z), value);
+        }
         if (wy >= e.minY && wy < e.maxY) {
             e.enqueue(0, pack((chunk.x << 4) + x, wy, (chunk.z << 4) + z));
         }
@@ -1101,7 +1107,9 @@ public final class LightEngine {
                 this.defer(type.ordinal(), p);
                 continue;
             }
-            trace("run " + type, p, cur, raw, c.getHeightValue(x & 15, z & 15));
+            if (TRACING) {
+                trace("run " + type, p, cur, raw, c.getHeightValue(x & 15, z & 15));
+            }
             if (raw > cur) {
                 if (this.set(c, isSky, x, y, z, raw)) {
                     this.brighter[raw].enqueue(p);
@@ -1191,7 +1199,9 @@ public final class LightEngine {
                         this.defer(type.ordinal(), np);
                         continue;
                     }
-                    trace("darken from " + x + "," + y + "," + z + " at " + level, np, ln, own, opacity);
+                    if (TRACING) {
+                        trace("darken from " + x + "," + y + "," + z + " at " + level, np, ln, own, opacity);
+                    }
                     if (ln > own && (opacity >= 15 || ln <= level - opacity)) {
                         // Could have come from the removed light: remove it too.
                         if (!this.set(c, isSky, nx, ny, nz, own)) {
@@ -1533,8 +1543,10 @@ public final class LightEngine {
         }
         if (TRACE != Long.MIN_VALUE && !this.worker()) {
             Chunk live = this.world.getChunkProvider().getLoadedChunk(x >> 4, z >> 4);
-            trace("set " + (isSky ? "SKY" : "BLOCK"), pack(x, y, z), a.get(x & 15, y & 15, z & 15), value,
-                    live == c, live == null ? null : live.getBlockStorageArray()[slot] == s, slot);
+            if (TRACING) {
+                trace("set " + (isSky ? "SKY" : "BLOCK"), pack(x, y, z), a.get(x & 15, y & 15, z & 15), value,
+                        live == c, live == null ? null : live.getBlockStorageArray()[slot] == s, slot);
+            }
         }
         a.set(x & 15, y & 15, z & 15, value);
         if (VERIFY && this.touched.size() < 1_000_000) {
