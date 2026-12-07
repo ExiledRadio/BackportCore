@@ -293,6 +293,23 @@ final class DataPackTests {
             fake.setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, net.minecraft.item.ItemStack.EMPTY);
             check("datapacks: a pack replaces 1.12.2's dungeon chest", chest.size() >= 1 && chest.get(0).getItem() == net.minecraft.init.Items.DIAMOND
                     && chest.get(0).getCount() == 5, chest);
+
+            // A mod's own tables and functions (Tricky Trials' trial tables).
+            com.exiledradio.backportcore.loot.ModernLoot.registerTableSource(id -> "bcst:own".equals(id) ? new com.google.gson.JsonParser().parse(
+                    "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:arrow\",\"functions\":["
+                    + "{\"function\":\"minecraft:set_count\",\"count\":80},{\"function\":\"minecraft:set_potion\",\"id\":\"minecraft:strong_slowness\"},"
+                    + "{\"function\":\"bcst:mark\"}]}]}]}") : null);
+            com.exiledradio.backportcore.loot.ModernLoot.registerFunction("bcst:mark", (fn, stack, ctx) -> {
+                stack.setStackDisplayName("marked");
+                return stack;
+            });
+            List<net.minecraft.item.ItemStack> own = com.exiledradio.backportcore.loot.ModernLoot.roll(ws, "bcst:own", new java.util.Random(1), 0.0F);
+            check("datapacks: a mod's table source and function, split stacks, arrow made tipped", own.size() == 2
+                    && own.get(0).getItem() == net.minecraft.init.Items.TIPPED_ARROW && own.get(0).getCount() == 64
+                    && "marked".equals(own.get(0).getDisplayName())
+                    && !net.minecraft.potion.PotionUtils.getEffectsFromStack(own.get(0)).isEmpty(), own + " " + (own.isEmpty() ? "" : own.get(0).getDisplayName() + " " + own.get(0).getTagCompound()));
+            List<net.minecraft.item.ItemStack> fallback = com.exiledradio.backportcore.loot.ModernLoot.roll(ws, "minecraft:chests/simple_dungeon", new java.util.Random(1), 0.0F);
+            check("datapacks: roll by id reads a pack table first", fallback.size() >= 1 && fallback.get(0).getItem() == net.minecraft.init.Items.DIAMOND, fallback);
         });
         then(1, "datapacks: cleanup", world -> {
             deleteTree(new File(global(), "bcst_dp_a"));

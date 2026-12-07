@@ -322,6 +322,12 @@ public final class Tags {
         return family(net.minecraftforge.fml.common.registry.ForgeRegistries.ENCHANTMENTS, normalize(todayId));
     }
 
+    /** @return a family mod's or Core's potion for today's id 1.12.2 lacks ({@code minecraft:infested}), or null. Since 1.8.0. */
+    @Nullable
+    public static net.minecraft.potion.PotionType familyPotion(String todayId) {
+        return family(net.minecraftforge.fml.common.registry.ForgeRegistries.POTION_TYPES, normalize(todayId));
+    }
+
     static String normalize(String id) {
         String s = id.trim().toLowerCase(Locale.ROOT);
         if (s.startsWith("#")) {

@@ -69,7 +69,86 @@ public final class ModernLoot {
             "set_writable_book_pages", "toggle_tooltips", "set_fireworks", "set_firework_explosion", "set_custom_model_data",
             "set_ominous_bottle_amplifier", "set_random_dyes", "set_random_potion", "discard"));
 
+    /** Functions a mod adds or reads its own way, by name without namespace; read before the built-in ones. */
+    private static final Map<String, Function> FUNCTIONS = new java.util.concurrent.ConcurrentHashMap<String, Function>();
+    /** Where tables no pack has come from (a mod's own modern tables), in the order they were added. */
+    private static final List<TableSource> SOURCES = new java.util.concurrent.CopyOnWriteArrayList<TableSource>();
+
     private ModernLoot() {
+    }
+
+    /** A loot function: returns the stack (changed or another), or null to drop it. */
+    public interface Function {
+        @Nullable
+        ItemStack apply(JsonObject fn, ItemStack stack, Context ctx);
+    }
+
+    /** A mod's own modern tables: the json of a table id, or null when it has none. Read as today's ids. */
+    public interface TableSource {
+        @Nullable
+        JsonElement table(String id);
+    }
+
+    /** Reads a function the way a mod needs; replaces Core's own reading of that name. */
+    public static void registerFunction(String name, Function function) {
+        FUNCTIONS.put(name(name), function);
+    }
+
+    /** Adds tables to look in after the data packs, for an id and for a {@code loot_table} entry. */
+    public static void registerTableSource(TableSource source) {
+        SOURCES.add(source);
+    }
+
+    /** @return true when a function of this name is read (Core's own, a mod's, or one kept as a no-op) */
+    public static boolean readsFunction(String name) {
+        String n = name(name);
+        return FUNCTIONS.containsKey(n) || KEEP.contains(n) || BUILT_IN.contains(n);
+    }
+
+    private static final Set<String> BUILT_IN = new HashSet<String>(java.util.Arrays.asList(
+            "set_count", "set_damage", "set_name", "set_lore", "set_enchantments", "enchant_randomly", "enchant_with_levels",
+            "set_potion", "set_nbt", "set_custom_data", "furnace_smelt", "looting_enchant", "enchanted_count_increase",
+            "limit_count", "apply_bonus", "set_item", "sequence"));
+
+    /**
+     * Rolls a table by its modern id: a data pack's first, then a mod's own source, then 1.12.2's
+     * table of that name. Stacks come split to their item's size.
+     */
+    public static List<ItemStack> roll(WorldServer world, String id, Random random, float luck) {
+        LootContext legacy = new LootContext.Builder(world).withLuck(luck).build();
+        List<ItemStack> out;
+        PackLootTables.Found found = PackLootTables.find(id);
+        JsonElement own = found == null ? source(id) : null;
+        if (found != null) {
+            out = roll(found.json, new Context(random, legacy, found.format));
+        } else if (own != null && own.isJsonObject()) {
+            out = roll(own.getAsJsonObject(), new Context(random, legacy, null));
+        } else {
+            String old = ModernPalette.lootTable(id);
+            LootTable t = world.getLootTableManager().getLootTableFromLocation(location(old == null ? id : old));
+            out = t.generateLootForPools(random, legacy);
+        }
+        List<ItemStack> split = new ArrayList<ItemStack>();
+        for (ItemStack stack : out) {
+            while (stack.getCount() > stack.getMaxStackSize()) {
+                split.add(stack.splitStack(stack.getMaxStackSize()));
+            }
+            if (!stack.isEmpty()) {
+                split.add(stack);
+            }
+        }
+        return split;
+    }
+
+    @Nullable
+    private static JsonElement source(String id) {
+        for (TableSource s : SOURCES) {
+            JsonElement json = s.table(id);
+            if (json != null) {
+                return json;
+            }
+        }
+        return null;
     }
 
     /** One roll: the random, the 1.12.2 context it came from, and the format of the pack the table is from. */
@@ -321,6 +400,14 @@ public final class ModernLoot {
                 sub.depth = ctx.depth;
                 return roll(found.json, sub);
             }
+            JsonElement own = source(id);
+            if (own != null && own.isJsonObject()) {
+                Context sub = new Context(ctx.random, ctx.legacy, null);
+                sub.depth = ctx.depth;
+                sub.blockWorld = ctx.blockWorld;
+                sub.tool = ctx.tool;
+                return roll(own.getAsJsonObject(), sub);
+            }
             WorldServer world = ctx.world();
             if (world == null || ctx.legacy == null) {
                 return Collections.emptyList();
@@ -371,7 +458,7 @@ public final class ModernLoot {
 
     // ---- numbers
 
-    static float floatOf(@Nullable JsonElement e, Context ctx, float fallback) {
+    public static float floatOf(@Nullable JsonElement e, Context ctx, float fallback) {
         if (e == null || e.isJsonNull()) {
             return fallback;
         }
@@ -405,7 +492,7 @@ public final class ModernLoot {
         }
     }
 
-    static int intOf(@Nullable JsonElement e, Context ctx, int fallback) {
+    public static int intOf(@Nullable JsonElement e, Context ctx, int fallback) {
         if (e == null || e.isJsonNull()) {
             return fallback;
         }
@@ -727,6 +814,10 @@ public final class ModernLoot {
     @Nullable
     static ItemStack function(JsonObject fn, ItemStack stack, Context ctx) {
         String type = name(string(fn, "function", string(fn, "type", "")));
+        Function own = FUNCTIONS.get(type);
+        if (own != null) {
+            return own.apply(fn, stack, ctx);
+        }
         switch (type) {
             case "set_count": {
                 int count = intOf(fn.get("count"), ctx, 1);
@@ -777,16 +868,14 @@ public final class ModernLoot {
             case "enchant_randomly":
                 return enchantRandomly(fn, stack, ctx);
             case "enchant_with_levels": {
-                boolean treasure = !fn.has("treasure") || fn.get("treasure").getAsBoolean();
+                // 1.13-1.20: "treasure", false unless set. 1.21: "options", the enchanting table's
+                // when unset; #on_random_loot and #treasure take in treasure enchantments too.
+                boolean treasure = fn.has("treasure") ? fn.get("treasure").getAsBoolean()
+                        : fn.has("options") && fn.get("options").toString().matches(".*(on_random_loot|treasure).*");
                 return EnchantmentHelper.addRandomEnchantment(ctx.random, stack, intOf(fn.get("levels"), ctx, 1), treasure);
             }
-            case "set_potion": {
-                PotionType potion = PotionType.REGISTRY.getObject(location(string(fn, "id", "minecraft:empty")));
-                if (potion != null) {
-                    PotionUtils.addPotionToItemStack(stack, potion);
-                }
-                return stack;
-            }
+            case "set_potion":
+                return withPotion(stack, string(fn, "id", "minecraft:empty"));
             case "set_nbt":
             case "set_custom_data":
                 return withTag(stack, fn.get("tag"));
@@ -982,14 +1071,66 @@ public final class ModernLoot {
     // ---- small helpers
 
     /** {@code minecraft:item} and {@code item} are {@code item}. */
-    static String name(String id) {
+    public static String name(String id) {
         int colon = id.indexOf(':');
         return (colon < 0 ? id : id.substring(colon + 1)).toLowerCase(Locale.ROOT);
     }
 
-    static String string(JsonObject o, String key, String fallback) {
+    public static String string(JsonObject o, String key, String fallback) {
         JsonElement e = o.get(key);
         return e != null && e.isJsonPrimitive() ? e.getAsString() : fallback;
+    }
+
+    // ---- potions
+
+    /** @return a potion by today's id: 1.12.2's, else a family member's of the same name; null for neither */
+    @Nullable
+    public static PotionType potion(String id) {
+        String name = id.indexOf(':') < 0 ? "minecraft:" + id : id;
+        // The registry gives "empty" for a name it lacks, never null.
+        ResourceLocation key = location(name);
+        PotionType p = PotionType.REGISTRY.containsKey(key) ? PotionType.REGISTRY.getObject(key) : null;
+        if (p == null && name.startsWith("minecraft:")) {
+            p = Tags.familyPotion(name);
+        }
+        return p;
+    }
+
+    /** A potion today has and 1.12.2 lacks, as its effects; null when there is none of that name. */
+    @Nullable
+    private static List<net.minecraft.potion.PotionEffect> effectsOnly(String id) {
+        if ("minecraft:strong_slowness".equals(id)) {
+            // 1.13's Slowness IV, 20 seconds.
+            return Collections.singletonList(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.SLOWNESS, 400, 3));
+        }
+        return null;
+    }
+
+    /**
+     * Today any arrow can hold a potion; 1.12.2 makes that a tipped arrow.
+     * @return the potion's stack, or null to drop it when the potion is unknown
+     */
+    @Nullable
+    public static ItemStack withPotion(ItemStack stack, String id) {
+        String name = id.indexOf(':') < 0 ? "minecraft:" + id : id;
+        PotionType type = potion(name);
+        List<net.minecraft.potion.PotionEffect> effects = type == null ? effectsOnly(name) : null;
+        if (type == null && effects == null) {
+            report("potion " + name);
+            return null;
+        }
+        if (stack.getItem() == Items.ARROW) {
+            stack = new ItemStack(Items.TIPPED_ARROW, stack.getCount());
+        }
+        if (type != null) {
+            return PotionUtils.addPotionToItemStack(stack, type);
+        }
+        PotionUtils.appendEffects(stack, effects);
+        NBTTagCompound tag = stack.getTagCompound();
+        if (tag != null) {
+            tag.setInteger("CustomPotionColor", PotionUtils.getPotionColorFromEffectList(effects));
+        }
+        return stack;
     }
 
     private static void report(String what) {
