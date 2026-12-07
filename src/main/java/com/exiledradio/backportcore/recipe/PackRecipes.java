@@ -172,9 +172,12 @@ public final class PackRecipes {
             case "stonecutting":
                 machine(type, p);
                 return;
+            case "smithing":
             case "smithing_transform":
+                smithing(type, p);
+                return;
             case "smithing_trim":
-                skip(p.id, type + " is not read yet");
+                // Core's armor trims take every registered pattern's template already.
                 return;
             default:
                 // crafting_special_* and crafting_decorated_pot are 1.12.2's or the family's own dynamic recipes.
@@ -204,6 +207,8 @@ public final class PackRecipes {
         }
         made.setRegistryName(p.id);
         registry.register(made);
+        // Unlocked in the recipe book as vanilla's rule for its result says, else by any ingredient.
+        RecipeUnlocks.addRecipe(p.id);
     }
 
     @Nullable
@@ -404,6 +409,31 @@ public final class PackRecipes {
         boolean cutter = "stonecutting".equals(type);
         list.packRemove(r -> overlap(r.input, input) && (!cutter || r.output.getItem() == result.getItem() && r.output.getMetadata() == result.getMetadata()));
         list.packAdd(new com.exiledradio.backportcore.tweak.TweakRecipe(input, result, null, xp));
+        machines++;
+    }
+
+    // ---- smithing
+
+    /** 1.16-1.19's {@code smithing} (base + addition) and 1.20's {@code smithing_transform} (template too). */
+    private static void smithing(String type, Pending p) {
+        if (off(p.json)) {
+            return;
+        }
+        ItemStack result = result(p.json.get("result"), p.json, p.format);
+        Ingredient base = ingredient(p.json.get("base"), p.format);
+        Ingredient addition = ingredient(p.json.get("addition"), p.format);
+        Ingredient template = "smithing".equals(type) ? null : ingredient(p.json.get("template"), p.format);
+        if (result.isEmpty() || base == null || addition == null || !"smithing".equals(type) && template == null) {
+            skip(p.id, "names an item this game does not have");
+            return;
+        }
+        if (template != null) {
+            com.exiledradio.backportcore.smithing.SmithingTemplates.addTransform(template, base, addition, result, "datapack");
+        } else {
+            for (ItemStack b : base.getMatchingStacks()) {
+                com.exiledradio.backportcore.smithing.SmithingUpgrades.add(b.getItem(), addition, result, "datapack");
+            }
+        }
         machines++;
     }
 

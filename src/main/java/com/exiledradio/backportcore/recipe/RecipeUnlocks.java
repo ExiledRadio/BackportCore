@@ -128,6 +128,14 @@ public final class RecipeUnlocks {
         unlocks = null;
     }
 
+    private static final Set<ResourceLocation> EXTRA_RECIPES = new HashSet<ResourceLocation>();
+
+    /** Adds one recipe that unlocks this way, whatever its namespace: a data pack's. Since 1.8.0. */
+    public static synchronized void addRecipe(ResourceLocation recipe) {
+        EXTRA_RECIPES.add(recipe);
+        unlocks = null;
+    }
+
     /** The recipe list is built again for each server start: recipes can differ between worlds' mods and configs. */
     public static synchronized void serverStarting() {
         unlocks = null;
@@ -291,7 +299,7 @@ public final class RecipeUnlocks {
         int byRule = 0;
         for (IRecipe recipe : ForgeRegistries.RECIPES) {
             ResourceLocation name = recipe.getRegistryName();
-            if (name == null || !isFamily(name.getNamespace()) || recipe.isDynamic()) {
+            if (name == null || !isFamily(name.getNamespace()) && !EXTRA_RECIPES.contains(name) || recipe.isDynamic()) {
                 continue;
             }
             ItemStack result = recipe.getRecipeOutput();

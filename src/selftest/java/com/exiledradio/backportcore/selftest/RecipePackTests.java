@@ -68,6 +68,8 @@ final class RecipePackTests {
             write(new File(b, "pack.mcmeta"), "{\"pack\":{\"pack_format\":61,\"description\":\"recipes 1.21.4\"}}");
             write(new File(b, "data/bcst/recipe/log_emerald.json"), "{\"type\":\"minecraft:crafting_shaped\",\"pattern\":[\"L\",\"S\"],"
                     + "\"key\":{\"L\":\"#minecraft:logs\",\"S\":\"minecraft:stick\"},\"result\":{\"id\":\"minecraft:emerald\",\"count\":2}}");
+            write(new File(b, "data/bcst/recipe/gold_smith.json"), "{\"type\":\"minecraft:smithing_transform\",\"template\":\"minecraft:paper\","
+                    + "\"base\":\"minecraft:golden_sword\",\"addition\":\"minecraft:emerald\",\"result\":{\"id\":\"minecraft:diamond_sword\"}}");
             // Core may have looked at the packs already in its own pre-init; a real pack is there before startup.
             com.exiledradio.backportcore.structure.DataPacks.scanDropIns();
         } catch (IOException e) {
@@ -109,6 +111,11 @@ final class RecipePackTests {
             java.util.List<com.exiledradio.backportcore.tweak.TweakRecipe> cut = com.exiledradio.backportcore.tweak.RecipeTweaks.STONECUTTER_RECIPES.added();
             check("recipes: stonecutting with a 1.20 count", cut.stream().anyMatch(r -> r.output.getItem() == Item.getItemFromBlock(Blocks.STONEBRICK)
                     && r.output.getCount() == 3 && r.takes(new ItemStack(Blocks.STONE))), cut.size());
+            com.exiledradio.backportcore.smithing.SmithingTemplates.Result smith = com.exiledradio.backportcore.smithing.SmithingTemplates.find(
+                    new ItemStack(Items.PAPER), new ItemStack(Items.GOLDEN_SWORD), new ItemStack(Items.EMERALD));
+            check("recipes: smithing_transform into Core's smithing templates", smith != null, smith);
+            check("recipes: a pack's recipe unlocks in the recipe book", com.exiledradio.backportcore.recipe.RecipeUnlocks.triggersOf(
+                    new ResourceLocation("bcst", "grass_diamond")) != null, com.exiledradio.backportcore.recipe.RecipeUnlocks.triggersOf(new ResourceLocation("minecraft", "oak_door")));
             check("recipes: counts", PackRecipes.added >= 2 && PackRecipes.replaced >= 1 && PackRecipes.removed >= 1 && PackRecipes.smelting >= 1,
                     PackRecipes.added + " added, " + PackRecipes.replaced + " replaced, " + PackRecipes.removed + " removed, " + PackRecipes.smelting
                     + " smelting, skipped " + PackRecipes.SKIPPED);
