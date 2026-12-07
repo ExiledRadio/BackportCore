@@ -64,6 +64,7 @@ usually work too.
 | Async Logger | 2.2.3 |
 | SerializationIsBad | |
 | Distant Horizons | 3.3.3 |
+| Chunk Pregenerator | 4.4.9.3 |
 | Cleanroom, Fugue, Scalar Legacy | 0.5.17; 0.23.6, 0.25.5; 1.0.0, 1.0.1 |
 
 ## Content
@@ -79,6 +80,7 @@ usually work too.
 | Better Biome Blend | 1.2.1 |
 | Defiled Lands | 1.4.3 |
 | Traverse | 1.6.0-69 |
+| Project: Vibrant Journeys | 1.6.4 |
 | Better Nether | 0.1.8.6 |
 | Nether API, NetherEx | 1.5.4, 2.2.5 |
 | Quark, Quark: RotN Edition, Quark Oddities | r1.6-179; r1.6-192, r1.6-194 |
@@ -92,6 +94,7 @@ usually work too.
 | Recurrent Complex | 1.4.8.4 to 1.4.8.7 |
 | Dungeons and Taverns | 6.2.0 |
 | YUNG's Better Caves, Better Mineshafts, YUNG's Law | 1.12.2-2.0.4, 2.2.1, 1.0.4 |
+| Rex's Additional Structures | 2.5.0 |
 | Rustic | 1.1.7 |
 | Chisel | |
 | Charm | 1.4.1 |
