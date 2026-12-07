@@ -363,6 +363,32 @@ public final class ModernPacks implements IResourceManagerReloadListener {
         return false;
     }
 
+    /** @return whether any pack below {@code self} (vanilla's and the mods' included) has {@code location} */
+    static boolean belowExists(IResourcePack self, net.minecraft.util.ResourceLocation location) {
+        try {
+            if (!(Minecraft.getMinecraft().getResourceManager() instanceof SimpleReloadableResourceManager)) {
+                return false;
+            }
+            Map<String, FallbackResourceManager> domains = ObfuscationReflectionHelper.getPrivateValue(
+                    SimpleReloadableResourceManager.class, (SimpleReloadableResourceManager) Minecraft.getMinecraft().getResourceManager(),
+                    "field_110548_a");
+            FallbackResourceManager f = domains.get(location.getNamespace());
+            if (f == null) {
+                return false;
+            }
+            List<IResourcePack> packs = packsOf(f);
+            int at = packs.indexOf(self);
+            for (int i = (at < 0 ? packs.size() : at) - 1; i >= 0; i--) {
+                if (packs.get(i).resourceExists(location)) {
+                    return true;
+                }
+            }
+        } catch (RuntimeException e) {
+            BackportCore.LOGGER.debug("Modern resource packs: nothing below for {} ({})", location, e.toString());
+        }
+        return false;
+    }
+
     private static List<IResourcePack> packsOf(FallbackResourceManager f) {
         return ObfuscationReflectionHelper.getPrivateValue(FallbackResourceManager.class, f, "field_110540_a");
     }

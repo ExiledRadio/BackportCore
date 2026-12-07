@@ -114,11 +114,34 @@ final class ModernItemModels {
     static final class Case {
         final Map<String, Float> when;
         final String model;
+        /** A composite's models, drawn together ({@link #COMPOSITE}{@code <item>/<n>} is then the model), else null */
+        @Nullable
+        final List<String> parts;
 
         Case(Map<String, Float> when, String model) {
+            this(when, model, null);
+        }
+
+        Case(Map<String, Float> when, String model, @Nullable List<String> parts) {
             this.when = when;
             this.model = model;
+            this.parts = parts;
         }
+    }
+
+    /** The model a composite draws: its parts merged into one ({@code ModernPack}). */
+    static final String COMPOSITE = "backportcore:composite/";
+
+    /** @return the models of the item's {@code n}th composite, in drawing order, or null */
+    @Nullable
+    static List<String> compositeParts(JsonObject definition, String item, int n) {
+        int at = 0;
+        for (Case c : cases(definition, item)) {
+            if (c.parts != null && at++ == n) {
+                return c.parts;
+            }
+        }
+        return null;
     }
 
     /** @return the plain models an item definition draws, with 1.12.2's predicates; first the default */
@@ -134,7 +157,9 @@ final class ModernItemModels {
     static List<String> models(JsonObject definition, String item) {
         List<String> out = new ArrayList<>();
         for (Case c : cases(definition, item)) {
-            out.add(ModernBlockModels.ref(c.model));
+            for (String m : c.parts != null ? c.parts : Collections.singletonList(c.model)) {
+                out.add(ModernBlockModels.ref(m));
+            }
         }
         return out;
     }
@@ -150,9 +175,31 @@ final class ModernItemModels {
                 out.add(new Case(when, n.get("model").getAsString()));
                 return;
             case "composite": {
+                // 1.12.2 draws one model: the parts' plain models (each part's default), merged by ModernPack.
                 JsonArray models = n.getAsJsonArray("models");
-                if (models != null && models.size() > 0) {
-                    walk(models.get(0), when, item, out, depth + 1);
+                List<String> parts = new ArrayList<>();
+                if (models != null) {
+                    for (JsonElement part : models) {
+                        List<Case> sub = new ArrayList<>();
+                        walk(part, when, item, sub, depth + 1);
+                        if (!sub.isEmpty()) {
+                            Case first = sub.get(0);
+                            if (first.parts != null) {
+                                parts.addAll(first.parts);
+                            } else {
+                                parts.add(first.model);
+                            }
+                        }
+                    }
+                }
+                if (parts.size() == 1) {
+                    out.add(new Case(when, parts.get(0)));
+                } else if (!parts.isEmpty()) {
+                    int index = 0;
+                    for (Case c : out) {
+                        index += c.parts != null ? 1 : 0;
+                    }
+                    out.add(new Case(when, COMPOSITE + item + "/" + index, parts));
                 }
                 return;
             }
