@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.selftest;
 
+import com.exiledradio.backportcore.catalog.Catalog;
+import com.exiledradio.backportcore.catalog.Entry;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.datapack.PackFormats;
 import com.exiledradio.backportcore.datapack.PackMeta;
@@ -234,6 +236,26 @@ final class DataPackTests {
             Set<String> blockTags = Tags.ids(com.exiledradio.backportcore.tag.TagRegistry.BLOCK);
             check("dump: tags listed", Dumps.lines(server, "tags").size() > blockTags.size(), blockTags.size());
             check("dump: advancements listed", Dumps.lines(server, "advancements").stream().anyMatch(l -> l.startsWith("minecraft:story/root |")), "");
+        });
+        then(1, "catalog: lookups", world -> {
+            check("catalog: versions loaded", Catalog.versions().size() == 25, Catalog.versions().size());
+            check("catalog: blocks and items loaded", Catalog.blocks().size() > 1200 && Catalog.items().size() > 1600,
+                    Catalog.blocks().size() + " blocks, " + Catalog.items().size() + " items");
+            Entry cherry = Catalog.block("cherry_planks");
+            check("catalog: cherry planks owned by T&T", cherry != null && cherry.owner().equals("trailsandtalesbackport"),
+                    cherry == null ? "missing" : cherry.owner());
+            Entry stone = Catalog.block("minecraft:stone");
+            check("catalog: stone is a cube with 1.12.2's stone", stone != null && stone.shape().equals("cube")
+                    && stone.legacy().equals("minecraft:stone[variant=stone]"), stone == null ? "missing" : stone.row());
+            check("catalog: 1.20 pack format", Catalog.versionOf(PackFormat.of(15)).text.equals("1.20"), Catalog.versionOf(PackFormat.of(15)).text);
+            Entry grass = Catalog.at(PackFormat.of(15)).block("minecraft:grass");
+            check("catalog: a 1.20 pack's grass is short_grass", grass != null && grass.id.equals("minecraft:short_grass"),
+                    grass == null ? "missing" : grass.id);
+            Entry oldGrass = Catalog.at(PackFormat.of(48)).block("minecraft:grass");
+            check("catalog: a 1.21 pack has no grass block", oldGrass == null, oldGrass == null ? "" : oldGrass.id);
+            check("catalog: 1.16 logs tag holds oak_log", Catalog.at(PackFormat.of(5)).tag("block", "minecraft:logs").contains("minecraft:oak_log"), "");
+            check("catalog: dump lists every row", Dumps.lines(FMLCommonHandler.instance().getMinecraftServerInstance(), "catalog").size()
+                    == Catalog.versions().size() + Catalog.blocks().size() + Catalog.items().size() + Catalog.renames().size(), "");
         });
     }
 
