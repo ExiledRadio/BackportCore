@@ -60,6 +60,10 @@ final class RecipePackTests {
                     + "\"result\":{\"item\":\"minecraft:bookshelf\"}}");
             write(new File(a, "data/bcst/recipes/sand_diamond.json"), "{\"type\":\"minecraft:smelting\","
                     + "\"ingredient\":{\"item\":\"minecraft:sand\"},\"result\":\"minecraft:diamond\",\"experience\":2.0,\"cookingtime\":200}");
+            write(new File(a, "data/bcst/recipes/beef_smoke.json"), "{\"type\":\"minecraft:smoking\","
+                    + "\"ingredient\":{\"item\":\"minecraft:beef\"},\"result\":\"minecraft:diamond\",\"experience\":0.35,\"cookingtime\":100}");
+            write(new File(a, "data/bcst/recipes/stone_cut.json"), "{\"type\":\"minecraft:stonecutting\","
+                    + "\"ingredient\":{\"item\":\"minecraft:stone\"},\"result\":\"minecraft:stone_bricks\",\"count\":3}");
             File b = modern();
             write(new File(b, "pack.mcmeta"), "{\"pack\":{\"pack_format\":61,\"description\":\"recipes 1.21.4\"}}");
             write(new File(b, "data/bcst/recipe/log_emerald.json"), "{\"type\":\"minecraft:crafting_shaped\",\"pattern\":[\"L\",\"S\"],"
@@ -98,6 +102,13 @@ final class RecipePackTests {
             check("recipes: smelting replaces sand's glass", smelt.getItem() == Items.DIAMOND, smelt);
             ItemStack emerald = craft(world, 1, 2, new ItemStack(Blocks.LOG, 1, 1), new ItemStack(Items.STICK));
             check("recipes: a 1.21.4 pack's string ingredients and id result", emerald.getItem() == Items.EMERALD && emerald.getCount() == 2, emerald);
+            java.util.List<com.exiledradio.backportcore.tweak.TweakRecipe> smoke = com.exiledradio.backportcore.tweak.RecipeTweaks.SMOKER_RECIPES.added();
+            check("recipes: smoking goes into the smoker's pack layer, replacing beef's own", smoke.stream().anyMatch(r -> r.output.getItem() == Items.DIAMOND
+                    && r.takes(new ItemStack(Items.BEEF))) && !com.exiledradio.backportcore.tweak.RecipeTweaks.SMOKER_RECIPES.keeps(
+                    com.exiledradio.backportcore.tweak.TweakRecipe.of(new ItemStack(Items.BEEF), new ItemStack(Items.COOKED_BEEF))), smoke.size());
+            java.util.List<com.exiledradio.backportcore.tweak.TweakRecipe> cut = com.exiledradio.backportcore.tweak.RecipeTweaks.STONECUTTER_RECIPES.added();
+            check("recipes: stonecutting with a 1.20 count", cut.stream().anyMatch(r -> r.output.getItem() == Item.getItemFromBlock(Blocks.STONEBRICK)
+                    && r.output.getCount() == 3 && r.takes(new ItemStack(Blocks.STONE))), cut.size());
             check("recipes: counts", PackRecipes.added >= 2 && PackRecipes.replaced >= 1 && PackRecipes.removed >= 1 && PackRecipes.smelting >= 1,
                     PackRecipes.added + " added, " + PackRecipes.replaced + " replaced, " + PackRecipes.removed + " removed, " + PackRecipes.smelting
                     + " smelting, skipped " + PackRecipes.SKIPPED);

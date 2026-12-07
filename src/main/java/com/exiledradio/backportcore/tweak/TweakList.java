@@ -36,7 +36,21 @@ public final class TweakList<T> {
     }
 
     private final List<Op<T>> ops = new ArrayList<Op<T>>();
+    /** The data packs' changes come first, in their own order, whenever they are made: scripts change them too. */
+    private int packOps;
     private int changes;
+
+    /** A data pack's recipe: before every script change. Since 1.8.0. */
+    public synchronized void packAdd(T entry) {
+        this.ops.add(this.packOps++, new Op<T>(Kind.ADD, entry, null));
+        this.changes++;
+    }
+
+    /** A data pack's recipe replacing what the system has: before every script change. Since 1.8.0. */
+    public synchronized void packRemove(Predicate<? super T> filter) {
+        this.ops.add(this.packOps++, new Op<T>(Kind.REMOVE, null, filter));
+        this.changes++;
+    }
 
     public synchronized void add(T entry) {
         this.ops.add(new Op<T>(Kind.ADD, entry, null));
