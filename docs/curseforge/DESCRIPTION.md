@@ -26,6 +26,9 @@ Players: install it when a mod you use needs it. What it does in game is below.
 
 *   **Vanilla's textures and look follow the newest installed backport**: 1.14's Texture Update first, then each later version's retextures, menus, F3 text, loading screens and wording. Other mods' ores drawn on netherrack take the netherrack in use. Prefer 1.12.2's look? Turn off Modern Textures.
 *   **Waterlogging, built in** (new in 1.7.0): the backports' blocks and vanilla's stairs, slabs, fences, walls, panes, bars, trapdoors, signs, chests, ladders, rails and leaves hold water, as in 1.13. Fluidlogged API is no longer needed.
+*   **A new light engine** (new in 1.8.0): no more dark spots under large builds, unlit light sources from world generation or light seams at chunk borders. It takes over from Alfheim, Phosphor and Hesperus.
+*   **Resource packs made for 1.13 to 26.x work** (new in 1.8.0): textures, models, sounds, fonts and OptiFine connected textures are read in 1.12.2's layout.
+*   **Today's commands** (new in 1.8.0): `/effect give`, `/xp add`, `/tp ... facing`, `/tag`, `/team`, `/weather` with time units and more, beside 1.12.2's forms.
 *   **Simulation Distance and Chunk Updates** in Video Settings at every Look Version.
 *   **The debug stick**, as in 1.13: `/give @p backportcore:debug_stick`.
 *   **One copy of each shared block**, so the backports never add the same block twice.
