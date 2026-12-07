@@ -61,6 +61,9 @@ RENAMES = [
     (4541, 'chain', 'iron_chain', True, True),
 ]
 
+# Old ids a later version gave to something else: 1.14's stone_slab is the plain stone slab.
+REUSED = {'stone_slab'}
+
 FAMILY_DEFAULT = 'E:/MinecraftInstances/Backport264Test/minecraft/mods'
 JDKS = [((1, 0), 'C:/Program Files/Java/jdk-1.8/bin/java.exe'),
         ((1, 17), 'C:/Program Files/Java/jdk-17/bin/java.exe'),
@@ -164,8 +167,11 @@ def load_versions(cache):
     for v in VERSIONS:
         d = os.path.join(cache, v, 'generated', 'reports')
         blocks = json.load(open(os.path.join(d, 'blocks.json'), encoding='utf-8'))
-        regs = json.load(open(os.path.join(d, 'registries.json'), encoding='utf-8'))
-        items = sorted(regs['minecraft:item']['entries'])
+        if os.path.isfile(os.path.join(d, 'registries.json')):
+            regs = json.load(open(os.path.join(d, 'registries.json'), encoding='utf-8'))
+            items = sorted(regs['minecraft:item']['entries'])
+        else:  # 1.13 has no registries report; its items.json lists every item id
+            items = sorted(json.load(open(os.path.join(d, 'items.json'), encoding='utf-8')))
         jar = inner_jar(cache, v)
         info = json.loads(jar.read('version.json')) if 'version.json' in jar.namelist() else {}
         pv = info.get('pack_version', 4)
@@ -175,7 +181,7 @@ def load_versions(cache):
             fmt = (pv['data_major'], pv.get('data_minor', 0))
         else:
             fmt = (pv.get('data', 4), 0)
-        out[v] = {'blocks': blocks, 'items': items, 'data_version': info.get('world_version', 0), 'format': fmt,
+        out[v] = {'blocks': blocks, 'items': items, 'data_version': info.get('world_version', 1519 if v == '1.13' else 0), 'format': fmt,
                   'tags': read_tags(jar)}
     return out
 
@@ -236,14 +242,29 @@ def legacy_names():
 
 
 def flattening():
-    """1.13 block state -> 1.12.2 state (the first one it was made from)."""
+    """1.13 block id -> [(its 1.13 state's properties, the first 1.12.2 state it was made from)], in file order.
+    flattening.txt names states as the data fixer's BlockStateData does, which is not always 1.13's final set
+    (leaves' check_decay, tnt's unstable), so states are matched by best overlap, not by text."""
     out = {}
     for l in open(os.path.join(RES, 'structure', 'flattening.txt'), encoding='utf-8'):
         if l.startswith('#') or not l.strip():
             continue
         f = l.rstrip('\n').split('\t')
-        out[f[0]] = f[1]
+        if len(f) < 2:  # states made from no 1.12.2 state (upper open doors, all-false mushroom blocks) have none
+            continue
+        name, _, rest = f[0].partition('[')
+        props = dict(kv.split('=') for kv in rest.rstrip(']').split(',')) if rest else {}
+        out.setdefault(name, []).append((props, f[1]))
     return out
+
+
+def legacy_state(flat, name, default):
+    """The 1.12.2 state of a 1.13 block's default state: the flattening row that shares the most properties with it."""
+    rows = flat.get(name)
+    if not rows:
+        return '-'
+    best = max(rows, key=lambda r: sum(1 for k, v in r[0].items() if default.get(k) == v))
+    return best[1]
 
 
 def item_names():
@@ -298,7 +319,32 @@ def physical(client_jar, javap):
             'sound': p.get('sound', 'STONE'), 'light': str(p.get('light', 0)), 'mapcolor': p.get('mapcolor', 'NONE'),
             'tool': tool.get(name, '-'), 'level': str(level.get(name, 0)), 'needs_tool': 'yes' if p.get('tool_required') else 'no'}
     shutil.rmtree(tmp, ignore_errors=True)
+    # Wall blocks Blocks.class builds by copying their floor block's properties (wall signs, torches, banners,
+    # heads, coral fans) take the floor block's numbers, as supplied/blocks.txt does.
     return out, gen
+
+
+WALL_SHAPES = {'sign': 'wall_sign', 'hanging_sign': 'wall_hanging_sign', 'torch': 'wall_torch', 'banner': 'wall_banner'}
+
+
+def floor_of(block_id):
+    name = block_id[len('minecraft:'):]
+    if '_wall_' in name:
+        return 'minecraft:' + name.replace('_wall_', '_', 1)
+    if name.startswith('wall_'):
+        return 'minecraft:' + name[len('wall_'):]
+    return None
+
+
+def fill_walls(phys, ids):
+    """Wall blocks the interpreter does not see (built as copies of the floor block) take the floor's columns."""
+    for b in ids:
+        floor = floor_of(b)
+        if b in phys or floor not in phys:
+            continue
+        row = dict(phys[floor])
+        row['shape'] = WALL_SHAPES.get(row['shape'], row['shape'])
+        phys[b] = row
 
 
 def family(folder, gen):
@@ -354,6 +400,9 @@ def build(cache, family_dir, javap):
     phys, gen = physical(client, javap)
     owners = family(family_dir, gen)
     sup = supplied()
+    for b, row in sup.items():
+        if row[13] != '-':
+            owners.setdefault(b, row[13])
     flat = flattening()
     inames = item_names()
     old = legacy_names()
@@ -368,6 +417,7 @@ def build(cache, family_dir, javap):
 
     # blocks.tsv
     block_ids = sorted({b for v in VERSIONS for b in vs[v]['blocks']})
+    fill_walls(phys, block_ids)
     header = ('# id\tfirst\tlast\tclass\tshape\thardness\tresistance\tsound\tlight\tmapcolor\ttool\tlevel\tneeds_tool'
               '\towner\tsupplied\tlegacy\tdefault\tproperties')
     rows = [header]
@@ -382,13 +432,12 @@ def build(cache, family_dir, javap):
         if '1.13' in present or b == 'minecraft:air':
             old13 = vs['1.13']['blocks'].get(b)
             d13 = next((s.get('properties', {}) for s in old13['states'] if s.get('default')), {}) if old13 else {}
-            key = b + ('[%s]' % state_text(d13) if d13 else '')
-            legacy = flat.get(key, '-')
+            legacy = legacy_state(flat, b, d13)
         else:
             back = renamed_back(b)
             if back != b and back in vs['1.13']['blocks']:
                 d13 = next((s.get('properties', {}) for s in vs['1.13']['blocks'][back]['states'] if s.get('default')), {})
-                legacy = flat.get(back + ('[%s]' % state_text(d13) if d13 else ''), '-')
+                legacy = legacy_state(flat, back, d13)
         cols = [b, first, last, p.get('class', '-'), p.get('shape', '-'), p.get('hardness', '-'), p.get('resistance', '-'),
                 p.get('sound', '-'), p.get('light', '-'), p.get('mapcolor', '-'), p.get('tool', '-'), p.get('level', '-'),
                 p.get('needs_tool', '-'), owners.get(b, '-' if legacy == '-' else 'minecraft'), 'yes' if b in sup else 'no',
@@ -419,7 +468,7 @@ def build(cache, family_dir, javap):
         rows.append('%d\tminecraft:%s\tminecraft:%s\t%s' % (dv, a, b, regs))
         key = 'items' if is_item else 'blocks'
         arrive = next((v for v in VERSIONS if ('minecraft:' + b) in vs[v][key]), None)
-        if arrive is None or ('minecraft:' + a) in vs[arrive][key]:
+        if arrive is None or (('minecraft:' + a) in vs[arrive][key] and a not in REUSED):
             print('rename %s -> %s: not seen leaving the registry when the new id arrives (%s)' % (a, b, arrive))
     write_tsv('renames.tsv', rows)
 
@@ -476,7 +525,7 @@ def check():
     flat = flattening()
     legacy = {b: f[15] for b, f in blocks.items() if f[15] != '-'}
     legacy_states = set(legacy.values())
-    seen = {k.split('[')[0] for k in flat}
+    seen = {b for b in flat if b.startswith('minecraft:')}  # BlockStateData's skull rows are %%FILTER_ME%%
     missing = sorted(b for b in seen if b not in legacy and renamed_forward(b) not in legacy)
     for b in missing:
         problems.append('%s: in flattening.txt, no 1.12.2 column in the catalog' % b)
@@ -487,7 +536,9 @@ def check():
             f = l.rstrip('\n').split('\t')
             items[f[0]] = f
     for i, want in inames.items():
-        if i not in items or items[i][5] != want:
+        if i not in items:
+            continue  # a block with no item today (nether_portal): items.tsv has no row to compare
+        if items[i][5] != want:
             problems.append('%s: item_names.txt says %s, the catalog %s' % (i, want, items[i][5] if i in items else 'nothing'))
     print('\n'.join(problems[:60]))
     print('check: %d problems (%d supplied blocks, %d flattening ids, %d item renames compared)' % (

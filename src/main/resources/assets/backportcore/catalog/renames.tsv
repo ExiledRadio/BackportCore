@@ -1,0 +1,9 @@
+# data_version	from	to	registries
+1490	minecraft:melon_block	minecraft:melon	block+item
+1802	minecraft:stone_slab	minecraft:smooth_stone_slab	block+item
+1802	minecraft:sign	minecraft:oak_sign	block+item
+1802	minecraft:wall_sign	minecraft:oak_wall_sign	block
+2680	minecraft:grass_path	minecraft:dirt_path	block+item
+3692	minecraft:grass	minecraft:short_grass	block+item
+3814	minecraft:scute	minecraft:turtle_scute	item
+4541	minecraft:chain	minecraft:iron_chain	block+item
