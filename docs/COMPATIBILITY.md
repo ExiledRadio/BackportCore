@@ -47,7 +47,7 @@ usually work too.
 | Alfheim | 1.6 |
 | Phosphor | 0.2.6, 0.2.7 |
 | Hesperus | 0.2.9.1 to 0.2.9.3 |
-| Pulsar Light Engine (Core's light engine steps aside for it) | 0.7.5-beta |
+| Pulsar Light Engine (Core's light engine steps aside for it; Caves & Cliffs gives it the extended height) | 0.7.5-beta, 0.7.7-beta |
 | Valkyrie | 0.3-Dev-5 |
 | Entity Culling | 6.3.1, 6.5.0 |
 | EntityCulling | 1.6.3 |
