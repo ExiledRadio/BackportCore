@@ -120,6 +120,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             DefaultSkinTransformer.class.getName(),
             FbpPlaceLightTransformer.class.getName(),
             InfiniteEffectsTransformer.class.getName(),
+            AttachToFullBlocksTransformer.class.getName(),
     };
 
     @Override

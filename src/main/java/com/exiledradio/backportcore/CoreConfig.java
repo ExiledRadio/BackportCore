@@ -736,6 +736,13 @@ public final class CoreConfig {
         @Config.Comment({"26.4's Improved Fog: the fog takes the sky's color (Video Settings).", "DEFAULT follows the look; ON and OFF ignore it. Client only."})
         @Setting.Look("features")
         public FeatureSetting improvedFog = FeatureSetting.DEFAULT;
+
+        @Config.Comment({"1.13's attaching: torches, redstone torches, buttons and levers go on the sides of glass,",
+                "stained glass, glowstone, ice, sea lanterns, beacons and leaves. Off: 1.12.2, where they don't.",
+                "",
+                "Server setting; takes effect at once."})
+        @Setting.Server
+        public boolean attachToFullBlocks = true;
     }
 
     public static final class Textures {
