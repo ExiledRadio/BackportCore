@@ -68,7 +68,7 @@ import java.util.Map;
  *
  * <p>With Alfheim, Phosphor or Hesperus installed, their mixins are switched off before they apply ({@code
  * asm.LightTakeover}, P127) and this engine runs; if that fails it steps aside for them, with a warning. It steps aside
- * for Cubic Chunks. Any other thread: a read sees the light as it is, a check runs vanilla's.
+ * for Cubic Chunks and for Pulsar (a whole engine of its own). Any other thread: a read sees the light as it is, a check runs vanilla's.
  */
 public final class LightEngine {
 
@@ -240,6 +240,10 @@ public final class LightEngine {
             off = "lighting.engine is off";
         } else if (Loader.isModLoaded("cubicchunks")) {
             off = "Cubic Chunks lights its own worlds";
+        } else if (Loader.isModLoaded("pulsar")) {
+            // Pulsar (Cleanroom) is a whole light engine of its own, RGB light and all, hooked where this one is
+            // (World.checkLightFor, Chunk.getLightFor, chunk sends): it is left to light the world.
+            off = "Pulsar lights the world";
         } else if (other != null) {
             // P127 could not switch its mixins off (they were read first, or this mixin version has no way to).
             off = other + " lights the world (its mixins were already loaded)";
