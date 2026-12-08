@@ -18,6 +18,8 @@ Players: install it when a mod you use needs it. What it does in game is below.
 
 > 💬 **[Join the Discord](https://discord.gg/kxQvMDJBTN)** for bug reports, questions and release pings.
 >
+> ☕ [Support the backports on Ko-fi](https://ko-fi.com/exiledradio).
+>
 > 🧩 [Tested mods and known conflicts](https://github.com/ExiledRadio/BackportCore/blob/main/docs/COMPATIBILITY.md): what works with the backports, by version.
 
 ***
