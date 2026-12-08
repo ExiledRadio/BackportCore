@@ -493,6 +493,16 @@ public final class CoreConfig {
         })
         @Setting.Client
         public boolean searchUnbuilt = false;
+
+        @Config.Comment({
+                "With OptiFine (HD U G5): the chunks waiting to be built are built nearest the camera first. OptiFine",
+                "takes them in the order the search for chunks to draw met them, then the ones left from the frame",
+                "before. Off: OptiFine's order. Without OptiFine, or with another OptiFine version, it does nothing.",
+                "",
+                "Client only; a server ignores it. Takes effect at once."
+        })
+        @Setting.Client
+        public boolean optifineNearestFirst = false;
     }
 
     public static final class PresentationSettings {

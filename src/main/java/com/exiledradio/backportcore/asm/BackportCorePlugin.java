@@ -91,6 +91,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             RecipeToastTransformer.class.getName(),
             RenderChunkMoveTransformer.class.getName(),
             ChunkSearchTransformer.class.getName(),
+            OptiFineQueueTransformer.class.getName(),
             DistortionTransformer.class.getName(),
             LookVersionsTransformer.class.getName(),
             SilentSoundsTransformer.class.getName(),
