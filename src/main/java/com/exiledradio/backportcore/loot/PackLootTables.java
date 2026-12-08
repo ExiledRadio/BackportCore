@@ -209,7 +209,7 @@ public final class PackLootTables {
     }
 
     /**
-     * Patch P137: what 1.12.2's loot table loader returns passes through here. The empty table, for an id 1.12.2 has no
+     * Patch P140: what 1.12.2's loot table loader returns passes through here. The empty table, for an id 1.12.2 has no
      * file for, becomes a data pack's table of that id, with the load event posted as for a file (so the backports and
      * loot modifiers reach it).
      */
