@@ -1162,7 +1162,10 @@ def main():
     used = sorted({r[6] for r in rows if r[6] not in SOUNDS_112 and r[6] in types})
     sounds_json_path = os.path.join(RES, 'sounds.json')
     sj = json.load(open(sounds_json_path, encoding='utf-8')) if os.path.isfile(sounds_json_path) else {}
-    sj = {k: v for k, v in sj.items() if not k.startswith('block.')}
+    # Drops only the block events this script wrote (all their sounds under backportcore:modern/), so it can write
+    # them afresh; Core's own block events (block.campfire.crackle, its own files) stay.
+    sj = {k: v for k, v in sj.items() if not k.startswith('block.') or not all(
+        (x.get('name', '') if isinstance(x, dict) else x).startswith('backportcore:modern/') for x in v.get('sounds', []))}
     modern_sounds = json.loads(fetch_object(objects, cache, 'minecraft/sounds.json') or b'{}')
     lines, files, missing_sounds = [], set(), []
     for t in used + ['']:

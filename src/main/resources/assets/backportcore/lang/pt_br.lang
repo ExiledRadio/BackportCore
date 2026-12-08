@@ -1252,6 +1252,7 @@ tile.backportcore.weathered_copper_lantern.name=Lampião de Cobre Desgastado
 tile.backportcore.waxed_weathered_copper_lantern.name=Lampião de Cobre Desgastado Encerado
 tile.backportcore.oxidized_copper_lantern.name=Lampião de Cobre Oxidado
 tile.backportcore.waxed_oxidized_copper_lantern.name=Lampião de Cobre Oxidado Encerado
+tile.backportcore.campfire.name=Fogueira
 tile.backportcore.soul_campfire.name=Fogueira das Almas
 tile.backportcore.warped_stem.name=Caule Distorcido
 tile.backportcore.stripped_warped_stem.name=Caule Distorcido Descascado
@@ -1653,6 +1654,7 @@ config.backportcore.biomes.weights.tooltip=Com que frequência cada bioma dos ba
 
 # --- goat (since 1.6.0; Caves & Cliffs' until then) ---
 entity.backportcore.goat.name=Cabra
+subtitles.backportcore.block.campfire.crackle=Fogueira crepita
 subtitles.backportcore.entity.goat.ambient=Cabra bale
 subtitles.backportcore.entity.goat.death=Cabra morre
 subtitles.backportcore.entity.goat.eat=Cabra come

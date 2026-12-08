@@ -1252,6 +1252,7 @@ tile.backportcore.weathered_copper_lantern.name=Verweerde koperen lantaarn
 tile.backportcore.waxed_weathered_copper_lantern.name=Ingewassen verweerde koperen lantaarn
 tile.backportcore.oxidized_copper_lantern.name=Geoxideerde koperen lantaarn
 tile.backportcore.waxed_oxidized_copper_lantern.name=Ingewassen geoxideerde koperen lantaarn
+tile.backportcore.campfire.name=Kampvuur
 tile.backportcore.soul_campfire.name=Zielenkampvuur
 tile.backportcore.warped_stem.name=Spookachtige stam
 tile.backportcore.stripped_warped_stem.name=Gestripte spookachtige stam
@@ -1653,6 +1654,7 @@ config.backportcore.biomes.weights.tooltip=Hoe vaak elk bioom van de backports o
 
 # --- goat (since 1.6.0; Caves & Cliffs' until then) ---
 entity.backportcore.goat.name=Geit
+subtitles.backportcore.block.campfire.crackle=Kampvuur knettert
 subtitles.backportcore.entity.goat.ambient=Geit blaat
 subtitles.backportcore.entity.goat.death=Geit sterft
 subtitles.backportcore.entity.goat.eat=Geit eet

@@ -1252,6 +1252,7 @@ tile.backportcore.weathered_copper_lantern.name=Lanterne en cuivre érodé
 tile.backportcore.waxed_weathered_copper_lantern.name=Lanterne en cuivre érodé ciré
 tile.backportcore.oxidized_copper_lantern.name=Lanterne en cuivre oxydé
 tile.backportcore.waxed_oxidized_copper_lantern.name=Lanterne en cuivre oxydé ciré
+tile.backportcore.campfire.name=Feu de camp
 tile.backportcore.soul_campfire.name=Feu de camp des âmes
 tile.backportcore.warped_stem.name=Tige biscornue
 tile.backportcore.stripped_warped_stem.name=Tige biscornue dénudée
@@ -1653,6 +1654,7 @@ config.backportcore.biomes.weights.tooltip=La fréquence de chaque biome des bac
 
 # --- goat (since 1.6.0; Caves & Cliffs' until then) ---
 entity.backportcore.goat.name=Chèvre
+subtitles.backportcore.block.campfire.crackle=Feu de camp qui crépite
 subtitles.backportcore.entity.goat.ambient=Bêlement de chèvre
 subtitles.backportcore.entity.goat.death=Chèvre qui meurt
 subtitles.backportcore.entity.goat.eat=Chèvre qui mange

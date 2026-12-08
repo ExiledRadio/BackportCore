@@ -1251,6 +1251,7 @@ tile.backportcore.weathered_copper_lantern.name=Yıpranmış Bakır Fener
 tile.backportcore.waxed_weathered_copper_lantern.name=Cilalı Yıpranmış Bakır Fener
 tile.backportcore.oxidized_copper_lantern.name=Oksitlenmiş Bakır Fener
 tile.backportcore.waxed_oxidized_copper_lantern.name=Cilalı Oksitlenmiş Bakır Fener
+tile.backportcore.campfire.name=Kamp Ateşi
 tile.backportcore.soul_campfire.name=Ruh Kamp Ateşi
 tile.backportcore.warped_stem.name=Çarpık Kök
 tile.backportcore.stripped_warped_stem.name=Soyulmuş Çarpık Kök
@@ -1651,6 +1652,7 @@ config.backportcore.biomes.weights.tooltip=Backport'ların her biyomunun ne sık
 
 # --- goat (since 1.6.0; Caves & Cliffs' until then) ---
 entity.backportcore.goat.name=Keçi
+subtitles.backportcore.block.campfire.crackle=Kamp Ateşi çatırdıyor
 subtitles.backportcore.entity.goat.ambient=Keçi meeledi
 subtitles.backportcore.entity.goat.death=Keçi öldü
 subtitles.backportcore.entity.goat.eat=Keçi yedi

@@ -1252,6 +1252,7 @@ tile.backportcore.weathered_copper_lantern.name=锈蚀的铜灯笼
 tile.backportcore.waxed_weathered_copper_lantern.name=涂蜡的锈蚀铜灯笼
 tile.backportcore.oxidized_copper_lantern.name=氧化的铜灯笼
 tile.backportcore.waxed_oxidized_copper_lantern.name=涂蜡的氧化铜灯笼
+tile.backportcore.campfire.name=营火
 tile.backportcore.soul_campfire.name=灵魂营火
 tile.backportcore.warped_stem.name=诡异菌柄
 tile.backportcore.stripped_warped_stem.name=去皮诡异菌柄
@@ -1653,6 +1654,7 @@ config.backportcore.biomes.weights.tooltip=各 Backport 每个生物群系的生
 
 # --- goat (since 1.6.0; Caves & Cliffs' until then) ---
 entity.backportcore.goat.name=山羊
+subtitles.backportcore.block.campfire.crackle=营火：噼啪作响
 subtitles.backportcore.entity.goat.ambient=山羊：咩~
 subtitles.backportcore.entity.goat.death=山羊：死亡
 subtitles.backportcore.entity.goat.eat=山羊：进食

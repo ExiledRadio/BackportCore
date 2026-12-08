@@ -1252,6 +1252,7 @@ tile.backportcore.weathered_copper_lantern.name=Состаренный медн�
 tile.backportcore.waxed_weathered_copper_lantern.name=Вощёный состаренный медный фонарь
 tile.backportcore.oxidized_copper_lantern.name=Окисленный медный фонарь
 tile.backportcore.waxed_oxidized_copper_lantern.name=Вощёный окисленный медный фонарь
+tile.backportcore.campfire.name=Костёр
 tile.backportcore.soul_campfire.name=Костёр душ
 tile.backportcore.warped_stem.name=Искажённая ножка
 tile.backportcore.stripped_warped_stem.name=Очищенная искажённая ножка
@@ -1653,6 +1654,7 @@ config.backportcore.biomes.weights.tooltip=Как часто появляетс�
 
 # --- goat (since 1.6.0; Caves & Cliffs' until then) ---
 entity.backportcore.goat.name=Коза
+subtitles.backportcore.block.campfire.crackle=Костёр потрескивает
 subtitles.backportcore.entity.goat.ambient=Коза блеет
 subtitles.backportcore.entity.goat.death=Коза погибает
 subtitles.backportcore.entity.goat.eat=Коза ест

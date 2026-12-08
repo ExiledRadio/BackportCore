@@ -1252,6 +1252,7 @@ tile.backportcore.weathered_copper_lantern.name=Вивітрений мідни�
 tile.backportcore.waxed_weathered_copper_lantern.name=Вощений вивітрений мідний ліхтар
 tile.backportcore.oxidized_copper_lantern.name=Окиснений мідний ліхтар
 tile.backportcore.waxed_oxidized_copper_lantern.name=Вощений окиснений мідний ліхтар
+tile.backportcore.campfire.name=Багаття
 tile.backportcore.soul_campfire.name=Багаття душ
 tile.backportcore.warped_stem.name=Химерна ніжка
 tile.backportcore.stripped_warped_stem.name=Обтесана химерна ніжка
@@ -1653,6 +1654,7 @@ config.backportcore.biomes.weights.tooltip=Як часто з'являється
 
 # --- goat (since 1.6.0; Caves & Cliffs' until then) ---
 entity.backportcore.goat.name=Коза
+subtitles.backportcore.block.campfire.crackle=Багаття потріскує
 subtitles.backportcore.entity.goat.ambient=Коза мекає
 subtitles.backportcore.entity.goat.death=Коза гине
 subtitles.backportcore.entity.goat.eat=Коза їсть

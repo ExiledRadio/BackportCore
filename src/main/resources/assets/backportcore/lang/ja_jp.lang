@@ -1252,6 +1252,7 @@ tile.backportcore.weathered_copper_lantern.name=錆びた銅のランタン
 tile.backportcore.waxed_weathered_copper_lantern.name=錆止めされた錆びた銅のランタン
 tile.backportcore.oxidized_copper_lantern.name=酸化した銅のランタン
 tile.backportcore.waxed_oxidized_copper_lantern.name=錆止めされた酸化した銅のランタン
+tile.backportcore.campfire.name=焚き火
 tile.backportcore.soul_campfire.name=魂の焚き火
 tile.backportcore.warped_stem.name=歪んだ幹
 tile.backportcore.stripped_warped_stem.name=表皮を剥いだ歪んだ幹
@@ -1653,6 +1654,7 @@ config.backportcore.biomes.weights.tooltip=各 Backport のバイオームの生
 
 # --- goat (since 1.6.0; Caves & Cliffs' until then) ---
 entity.backportcore.goat.name=ヤギ
+subtitles.backportcore.block.campfire.crackle=焚き火が燃える
 subtitles.backportcore.entity.goat.ambient=ヤギが鳴く
 subtitles.backportcore.entity.goat.death=ヤギが死ぬ
 subtitles.backportcore.entity.goat.eat=ヤギが食べる

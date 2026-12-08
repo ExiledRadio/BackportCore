@@ -1252,6 +1252,7 @@ tile.backportcore.weathered_copper_lantern.name=녹슨 구리 랜턴
 tile.backportcore.waxed_weathered_copper_lantern.name=밀랍칠한 녹슨 구리 랜턴
 tile.backportcore.oxidized_copper_lantern.name=산화된 구리 랜턴
 tile.backportcore.waxed_oxidized_copper_lantern.name=밀랍칠한 산화된 구리 랜턴
+tile.backportcore.campfire.name=모닥불
 tile.backportcore.soul_campfire.name=영혼 모닥불
 tile.backportcore.warped_stem.name=뒤틀린 자루
 tile.backportcore.stripped_warped_stem.name=껍질 벗긴 뒤틀린 자루
@@ -1653,6 +1654,7 @@ config.backportcore.biomes.weights.tooltip=각 백포트의 생물 군계가 생
 
 # --- goat (since 1.6.0; Caves & Cliffs' until then) ---
 entity.backportcore.goat.name=염소
+subtitles.backportcore.block.campfire.crackle=모닥불이 타닥거림
 subtitles.backportcore.entity.goat.ambient=염소가 울음
 subtitles.backportcore.entity.goat.death=염소가 죽음
 subtitles.backportcore.entity.goat.eat=염소가 먹이를 먹음

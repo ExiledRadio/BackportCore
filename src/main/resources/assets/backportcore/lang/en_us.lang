@@ -1385,6 +1385,7 @@ tile.backportcore.weathered_copper_lantern.name=Weathered Copper Lantern
 tile.backportcore.waxed_weathered_copper_lantern.name=Waxed Weathered Copper Lantern
 tile.backportcore.oxidized_copper_lantern.name=Oxidized Copper Lantern
 tile.backportcore.waxed_oxidized_copper_lantern.name=Waxed Oxidized Copper Lantern
+tile.backportcore.campfire.name=Campfire
 tile.backportcore.soul_campfire.name=Soul Campfire
 tile.backportcore.warped_stem.name=Warped Stem
 tile.backportcore.stripped_warped_stem.name=Stripped Warped Stem
@@ -1667,6 +1668,7 @@ tile.backportcore.deepslate_brick_double_slab.name=Deepslate Brick Slab
 
 # --- goat (since 1.6.0; Caves & Cliffs' until then) ---
 entity.backportcore.goat.name=Goat
+subtitles.backportcore.block.campfire.crackle=Campfire crackles
 subtitles.backportcore.entity.goat.ambient=Goat bleats
 subtitles.backportcore.entity.goat.death=Goat dies
 subtitles.backportcore.entity.goat.eat=Goat eats

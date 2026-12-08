@@ -1252,6 +1252,7 @@ tile.backportcore.weathered_copper_lantern.name=Verwitterte Kupferlaterne
 tile.backportcore.waxed_weathered_copper_lantern.name=Gewachste verwitterte Kupferlaterne
 tile.backportcore.oxidized_copper_lantern.name=Oxidierte Kupferlaterne
 tile.backportcore.waxed_oxidized_copper_lantern.name=Gewachste oxidierte Kupferlaterne
+tile.backportcore.campfire.name=Lagerfeuer
 tile.backportcore.soul_campfire.name=Seelenlagerfeuer
 tile.backportcore.warped_stem.name=Wirrstiel
 tile.backportcore.stripped_warped_stem.name=Geschälter Wirrstiel
@@ -1653,6 +1654,7 @@ config.backportcore.biomes.weights.tooltip=Wie oft jedes Biom der Backports ents
 
 # --- goat (since 1.6.0; Caves & Cliffs' until then) ---
 entity.backportcore.goat.name=Ziege
+subtitles.backportcore.block.campfire.crackle=Lagerfeuer knistert
 subtitles.backportcore.entity.goat.ambient=Ziege meckert
 subtitles.backportcore.entity.goat.death=Ziege stirbt
 subtitles.backportcore.entity.goat.eat=Ziege frisst

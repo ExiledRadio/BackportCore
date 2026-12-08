@@ -1252,6 +1252,7 @@ tile.backportcore.weathered_copper_lantern.name=Lanterna di rame corroso
 tile.backportcore.waxed_weathered_copper_lantern.name=Lanterna di rame corroso cerato
 tile.backportcore.oxidized_copper_lantern.name=Lanterna di rame ossidato
 tile.backportcore.waxed_oxidized_copper_lantern.name=Lanterna di rame ossidato cerato
+tile.backportcore.campfire.name=Fuoco da campo
 tile.backportcore.soul_campfire.name=Fuoco da campo delle anime
 tile.backportcore.warped_stem.name=Gambo distorto
 tile.backportcore.stripped_warped_stem.name=Gambo distorto scortecciato
@@ -1653,6 +1654,7 @@ config.backportcore.biomes.weights.tooltip=Quanto spesso si genera ogni bioma de
 
 # --- goat (since 1.6.0; Caves & Cliffs' until then) ---
 entity.backportcore.goat.name=Capra
+subtitles.backportcore.block.campfire.crackle=Fuoco da campo crepita
 subtitles.backportcore.entity.goat.ambient=Capra bela
 subtitles.backportcore.entity.goat.death=Capra muore
 subtitles.backportcore.entity.goat.eat=Capra mangia

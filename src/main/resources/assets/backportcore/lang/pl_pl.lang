@@ -1252,6 +1252,7 @@ tile.backportcore.weathered_copper_lantern.name=Zaśniedziała miedziana latarni
 tile.backportcore.waxed_weathered_copper_lantern.name=Woskowana zaśniedziała miedziana latarnia
 tile.backportcore.oxidized_copper_lantern.name=Utleniona miedziana latarnia
 tile.backportcore.waxed_oxidized_copper_lantern.name=Woskowana utleniona miedziana latarnia
+tile.backportcore.campfire.name=Ognisko
 tile.backportcore.soul_campfire.name=Ognisko dusz
 tile.backportcore.warped_stem.name=Spaczony trzon
 tile.backportcore.stripped_warped_stem.name=Ociosany spaczony trzon
@@ -1653,6 +1654,7 @@ config.backportcore.biomes.weights.tooltip=Jak często generuje się każdy biom
 
 # --- goat (since 1.6.0; Caves & Cliffs' until then) ---
 entity.backportcore.goat.name=Koza
+subtitles.backportcore.block.campfire.crackle=Ognisko trzaska
 subtitles.backportcore.entity.goat.ambient=Koza beczy
 subtitles.backportcore.entity.goat.death=Koza ginie
 subtitles.backportcore.entity.goat.eat=Koza je
