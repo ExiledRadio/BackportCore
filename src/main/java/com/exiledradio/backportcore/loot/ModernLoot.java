@@ -123,7 +123,7 @@ public final class ModernLoot {
     private static final Set<String> BUILT_IN = new HashSet<String>(java.util.Arrays.asList(
             "set_count", "set_damage", "set_name", "set_lore", "set_enchantments", "enchant_randomly", "enchant_with_levels",
             "set_potion", "set_nbt", "set_custom_data", "furnace_smelt", "looting_enchant", "enchanted_count_increase",
-            "limit_count", "apply_bonus", "set_item", "sequence", "exploration_map"));
+            "limit_count", "apply_bonus", "set_item", "sequence", "exploration_map", "reference"));
 
     /**
      * Rolls a table by its modern id: a data pack's first, then a mod's own source, then 1.12.2's
@@ -208,6 +208,16 @@ public final class ModernLoot {
             this.random = random;
             this.legacy = legacy;
             this.format = format;
+        }
+
+        /** The same roll, reading ids at another file's format (a referenced predicate or item modifier). Since 1.9.0. */
+        Context reading(@Nullable PackFormat other) {
+            Context c = new Context(this.random, this.legacy, other);
+            c.blockWorld = this.blockWorld;
+            c.tool = this.tool;
+            c.depth = this.depth;
+            c.origin = this.origin;
+            return c;
         }
 
         /** A block broken with this tool (EMPTY for none: a hand, a piston, an explosion). */
@@ -674,10 +684,80 @@ public final class ModernLoot {
                 return matchTool(c.has("predicate") && c.get("predicate").isJsonObject() ? c.getAsJsonObject("predicate") : new JsonObject(), ctx);
             case "damage_source_properties":
                 return false;
+            case "reference":
+                return reference(c, ctx);
             default:
                 report("condition " + type);
                 return false;
         }
+    }
+
+    private static final String[] PREDICATES = {"predicate", "predicates"};
+    private static final String[] ITEM_MODIFIERS = {"item_modifier", "item_modifiers"};
+
+    /**
+     * {@code reference}: a data pack's predicate file ({@code data/<ns>/predicate/<path>.json}, 1.15-1.20's
+     * {@code predicates/}), one condition or a list that must all hold, read at that file's format. A name no pack
+     * has is false. Since 1.9.0.
+     */
+    private static boolean reference(JsonObject c, Context ctx) {
+        String id = string(c, "name", string(c, "id", ""));
+        com.exiledradio.backportcore.datapack.PackFiles.Found f = com.exiledradio.backportcore.datapack.PackFiles.find(PREDICATES, id);
+        if (f == null) {
+            report("predicate " + id + " (no pack has it)");
+            return false;
+        }
+        if (ctx.depth > 16) {
+            return false;
+        }
+        Context sub = ctx.reading(f.format);
+        sub.depth = ctx.depth + 1;
+        for (JsonElement e : f.json.isJsonArray() ? f.json.getAsJsonArray() : single(f.json)) {
+            if (!e.isJsonObject() || !condition(e.getAsJsonObject(), sub)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * {@code reference}: a data pack's item modifier file ({@code data/<ns>/item_modifier/<path>.json}, 1.17-1.20's
+     * {@code item_modifiers/}), one function or a list, read at that file's format. A name no pack has leaves the
+     * item as it is. Since 1.9.0.
+     */
+    @Nullable
+    private static ItemStack referenceFunction(JsonObject fn, ItemStack stack, Context ctx) {
+        String id = string(fn, "name", string(fn, "id", ""));
+        com.exiledradio.backportcore.datapack.PackFiles.Found f = com.exiledradio.backportcore.datapack.PackFiles.find(ITEM_MODIFIERS, id);
+        if (f == null) {
+            report("item modifier " + id + " (no pack has it)");
+            return stack;
+        }
+        if (ctx.depth > 16) {
+            return stack;
+        }
+        Context sub = ctx.reading(f.format);
+        sub.depth = ctx.depth + 1;
+        return functions(f.json.isJsonArray() ? f.json.getAsJsonArray() : single(f.json), stack, sub);
+    }
+
+    /**
+     * Tests a stack against an item predicate of today's game, as a pack of this format writes it (see
+     * {@link #matchTool}); for advancements and other mods. Since 1.9.0.
+     */
+    public static boolean itemMatches(JsonObject predicate, ItemStack stack, @Nullable PackFormat format) {
+        Context ctx = new Context(new Random(0), null, format);
+        ctx.tool = stack == null ? ItemStack.EMPTY : stack;
+        return matchTool(predicate, ctx);
+    }
+
+    /** A number or a {@code {min, max}} range (an end left out is open). */
+    private static boolean within(JsonElement range, float value) {
+        if (range.isJsonPrimitive()) {
+            return value == range.getAsFloat();
+        }
+        JsonObject o = range.getAsJsonObject();
+        return (!o.has("min") || value >= o.get("min").getAsFloat()) && (!o.has("max") || value <= o.get("max").getAsFloat());
     }
 
     /**
@@ -716,6 +796,41 @@ public final class ModernLoot {
                         return false;
                     }
                     break;
+                case "item": { // 1.13-1.16's single item
+                    ItemStack want = tool.isEmpty() ? ItemStack.EMPTY : item(e.getValue().getAsString(), ctx.format);
+                    if (want.isEmpty() || want.getItem() != tool.getItem() || want.getHasSubtypes() && want.getMetadata() != tool.getMetadata()) {
+                        return false;
+                    }
+                    break;
+                }
+                case "count":
+                    if (!within(e.getValue(), tool.isEmpty() ? 0 : tool.getCount())) {
+                        return false;
+                    }
+                    break;
+                case "durability":
+                    if (tool.isEmpty() || !tool.isItemStackDamageable() || !within(e.getValue(), tool.getMaxDamage() - tool.getItemDamage())) {
+                        return false;
+                    }
+                    break;
+                case "nbt":
+                    try {
+                        NBTTagCompound want = JsonToNBT.getTagFromJson(e.getValue().getAsString());
+                        if (tool.isEmpty() || !net.minecraft.nbt.NBTUtil.areNBTEquals(want, tool.getTagCompound(), true)) {
+                            return false;
+                        }
+                    } catch (NBTException ex) {
+                        report("match_tool nbt that does not read");
+                        return false;
+                    }
+                    break;
+                case "potion": {
+                    ResourceLocation have = tool.isEmpty() ? null : PotionType.REGISTRY.getNameForObject(PotionUtils.getPotionFromItem(tool));
+                    if (have == null || !name(e.getValue().getAsString()).equals(name(have.toString()))) {
+                        return false;
+                    }
+                    break;
+                }
                 case "enchantments":
                     if (!enchantmentTests(e.getValue(), "enchantment", ctx)) {
                         return false;
@@ -870,6 +985,8 @@ public final class ModernLoot {
             }
         }
         switch (type) {
+            case "reference":
+                return referenceFunction(fn, stack, ctx);
             case "exploration_map":
                 return explorationMap(fn, stack, ctx);
             case "set_count": {

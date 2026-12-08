@@ -245,6 +245,21 @@ public final class PackReport {
         if (rest.startsWith("recipe/") || rest.startsWith("recipes/")) {
             return "recipes (at startup)";
         }
+        return phase4(rest);
+    }
+
+    /** @return the reader of Phase 4's files (advancements, predicates, item modifiers), or null */
+    @javax.annotation.Nullable
+    private static String phase4(String rest) {
+        if (rest.startsWith("advancement/") || rest.startsWith("advancements/")) {
+            return "advancements";
+        }
+        if (rest.startsWith("predicate/") || rest.startsWith("predicates/")) {
+            return "predicates";
+        }
+        if (rest.startsWith("item_modifier/") || rest.startsWith("item_modifiers/")) {
+            return "item modifiers";
+        }
         return null;
     }
 
@@ -255,6 +270,10 @@ public final class PackReport {
         }
         if (!folder) {
             return null;
+        }
+        String four = phase4(rest);
+        if (four != null) {
+            return four;
         }
         if (rest.startsWith("worldgen/template_pool/") || rest.startsWith("worldgen/processor_list/")) {
             return "jigsaw blocks";

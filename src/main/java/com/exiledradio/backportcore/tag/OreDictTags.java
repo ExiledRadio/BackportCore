@@ -32,7 +32,7 @@ import java.util.regex.Pattern;
 public final class OreDictTags {
 
     /** Ore Dictionary prefix to today's group: forge's, then the common (c:) convention's. */
-    private static final String[][] PREFIXES = {
+    static final String[][] PREFIXES = {
             {"ore", "ores", "ores"},
             {"ingot", "ingots", "ingots"},
             {"nugget", "nuggets", "nuggets"},
@@ -50,7 +50,7 @@ public final class OreDictTags {
     };
 
     /** Whole names: forge's tag, then c:'s. */
-    private static final String[][] NAMES = {
+    static final String[][] NAMES = {
             {"stone", "stone", "stones"},
             {"cobblestone", "cobblestone", "cobblestones"},
             {"sand", "sand", "sands"},

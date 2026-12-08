@@ -82,6 +82,24 @@ public final class EntityTypeTag extends Tag<EntityEntry> {
         return true;
     }
 
+    /**
+     * @return the registered entity a today's id stands for (renamed, mapped by a backport or the family's), or null;
+     *         {@code minecraft:player} is null too. Since 1.9.0.
+     */
+    @javax.annotation.Nullable
+    public static EntityEntry legacy(String id) {
+        String full = Tags.location(id).toString();
+        EntityEntry found = registered(full);
+        if (found == null) {
+            String mapped = ModernPalette.entity(full);
+            found = registered(mapped.equals(full) ? RENAMES.get(full) : mapped);
+        }
+        if (found == null && "minecraft".equals(Tags.location(full).getNamespace())) {
+            found = Tags.family(ForgeRegistries.ENTITIES, full);
+        }
+        return found;
+    }
+
     private static EntityEntry registered(String id) {
         if (id == null) {
             return null;

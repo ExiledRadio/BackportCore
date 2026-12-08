@@ -62,6 +62,9 @@ final class RecipePackTests {
                     + "\"ingredient\":{\"item\":\"minecraft:sand\"},\"result\":\"minecraft:diamond\",\"experience\":2.0,\"cookingtime\":200}");
             write(new File(a, "data/bcst/recipes/beef_smoke.json"), "{\"type\":\"minecraft:smoking\","
                     + "\"ingredient\":{\"item\":\"minecraft:beef\"},\"result\":\"minecraft:diamond\",\"experience\":0.35,\"cookingtime\":100}");
+            // Tags to the Ore Dictionary (post-init): c: and forge: names, a 1.20 id read as 1.20 names it.
+            write(new File(a, "data/c/tags/items/ingots/bcst_metal.json"), "{\"values\":[\"minecraft:clay_ball\"]}");
+            write(new File(a, "data/forge/tags/items/gems/bcst_gem.json"), "{\"values\":[\"minecraft:flint\",\"minecraft:white_wool\"]}");
             write(new File(a, "data/bcst/recipes/stone_cut.json"), "{\"type\":\"minecraft:stonecutting\","
                     + "\"ingredient\":{\"item\":\"minecraft:stone\"},\"result\":\"minecraft:stone_bricks\",\"count\":3}");
             File b = modern();
@@ -75,6 +78,15 @@ final class RecipePackTests {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    private static boolean has(String ore, ItemStack want) {
+        for (ItemStack s : net.minecraftforge.oredict.OreDictionary.getOres(ore, false)) {
+            if (net.minecraftforge.oredict.OreDictionary.itemMatches(s, want, false)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static ItemStack craft(net.minecraft.world.World world, int w, int h, ItemStack... grid) {
@@ -91,6 +103,14 @@ final class RecipePackTests {
     }
 
     static void schedule() {
+        then(1, "datapacks: tags to the Ore Dictionary", world -> {
+            check("recipes: a pack's #c:ingots/<x> gives ingot<X>", has("ingotBcstMetal", new ItemStack(Items.CLAY_BALL)), net.minecraftforge.oredict.OreDictionary.getOres("ingotBcstMetal"));
+            check("recipes: a pack's #forge:gems/<x>, 1.20's white_wool is wool 0", has("gemBcstGem", new ItemStack(Items.FLINT))
+                    && has("gemBcstGem", new ItemStack(Blocks.WOOL, 1, 0)) && !has("gemBcstGem", new ItemStack(Blocks.WOOL, 1, 14)),
+                    net.minecraftforge.oredict.OreDictionary.getOres("gemBcstGem"));
+            check("recipes: a mod jar's #forge: tag is not an ore name", net.minecraftforge.oredict.OreDictionary.getOres("seedBcstJar", false).isEmpty(),
+                    com.exiledradio.backportcore.tag.PackTagOres.ADDED);
+        });
         then(1, "datapacks: recipes", world -> {
             ItemStack plank = new ItemStack(Blocks.PLANKS, 1, 0);
             ItemStack door = craft(world, 2, 3, plank, plank, plank, plank, plank, plank);

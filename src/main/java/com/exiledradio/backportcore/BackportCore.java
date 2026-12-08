@@ -112,6 +112,7 @@ public final class BackportCore {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.recipe.PackRecipes());
+        com.exiledradio.backportcore.advancement.PackAdvancements.preInit();
         // The supplied blocks decide after every mod's lowest-priority block registration (supply/SuppliedBlocks.Late).
         com.exiledradio.backportcore.supply.SuppliedBlocks.subscribeLate();
         // RLCraft Dregora's endgame biomes and sites for other world types (compat/dregora/).
@@ -287,6 +288,8 @@ public final class BackportCore {
         com.exiledradio.backportcore.pose.Swimming.postInit();
         com.exiledradio.backportcore.compat.dregora.DregoraWorlds.postInit();
         DuplicateBlocks.removeLateRecipes();
+        // Data packs' c:, forge: and vanilla item tags into the Ore Dictionary, before pack smelting reads ore names.
+        com.exiledradio.backportcore.tag.PackTagOres.postInit();
         com.exiledradio.backportcore.recipe.PackRecipes.postInit();
         // World generators of another mod whose duplicate blocks are hidden.
         DuplicateBlocks.removeGenerators();

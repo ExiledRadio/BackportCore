@@ -1,0 +1,66 @@
+# Modern data packs
+
+Since Core 1.8.0, data packs made for 1.13 through 26.x load on 1.12.2. A pack does what it does on its own version
+wherever 1.12.2 and the installed backports have the content. Setting `dataPacks.enabled` (on by default; takes
+effect at the next start). Code: `datapack`, `tag`, `loot`, `recipe`, `advancement`.
+
+## Where packs go
+
+| Folder | Read for | When |
+|---|---|---|
+| `config/backportcore/datapacks/` | everything below | at startup |
+| `config/backportcore/structures/` | the same (its old name) | the same |
+| `<world>/datapacks/` | loot tables, advancements, predicates, item modifiers, jigsaw pools and templates | when the world loads; advancements again on `/reload` |
+
+A pack is a folder, a `.zip` or a `.jar`, laid out as on its own version (`pack.mcmeta`, `data/<namespace>/...`). A
+zip with one top folder is read from inside it. A world's packs are read only as folders.
+
+`/datapack list`, `/datapack enable <pack>`, `/datapack disable <pack>` and `/datapack report [pack]` work as on later
+versions. The report (`backportcore/datapack-report.txt`) lists every file of every pack as read, not read yet (with
+the part of the plan that will read it), hidden by a filter, or not data.
+
+## pack.mcmeta
+
+`pack_format`, 1.20.2's `supported_formats` and 1.21.9's `min_format` / `max_format` are read. A pack's files are
+read as the lowest version it names writes them: in a 1.20 pack, `minecraft:grass` is short grass and
+`minecraft:stone` is not granite. Overlays (1.20.2+) apply for the version of the newest installed backport. A
+`filter` hides the files of the packs below it.
+
+## What is read
+
+| Files | Folders | Notes |
+|---|---|---|
+| Tags | `tags/item(s)`, `tags/block(s)`, `tags/entity_type(s)`, `tags/fluid(s)`, `tags/worldgen/biome`, `tags/worldgen/structure` | Merged as on later versions. Members 1.12.2 lacks are left out; the rest stay. The Ore Dictionary gives tags (`#ore:ingotiron`, `#forge:ingots/iron`, `#c:ingots/iron`), and a pack's `c:`, `forge:` and vanilla item tags give their members back to the ore name they stand for (`tags.packTagsToOreDictionary`). |
+| Loot tables | `loot_table(s)/` | Replace 1.12.2's table of the same id (or the id 1.12.2 names differently). The backports still add their items on top (`dataPacks.keepFamilyLootAdditions`). Block tables give a block's drops. Tables 1.12.2 has no id for load when something names them. |
+| Recipes | `recipe(s)/` | Global packs only, at startup. Crafting, smelting, blasting, smoking, campfire, stonecutting and smithing. A pack's recipe replaces the one of the same id, or 1.12.2's that makes the same item the same way. A loader condition that is always false (`neoforge:false`, `forge:false`) or a recipe that makes nothing removes it. `data/<ns>/backportcore/removed_recipes.json` (`{"recipes": [...]}`) removes recipes by their 1.12.2 id. |
+| Advancements | `advancement(s)/` | Replace 1.12.2's or a mod's of the same id. See below. |
+| Predicates | `predicate(s)/` | Read by loot tables' `reference` condition. |
+| Item modifiers | `item_modifier(s)/` | Read by loot tables' `reference` function. |
+| Jigsaw structures | `worldgen/structure`, `structure_set`, `template_pool`, `processor_list`, `structure(s)/*.nbt` | New structures generate. Packs that change vanilla's structures do not yet. |
+
+Not read yet: functions and commands, enchantments, damage types, trims, banner patterns, paintings, mob variants,
+villager trades, dimensions, worldgen features, biomes and terrain. A world pack's recipes and tags are not read (the
+client would need them too).
+
+### Advancements
+
+Each advancement is turned into 1.12.2's form. Items keep their meaning: item tests read ids as the pack's version
+names them, with tags, count, durability, nbt, potion and enchantments. Blocks, entities, biomes, structures,
+dimensions, potions, effects and recipes are read the same way. A pack's `player` test of where the player is, from
+1.16 and 1.20 alike, becomes 1.12.2's location test.
+
+A criterion 1.12.2 cannot test is impossible, never easier: a trigger 1.12.2 lacks
+(`minecraft:kill_mob_near_sculk_catalyst`), a list or tag of biomes, a player test other than location. A missing icon
+is a barrier. Reward recipes that are not in the game are left out, and reward functions are not run. The report
+and `debug.log` name each.
+
+## Order
+
+| Step | Recipes | Loot tables | Tags |
+|---|---|---|---|
+| 1 | 1.12.2's and every mod's | 1.12.2's or a mod's file | Core's built-in vanilla tags, mods' tag files |
+| 2 | The backports' own | | The Ore Dictionary |
+| 3 | Data packs, in load order | Data packs (world above global) | Data packs |
+| 4 | CraftTweaker | The backports' additions, then LootTweaker and other mods | CraftTweaker's ore names |
+
+CraftTweaker has the last word on recipes and LootTweaker on loot.

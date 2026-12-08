@@ -2175,6 +2175,23 @@ MANA.has(player); MANA.remove(player); MANA.getExisting(player);   // null when 
   `backportcore_att` channel; a client gets everything again when it logs in, changes dimension, respawns, starts
   tracking an entity or starts watching a chunk. Client-side sets stay on the client.
 
+## Data packs (`datapack.*`, `loot.ModernLoot`, `advancement.PackAdvancements`, 1.9.0)
+
+User guide: DATA_PACKS.md.
+
+- `datapack.PackFiles.find(folders, id)`: the topmost data pack's JSON of an id under the first folder that has it
+  (`{"predicate", "predicates"}`), world packs above global ones, with the format it is written for. Mod jars'
+  `data/` is not a data pack. `all(folders)`: every id.
+- `loot.ModernLoot.itemMatches(predicate, stack, format)`: a today's item predicate (`items` as id, list or `#tag`,
+  1.13's `item` and `tag`, `count`, `durability`, `nbt`, `potion`, `enchantments`, 1.20.5's `predicates`) against a
+  stack. Loot's `reference` condition and function read pack predicates and item modifiers.
+- Advancement item predicate `{"type": "backportcore:modern", "predicate": {...}, "format": [major, minor]}`: the same
+  test in a 1.12.2 advancement file (registered with Forge's `ItemPredicates`).
+- `advancement.PackAdvancements.convert(json, format, notes)`: a today's advancement as 1.12.2's JSON. Patch P141
+  loads pack advancements with 1.12.2's; `loaded`, `replaced`, `NOTES`, `SKIPPED` describe the last load.
+- `tag.PackTagOres`: data packs' `c:`, `forge:`, `ore:` and vanilla item tags into the Ore Dictionary, in post-init
+  (`tags.packTagsToOreDictionary`).
+
 ## Helpers
 
 `util.BlockStates.props/with/withOrSame` - states by property name, as blockstate and structure files write them.

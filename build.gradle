@@ -150,7 +150,7 @@ if (project.hasProperty('withMods')) {
 }
 
 // What a selftest run leaves in build/ that no shipped jar may hold.
-ext.selftestLeftovers = ['assets/backportcore_selftest/**', 'data/bcst_data/**', 'data/bcst_tags/**',
+ext.selftestLeftovers = ['assets/backportcore_selftest/**', 'data/bcst_data/**', 'data/bcst_tags/**', 'data/forge/tags/item/seeds/bcst_jar.json',
 		'com/exiledradio/backportcore/selftest/**', 'com/exiledradio/backportcore/waterlog/MigrationAccess*']
 // The self-test's own copies of Core's water tags: left out only while src/main has no file of that name, so a real
 // one would ship.

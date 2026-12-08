@@ -94,6 +94,7 @@ final class DataPackTests {
             write(new File(a, "ov_new/data/" + NS + "/tags/item/new.json"), tag("minecraft:sand"));
             write(new File(a, "data/" + NS + "/tags/item/hidden_one.json"), tag("minecraft:clay"));
             write(new File(a, "data/" + NS + "/advancement/x.json"), "{\"criteria\":{}}");
+            write(new File(a, "data/" + NS + "/function/f.mcfunction"), "say hi");
             write(new File(a, "data/" + NS + "/loot_table/y.json"), "{\"pools\":[]}");
             // B: zipped inside one top folder, 1.21.9's min/max_format, a filter hiding A's hidden_* tags.
             File b = new File(global(), "bcst_dp_b.zip");
@@ -231,7 +232,8 @@ final class DataPackTests {
             File report = new File(server.getDataDirectory(), "backportcore/datapack-report.txt");
             String text = report.isFile() ? new String(Files.readAllBytes(report.toPath()), StandardCharsets.UTF_8) : "";
             check("datapacks: /datapack report written", r > 0 && text.contains("global/bcst_dp_a"), report);
-            check("datapacks: report names the phase", text.contains("not read yet: data/" + NS + "/advancement/x.json (advancements (phase 4))"), "");
+            check("datapacks: report names the phase", text.contains("not read yet: data/" + NS + "/function/f.mcfunction (functions (phase 7))"), "");
+            check("datapacks: report reads advancements", text.contains("read: data/" + NS + "/advancement/x.json"), "");
             check("datapacks: report marks hidden files", text.contains("hidden by a filter: data/" + NS + "/tags/item/hidden_one.json"), "");
             check("datapacks: report reads world template pools", text.contains("read: data/" + NS + "/worldgen/template_pool/p.json"), "");
             PackReport rep = PackReport.of(PackRepository.all());
@@ -268,10 +270,10 @@ final class DataPackTests {
             net.minecraft.world.storage.loot.LootTable dungeon = ws.getLootTableManager().getLootTableFromLocation(
                     net.minecraft.world.storage.loot.LootTableList.CHESTS_SIMPLE_DUNGEON);
             List<net.minecraft.item.ItemStack> chest = dungeon.generateLootForPools(new java.util.Random(2), lctx);
-            // P137: an id 1.12.2 has no file for.
+            // P140: an id 1.12.2 has no file for.
             net.minecraft.world.storage.loot.LootTable mine = ws.getLootTableManager().getLootTableFromLocation(new ResourceLocation(NS, "modern"));
-            check("datapacks: a pack table 1.12.2 has no file for loads (P137)", mine != net.minecraft.world.storage.loot.LootTable.EMPTY_LOOT_TABLE
-                    && !mine.generateLootForPools(new java.util.Random(3), lctx).isEmpty(), com.exiledradio.backportcore.asm.Asm.state("P137"));
+            check("datapacks: a pack table 1.12.2 has no file for loads (P140)", mine != net.minecraft.world.storage.loot.LootTable.EMPTY_LOOT_TABLE
+                    && !mine.generateLootForPools(new java.util.Random(3), lctx).isEmpty(), com.exiledradio.backportcore.asm.Asm.state("P140"));
             // Block drops.
             net.minecraft.util.math.BlockPos pos = new net.minecraft.util.math.BlockPos(0, 250, 0);
             net.minecraftforge.common.util.FakePlayer fake = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(ws);

@@ -394,6 +394,17 @@ public final class CoreConfig {
         })
         @Setting.Server
         public boolean oreDictionaryTags = true;
+
+        @Config.Comment({
+                "The other way: a data pack's item tags give their members to the Ore Dictionary name they stand for",
+                "(#c:ingots/silver and #forge:ingots/silver to ingotSilver, #minecraft:planks to plankWood), so other",
+                "mods' recipes take them. Only tags a data pack has; a mod's own tag files are left alone.",
+                "",
+                "Takes effect the next time the game starts."
+        })
+        @Setting.Server
+        @Config.RequiresMcRestart
+        public boolean packTagsToOreDictionary = true;
     }
 
     public static final class DataPackSettings {
