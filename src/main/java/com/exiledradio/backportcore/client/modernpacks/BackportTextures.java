@@ -21,7 +21,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * The backports' own block and item textures, by the vanilla texture a modern pack draws for the same thing.
  *
  * <p>The backports name their textures as vanilla does today ({@code cavesandcliffsbackport:block/deepslate} is
- * vanilla's {@code block/deepslate}; Core's supplied blocks are {@code backportcore:blocks/modern/<name>}). So a
+ * vanilla's {@code block/deepslate}; Core's supplied and shared blocks are {@code backportcore:blocks/modern/<name>} and
+ * {@code backportcore:blocks/shared/<name>}). So a
  * backport's {@code block/}, {@code blocks/}, {@code item/} or {@code items/} texture takes the pack's vanilla
  * texture of the same name, under {@code block/} or {@code item/}, plus the few names vanilla changed since the backport
  * was written ({@link #ALIASES}). An {@code entity/} texture takes the pack's vanilla one at the same path (Game Drops'
@@ -133,9 +134,11 @@ final class BackportTextures {
         }
         String folder;
         String rest;
-        if (name.startsWith("blocks/modern/")) {
+        if (name.startsWith("blocks/modern/") || name.startsWith("blocks/shared/")) {
+            // Core's supplied (modern/) and shared (shared/: stripped logs, trapdoors, blue ice, sea pickle, campfire)
+            // blocks are named as vanilla names them today.
             folder = "block/";
-            rest = name.substring("blocks/modern/".length());
+            rest = name.substring(name.indexOf('/', "blocks/".length()) + 1);
         } else if (name.startsWith("block/") || name.startsWith("blocks/")) {
             folder = "block/";
             rest = name.substring(name.indexOf('/') + 1);

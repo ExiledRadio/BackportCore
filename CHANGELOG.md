@@ -12,6 +12,9 @@
 *   Campfire: `tile.backportcore.campfire.name`, its subtitle (18 languages) and `block.campfire.crackle` in
     sounds.json are back. 1.6.0's `tools/supplied-blocks/generate.py` dropped every `block.*` event before writing its
     own; it now drops only the ones it wrote (sounds under `backportcore:modern/`).
+*   Modern resource packs: shared blocks (`backportcore:blocks/shared/`: stripped logs, trapdoors, blue ice, sea
+    pickle, campfire) map to the pack's `block/<name>` as supplied blocks (`blocks/modern/`) do; before, they kept
+    1.12.2's names and no later pack had them.
 *   en_us: the config tooltip block regenerated (`build_langs.py config`), with the 1.8.0 settings it lacked.
 
 # 1.8.0
