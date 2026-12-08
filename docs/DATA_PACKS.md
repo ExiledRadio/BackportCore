@@ -34,7 +34,7 @@ read as the lowest version it names writes them: in a 1.20 pack, `minecraft:gras
 | Loot tables | `loot_table(s)/` | Replace 1.12.2's table of the same id (or the id 1.12.2 names differently). The backports still add their items on top (`dataPacks.keepFamilyLootAdditions`). Block tables give a block's drops. Tables 1.12.2 has no id for load when something names them. |
 | Recipes | `recipe(s)/` | Global packs only, at startup. Crafting, smelting, blasting, smoking, campfire, stonecutting and smithing. A pack's recipe replaces the one of the same id, or 1.12.2's that makes the same item the same way. A loader condition that is always false (`neoforge:false`, `forge:false`) or a recipe that makes nothing removes it. `data/<ns>/backportcore/removed_recipes.json` (`{"recipes": [...]}`) removes recipes by their 1.12.2 id. |
 | Advancements | `advancement(s)/` | Replace 1.12.2's or a mod's of the same id. See below. |
-| Predicates | `predicate(s)/` | Read by loot tables' `reference` condition. |
+| Predicates | `predicate(s)/` | Read by loot tables' `reference` condition. Entity and location tests read as on later versions, 1.20's condition lists too. |
 | Item modifiers | `item_modifier(s)/` | Read by loot tables' `reference` function. |
 | Jigsaw structures | `worldgen/structure`, `structure_set`, `template_pool`, `processor_list`, `structure(s)/*.nbt` | New structures generate. Packs that change vanilla's structures do not yet. |
 
@@ -49,10 +49,20 @@ names them, with tags, count, durability, nbt, potion and enchantments. Blocks, 
 dimensions, potions, effects and recipes are read the same way. A pack's `player` test of where the player is, from
 1.16 and 1.20 alike, becomes 1.12.2's location test.
 
-A criterion 1.12.2 cannot test is impossible, never easier: a trigger 1.12.2 lacks
-(`minecraft:kill_mob_near_sculk_catalyst`), a list or tag of biomes, a player test other than location. A missing icon
-is a barrier. Reward recipes that are not in the game are left out, and reward functions are not run. The report
-and `debug.log` name each.
+A criterion 1.12.2's own trigger cannot express (a list or tag of biomes, a player test other than location) goes to
+Core's trigger, which tests the modern conditions itself: `location`, `tick`, `slept_in_bed`,
+`player_interacted_with_entity`, `item_used_on_block`, `any_block_use`, `default_block_use`, `started_riding`,
+`fishing_rod_hooked` and `recipe_crafted`. Location and tick are checked once a second.
+
+Anything else 1.12.2 cannot test is impossible, never easier: a trigger nobody fires
+(`minecraft:kill_mob_near_sculk_catalyst`), a test Core does not know. A missing icon is a barrier. Reward recipes
+that are not in the game are left out, and reward functions are not run. The report and `debug.log` name each.
+
+### Loot conditions
+
+Loot tables and predicates also read `location_check` (with offsets), `value_check`, `time_check` (with `period`) and
+`entity_properties` with today's entity predicate (type and tags, location, stepping_on, distance, effects, nbt,
+flags, equipment, vehicle, passenger, targeted_entity, team, player and slime type_specific).
 
 ## Order
 

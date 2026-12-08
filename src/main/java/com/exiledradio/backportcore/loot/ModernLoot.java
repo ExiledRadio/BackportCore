@@ -187,6 +187,20 @@ public final class ModernLoot {
         int depth;
         @Nullable
         private net.minecraft.util.math.BlockPos origin;
+        /** The entity a predicate is about ({@code this}), when there is no 1.12.2 loot context. Since 1.9.0. */
+        @Nullable
+        private Entity self;
+
+        /**
+         * A predicate about an entity (an advancement's player, an entity test's list of loot conditions): {@code this}
+         * is the entity, the origin is where distances count from (the entity itself with none). Since 1.9.0.
+         */
+        public Context about(Entity entity, WorldServer world, @Nullable net.minecraft.util.math.Vec3d origin) {
+            this.self = entity;
+            this.blockWorld = world;
+            this.origin = origin == null ? new net.minecraft.util.math.BlockPos(entity) : new net.minecraft.util.math.BlockPos(origin);
+            return this;
+        }
 
         /** The roll's origin (a container's or a block's position). */
         public Context at(@Nullable net.minecraft.util.math.BlockPos origin) {
@@ -217,6 +231,7 @@ public final class ModernLoot {
             c.tool = this.tool;
             c.depth = this.depth;
             c.origin = this.origin;
+            c.self = this.self;
             return c;
         }
 
@@ -247,7 +262,24 @@ public final class ModernLoot {
 
         @Nullable
         Entity entity() {
-            return this.legacy == null ? null : this.legacy.getLootedEntity();
+            return this.self != null ? this.self : this.legacy == null ? null : this.legacy.getLootedEntity();
+        }
+
+        /** {@code entity} of entity_properties: this, the killer (attacker), the direct killer, the killer player. */
+        @Nullable
+        Entity entity(String which) {
+            switch (which) {
+                case "killer":
+                case "attacker":
+                case "direct_killer":
+                case "direct_attacker":
+                    return this.legacy == null ? null : this.legacy.getKiller();
+                case "killer_player":
+                case "attacking_player":
+                    return this.legacy == null ? null : this.legacy.getKillerPlayer();
+                default:
+                    return entity();
+            }
         }
 
         @Nullable
@@ -602,6 +634,16 @@ public final class ModernLoot {
 
     // ---- conditions
 
+    /** Tests one loot condition or a list that must all hold (a predicate file's shape). Since 1.9.0. */
+    public static boolean test(JsonElement conditions, Context ctx) {
+        for (JsonElement c : conditions.isJsonArray() ? conditions.getAsJsonArray() : single(conditions)) {
+            if (!c.isJsonObject() || !condition(c.getAsJsonObject(), ctx)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     static boolean conditions(JsonObject holder, Context ctx) {
         JsonArray list = list(holder, "conditions", "condition");
         if (list == null) {
@@ -619,7 +661,7 @@ public final class ModernLoot {
      * {@code random_chance}, {@code random_chance_with_looting}, {@code random_chance_with_enchanted_bonus},
      * {@code killed_by_player}, {@code inverted}, {@code any_of}/{@code alternative}, {@code all_of},
      * {@code survives_explosion} (no explosion rolls these tables), {@code table_bonus} (no tool: its first chance),
-     * {@code entity_properties} (the entity's {@code is_on_fire} flag only), {@code weather_check}; {@code match_tool}
+     * {@code entity_properties} and {@code location_check} (through ModernPredicates), {@code value_check}, {@code time_check}, {@code weather_check}; {@code match_tool}
      * and {@code damage_source_properties} are false (no tool or source to test here).
      */
     static boolean condition(JsonObject c, Context ctx) {
@@ -686,6 +728,29 @@ public final class ModernLoot {
                 return false;
             case "reference":
                 return reference(c, ctx);
+            case "location_check": {
+                WorldServer w = ctx.world();
+                net.minecraft.util.math.BlockPos at = ctx.origin();
+                if (w == null || at == null) {
+                    return false;
+                }
+                at = at.add(c.has("offsetX") ? c.get("offsetX").getAsInt() : 0, c.has("offsetY") ? c.get("offsetY").getAsInt() : 0,
+                        c.has("offsetZ") ? c.get("offsetZ").getAsInt() : 0);
+                return !c.has("predicate") || com.exiledradio.backportcore.predicate.ModernPredicates.location(c.getAsJsonObject("predicate"), w, at, ctx.format);
+            }
+            case "value_check":
+                return com.exiledradio.backportcore.predicate.ModernPredicates.within(range(c.get("range"), ctx), floatOf(c.get("value"), ctx, 0.0F));
+            case "time_check": {
+                WorldServer w = ctx.world();
+                if (w == null) {
+                    return false;
+                }
+                long time = w.getWorldTime();
+                if (c.has("period")) {
+                    time %= c.get("period").getAsLong();
+                }
+                return com.exiledradio.backportcore.predicate.ModernPredicates.within(range(c.get("value"), ctx), time);
+            }
             default:
                 report("condition " + type);
                 return false;
@@ -895,39 +960,27 @@ public final class ModernLoot {
         return "minecraft:looting".equals(id.indexOf(':') < 0 ? "minecraft:" + id : id);
     }
 
+    /** {@code entity_properties}: today's entity predicate ({@link com.exiledradio.backportcore.predicate.ModernPredicates#entity}). */
     private static boolean entityProperties(JsonObject c, Context ctx) {
-        Entity entity = ctx.entity();
-        if (entity == null) {
-            return false;
+        Entity entity = ctx.entity(string(c, "entity", "this"));
+        net.minecraft.util.math.BlockPos o = ctx.origin();
+        return com.exiledradio.backportcore.predicate.ModernPredicates.entity(c.get("predicate"), entity,
+                o == null ? null : new net.minecraft.util.math.Vec3d(o.getX() + 0.5, o.getY(), o.getZ() + 0.5), ctx.format);
+    }
+
+    /** A range whose ends may be number providers, as numbers. */
+    private static JsonElement range(@Nullable JsonElement r, Context ctx) {
+        if (r == null || !r.isJsonObject()) {
+            return r;
         }
-        if (!c.has("predicate") || !c.get("predicate").isJsonObject()) {
-            return true;
+        JsonObject out = new JsonObject();
+        if (r.getAsJsonObject().has("min")) {
+            out.addProperty("min", floatOf(r.getAsJsonObject().get("min"), ctx, 0.0F));
         }
-        JsonObject p = c.getAsJsonObject("predicate");
-        for (Map.Entry<String, JsonElement> e : p.entrySet()) {
-            if (!"flags".equals(e.getKey())) {
-                report("entity_properties predicate " + e.getKey());
-                return false;
-            }
+        if (r.getAsJsonObject().has("max")) {
+            out.addProperty("max", floatOf(r.getAsJsonObject().get("max"), ctx, 0.0F));
         }
-        JsonObject flags = p.has("flags") ? p.getAsJsonObject("flags") : new JsonObject();
-        for (Map.Entry<String, JsonElement> f : flags.entrySet()) {
-            boolean want = f.getValue().getAsBoolean();
-            boolean have;
-            switch (f.getKey()) {
-                case "is_on_fire": have = entity.isBurning(); break;
-                case "is_sneaking": have = entity.isSneaking(); break;
-                case "is_sprinting": have = entity.isSprinting(); break;
-                case "is_baby": have = entity instanceof net.minecraft.entity.EntityAgeable && ((net.minecraft.entity.EntityAgeable) entity).isChild(); break;
-                default:
-                    report("entity flag " + f.getKey());
-                    return false;
-            }
-            if (have != want) {
-                return false;
-            }
-        }
-        return true;
+        return out;
     }
 
     // ---- functions

@@ -130,7 +130,7 @@ final class AdvancementPackTests {
             String trig = triggers(child);
             check("advancements: a trigger 1.12.2 lacks is impossible, the others kept", trig.contains("sculk=ImpossibleTrigger")
                     && trig.contains("plains=PositionTrigger") && trig.contains("granite=PlacedBlockTrigger") && trig.contains("piglin=KilledTrigger"), trig);
-            check("advancements: a biome tag is impossible, never easier", trig.contains("tagged=ImpossibleTrigger"), trig);
+            check("advancements: a biome tag goes to Core's modern trigger", trig.contains("tagged=ModernTrigger"), trig);
             List<String> notes = PackAdvancements.NOTES.get(NS + ":child");
             check("advancements: notes name what was left out", notes != null && notes.toString().contains("reward function")
                     && notes.toString().contains("no_such_recipe") && notes.toString().contains("kill_mob_near_sculk_catalyst"), notes);
@@ -154,6 +154,38 @@ final class AdvancementPackTests {
                     + "{\"items\":\"#minecraft:logs\",\"count\":{\"min\":2}}}"));
             check("advancements: tag and count in a modern item predicate", counted.test(new ItemStack(Blocks.LOG, 3, 1))
                     && !counted.test(new ItemStack(Blocks.LOG, 1, 1)) && !counted.test(new ItemStack(Blocks.STONE, 3)), "");
+        });
+        then(1, "advancements: modern predicates and trigger", world -> {
+            WorldServer ws = (WorldServer) world;
+            net.minecraftforge.common.util.FakePlayer fake = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(ws);
+            fake.setPosition(0.5, 70, 0.5);
+            net.minecraft.world.biome.Biome here = ws.getBiome(new net.minecraft.util.math.BlockPos(fake));
+            String id = com.exiledradio.backportcore.locate.BiomeLocate.id(here);
+            PackFormat f121 = PackFormat.of(121);
+            JsonParser jp = new JsonParser();
+            check("predicates: biomes list of where the player is", com.exiledradio.backportcore.predicate.ModernPredicates.entity(
+                    jp.parse("{\"location\":{\"biomes\":[\"minecraft:the_void\",\"" + id + "\"]}}"), fake, null, f121), id);
+            check("predicates: a biome elsewhere is false", !com.exiledradio.backportcore.predicate.ModernPredicates.entity(
+                    jp.parse("{\"location\":{\"biomes\":\"minecraft:the_void\"}}"), fake, null, f121), id);
+            check("predicates: player type, flags, dimension, 1.20 condition list", com.exiledradio.backportcore.predicate.ModernPredicates.entity(
+                    jp.parse("[{\"condition\":\"minecraft:entity_properties\",\"entity\":\"this\",\"predicate\":{\"type\":\"minecraft:player\","
+                            + "\"flags\":{\"is_sneaking\":false},\"location\":{\"dimension\":\"minecraft:overworld\"}}}]"), fake, null, f121), "");
+            check("predicates: an unknown test is false", !com.exiledradio.backportcore.predicate.ModernPredicates.entity(
+                    jp.parse("{\"movement\":{\"speed\":{\"min\":0}}}"), fake, null, f121), "");
+            ModernLoot.Context lctx = new ModernLoot.Context(new Random(1), null, f121).about(fake, ws, null);
+            boolean here70 = ModernLoot.test(jp.parse("{\"condition\":\"minecraft:location_check\",\"predicate\":{\"position\":{\"y\":{\"min\":69,\"max\":71}}}}"), lctx);
+            boolean value = ModernLoot.test(jp.parse("{\"condition\":\"minecraft:value_check\",\"value\":3,\"range\":{\"min\":1,\"max\":5}}"), lctx)
+                    && !ModernLoot.test(jp.parse("{\"condition\":\"minecraft:value_check\",\"value\":7,\"range\":{\"min\":1,\"max\":5}}"), lctx);
+            boolean offset = !ModernLoot.test(jp.parse("{\"condition\":\"minecraft:location_check\",\"offsetY\":10,\"predicate\":{\"position\":{\"y\":{\"max\":71}}}}"), lctx);
+            check("predicates: loot location_check and value_check", here70 && value && offset,
+                    "here=" + here70 + " value=" + value + " offset=" + offset + " origin=" + lctx.origin() + " y=" + fake.posY);
+            com.exiledradio.backportcore.advancement.ModernTrigger.Instance inst = com.exiledradio.backportcore.advancement.ModernTrigger.INSTANCE.deserializeInstance(
+                    jp.parse("{\"trigger\":\"minecraft:location\",\"conditions\":{\"player\":{\"location\":{\"biomes\":\"" + id + "\"}}},\"format\":[121,0]}").getAsJsonObject(), null);
+            check("advancements: modern trigger tests a 1.20.5 player location", inst.player(fake) && inst.where(fake), inst.conditions);
+            com.exiledradio.backportcore.advancement.ModernTrigger.Instance used = com.exiledradio.backportcore.advancement.ModernTrigger.INSTANCE.deserializeInstance(
+                    jp.parse("{\"trigger\":\"minecraft:item_used_on_block\",\"conditions\":{\"location\":[{\"condition\":\"minecraft:match_tool\","
+                            + "\"predicate\":{\"items\":\"minecraft:diamond_hoe\"}}]},\"format\":[121,0]}").getAsJsonObject(), null);
+            check("advancements: modern trigger reads only what it knows", used.only("location", "item") && !used.only(), "");
         });
         then(1, "advancements: predicates and item modifiers", world -> {
             WorldServer ws = (WorldServer) world;

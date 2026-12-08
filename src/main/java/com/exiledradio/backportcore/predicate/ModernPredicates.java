@@ -1,0 +1,594 @@
+package com.exiledradio.backportcore.predicate;
+
+import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.catalog.Catalog;
+import com.exiledradio.backportcore.catalog.Entry;
+import com.exiledradio.backportcore.datapack.PackFormat;
+import com.exiledradio.backportcore.locate.BiomeLocate;
+import com.exiledradio.backportcore.loot.ModernLoot;
+import com.exiledradio.backportcore.structure.ModernPalette;
+import com.exiledradio.backportcore.tag.EntityTypeTag;
+import com.exiledradio.backportcore.tag.Tags;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.block.material.Material;
+import net.minecraft.command.CommandBase;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityAgeable;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.monster.EntitySlime;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.nbt.JsonToNBT;
+import net.minecraft.nbt.NBTException;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTUtil;
+import net.minecraft.potion.Potion;
+import net.minecraft.potion.PotionEffect;
+import net.minecraft.scoreboard.Team;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.GameType;
+import net.minecraft.world.WorldServer;
+import net.minecraft.world.biome.Biome;
+import net.minecraftforge.fml.common.registry.EntityEntry;
+
+import javax.annotation.Nullable;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Today's entity and location predicates, tested on 1.12.2: one reading for loot ({@code entity_properties},
+ * {@code location_check}) and advancements ({@code player}, {@code entity}, {@code location}). Every form from 1.13 to
+ * 26.x: 1.20's lists of loot conditions in place of a predicate, 1.20.5's {@code biomes}/{@code structures} lists and
+ * tags, 1.20.5's {@code type_specific}. Ids are read as the pack's release names them. A test this reading lacks
+ * (or that 1.12.2 cannot make) is false, never true, and is logged once.
+ *
+ * @since 1.9.0
+ */
+public final class ModernPredicates {
+
+    private static final Set<String> REPORTED = Collections.synchronizedSet(new HashSet<String>());
+
+    private ModernPredicates() {
+    }
+
+    // ---- entities
+
+    /**
+     * @param p      today's entity predicate (an object), or 1.20's list of loot conditions on {@code this}
+     * @param entity the entity tested; null passes only an empty predicate
+     * @param origin where distances are measured from (the player, the loot's origin), or null
+     */
+    public static boolean entity(@Nullable JsonElement p, @Nullable Entity entity, @Nullable Vec3d origin, @Nullable PackFormat format) {
+        if (p == null || p.isJsonNull()) {
+            return true;
+        }
+        if (p.isJsonArray()) {
+            if (p.getAsJsonArray().size() == 0) {
+                return true;
+            }
+            if (entity == null || !(entity.world instanceof WorldServer)) {
+                return false;
+            }
+            ModernLoot.Context ctx = new ModernLoot.Context(entity.world.rand, null, format).about(entity, (WorldServer) entity.world, origin);
+            return ModernLoot.test(p, ctx);
+        }
+        JsonObject o = p.getAsJsonObject();
+        if (o.entrySet().isEmpty()) {
+            return true;
+        }
+        if (entity == null) {
+            return false;
+        }
+        for (Map.Entry<String, JsonElement> e : o.entrySet()) {
+            if (!entityTest(e.getKey(), e.getValue(), entity, origin, format)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean entityTest(String key, JsonElement v, Entity entity, @Nullable Vec3d origin, @Nullable PackFormat format) {
+        switch (key) {
+            case "type":
+                return type(v, entity);
+            case "location":
+                return location(v.getAsJsonObject(), entity.world, new BlockPos(entity), format);
+            case "stepping_on":
+                return location(v.getAsJsonObject(), entity.world, new BlockPos(entity.posX, entity.posY - 0.5E-5, entity.posZ).down(), format);
+            case "distance":
+                return origin != null && distance(v.getAsJsonObject(), origin, new Vec3d(entity.posX, entity.posY, entity.posZ));
+            case "effects":
+                return effects(v.getAsJsonObject(), entity);
+            case "nbt":
+                return nbt(v.getAsString(), CommandBase.entityToNBT(entity));
+            case "flags":
+                return flags(v.getAsJsonObject(), entity);
+            case "equipment":
+                return equipment(v.getAsJsonObject(), entity, format);
+            case "vehicle":
+                return entity(v, entity.getRidingEntity(), origin, format);
+            case "passenger": {
+                for (Entity passenger : entity.getPassengers()) {
+                    if (entity(v, passenger, origin, format)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            case "targeted_entity":
+                return entity instanceof net.minecraft.entity.EntityLiving && entity(v, ((net.minecraft.entity.EntityLiving) entity).getAttackTarget(), origin, format);
+            case "team": {
+                Team team = entity.getTeam();
+                return team != null && team.getName().equals(v.getAsString());
+            }
+            case "player":
+                return entity instanceof EntityPlayer && player(v.getAsJsonObject(), (EntityPlayer) entity, format);
+            case "type_specific": {
+                JsonObject t = v.getAsJsonObject();
+                String type = ModernLoot.name(ModernLoot.string(t, "type", ""));
+                if ("player".equals(type)) {
+                    return entity instanceof EntityPlayer && player(t, (EntityPlayer) entity, format);
+                }
+                if ("slime".equals(type)) {
+                    return entity instanceof EntitySlime && (!t.has("size") || within(t.get("size"), ((EntitySlime) entity).getSlimeSize()));
+                }
+                return unread("entity type_specific " + type);
+            }
+            default:
+                return unread("entity test " + key);
+        }
+    }
+
+    private static boolean type(JsonElement v, Entity entity) {
+        if (v.isJsonArray()) {
+            for (JsonElement e : v.getAsJsonArray()) {
+                if (type(e, entity)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        String id = v.getAsString();
+        boolean not = id.startsWith("!");
+        if (not) {
+            id = id.substring(1);
+        }
+        boolean is;
+        if (id.startsWith("#")) {
+            is = Tags.entityType(id.substring(1)).contains(entity);
+        } else if ("minecraft:player".equals(full(id))) {
+            is = entity instanceof EntityPlayer;
+        } else {
+            EntityEntry want = EntityTypeTag.legacy(id);
+            is = want != null && want.getEntityClass() == entity.getClass();
+        }
+        return is != not;
+    }
+
+    private static boolean flags(JsonObject flags, Entity entity) {
+        for (Map.Entry<String, JsonElement> f : flags.entrySet()) {
+            boolean want = f.getValue().getAsBoolean();
+            boolean have;
+            switch (f.getKey()) {
+                case "is_on_fire": have = entity.isBurning(); break;
+                case "is_sneaking": have = entity.isSneaking(); break;
+                case "is_sprinting": have = entity.isSprinting(); break;
+                case "is_swimming": have = entity.isInWater() && entity.isSprinting(); break;
+                case "is_baby": have = entity instanceof EntityAgeable && ((EntityAgeable) entity).isChild(); break;
+                case "is_on_ground": have = entity.onGround; break;
+                case "is_flying": have = entity instanceof EntityPlayer && ((EntityPlayer) entity).capabilities.isFlying
+                        || entity instanceof EntityLivingBase && ((EntityLivingBase) entity).isElytraFlying(); break;
+                default:
+                    return unread("entity flag " + f.getKey());
+            }
+            if (have != want) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean effects(JsonObject effects, Entity entity) {
+        if (!(entity instanceof EntityLivingBase)) {
+            return false;
+        }
+        for (Map.Entry<String, JsonElement> e : effects.entrySet()) {
+            Potion potion = Potion.getPotionFromResourceLocation(full(e.getKey()));
+            PotionEffect have = potion == null ? null : ((EntityLivingBase) entity).getActivePotionEffect(potion);
+            if (have == null) {
+                return false;
+            }
+            JsonObject t = e.getValue().isJsonObject() ? e.getValue().getAsJsonObject() : new JsonObject();
+            if (t.has("amplifier") && !within(t.get("amplifier"), have.getAmplifier())
+                    || t.has("duration") && !within(t.get("duration"), have.getDuration())
+                    || t.has("ambient") && t.get("ambient").getAsBoolean() != have.getIsAmbient()
+                    || t.has("visible") && t.get("visible").getAsBoolean() != have.doesShowParticles()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean equipment(JsonObject eq, Entity entity, @Nullable PackFormat format) {
+        if (!(entity instanceof EntityLivingBase)) {
+            return false;
+        }
+        for (Map.Entry<String, JsonElement> e : eq.entrySet()) {
+            EntityEquipmentSlot slot;
+            switch (e.getKey()) {
+                case "mainhand": slot = EntityEquipmentSlot.MAINHAND; break;
+                case "offhand": slot = EntityEquipmentSlot.OFFHAND; break;
+                case "head": slot = EntityEquipmentSlot.HEAD; break;
+                case "chest": slot = EntityEquipmentSlot.CHEST; break;
+                case "legs": slot = EntityEquipmentSlot.LEGS; break;
+                case "feet": slot = EntityEquipmentSlot.FEET; break;
+                default:
+                    return unread("equipment slot " + e.getKey());
+            }
+            if (!ModernLoot.itemMatches(e.getValue().getAsJsonObject(), ((EntityLivingBase) entity).getItemStackFromSlot(slot), format)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean player(JsonObject p, EntityPlayer player, @Nullable PackFormat format) {
+        for (Map.Entry<String, JsonElement> e : p.entrySet()) {
+            switch (e.getKey()) {
+                case "type":
+                    break;
+                case "gamemode": {
+                    GameType mode = player instanceof EntityPlayerMP ? ((EntityPlayerMP) player).interactionManager.getGameType() : null;
+                    String have = mode == null ? "" : mode.getName().toLowerCase(Locale.ROOT);
+                    boolean any = false;
+                    for (JsonElement g : e.getValue().isJsonArray() ? e.getValue().getAsJsonArray() : single(e.getValue())) {
+                        any |= have.equals(g.getAsString().toLowerCase(Locale.ROOT));
+                    }
+                    if (!any) {
+                        return false;
+                    }
+                    break;
+                }
+                case "level":
+                    if (!within(e.getValue(), player.experienceLevel)) {
+                        return false;
+                    }
+                    break;
+                case "advancements": {
+                    if (!(player instanceof EntityPlayerMP)) {
+                        return false;
+                    }
+                    EntityPlayerMP mp = (EntityPlayerMP) player;
+                    for (Map.Entry<String, JsonElement> a : e.getValue().getAsJsonObject().entrySet()) {
+                        net.minecraft.advancements.Advancement adv = mp.getServer().getAdvancementManager()
+                                .getAdvancement(new net.minecraft.util.ResourceLocation(full(a.getKey())));
+                        if (adv == null || !a.getValue().isJsonPrimitive()) {
+                            return unread("player advancement criteria test");
+                        }
+                        if (mp.getAdvancements().getProgress(adv).isDone() != a.getValue().getAsBoolean()) {
+                            return false;
+                        }
+                    }
+                    break;
+                }
+                default:
+                    return unread("player test " + e.getKey());
+            }
+        }
+        return true;
+    }
+
+    // ---- locations
+
+    /** A location predicate at a position. */
+    public static boolean location(JsonObject p, net.minecraft.world.World world, BlockPos pos, @Nullable PackFormat format) {
+        for (Map.Entry<String, JsonElement> e : p.entrySet()) {
+            JsonElement v = e.getValue();
+            switch (e.getKey()) {
+                case "position": {
+                    JsonObject o = v.getAsJsonObject();
+                    if (o.has("x") && !within(o.get("x"), pos.getX() + 0.5F) || o.has("y") && !within(o.get("y"), pos.getY())
+                            || o.has("z") && !within(o.get("z"), pos.getZ() + 0.5F)) {
+                        return false;
+                    }
+                    break;
+                }
+                case "biome":
+                case "biomes":
+                    if (!biome(v, world.getBiome(pos))) {
+                        return false;
+                    }
+                    break;
+                case "feature":
+                case "structure":
+                case "structures":
+                    if (!structure(v, world, pos)) {
+                        return false;
+                    }
+                    break;
+                case "dimension":
+                    if (!dimension(v.getAsString()).equals(world.provider.getDimensionType().getName())) {
+                        return false;
+                    }
+                    break;
+                case "light":
+                    if (!within(v.getAsJsonObject().get("light"), world.getLightFromNeighbors(pos))) {
+                        return false;
+                    }
+                    break;
+                case "can_see_sky":
+                    if (world.canSeeSky(pos) != v.getAsBoolean()) {
+                        return false;
+                    }
+                    break;
+                case "block":
+                    if (!block(v.getAsJsonObject(), world.getBlockState(pos), format)) {
+                        return false;
+                    }
+                    break;
+                case "fluid":
+                    if (!fluid(v.getAsJsonObject(), world.getBlockState(pos))) {
+                        return false;
+                    }
+                    break;
+                case "smokey":
+                    if (smokey(world, pos) != v.getAsBoolean()) {
+                        return false;
+                    }
+                    break;
+                default:
+                    return unread("location test " + e.getKey());
+            }
+        }
+        return true;
+    }
+
+    private static boolean biome(JsonElement v, Biome biome) {
+        if (v.isJsonArray()) {
+            for (JsonElement e : v.getAsJsonArray()) {
+                if (biome(e, biome)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        String id = v.getAsString();
+        if (id.startsWith("#")) {
+            return Tags.biome(id.substring(1)).contains(biome);
+        }
+        String want = full(id);
+        return want.equals(BiomeLocate.id(biome)) || biome.getRegistryName() != null && want.equals(biome.getRegistryName().toString());
+    }
+
+    private static boolean structure(JsonElement v, net.minecraft.world.World world, BlockPos pos) {
+        if (!(world instanceof WorldServer)) {
+            return false;
+        }
+        if (v.isJsonArray()) {
+            for (JsonElement e : v.getAsJsonArray()) {
+                if (structure(e, world, pos)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        String id = v.getAsString();
+        if (id.startsWith("#")) {
+            return unread("structure tag " + id);
+        }
+        String name = legacyStructure(id);
+        if (name == null) {
+            return unread("structure " + id);
+        }
+        return ((WorldServer) world).getChunkProvider().isInsideStructure(world, name, pos);
+    }
+
+    /** @return 1.12.2's name of a today's structure id, or null for one 1.12.2 does not track */
+    @Nullable
+    public static String legacyStructure(String id) {
+        String name = ModernLoot.name(id);
+        if (name.startsWith("village")) {
+            return "Village";
+        }
+        if (name.startsWith("mineshaft")) {
+            return "Mineshaft";
+        }
+        switch (name) {
+            case "fortress":
+            case "nether_fortress":
+                return "Fortress";
+            case "stronghold":
+                return "Stronghold";
+            case "desert_pyramid":
+            case "jungle_pyramid":
+            case "jungle_temple":
+            case "swamp_hut":
+            case "igloo":
+                return "Temple";
+            case "monument":
+            case "ocean_monument":
+                return "Monument";
+            case "mansion":
+            case "woodland_mansion":
+                return "Mansion";
+            case "end_city":
+            case "endcity":
+                return "EndCity";
+            default:
+                return null;
+        }
+    }
+
+    /** @return 1.12.2's dimension type name of a today's id ({@code minecraft:the_nether}), or the id */
+    public static String dimension(String id) {
+        switch (full(id)) {
+            case "minecraft:overworld":
+                return "overworld";
+            case "minecraft:the_nether":
+                return "the_nether";
+            case "minecraft:the_end":
+                return "the_end";
+            default:
+                return id;
+        }
+    }
+
+    private static boolean block(JsonObject p, IBlockState state, @Nullable PackFormat format) {
+        for (Map.Entry<String, JsonElement> e : p.entrySet()) {
+            JsonElement v = e.getValue();
+            switch (e.getKey()) {
+                case "blocks":
+                case "block": {
+                    if (v.isJsonPrimitive() && v.getAsString().startsWith("#")) {
+                        if (!Tags.block(v.getAsString().substring(1)).contains(state)) {
+                            return false;
+                        }
+                        break;
+                    }
+                    boolean any = false;
+                    for (JsonElement b : v.isJsonArray() ? v.getAsJsonArray() : single(v)) {
+                        any |= sameBlock(b.getAsString(), state, format);
+                    }
+                    if (!any) {
+                        return false;
+                    }
+                    break;
+                }
+                case "tag":
+                    if (!Tags.block(v.getAsString()).contains(state)) {
+                        return false;
+                    }
+                    break;
+                case "state":
+                    if (!v.getAsJsonObject().entrySet().isEmpty()) {
+                        return unread("block state test");
+                    }
+                    break;
+                default:
+                    return unread("block test " + e.getKey());
+            }
+        }
+        return true;
+    }
+
+    private static boolean sameBlock(String id, IBlockState state, @Nullable PackFormat format) {
+        String name = full(id);
+        Entry today = format == null ? Catalog.block(name) : Catalog.at(format).block(name);
+        List<IBlockState> states = ModernPalette.legacyStates(today == null ? name : today.id);
+        for (IBlockState s : states) {
+            if (s.getBlock() == state.getBlock() && s.getBlock().damageDropped(s) == state.getBlock().damageDropped(state)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean fluid(JsonObject p, IBlockState state) {
+        Material m = state.getMaterial();
+        String have = m == Material.WATER ? "water" : m == Material.LAVA ? "lava" : "";
+        for (Map.Entry<String, JsonElement> e : p.entrySet()) {
+            JsonElement v = e.getValue();
+            switch (e.getKey()) {
+                case "fluids":
+                case "fluid":
+                case "tag": {
+                    boolean any = false;
+                    for (JsonElement f : v.isJsonArray() ? v.getAsJsonArray() : single(v)) {
+                        String n = ModernLoot.name(f.getAsString().replace("#", ""));
+                        any |= !have.isEmpty() && (n.equals(have) || n.equals("flowing_" + have));
+                    }
+                    if (!any) {
+                        return false;
+                    }
+                    break;
+                }
+                case "state":
+                    if (!v.getAsJsonObject().entrySet().isEmpty()) {
+                        return unread("fluid state test");
+                    }
+                    break;
+                default:
+                    return unread("fluid test " + e.getKey());
+            }
+        }
+        return true;
+    }
+
+    /** Today's rule: a lit campfire up to five blocks below, with nothing solid between. */
+    private static boolean smokey(net.minecraft.world.World world, BlockPos pos) {
+        for (int i = 1; i <= 5; i++) {
+            IBlockState s = world.getBlockState(pos.down(i));
+            String name = String.valueOf(s.getBlock().getRegistryName());
+            if (name.endsWith("campfire")) {
+                return true;
+            }
+            if (s.getMaterial().blocksMovement()) {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    // ---- numbers
+
+    private static boolean distance(JsonObject d, Vec3d from, Vec3d to) {
+        double dx = from.x - to.x;
+        double dy = from.y - to.y;
+        double dz = from.z - to.z;
+        return (!d.has("x") || within(d.get("x"), (float) Math.abs(dx)))
+                && (!d.has("y") || within(d.get("y"), (float) Math.abs(dy)))
+                && (!d.has("z") || within(d.get("z"), (float) Math.abs(dz)))
+                && (!d.has("horizontal") || within(d.get("horizontal"), (float) Math.sqrt(dx * dx + dz * dz)))
+                && (!d.has("absolute") || within(d.get("absolute"), (float) Math.sqrt(dx * dx + dy * dy + dz * dz)));
+    }
+
+    /** A number or a {@code {min, max}} range (an end left out is open). */
+    public static boolean within(@Nullable JsonElement range, float value) {
+        if (range == null || range.isJsonNull()) {
+            return true;
+        }
+        if (range.isJsonPrimitive()) {
+            return value == range.getAsFloat();
+        }
+        JsonObject o = range.getAsJsonObject();
+        return (!o.has("min") || value >= o.get("min").getAsFloat()) && (!o.has("max") || value <= o.get("max").getAsFloat());
+    }
+
+    private static boolean nbt(String snbt, NBTTagCompound have) {
+        try {
+            NBTTagCompound want = JsonToNBT.getTagFromJson(snbt);
+            return NBTUtil.areNBTEquals(want, have, true);
+        } catch (NBTException e) {
+            return unread("nbt that does not read");
+        }
+    }
+
+    private static JsonArray single(JsonElement e) {
+        JsonArray a = new JsonArray();
+        a.add(e);
+        return a;
+    }
+
+    private static String full(String id) {
+        return id.indexOf(':') < 0 ? "minecraft:" + id : id;
+    }
+
+    /** @return false, after logging the test once */
+    static boolean unread(String what) {
+        if (REPORTED.add(what)) {
+            BackportCore.LOGGER.info("Data pack predicates: {} is not read on 1.12.2; it is false.", what);
+        }
+        return false;
+    }
+}

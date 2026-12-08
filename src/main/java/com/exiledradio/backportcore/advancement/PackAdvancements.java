@@ -50,8 +50,9 @@ import java.util.Map;
  * <p>Item predicates keep today's meaning: they become {@code backportcore:modern} predicates read by
  * {@link ModernLoot#itemMatches} (ids as the pack's release names them, tags, count, durability, nbt, potion,
  * enchantments). Entities, blocks, biomes, structures, dimensions, potions, effects and recipes are read as the
- * pack names them. A criterion with a trigger 1.12.2 lacks, or a test it cannot make (a biome tag, a player
- * predicate other than where the player is), becomes {@code minecraft:impossible}, never easier; the report says why.
+ * pack names them. A criterion 1.12.2's own trigger cannot test (a biome tag, a player predicate) goes to Core's
+ * {@link ModernTrigger} when that tests its trigger; else it becomes {@code minecraft:impossible}, never easier. The
+ * notes say which.
  * Reward functions are not run (functions come with the command engine).
  *
  * @since 1.9.0
@@ -73,6 +74,7 @@ public final class PackAdvancements {
     /** Registers {@code backportcore:modern} item predicates; in pre-init. */
     public static void preInit() {
         ItemPredicates.register(new ResourceLocation("backportcore", "modern"), ModernItemPredicate::read);
+        ModernTrigger.register();
     }
 
     /**
@@ -278,8 +280,24 @@ public final class PackAdvancements {
             out.add("conditions", conditions(trigger, conditions, format));
             return out;
         } catch (Unread | IllegalArgumentException | IllegalStateException | ClassCastException | UnsupportedOperationException e) {
-            notes.add("criterion " + name + " (" + trigger + ") is impossible: " + e.getMessage());
             JsonObject out = new JsonObject();
+            if (ModernTrigger.HANDLED.contains(trigger)) {
+                // Core tests today's conditions itself.
+                notes.add("criterion " + name + " (" + trigger + ") is tested by Core: " + e.getMessage());
+                out.addProperty("trigger", ModernTrigger.ID.toString());
+                JsonObject modern = new JsonObject();
+                modern.addProperty("trigger", trigger);
+                modern.add("conditions", conditions);
+                if (format != null) {
+                    JsonArray f = new JsonArray();
+                    f.add(format.major);
+                    f.add(format.minor);
+                    modern.add("format", f);
+                }
+                out.add("conditions", modern);
+                return out;
+            }
+            notes.add("criterion " + name + " (" + trigger + ") is impossible: " + e.getMessage());
             out.addProperty("trigger", "minecraft:impossible");
             return out;
         }
@@ -642,37 +660,11 @@ public final class PackAdvancements {
 
     /** Today's structure ids to 1.12.2's structure names. */
     private static String structure(String id) {
-        String name = ModernLoot.name(id);
-        if (name.startsWith("village")) {
-            return "Village";
+        String name = com.exiledradio.backportcore.predicate.ModernPredicates.legacyStructure(id);
+        if (name == null) {
+            throw new Unread("structure " + id);
         }
-        if (name.startsWith("mineshaft")) {
-            return "Mineshaft";
-        }
-        switch (name) {
-            case "fortress":
-            case "nether_fortress":
-                return "Fortress";
-            case "stronghold":
-                return "Stronghold";
-            case "desert_pyramid":
-            case "jungle_pyramid":
-            case "jungle_temple":
-            case "swamp_hut":
-            case "igloo":
-                return "Temple";
-            case "monument":
-            case "ocean_monument":
-                return "Monument";
-            case "mansion":
-            case "woodland_mansion":
-                return "Mansion";
-            case "end_city":
-            case "endcity":
-                return "EndCity";
-            default:
-                throw new Unread("structure " + id);
-        }
+        return name;
     }
 
     private static String potion(String id) {

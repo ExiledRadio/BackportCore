@@ -2191,6 +2191,13 @@ User guide: DATA_PACKS.md.
   loads pack advancements with 1.12.2's; `loaded`, `replaced`, `NOTES`, `SKIPPED` describe the last load.
 - `tag.PackTagOres`: data packs' `c:`, `forge:`, `ore:` and vanilla item tags into the Ore Dictionary, in post-init
   (`tags.packTagsToOreDictionary`).
+- `predicate.ModernPredicates.entity(predicate, entity, origin, format)` and `location(predicate, world, pos,
+  format)`: today's entity and location predicates (an object, or 1.20's list of loot conditions). A test it does not
+  know is false and logged once. `legacyStructure(id)`, `dimension(id)`: 1.12.2's names.
+- `loot.ModernLoot.test(conditions, context)`: loot conditions outside a loot table; `context.about(entity, world,
+  origin)` makes one about an entity.
+- `advancement.ModernTrigger` (`backportcore:modern`): the trigger converted advancements use when 1.12.2's cannot
+  test their conditions. `HANDLED` lists the modern triggers it fires.
 
 ## Helpers
 
