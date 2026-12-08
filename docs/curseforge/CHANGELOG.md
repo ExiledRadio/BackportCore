@@ -1,7 +1,7 @@
 # 1.8.0
 
-*   **New light engine**, on by default (setting: Light Engine, restart). Fixes light left behind under large platforms (MC-117067, MC-117094), light sources from world generation that lit nothing (MC-3329), dark patches around generated structures, and light seams at chunk borders. Stairs and slabs pass light as in 1.14. Works with Caves & Cliffs Backport's extended height. With Alfheim, Phosphor or Hesperus installed, Core's engine takes over from theirs; it steps aside for Cubic Chunks.
-*   **Resource packs made for 1.13 to 26.x** now work in 1.12.2 (setting: Modern Resource Packs, on, restart). Core reads their textures, block and item models, sounds, language files, fonts, chests, banners, mobs with later models, GUI sprites, signs and water, and OptiFine's connected and custom textures. Shaders in them are left out.
+*   **New light engine**, Core's own and MIT licensed like the rest of Core, on by default (setting: Light Engine, restart). Fixes light left behind under large platforms (MC-117067, MC-117094), light sources from world generation that lit nothing (MC-3329), dark patches around generated structures, and light seams at chunk borders. Stairs and slabs pass light as in 1.14. Works with Caves & Cliffs Backport's extended height. With Alfheim, Phosphor or Hesperus installed, Core's engine takes over from theirs; it steps aside for Cubic Chunks.
+*   **Resource packs made for 1.13 to 26.x** now work in 1.12.2 (setting: Modern Resource Packs, on, restart). Core reads their textures, block and item models, sounds, language files, fonts, chests, banners, mobs with later models, GUI sprites, signs and water, and OptiFine's connected and custom textures, with or without OptiFine. Shaders in them are left out.
 *   With Celeritas, Backport Core's video options (Cloud Distance, Weather Radius, Texture Filtering, Entity Distance, Simulation Distance and the rest) are on a Backport Core page of Celeritas's Video Settings. Celeritas's own Biome Blend, Leaves, Vignette and Chunk Fade-In Duration stand in for Core's.
 *   Smooth water colors: where two biomes' water colors meet (warm and cold oceans, swamps, rivers), the color now fades smoothly across each block instead of changing block by block in square steps, as with Sodium in current Java. On while Biome Blend (Video Settings) is not OFF. Works with OptiFine too; Celeritas keeps its own water drawing.
 *   Biome Blend now shows in Video Settings with OptiFine installed (OptiFine 1.12.2 has no Smooth Biomes button), and sets how widely OptiFine averages water, grass and leaf colors too.
@@ -20,6 +20,8 @@
     *   `/setworldspawn [pos [angle]]` and `/spawnpoint [targets [pos [angle]]]`. The angle is accepted but not kept (1.12.2 can't store it).
     *   `/defaultgamemode` and `/difficulty` suggest today's names and still take the old numbers; `/difficulty` alone tells the current one.
     *   New `/tag <targets> add|remove|list` and `/team` (list, add, remove, empty, join, leave, modify), on the same tags and teams as `/scoreboard`.
+*   Effects use current Java's `minecraft:` ids in commands and saves, including the backports' own (such as `minecraft:darkness`). The old names still work, and effects, potions and tipped arrows in existing worlds carry over.
+*   Players with no skin (offline) get one of 1.19.3's nine default skins, slim or wide, picked from their UUID as current Java does, so each player looks as they would there. Follows the 1.19.3 or later look (Textures).
 *   Added 1.21.5's test block (start, log, fail and accept), test instance block and `/test`, for building and running block-based tests from data packs. Operator only, in Operator Utilities.
 *   A dedicated server can use `simulation-distance` from server.properties without a 1.18 or later backport (setting: Simulation Distance > Use on Dedicated Servers, off).
 *   In RLCraft Dregora with another world type, such as Caves & Cliffs: the four blight biomes come as large patches, the Brutal Tower and the ruined cities generate and level the ground around them, the void leads to the Underneath, Ice and Fire's gorgon temples and cyclops caves generate, and the biome quests point at the new biomes. The world type can be picked on OTG's create-world screen. Towers and cities never start in ground that was already generated.
@@ -28,25 +30,23 @@
 *   Tags read today's ids (the Flattening's names, renamed items and entities), and a `minecraft:` name 1.12.2 lacks falls back to the newest backport's own (cod, honeycomb, sweet berries).
 *   CraftTweaker: scripts can now also change armor trims, the loom, copper waxing and Caves & Cliffs' raw ore machine recipes.
 *   F3 + F4: Core's game mode switcher now wins over Future MC's instead of both opening.
+*   Ice and Fire's sea serpents count kelp and seagrass as water.
+*   With a 26.4 backport, chest and hopper minecarts and chest boats drop their contents only with `doEntityDrops` on, as in 26.4. 1.12.2 dropped them anyway when they were broken.
+*   Horses, donkeys and mules ignore food they won't eat, as in current Java, instead of getting angry and rearing (untamed) or letting you ride them (tamed). The food is used up only when eaten. With a 1.16 or later backport installed.
+*   Fixed: a crash when a mod's command gave no answer or failed while you pressed Tab. It now offers no suggestions.
 *   Fixed: a crash (`ConcurrentModificationException` in `tickUpdates`) when a mod's block tick asked for pending block updates during world generation.
 *   Fixed: Fancy Block Particles' place animation made light flicker: a placed torch went dark and lit again.
 *   Fixed: a crash when opening the inventory or the creative Inventory tab with a mod whose player render handler fails there, such as Star Tech. Core now stops drawing the player in the inventory for that session and logs which mod failed. New setting: Player in Inventory (on), to turn the player there off.
 *   Fixed: IndustrialCraft 2's items and blocks showed raw names (such as `ic2.resource.copper_ore`) until F3+T. Core's language reload at startup no longer drops text other mods add by hand.
 *   Fixed: No Tree Punching's loose rocks left air holes in the water with Core's built-in waterlogging (Dregora's ocean floors). They now hold a water source, placed by hand or by world generation, as before with Fluidlogged API.
 *   Fixed: with Core's built-in waterlogging, structures and trees that world generation builds in water (Dregora's villages in the sea) held water in their stairs, slabs, fences and leaves, which then flooded their rooms. While a chunk generates, only the backports' own blocks and loose rocks keep water now; anything else a generator places into water is dry, and air it places leaves no water behind. Placing blocks by hand into water still waterlogs them.
-*   Ice and Fire's sea serpents count kelp and seagrass as water.
-*   For mod authors: a structure spacing engine that places other mods' structures on today's spread grids (used by the Structure Spacing mod), feature gates, structure processors read `protected_blocks`, and a plateau kind of terrain adaptation. See docs/API.md on GitHub.
-
-# 1.7.1
-
-*   With a 26.4 backport, chest and hopper minecarts and chest boats drop their contents only with `doEntityDrops` on, as in 26.4. 1.12.2 dropped them anyway when they were broken.
 *   Fixed: with CTM (or Chisel) installed and Fluidlogged API removed, the game would not start (`NoClassDefFoundError: net/minecraft/block/Block`).
 *   Fixed: a crash while loading with Block Armor installed (`IconShapes.iconMask`). Another mod's armor model that armor trims can't read is now left without trims instead.
 *   Fixed: horses and other wide mobs placed when a chunk generates could spawn inside the blocks beside them and suffocate. They now need room for their whole body, as in current Java.
 *   Fixed: Tricky Trials Backport's netherite horse armor was invisible on horses with modern textures on. Core now draws it with current Java's netherite texture.
-*   Horses, donkeys and mules ignore food they won't eat, as in current Java, instead of getting angry and rearing (untamed) or letting you ride them (tamed). The food is used up only when eaten. With a 1.16 or later backport installed.
 *   Fixed: seagrass and other blocks that hold water could be left dry (air pockets in the sea) in Caves & Cliffs Backport worlds with other mods' ores, such as Mekanism, Thermal Foundation or Immersive Engineering. Core's water check now runs after Caves & Cliffs moves the ore to its new height.
 *   Fixed: the game crashed at startup on Cleanroom with Bloodmoon installed (`VerifyError: Bad local variable type` in `EntityRenderer`). Bloodmoon's red night tint works there now.
+*   For mod authors: a structure spacing engine that places other mods' structures on today's spread grids (used by the Structure Spacing mod), feature gates, structure processors read `protected_blocks`, and a plateau kind of terrain adaptation. See docs/API.md on GitHub.
 
 # 1.7.0
 
