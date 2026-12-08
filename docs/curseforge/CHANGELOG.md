@@ -1,3 +1,11 @@
+# 1.8.1
+
+*   Torches, redstone torches, buttons and levers go on the sides of glass, stained glass, glowstone, ice, sea lanterns, beacons and leaves, as in 1.13. Setting: Attach to Full Blocks (on).
+*   With Pulsar Lighting Engine installed, Core's light engine steps aside and Pulsar lights the world. Before, both ran at once.
+*   Fixed: with Star Tech 1.1.1, the game crashed in third person (F5) and the player showed black in the inventory.
+*   Fixed: the campfire's name showed as `tile.backportcore.campfire.name` and it made no crackling sound (since 1.6.0).
+*   The settings screen names and explains a few 1.8.0 settings that showed without a description.
+
 # 1.8.0
 
 *   **New light engine**, Core's own and MIT licensed like the rest of Core, on by default (setting: Light Engine, restart). Fixes light left behind under large platforms (MC-117067, MC-117094), light sources from world generation that lit nothing (MC-3329), dark patches around generated structures, and light seams at chunk borders. Stairs and slabs pass light as in 1.14. Works with Caves & Cliffs Backport's extended height. With Alfheim, Phosphor or Hesperus installed, Core's engine takes over from theirs; it steps aside for Cubic Chunks.

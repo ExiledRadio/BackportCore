@@ -1,3 +1,19 @@
+# 1.8.1
+
+*   **Attach to full blocks** (P140, `asm.AttachToFullBlocksTransformer`, `block.AttachToFullBlocks`, setting
+    `features.attachToFullBlocks`, server, on). In `BlockTorch` and `BlockButton`, each
+    `Block.isExceptBlockForAttachWithPiston` call goes to `AttachToFullBlocks.except`, which answers false for glass,
+    stained glass, glowstone, ice, sea lanterns, beacons and leaves (1.13 only asks whether the face is sturdy).
+    Levers ask `BlockButton.canPlaceBlock`, so they follow.
+*   Light engine: steps aside for Pulsar Lighting Engine (modid `pulsar`), a whole engine hooked where this one is.
+*   Trim layer: the outer armor models sit in a nested holder class, so the layer has no `ModelBiped` fields. Star Tech
+    1.1.1 reflects every such field of every player layer and threw on the null ones (F5 crash; P78 then turned the
+    inventory player off).
+*   Campfire: `tile.backportcore.campfire.name`, its subtitle (18 languages) and `block.campfire.crackle` in
+    sounds.json are back. 1.6.0's `tools/supplied-blocks/generate.py` dropped every `block.*` event before writing its
+    own; it now drops only the ones it wrote (sounds under `backportcore:modern/`).
+*   en_us: the config tooltip block regenerated (`build_langs.py config`), with the 1.8.0 settings it lacked.
+
 # 1.8.0
 
 *   **Light engine** (`light.LightEngine`, P123, setting `lighting.engine`, on, restart). Light checks queue and are
