@@ -2187,7 +2187,7 @@ User guide: DATA_PACKS.md.
   stack. Loot's `reference` condition and function read pack predicates and item modifiers.
 - Advancement item predicate `{"type": "backportcore:modern", "predicate": {...}, "format": [major, minor]}`: the same
   test in a 1.12.2 advancement file (registered with Forge's `ItemPredicates`).
-- `advancement.PackAdvancements.convert(json, format, notes)`: a today's advancement as 1.12.2's JSON. Patch P141
+- `advancement.PackAdvancements.convert(json, format, notes)`: a today's advancement as 1.12.2's JSON. Patch P143
   loads pack advancements with 1.12.2's; `loaded`, `replaced`, `NOTES`, `SKIPPED` describe the last load.
 - `tag.PackTagOres`: data packs' `c:`, `forge:`, `ore:` and vanilla item tags into the Ore Dictionary, in post-init
   (`tags.packTagsToOreDictionary`).

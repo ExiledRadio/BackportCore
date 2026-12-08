@@ -37,7 +37,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
  * Data packs, Phase 4: a 1.20.1 pack's advancements (one replacing 1.12.2's {@code story/mine_stone}), predicates and
- * item modifiers, and a 1.21 world pack's advancement, loaded through P141 and read by loot's {@code reference}.
+ * item modifiers, and a 1.21 world pack's advancement, loaded through P143 and read by loot's {@code reference}.
  * Group {@code datapacks}.
  */
 final class AdvancementPackTests {
@@ -107,7 +107,7 @@ final class AdvancementPackTests {
             MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
             AdvancementManager manager = server.getAdvancementManager();
             manager.reload();
-            check("advancements: P141 applied", "applied".equals(com.exiledradio.backportcore.asm.Asm.state("P141")), com.exiledradio.backportcore.asm.Asm.state("P141"));
+            check("advancements: P143 applied", "applied".equals(com.exiledradio.backportcore.asm.Asm.state("P143")), com.exiledradio.backportcore.asm.Asm.state("P143"));
             Advancement root = manager.getAdvancement(new ResourceLocation(NS, "root"));
             Advancement child = manager.getAdvancement(new ResourceLocation(NS, "child"));
             Advancement fromWorld = manager.getAdvancement(new ResourceLocation(NS, "world"));

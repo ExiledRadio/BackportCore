@@ -13,14 +13,14 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Patch P140 (docs/PATCHES.md): a loot table id 1.12.2 has no file for ({@code minecraft:chests/trial_chambers/reward},
+ * Patch P142 (docs/PATCHES.md): a loot table id 1.12.2 has no file for ({@code minecraft:chests/trial_chambers/reward},
  * a pack's own {@code mypack:chests/tower}) loads from the data packs. Every return of
  * {@code LootTableManager$Loader.load(ResourceLocation)} passes through {@code PackLootTables.orPack(table, id)}, which
  * gives back the table it was handed unless that is the empty table and a pack has one.
  */
 public final class PackLootTablesTransformer implements IClassTransformer {
 
-    static final String PATCH = "P140";
+    static final String PATCH = "P142";
     private static final String WHAT = "data pack loot tables 1.12.2 has no file for (LootTableManager$Loader.load)";
     private static final String TARGET = "net.minecraft.world.storage.loot.LootTableManager$Loader";
     private static final String TABLE = "Lnet/minecraft/world/storage/loot/LootTable;";

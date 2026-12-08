@@ -270,10 +270,10 @@ final class DataPackTests {
             net.minecraft.world.storage.loot.LootTable dungeon = ws.getLootTableManager().getLootTableFromLocation(
                     net.minecraft.world.storage.loot.LootTableList.CHESTS_SIMPLE_DUNGEON);
             List<net.minecraft.item.ItemStack> chest = dungeon.generateLootForPools(new java.util.Random(2), lctx);
-            // P140: an id 1.12.2 has no file for.
+            // P142: an id 1.12.2 has no file for.
             net.minecraft.world.storage.loot.LootTable mine = ws.getLootTableManager().getLootTableFromLocation(new ResourceLocation(NS, "modern"));
-            check("datapacks: a pack table 1.12.2 has no file for loads (P140)", mine != net.minecraft.world.storage.loot.LootTable.EMPTY_LOOT_TABLE
-                    && !mine.generateLootForPools(new java.util.Random(3), lctx).isEmpty(), com.exiledradio.backportcore.asm.Asm.state("P140"));
+            check("datapacks: a pack table 1.12.2 has no file for loads (P142)", mine != net.minecraft.world.storage.loot.LootTable.EMPTY_LOOT_TABLE
+                    && !mine.generateLootForPools(new java.util.Random(3), lctx).isEmpty(), com.exiledradio.backportcore.asm.Asm.state("P142"));
             // Block drops.
             net.minecraft.util.math.BlockPos pos = new net.minecraft.util.math.BlockPos(0, 250, 0);
             net.minecraftforge.common.util.FakePlayer fake = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(ws);

@@ -9,14 +9,14 @@ import org.objectweb.asm.tree.MethodNode;
 import java.util.List;
 
 /**
- * Patch P141 (docs/PATCHES.md): data packs' advancements load with 1.12.2's. In {@code AdvancementManager.reload()},
+ * Patch P143 (docs/PATCHES.md): data packs' advancements load with 1.12.2's. In {@code AdvancementManager.reload()},
  * the map of every advancement passes through {@code PackAdvancements.apply(map)} on its way into
  * {@code AdvancementList.loadAdvancements(map)}: the map is on the stack, the hook takes it and gives it back, so the
  * stack and the frames stay as they were.
  */
 public final class PackAdvancementsTransformer implements IClassTransformer {
 
-    static final String PATCH = "P141";
+    static final String PATCH = "P143";
     private static final String WHAT = "data pack advancements (AdvancementManager.reload)";
     private static final String TARGET = "net.minecraft.advancements.AdvancementManager";
     private static final String LIST = "net/minecraft/advancements/AdvancementList";

@@ -44,7 +44,7 @@ import java.util.Map;
 
 /**
  * Data packs' advancements ({@code data/<ns>/advancement/}, 1.13-1.20's {@code advancements/}), in every format from
- * 1.13 to 26.x, turned into 1.12.2's advancement JSON and loaded with 1.12.2's own (patch P141, on each load and
+ * 1.13 to 26.x, turned into 1.12.2's advancement JSON and loaded with 1.12.2's own (patch P143, on each load and
  * {@code /reload}, so a world's packs count). A pack's advancement replaces 1.12.2's or a mod's of the same id.
  *
  * <p>Item predicates keep today's meaning: they become {@code backportcore:modern} predicates read by
@@ -78,7 +78,7 @@ public final class PackAdvancements {
     }
 
     /**
-     * Patch P141: 1.12.2's advancements, mods' and the world's, as 1.12.2 is about to load them. Each data pack
+     * Patch P143: 1.12.2's advancements, mods' and the world's, as 1.12.2 is about to load them. Each data pack
      * advancement is put in, replacing the one of the same id.
      */
     public static Map<ResourceLocation, Advancement.Builder> apply(Map<ResourceLocation, Advancement.Builder> map) {
