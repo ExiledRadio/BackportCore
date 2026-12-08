@@ -10,8 +10,8 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Patch P140 (docs: {@code block/AttachToFullBlocks}): in {@code BlockTorch}, {@code BlockButton} and {@code BlockLever}
- * (redstone torches and both buttons through them), each {@code Block.isExceptBlockForAttachWithPiston(block)} call
+ * Patch P140 (docs: {@code block/AttachToFullBlocks}): in {@code BlockTorch} and {@code BlockButton} (redstone torches
+ * and both buttons through them, and levers, whose {@code canAttachTo} asks {@code BlockButton.canPlaceBlock}), each {@code Block.isExceptBlockForAttachWithPiston(block)} call
  * becomes {@code AttachToFullBlocks.except(block)}, same stack, so torches, buttons and levers go on the sides of glass,
  * glowstone, ice, sea lanterns, beacons and leaves as since 1.13.
  */
@@ -19,7 +19,7 @@ public final class AttachToFullBlocksTransformer implements IClassTransformer {
 
     static final String PATCH = "P140";
     private static final List<String> TARGETS = Arrays.asList("net.minecraft.block.BlockTorch",
-            "net.minecraft.block.BlockButton", "net.minecraft.block.BlockLever");
+            "net.minecraft.block.BlockButton");
     private static final String HOOK = "com/exiledradio/backportcore/block/AttachToFullBlocks";
     private static final String DESC = "(Lnet/minecraft/block/Block;)Z";
 
