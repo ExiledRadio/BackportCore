@@ -61,7 +61,8 @@ public final class OptiFineQueueHooks {
         set.addAll(Arrays.asList(order));
     }
 
-    private static boolean supported() {
+    /** @return whether OptiFine HD U G5 is installed (checked once) */
+    static boolean supported() {
         if (supported == 0) {
             String version = null;
             try {

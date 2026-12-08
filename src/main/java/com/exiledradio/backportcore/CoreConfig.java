@@ -483,12 +483,13 @@ public final class CoreConfig {
         public BlockUpdates blockUpdates = BlockUpdates.PLAYER_AFFECTED;
 
         @Config.Comment({
-                "While you move fast, the land near you is drawn first. 1.12.2's search for chunks to draw stops at a",
+                "With OptiFine (HD U G5): while you move fast, the land near you is drawn first. 1.12.2's search for chunks to draw stops at a",
                 "chunk not built yet, so land that has arrived below you fills in one chunk section per build and",
                 "shows holes for up to a second; with OptiFine (HD U G5), its build queue is also put nearest the",
                 "camera first. Measured flying at 19 blocks a second with OptiFine: no holes within 2 chunks (81% of",
                 "frames had one before), at about 15-20% fewer frames per second while flying. Off: 1.12.2's and",
-                "OptiFine's order.",
+                "OptiFine's order. Only with OptiFine HD U G5; without OptiFine it does nothing (measured: it did not",
+                "help there).",
                 "",
                 "Client only; a server ignores it. Takes effect at once."
         })
