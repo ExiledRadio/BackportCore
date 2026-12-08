@@ -142,9 +142,16 @@ final class TrimLayer implements LayerRenderer<EntityLivingBase> {
         }
     }
 
-    /** Vanilla's armor shapes a little larger, for a trim over armor that draws its own model. */
-    private static ModelBiped outerArmor;
-    private static ModelBiped outerLeggings;
+    /**
+     * Vanilla's armor shapes a little larger, for a trim over armor that draws its own model. Held outside this layer:
+     * mods that walk the player's layers read every {@code ModelBiped} field a layer declares and crash on a null one
+     * (Star Tech 1.1.1's {@code ClientProxy.onRenderPlayerPost}), and these stay null until first used.
+     */
+    private static final class Outer {
+        static ModelBiped armor;
+        static ModelBiped leggings;
+    }
+
     /** How much larger than vanilla's armor (1 and 0.5), in model pixels. */
     static final float OVER = 0.25F;
 
@@ -161,11 +168,11 @@ final class TrimLayer implements LayerRenderer<EntityLivingBase> {
                 netHeadYaw, headPitch, scale)) {
             return;
         }
-        if (outerArmor == null) {
-            outerArmor = new ModelBiped(1.0F + OVER);
-            outerLeggings = new ModelBiped(0.5F + OVER);
+        if (Outer.armor == null) {
+            Outer.armor = new ModelBiped(1.0F + OVER);
+            Outer.leggings = new ModelBiped(0.5F + OVER);
         }
-        ModelBiped model = slot == EntityEquipmentSlot.LEGS ? outerLeggings : outerArmor;
+        ModelBiped model = slot == EntityEquipmentSlot.LEGS ? Outer.leggings : Outer.armor;
         model.setModelAttributes(renderer.getMainModel());
         model.setLivingAnimations(entity, limbSwing, limbSwingAmount, partialTicks);
         visible(model, slot);
