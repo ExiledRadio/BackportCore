@@ -979,7 +979,7 @@ public final class ModernPack extends net.minecraft.client.resources.AbstractRes
             case 'a':
                 return rgba(a.file);
             default:
-                return files.open(a.file);
+                return a.file.endsWith(".png") ? pngFile(a.file) : files.open(a.file);
         }
     }
 
@@ -1105,7 +1105,59 @@ public final class ModernPack extends net.minecraft.client.resources.AbstractRes
             if (img == null) {
                 throw new IOException("not an image: " + file);
             }
+            return grayAsArgb(img);
+        }
+    }
+
+    /**
+     * A grayscale image (PNG color type 0 or 4, as Faithful's stone) as ARGB with its stored gray values. ImageIO reads
+     * such a PNG into a linear gray color space, and every conversion to RGB (getRGB, drawImage, 1.12.2's own
+     * TextureUtil) brightens it as if linear light: gray 124 comes out about 185. Today's game takes the stored value,
+     * so the pack's stone matched its ores there and was far whiter here. Any other image is returned as it is.
+     */
+    static BufferedImage grayAsArgb(BufferedImage img) {
+        if (img.getColorModel().getColorSpace().getType() != java.awt.color.ColorSpace.TYPE_GRAY) {
             return img;
+        }
+        java.awt.image.Raster r = img.getRaster();
+        int bands = r.getNumBands();
+        int max0 = (1 << r.getSampleModel().getSampleSize(0)) - 1;
+        int max1 = bands > 1 ? (1 << r.getSampleModel().getSampleSize(1)) - 1 : 1;
+        BufferedImage out = new BufferedImage(img.getWidth(), img.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < img.getHeight(); y++) {
+            for (int x = 0; x < img.getWidth(); x++) {
+                int g = r.getSample(x, y, 0) * 255 / max0;
+                int a = bands > 1 ? r.getSample(x, y, 1) * 255 / max1 : 255;
+                out.setRGB(x, y, a << 24 | g << 16 | g << 8 | g);
+            }
+        }
+        return out;
+    }
+
+    /** @return whether the PNG starting at {@code head} (its first 26 bytes or more) is grayscale (color type 0 or 4) */
+    private static boolean grayPng(byte[] head, int n) {
+        return n >= 26 && head[1] == 'P' && head[2] == 'N' && head[3] == 'G' && head[12] == 'I' && head[13] == 'H'
+                && head[14] == 'D' && head[15] == 'R' && (head[25] == 0 || head[25] == 4);
+    }
+
+    /** The pack's PNG as it is, or as ARGB with its stored gray values when it is grayscale ({@link #grayAsArgb}). */
+    private InputStream pngFile(String file) throws IOException {
+        java.io.BufferedInputStream in = new java.io.BufferedInputStream(files.open(file));
+        byte[] head = new byte[26];
+        in.mark(head.length);
+        int n = org.apache.commons.io.IOUtils.read(in, head);
+        in.reset();
+        if (!grayPng(head, n)) {
+            return in;
+        }
+        try {
+            BufferedImage img = ImageIO.read(in);
+            if (img == null) {
+                throw new IOException("not an image: " + file);
+            }
+            return png(grayAsArgb(img));
+        } finally {
+            in.close();
         }
     }
 
