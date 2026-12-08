@@ -21,7 +21,7 @@ import java.util.List;
  * {@code updateChunks} then hands them to the builders from the front, as many as its Chunk Updates setting allows.
  *
  * <p>The one change: right after that last {@code addAll}, {@code render.client.OptiFineQueueHooks.sort(chunksToUpdate)},
- * which reorders the set by distance from the camera when {@code rendering.optifineNearestFirst} is on and OptiFine is
+ * which reorders the set by distance from the camera when {@code rendering.fillNearbyFirst} (with P138) is on and OptiFine is
  * HD U G5 (otherwise it returns at once). Only OptiFine's shape is patched (it has {@code chunksToUpdatePrev}); without
  * OptiFine nothing changes. The call takes nothing from the stack and leaves nothing, so the class keeps its frames.
  */

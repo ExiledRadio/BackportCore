@@ -483,26 +483,17 @@ public final class CoreConfig {
         public BlockUpdates blockUpdates = BlockUpdates.PLAYER_AFFECTED;
 
         @Config.Comment({
-                "Chunks not built yet don't hide what is behind them from the search for chunks to draw. 1.12.2's",
-                "search stops at a chunk not built yet, so when you fly fast, land that has arrived below you fills",
-                "in one chunk section per build, and shows holes for up to a second. On: the search goes on, and all",
-                "of it is queued at once (measured: about a third fewer holes at the bottom of the screen, about 7%",
-                "fewer frames per second). Works with OptiFine. Off: 1.12.2's search.",
+                "While you move fast, the land near you is drawn first. 1.12.2's search for chunks to draw stops at a",
+                "chunk not built yet, so land that has arrived below you fills in one chunk section per build and",
+                "shows holes for up to a second; with OptiFine (HD U G5), its build queue is also put nearest the",
+                "camera first. Measured flying at 19 blocks a second with OptiFine: no holes within 2 chunks (81% of",
+                "frames had one before), at about 15-20% fewer frames per second while flying. Off: 1.12.2's and",
+                "OptiFine's order.",
                 "",
                 "Client only; a server ignores it. Takes effect at once."
         })
         @Setting.Client
-        public boolean searchUnbuilt = false;
-
-        @Config.Comment({
-                "With OptiFine (HD U G5): the chunks waiting to be built are built nearest the camera first. OptiFine",
-                "takes them in the order the search for chunks to draw met them, then the ones left from the frame",
-                "before. Off: OptiFine's order. Without OptiFine, or with another OptiFine version, it does nothing.",
-                "",
-                "Client only; a server ignores it. Takes effect at once."
-        })
-        @Setting.Client
-        public boolean optifineNearestFirst = false;
+        public boolean fillNearbyFirst = true;
     }
 
     public static final class PresentationSettings {

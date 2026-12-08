@@ -17,7 +17,7 @@ import org.objectweb.asm.tree.MethodNode;
  *
  * <p>The one change: {@code DUMMY}'s {@code isVisible} (the anonymous {@code CompiledChunk$1}) returns
  * {@code render.client.ChunkSearchHooks.unbuiltVisible()} instead of {@code false}: the value of
- * {@code rendering.searchUnbuilt} (off by default: about a third fewer holes low on the screen, about 7% fewer frames). Only the constant is replaced, so the class keeps its frames. OptiFine's
+ * {@code rendering.fillNearbyFirst} (with P139, on by default). Only the constant is replaced, so the class keeps its frames. OptiFine's
  * {@code setupTerrain} asks the same method, so it applies with OptiFine too.
  */
 public final class ChunkSearchTransformer implements IClassTransformer {

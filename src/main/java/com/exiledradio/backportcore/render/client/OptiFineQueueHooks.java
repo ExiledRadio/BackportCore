@@ -27,7 +27,7 @@ public final class OptiFineQueueHooks {
 
     @SuppressWarnings("unchecked")
     public static void sort(Set<?> queue) {
-        if (!CoreConfig.rendering.optifineNearestFirst || queue.size() < 2 || !supported()) {
+        if (!CoreConfig.rendering.fillNearbyFirst || queue.size() < 2 || !supported()) {
             return;
         }
         Entity view = Minecraft.getMinecraft().getRenderViewEntity();
