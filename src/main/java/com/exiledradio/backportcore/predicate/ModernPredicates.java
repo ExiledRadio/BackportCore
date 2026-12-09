@@ -289,6 +289,94 @@ public final class ModernPredicates {
         return true;
     }
 
+    // ---- damage sources
+
+    /**
+     * A damage source predicate: 1.13-1.19.3's flags ({@code is_projectile}, {@code bypasses_armor}, ...), 1.19.4's
+     * {@code tags} of damage types, {@code is_direct}, and the direct and source entities. Since 1.9.0.
+     */
+    public static boolean damageSource(JsonObject p, @Nullable net.minecraft.util.DamageSource source, @Nullable Vec3d origin,
+            @Nullable PackFormat format) {
+        if (source == null) {
+            return false;
+        }
+        for (java.util.Map.Entry<String, JsonElement> e : p.entrySet()) {
+            JsonElement v = e.getValue();
+            switch (e.getKey()) {
+                case "direct_entity":
+                    if (!entity(v, source.getImmediateSource(), origin, format)) {
+                        return false;
+                    }
+                    break;
+                case "source_entity":
+                    if (!entity(v, source.getTrueSource(), origin, format)) {
+                        return false;
+                    }
+                    break;
+                case "is_direct":
+                    if (v.getAsBoolean() != (source.getImmediateSource() != null && source.getImmediateSource() == source.getTrueSource())) {
+                        return false;
+                    }
+                    break;
+                case "tags":
+                    for (JsonElement t : v.getAsJsonArray()) {
+                        JsonObject to = t.getAsJsonObject();
+                        boolean expected = !to.has("expected") || to.get("expected").getAsBoolean();
+                        String tag = to.get("id").getAsString();
+                        Boolean has = damageFlag(tag.indexOf(':') < 0 ? tag : tag.substring(tag.indexOf(':') + 1), source);
+                        if (has == null) {
+                            return unread("damage type tag " + tag);
+                        }
+                        if (has != expected) {
+                            return false;
+                        }
+                    }
+                    break;
+                default: {
+                    Boolean has = damageFlag(e.getKey(), source);
+                    if (has == null) {
+                        return unread("damage source test " + e.getKey());
+                    }
+                    if (has != v.getAsBoolean()) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    /** @return whether a source has one of today's damage type tags or 1.13's flags, null for one 1.12.2 cannot tell */
+    @Nullable
+    private static Boolean damageFlag(String name, net.minecraft.util.DamageSource s) {
+        switch (name) {
+            case "is_projectile":
+                return s.isProjectile();
+            case "is_explosion":
+                return s.isExplosion();
+            case "bypasses_armor":
+                return s.isUnblockable();
+            case "bypasses_invulnerability":
+                return s.canHarmInCreative();
+            case "bypasses_magic":
+            case "bypasses_effects":
+                return s.isDamageAbsolute();
+            case "is_fire":
+                return s.isFireDamage();
+            case "is_magic":
+            case "witch_resistant_to":
+                return s.isMagicDamage();
+            case "is_lightning":
+                return "lightningBolt".equals(s.getDamageType());
+            case "is_fall":
+                return "fall".equals(s.getDamageType());
+            case "is_drowning":
+                return "drown".equals(s.getDamageType());
+            default:
+                return null;
+        }
+    }
+
     // ---- locations
 
     /** A location predicate at a position. */

@@ -187,6 +187,64 @@ final class AdvancementPackTests {
                             + "\"predicate\":{\"items\":\"minecraft:diamond_hoe\"}}]},\"format\":[121,0]}").getAsJsonObject(), null);
             check("advancements: modern trigger reads only what it knows", used.only("location", "item") && !used.only(), "");
         });
+        then(1, "loot: item data functions and conditions", world -> {
+            WorldServer ws = (WorldServer) world;
+            PackFormat f121 = PackFormat.of(121);
+            ItemStack sword = one(ws, f121, "minecraft:diamond_sword", "{\"function\":\"minecraft:set_attributes\",\"modifiers\":[{\"attribute\":"
+                    + "\"minecraft:attack_damage\",\"operation\":\"add_value\",\"amount\":5,\"id\":\"bcst:dmg\",\"slot\":\"mainhand\"}]},"
+                    + "{\"function\":\"minecraft:toggle_tooltips\",\"toggles\":{\"minecraft:attribute_modifiers\":false}}");
+            net.minecraft.nbt.NBTTagCompound mod = sword.hasTagCompound() ? sword.getTagCompound().getTagList("AttributeModifiers", 10).getCompoundTagAt(0) : null;
+            check("loot: set_attributes writes 1.12.2's modifier", mod != null && "generic.attackDamage".equals(mod.getString("AttributeName"))
+                    && mod.getDouble("Amount") == 5.0D && "mainhand".equals(mod.getString("Slot"))
+                    && sword.getAttributeModifiers(net.minecraft.inventory.EntityEquipmentSlot.MAINHAND).containsKey("generic.attackDamage")
+                    && (sword.getTagCompound().getInteger("HideFlags") & 2) != 0, sword.getTagCompound());
+            ItemStack rocket = one(ws, f121, "minecraft:firework_rocket", "{\"function\":\"minecraft:set_fireworks\",\"flight_duration\":2,"
+                    + "\"explosions\":{\"values\":[{\"shape\":\"creeper\",\"colors\":[16711680],\"has_trail\":true}],\"mode\":\"append\"}}");
+            net.minecraft.nbt.NBTTagCompound fw = rocket.getSubCompound("Fireworks");
+            check("loot: set_fireworks", fw != null && fw.getByte("Flight") == 2 && fw.getTagList("Explosions", 10).getCompoundTagAt(0).getByte("Type") == 3
+                    && fw.getTagList("Explosions", 10).getCompoundTagAt(0).getBoolean("Trail"), rocket.getTagCompound());
+            ItemStack banner = one(ws, f121, "minecraft:white_banner", "{\"function\":\"minecraft:set_banner_pattern\",\"append\":false,"
+                    + "\"patterns\":[{\"pattern\":\"minecraft:stripe_bottom\",\"color\":\"light_gray\"}]}");
+            net.minecraft.nbt.NBTTagCompound layer = banner.getSubCompound("BlockEntityTag") == null ? null
+                    : banner.getSubCompound("BlockEntityTag").getTagList("Patterns", 10).getCompoundTagAt(0);
+            check("loot: set_banner_pattern", layer != null && "bs".equals(layer.getString("Pattern")) && layer.getInteger("Color") == 7, banner.getTagCompound());
+            ItemStack book = one(ws, f121, "minecraft:written_book", "{\"function\":\"minecraft:set_book_cover\",\"title\":{\"raw\":\"T\"},"
+                    + "\"author\":\"A\"},{\"function\":\"minecraft:set_written_book_pages\",\"mode\":\"replace_all\",\"pages\":[\"hello\",{\"text\":\"x\"}]}");
+            net.minecraft.nbt.NBTTagCompound bt = book.getTagCompound();
+            check("loot: book cover and pages", bt != null && "T".equals(bt.getString("title")) && "A".equals(bt.getString("author"))
+                    && bt.getTagList("pages", 8).tagCount() == 2 && bt.getTagList("pages", 8).getStringTagAt(0).contains("hello"), bt);
+            ItemStack chest = one(ws, f121, "minecraft:chest", "{\"function\":\"minecraft:set_loot_table\",\"name\":\"minecraft:chests/simple_dungeon\",\"seed\":7}");
+            check("loot: set_loot_table", chest.getSubCompound("BlockEntityTag") != null
+                    && "minecraft:chests/simple_dungeon".equals(chest.getSubCompound("BlockEntityTag").getString("LootTable"))
+                    && chest.getSubCompound("BlockEntityTag").getLong("LootTableSeed") == 7L, chest.getTagCompound());
+            List<ItemStack> gone = ModernLoot.roll(new JsonParser().parse(table("minecraft:dirt", "{\"function\":\"minecraft:discard\"}")).getAsJsonObject(),
+                    new ModernLoot.Context(new Random(1), null, f121));
+            check("loot: discard removes the item", gone.isEmpty(), gone);
+
+            JsonParser jp = new JsonParser();
+            net.minecraft.world.storage.loot.LootContext lightning = new net.minecraft.world.storage.loot.LootContext.Builder(ws)
+                    .withDamageSource(net.minecraft.util.DamageSource.LIGHTNING_BOLT).build();
+            ModernLoot.Context lc = new ModernLoot.Context(new Random(1), lightning, f121);
+            check("loot: damage_source_properties reads damage tags and 1.13 flags",
+                    ModernLoot.test(jp.parse("{\"condition\":\"minecraft:damage_source_properties\",\"predicate\":{\"tags\":[{\"id\":\"minecraft:is_lightning\",\"expected\":true},"
+                            + "{\"id\":\"minecraft:is_fall\",\"expected\":false}]}}"), lc)
+                    && !ModernLoot.test(jp.parse("{\"condition\":\"minecraft:damage_source_properties\",\"predicate\":{\"is_fire\":true}}"), lc)
+                    && !ModernLoot.test(jp.parse("{\"condition\":\"minecraft:damage_source_properties\",\"predicate\":{\"is_lightning\":true}}"),
+                            new ModernLoot.Context(new Random(1), null, f121)), "");
+            net.minecraftforge.common.util.FakePlayer fake = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(ws);
+            net.minecraft.scoreboard.Scoreboard board = ws.getScoreboard();
+            net.minecraft.scoreboard.ScoreObjective obj = board.getObjective("bcst_score");
+            if (obj == null) {
+                obj = board.addScoreObjective("bcst_score", net.minecraft.scoreboard.IScoreCriteria.DUMMY);
+            }
+            board.getOrCreateScore(fake.getName(), obj).setScorePoints(4);
+            ModernLoot.Context about = new ModernLoot.Context(new Random(1), null, f121).about(fake, ws, null);
+            boolean scores = ModernLoot.test(jp.parse("{\"condition\":\"minecraft:entity_scores\",\"entity\":\"this\",\"scores\":{\"bcst_score\":{\"min\":3}}}"), about)
+                    && !ModernLoot.test(jp.parse("{\"condition\":\"minecraft:entity_scores\",\"entity\":\"this\",\"scores\":{\"bcst_score\":5}}"), about)
+                    && !ModernLoot.test(jp.parse("{\"condition\":\"minecraft:entity_scores\",\"entity\":\"this\",\"scores\":{\"bcst_none\":0}}"), about);
+            board.removeObjective(obj);
+            check("loot: entity_scores", scores, "");
+        });
         then(1, "advancements: predicates and item modifiers", world -> {
             WorldServer ws = (WorldServer) world;
             List<ItemStack> got = ModernLoot.roll(ws, NS + ":ref", new Random(1), 0.0F);
@@ -204,6 +262,16 @@ final class AdvancementPackTests {
             check("advancements: 1.12.2's back once the pack is gone", stone != null && !stone.getCriteria().containsKey("pack_criterion")
                     && server.getAdvancementManager().getAdvancement(new ResourceLocation(NS, "root")) == null, stone == null ? null : stone.getCriteria().keySet());
         });
+    }
+
+    private static String table(String item, String functions) {
+        return "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"" + item + "\",\"functions\":[" + functions + "]}]}]}";
+    }
+
+    /** @return the one stack a one-entry table with these functions rolls, or EMPTY */
+    private static ItemStack one(WorldServer ws, PackFormat format, String item, String functions) {
+        List<ItemStack> got = ModernLoot.roll(new JsonParser().parse(table(item, functions)).getAsJsonObject(), new ModernLoot.Context(new Random(1), null, format));
+        return got.size() == 1 ? got.get(0) : ItemStack.EMPTY;
     }
 
     /** DisplayInfo's icon and background getters are client-only. */

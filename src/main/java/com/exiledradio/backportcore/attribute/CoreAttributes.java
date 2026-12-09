@@ -203,6 +203,30 @@ public final class CoreAttributes {
         return vanilla == null ? null : map.getAttributeInstanceByName(vanilla);
     }
 
+    /**
+     * @return the name 1.12.2 saves an attribute under for today's id ({@code generic.attackDamage} for
+     *         {@code minecraft:attack_damage} or 1.16's {@code generic.attack_damage}); Core's own keep theirs. Since 1.9.0.
+     */
+    public static String legacyName(String id) {
+        String path = id.toLowerCase(Locale.ROOT);
+        if (path.startsWith("minecraft:")) {
+            path = path.substring("minecraft:".length());
+        }
+        for (String prefix : new String[] {"generic.", "player.", "zombie.", "horse."}) {
+            if (path.startsWith(prefix)) {
+                path = path.substring(prefix.length());
+            }
+        }
+        if (path.isEmpty()) {
+            return "";
+        }
+        if ("jump_strength".equals(path)) {
+            return JUMP_STRENGTH.getName();
+        }
+        String vanilla = VANILLA_NAMES.get(path);
+        return vanilla != null ? vanilla : "minecraft:" + path;
+    }
+
     /** @return today's id for an attribute ({@code minecraft:max_health} for 1.12.2's {@code generic.maxHealth}) */
     public static String modernId(IAttribute attribute) {
         String name = attribute.getName();

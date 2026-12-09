@@ -64,10 +64,8 @@ public final class ModernLoot {
     /** Functions that change only what 1.12.2 cannot show or keep (components, banners, maps): the item stays as it is. */
     private static final Set<String> KEEP = new HashSet<String>(java.util.Arrays.asList(
             "explosion_decay", "copy_name", "copy_nbt", "copy_components", "copy_state", "copy_custom_data",
-            "set_contents", "modify_contents", "set_loot_table", "set_stew_effect", "set_banner_pattern",
-            "set_instrument", "fill_player_head", "set_attributes", "set_book_cover", "set_written_book_pages",
-            "set_writable_book_pages", "toggle_tooltips", "set_fireworks", "set_firework_explosion", "set_custom_model_data",
-            "set_ominous_bottle_amplifier", "set_random_dyes", "set_random_potion", "discard"));
+            "set_contents", "modify_contents", "set_stew_effect", "set_instrument", "set_custom_model_data",
+            "set_ominous_bottle_amplifier", "set_random_dyes"));
 
     /** Functions a mod adds or reads its own way, by name without namespace; read before the built-in ones. */
     private static final Map<String, List<Function>> FUNCTIONS = new java.util.concurrent.ConcurrentHashMap<String, List<Function>>();
@@ -123,7 +121,9 @@ public final class ModernLoot {
     private static final Set<String> BUILT_IN = new HashSet<String>(java.util.Arrays.asList(
             "set_count", "set_damage", "set_name", "set_lore", "set_enchantments", "enchant_randomly", "enchant_with_levels",
             "set_potion", "set_nbt", "set_custom_data", "furnace_smelt", "looting_enchant", "enchanted_count_increase",
-            "limit_count", "apply_bonus", "set_item", "sequence", "exploration_map", "reference"));
+            "limit_count", "apply_bonus", "set_item", "sequence", "exploration_map", "reference", "discard", "set_attributes",
+            "set_book_cover", "set_written_book_pages", "set_writable_book_pages", "set_fireworks", "set_firework_explosion",
+            "set_banner_pattern", "set_loot_table", "fill_player_head", "toggle_tooltips", "set_random_potion"));
 
     /**
      * Rolls a table by its modern id: a data pack's first, then a mod's own source, then 1.12.2's
@@ -279,6 +279,19 @@ public final class ModernLoot {
                     return this.legacy == null ? null : this.legacy.getKillerPlayer();
                 default:
                     return entity();
+            }
+        }
+
+        /** The damage that killed the looted entity, or null. Since 1.9.0. */
+        @Nullable
+        net.minecraft.util.DamageSource damageSource() {
+            if (this.legacy == null) {
+                return null;
+            }
+            try {
+                return net.minecraftforge.fml.common.ObfuscationReflectionHelper.getPrivateValue(LootContext.class, this.legacy, "field_186503_f");
+            } catch (RuntimeException e) {
+                return null;
             }
         }
 
@@ -724,8 +737,14 @@ public final class ModernLoot {
             }
             case "match_tool":
                 return matchTool(c.has("predicate") && c.get("predicate").isJsonObject() ? c.getAsJsonObject("predicate") : new JsonObject(), ctx);
-            case "damage_source_properties":
-                return false;
+            case "damage_source_properties": {
+                net.minecraft.util.DamageSource source = ctx.damageSource();
+                net.minecraft.util.math.BlockPos at = ctx.origin();
+                return source != null && (!c.has("predicate") || com.exiledradio.backportcore.predicate.ModernPredicates.damageSource(
+                        c.getAsJsonObject("predicate"), source, at == null ? null : new net.minecraft.util.math.Vec3d(at), ctx.format));
+            }
+            case "entity_scores":
+                return entityScores(c, ctx);
             case "reference":
                 return reference(c, ctx);
             case "location_check": {
@@ -755,6 +774,28 @@ public final class ModernLoot {
                 report("condition " + type);
                 return false;
         }
+    }
+
+    /** {@code entity_scores}: an entity's scoreboard scores, each a number or a range. */
+    private static boolean entityScores(JsonObject c, Context ctx) {
+        Entity e = ctx.entity(string(c, "entity", "this"));
+        WorldServer w = ctx.world();
+        if (e == null || w == null || !c.has("scores")) {
+            return false;
+        }
+        net.minecraft.scoreboard.Scoreboard board = w.getScoreboard();
+        String name = e instanceof net.minecraft.entity.player.EntityPlayer ? e.getName() : e.getCachedUniqueIdString();
+        for (Map.Entry<String, JsonElement> s : c.getAsJsonObject("scores").entrySet()) {
+            net.minecraft.scoreboard.ScoreObjective objective = board.getObjective(s.getKey());
+            if (objective == null || !board.entityHasObjective(name, objective)) {
+                return false;
+            }
+            int score = board.getOrCreateScore(name, objective).getScorePoints();
+            if (!com.exiledradio.backportcore.predicate.ModernPredicates.within(range(s.getValue(), ctx), score)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private static final String[] PREDICATES = {"predicate", "predicates"};
@@ -1022,8 +1063,8 @@ public final class ModernLoot {
      * {@code set_count}, {@code set_damage}, {@code set_name}, {@code set_lore}, {@code set_enchantments},
      * {@code enchant_randomly} (1.13's {@code enchantments}, 1.20.5's {@code options}), {@code enchant_with_levels},
      * {@code set_potion}, {@code set_nbt}/{@code set_custom_data}, {@code furnace_smelt}, {@code looting_enchant} and
-     * 1.21's {@code enchanted_count_increase}, {@code limit_count}, {@code set_item}, {@code sequence}; those in
-     * {@link #KEEP} leave the item as it is.
+     * 1.21's {@code enchanted_count_increase}, {@code limit_count}, {@code set_item}, {@code sequence},
+     * {@code discard}, and the item data ones in {@link ItemFunctions}; those in {@link #KEEP} leave the item as it is.
      */
     @Nullable
     static ItemStack function(JsonObject fn, ItemStack stack, Context ctx) {
@@ -1148,6 +1189,30 @@ public final class ModernLoot {
                 other.setCount(stack.getCount());
                 return other;
             }
+            case "discard":
+                return ItemStack.EMPTY;
+            case "set_attributes":
+                return ItemFunctions.setAttributes(fn, stack, ctx);
+            case "set_book_cover":
+                return ItemFunctions.setBookCover(fn, stack);
+            case "set_written_book_pages":
+                return ItemFunctions.setWrittenPages(fn, stack);
+            case "set_writable_book_pages":
+                return ItemFunctions.setWritablePages(fn, stack);
+            case "set_fireworks":
+                return ItemFunctions.setFireworks(fn, stack);
+            case "set_firework_explosion":
+                return ItemFunctions.setFireworkExplosion(fn, stack);
+            case "set_banner_pattern":
+                return ItemFunctions.setBannerPattern(fn, stack);
+            case "set_loot_table":
+                return ItemFunctions.setLootTable(fn, stack);
+            case "fill_player_head":
+                return ItemFunctions.fillPlayerHead(fn, stack, ctx);
+            case "toggle_tooltips":
+                return ItemFunctions.toggleTooltips(fn, stack);
+            case "set_random_potion":
+                return ItemFunctions.setRandomPotion(fn, stack, ctx);
             case "sequence":
             {
                 JsonArray list = list(fn, "functions", "modifier");
@@ -1459,7 +1524,7 @@ public final class ModernLoot {
         return stack;
     }
 
-    private static void report(String what) {
+    static void report(String what) {
         if (REPORTED.add(what)) {
             BackportCore.LOGGER.info("Data pack loot: {} is not read on 1.12.2; it is skipped.", what);
         }

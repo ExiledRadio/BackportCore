@@ -58,11 +58,18 @@ Anything else 1.12.2 cannot test is impossible, never easier: a trigger nobody f
 (`minecraft:kill_mob_near_sculk_catalyst`), a test Core does not know. A missing icon is a barrier. Reward recipes
 that are not in the game are left out, and reward functions are not run. The report and `debug.log` name each.
 
-### Loot conditions
+### Loot conditions and functions
 
-Loot tables and predicates also read `location_check` (with offsets), `value_check`, `time_check` (with `period`) and
+Loot tables and predicates also read `location_check` (with offsets), `value_check`, `time_check` (with `period`),
+`entity_scores`, `damage_source_properties` (1.13's flags and 1.19.4's damage type tags 1.12.2 can tell) and
 `entity_properties` with today's entity predicate (type and tags, location, stepping_on, distance, effects, nbt,
 flags, equipment, vehicle, passenger, targeted_entity, team, player and slime type_specific).
+
+Functions whose result 1.12.2 keeps in NBT write it there: `set_attributes`, `set_book_cover`,
+`set_written_book_pages`, `set_writable_book_pages`, `set_fireworks`, `set_firework_explosion`, `set_banner_pattern`,
+`set_loot_table`, `fill_player_head`, `toggle_tooltips` (the parts 1.12.2 can hide) and `set_random_potion`.
+`discard` removes the item. Functions that copy from a block entity, set components 1.12.2 has no place for, or
+`explosion_decay` (1.12.2's explosions already thin out drops) leave the item as it is.
 
 ## Order
 
