@@ -71,8 +71,11 @@ flags, equipment, vehicle, passenger, targeted_entity, team, player and slime ty
 Functions whose result 1.12.2 keeps in NBT write it there: `set_attributes`, `set_book_cover`,
 `set_written_book_pages`, `set_writable_book_pages`, `set_fireworks`, `set_firework_explosion`, `set_banner_pattern`,
 `set_loot_table`, `fill_player_head`, `toggle_tooltips` (the parts 1.12.2 can hide) and `set_random_potion`.
-`discard` removes the item. Functions that copy from a block entity, set components 1.12.2 has no place for, or
-`explosion_decay` (1.12.2's explosions already thin out drops) leave the item as it is.
+`discard` removes the item. `copy_name`, `copy_nbt`/`copy_custom_data` (NBT paths without filters) and
+`copy_components` (name, container, lock, container loot, banner patterns, bees) read the broken block's block
+entity or an entity; `set_contents` and `modify_contents` fill a container item. Functions that set components
+1.12.2 has no place for, `copy_state`, and `explosion_decay` (1.12.2's explosions already thin out drops) leave the
+item as it is.
 
 ## Order
 

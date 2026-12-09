@@ -170,6 +170,41 @@ public final class PackLootTables {
         BackportCore.LOGGER.debug("Loot table {} from data pack file {}.", event.getName(), found.path);
     }
 
+    /** The block entity of the last block a player broke, saved before 1.12.2 removed it (copy functions read it). */
+    private static java.lang.ref.WeakReference<net.minecraft.world.World> brokenWorld = new java.lang.ref.WeakReference<net.minecraft.world.World>(null);
+    @Nullable
+    private static net.minecraft.util.math.BlockPos brokenPos;
+    @Nullable
+    private static net.minecraft.nbt.NBTTagCompound brokenEntity;
+
+    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = false)
+    public void onBreak(net.minecraftforge.event.world.BlockEvent.BreakEvent event) {
+        if (!(event.getWorld() instanceof net.minecraft.world.WorldServer) || !PackRepository.active()) {
+            return;
+        }
+        net.minecraft.tileentity.TileEntity te = event.getWorld().getTileEntity(event.getPos());
+        brokenWorld = new java.lang.ref.WeakReference<net.minecraft.world.World>(event.getWorld());
+        brokenPos = event.getPos().toImmutable();
+        brokenEntity = te == null ? null : te.writeToNBT(new net.minecraft.nbt.NBTTagCompound());
+    }
+
+    /** @return the block entity at a broken block as NBT: still in the world (explosions), or saved as a player broke it */
+    @Nullable
+    private static net.minecraft.nbt.NBTTagCompound blockEntity(net.minecraft.world.World world, net.minecraft.util.math.BlockPos pos) {
+        net.minecraft.tileentity.TileEntity te = world.getTileEntity(pos);
+        if (te != null && !te.isInvalid()) {
+            return te.writeToNBT(new net.minecraft.nbt.NBTTagCompound());
+        }
+        if (world == brokenWorld.get() && pos.equals(brokenPos)) {
+            net.minecraft.nbt.NBTTagCompound nbt = brokenEntity;
+            brokenWorld.clear();
+            brokenPos = null;
+            brokenEntity = null;
+            return nbt;
+        }
+        return null;
+    }
+
     /**
      * A block whose drops a data pack's table names ({@code minecraft:blocks/<today's id>}): its drops are that table's,
      * rolled with the tool that broke it (silk touch, fortune, shears). Before the backports' own handlers, which may
@@ -194,7 +229,8 @@ public final class PackLootTables {
         net.minecraft.item.ItemStack tool = event.getHarvester() == null ? net.minecraft.item.ItemStack.EMPTY
                 : event.getHarvester().getHeldItemMainhand();
         ModernLoot.Context ctx = new ModernLoot.Context(event.getWorld().rand, null, found.format)
-                .forBlock((net.minecraft.world.WorldServer) event.getWorld(), tool).at(event.getPos());
+                .forBlock((net.minecraft.world.WorldServer) event.getWorld(), tool).at(event.getPos())
+                .withBlockEntity(blockEntity(event.getWorld(), event.getPos()));
         List<net.minecraft.item.ItemStack> drops = ModernLoot.roll(found.json, ctx);
         event.getDrops().clear();
         for (net.minecraft.item.ItemStack stack : drops) {

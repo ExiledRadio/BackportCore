@@ -237,6 +237,31 @@ final class AdvancementPackTests {
             check("loot: set_loot_table", chest.getSubCompound("BlockEntityTag") != null
                     && "minecraft:chests/simple_dungeon".equals(chest.getSubCompound("BlockEntityTag").getString("LootTable"))
                     && chest.getSubCompound("BlockEntityTag").getLong("LootTableSeed") == 7L, chest.getTagCompound());
+            net.minecraft.nbt.NBTTagCompound box;
+            try {
+                box = net.minecraft.nbt.JsonToNBT.getTagFromJson("{id:\"minecraft:chest\",CustomName:\"Box\",Lock:\"k\",Items:[{Slot:0b,id:\"minecraft:stone\",Count:2b,Damage:0s}]}");
+            } catch (net.minecraft.nbt.NBTException e) {
+                throw new IllegalStateException(e);
+            }
+            ItemStack named = with(f121, box, "minecraft:chest", "{\"function\":\"minecraft:copy_name\",\"source\":\"block_entity\"},"
+                    + "{\"function\":\"minecraft:copy_custom_data\",\"source\":{\"type\":\"minecraft:context\",\"target\":\"block_entity\"},"
+                    + "\"ops\":[{\"source\":\"Items[0]\",\"target\":\"bcst.first\",\"op\":\"replace\"},{\"source\":\"Lock\",\"target\":\"bcst.locks\",\"op\":\"append\"}]}");
+            net.minecraft.nbt.NBTTagCompound nt = named.getTagCompound();
+            check("loot: copy_name and copy_custom_data read the block entity", "Box".equals(named.getDisplayName()) && nt != null
+                    && "minecraft:stone".equals(nt.getCompoundTag("bcst").getCompoundTag("first").getString("id"))
+                    && nt.getCompoundTag("bcst").getTagList("locks", 8).tagCount() == 1, nt);
+            ItemStack copied = with(f121, box, "minecraft:chest", "{\"function\":\"minecraft:copy_components\",\"source\":\"block_entity\","
+                    + "\"include\":[\"minecraft:custom_name\",\"minecraft:container\"]}");
+            net.minecraft.nbt.NBTTagCompound cbe = copied.getSubCompound("BlockEntityTag");
+            check("loot: copy_components copies what it includes", "Box".equals(copied.getDisplayName()) && cbe != null
+                    && cbe.getTagList("Items", 10).tagCount() == 1 && !cbe.hasKey("Lock"), copied.getTagCompound());
+            ItemStack filled = one(ws, f121, "minecraft:white_shulker_box", "{\"function\":\"minecraft:set_contents\",\"component\":\"minecraft:container\","
+                    + "\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:stone\",\"functions\":[{\"function\":\"minecraft:set_count\",\"count\":3}]},"
+                    + "{\"type\":\"minecraft:item\",\"name\":\"minecraft:dirt\"}]},{\"function\":\"minecraft:modify_contents\",\"component\":\"minecraft:container\","
+                    + "\"modifier\":{\"function\":\"minecraft:set_count\",\"count\":5}}");
+            NBTTagListView items = new NBTTagListView(filled.getSubCompound("BlockEntityTag"));
+            check("loot: set_contents and modify_contents fill a shulker box", items.size() == 2 && items.count(0) == 5 && items.count(1) == 5
+                    && items.slot(1) == 1, filled.getTagCompound());
             List<ItemStack> gone = ModernLoot.roll(new JsonParser().parse(table("minecraft:dirt", "{\"function\":\"minecraft:discard\"}")).getAsJsonObject(),
                     new ModernLoot.Context(new Random(1), null, f121));
             check("loot: discard removes the item", gone.isEmpty(), gone);
@@ -289,6 +314,34 @@ final class AdvancementPackTests {
         JsonObject adv = new JsonParser().parse("{\"criteria\":{\"c\":{\"trigger\":\"minecraft:" + trigger + "\",\"conditions\":" + conditions + "}}}").getAsJsonObject();
         JsonObject legacy = PackAdvancements.convert(adv, PackFormat.of(48), new ArrayList<String>());
         return legacy == null ? "null" : legacy.getAsJsonObject("criteria").getAsJsonObject("c").get("trigger").getAsString();
+    }
+
+    /** A shulker box's or chest item's slots, as 1.12.2 saves them. */
+    private static final class NBTTagListView {
+        private final net.minecraft.nbt.NBTTagList list;
+
+        NBTTagListView(net.minecraft.nbt.NBTTagCompound be) {
+            this.list = be == null ? new net.minecraft.nbt.NBTTagList() : be.getTagList("Items", 10);
+        }
+
+        int size() {
+            return this.list.tagCount();
+        }
+
+        int count(int i) {
+            return this.list.getCompoundTagAt(i).getByte("Count");
+        }
+
+        int slot(int i) {
+            return this.list.getCompoundTagAt(i).getByte("Slot");
+        }
+    }
+
+    /** {@link #one} with a broken block's block entity. */
+    private static ItemStack with(PackFormat format, net.minecraft.nbt.NBTTagCompound blockEntity, String item, String functions) {
+        List<ItemStack> got = ModernLoot.roll(new JsonParser().parse(table(item, functions)).getAsJsonObject(),
+                new ModernLoot.Context(new Random(1), null, format).withBlockEntity(blockEntity));
+        return got.size() == 1 ? got.get(0) : ItemStack.EMPTY;
     }
 
     private static String table(String item, String functions) {

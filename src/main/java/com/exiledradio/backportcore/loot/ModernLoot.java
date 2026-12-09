@@ -63,8 +63,7 @@ public final class ModernLoot {
 
     /** Functions that change only what 1.12.2 cannot show or keep (components, banners, maps): the item stays as it is. */
     private static final Set<String> KEEP = new HashSet<String>(java.util.Arrays.asList(
-            "explosion_decay", "copy_name", "copy_nbt", "copy_components", "copy_state", "copy_custom_data",
-            "set_contents", "modify_contents", "set_stew_effect", "set_instrument", "set_custom_model_data",
+            "explosion_decay", "copy_state", "set_stew_effect", "set_instrument", "set_custom_model_data",
             "set_ominous_bottle_amplifier", "set_random_dyes"));
 
     /** Functions a mod adds or reads its own way, by name without namespace; read before the built-in ones. */
@@ -123,7 +122,8 @@ public final class ModernLoot {
             "set_potion", "set_nbt", "set_custom_data", "furnace_smelt", "looting_enchant", "enchanted_count_increase",
             "limit_count", "apply_bonus", "set_item", "sequence", "exploration_map", "reference", "discard", "set_attributes",
             "set_book_cover", "set_written_book_pages", "set_writable_book_pages", "set_fireworks", "set_firework_explosion",
-            "set_banner_pattern", "set_loot_table", "fill_player_head", "toggle_tooltips", "set_random_potion"));
+            "set_banner_pattern", "set_loot_table", "fill_player_head", "toggle_tooltips", "set_random_potion", "copy_name",
+            "copy_nbt", "copy_custom_data", "copy_components", "set_contents", "modify_contents"));
 
     /**
      * Rolls a table by its modern id: a data pack's first, then a mod's own source, then 1.12.2's
@@ -187,6 +187,9 @@ public final class ModernLoot {
         int depth;
         @Nullable
         private net.minecraft.util.math.BlockPos origin;
+        /** The broken block's block entity as NBT, or null. Since 1.9.0. */
+        @Nullable
+        private net.minecraft.nbt.NBTTagCompound blockEntity;
         /** The entity a predicate is about ({@code this}), when there is no 1.12.2 loot context. Since 1.9.0. */
         @Nullable
         private Entity self;
@@ -200,6 +203,17 @@ public final class ModernLoot {
             this.blockWorld = world;
             this.origin = origin == null ? new net.minecraft.util.math.BlockPos(entity) : new net.minecraft.util.math.BlockPos(origin);
             return this;
+        }
+
+        /** The broken block's block entity, saved as NBT (null for none), for the copy functions. Since 1.9.0. */
+        public Context withBlockEntity(@Nullable net.minecraft.nbt.NBTTagCompound nbt) {
+            this.blockEntity = nbt;
+            return this;
+        }
+
+        @Nullable
+        net.minecraft.nbt.NBTTagCompound blockEntity() {
+            return this.blockEntity;
         }
 
         /** The roll's origin (a container's or a block's position). */
@@ -231,6 +245,7 @@ public final class ModernLoot {
             c.tool = this.tool;
             c.depth = this.depth;
             c.origin = this.origin;
+            c.blockEntity = this.blockEntity;
             c.self = this.self;
             return c;
         }
@@ -1042,7 +1057,7 @@ public final class ModernLoot {
     }
 
     @Nullable
-    private static ItemStack functions(JsonArray list, ItemStack stack, Context ctx) {
+    static ItemStack functions(JsonArray list, ItemStack stack, Context ctx) {
         for (JsonElement f : list) {
             if (!f.isJsonObject()) {
                 continue;
@@ -1213,6 +1228,17 @@ public final class ModernLoot {
                 return ItemFunctions.toggleTooltips(fn, stack);
             case "set_random_potion":
                 return ItemFunctions.setRandomPotion(fn, stack, ctx);
+            case "copy_name":
+                return BlockEntityFunctions.copyName(fn, stack, ctx);
+            case "copy_nbt":
+            case "copy_custom_data":
+                return BlockEntityFunctions.copyData(fn, stack, ctx);
+            case "copy_components":
+                return BlockEntityFunctions.copyComponents(fn, stack, ctx);
+            case "set_contents":
+                return BlockEntityFunctions.setContents(fn, stack, ctx);
+            case "modify_contents":
+                return BlockEntityFunctions.modifyContents(fn, stack, ctx);
             case "sequence":
             {
                 JsonArray list = list(fn, "functions", "modifier");
