@@ -89,6 +89,47 @@ final class RecipePackTests {
         return false;
     }
 
+    private static String name(IRecipe r) {
+        return r == null ? "none" : String.valueOf(r.getRegistryName());
+    }
+
+    private static IRecipe first(java.util.List<IRecipe> recipes, InventoryCrafting inv, net.minecraft.world.World world) {
+        for (IRecipe r : recipes) {
+            if (r.matches(inv, world)) {
+                return r;
+            }
+        }
+        return null;
+    }
+
+    /** @return a 3x3 grid filled with each ingredient's first item, or null when an ingredient has none */
+    private static InventoryCrafting gridOf(IRecipe recipe) {
+        InventoryCrafting inv = new InventoryCrafting(new Container() {
+            @Override
+            public boolean canInteractWith(EntityPlayer player) {
+                return false;
+            }
+        }, 3, 3);
+        java.util.List<net.minecraft.item.crafting.Ingredient> in = recipe.getIngredients();
+        if (in.isEmpty() || in.size() > 9) {
+            return null;
+        }
+        int width = recipe instanceof net.minecraftforge.common.crafting.IShapedRecipe ? ((net.minecraftforge.common.crafting.IShapedRecipe) recipe).getRecipeWidth() : 3;
+        for (int i = 0; i < in.size(); i++) {
+            ItemStack[] options = in.get(i).getMatchingStacks();
+            if (in.get(i) == net.minecraft.item.crafting.Ingredient.EMPTY || options.length == 0) {
+                continue;
+            }
+            ItemStack s = options[0].copy();
+            if (s.getMetadata() == net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE) {
+                s.setItemDamage(0);
+            }
+            s.setCount(1);
+            inv.setInventorySlotContents((i / width) * 3 + i % width, s);
+        }
+        return inv;
+    }
+
     private static ItemStack craft(net.minecraft.world.World world, int w, int h, ItemStack... grid) {
         InventoryCrafting inv = new InventoryCrafting(new Container() {
             @Override
@@ -103,6 +144,60 @@ final class RecipePackTests {
     }
 
     static void schedule() {
+        then(1, "recipes: today's recipe order (P144)", world -> {
+            check("recipes: P144 applied", "applied".equals(com.exiledradio.backportcore.asm.Asm.state("P144")), com.exiledradio.backportcore.asm.Asm.state("P144"));
+            boolean was = com.exiledradio.backportcore.CoreConfig.recipes.modernRecipeOrder;
+            java.util.List<IRecipe> registry = new java.util.ArrayList<IRecipe>();
+            for (IRecipe r : CraftingManager.REGISTRY) {
+                registry.add(r);
+            }
+            java.util.List<IRecipe> modern = com.exiledradio.backportcore.recipe.RecipeOrder.sort(registry);
+            int grids = 0;
+            int differ = 0;
+            int wrong = 0;
+            String firstWrong = "";
+            try {
+                for (IRecipe source : registry) {
+                    if (source.isDynamic() || grids >= 400) {
+                        continue;
+                    }
+                    InventoryCrafting inv = gridOf(source);
+                    if (inv == null) {
+                        continue;
+                    }
+                    grids++;
+                    IRecipe oldPick = first(registry, inv, world);
+                    IRecipe newPick = first(modern, inv, world);
+                    if (oldPick != newPick) {
+                        differ++;
+                    }
+                    com.exiledradio.backportcore.CoreConfig.recipes.modernRecipeOrder = false;
+                    IRecipe off = CraftingManager.findMatchingRecipe(inv, world);
+                    com.exiledradio.backportcore.CoreConfig.recipes.modernRecipeOrder = true;
+                    IRecipe on = CraftingManager.findMatchingRecipe(inv, world);
+                    if (off != oldPick || on != newPick) {
+                        if (wrong++ == 0) {
+                            firstWrong = source.getRegistryName() + " off=" + name(off) + "/" + name(oldPick) + " on=" + name(on) + "/" + name(newPick);
+                        }
+                    }
+                }
+            } finally {
+                com.exiledradio.backportcore.CoreConfig.recipes.modernRecipeOrder = was;
+                com.exiledradio.backportcore.recipe.RecipeOrder.reset();
+            }
+            boolean sorted = true;
+            for (int i = 1; i < modern.size(); i++) {
+                ResourceLocation a = modern.get(i - 1).getRegistryName();
+                ResourceLocation b = modern.get(i).getRegistryName();
+                if (a != null && b != null && com.exiledradio.backportcore.recipe.RecipeOrder.MODERN.compare(a, b) > 0) {
+                    sorted = false;
+                }
+            }
+            check("recipes: ids sort path first, then namespace", sorted && com.exiledradio.backportcore.recipe.RecipeOrder.MODERN.compare(
+                    new ResourceLocation("zzz", "apple"), new ResourceLocation("aaa", "banana")) < 0, "");
+            check("recipes: the setting picks 1.12.2's or today's first match", grids > 50 && wrong == 0,
+                    grids + " grids, " + differ + " picked differently, " + wrong + " wrong " + firstWrong);
+        });
         then(1, "datapacks: tags to the Ore Dictionary", world -> {
             check("recipes: a pack's #c:ingots/<x> gives ingot<X>", has("ingotBcstMetal", new ItemStack(Items.CLAY_BALL)), net.minecraftforge.oredict.OreDictionary.getOres("ingotBcstMetal"));
             check("recipes: a pack's #forge:gems/<x>, 1.20's white_wool is wool 0", has("gemBcstGem", new ItemStack(Items.FLINT))

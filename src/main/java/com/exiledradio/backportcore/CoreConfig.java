@@ -423,12 +423,12 @@ public final class CoreConfig {
         public boolean enabled = true;
 
         @Config.Comment({
-                "When a data pack replaces a chest's loot table, the backports still add their own items to it",
-                "(sherds, smithing templates and the rest), as they do to vanilla's table. Off: the pack's table",
-                "is used as it is, as today's game does."
+                "Off (default): a data pack's loot table replaces the table outright, as today's game does.",
+                "On: the backports still add their own items to it (sherds, smithing templates and the rest),",
+                "as they do to vanilla's table."
         })
         @Setting.Server
-        public boolean keepFamilyLootAdditions = true;
+        public boolean keepFamilyLootAdditions = false;
     }
 
     public static final class Movement {
@@ -491,6 +491,14 @@ public final class CoreConfig {
         })
         @Setting.Server
         public boolean unlockRecipes = true;
+
+        @Config.Comment({
+                "When two crafting recipes fit the same grid, pick the one today's game picks: recipes sorted by",
+                "id (path, then namespace), the first that fits. Off (default): 1.12.2's pick, the first",
+                "registered, so existing modpacks craft as they always have."
+        })
+        @Setting.Server
+        public boolean modernRecipeOrder = false;
     }
 
     /** Current vanilla's "Chunk Builder" video setting ({@code prioritizeChunkUpdates}, from 1.18.2), by its own value names. */

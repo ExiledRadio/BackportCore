@@ -2189,6 +2189,8 @@ User guide: DATA_PACKS.md.
   test in a 1.12.2 advancement file (registered with Forge's `ItemPredicates`).
 - `advancement.PackAdvancements.convert(json, format, notes)`: a today's advancement as 1.12.2's JSON. Patch P143
   loads pack advancements with 1.12.2's; `loaded`, `replaced`, `NOTES`, `SKIPPED` describe the last load.
+- `recipe.RecipeOrder` (P144): with `recipes.modernRecipeOrder` on, `CraftingManager`'s lookups walk recipes by id,
+  path then namespace (`RecipeOrder.MODERN`), the first match wins, as 26.x does.
 - `tag.PackTagOres`: data packs' `c:`, `forge:`, `ore:` and vanilla item tags into the Ore Dictionary, in post-init
   (`tags.packTagsToOreDictionary`).
 - `predicate.ModernPredicates.entity(predicate, entity, origin, format)` and `location(predicate, world, pos,

@@ -338,6 +338,7 @@ public final class BackportCore {
     @Mod.EventHandler
     public void serverAboutToStart(FMLServerAboutToStartEvent event) {
         SpawnProgress.start();
+        com.exiledradio.backportcore.recipe.RecipeOrder.reset();
         // Again, for a mod that registers tile entities late.
         com.exiledradio.backportcore.util.VanillaTileEntityIds.check("as the server starts");
         com.exiledradio.backportcore.util.PatchCheck.check();

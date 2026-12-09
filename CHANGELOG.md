@@ -1,3 +1,15 @@
+# 1.9.0 (in progress)
+
+*   **Data packs** (`docs/DATA_PACKS.md`): loot tables (P142), recipes, tags, advancements (P143), predicates and item
+    modifiers from packs of any version 1.13 to 26.x. Criteria 1.12.2's triggers cannot express go to
+    `backportcore:modern`; backports fire today's triggers through `ModernTrigger.handles`/`fire`.
+*   A data pack's loot table now replaces the whole table, as today's game does: `dataPacks.keepFamilyLootAdditions`
+    defaults to off. The setting is new in 1.9.0, so no released config holds the old default; a 1.9.0 test build's
+    config keeps whatever it wrote.
+*   **Today's recipe order** (P144, `recipe.RecipeOrder`, setting `recipes.modernRecipeOrder`, server, off). When two
+    crafting recipes fit the same grid, `CraftingManager` picks the first by id, path then namespace, as 26.x's
+    `RecipeManager` does. Off keeps 1.12.2's pick (first registered).
+
 # 1.8.1
 
 *   **Attach to full blocks** (P140, `asm.AttachToFullBlocksTransformer`, `block.AttachToFullBlocks`, setting

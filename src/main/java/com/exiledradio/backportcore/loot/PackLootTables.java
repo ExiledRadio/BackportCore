@@ -34,7 +34,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Data packs' loot tables ({@code data/<ns>/loot_table/<path>.json}, 1.13-1.20's {@code loot_tables/}) in place of
  * 1.12.2's table of the same id, or of the id 1.12.2 names differently ({@code entities/zombified_piglin} is
  * 1.12.2's {@code entities/zombie_pigman}, through {@link ModernPalette#lootTable}). The table is replaced at the
- * highest priority, so the backports still add to it at theirs (config {@code dataPacks.keepFamilyLootAdditions}),
+ * highest priority; the backports' additions are taken off again unless config {@code dataPacks.keepFamilyLootAdditions} is on,
  * and loot modifiers still apply.
  *
  * <p>Read from the data packs only (not mod jars), the topmost pack's copy; a table 1.12.2 has no id for is still

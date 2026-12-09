@@ -85,6 +85,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             TickListGuardTransformer.class.getName(),
             PackLootTablesTransformer.class.getName(),
             PackAdvancementsTransformer.class.getName(),
+            RecipeOrderTransformer.class.getName(),
             CreativeTabsTransformer.class.getName(),
             NotificationTimeTransformer.class.getName(),
             QuitShortcutsTransformer.class.getName(),
