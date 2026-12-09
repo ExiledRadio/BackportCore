@@ -62,9 +62,16 @@ import java.util.function.Predicate;
  *     conditions at the block, with the held item as the tool; 1.19's {@code location} and {@code item});</li>
  *     <li>{@code started_riding};</li>
  *     <li>{@code fishing_rod_hooked}: {@code rod}, {@code item};</li>
- *     <li>{@code recipe_crafted}: {@code recipe_id}, {@code ingredients}.</li>
+ *     <li>{@code recipe_crafted}: {@code recipe_id}, {@code ingredients};</li>
+ *     <li>{@code using_item}: {@code item}, each tick of use;</li>
+ *     <li>{@code thrown_item_picked_up_by_player}: {@code item}, {@code entity} (the player who threw it);</li>
+ *     <li>{@code fall_from_height}: {@code start_position}, {@code distance}, on landing;</li>
+ *     <li>{@code killed_by_arrow}: {@code victims}, {@code unique_entity_types}; {@code fired_from_weapon} is false
+ *     (1.12.2's arrows do not know their bow).</li>
  * </ul>
- * Each also tests {@code player}. A condition it does not know is false.
+ * Each also tests {@code player}. A condition it does not know is false. A backport that fires one of today's
+ * triggers itself declares it with {@link #handles} in pre-init and calls {@link #fire}, so pack criteria of that
+ * trigger come here with their full conditions instead of being impossible.
  *
  * @since 1.9.0
  */
@@ -73,11 +80,24 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
     public static final ResourceLocation ID = new ResourceLocation(BackportCore.MOD_ID, "modern");
     public static final ModernTrigger INSTANCE = new ModernTrigger();
 
-    /** Today's triggers this one tests. */
-    public static final Set<String> HANDLED = Collections.unmodifiableSet(new HashSet<String>(Arrays.asList(
+    private static final Set<String> HANDLES = Collections.synchronizedSet(new java.util.LinkedHashSet<String>(Arrays.asList(
             "minecraft:location", "minecraft:tick", "minecraft:slept_in_bed", "minecraft:player_interacted_with_entity",
             "minecraft:item_used_on_block", "minecraft:any_block_use", "minecraft:default_block_use",
-            "minecraft:started_riding", "minecraft:fishing_rod_hooked", "minecraft:recipe_crafted")));
+            "minecraft:started_riding", "minecraft:fishing_rod_hooked", "minecraft:recipe_crafted", "minecraft:using_item",
+            "minecraft:thrown_item_picked_up_by_player", "minecraft:fall_from_height", "minecraft:killed_by_arrow")));
+
+    /** Today's triggers this one tests: Core's and those backports declared ({@link #handles}). */
+    public static final Set<String> HANDLED = Collections.unmodifiableSet(HANDLES);
+
+    /**
+     * Declares today's triggers a mod fires through {@link #fire} ({@code minecraft:shot_crossbow}), in pre-init or
+     * init, before advancements load. Since 1.9.0.
+     */
+    public static void handles(String... triggers) {
+        for (String t : triggers) {
+            HANDLES.add(t.indexOf(':') < 0 ? "minecraft:" + t : t);
+        }
+    }
 
     private final Map<PlayerAdvancements, Set<Listener<Instance>>> listeners = new HashMap<PlayerAdvancements, Set<Listener<Instance>>>();
 
@@ -137,8 +157,11 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
         return new Instance(trigger.indexOf(':') < 0 ? "minecraft:" + trigger : trigger, conditions, format);
     }
 
-    /** Grants every criterion of this trigger whose test holds. */
-    void fire(EntityPlayerMP player, String trigger, Predicate<Instance> test) {
+    /**
+     * Grants every criterion of today's trigger ({@code minecraft:shot_crossbow}) whose {@code player} holds and whose
+     * test holds. The test should be false for a condition it does not read ({@link Instance#only}).
+     */
+    public void fire(EntityPlayerMP player, String trigger, Predicate<Instance> test) {
         List<Listener<Instance>> hit = new ArrayList<Listener<Instance>>();
         synchronized (this) {
             Set<Listener<Instance>> set = this.listeners.get(player.getAdvancements());
@@ -157,8 +180,8 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
         }
     }
 
-    /** @return true if some player has a criterion of this trigger waiting */
-    synchronized boolean waiting(EntityPlayerMP player, String trigger) {
+    /** @return true if this player has a criterion of this trigger waiting */
+    public synchronized boolean waiting(EntityPlayerMP player, String trigger) {
         Set<Listener<Instance>> set = this.listeners.get(player.getAdvancements());
         if (set != null) {
             for (Listener<Instance> l : set) {
@@ -315,6 +338,86 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
                     return false;
                 });
             }
+        }
+
+        /** Where each player last stood before falling. */
+        private final Map<EntityPlayerMP, Vec3d> fallStart = new java.util.WeakHashMap<EntityPlayerMP, Vec3d>();
+
+        @SubscribeEvent
+        public void onFallTick(TickEvent.PlayerTickEvent event) {
+            if (event.phase != TickEvent.Phase.END || !(event.player instanceof EntityPlayerMP)) {
+                return;
+            }
+            EntityPlayerMP player = (EntityPlayerMP) event.player;
+            Vec3d here = new Vec3d(player.posX, player.posY, player.posZ);
+            if (player.fallDistance <= 0.0F) {
+                Vec3d start = player.onGround ? this.fallStart.remove(player) : null;
+                if (start != null && !player.isInWater() && !player.capabilities.isFlying) {
+                    INSTANCE.fire(player, "minecraft:fall_from_height", i -> i.only("start_position", "distance")
+                            && (!i.conditions.has("start_position") || ModernPredicates.location(i.conditions.getAsJsonObject("start_position"),
+                                    player.world, new BlockPos(start), i.format))
+                            && (!i.conditions.has("distance") || ModernPredicates.distance(i.conditions.getAsJsonObject("distance"), start, here)));
+                }
+                if (!player.onGround) {
+                    this.fallStart.put(player, here);
+                } else {
+                    this.fallStart.remove(player);
+                }
+            } else if (!this.fallStart.containsKey(player)) {
+                this.fallStart.put(player, here);
+            }
+        }
+
+        @SubscribeEvent
+        public void onUsing(net.minecraftforge.event.entity.living.LivingEntityUseItemEvent.Tick event) {
+            if (event.getEntityLiving() instanceof EntityPlayerMP) {
+                EntityPlayerMP player = (EntityPlayerMP) event.getEntityLiving();
+                ItemStack stack = event.getItem();
+                INSTANCE.fire(player, "minecraft:using_item", i -> i.only("item") && i.item("item", stack));
+            }
+        }
+
+        @SubscribeEvent
+        public void onPickup(PlayerEvent.ItemPickupEvent event) {
+            if (!(event.player instanceof EntityPlayerMP) || event.getOriginalEntity() == null) {
+                return;
+            }
+            String thrower = event.getOriginalEntity().getThrower();
+            if (thrower == null) {
+                return;
+            }
+            EntityPlayerMP player = (EntityPlayerMP) event.player;
+            EntityPlayerMP by = player.getServer() == null ? null : player.getServer().getPlayerList().getPlayerByUsername(thrower);
+            ItemStack stack = event.getStack();
+            INSTANCE.fire(player, "minecraft:thrown_item_picked_up_by_player", i -> i.only("item", "entity")
+                    && i.item("item", stack) && (!i.conditions.has("entity") || i.entity("entity", by, player)));
+        }
+
+        @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = false)
+        public void onArrowKill(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+            net.minecraft.util.DamageSource source = event.getSource();
+            if (!(source.getImmediateSource() instanceof net.minecraft.entity.projectile.EntityArrow)
+                    || !(source.getTrueSource() instanceof EntityPlayerMP)) {
+                return;
+            }
+            EntityPlayerMP player = (EntityPlayerMP) source.getTrueSource();
+            Entity victim = event.getEntityLiving();
+            INSTANCE.fire(player, "minecraft:killed_by_arrow", i -> {
+                if (!i.only("victims", "unique_entity_types") || i.conditions.has("fired_from_weapon")) {
+                    return false;
+                }
+                if (i.conditions.has("unique_entity_types") && !ModernPredicates.within(i.conditions.get("unique_entity_types"), 1.0F)) {
+                    return false;
+                }
+                JsonElement victims = i.conditions.get("victims");
+                if (victims == null) {
+                    return true;
+                }
+                JsonArray list = victims.isJsonArray() ? victims.getAsJsonArray() : new JsonArray();
+                // One arrow kills one entity on 1.12.2: at most one victim test, and it must hold.
+                return list.size() == 0 || list.size() == 1 && ModernPredicates.entity(list.get(0), victim,
+                        new Vec3d(player.posX, player.posY, player.posZ), i.format);
+            });
         }
 
         @SubscribeEvent

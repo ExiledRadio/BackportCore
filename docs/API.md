@@ -2197,7 +2197,10 @@ User guide: DATA_PACKS.md.
 - `loot.ModernLoot.test(conditions, context)`: loot conditions outside a loot table; `context.about(entity, world,
   origin)` makes one about an entity.
 - `advancement.ModernTrigger` (`backportcore:modern`): the trigger converted advancements use when 1.12.2's cannot
-  test their conditions. `HANDLED` lists the modern triggers it fires.
+  test their conditions. `HANDLED` lists the modern triggers it fires. A backport that fires one of today's triggers
+  calls `ModernTrigger.handles("minecraft:shot_crossbow")` in pre-init and `ModernTrigger.INSTANCE.fire(player,
+  trigger, instance -> instance.only("item") && instance.item("item", stack))` where it happens; pack criteria of
+  that trigger then get their full conditions instead of being impossible.
 
 ## Helpers
 

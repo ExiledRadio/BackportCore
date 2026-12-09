@@ -187,6 +187,26 @@ final class AdvancementPackTests {
                             + "\"predicate\":{\"items\":\"minecraft:diamond_hoe\"}}]},\"format\":[121,0]}").getAsJsonObject(), null);
             check("advancements: modern trigger reads only what it knows", used.only("location", "item") && !used.only(), "");
         });
+        then(1, "advancements: triggers Core and backports fire", world -> {
+            String[] mine = {"using_item", "thrown_item_picked_up_by_player", "fall_from_height", "killed_by_arrow"};
+            StringBuilder got = new StringBuilder();
+            boolean all = true;
+            for (String t : mine) {
+                String to = criterionTrigger(t, "{}");
+                got.append(t).append('=').append(to).append(' ');
+                all &= "backportcore:modern".equals(to);
+            }
+            check("advancements: Core fires using_item, thrown pickups, falls and arrow kills", all, got);
+            String before = criterionTrigger("bcst_selftest_trigger", "{}");
+            com.exiledradio.backportcore.advancement.ModernTrigger.handles("minecraft:bcst_selftest_trigger");
+            String after = criterionTrigger("bcst_selftest_trigger", "{}");
+            check("advancements: a trigger a backport declares goes to Core's trigger", "minecraft:impossible".equals(before)
+                    && "backportcore:modern".equals(after), before + " -> " + after);
+            com.exiledradio.backportcore.advancement.ModernTrigger.Instance arrow = com.exiledradio.backportcore.advancement.ModernTrigger.INSTANCE.deserializeInstance(
+                    new JsonParser().parse("{\"trigger\":\"minecraft:killed_by_arrow\",\"conditions\":{\"fired_from_weapon\":{\"items\":\"minecraft:crossbow\"}},"
+                            + "\"format\":[121,0]}").getAsJsonObject(), null);
+            check("advancements: killed_by_arrow's weapon test is not a known condition", !arrow.only("victims", "unique_entity_types"), arrow.conditions);
+        });
         then(1, "loot: item data functions and conditions", world -> {
             WorldServer ws = (WorldServer) world;
             PackFormat f121 = PackFormat.of(121);
@@ -262,6 +282,13 @@ final class AdvancementPackTests {
             check("advancements: 1.12.2's back once the pack is gone", stone != null && !stone.getCriteria().containsKey("pack_criterion")
                     && server.getAdvancementManager().getAdvancement(new ResourceLocation(NS, "root")) == null, stone == null ? null : stone.getCriteria().keySet());
         });
+    }
+
+    /** @return the trigger a one-criterion 1.21 advancement of today's trigger becomes */
+    private static String criterionTrigger(String trigger, String conditions) {
+        JsonObject adv = new JsonParser().parse("{\"criteria\":{\"c\":{\"trigger\":\"minecraft:" + trigger + "\",\"conditions\":" + conditions + "}}}").getAsJsonObject();
+        JsonObject legacy = PackAdvancements.convert(adv, PackFormat.of(48), new ArrayList<String>());
+        return legacy == null ? "null" : legacy.getAsJsonObject("criteria").getAsJsonObject("c").get("trigger").getAsString();
     }
 
     private static String table(String item, String functions) {

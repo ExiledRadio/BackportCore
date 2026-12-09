@@ -630,7 +630,8 @@ public final class ModernPredicates {
 
     // ---- numbers
 
-    private static boolean distance(JsonObject d, Vec3d from, Vec3d to) {
+    /** A distance predicate between two points ({@code x}, {@code y}, {@code z}, {@code horizontal}, {@code absolute}). Since 1.9.0. */
+    public static boolean distance(JsonObject d, Vec3d from, Vec3d to) {
         double dx = from.x - to.x;
         double dy = from.y - to.y;
         double dz = from.z - to.z;
