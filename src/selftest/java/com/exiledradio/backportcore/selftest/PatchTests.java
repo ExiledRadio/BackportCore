@@ -141,7 +141,7 @@ final class PatchTests {
             {"net.minecraft.world.gen.structure.template.TemplateManager", "P98", new String[] {"beforeWriteTemplate", "afterWriteTemplate*5"}},
             // launchIntegratedServer's one Thread.sleep(200L) between loading-screen frames.
             {"net.minecraft.client.Minecraft", "P100", new String[] {"worldLoadWait"}},
-            {"net.minecraft.entity.projectile.EntityArrow", "P99", new String[] {"arrowTrace", "arrowStuckBox"}},
+            {"net.minecraft.entity.projectile.EntityArrow", "P99", new String[] {"arrowTraceStart", "arrowTraceEnd", "arrowStuckBox"}},
             // Every return of getNamedIdFrom (four in 1.12.2's) goes through the alias lookup.
             {"net.minecraft.item.ItemMonsterPlacer", "P101", new String[] {"eggId*4"}},
             // Forge's makeBakedQuad (the one that does the work) passes its UVs through shrink once.

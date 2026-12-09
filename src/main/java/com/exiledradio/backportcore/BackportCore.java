@@ -188,6 +188,8 @@ public final class BackportCore {
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.simulation.HeldTicks.Events());
         // Vanilla's recipe unlocking for the backports' recipes (recipe/).
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.recipe.RecipeUnlocks.Events());
+        // The family's modern items under the Farmer's Delight Legacy family's ore names (compat/DelightOres).
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.compat.DelightOres.Events());
         // Today's global loot modifiers: loot tables, block and mob drops, from code and data files (loot/, 1.6.0).
         com.exiledradio.backportcore.loot.LootModifiers.init();
         // Rule 1: another backport's copies become their owner's when the owner is added to a world (ownership/).

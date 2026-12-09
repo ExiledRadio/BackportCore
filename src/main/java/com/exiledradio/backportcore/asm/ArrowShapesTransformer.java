@@ -12,12 +12,19 @@ import java.util.List;
 
 /**
  * Patch P99 (docs/PATCHES.md): arrows and multi-box block shapes ({@code shape.ShapedBlock}). In
- * {@code EntityArrow.onUpdate} the one {@code world.rayTraceBlocks(Vec3d, Vec3d, boolean, boolean, boolean)} call goes to
- * {@code shape.ShapeHooks.arrowTrace} and the one {@code IBlockState.getCollisionBoundingBox(IBlockAccess, BlockPos)}
- * call to {@code arrowStuckBox}, each with the arrow ({@code this}) added as the last argument. Both answer as 1.12.2
- * does for every block that is not a {@code ShapedBlock}.
+ * {@code EntityArrow.onUpdate} the one {@code world.rayTraceBlocks(Vec3d, Vec3d, boolean, boolean, boolean)} call is
+ * bracketed by {@code shape.ShapeHooks.arrowTraceStart(this)} before it and {@code arrowTraceEnd(result)} after it,
+ * and the one {@code IBlockState.getCollisionBoundingBox(IBlockAccess, BlockPos)} call goes to {@code arrowStuckBox}
+ * with the arrow ({@code this}) added as the last argument. Both answer as 1.12.2 does for every block that is not a
+ * {@code ShapedBlock}.
  *
- * <p>Straight-line code only: an {@code ALOAD 0} before each call and the call's owner changed. {@code EntityArrow} is
+ * <p>The trace call itself stays in place so a mixin that redirects it still finds its target (mixins apply after
+ * this transformer): Fruits Delight Legacy's {@code EntityArrowMixin} swaps it for its leaf-piercing trace, which
+ * then runs between the two hooks and still traces the shapes. Until 1.7.1 the call was replaced, and that mixin
+ * found nothing.
+ *
+ * <p>Straight-line code only: an {@code ALOAD 0} and a static call before the trace call, a static call that takes
+ * and returns its result after it, and an {@code ALOAD 0} and a changed owner at the box call. {@code EntityArrow} is
  * one of the classes Forge patches (its projectile impact event), so the shipped class is javac's, whose frames keep
  * {@code this} throughout; {@code this} is also read on the very next line at both places.
  */
@@ -50,10 +57,19 @@ public final class ArrowShapesTransformer implements IClassTransformer {
                     + traces.size() + " and " + boxes.size());
             return basicClass;
         }
-        swap(m, traces.get(0), "arrowTrace", "(Lnet/minecraft/world/World;" + TRACE_DESC.substring(1).replace(")L", ARROW + ")L"));
+        bracket(m, traces.get(0));
         swap(m, boxes.get(0), "arrowStuckBox", "(Lnet/minecraft/block/state/IBlockState;" + BOX_DESC.substring(1).replace(")L", ARROW + ")L"));
         Asm.applied(PATCH, WHAT);
         return Asm.write(node);
+    }
+
+    private static void bracket(MethodNode m, MethodInsnNode call) {
+        InsnList before = new InsnList();
+        before.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        before.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK, "arrowTraceStart", "(" + ARROW + ")V", false));
+        m.instructions.insertBefore(call, before);
+        m.instructions.insert(call, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK, "arrowTraceEnd",
+                "(Lnet/minecraft/util/math/RayTraceResult;)Lnet/minecraft/util/math/RayTraceResult;", false));
     }
 
     private static void swap(MethodNode m, MethodInsnNode call, String hook, String desc) {
