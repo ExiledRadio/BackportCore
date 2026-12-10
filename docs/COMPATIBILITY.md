@@ -110,6 +110,7 @@ usually work too.
 | KAGIC | X11p13 |
 | BuildCraft | 7.99.24.8, 8.0.0 |
 | Mo' Bends | 1.2.1, 1.2.2 |
+| Wings (Wings Legacy), LLibrary | 1.2.0, 1.7.20 |
 | Mo' Creatures Extended | 12.5.1 |
 | JEI, Had Enough Items | 4.16.1 to 4.22.0, 4.38.1 |
 | JEI Villagers, Just Enough Resources, Just Enough Magiculture, JEI Area Fixer | 1.0.2, 0.9.3 |

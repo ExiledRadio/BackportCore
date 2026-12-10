@@ -7,6 +7,7 @@
 *   Fixed: with a resource pack made for 1.13 or later, stripped logs, wood trapdoors, blue ice, sea pickles and the campfire kept their default textures.
 *   The settings screen names and explains a few 1.8.0 settings that showed without a description.
 *   Fixed: with the newer menu backgrounds on, the advancement tab's background spilled out past the advancements window.
+*   Fixed: with Wings (Wings Legacy), swimming while its flight was still on held both arms forward instead of the 1.13 swim stroke. Wings' flight pose still shows out of water.
 
 # 1.8.0
 

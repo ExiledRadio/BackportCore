@@ -76,7 +76,7 @@ public final class ClientHooks {
         model.bipedHead.rotateAngleX = rotLerp(frame.prevHeadX, target, frame.swim);
     }
 
-    /** P3, before the head is copied to the headwear: backports' arm poses, then 1.14's swim stroke. */
+    /** P3, before the head is copied to the headwear, where 1.14's {@code BipedModel} sets them: backports' arm poses. */
     public static void afterAngles(ModelBiped model) {
         PoseClient.Frame frame = PoseClient.frameFor(model);
         if (frame == null) {
@@ -86,6 +86,19 @@ public final class ClientHooks {
             for (PlayerModelHook hook : PoseClient.modelHooks()) {
                 hook.apply(model, frame.player);
             }
+        }
+    }
+
+    /**
+     * P3, at the method's return: 1.14's swim stroke, blended in by the player's swim amount. It goes last so other
+     * mods' poses at the end of {@code setRotationAngles} don't undo it: LLibrary's coremod runs before Core's and
+     * posts its {@code PlayerModelEvent.SetRotationAngles} there, where Wings Legacy holds a flyer's arms forward,
+     * and its flight stays on in water. Out of water the swim amount is 0 and those poses stand.
+     */
+    public static void endAngles(ModelBiped model) {
+        PoseClient.Frame frame = PoseClient.frameFor(model);
+        if (frame == null) {
+            return;
         }
         float swim = frame.swim;
         if (swim <= 0.0F) {
