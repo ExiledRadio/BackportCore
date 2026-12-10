@@ -72,6 +72,11 @@ public final class SelfTestMod {
             ClientMushroomTests.register();
             return;
         }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientJoinLoadingTests.active()) {
+            // The world-loading screen through the join, on its own.
+            ClientJoinLoadingTests.register();
+            return;
+        }
         if (FMLCommonHandler.instance().getSide().isClient() && ClientVexShots.active()) {
             // 1.19.3's vexes in both looks, on their own.
             ClientVexShots.register();

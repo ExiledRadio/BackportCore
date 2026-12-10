@@ -193,6 +193,8 @@ public final class BackportCore {
         // Stone Age with 1.16's blackstone and 1.17's cobbled deepslate, whichever mod registered each (advancement/StoneAge).
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.advancement.StoneAge.Events());
         MinecraftForge.EVENT_BUS.register(new SpawnProgress.Events());
+        // 1.21.4: the joining player is not ticked or hurt while the client's join screen covers the view.
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.presentation.JoinShield.Events());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.simulation.SimulationDistance.Events());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.simulation.HeldTicks.Events());
         // Vanilla's recipe unlocking for the backports' recipes (recipe/).
