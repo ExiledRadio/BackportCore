@@ -583,6 +583,7 @@ final class PatchTests {
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/simulation/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/creative/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/gameevent/")
+                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/advancement/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/structure/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/shape/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/ownership/")
