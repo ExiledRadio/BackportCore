@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.recipe;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFormat;
+import com.exiledradio.backportcore.datapack.component.Components;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.tag.ItemTag;
@@ -12,6 +13,7 @@ import com.google.gson.JsonObject;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntComparators;
 import it.unimi.dsi.fastutil.ints.IntList;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.FurnaceRecipes;
@@ -593,6 +595,17 @@ public final class PackRecipes {
             stack.setItemDamage(o.get("data").getAsInt());
         }
         stack.setCount(Math.max(1, count));
+        if (o != null && o.has("nbt")) {
+            // Forge's and NeoForge's 1.13-1.20.4 result NBT, as 1.12.2 keeps it.
+            NBTTagCompound tag = Components.nbt(o.get("nbt"));
+            if (tag != null) {
+                stack = Components.applyOldTag(stack, tag, format);
+            }
+        }
+        if (o != null && o.has("components") && o.get("components").isJsonObject()) {
+            // 1.20.5 on: the result's item data.
+            stack = Components.apply(stack, o.getAsJsonObject("components"), format);
+        }
         return stack;
     }
 

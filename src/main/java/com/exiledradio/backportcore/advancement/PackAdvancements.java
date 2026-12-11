@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.catalog.Entry;
 import com.exiledradio.backportcore.datapack.PackFiles;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.datapack.PackRepository;
+import com.exiledradio.backportcore.datapack.component.Components;
 import com.exiledradio.backportcore.locate.BiomeLocate;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.structure.ModernPalette;
@@ -184,7 +185,8 @@ public final class PackAdvancements {
         }
         JsonObject icon = d.has("icon") && d.get("icon").isJsonObject() ? d.getAsJsonObject("icon") : new JsonObject();
         String item = ModernLoot.string(icon, "id", ModernLoot.string(icon, "item", "minecraft:barrier"));
-        ItemStack stack = ModernLoot.item(item, format);
+        // Any version's stack: 1.13-1.20.4's nbt and 1.20.5's components through the components codec.
+        ItemStack stack = icon.has("id") || icon.has("item") ? Components.stack(icon, format) : ItemStack.EMPTY;
         if (stack.isEmpty()) {
             notes.add("icon " + item + " is not here: a barrier instead");
             stack = new ItemStack(net.minecraft.init.Blocks.BARRIER);
@@ -192,9 +194,7 @@ public final class PackAdvancements {
         JsonObject legacyIcon = new JsonObject();
         legacyIcon.addProperty("item", String.valueOf(stack.getItem().getRegistryName()));
         legacyIcon.addProperty("data", stack.getMetadata());
-        if (icon.has("nbt") && icon.get("nbt").isJsonPrimitive()) {
-            legacyIcon.add("nbt", icon.get("nbt"));
-        } else if (stack.hasTagCompound()) {
+        if (stack.hasTagCompound()) {
             legacyIcon.addProperty("nbt", stack.getTagCompound().toString());
         }
         out.add("icon", legacyIcon);
