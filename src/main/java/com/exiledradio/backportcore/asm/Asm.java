@@ -79,9 +79,14 @@ public final class Asm {
     }
 
     static void applied(String patch, String what) {
-        STATE.put(patch, "applied");
-        record(patch);
-        LOG.info("{} {}: patched.", patch, what);
+        boolean first = !"applied".equals(STATE.put(patch, "applied"));
+        String c = record(patch);
+        // A patch that reaches many classes (every structure generator, every enchantment) logs once; the rest at debug.
+        if (first) {
+            LOG.info("{} {}: patched.", patch, what);
+        } else {
+            LOG.debug("{} {}: patched ({}).", patch, what, c);
+        }
     }
 
     static void skipped(String patch, String what, String why) {
