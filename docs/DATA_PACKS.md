@@ -2,7 +2,7 @@
 
 Since Core 1.8.0, data packs made for 1.13 through 26.x load on 1.12.2. A pack does what it does on its own version
 wherever 1.12.2 and the installed backports have the content. Setting `dataPacks.enabled` (on by default; takes
-effect at the next start). Code: `datapack`, `tag`, `loot`, `recipe`, `advancement`.
+effect at the next start). Code: `datapack`, `tag`, `loot`, `recipe`, `advancement`, `mcfunction`.
 
 ## Where packs go
 
@@ -10,7 +10,7 @@ effect at the next start). Code: `datapack`, `tag`, `loot`, `recipe`, `advanceme
 |---|---|---|
 | `config/backportcore/datapacks/` | everything below | at startup |
 | `config/backportcore/structures/` | the same (its old name) | the same |
-| `<world>/datapacks/` | loot tables, advancements, predicates, item modifiers, jigsaw pools and templates | when the world loads; advancements again on `/reload` |
+| `<world>/datapacks/` | loot tables, advancements, predicates, item modifiers, functions, jigsaw pools and templates | when the world loads; advancements again on `/reload` |
 
 A pack is a folder, a `.zip` or a `.jar`, laid out as on its own version (`pack.mcmeta`, `data/<namespace>/...`). A
 zip with one top folder is read from inside it. A world's packs are read only as folders.
@@ -36,9 +36,10 @@ read as the lowest version it names writes them: in a 1.20 pack, `minecraft:gras
 | Advancements | `advancement(s)/` | Replace 1.12.2's or a mod's of the same id. See below. |
 | Predicates | `predicate(s)/` | Read by loot tables' `reference` condition. Entity and location tests read as on later versions, 1.20's condition lists too. |
 | Item modifiers | `item_modifier(s)/` | Read by loot tables' `reference` function. |
+| Functions | `function(s)/*.mcfunction`, `tags/function(s)/` | Run in today's command syntax. See below. |
 | Jigsaw structures | `worldgen/structure`, `structure_set`, `template_pool`, `processor_list`, `structure(s)/*.nbt` | New structures generate. Packs that change vanilla's structures do not yet. |
 
-Not read yet: functions and commands, enchantments, damage types, trims, banner patterns, paintings, mob variants,
+Not read yet: enchantments, damage types, trims, banner patterns, paintings, mob variants,
 villager trades, dimensions, worldgen features, biomes and terrain. A world pack's recipes and tags are not read (the
 client would need them too).
 
@@ -76,6 +77,36 @@ Functions whose result 1.12.2 keeps in NBT write it there: `set_attributes`, `se
 entity or an entity; `set_contents` and `modify_contents` fill a container item. Functions that set components
 1.12.2 has no place for, `copy_state`, and `explosion_decay` (1.12.2's explosions already thin out drops) leave the
 item as it is.
+
+## Functions
+
+Since Core 1.9.0 (setting `dataPacks.functions`, on by default). A pack's functions run on a command engine with
+today's syntax (Brigadier, MIT, inside Core): `#minecraft:load` once after each load or `/reload`, `#minecraft:tick`
+at the start of every tick, `/function` (macros, `with block|entity|storage`), `/schedule`, `/return` (`run`,
+`fail`), and gamerule `maxCommandChainLength` as the per-tick limit. A function with a line that does not parse is
+left out whole, as today; the report and `debug.log` name it.
+
+Chat and command blocks keep 1.12.2's syntax. `/modern <command>` runs one line in today's syntax; `/function` and
+`/trigger` in chat take today's forms.
+
+Commands in today's syntax: `execute` (every modifier, condition and `store` target), `data`, `scoreboard`
+(today's criteria such as `minecraft.mined:minecraft.stone`), `trigger`, `bossbar` (saved with the world),
+`team`, `function`, `schedule`, `return`, `give`, `clear`, `summon`, `kill`, `tp`/`teleport`, `effect`, `enchant`,
+`experience`, `gamemode`, `spawnpoint`, `damage`, `ride`, `tag`, `setblock`, `fill`, `clone`, `time`, `weather`,
+`playsound`, `stopsound`, `particle`, `forceload`, `say`, `tellraw`, `title`, `msg`, `me`, `teammsg`, `list`, and
+Core's `random`, `attribute`, `rotate`, `spectate`, `difficulty`, `setworldspawn`, `defaultgamemode`. Selectors take
+every option, `@n` included. Every other command is 1.12.2's own, passed its words as written.
+
+Entity, block entity and item NBT read and write in today's shape (`count`, `components`, JSON `CustomName`, int-array
+UUIDs); command storage saves as `data/command_storage_<namespace>.dat`.
+
+Where 1.12.2 differs:
+- An objective name over 16 characters gets a short stand-in in 1.12.2's scoreboard (`data/backportcore_objectives.dat`),
+  shown by its full name. 1.12.2's own `/scoreboard` sees the stand-in.
+- Number formats, score display names and `displayautoupdate` are kept but not drawn: 1.12.2's client shows plain numbers.
+- A shown objective's display name is cut to 32 characters.
+- Criteria for things 1.12.2 lacks (`minecraft.mined:minecraft.deepslate_coal_ore`) fail to add, as for an unknown block.
+- Advancement reward functions are not run yet.
 
 ## Order
 

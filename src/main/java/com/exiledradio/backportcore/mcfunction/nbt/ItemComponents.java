@@ -50,7 +50,7 @@ public interface ItemComponents {
     }
 
     /** Phase 5's codec takes over here. */
-    static void use(ItemComponents codec) {
+    public static void use(ItemComponents codec) {
         Holder.current = codec;
     }
 
