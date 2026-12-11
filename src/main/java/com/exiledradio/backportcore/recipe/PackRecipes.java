@@ -270,19 +270,22 @@ public final class PackRecipes {
         }
         ResourceLocation group = json.has("group") ? new ResourceLocation(BackportCore.MOD_ID, json.get("group").getAsString()) : null;
         if ("crafting_shapeless".equals(type) || "crafting_transmute".equals(type)) {
-            NonNullList<Ingredient> input = NonNullList.create();
+            List<Ingredient> read = new ArrayList<Ingredient>();
             if ("crafting_transmute".equals(type)) {
-                input.add(ingredient(json.get("input"), format, resolver));
-                input.add(ingredient(json.get("material"), format, resolver));
+                read.add(ingredient(json.get("input"), format, resolver));
+                read.add(ingredient(json.get("material"), format, resolver));
             } else {
                 for (JsonElement e : json.getAsJsonArray("ingredients")) {
-                    input.add(ingredient(e, format, resolver));
+                    read.add(ingredient(e, format, resolver));
                 }
             }
-            for (Ingredient i : input) {
+            // An ingredient this game lacks is null: the recipe is left out (NonNullList would throw on it).
+            NonNullList<Ingredient> input = NonNullList.create();
+            for (Ingredient i : read) {
                 if (i == null) {
                     return null;
                 }
+                input.add(i);
             }
             return "crafting_transmute".equals(type) ? new Transmute(group, input, result) : new ShapelessOreRecipe(group, input, result);
         }
