@@ -145,6 +145,9 @@ final class StructureTests {
             checkState("1.13's stone slab is smooth stone", "minecraft:stone_slab[type=bottom]", 1631, Blocks.STONE_SLAB,
                     "variant", "stone", "half", "bottom");
             checkState("double slab", "minecraft:oak_slab[type=double]", 5023, Blocks.DOUBLE_WOODEN_SLAB, "variant", "oak");
+            ModernPalette.Resolved emptyPot = ModernPalette.resolve("minecraft:potted_backportcore_test_plant");
+            check("palette: a plant nothing here can pot leaves the pot, empty", emptyPot.state != null
+                    && emptyPot.state.getBlock() == Blocks.FLOWER_POT && emptyPot.via != null && emptyPot.via.startsWith("stand-in"), emptyPot.state + " " + emptyPot.via);
             checkState("floor lever", "minecraft:lever[face=floor,facing=east,powered=false]", 5023, Blocks.LEVER, "facing", "up_x");
             checkState("wall lever", "minecraft:lever[face=wall,facing=east,powered=false]", 5023, Blocks.LEVER, "facing", "east");
             checkState("door", "minecraft:spruce_door[facing=east,half=upper,hinge=left,open=false,powered=false]", 5023,

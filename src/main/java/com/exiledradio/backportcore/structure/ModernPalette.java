@@ -337,6 +337,10 @@ public final class ModernPalette {
             Resolved standIn = resolve(fallback, props, water, depth + 1);
             return standIn.via != null && standIn.via.startsWith("stand-in") ? standIn : standIn.via("stand-in " + fallback);
         }
+        if (vanilla && path.startsWith("potted_") && depth < 8) {
+            // A potted plant no mod here can pot (bamboo, crimson fungus): the pot stays, empty.
+            return resolve("minecraft:flower_pot", props, water, depth + 1).via("stand-in minecraft:flower_pot");
+        }
         return new Resolved(null, null, water);
     }
 
