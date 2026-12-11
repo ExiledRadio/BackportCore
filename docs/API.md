@@ -2266,3 +2266,18 @@ is not (an older Core): FML then reaches its missing-dependency screen instead o
 backport's `tools/release/boot-server.sh`: with `-D<modId>.loadPatched=true` it loads every class the mod patches
 once the server has started, and logs `PATCHCHECK ok <n> patched classes loaded and verified (server).` or one
 `PATCHCHECK FAIL` line per class through the mod's logger.
+
+## Ender pearls (`pearl.*`, 1.9.0)
+
+- `pearl.EnderPearls.on()`: today's pearls (1.21.2) are on: a backport of 1.21.2 or later is installed, or a switch
+  given to `EnderPearls.require(BooleanSupplier)` is on (once any mod gives one, the switches alone decide, also for
+  `ThrowableHooks`).
+- `EnderPearls.ownerId(pearl)` / `owner(pearl)`: the owner's UUID kept in the pearl (`ForgeData`
+  `backportcore:ender_pearl_owner`), and the owner found in any dimension.
+- `EnderPearls.pearlsOf(player)`, `stash(player)`, `restore(player)`: a player's pearls in the world, written into the
+  player's data (`backportcore:ender_pearls`, each with `backportcore:ender_pearl_dimension`), and spawned again.
+- `pearl.PearlTickets.place(world, chunk, pearlUuid)`, `holds(...)`, `count(world)`: the pearl's 3x3 chunk ticket.
+- `pearl.ThrowableHooks.blocksAct()` and `modernMotion()`: whether throwables meet their blocks (1.16.2) and use
+  today's gravity-then-drag order (1.21.2). A block's `onEntityCollision` now sees `EntityThrowable`s; today's
+  `Projectile` takes a bubble column's push without a cap, while the ender pearl takes the capped push every other
+  entity gets (Update Aquatic's column does both).

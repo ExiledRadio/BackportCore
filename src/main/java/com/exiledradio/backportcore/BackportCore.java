@@ -408,6 +408,12 @@ public final class BackportCore {
         com.exiledradio.backportcore.mcfunction.ModernFunctions.serverStarting(event);
     }
 
+    /** Before the server saves its players and worlds: online players' ender pearls go into their data (pearl/EnderPearls). */
+    @Mod.EventHandler
+    public void serverStopping(net.minecraftforge.fml.common.event.FMLServerStoppingEvent event) {
+        com.exiledradio.backportcore.pearl.EnderPearls.serverStopping();
+    }
+
     @Mod.EventHandler
     public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent event) {
         com.exiledradio.backportcore.command.ModernCommands.serverStopped();
