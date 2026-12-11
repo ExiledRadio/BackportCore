@@ -58,6 +58,13 @@ Core's trigger, which tests the modern conditions itself: `location`, `tick`, `s
 tick are checked once a second. Triggers of things a backport adds (crossbows, raids, bees, sculk, the crafter) work
 when that backport is installed: it fires them through Core.
 
+Criteria of 1.12.2's own triggers whose conditions it cannot hold (a `player` test, an entity tag, a 1.20 condition
+list) go to Core's trigger too, fired from the same moments: `player_killed_entity`, `entity_killed_player`,
+`player_hurt_entity`, `entity_hurt_player`, `inventory_changed`, `consume_item`, `placed_block`, `bred_animals`,
+`tame_animal`, `changed_dimension` and `effects_changed` (its `source` is false). Player tests read game mode, level,
+advancements and their criteria, recipes, statistics, `looking_at` and the sneak and sprint keys (1.12.2's server is
+not told the movement keys). Structure tags read the pack's tag file, a backport's `/locate` tag, or 26.1's own.
+
 Anything else 1.12.2 cannot test is impossible, never easier: a trigger nobody fires
 (`minecraft:kill_mob_near_sculk_catalyst`), a test Core does not know. A missing icon is a barrier. Reward recipes
 that are not in the game are left out, and reward functions are not run. The report and `debug.log` name each.

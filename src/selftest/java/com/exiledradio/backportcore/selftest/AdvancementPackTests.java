@@ -214,6 +214,16 @@ final class AdvancementPackTests {
                 ownAll &= "backportcore:modern".equals(to);
             }
             check("advancements: Core fires lightning, buckets, lava rides, blasts and container loot", ownAll, own);
+            String tagKill = criterionTrigger("player_killed_entity", "{\"entity\":{\"type\":\"#minecraft:skeletons\"}}");
+            String plainKill = criterionTrigger("player_killed_entity", "{\"entity\":{\"type\":\"minecraft:zombie\"}}");
+            String statInv = criterionTrigger("inventory_changed", "{\"player\":{\"type_specific\":{\"type\":\"player\",\"stats\":"
+                    + "[{\"type\":\"minecraft:custom\",\"stat\":\"minecraft:jump\",\"value\":{\"min\":1}}]}}}");
+            check("advancements: native triggers 1.12.2 cannot test go to Core, the rest stay 1.12.2's",
+                    "backportcore:modern".equals(tagKill) && "minecraft:player_killed_entity".equals(plainKill) && "backportcore:modern".equals(statInv),
+                    tagKill + " " + plainKill + " " + statInv);
+            com.exiledradio.backportcore.advancement.ModernTrigger.Instance looking = instance("tick",
+                    "{\"player\":{\"type_specific\":{\"type\":\"player\",\"looking_at\":{\"type\":\"minecraft:pig\"},\"input\":{\"sneak\":false}}}}");
+            check("advancements: looking_at and input on a player looking at nothing", !looking.player(net.minecraftforge.common.util.FakePlayerFactory.getMinecraft((WorldServer) world)), looking.conditions);
             com.exiledradio.backportcore.advancement.ModernTrigger.Instance slide = instance("slide_down_block",
                     "{\"block\":\"minecraft:lever\",\"state\":{\"powered\":\"true\"}}");
             net.minecraft.block.state.IBlockState lever = net.minecraft.init.Blocks.LEVER.getDefaultState();

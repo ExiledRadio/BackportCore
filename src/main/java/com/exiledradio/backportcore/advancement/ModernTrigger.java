@@ -243,6 +243,11 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
             return p == null || p.isJsonObject() && ModernLoot.itemMatches(p.getAsJsonObject(), stack, this.format);
         }
 
+        /** One of today's item predicates on a stack. Since 1.9.0. */
+        public boolean itemIs(JsonElement p, ItemStack stack) {
+            return p.isJsonObject() && ModernLoot.itemMatches(p.getAsJsonObject(), stack, this.format);
+        }
+
         public boolean entity(String key, @Nullable Entity entity, EntityPlayerMP player) {
             return ModernPredicates.entity(this.conditions.get(key), entity, new net.minecraft.util.math.Vec3d(player.posX, player.posY, player.posZ), this.format);
         }

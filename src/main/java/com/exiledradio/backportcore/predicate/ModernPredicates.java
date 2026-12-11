@@ -276,15 +276,65 @@ public final class ModernPredicates {
                     for (Map.Entry<String, JsonElement> a : e.getValue().getAsJsonObject().entrySet()) {
                         net.minecraft.advancements.Advancement adv = mp.getServer().getAdvancementManager()
                                 .getAdvancement(new net.minecraft.util.ResourceLocation(full(a.getKey())));
-                        if (adv == null || !a.getValue().isJsonPrimitive()) {
-                            return unread("player advancement criteria test");
-                        }
-                        if (mp.getAdvancements().getProgress(adv).isDone() != a.getValue().getAsBoolean()) {
+                        net.minecraft.advancements.AdvancementProgress progress = adv == null ? null : mp.getAdvancements().getProgress(adv);
+                        if (a.getValue().isJsonPrimitive()) {
+                            // An advancement the game does not have is never done.
+                            if ((progress != null && progress.isDone()) != a.getValue().getAsBoolean()) {
+                                return false;
+                            }
+                        } else if (a.getValue().isJsonObject()) {
+                            for (Map.Entry<String, JsonElement> c : a.getValue().getAsJsonObject().entrySet()) {
+                                net.minecraft.advancements.CriterionProgress cp = progress == null ? null : progress.getCriterionProgress(c.getKey());
+                                if ((cp != null && cp.isObtained()) != c.getValue().getAsBoolean()) {
+                                    return false;
+                                }
+                            }
+                        } else {
                             return false;
                         }
                     }
                     break;
                 }
+                case "recipes": {
+                    if (!(player instanceof EntityPlayerMP)) {
+                        return false;
+                    }
+                    for (Map.Entry<String, JsonElement> r : e.getValue().getAsJsonObject().entrySet()) {
+                        net.minecraft.item.crafting.IRecipe recipe = net.minecraft.item.crafting.CraftingManager.getRecipe(
+                                new net.minecraft.util.ResourceLocation(full(r.getKey())));
+                        boolean known = recipe != null && ((EntityPlayerMP) player).getRecipeBook().isUnlocked(recipe);
+                        if (known != r.getValue().getAsBoolean()) {
+                            return false;
+                        }
+                    }
+                    break;
+                }
+                case "stats":
+                    if (!(player instanceof EntityPlayerMP) || !Stats.test(e.getValue().getAsJsonArray(), (EntityPlayerMP) player, format)) {
+                        return false;
+                    }
+                    break;
+                case "looking_at":
+                    if (!entity(e.getValue(), lookingAt(player), new Vec3d(player.posX, player.posY, player.posZ), format)) {
+                        return false;
+                    }
+                    break;
+                case "input":
+                    for (Map.Entry<String, JsonElement> k : e.getValue().getAsJsonObject().entrySet()) {
+                        boolean held;
+                        if ("sneak".equals(k.getKey())) {
+                            held = player.isSneaking();
+                        } else if ("sprint".equals(k.getKey())) {
+                            held = player.isSprinting();
+                        } else {
+                            // 1.12.2's server is not told the movement keys.
+                            return unread("player input " + k.getKey());
+                        }
+                        if (held != k.getValue().getAsBoolean()) {
+                            return false;
+                        }
+                    }
+                    break;
                 default:
                     return unread("player test " + e.getKey());
             }
@@ -476,13 +526,115 @@ public final class ModernPredicates {
         }
         String id = v.getAsString();
         if (id.startsWith("#")) {
-            return unread("structure tag " + id);
+            Set<String> members = structureTag(id.substring(1), new HashSet<String>());
+            if (members.isEmpty()) {
+                return unread("structure tag " + id);
+            }
+            boolean testable = false;
+            for (String m : members) {
+                if (legacyStructure(m) != null) {
+                    testable = true;
+                    if (structure(new com.google.gson.JsonPrimitive(m), world, pos)) {
+                        return true;
+                    }
+                }
+            }
+            return testable || unread("structure tag " + id);
         }
         String name = legacyStructure(id);
         if (name == null) {
             return unread("structure " + id);
         }
         return ((WorldServer) world).getChunkProvider().isInsideStructure(world, name, pos);
+    }
+
+    /** 26.1's structure tags, for a pack that names one without its own file. */
+    private static final Map<String, String[]> STRUCTURE_TAGS = new java.util.HashMap<String, String[]>();
+
+    static {
+        STRUCTURE_TAGS.put("minecraft:village", new String[] {"minecraft:village_plains", "minecraft:village_desert", "minecraft:village_savanna",
+                "minecraft:village_snowy", "minecraft:village_taiga"});
+        STRUCTURE_TAGS.put("minecraft:mineshaft", new String[] {"minecraft:mineshaft", "minecraft:mineshaft_mesa"});
+        STRUCTURE_TAGS.put("minecraft:ocean_ruin", new String[] {"minecraft:ocean_ruin_cold", "minecraft:ocean_ruin_warm"});
+        STRUCTURE_TAGS.put("minecraft:shipwreck", new String[] {"minecraft:shipwreck", "minecraft:shipwreck_beached"});
+        STRUCTURE_TAGS.put("minecraft:ruined_portal", new String[] {"minecraft:ruined_portal_desert", "minecraft:ruined_portal_jungle",
+                "minecraft:ruined_portal_mountain", "minecraft:ruined_portal_nether", "minecraft:ruined_portal_ocean", "minecraft:ruined_portal",
+                "minecraft:ruined_portal_swamp"});
+        STRUCTURE_TAGS.put("minecraft:dolphin_located", new String[] {"#minecraft:ocean_ruin", "#minecraft:shipwreck"});
+        STRUCTURE_TAGS.put("minecraft:eye_of_ender_located", new String[] {"minecraft:stronghold"});
+        STRUCTURE_TAGS.put("minecraft:cats_spawn_in", new String[] {"minecraft:swamp_hut"});
+        STRUCTURE_TAGS.put("minecraft:cats_spawn_as_black", new String[] {"minecraft:swamp_hut"});
+        STRUCTURE_TAGS.put("minecraft:on_treasure_maps", new String[] {"minecraft:buried_treasure"});
+        STRUCTURE_TAGS.put("minecraft:on_ocean_explorer_maps", new String[] {"minecraft:monument"});
+        STRUCTURE_TAGS.put("minecraft:on_woodland_explorer_maps", new String[] {"minecraft:mansion"});
+        STRUCTURE_TAGS.put("minecraft:on_jungle_explorer_maps", new String[] {"minecraft:jungle_pyramid"});
+        STRUCTURE_TAGS.put("minecraft:on_swamp_explorer_maps", new String[] {"minecraft:swamp_hut"});
+        STRUCTURE_TAGS.put("minecraft:on_trial_chambers_maps", new String[] {"minecraft:trial_chambers"});
+        for (String v : new String[] {"desert", "plains", "savanna", "snowy", "taiga"}) {
+            STRUCTURE_TAGS.put("minecraft:on_" + v + "_village_maps", new String[] {"minecraft:village_" + v});
+        }
+    }
+
+    /** @return the structures a tag holds: a data pack's file, a backport's /locate tag, or 26.1's own */
+    private static Set<String> structureTag(String tag, Set<String> seen) {
+        String id = full(tag);
+        Set<String> out = new java.util.LinkedHashSet<String>();
+        if (!seen.add(id)) {
+            return out;
+        }
+        List<String> entries = new java.util.ArrayList<String>();
+        com.exiledradio.backportcore.datapack.PackFiles.Found file = com.exiledradio.backportcore.datapack.PackFiles.find(
+                new String[] {"tags/worldgen/structure", "tags/worldgen/structures", "tags/worldgen/configured_structure_feature"}, id);
+        JsonObject json = file != null && file.json.isJsonObject() ? file.json.getAsJsonObject() : null;
+        if (json != null && json.has("values") && json.get("values").isJsonArray()) {
+            for (JsonElement e : json.getAsJsonArray("values")) {
+                entries.add(e.isJsonObject() ? ModernLoot.string(e.getAsJsonObject(), "id", "") : e.getAsString());
+            }
+            if (!json.has("replace") || !json.get("replace").getAsBoolean()) {
+                addBuiltIn(id, entries);
+            }
+        } else {
+            addBuiltIn(id, entries);
+        }
+        for (String e : entries) {
+            if (e.startsWith("#")) {
+                out.addAll(structureTag(e.substring(1), seen));
+            } else if (!e.isEmpty()) {
+                out.add(full(e));
+            }
+        }
+        return out;
+    }
+
+    private static void addBuiltIn(String id, List<String> entries) {
+        String[] builtIn = STRUCTURE_TAGS.get(id);
+        if (builtIn != null) {
+            entries.addAll(java.util.Arrays.asList(builtIn));
+        }
+        entries.addAll(com.exiledradio.backportcore.locate.StructureLocate.members(id));
+    }
+
+    /** Today's {@code looking_at}: the entity the player's look meets first within 100 blocks, if the player can see it. */
+    @Nullable
+    private static Entity lookingAt(EntityPlayer player) {
+        Vec3d eye = player.getPositionEyes(1.0F);
+        Vec3d end = eye.add(player.getLookVec().scale(100.0D));
+        Entity best = null;
+        double nearest = Double.MAX_VALUE;
+        for (Entity e : player.world.getEntitiesWithinAABBExcludingEntity(player,
+                player.getEntityBoundingBox().expand(player.getLookVec().x * 100.0D, player.getLookVec().y * 100.0D, player.getLookVec().z * 100.0D).grow(1.0D))) {
+            if (!e.canBeCollidedWith() || e instanceof EntityPlayer && ((EntityPlayer) e).isSpectator()) {
+                continue;
+            }
+            net.minecraft.util.math.AxisAlignedBB box = e.getEntityBoundingBox().grow(e.getCollisionBorderSize());
+            net.minecraft.util.math.RayTraceResult hit = box.calculateIntercept(eye, end);
+            double d = box.contains(eye) ? 0.0D : hit == null ? -1.0D : eye.squareDistanceTo(hit.hitVec);
+            if (d >= 0.0D && d < nearest) {
+                nearest = d;
+                best = e;
+            }
+        }
+        return best != null && player.canEntityBeSeen(best) ? best : null;
     }
 
     /** @return 1.12.2's name of a today's structure id, or null for one 1.12.2 does not track */
