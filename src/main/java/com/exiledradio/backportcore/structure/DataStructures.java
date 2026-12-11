@@ -10,7 +10,6 @@ import com.exiledradio.backportcore.terrain.WorldHeights;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.nbt.NBTTagCompound;
@@ -1416,6 +1415,15 @@ public final class DataStructures {
 
     // ---- spawn overrides
 
+    /** @return a structure's {@code spawn_overrides} as read, by category (for the self-test). Since 1.9.0. */
+    public static Map<EnumCreatureType, List<Biome.SpawnListEntry>> spawnOverrides(ResourceLocation id, @Nullable JsonObject o) {
+        Map<EnumCreatureType, List<Biome.SpawnListEntry>> out = new EnumMap<EnumCreatureType, List<Biome.SpawnListEntry>>(EnumCreatureType.class);
+        for (Map.Entry<EnumCreatureType, SpawnOverride> e : SpawnOverride.read(id, o).entrySet()) {
+            out.put(e.getKey(), e.getValue().spawns);
+        }
+        return out;
+    }
+
     /** One category of a structure's {@code spawn_overrides}: inside its pieces (or its whole box) only these spawn. */
     static final class SpawnOverride {
         final boolean piece;
@@ -1446,8 +1454,10 @@ public final class DataStructures {
                 List<Biome.SpawnListEntry> list = new ArrayList<Biome.SpawnListEntry>();
                 for (JsonElement s : c.getAsJsonArray("spawns")) {
                     JsonObject so = s.getAsJsonObject();
-                    String mob = ModernPalette.entity(ModernPalette.full(so.get("type").getAsString()));
-                    Class<?> cls = EntityList.getClass(new ResourceLocation(mob));
+                    String mob = ModernPalette.full(so.get("type").getAsString());
+                    // Renamed (vindicator), mapped by a backport, or a family mod's own (drowned).
+                    net.minecraftforge.fml.common.registry.EntityEntry entry = com.exiledradio.backportcore.tag.EntityTypeTag.legacy(mob);
+                    Class<?> cls = entry == null ? null : entry.getEntityClass();
                     if (cls == null || !EntityLiving.class.isAssignableFrom(cls)) {
                         BackportCore.LOGGER.warn("Structure {}: spawn override mob {} is not in this game; it is left out.", id, mob);
                         continue;

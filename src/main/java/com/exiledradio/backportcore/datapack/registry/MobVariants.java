@@ -138,7 +138,68 @@ public final class MobVariants {
     private MobVariants() {
     }
 
+    /** Vanilla's cats, in {@code CatType} order (Village &amp; Pillage binds the same ints). */
+    private static final String[] CATS = {"tabby", "black", "red", "siamese", "british_shorthair", "calico", "persian",
+            "ragdoll", "white", "jellie", "all_black"};
+
     static void init() {
+        defaults();
+    }
+
+    /**
+     * Vanilla's wolves and cats, as Core's stand-ins until their owner (Trails &amp; Tales, Village &amp; Pillage)
+     * registers its own: a pack's file of a vanilla id changes the vanilla variant rather than making a new one, and
+     * the totals count vanilla's. Spawn rules are today's.
+     */
+    private static void defaults() {
+        DataRegistry.Notes none = new DataRegistry.Notes();
+        String[][] wolves = {{"pale", "minecraft:taiga"}, {"spotted", "#minecraft:is_savanna"}, {"snowy", "minecraft:grove"},
+                {"black", "minecraft:old_growth_pine_taiga"}, {"ashen", "minecraft:snowy_taiga"}, {"rusty", "#minecraft:is_jungle"},
+                {"woods", "minecraft:forest"}, {"chestnut", "minecraft:old_growth_spruce_taiga"}, {"striped", "#minecraft:is_badlands"}};
+        for (String[] w : wolves) {
+            String stem = "minecraft:entity/wolf/wolf" + ("pale".equals(w[0]) ? "" : "_" + w[0]);
+            Map<String, ResourceLocation> tex = new LinkedHashMap<String, ResourceLocation>();
+            tex.put("wild", texture(stem));
+            tex.put("tame", texture(stem + "_tame"));
+            tex.put("angry", texture(stem + "_angry"));
+            tex.put("baby_wild", texture(stem + "_baby"));
+            tex.put("baby_tame", texture(stem + "_tame_baby"));
+            tex.put("baby_angry", texture(stem + "_angry_baby"));
+            List<Spawn> spawns = new ArrayList<Spawn>();
+            JsonObject c = new JsonObject();
+            c.addProperty("type", "minecraft:biome");
+            c.addProperty("biomes", w[1]);
+            spawns.add(new Spawn(condition(c, null, none), 1));
+            if ("pale".equals(w[0])) {
+                spawns.add(new Spawn(null, 0));
+            }
+            REGISTRIES.get(Kind.WOLF).registerDefault(new ResourceLocation("minecraft", w[0]), new Variant(Kind.WOLF, tex, "normal", spawns, null));
+        }
+        for (int i = 0; i < CATS.length; i++) {
+            Map<String, ResourceLocation> tex = new LinkedHashMap<String, ResourceLocation>();
+            tex.put("adult", texture("minecraft:entity/cat/cat_" + CATS[i]));
+            tex.put("baby_adult", texture("minecraft:entity/cat/cat_" + CATS[i] + "_baby"));
+            List<Spawn> spawns = new ArrayList<Spawn>();
+            if ("all_black".equals(CATS[i])) {
+                JsonObject hut = new JsonObject();
+                hut.addProperty("type", "minecraft:structure");
+                hut.addProperty("structures", "#minecraft:cats_spawn_as_black");
+                spawns.add(new Spawn(condition(hut, null, none), 1));
+                JsonObject moon = new JsonObject();
+                moon.addProperty("type", "minecraft:moon_brightness");
+                JsonObject range = new JsonObject();
+                range.addProperty("min", 0.9);
+                moon.add("range", range);
+                spawns.add(new Spawn(condition(moon, null, none), 0));
+            } else {
+                spawns.add(new Spawn(null, 0));
+            }
+            ResourceLocation id = new ResourceLocation("minecraft", CATS[i]);
+            REGISTRIES.get(Kind.CAT).registerDefault(id, new Variant(Kind.CAT, tex, "normal", spawns, null));
+            if (REGISTRIES.get(Kind.CAT).isDefault(id.toString())) {
+                bindInt(Kind.CAT, id.toString(), i);
+            }
+        }
     }
 
     public static DataRegistry<Variant> registry(Kind kind) {
