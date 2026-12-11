@@ -55,6 +55,9 @@ public final class Jigsaw {
     private IntBinaryOperator surface;
     private PieceFactory factory = JigsawPiece::new;
 
+    @Nullable
+    private String target;
+
     private Jigsaw(ResourceLocation startPool) {
         this.startPool = startPool;
     }
@@ -70,6 +73,15 @@ public final class Jigsaw {
 
     public static Jigsaw of(ResourceLocation startPool) {
         return new Jigsaw(startPool);
+    }
+
+    /**
+     * Today's {@code /place jigsaw} target: the start piece goes where its jigsaw of this name meets {@code origin};
+     * no such jigsaw places nothing. Since 1.9.0.
+     */
+    public Jigsaw target(@Nullable String name) {
+        this.target = name;
+        return this;
     }
 
     public Jigsaw maxDepth(int maxDepth) {
@@ -162,6 +174,14 @@ public final class Jigsaw {
         Surface ground = new Surface(world, this.surface);
         Rotation rotation = Rotation.values()[random.nextInt(4)];
         JigsawElement element = start.random(random);
+        if (this.target != null) {
+            BlockPos joint = ModernJigsaw.namedJoint(element, origin, rotation, random, this.target);
+            if (joint == null) {
+                BackportCore.LOGGER.warn("No jigsaw {} in start pool {}.", this.target, this.startPool);
+                return pieces;
+            }
+            origin = origin.subtract(joint.subtract(origin));
+        }
         JigsawPiece first = this.factory.create(element, origin, element.groundLevelDelta(), rotation, element.box(origin, rotation));
         StructureBoundingBox box = first.getBoundingBox();
         int midX = (box.maxX + box.minX) / 2;

@@ -184,7 +184,14 @@ public final class Engine {
                 }
                 if (name.equals("team")) {
                     com.exiledradio.backportcore.mcfunction.cmd.ScoreCommands.registerTeam(dispatcher, argument("arguments", StringArgumentType.greedyString())
-                            .executes(ctx -> direct(ctx.getSource(), c, StringArgumentType.getString(ctx, "arguments"))));
+                            .executes(ctx -> {
+                                Source src = ctx.getSource();
+                                net.minecraft.scoreboard.Scoreboard board = src.server.getWorld(0).getScoreboard();
+                                int r = direct(src, c, com.exiledradio.backportcore.mcfunction.arg.Teams.args(board, src.server,
+                                        StringArgumentType.getString(ctx, "arguments")));
+                                com.exiledradio.backportcore.mcfunction.arg.Teams.prune(board, src.server);
+                                return r;
+                            }));
                     passthrough++;
                     continue;
                 }

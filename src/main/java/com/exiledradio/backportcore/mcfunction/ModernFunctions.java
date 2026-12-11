@@ -34,7 +34,7 @@ public final class ModernFunctions {
     private ModernFunctions() {
     }
 
-    private static boolean on() {
+    static boolean on() {
         return CoreConfig.dataPacks.enabled && CoreConfig.dataPacks.functions;
     }
 
@@ -47,6 +47,9 @@ public final class ModernFunctions {
             com.exiledradio.backportcore.datapack.component.CommandComponents.install();
         }
         MinecraftForge.EVENT_BUS.register(new ModernFunctions.Ticker());
+        MinecraftForge.EVENT_BUS.register(new ModernFunctions.Rewards());
+        ScoreSync.init();
+        net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(new ScoreSync.Events());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.mcfunction.cmd.BossbarCommands.Events());
     }
 
@@ -76,13 +79,17 @@ public final class ModernFunctions {
         Engine.stop();
         ForcedChunks.serverStopped();
         com.exiledradio.backportcore.mcfunction.cmd.BossbarCommands.serverStopped();
+        ScoreSync.serverStopped();
     }
 
     /** Runs the functions at the start of each server tick, as today's game does before the worlds tick. */
     public static final class Ticker {
         @SubscribeEvent
         public void tick(TickEvent.ServerTickEvent event) {
-            if (event.phase != TickEvent.Phase.START) {
+            if (event.phase == TickEvent.Phase.END) {
+                if (Engine.get() != null) {
+                    ScoreSync.flush(Engine.get().server());
+                }
                 return;
             }
             Engine e = Engine.get();
@@ -93,6 +100,29 @@ public final class ModernFunctions {
                 } catch (RuntimeException ex) {
                     BackportCore.LOGGER.error("Pack functions failed this tick.", ex);
                 }
+            }
+        }
+    }
+
+    /** A pack advancement's reward function, run as and at the player at permission level 2, as today's game does. */
+    public static final class Rewards {
+        @SubscribeEvent
+        public void done(net.minecraftforge.event.entity.player.AdvancementEvent event) {
+            ResourceLocation fn = com.exiledradio.backportcore.advancement.PackAdvancements.REWARD_FUNCTIONS.get(event.getAdvancement().getId());
+            Engine e = Engine.get();
+            Functions f = Functions.get();
+            if (fn == null || e == null || f == null || event.getEntityPlayer().world.isRemote) {
+                return;
+            }
+            McFunction mf = f.function(fn);
+            if (mf == null) {
+                BackportCore.LOGGER.warn("Advancement {} names reward function {}, which is not loaded.", event.getAdvancement().getId(), fn);
+                return;
+            }
+            try {
+                Exec.call(e, mf, Source.entity(event.getEntityPlayer(), Functions.LEVEL), null);
+            } catch (com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException | RuntimeException ex) {
+                BackportCore.LOGGER.error("Reward function {} of advancement {} failed: {}", fn, event.getAdvancement().getId(), ex.getMessage());
             }
         }
     }

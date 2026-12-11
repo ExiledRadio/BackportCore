@@ -151,6 +151,9 @@ final class PatchTests {
             {"net.minecraft.client.renderer.texture.Stitcher$Holder", "P120-holder", new String[] {"paddedWidth", "paddedHeight"}},
             {"net.minecraft.client.renderer.texture.Stitcher", "P120-slots", new String[] {"slotSprite"}},
             {"net.minecraft.client.renderer.texture.TextureAtlasSprite", "P120-anim", new String[] {"atlasUpload*2"}},
+            {"net.minecraft.client.gui.GuiIngame", "P165", new String[] {"sidebar"}},
+            {"net.minecraft.client.gui.GuiPlayerTabOverlay", "P165", new String[] {"tab"}},
+            {"net.minecraft.client.renderer.entity.RenderPlayer", "P165", new String[] {"belowName"}},
     };
 
     private PatchTests() {
@@ -483,6 +486,7 @@ final class PatchTests {
             case "P120": case "P120-holder": case "P120-slots": case "P120-anim": cls = "AtlasPaddingTransformer"; break;
             case "P121": cls = "SubscriberOrderTransformer"; break;
             case "P122": cls = "ItemBlockTransformer"; break;
+            case "P165": cls = "ScoreDrawTransformer"; break;
             default: cls = "CameraHeightTransformer"; break;
         }
         return (IClassTransformer) Class.forName("com.exiledradio.backportcore.asm." + cls).newInstance();
@@ -565,6 +569,7 @@ final class PatchTests {
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/mechanics/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/gamerules/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/command/")
+                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/mcfunction/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/simulation/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/creative/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/gameevent/")

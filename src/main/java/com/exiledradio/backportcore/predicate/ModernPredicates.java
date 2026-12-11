@@ -111,7 +111,9 @@ public final class ModernPredicates {
             case "effects":
                 return effects(v.getAsJsonObject(), entity);
             case "nbt":
-                return nbt(v.getAsString(), CommandBase.entityToNBT(entity));
+                // 1.12.2's own NBT, else today's view of it (int-array UUIDs, components, any entity's "data")
+                return nbt(v.getAsString(), CommandBase.entityToNBT(entity))
+                        || nbt(v.getAsString(), com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.read(entity));
             case "flags":
                 return flags(v.getAsJsonObject(), entity);
             case "equipment":
@@ -130,7 +132,8 @@ public final class ModernPredicates {
                 return entity instanceof net.minecraft.entity.EntityLiving && entity(v, ((net.minecraft.entity.EntityLiving) entity).getAttackTarget(), origin, format);
             case "team": {
                 Team team = entity.getTeam();
-                return team != null && team.getName().equals(v.getAsString());
+                // a long team name has a short stand-in in 1.12.2's scoreboard (mcfunction.arg.Teams)
+                return com.exiledradio.backportcore.mcfunction.arg.Teams.is(team, v.getAsString());
             }
             case "player":
                 return entity instanceof EntityPlayer && player(v.getAsJsonObject(), (EntityPlayer) entity, format);

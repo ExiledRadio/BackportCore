@@ -16,6 +16,7 @@ import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.common.FMLCommonHandler;
@@ -297,6 +298,66 @@ final class FunctionTests {
         });
     }
 
+    static ItemStack chestStack(World w, BlockPos p, int slot) {
+        net.minecraft.tileentity.TileEntity te = w.getTileEntity(p);
+        return te instanceof net.minecraft.inventory.IInventory ? ((net.minecraft.inventory.IInventory) te).getStackInSlot(slot) : ItemStack.EMPTY;
+    }
+
+    static int items(WorldServer w, BlockPos p) {
+        int n = 0;
+        for (Entity e : w.loadedEntityList) {
+            if (e instanceof net.minecraft.entity.item.EntityItem && !e.isDead && e.getDistanceSq(p) < 4) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** A 1x1x1 template of today's shape: one jigsaw named bcst:t that becomes a gold block. */
+    static void jigsawTemplate(File f) throws IOException {
+        net.minecraft.nbt.NBTTagCompound t = new net.minecraft.nbt.NBTTagCompound();
+        net.minecraft.nbt.NBTTagList size = new net.minecraft.nbt.NBTTagList();
+        for (int i = 0; i < 3; i++) {
+            size.appendTag(new net.minecraft.nbt.NBTTagInt(1));
+        }
+        t.setTag("size", size);
+        net.minecraft.nbt.NBTTagCompound state = new net.minecraft.nbt.NBTTagCompound();
+        state.setString("Name", "minecraft:jigsaw");
+        net.minecraft.nbt.NBTTagCompound props = new net.minecraft.nbt.NBTTagCompound();
+        props.setString("orientation", "up_north");
+        state.setTag("Properties", props);
+        net.minecraft.nbt.NBTTagList palette = new net.minecraft.nbt.NBTTagList();
+        palette.appendTag(state);
+        t.setTag("palette", palette);
+        net.minecraft.nbt.NBTTagCompound block = new net.minecraft.nbt.NBTTagCompound();
+        net.minecraft.nbt.NBTTagList pos = new net.minecraft.nbt.NBTTagList();
+        for (int i = 0; i < 3; i++) {
+            pos.appendTag(new net.minecraft.nbt.NBTTagInt(0));
+        }
+        block.setTag("pos", pos);
+        block.setInteger("state", 0);
+        net.minecraft.nbt.NBTTagCompound be = new net.minecraft.nbt.NBTTagCompound();
+        be.setString("id", "minecraft:jigsaw");
+        be.setString("name", "bcst:t");
+        be.setString("target", "minecraft:empty");
+        be.setString("pool", "minecraft:empty");
+        be.setString("final_state", "minecraft:gold_block");
+        be.setString("joint", "rollable");
+        block.setTag("nbt", be);
+        net.minecraft.nbt.NBTTagList blocks = new net.minecraft.nbt.NBTTagList();
+        blocks.appendTag(block);
+        t.setTag("blocks", blocks);
+        t.setTag("entities", new net.minecraft.nbt.NBTTagList());
+        t.setInteger("DataVersion", 3953);
+        File dir = f.getParentFile();
+        if (!dir.isDirectory() && !dir.mkdirs()) {
+            throw new IOException("could not make " + dir);
+        }
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
+            net.minecraft.nbt.CompressedStreamTools.writeCompressed(t, out);
+        }
+    }
+
     static void schedule() {
         then(1, "functions: setup", world -> {
             at = new BlockPos(world.getSpawnPoint().getX(), 200, world.getSpawnPoint().getZ());
@@ -305,6 +366,10 @@ final class FunctionTests {
             // 1.20's folder names, in the same pack
             write("data/minecraft/tags/functions/tick.json", "{\"values\":[\"" + NS + ":tick\",{\"id\":\"" + NS + ":missing\",\"required\":false}]}");
             fn("load", "scoreboard objectives add " + OBJ + " dummy", "scoreboard players add #load " + OBJ + " 1");
+            write("data/" + NS + "/item_modifier/ten.json", "{\"function\":\"minecraft:set_count\",\"count\":10}");
+            write("data/" + NS + "/worldgen/template_pool/j.json", "{\"fallback\":\"minecraft:empty\",\"elements\":[{\"weight\":1,\"element\":"
+                    + "{\"element_type\":\"minecraft:single_pool_element\",\"location\":\"" + NS + ":j\",\"projection\":\"rigid\",\"processors\":\"minecraft:empty\"}}]}");
+            jigsawTemplate(new File(pack(), "data/" + NS + "/structure/j.nbt"));
             fn("tick", "# counts ticks", "", "scoreboard players add #tick " + OBJ + " 1");
             fn("ret", "return 7", "scoreboard players set #after " + OBJ + " 1");
             fn("retrun", "return run function " + NS + ":ret");
@@ -408,6 +473,97 @@ final class FunctionTests {
             run("gamerule maxCommandChainLength 65536");
             run("execute store result score #rand " + OBJ + " run random value 4..5");
             check("random: value", score(world, "#rand") == 4 || score(world, "#rand") == 5, score(world, "#rand"));
+        });
+        then(1, "functions: 7f item, loot, place, fillbiome", world -> {
+            BlockPos box = at.up(9);
+            run("setblock " + xyz(box) + " minecraft:chest");
+            check("item: replace with", run("item replace block " + xyz(box) + " container.0 with minecraft:diamond 3") == 1
+                    && chestStack(world, box, 0).getItem() == net.minecraft.init.Items.DIAMOND && chestStack(world, box, 0).getCount() == 3, chestStack(world, box, 0));
+            run("item modify block " + xyz(box) + " container.0 {function:\"minecraft:set_count\",count:5}");
+            check("item: modify inline", chestStack(world, box, 0).getCount() == 5, chestStack(world, box, 0));
+            run("item modify block " + xyz(box) + " container.0 " + NS + ":ten");
+            check("item: modify by id", chestStack(world, box, 0).getCount() == 10, chestStack(world, box, 0));
+            run("summon armor_stand " + xyz(box.east(3)) + " {Tags:[bcst_fn_item],NoGravity:1b}");
+            run("item replace entity @e[tag=bcst_fn_item] weapon.mainhand from block " + xyz(box) + " container.0");
+            List<Entity> holders = tagged((WorldServer) world, "bcst_fn_item");
+            check("item: replace from a block into an entity", holders.size() == 1
+                    && ((net.minecraft.entity.EntityLivingBase) holders.get(0)).getHeldItemMainhand().getCount() == 10, holders);
+            check("loot: insert from a table", run("loot insert " + xyz(box) + " loot minecraft:chests/simple_dungeon") > 0 && !chestStack(world, box, 1).isEmpty(),
+                    chestStack(world, box, 1));
+            check("loot: replace a slot", run("loot replace block " + xyz(box) + " container.20 loot minecraft:chests/simple_dungeon") > 0
+                    && !chestStack(world, box, 20).isEmpty(), chestStack(world, box, 20));
+            world.setBlockState(box.west(2), net.minecraft.init.Blocks.COAL_ORE.getDefaultState());
+            int before = items((WorldServer) world, box.west(2));
+            check("loot: spawn what mining drops", run("loot spawn " + xyz(box.west(2)) + " mine " + xyz(box.west(2)) + " minecraft:iron_pickaxe") == 1
+                    && items((WorldServer) world, box.west(2)) == before + 1, items((WorldServer) world, box.west(2)));
+            check("loot: unknown table fails", run("loot insert " + xyz(box) + " loot " + NS + ":nope") == 0, "");
+
+            BlockPos tree = at.up(30).north(12);
+            world.setBlockState(tree.down(), net.minecraft.init.Blocks.DIRT.getDefaultState());
+            check("place: feature", run("place feature minecraft:oak " + xyz(tree)) == 1 && world.getBlockState(tree).getBlock() == net.minecraft.init.Blocks.LOG,
+                    world.getBlockState(tree));
+            check("place: unknown feature fails", run("place feature " + NS + ":nope " + xyz(tree)) == 0, "");
+            BlockPos igloo = at.up(30).south(12);
+            int placed = 0;
+            boolean ran = run("place template minecraft:igloo/igloo_top " + xyz(igloo)) == 1;
+            for (BlockPos p : BlockPos.getAllInBox(igloo, igloo.add(8, 5, 8))) {
+                if (!world.isAirBlock(p)) {
+                    placed++;
+                }
+            }
+            check("place: template", ran && placed > 20, placed);
+            BlockPos joint = at.up(40);
+            check("place: jigsaw at its target", run("place jigsaw " + NS + ":j bcst:t 1 " + xyz(joint)) == 1
+                    // today's start piece sits with its floor one below the position: the jigsaw lands there
+                    && world.getBlockState(joint.down()).getBlock() == net.minecraft.init.Blocks.GOLD_BLOCK, world.getBlockState(joint.down()));
+            check("place: unknown structure fails", run("place structure " + NS + ":nope " + xyz(joint)) == 0, "");
+
+            BlockPos col = new BlockPos(at.getX() + 64, 70, at.getZ() + 64);
+            net.minecraft.world.biome.Biome was = world.getBiome(col);
+            check("fillbiome: sets a biome", run("fillbiome " + xyz(col) + " " + xyz(col.add(3, 3, 3)) + " minecraft:desert") > 0
+                    && world.getBiome(col.add(2, 0, 2)) == net.minecraft.init.Biomes.DESERT, world.getBiome(col.add(2, 0, 2)));
+            check("fillbiome: replace leaves other biomes", run("fillbiome " + xyz(col) + " " + xyz(col.add(3, 3, 3)) + " minecraft:jungle replace minecraft:plains") == 0
+                    && world.getBiome(col) == net.minecraft.init.Biomes.DESERT, world.getBiome(col));
+            run("fillbiome " + xyz(col) + " " + xyz(col.add(3, 3, 3)) + " " + com.exiledradio.backportcore.locate.BiomeLocate.id(was));
+
+            String team = "bcst_fn.a_team_name_over_16";
+            check("team: names over 16 characters", run("team add " + team) > 0
+                    && com.exiledradio.backportcore.mcfunction.arg.Teams.find(world.getScoreboard(), null, team) != null
+                    && com.exiledradio.backportcore.mcfunction.arg.Teams.find(world.getScoreboard(), null, team).getName().length() <= 16, "");
+            run("team join " + team + " @e[tag=bcst_fn_item]");
+            check("team: join and select by the long name", run("execute if entity @e[team=" + team + "]") == 1, "");
+            run("team modify " + team + " color red");
+            check("team: modify by the long name", com.exiledradio.backportcore.mcfunction.arg.Teams.find(world.getScoreboard(), null, team) != null
+                    && com.exiledradio.backportcore.mcfunction.arg.Teams.find(world.getScoreboard(), null, team).getColor() == net.minecraft.util.text.TextFormatting.RED, "");
+            run("team remove " + team);
+            check("team: remove forgets the stand-in", com.exiledradio.backportcore.mcfunction.arg.Teams.find(world.getScoreboard(), null, team) == null
+                    && !com.exiledradio.backportcore.mcfunction.arg.Teams.internal(null, team).startsWith("bc."), "");
+
+            run("scoreboard objectives modify " + OBJ + " numberformat styled {\"color\":\"gold\"}");
+            run("scoreboard players display name #mac " + OBJ + " \"Macro\"");
+            net.minecraft.nbt.NBTTagCompound sent = com.exiledradio.backportcore.mcfunction.cmd.ScoreCommands.Extras.snapshot(server()).getCompoundTag(OBJ);
+            check("score formats: sent to clients", sent.getString("number_format").startsWith("styled")
+                    && sent.getCompoundTag("scores").getCompoundTag("#mac").hasKey("name"), sent);
+
+            for (Entity e : tagged((WorldServer) world, "bcst_fn_item")) {
+                e.setDead();
+            }
+            world.removeTileEntity(box);
+            world.setBlockToAir(box);
+            for (BlockPos p : BlockPos.getAllInBox(tree.add(-4, -1, -4), tree.add(4, 10, 4))) {
+                world.setBlockToAir(p);
+            }
+            for (BlockPos p : BlockPos.getAllInBox(igloo.add(-1, -1, -1), igloo.add(9, 6, 9))) {
+                world.removeTileEntity(p);
+                world.setBlockToAir(p);
+            }
+            world.setBlockToAir(joint);
+            world.setBlockToAir(joint.down());
+            for (Entity e : new ArrayList<Entity>(world.loadedEntityList)) {
+                if (e instanceof net.minecraft.entity.item.EntityItem && e.getDistanceSq(box) < 400) {
+                    e.setDead();
+                }
+            }
         });
         then(1, "functions: cleanup", world -> {
             for (int dx = 0; dx <= 2; dx++) {

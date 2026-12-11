@@ -951,6 +951,16 @@ public final class DataStructures {
         return tryStart(def, world, chunkX, chunkZ, new Probe(world));
     }
 
+    /**
+     * A structure's start in a chunk whatever the biome there, as today's {@code /place structure} asks for it. Since 1.9.0.
+     *
+     * @return null where it has no valid start there
+     */
+    @Nullable
+    public static Choice startAnywhere(JigsawDef def, World world, int chunkX, int chunkZ) {
+        return stub(def, world, chunkX, chunkZ, StructureRandoms.start(world.getSeed(), chunkX, chunkZ), new Probe(world));
+    }
+
     @Nullable
     private static Choice tryStart(JigsawDef def, World world, int chunkX, int chunkZ, Probe probe) {
         if (def.biomes.isEmpty() || !def.dimensions.contains(world.provider.getDimension())) {

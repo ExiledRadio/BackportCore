@@ -438,7 +438,7 @@ public final class Selector {
                 String team = r.readUnquotedString();
                 tests.add(e -> {
                     Team t = e.getTeam();
-                    boolean in = team.isEmpty() ? t == null : t != null && t.getName().equals(team);
+                    boolean in = team.isEmpty() ? t == null : Teams.is(t, team);
                     return in != not;
                 });
                 break;
