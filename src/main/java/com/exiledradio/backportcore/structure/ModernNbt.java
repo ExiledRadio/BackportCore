@@ -52,7 +52,7 @@ import java.util.UUID;
  * painting's {@code variant}, {@code facing} and {@code block_pos}, villager professions (1.14).</li>
  * </ul>
  */
-final class ModernNbt {
+public final class ModernNbt {
 
     private static final Map<String, String> ENTITY_RENAMES = new HashMap<String, String>();
     private static final Map<String, String> BANNER_PATTERNS = new HashMap<String, String>();
@@ -797,8 +797,11 @@ final class ModernNbt {
         t.setTag("active_effects", out);
     }
 
-    /** 1.14's VillagerData from 1.12.2's profession and career; trades' stacks converted. */
-    private static void villager(NBTTagCompound t, ModernExport.Notes notes) {
+    /**
+     * 1.14's VillagerData from a 1.12.2 villager's NBT: profession from profession and career, level from career
+     * level, type from Villager Backport's data when it has one (else plains). Since 1.9.0.
+     */
+    public static NBTTagCompound villagerData(NBTTagCompound t) {
         int profession = t.getInteger("Profession");
         int career = Math.max(1, t.getInteger("Career"));
         String name = "none";
@@ -809,8 +812,14 @@ final class ModernNbt {
         NBTTagCompound data = new NBTTagCompound();
         data.setString("profession", "minecraft:" + name);
         data.setInteger("level", Math.max(1, Math.min(5, t.getInteger("CareerLevel"))));
-        data.setString("type", "minecraft:plains");
-        t.setTag("VillagerData", data);
+        String type = t.getCompoundTag("ForgeData").getCompoundTag("villagerbackport").getString("Type");
+        data.setString("type", "minecraft:" + (type.isEmpty() ? "plains" : type));
+        return data;
+    }
+
+    /** 1.14's VillagerData from 1.12.2's profession and career; trades' stacks converted. */
+    private static void villager(NBTTagCompound t, ModernExport.Notes notes) {
+        t.setTag("VillagerData", villagerData(t));
         t.removeTag("Profession");
         t.removeTag("Career");
         t.removeTag("CareerLevel");

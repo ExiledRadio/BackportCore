@@ -52,6 +52,10 @@ public final class EntityNbt {
     /** 1.12.2 entity NBT to today's view. */
     public static NBTTagCompound toModern(NBTTagCompound raw) {
         NBTTagCompound out = (NBTTagCompound) modernize(raw);
+        if (raw.hasKey("Career", 99) && raw.hasKey("Profession", 99) && !out.hasKey("VillagerData")) {
+            // a villager: today's VillagerData, for nbt tests
+            out.setTag("VillagerData", com.exiledradio.backportcore.structure.ModernNbt.villagerData(raw));
+        }
         // today's custom "data" on any entity (a marker keeps its own), kept in Forge's entity data
         NBTTagCompound forge = raw.getCompoundTag("ForgeData");
         if (!out.hasKey("data") && forge.hasKey(DATA, 10)) {

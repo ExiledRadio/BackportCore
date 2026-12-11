@@ -107,7 +107,7 @@ public final class PackRecipes {
     public void registerRecipes(RegistryEvent.Register<IRecipe> event) {
         IForgeRegistry<IRecipe> registry = event.getRegistry();
         for (ResourceLocation id : removals()) {
-            remove(registry, id);
+            retire(registry, id);
         }
         for (Pending p : read().values()) {
             try {
@@ -196,7 +196,7 @@ public final class PackRecipes {
         IRecipe old = registry.containsKey(p.id) ? registry.getValue(p.id) : made == null ? null : same(registry, made);
         if (made == null) {
             if (off(json) || makesNothing(json, p.format)) {
-                if (old != null && remove(registry, old.getRegistryName())) {
+                if (old != null && retire(registry, old.getRegistryName())) {
                     removed++;
                 }
             } else {
@@ -205,7 +205,11 @@ public final class PackRecipes {
             return;
         }
         if (old != null) {
-            remove(registry, old.getRegistryName());
+            if (p.id.equals(old.getRegistryName())) {
+                remove(registry, p.id);
+            } else {
+                retire(registry, old.getRegistryName());
+            }
             replaced++;
         } else {
             added++;
@@ -417,6 +421,46 @@ public final class PackRecipes {
             }
         }
         return false;
+    }
+
+    /**
+     * Removes a recipe a pack replaced under another id or turned off, leaving a {@link Retired} one in its place: a
+     * mod's recipe-unlock advancements still name that id, and 1.12.2 will not load one that names no recipe.
+     */
+    private static boolean retire(IForgeRegistry<IRecipe> registry, @Nullable ResourceLocation id) {
+        if (!remove(registry, id)) {
+            return false;
+        }
+        registry.register(new Retired().setRegistryName(id));
+        return true;
+    }
+
+    /** A recipe that is no longer there: matches nothing, makes nothing, not in the book. Since 1.9.0. */
+    public static final class Retired extends net.minecraftforge.registries.IForgeRegistryEntry.Impl<IRecipe> implements IRecipe {
+        @Override
+        public boolean matches(net.minecraft.inventory.InventoryCrafting inv, net.minecraft.world.World world) {
+            return false;
+        }
+
+        @Override
+        public ItemStack getCraftingResult(net.minecraft.inventory.InventoryCrafting inv) {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean canFit(int width, int height) {
+            return false;
+        }
+
+        @Override
+        public ItemStack getRecipeOutput() {
+            return ItemStack.EMPTY;
+        }
+
+        @Override
+        public boolean isDynamic() {
+            return true;
+        }
     }
 
     private static boolean remove(IForgeRegistry<IRecipe> registry, @Nullable ResourceLocation id) {

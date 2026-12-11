@@ -101,6 +101,7 @@ public final class ModernPredicates {
     private static boolean entityTest(String key, JsonElement v, Entity entity, @Nullable Vec3d origin, @Nullable PackFormat format) {
         switch (key) {
             case "type":
+            case "entity_type": // as Blaze and Cave's packs write it
                 return type(v, entity);
             case "location":
                 return location(v.getAsJsonObject(), entity.world, new BlockPos(entity), format);

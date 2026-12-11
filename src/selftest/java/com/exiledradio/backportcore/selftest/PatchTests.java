@@ -156,6 +156,12 @@ final class PatchTests {
             {"net.minecraft.client.renderer.entity.RenderPlayer", "P165", new String[] {"belowName"}},
             {"net.minecraft.entity.player.EntityPlayer", "P166", new String[] {"shieldBlocked"}},
             {"net.minecraft.entity.EntityLivingBase", "P166", new String[] {"resisting"}},
+            {"net.minecraft.advancements.critereon.VillagerTradeTrigger", "P170", new String[] {"villagerTrade"}},
+            {"net.minecraft.advancements.critereon.CuredZombieVillagerTrigger", "P170", new String[] {"curedZombieVillager"}},
+            {"net.minecraft.advancements.critereon.SummonedEntityTrigger", "P170", new String[] {"summonedEntity"}},
+            {"net.minecraft.advancements.critereon.BrewedPotionTrigger", "P170", new String[] {"brewedPotion"}},
+            {"net.minecraft.advancements.critereon.EnterBlockTrigger", "P170", new String[] {"enterBlock"}},
+            {"net.minecraft.advancements.critereon.ItemDurabilityTrigger", "P170", new String[] {"itemDurabilityChanged"}},
     };
 
     private PatchTests() {
@@ -490,6 +496,7 @@ final class PatchTests {
             case "P122": cls = "ItemBlockTransformer"; break;
             case "P165": cls = "ScoreDrawTransformer"; break;
             case "P166": cls = "ModernStatsTransformer"; break;
+            case "P170": cls = "NativeTriggersTransformer"; break;
             default: cls = "CameraHeightTransformer"; break;
         }
         return (IClassTransformer) Class.forName("com.exiledradio.backportcore.asm." + cls).newInstance();

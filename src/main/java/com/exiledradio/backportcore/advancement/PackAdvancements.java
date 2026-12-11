@@ -107,8 +107,17 @@ public final class PackAdvancements {
         if (!PackRepository.active()) {
             return;
         }
-        for (Map.Entry<ResourceLocation, PackFiles.Found> e : PackFiles.all(FOLDERS).entrySet()) {
+        Map<ResourceLocation, PackFiles.Found> found = PackFiles.all(FOLDERS);
+        Map<ResourceLocation, JsonElement> jsons = new HashMap<ResourceLocation, JsonElement>();
+        for (Map.Entry<ResourceLocation, PackFiles.Found> e : found.entrySet()) {
+            jsons.put(e.getKey(), e.getValue().json);
+        }
+        Map<String, ResourceLocation> renamed = renamed(map.keySet(), jsons);
+        for (Map.Entry<ResourceLocation, PackFiles.Found> e : found.entrySet()) {
             ResourceLocation id = e.getKey();
+            if (renamed.containsKey(id.toString())) {
+                id = renamed.get(id.toString());
+            }
             PackFiles.Found f = e.getValue();
             if (!f.json.isJsonObject()) {
                 SKIPPED.add(id + ": not a JSON object");
@@ -117,6 +126,12 @@ public final class PackAdvancements {
             List<String> notes = new ArrayList<String>();
             try {
                 JsonObject legacy = convert(f.json.getAsJsonObject(), f.format, notes);
+                if (legacy.has("parent") && legacy.get("parent").isJsonPrimitive()) {
+                    ResourceLocation to = renamed.get(full(legacy.get("parent").getAsString()));
+                    if (to != null) {
+                        legacy.addProperty("parent", to.toString());
+                    }
+                }
                 Advancement.Builder b = AdvancementManager.GSON.fromJson(legacy, Advancement.Builder.class);
                 if (map.put(id, b) != null) {
                     replaced++;
@@ -125,7 +140,9 @@ public final class PackAdvancements {
                 if (modern.has("rewards") && modern.get("rewards").isJsonObject()
                         && modern.getAsJsonObject("rewards").has("function")) {
                     String fn = modern.getAsJsonObject("rewards").get("function").getAsString();
-                    REWARD_FUNCTIONS.put(id, fn.indexOf(':') < 0 ? new ResourceLocation("minecraft", fn) : new ResourceLocation(fn));
+                    // (namespace, path): 1.12.2 folds a one-letter namespace into minecraft
+                    REWARD_FUNCTIONS.put(id, fn.indexOf(':') < 0 ? new ResourceLocation("minecraft", fn)
+                            : new ResourceLocation(fn.substring(0, fn.indexOf(':')), fn.substring(fn.indexOf(':') + 1)));
                 }
                 loaded++;
             } catch (JsonParseException | IllegalArgumentException | Unread ex) {
@@ -141,6 +158,40 @@ public final class PackAdvancements {
             BackportCore.LOGGER.info("Data pack advancements: {} loaded ({} in place of 1.12.2's or a mod's), {} with tests 1.12.2 cannot make, {} skipped.",
                     loaded, replaced, NOTES.size(), SKIPPED.size());
         }
+    }
+
+    /**
+     * Vanilla advancement ids the family registers under its own namespace ({@code minecraft:nether/find_bastion} is
+     * {@code netherupdatebackport:nether/find_bastion}): a pack's advancement or parent of that id means that one.
+     * Only a {@code minecraft} id that neither 1.12.2 nor a pack has, and that exactly one other namespace has.
+     */
+    public static Map<String, ResourceLocation> renamed(java.util.Collection<ResourceLocation> known, Map<ResourceLocation, JsonElement> packs) {
+        Map<String, List<ResourceLocation>> byPath = new HashMap<String, List<ResourceLocation>>();
+        for (ResourceLocation id : known) {
+            if (!"minecraft".equals(id.getNamespace())) {
+                byPath.computeIfAbsent(id.getPath(), k -> new ArrayList<ResourceLocation>()).add(id);
+            }
+        }
+        java.util.Set<String> wanted = new java.util.HashSet<String>();
+        for (Map.Entry<ResourceLocation, JsonElement> e : packs.entrySet()) {
+            wanted.add(e.getKey().toString());
+            JsonElement j = e.getValue();
+            if (j.isJsonObject() && j.getAsJsonObject().has("parent") && j.getAsJsonObject().get("parent").isJsonPrimitive()) {
+                wanted.add(full(j.getAsJsonObject().get("parent").getAsString()));
+            }
+        }
+        Map<String, ResourceLocation> out = new HashMap<String, ResourceLocation>();
+        for (String id : wanted) {
+            if (!id.startsWith("minecraft:")) {
+                continue;
+            }
+            ResourceLocation rl = new ResourceLocation("minecraft", id.substring("minecraft:".length()));
+            List<ResourceLocation> others = byPath.get(rl.getPath());
+            if (!known.contains(rl) && others != null && others.size() == 1) {
+                out.put(id, others.get(0));
+            }
+        }
+        return out;
     }
 
     /** A test 1.12.2 cannot make: the criterion holding it becomes impossible. */
@@ -267,7 +318,7 @@ public final class PackAdvancements {
         trigger("item_durability_changed", "item", Kind.ITEM, "durability", Kind.SAME, "delta", Kind.SAME);
         trigger("villager_trade", "item", Kind.ITEM, "villager", Kind.ENTITY);
         trigger("placed_block", "block", Kind.BLOCK, "state", Kind.STATE, "location", Kind.LOCATION, "item", Kind.ITEM);
-        trigger("enter_block", "block", Kind.BLOCK, "state", Kind.STATE);
+        trigger("enter_block", "block", Kind.BLOCK, "blocks", Kind.BLOCK, "state", Kind.STATE);
         trigger("player_killed_entity", "entity", Kind.ENTITY, "killing_blow", Kind.DAMAGE_SOURCE);
         trigger("entity_killed_player", "entity", Kind.ENTITY, "killing_blow", Kind.DAMAGE_SOURCE);
         trigger("player_hurt_entity", "entity", Kind.ENTITY, "damage", Kind.DAMAGE);
@@ -289,7 +340,7 @@ public final class PackAdvancements {
 
     private static JsonObject criterion(String name, JsonObject c, @Nullable PackFormat format, List<String> notes) {
         String trigger = full(ModernLoot.string(c, "trigger", ""));
-        JsonObject conditions = c.has("conditions") && c.get("conditions").isJsonObject() ? c.getAsJsonObject("conditions") : new JsonObject();
+        JsonObject conditions = singleConditions(c.has("conditions") && c.get("conditions").isJsonObject() ? c.getAsJsonObject("conditions") : new JsonObject());
         try {
             JsonObject out = new JsonObject();
             out.addProperty("trigger", trigger);
@@ -317,6 +368,32 @@ public final class PackAdvancements {
             out.addProperty("trigger", "minecraft:impossible");
             return out;
         }
+    }
+
+    private static final java.util.Set<String> CONDITIONS = new java.util.HashSet<String>(java.util.Arrays.asList("entity_properties",
+            "all_of", "any_of", "alternative", "inverted", "reference", "random_chance", "location_check", "entity_scores",
+            "damage_source_properties", "weather_check", "time_check", "value_check"));
+
+    /**
+     * An entity test given as one loot condition object ({@code {"type": "minecraft:entity_properties", ...}}, as
+     * Blaze and Cave's packs write it) is read as the list of conditions it stands for.
+     */
+    static JsonObject singleConditions(JsonObject c) {
+        JsonObject out = new JsonObject();
+        for (Map.Entry<String, JsonElement> e : c.entrySet()) {
+            JsonElement v = e.getValue();
+            if (v.isJsonObject()) {
+                JsonObject o = v.getAsJsonObject();
+                String type = ModernLoot.name(ModernLoot.string(o, "condition", ModernLoot.string(o, "type", "")));
+                if (CONDITIONS.contains(type) && (o.has("condition") || o.has("predicate") || o.has("entity") || o.has("terms") || o.has("term"))) {
+                    JsonArray list = new JsonArray();
+                    list.add(o);
+                    v = list;
+                }
+            }
+            out.add(e.getKey(), v);
+        }
+        return out;
     }
 
     private static JsonObject conditions(String trigger, JsonObject c, @Nullable PackFormat format) {
@@ -375,7 +452,7 @@ public final class PackAdvancements {
                 continue;
             }
             if (kind == Kind.BLOCK) {
-                IBlockState s = block(e.getValue().getAsString(), format);
+                IBlockState s = block(one(e.getValue(), "block"), format);
                 out.addProperty("block", String.valueOf(s.getBlock().getRegistryName()));
                 JsonObject state = variant(s);
                 if (state.size() > 0) {
@@ -415,7 +492,8 @@ public final class PackAdvancements {
             case DIMENSION:
                 return new JsonPrimitive(dimension(v.getAsString()));
             case POTION:
-                return new JsonPrimitive(potion(v.getAsString()));
+                // {"potions": id or [id]}, as some packs write it
+                return new JsonPrimitive(potion(one(v.isJsonObject() && v.getAsJsonObject().has("potions") ? v.getAsJsonObject().get("potions") : v, "potion")));
             case RECIPE: {
                 ResourceLocation id = new ResourceLocation(v.getAsString());
                 if (CraftingManager.getRecipe(id) == null) {
@@ -499,7 +577,8 @@ public final class PackAdvancements {
         JsonObject out = new JsonObject();
         for (Map.Entry<String, JsonElement> e : entityObject(v).entrySet()) {
             switch (e.getKey()) {
-                case "type": {
+                case "type":
+                case "entity_type": {
                     JsonElement t = e.getValue();
                     if (t.isJsonArray() && t.getAsJsonArray().size() == 1) {
                         t = t.getAsJsonArray().get(0);
@@ -516,9 +595,11 @@ public final class PackAdvancements {
                     break;
                 }
                 case "distance":
-                case "nbt":
                     out.add(e.getKey(), e.getValue());
                     break;
+                case "nbt":
+                    // Tested on today's view of the entity (VillagerData, int-array UUIDs), which 1.12.2's own test is not.
+                    throw new Unread("nbt on today's view");
                 case "location":
                     out.add("location", location(e.getValue().getAsJsonObject()));
                     break;
@@ -683,7 +764,7 @@ public final class PackAdvancements {
         return name;
     }
 
-    private static String potion(String id) {
+    static String potion(String id) {
         ResourceLocation rl = new ResourceLocation(full(id));
         if (PotionType.REGISTRY.containsKey(rl)) {
             return rl.toString();

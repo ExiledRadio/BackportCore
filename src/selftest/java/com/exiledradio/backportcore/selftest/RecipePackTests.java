@@ -210,11 +210,18 @@ final class RecipePackTests {
             ItemStack plank = new ItemStack(Blocks.PLANKS, 1, 0);
             ItemStack door = craft(world, 2, 3, plank, plank, plank, plank, plank, plank);
             check("recipes: a 1.20 pack's oak_door replaces 1.12.2's wooden_door by shape", door.getItem() == Items.OAK_DOOR && door.getCount() == 1
-                    && !ForgeRegistries.RECIPES.containsKey(new ResourceLocation("minecraft", "wooden_door")), door);
+                    && ForgeRegistries.RECIPES.getValue(new ResourceLocation("minecraft", "wooden_door")) instanceof PackRecipes.Retired, door);
+            // the replaced id stays, as a recipe that makes nothing: recipe-unlock advancements still name it
+            boolean unlock = false;
+            for (net.minecraft.advancements.Advancement adv : net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance()
+                    .getAdvancementManager().getAdvancements()) {
+                unlock |= adv.getId().getPath().startsWith("recipes/") && adv.getId().getPath().endsWith("/wooden_door");
+            }
+            check("recipes: a replaced recipe's id stays for the advancements that name it", unlock, "");
             ItemStack diamond = craft(world, 2, 1, new ItemStack(Blocks.PLANKS, 1, 2), new ItemStack(Blocks.TALLGRASS, 1, 1));
             check("recipes: shapeless with a tag and a 1.20 id (grass is short grass)", diamond.getItem() == Items.DIAMOND, diamond);
             IRecipe shelf = ForgeRegistries.RECIPES.getValue(new ResourceLocation("minecraft", "bookshelf"));
-            check("recipes: forge:false removes the bookshelf", shelf == null, shelf);
+            check("recipes: forge:false removes the bookshelf", shelf == null || shelf instanceof PackRecipes.Retired && shelf.getRecipeOutput().isEmpty(), shelf);
             // Netherrack, not sand: the smelting book's test (same run) wants sand's glass.
             ItemStack smelt = FurnaceRecipes.instance().getSmeltingResult(new ItemStack(Blocks.NETHERRACK));
             check("recipes: smelting replaces netherrack's nether brick", smelt.getItem() == Items.DIAMOND, smelt);

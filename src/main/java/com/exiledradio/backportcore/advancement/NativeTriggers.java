@@ -52,8 +52,80 @@ public final class NativeTriggers {
     static void register() {
         ModernTrigger.handles("player_killed_entity", "entity_killed_player", "player_hurt_entity", "entity_hurt_player",
                 "inventory_changed", "consume_item", "placed_block", "bred_animals", "tame_animal", "changed_dimension",
-                "effects_changed");
+                "effects_changed", "villager_trade", "cured_zombie_villager", "summoned_entity", "brewed_potion", "enter_block",
+                "item_durability_changed");
         MinecraftForge.EVENT_BUS.register(new Events());
+    }
+
+    // ---- patch P170: 1.12.2's own triggers, for criteria only Core can test (asm.NativeTriggersTransformer)
+
+    public static void villagerTrade(EntityPlayerMP player, net.minecraft.entity.passive.EntityVillager villager, ItemStack stack) {
+        T.fire(player, "minecraft:villager_trade", i -> i.only("villager", "item") && i.entity("villager", villager, player) && i.item("item", stack));
+    }
+
+    public static void curedZombieVillager(EntityPlayerMP player, net.minecraft.entity.monster.EntityZombie zombie, net.minecraft.entity.passive.EntityVillager villager) {
+        T.fire(player, "minecraft:cured_zombie_villager", i -> i.only("zombie", "villager") && i.entity("zombie", zombie, player)
+                && i.entity("villager", villager, player));
+    }
+
+    public static void summonedEntity(EntityPlayerMP player, Entity entity) {
+        T.fire(player, "minecraft:summoned_entity", i -> i.only("entity") && i.entity("entity", entity, player));
+    }
+
+    public static void brewedPotion(EntityPlayerMP player, net.minecraft.potion.PotionType potion) {
+        T.fire(player, "minecraft:brewed_potion", i -> i.only("potion") && potionIs(i.conditions.get("potion"), potion));
+    }
+
+    public static void enterBlock(EntityPlayerMP player, net.minecraft.block.state.IBlockState state) {
+        T.fire(player, "minecraft:enter_block", i -> i.only("block", "blocks", "state") && i.block("block", state) && blocksAre(i, state));
+    }
+
+    public static void itemDurabilityChanged(EntityPlayerMP player, ItemStack stack, int damage) {
+        T.fire(player, "minecraft:item_durability_changed", i -> i.only("item", "durability", "delta") && i.item("item", stack)
+                && i.ints("durability", stack.getMaxDamage() - damage) && i.ints("delta", stack.getItemDamage() - damage));
+    }
+
+    /** A potion id, a list of them, or {"potions": either}. */
+    public static boolean potionIs(JsonElement want, net.minecraft.potion.PotionType potion) {
+        if (want == null) {
+            return true;
+        }
+        if (want.isJsonObject()) {
+            return !want.getAsJsonObject().has("potions") || potionIs(want.getAsJsonObject().get("potions"), potion);
+        }
+        if (want.isJsonArray()) {
+            for (JsonElement e : want.getAsJsonArray()) {
+                if (potionIs(e, potion)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        try {
+            return potion.getRegistryName() != null && PackAdvancements.potion(want.getAsString()).equals(potion.getRegistryName().toString());
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** {@code blocks}: an id or a list of them. */
+    static boolean blocksAre(ModernTrigger.Instance i, net.minecraft.block.state.IBlockState state) {
+        JsonElement b = i.conditions.get("blocks");
+        if (b == null) {
+            return true;
+        }
+        for (JsonElement e : b.isJsonArray() ? b.getAsJsonArray() : single(b)) {
+            if (e.isJsonPrimitive() && ModernPredicates.isBlock(e.getAsString(), state, i.format)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static JsonArray single(JsonElement e) {
+        JsonArray a = new JsonArray();
+        a.add(e);
+        return a;
     }
 
     /** Today's damage predicate: {@code dealt}, {@code taken}, {@code source_entity}, {@code blocked}, {@code type}. */
