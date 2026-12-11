@@ -429,6 +429,16 @@ public final class CoreConfig {
         })
         @Setting.Server
         public boolean keepFamilyLootAdditions = false;
+
+        @Config.Comment({
+                "Run data packs' functions (.mcfunction) with today's command engine: #minecraft:load after every",
+                "load and /reload, #minecraft:tick every tick, /function, /schedule and the rest. Chat and command",
+                "blocks keep 1.12.2's syntax; /modern <command> runs one line of today's.",
+                "",
+                "Takes effect the next time a world loads."
+        })
+        @Setting.Server
+        public boolean functions = true;
     }
 
     public static final class Movement {

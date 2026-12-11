@@ -118,6 +118,20 @@ public final class ModernItems {
     }
 
     /**
+     * Today's name for a 1.12.2 item and metadata: the table read backwards, else a backport's mapping, else its
+     * registry name. For the command engine's NBT views. Since 1.9.0.
+     */
+    public static String todayName(Item item, int meta) {
+        net.minecraft.util.ResourceLocation id = item.getRegistryName();
+        String legacy = id == null ? "minecraft:air" : id.toString();
+        String name = modernName(legacy, meta);
+        if (name == null) {
+            name = mappedName(item, meta);
+        }
+        return name == null ? legacy : name;
+    }
+
+    /**
      * Today's name a backport maps to this item ({@link #map}), or null. The mappings are asked once. Since 1.6.0.
      */
     @Nullable

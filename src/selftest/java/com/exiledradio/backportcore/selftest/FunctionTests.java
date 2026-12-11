@@ -1,0 +1,386 @@
+package com.exiledradio.backportcore.selftest;
+
+import com.exiledradio.backportcore.datapack.PackRepository;
+import com.exiledradio.backportcore.mcfunction.Engine;
+import com.exiledradio.backportcore.mcfunction.Functions;
+import com.exiledradio.backportcore.mcfunction.ModernFunctions;
+import com.exiledradio.backportcore.mcfunction.Source;
+import com.exiledradio.backportcore.structure.DataPacks;
+
+import net.minecraft.block.BlockStairs;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.init.Blocks;
+import net.minecraft.scoreboard.ScoreObjective;
+import net.minecraft.scoreboard.Scoreboard;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.List;
+
+import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
+import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
+
+/**
+ * Data packs, phase 7 ({@code mcfunction/}): pack functions in today's syntax. Group {@code functions}
+ * ({@code -Pselftest=functions}).
+ */
+final class FunctionTests {
+
+    static final String NS = "bcst_fn";
+    static final String OBJ = "bcst_fn";
+
+    static BlockPos at;
+
+    private FunctionTests() {
+    }
+
+    static MinecraftServer server() {
+        return FMLCommonHandler.instance().getMinecraftServerInstance();
+    }
+
+    static File pack() {
+        return new File(PackRepository.globalFolder(), "bcst_fn");
+    }
+
+    static void write(String path, String text) throws IOException {
+        File f = new File(pack(), path);
+        File dir = f.getParentFile();
+        if (!dir.isDirectory() && !dir.mkdirs()) {
+            throw new IOException("could not make " + dir);
+        }
+        Files.write(f.toPath(), text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    static void fn(String name, String... lines) throws IOException {
+        write("data/" + NS + "/function/" + name + ".mcfunction", String.join("\n", lines) + "\n");
+    }
+
+    /** Writes the pack, reads the packs again and the functions with them. */
+    static void reload() {
+        PackRepository.reload();
+        DataPacks.scanDropIns();
+        ModernFunctions.reloadFunctions();
+    }
+
+    static int run(String line) {
+        Engine e = Engine.get();
+        return e == null ? Integer.MIN_VALUE : e.run(Source.server(server()), line);
+    }
+
+    static int score(World w, String holder) {
+        Scoreboard sb = w.getScoreboard();
+        ScoreObjective o = sb.getObjective(OBJ);
+        if (o == null || !sb.entityHasObjective(holder, o)) {
+            return Integer.MIN_VALUE;
+        }
+        return sb.getOrCreateScore(holder, o).getScorePoints();
+    }
+
+    static String xyz(BlockPos p) {
+        return p.getX() + " " + p.getY() + " " + p.getZ();
+    }
+
+    static List<Entity> tagged(WorldServer w, String tag) {
+        List<Entity> out = new ArrayList<Entity>();
+        for (Entity e : w.loadedEntityList) {
+            if (!e.isDead && e.getTags().contains(tag)) {
+                out.add(e);
+            }
+        }
+        return out;
+    }
+
+    static void deleteTree(File f) {
+        File[] children = f.listFiles();
+        if (children != null) {
+            for (File c : children) {
+                deleteTree(c);
+            }
+        }
+        if (f.exists() && !f.delete()) {
+            f.deleteOnExit();
+        }
+    }
+
+    /** Phase 7b: {@code /data}, command storage, NBT paths and selector options. */
+    static void data() {
+        then(1, "functions: data", world -> {
+            String st = "storage " + NS + ":s";
+            run("data modify " + st + " a set value 5");
+            check("data: storage set and get", run("data get " + st + " a") == 5, "");
+            run("data modify " + st + " list set value [{k:1,v:10},{k:2,v:20}]");
+            run("data modify " + st + " list append value {k:3,v:30}");
+            run("data modify " + st + " list prepend value {k:0,v:0}");
+            run("data modify " + st + " list insert 1 value {k:9,v:90}");
+            check("data: append, prepend, insert", run("data get " + st + " list") == 5 && run("data get " + st + " list[1].v") == 90
+                    && run("data get " + st + " list[-1].v") == 30, run("data get " + st + " list"));
+            check("data: path with a compound filter", run("data get " + st + " list[{k:2}].v") == 20, "");
+            check("data: scaled get", run("data get " + st + " list[{k:2}].v 0.5") == 10, "");
+            run("data modify " + st + " b merge value {x:1,y:{z:2}}");
+            check("data: merge creates the path", run("data get " + st + " b.y.z") == 2, "");
+            run("data modify " + st + " name set value \"hello world\"");
+            run("data modify " + st + " cut set string " + st + " name 6");
+            run("data modify " + st + " cut2 set string " + st + " name 0 -6");
+            check("data: string with start and end", run("data get " + st + " cut") == 5 && run("data get " + st + " cut2") == 5, "");
+            run("data modify " + st + " copy set from " + st + " list[{k:3}]");
+            check("data: set from", run("data get " + st + " copy.v") == 30, "");
+            check("data: remove", run("data remove " + st + " list[0]") == 1 && run("data get " + st + " list") == 4, "");
+            check("data: a change that changes nothing fails", run("data modify " + st + " a set value 5") == 0, "");
+            check("data: storage saves in today's file", com.exiledradio.backportcore.mcfunction.Storage.ids(server(), NS).contains(new net.minecraft.util.ResourceLocation(NS, "s")), "");
+            // an entity
+            run("summon minecraft:armor_stand " + xyz(at.up(4)) + " {Tags:[\"bcst_fn_d\"],NoGravity:1b,CustomName:'\"Dee\"'}");
+            String me = "@e[type=minecraft:armor_stand,tag=bcst_fn_d,limit=1,sort=nearest,x=" + at.getX() + ",y=" + at.getY() + ",z=" + at.getZ() + ",distance=..10]";
+            run("data merge entity " + me + " {Invisible:1b}");
+            List<Entity> d = tagged((WorldServer) world, "bcst_fn_d");
+            check("data: merge entity", d.size() == 1 && d.get(0).isInvisible(), d);
+            check("data: get entity Pos scaled", run("data get entity " + me + " Pos[1] 10") == (at.getY() + 4) * 10, run("data get entity " + me + " Pos[1] 10"));
+            check("data: selector name= and nbt=", run("kill @e[name=Nobody,tag=bcst_fn_d]") == 0
+                    && run("data get entity @e[name=Dee,nbt={Invisible:1b},limit=1] Invisible") == 1, "");
+            run("data modify entity " + me + " CustomName set value '\"Renamed\"'");
+            check("data: CustomName as today's text", d.size() == 1 && "Renamed".equals(d.get(0).getCustomNameTag()), d.isEmpty() ? "" : d.get(0).getCustomNameTag());
+            run("data modify " + st + " pos set from entity " + me + " Pos");
+            check("data: copy from an entity", run("data get " + st + " pos") == 3, "");
+            // a block entity, with today's item shape
+            run("setblock " + xyz(at.up(2)) + " minecraft:chest");
+            run("data modify block " + xyz(at.up(2)) + " Items append value {Slot:0b,id:\"minecraft:diamond\",count:3}");
+            net.minecraft.tileentity.TileEntity te = world.getTileEntity(at.up(2));
+            net.minecraft.item.ItemStack slot = te instanceof net.minecraft.tileentity.TileEntityChest ? ((net.minecraft.tileentity.TileEntityChest) te).getStackInSlot(0) : net.minecraft.item.ItemStack.EMPTY;
+            check("data: block items in today's shape", slot.getItem() == net.minecraft.init.Items.DIAMOND && slot.getCount() == 3, slot);
+            check("data: block items read back as today's", run("data get block " + xyz(at.up(2)) + " Items[0].count") == 3, "");
+        });
+    }
+
+    /** Phase 7c: {@code /execute}. */
+    static void execute() {
+        then(1, "functions: execute", world -> {
+            WorldServer w = (WorldServer) world;
+            String st = "storage " + NS + ":s";
+            run("summon minecraft:armor_stand " + xyz(at.up(8)) + " {Tags:[\"bcst_fn_x\"],NoGravity:1b}");
+            run("summon minecraft:armor_stand " + xyz(at.up(8).east()) + " {Tags:[\"bcst_fn_x\"],NoGravity:1b}");
+            check("execute: as", run("execute as @e[tag=bcst_fn_x] run tag @s add bcst_fn_y") == 2 && tagged(w, "bcst_fn_y").size() == 2, tagged(w, "bcst_fn_y"));
+            run("execute positioned " + xyz(at.up(6)) + " run setblock ~ ~ ~ minecraft:stone");
+            check("execute: positioned", world.getBlockState(at.up(6)).getBlock() == Blocks.STONE, world.getBlockState(at.up(6)));
+            run("execute at @e[tag=bcst_fn_x,limit=1,sort=nearest,x=" + (at.getX() + 1.5) + ",y=" + (at.getY() + 8) + ",z=" + (at.getZ() + 0.5) + "] run setblock ~ ~-1 ~ minecraft:glass");
+            check("execute: at", world.getBlockState(at.up(7).east()).getBlock() == Blocks.GLASS, world.getBlockState(at.up(7).east()));
+            check("execute: if block", run("execute if block " + xyz(at.up(6)) + " minecraft:stone") == 1
+                    && run("execute unless block " + xyz(at.up(6)) + " minecraft:stone") == 0
+                    && run("execute if block " + xyz(at.up(6)) + " #minecraft:base_stone_overworld") == 1, "");
+            run("execute if block " + xyz(at.up(6)) + " minecraft:stone run scoreboard players set #ifb " + OBJ + " 1");
+            run("execute unless block " + xyz(at.up(6)) + " minecraft:stone run scoreboard players set #unb " + OBJ + " 1");
+            check("execute: if/unless then run", score(world, "#ifb") == 1 && score(world, "#unb") == Integer.MIN_VALUE, "");
+            run("execute store result score #st " + OBJ + " run data get " + st + " a");
+            check("execute: store result score", score(world, "#st") == 5, score(world, "#st"));
+            run("execute store success score #ss " + OBJ + " if entity @e[tag=bcst_fn_nobody]");
+            check("execute: store success of a failed test", score(world, "#ss") == 0, score(world, "#ss"));
+            run("execute store result " + st + " r int 2 run data get " + st + " a");
+            check("execute: store result storage, scaled", run("data get " + st + " r") == 10, run("data get " + st + " r"));
+            run("execute store result entity @e[tag=bcst_fn_x,limit=1] Invisible byte 1 if entity @e[tag=bcst_fn_x]");
+            check("execute: store into an entity", tagged(w, "bcst_fn_x").stream().anyMatch(Entity::isInvisible), "");
+            check("execute: if score matches and compare", run("execute if score #st " + OBJ + " matches 5") == 1
+                    && run("execute if score #st " + OBJ + " matches 6..") == 0
+                    && run("execute if score #st " + OBJ + " >= #ifb " + OBJ) == 1, "");
+            check("execute: if data counts", run("execute if data " + st + " list[]") == 4, run("execute if data " + st + " list[]"));
+            check("execute: if entity counts", run("execute if entity @e[tag=bcst_fn_x]") == 2, "");
+            check("execute: if function", run("execute if function " + NS + ":ret") == 1 && run("execute if function " + NS + ":cont") == 0, "");
+            check("execute: if items", run("execute if items block " + xyz(at.up(2)) + " container.* minecraft:diamond") == 3, run("execute if items block " + xyz(at.up(2)) + " container.* minecraft:diamond"));
+            check("execute: if dimension and loaded", run("execute if dimension minecraft:overworld") == 1 && run("execute if loaded " + xyz(at)) == 1, "");
+            check("execute: if blocks", run("execute if blocks " + xyz(at.up(6)) + " " + xyz(at.up(6)) + " " + xyz(at.up(6)) + " all") == 1
+                    && run("execute if blocks " + xyz(at.up(6)) + " " + xyz(at.up(6)) + " " + xyz(at.up(7)) + " all") == 0, "");
+            run("execute positioned " + xyz(at.up(8)) + " summon minecraft:armor_stand run tag @s add bcst_fn_sum");
+            check("execute: summon", tagged(w, "bcst_fn_sum").size() == 1, "");
+            run("execute positioned " + (at.getX() + 0.5) + " " + (at.getY() + 9) + " " + (at.getZ() + 0.5) + " rotated 90 0 run summon minecraft:armor_stand ^ ^ ^2 {Tags:[\"bcst_fn_loc\"],NoGravity:1b}");
+            List<Entity> loc = tagged(w, "bcst_fn_loc");
+            check("execute: rotated and local coordinates", loc.size() == 1 && Math.abs(loc.get(0).posX - (at.getX() + 0.5 - 2)) < 0.01, loc.isEmpty() ? "" : loc.get(0).posX + "," + loc.get(0).posZ);
+            check("execute: as with a failing condition runs nothing", run("execute as @e[tag=bcst_fn_x] if entity @s[tag=bcst_fn_nobody] run kill @s") == 0
+                    && tagged(w, "bcst_fn_x").size() == 2, "");
+        });
+    }
+
+    /** Phase 7d: {@code /scoreboard}, {@code /trigger}, {@code /bossbar}, {@code /team}. */
+    static void scores() {
+        then(1, "functions: scoreboard", world -> {
+            MinecraftServer server = server();
+            net.minecraft.entity.player.EntityPlayerMP p = PoseTests.player((WorldServer) world, "Fn");
+            p.setPosition(at.getX() + 0.5, at.getY() + 10, at.getZ() + 0.5);
+            server.getPlayerList().getPlayers().add(p);
+            world.playerEntities.add(p);
+            try {
+                check("score: objectives add with today's criterion", run("scoreboard objectives add bcst_fn_j minecraft.custom:minecraft.jump {\"text\":\"Jumps\"}") > 0
+                        && world.getScoreboard().getObjective("bcst_fn_j") != null
+                        && "stat.jump".equals(world.getScoreboard().getObjective("bcst_fn_j").getCriteria().getName()), "");
+                check("score: mined criterion", run("scoreboard objectives add bcst_fn_m minecraft.mined:minecraft.stone") > 0, "");
+                check("score: unknown criterion fails", run("scoreboard objectives add bcst_fn_x minecraft.custom:minecraft.no_such_stat") == 0, "");
+                run("scoreboard players set #a " + OBJ + " 7");
+                run("scoreboard players set #b " + OBJ + " 3");
+                run("scoreboard players operation #a " + OBJ + " %= #b " + OBJ);
+                check("score: operation %=", score(world, "#a") == 1, score(world, "#a"));
+                run("scoreboard players operation #a " + OBJ + " >< #b " + OBJ);
+                check("score: operation swap", score(world, "#a") == 3 && score(world, "#b") == 1, "");
+                check("score: add returns the new value", run("scoreboard players add #a " + OBJ + " 4") == 7, "");
+                check("score: get", run("scoreboard players get #a " + OBJ) == 7, "");
+                run("scoreboard players reset #b " + OBJ);
+                check("score: reset", score(world, "#b") == Integer.MIN_VALUE, "");
+                check("score: numberformat and display name accepted", run("scoreboard objectives modify " + OBJ + " numberformat styled {\"color\":\"red\"}") >= 0
+                        && run("scoreboard players display name #a " + OBJ + " {\"text\":\"A\"}") == 1
+                        && run("scoreboard objectives modify " + OBJ + " displayautoupdate true") >= 0, "");
+                check("score: setdisplay below_name", run("scoreboard objectives setdisplay below_name " + OBJ) >= 0
+                        && world.getScoreboard().getObjectiveInDisplaySlot(2) == world.getScoreboard().getObjective(OBJ), "");
+                run("scoreboard objectives setdisplay below_name");
+                // trigger
+                run("scoreboard objectives add bcst_fn_t trigger");
+                Source ps = Source.entity(p, 0);
+                check("trigger: locked until enabled", Engine.get().run(ps, "trigger bcst_fn_t") == 0, "");
+                run("scoreboard players enable " + p.getName() + " bcst_fn_t");
+                check("trigger: add after enable", Engine.get().run(ps, "trigger bcst_fn_t add 5") == 5, "");
+                check("trigger: locked again", Engine.get().run(ps, "trigger bcst_fn_t") == 0, "");
+                server.getCommandManager().executeCommand(server, "scoreboard players enable " + p.getName() + " bcst_fn_t");
+                server.getCommandManager().executeCommand(p, "trigger bcst_fn_t set 9");
+                check("trigger: from chat in today's syntax", world.getScoreboard().getOrCreateScore(p.getName(), world.getScoreboard().getObjective("bcst_fn_t")).getScorePoints() == 9, "");
+                // team
+                run("team add bcst_fn_team");
+                check("team: join with today's selector", run("team join bcst_fn_team @a[name=" + p.getName() + ",distance=..50,x=" + at.getX() + ",y=" + at.getY() + ",z=" + at.getZ() + "]") == 1
+                        && world.getScoreboard().getPlayersTeam(p.getName()) != null, "");
+                run("team modify bcst_fn_team color red");
+                check("team: Core's /team for the rest", world.getScoreboard().getTeam("bcst_fn_team").getColor() == net.minecraft.util.text.TextFormatting.RED, "");
+                check("team: leave", run("team leave " + p.getName()) == 1 && world.getScoreboard().getPlayersTeam(p.getName()) == null, "");
+                run("team remove bcst_fn_team");
+                // bossbar
+                check("bossbar: add", run("bossbar add " + NS + ":bar {\"text\":\"Bar\"}") == 1, "");
+                run("bossbar set " + NS + ":bar max 20");
+                run("bossbar set " + NS + ":bar players " + p.getName());
+                run("execute store result bossbar " + NS + ":bar value run scoreboard players get #a " + OBJ);
+                check("bossbar: store result into value", run("bossbar get " + NS + ":bar value") == 7, run("bossbar get " + NS + ":bar value"));
+                check("bossbar: players", run("bossbar get " + NS + ":bar players") == 1, "");
+                check("bossbar: remove", run("bossbar remove " + NS + ":bar") == 0 && run("bossbar get " + NS + ":bar max") == 0, "");
+            } finally {
+                for (String o : new String[] {"bcst_fn_j", "bcst_fn_m", "bcst_fn_t"}) {
+                    if (world.getScoreboard().getObjective(o) != null) {
+                        world.getScoreboard().removeObjective(world.getScoreboard().getObjective(o));
+                    }
+                }
+                server.getPlayerList().getPlayers().remove(p);
+                world.playerEntities.remove(p);
+            }
+        });
+    }
+
+    static void schedule() {
+        then(1, "functions: setup", world -> {
+            at = new BlockPos(world.getSpawnPoint().getX(), 200, world.getSpawnPoint().getZ());
+            write("pack.mcmeta", "{\"pack\":{\"pack_format\":48,\"description\":\"functions self-test\"}}");
+            write("data/minecraft/tags/function/load.json", "{\"values\":[\"" + NS + ":load\"]}");
+            // 1.20's folder names, in the same pack
+            write("data/minecraft/tags/functions/tick.json", "{\"values\":[\"" + NS + ":tick\",{\"id\":\"" + NS + ":missing\",\"required\":false}]}");
+            fn("load", "scoreboard objectives add " + OBJ + " dummy", "scoreboard players add #load " + OBJ + " 1");
+            fn("tick", "# counts ticks", "", "scoreboard players add #tick " + OBJ + " 1");
+            fn("ret", "return 7", "scoreboard players set #after " + OBJ + " 1");
+            fn("retrun", "return run function " + NS + ":ret");
+            fn("mac", "$scoreboard players set #mac " + OBJ + " $(v)");
+            fn("cont", "scoreboard players \\", "    set #cont " + OBJ + " 5");
+            fn("sched", "scoreboard players add #sched " + OBJ + " 1");
+            fn("broken", "say fine", "notacommand foo");
+            write("data/" + NS + "/functions/old.mcfunction", "scoreboard players set #old " + OBJ + " 3\n");
+            reload();
+        });
+        then(3, "functions: load, tick and parse", world -> {
+            Functions f = Functions.get();
+            check("functions: engine and functions up", Engine.get() != null && f != null, "");
+            if (f == null) {
+                return;
+            }
+            check("functions: read from function/ and functions/", f.function(Functions.id(NS + ":ret")) != null && f.function(Functions.id(NS + ":old")) != null, f.failed);
+            check("functions: a line that does not parse fails its function", f.function(Functions.id(NS + ":broken")) == null
+                    && f.failed.containsKey(Functions.id(NS + ":broken")), f.failed);
+            check("functions: #minecraft:load ran once", score(world, "#load") == 1, score(world, "#load"));
+            check("functions: #minecraft:tick runs each tick", score(world, "#tick") >= 2, score(world, "#tick"));
+        });
+        then(1, "functions: running", world -> {
+            check("functions: /function gives the return value", run("function " + NS + ":ret") == 7 && score(world, "#after") == Integer.MIN_VALUE, score(world, "#after"));
+            check("functions: return run", run("function " + NS + ":retrun") == 7, "");
+            run("function " + NS + ":mac {v:42}");
+            check("functions: macro arguments", score(world, "#mac") == 42, score(world, "#mac"));
+            run("function " + NS + ":cont");
+            check("functions: line continuation", score(world, "#cont") == 5, score(world, "#cont"));
+            run("function " + NS + ":old");
+            check("functions: 1.20's functions/ folder", score(world, "#old") == 3, score(world, "#old"));
+            check("functions: /function of a missing function fails", run("function " + NS + ":nope") == 0, "");
+            check("functions: schedule", run("schedule function " + NS + ":sched 2t") > 0, "");
+        });
+        then(4, "functions: schedule ran", world -> {
+            check("functions: scheduled function ran once", score(world, "#sched") == 1, score(world, "#sched"));
+            run("schedule function " + NS + ":sched 2t");
+            run("schedule clear " + NS + ":sched");
+        });
+        then(4, "functions: commands", world -> {
+            check("functions: schedule clear", score(world, "#sched") == 1, score(world, "#sched"));
+            run("setblock " + xyz(at) + " minecraft:stone");
+            check("functions: setblock", world.getBlockState(at).getBlock() == Blocks.STONE, world.getBlockState(at));
+            run("setblock " + xyz(at.east()) + " minecraft:oak_stairs[facing=east,half=top]");
+            IBlockState stairs = world.getBlockState(at.east());
+            check("functions: setblock with today's properties", stairs.getBlock() == Blocks.OAK_STAIRS
+                    && stairs.getValue(BlockStairs.FACING) == EnumFacing.EAST && stairs.getValue(BlockStairs.HALF) == BlockStairs.EnumHalf.TOP, stairs);
+            int filled = run("fill " + xyz(at.up()) + " " + xyz(at.up().east(2)) + " minecraft:glass");
+            check("functions: fill", filled == 3 && world.getBlockState(at.up().east(2)).getBlock() == Blocks.GLASS, filled);
+            run("fill " + xyz(at.up()) + " " + xyz(at.up().east(2)) + " minecraft:white_wool");
+            check("functions: fill with a flattened name", world.getBlockState(at.up().east()).getBlock() == Blocks.WOOL, world.getBlockState(at.up().east()));
+            run("summon minecraft:armor_stand " + xyz(at.up(3)) + " {Tags:[\"bcst_fn_s\"],NoGravity:1b,CustomName:'\"Standy\"'}");
+            List<Entity> s = tagged((WorldServer) world, "bcst_fn_s");
+            check("functions: summon with data", s.size() == 1 && "Standy".equals(s.get(0).getCustomNameTag()), s);
+            run("tag @e[tag=bcst_fn_s,limit=1] add bcst_fn_t");
+            check("functions: tag", tagged((WorldServer) world, "bcst_fn_t").size() == 1, "");
+            run("tp @e[tag=bcst_fn_s] " + xyz(at.up(5)));
+            check("functions: tp", !s.isEmpty() && Math.abs(s.get(0).posY - (at.getY() + 5)) < 0.01, s.isEmpty() ? "" : s.get(0).posY);
+            check("functions: kill", run("kill @e[tag=bcst_fn_s]") == 1, "");
+            // 1.12.2's command, offered as it is
+            check("functions: 1.12.2 commands pass through", run("scoreboard players set #pass " + OBJ + " 4") >= 0 && score(world, "#pass") == 4, score(world, "#pass"));
+            // chat: /modern runs one line in today's syntax; /function in chat runs a pack function
+            server().getCommandManager().executeCommand(server(), "modern setblock " + xyz(at) + " minecraft:oak_planks");
+            check("functions: /modern from chat", world.getBlockState(at).getBlock() == Blocks.PLANKS, world.getBlockState(at));
+            server().getCommandManager().executeCommand(server(), "scoreboard players set #cont " + OBJ + " 0");
+            server().getCommandManager().executeCommand(server(), "function " + NS + ":cont");
+            check("functions: /function in chat runs a pack function", score(world, "#cont") == 5, score(world, "#cont"));
+            server().getCommandManager().executeCommand(server(), "reload");
+        });
+        then(3, "functions: /reload", world -> {
+            check("functions: /reload runs #minecraft:load again", score(world, "#load") == 2, score(world, "#load"));
+        });
+        data();
+        execute();
+        scores();
+        then(1, "functions: cleanup", world -> {
+            for (int dx = 0; dx <= 2; dx++) {
+                world.setBlockToAir(at.east(dx));
+                world.setBlockToAir(at.up().east(dx));
+            }
+            ScoreObjective o = world.getScoreboard().getObjective(OBJ);
+            if (o != null) {
+                world.getScoreboard().removeObjective(o);
+            }
+            com.exiledradio.backportcore.mcfunction.Storage.set(server(), new net.minecraft.util.ResourceLocation(NS, "s"), new net.minecraft.nbt.NBTTagCompound());
+            for (String t : new String[] {"bcst_fn_d", "bcst_fn_x", "bcst_fn_sum", "bcst_fn_loc"}) {
+                for (Entity e : tagged((WorldServer) world, t)) {
+                    e.setDead();
+                }
+            }
+            for (int dx = 0; dx <= 2; dx++) {
+                world.setBlockToAir(at.up(6).east(dx));
+                world.setBlockToAir(at.up(7).east(dx));
+            }
+            world.removeTileEntity(at.up(2));
+            world.setBlockToAir(at.up(2));
+            deleteTree(pack());
+            reload();
+            check("functions: pack gone after reload", Functions.get() == null || Functions.get().function(Functions.id(NS + ":ret")) == null, "");
+        });
+    }
+}

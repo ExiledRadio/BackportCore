@@ -158,6 +158,7 @@ public final class SelfTestRunner {
                     case "lootmods": LootModifierTests.schedule(); break;
                     case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); break;
                     case "dump": DataPackTests.scheduleDump(); break;
+                    case "functions": FunctionTests.schedule(); break;
                     case "shapes": ShapeTests.schedule(); break;
                     case "attributes": AttributeTests.schedule(); break;
                     case "attachments": AttachmentTests.schedule(); break;

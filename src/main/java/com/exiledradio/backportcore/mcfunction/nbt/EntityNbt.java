@@ -1,0 +1,353 @@
+package com.exiledradio.backportcore.mcfunction.nbt;
+
+import com.exiledradio.backportcore.mcfunction.text.Texts;
+import com.exiledradio.backportcore.structure.ModernItems;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTBase;
+import net.minecraft.nbt.NBTPrimitive;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagString;
+import net.minecraft.potion.Potion;
+import net.minecraft.util.ResourceLocation;
+
+import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Entity and item NBT as today's commands see it, over 1.12.2's own: items carry today's id with both
+ * {@code Count}/{@code tag} (1.13-1.20.4) and {@code count}/{@code components} (1.20.5+), names are text components,
+ * {@code UUID} is an int array, effects are also {@code active_effects} and gear also {@code equipment}. Written back,
+ * today's forms become 1.12.2's. Everything else is 1.12.2's own NBT, which mostly has today's keys.
+ *
+ * @since 1.9.0
+ */
+public final class EntityNbt {
+
+    private EntityNbt() {
+    }
+
+    // ---- entities
+
+    /** What {@code nbt=}, {@code /data get entity} and {@code execute if data entity} read. */
+    public static NBTTagCompound read(Entity e) {
+        NBTTagCompound raw = e.writeToNBT(new NBTTagCompound());
+        if (e instanceof EntityPlayer) {
+            ItemStack held = ((EntityPlayer) e).inventory.getCurrentItem();
+            if (!held.isEmpty()) {
+                raw.setTag("SelectedItem", held.writeToNBT(new NBTTagCompound()));
+            }
+        }
+        return toModern(raw);
+    }
+
+    /** 1.12.2 entity NBT to today's view. */
+    public static NBTTagCompound toModern(NBTTagCompound raw) {
+        NBTTagCompound out = (NBTTagCompound) modernize(raw);
+        if (raw.hasKey("UUIDMost")) {
+            out.setTag("UUID", Snbt.uuidTag(new java.util.UUID(raw.getLong("UUIDMost"), raw.getLong("UUIDLeast"))));
+        }
+        if (raw.hasKey("CustomName", 8)) {
+            String name = raw.getString("CustomName");
+            if (name.isEmpty()) {
+                out.removeTag("CustomName");
+            } else {
+                out.setString("CustomName", Texts.toJson(new net.minecraft.util.text.TextComponentString(name)));
+            }
+        }
+        if (raw.hasKey("ActiveEffects", 9)) {
+            NBTTagList effects = raw.getTagList("ActiveEffects", 10);
+            NBTTagList modern = new NBTTagList();
+            for (int i = 0; i < effects.tagCount(); i++) {
+                NBTTagCompound fx = effects.getCompoundTagAt(i);
+                Potion p = Potion.getPotionById(fx.getByte("Id") & 255);
+                if (p == null || p.getRegistryName() == null) {
+                    continue;
+                }
+                NBTTagCompound m = new NBTTagCompound();
+                m.setString("id", p.getRegistryName().toString());
+                m.setByte("amplifier", fx.getByte("Amplifier"));
+                m.setInteger("duration", fx.getInteger("Duration"));
+                m.setBoolean("ambient", fx.getBoolean("Ambient"));
+                m.setBoolean("show_particles", fx.getBoolean("ShowParticles"));
+                modern.appendTag(m);
+            }
+            out.setTag("active_effects", modern);
+        }
+        if (raw.hasKey("ArmorItems", 9) || raw.hasKey("HandItems", 9)) {
+            NBTTagCompound eq = new NBTTagCompound();
+            NBTTagList armor = out.getTagList("ArmorItems", 10);
+            NBTTagList hands = out.getTagList("HandItems", 10);
+            String[] slots = {"feet", "legs", "chest", "head"};
+            for (int i = 0; i < Math.min(4, armor.tagCount()); i++) {
+                if (!armor.getCompoundTagAt(i).isEmpty()) {
+                    eq.setTag(slots[i], armor.getCompoundTagAt(i).copy());
+                }
+            }
+            if (hands.tagCount() > 0 && !hands.getCompoundTagAt(0).isEmpty()) {
+                eq.setTag("mainhand", hands.getCompoundTagAt(0).copy());
+            }
+            if (hands.tagCount() > 1 && !hands.getCompoundTagAt(1).isEmpty()) {
+                eq.setTag("offhand", hands.getCompoundTagAt(1).copy());
+            }
+            out.setTag("equipment", eq);
+        }
+        return out;
+    }
+
+    /** Applies today's NBT to an entity, as {@code /data merge entity} does (the UUID never changes). */
+    public static void write(Entity e, NBTTagCompound modern) {
+        NBTTagCompound legacy = toLegacy(modern);
+        NBTTagCompound now = e.writeToNBT(new NBTTagCompound());
+        legacy.setLong("UUIDMost", now.getLong("UUIDMost"));
+        legacy.setLong("UUIDLeast", now.getLong("UUIDLeast"));
+        e.readFromNBT(legacy);
+    }
+
+    /** Today's entity NBT (from a pack: {@code summon}, {@code data merge}) to 1.12.2's. */
+    public static NBTTagCompound toLegacy(NBTTagCompound modern) {
+        NBTTagCompound out = (NBTTagCompound) legacify(modern);
+        out.removeTag("UUID");
+        if (modern.hasKey("CustomName")) {
+            NBTBase n = modern.getTag("CustomName");
+            out.setString("CustomName", Texts.plain(n));
+        }
+        if (modern.hasKey("active_effects", 9)) {
+            NBTTagList effects = modern.getTagList("active_effects", 10);
+            NBTTagList legacy = new NBTTagList();
+            for (int i = 0; i < effects.tagCount(); i++) {
+                NBTTagCompound fx = effects.getCompoundTagAt(i);
+                Potion p = Potion.REGISTRY.getObject(new ResourceLocation(fx.getString("id")));
+                if (p == null) {
+                    continue;
+                }
+                NBTTagCompound l = new NBTTagCompound();
+                l.setByte("Id", (byte) Potion.getIdFromPotion(p));
+                l.setByte("Amplifier", fx.getByte("amplifier"));
+                l.setInteger("Duration", fx.hasKey("duration") ? fx.getInteger("duration") : 1);
+                l.setBoolean("Ambient", fx.getBoolean("ambient"));
+                l.setBoolean("ShowParticles", !fx.hasKey("show_particles") || fx.getBoolean("show_particles"));
+                legacy.appendTag(l);
+            }
+            out.removeTag("active_effects");
+            out.setTag("ActiveEffects", legacy);
+        }
+        if (modern.hasKey("equipment", 10)) {
+            NBTTagCompound eq = (NBTTagCompound) legacify(modern.getCompoundTag("equipment"));
+            out.removeTag("equipment");
+            NBTTagList armor = new NBTTagList();
+            for (String slot : new String[] {"feet", "legs", "chest", "head"}) {
+                armor.appendTag(eq.getCompoundTag(slot));
+            }
+            NBTTagList hands = new NBTTagList();
+            hands.appendTag(eq.getCompoundTag("mainhand"));
+            hands.appendTag(eq.getCompoundTag("offhand"));
+            out.setTag("ArmorItems", armor);
+            out.setTag("HandItems", hands);
+        }
+        return out;
+    }
+
+    // ---- walking
+
+    private static NBTBase modernize(NBTBase t) {
+        if (t instanceof NBTTagCompound) {
+            NBTTagCompound c = (NBTTagCompound) t;
+            if (isLegacyItem(c)) {
+                return itemToModern(c);
+            }
+            NBTTagCompound out = new NBTTagCompound();
+            for (String k : c.getKeySet()) {
+                out.setTag(k, modernize(c.getTag(k)));
+            }
+            return out;
+        }
+        if (t instanceof NBTTagList) {
+            NBTTagList l = (NBTTagList) t;
+            NBTTagList out = new NBTTagList();
+            for (int i = 0; i < l.tagCount(); i++) {
+                out.appendTag(modernize(l.get(i)));
+            }
+            return out;
+        }
+        return t.copy();
+    }
+
+    private static NBTBase legacify(NBTBase t) {
+        if (t instanceof NBTTagCompound) {
+            NBTTagCompound c = (NBTTagCompound) t;
+            if (isModernItem(c)) {
+                return itemToLegacy(c);
+            }
+            NBTTagCompound out = new NBTTagCompound();
+            for (String k : c.getKeySet()) {
+                out.setTag(k, legacify(c.getTag(k)));
+            }
+            return out;
+        }
+        if (t instanceof NBTTagList) {
+            NBTTagList l = (NBTTagList) t;
+            NBTTagList out = new NBTTagList();
+            for (int i = 0; i < l.tagCount(); i++) {
+                out.appendTag(legacify(l.get(i)));
+            }
+            return out;
+        }
+        return t.copy();
+    }
+
+    static boolean isLegacyItem(NBTTagCompound c) {
+        return c.hasKey("id", 8) && c.hasKey("Count", 99) && c.hasKey("Damage", 99);
+    }
+
+    static boolean isModernItem(NBTTagCompound c) {
+        // 1.12.2's own item compounds always have a top-level Damage; today's never do.
+        return c.hasKey("id", 8) && !c.hasKey("Damage", 99) && (c.hasKey("count", 99) || c.hasKey("Count", 99) || c.hasKey("components", 10));
+    }
+
+    // ---- items
+
+    /** A 1.12.2 item compound ({@code id Count Damage tag}) as today's view. */
+    public static NBTTagCompound itemToModern(NBTTagCompound legacy) {
+        NBTTagCompound out = new NBTTagCompound();
+        for (String k : legacy.getKeySet()) {
+            if (!k.equals("id") && !k.equals("Count") && !k.equals("Damage") && !k.equals("tag")) {
+                out.setTag(k, modernize(legacy.getTag(k)));
+            }
+        }
+        ItemStack stack = new ItemStack(legacy);
+        String id = legacy.getString("id");
+        int damage = legacy.getShort("Damage");
+        String modern = stack.isEmpty() ? null : ModernItems.todayName(stack.getItem(), stack.getMetadata());
+        out.setString("id", modern != null ? modern : id);
+        int count = legacy.getByte("Count");
+        out.setByte("Count", (byte) count);
+        out.setInteger("count", count);
+        NBTTagCompound tag = legacy.hasKey("tag", 10) ? (NBTTagCompound) modernize(legacy.getCompoundTag("tag")) : null;
+        boolean damageable = !stack.isEmpty() && stack.isItemStackDamageable();
+        if (damageable && damage > 0) {
+            if (tag == null) {
+                tag = new NBTTagCompound();
+            }
+            tag.setInteger("Damage", damage);
+        }
+        if (tag != null) {
+            out.setTag("tag", tag);
+        }
+        NBTTagCompound components = ItemComponents.get().fromLegacy(legacy.hasKey("tag", 10) ? legacy.getCompoundTag("tag") : null, damage, damageable);
+        if (!components.isEmpty()) {
+            out.setTag("components", components);
+        }
+        return out;
+    }
+
+    /** Today's item compound (any version's form) to 1.12.2's. */
+    public static NBTTagCompound itemToLegacy(NBTTagCompound modern) {
+        ItemStack stack = stack(modern);
+        NBTTagCompound out = stack.writeToNBT(new NBTTagCompound());
+        for (String k : modern.getKeySet()) {
+            if (!k.equals("id") && !k.equals("Count") && !k.equals("count") && !k.equals("tag") && !k.equals("components")) {
+                out.setTag(k, legacify(modern.getTag(k)));
+            }
+        }
+        return out;
+    }
+
+    /** A stack from today's item compound: {@code {id, Count, tag}} or {@code {id, count, components}}; EMPTY if unknown. */
+    public static ItemStack stack(NBTTagCompound modern) {
+        String id = modern.getString("id");
+        ItemStack base = ModernItems.stack(id);
+        if (base.isEmpty()) {
+            Item item = Item.REGISTRY.getObject(new ResourceLocation(id));
+            if (item == null) {
+                return ItemStack.EMPTY;
+            }
+            base = new ItemStack(item);
+        }
+        int count = modern.hasKey("count", 99) ? modern.getInteger("count") : modern.hasKey("Count", 99) ? modern.getByte("Count") : 1;
+        base.setCount(Math.max(1, count));
+        NBTTagCompound tag = base.hasTagCompound() ? base.getTagCompound().copy() : new NBTTagCompound();
+        int[] damage = {base.getItemDamage()};
+        if (modern.hasKey("tag", 10)) {
+            NBTTagCompound t = (NBTTagCompound) legacify(modern.getCompoundTag("tag"));
+            if (t.hasKey("Damage", 99) && base.isItemStackDamageable()) {
+                damage[0] = t.getInteger("Damage");
+                t.removeTag("Damage");
+            }
+            if (t.hasKey("display", 10)) {
+                NBTTagCompound d = t.getCompoundTag("display");
+                if (d.hasKey("Name", 8)) {
+                    d.setString("Name", Texts.legacyText(new NBTTagString(d.getString("Name"))));
+                }
+                if (d.hasKey("Lore", 9)) {
+                    NBTTagList lore = d.getTagList("Lore", 8);
+                    NBTTagList plain = new NBTTagList();
+                    for (int i = 0; i < lore.tagCount(); i++) {
+                        plain.appendTag(new NBTTagString(Texts.legacyText(new NBTTagString(lore.getStringTagAt(i)))));
+                    }
+                    d.setTag("Lore", plain);
+                }
+            }
+            if (t.hasKey("Enchantments", 9) && !t.hasKey("ench")) {
+                t.setTag("ench", legacyEnchantList(t.getTagList("Enchantments", 10)));
+                t.removeTag("Enchantments");
+            }
+            tag.merge(t);
+        }
+        if (modern.hasKey("components", 10)) {
+            ItemComponents.get().toLegacy(modern.getCompoundTag("components"), tag, damage);
+        }
+        base.setItemDamage(damage[0]);
+        base.setTagCompound(tag.isEmpty() ? null : tag);
+        return base;
+    }
+
+    /** 1.13's {@code Enchantments:[{id:"minecraft:sharpness",lvl:1s}]} to 1.12.2's numeric {@code ench}. */
+    static NBTTagList legacyEnchantList(NBTTagList modern) {
+        NBTTagList out = new NBTTagList();
+        for (int i = 0; i < modern.tagCount(); i++) {
+            NBTTagCompound c = modern.getCompoundTagAt(i);
+            net.minecraft.enchantment.Enchantment e = net.minecraft.enchantment.Enchantment.REGISTRY.getObject(
+                    new ResourceLocation(ItemComponents.Basic.legacyEnchantment(c.getString("id"))));
+            if (e != null) {
+                NBTTagCompound l = new NBTTagCompound();
+                l.setShort("id", (short) net.minecraft.enchantment.Enchantment.getEnchantmentID(e));
+                l.setShort("lvl", c.getShort("lvl"));
+                out.appendTag(l);
+            }
+        }
+        return out;
+    }
+
+    /** Today's view of a stack, for {@code /data get} of block and item NBT. */
+    public static NBTTagCompound itemView(ItemStack stack) {
+        return itemToModern(stack.writeToNBT(new NBTTagCompound()));
+    }
+
+    /** Block entity NBT: items inside become today's view. */
+    public static NBTTagCompound blockToModern(NBTTagCompound raw) {
+        return (NBTTagCompound) modernize(raw);
+    }
+
+    public static NBTTagCompound blockToLegacy(NBTTagCompound modern) {
+        NBTTagCompound out = (NBTTagCompound) legacify(modern);
+        if (modern.hasKey("CustomName")) {
+            out.setString("CustomName", Texts.plain(modern.getTag("CustomName")));
+        }
+        return out;
+    }
+
+    static List<String> keys(NBTTagCompound c) {
+        return new ArrayList<String>(c.getKeySet());
+    }
+
+    @Nullable
+    static Integer intOf(NBTBase t) {
+        return t instanceof NBTPrimitive ? ((NBTPrimitive) t).getInt() : null;
+    }
+}

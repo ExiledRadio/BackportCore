@@ -445,6 +445,15 @@ public final class ModernExport {
         return state(state, state, null, new Notes()).name;
     }
 
+    /**
+     * @param actual the state with its neighbors read ({@code getActualState}), for stairs' shape and the like
+     * @return today's block id and properties for a 1.12.2 block state ({@code minecraft:oak_stairs[facing=east,...]}).
+     *         For the command engine's block predicates. Since 1.9.0.
+     */
+    public static String modernStateText(IBlockState stored, IBlockState actual) {
+        return state(stored, actual, null, new Notes()).text();
+    }
+
     /** Today's palette entry for a 1.12.2 block. */
     static State state(IBlockState stored, IBlockState actual, @Nullable NBTTagCompound tile, Notes notes) {
         Block block = stored.getBlock();
