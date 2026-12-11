@@ -46,7 +46,8 @@ import java.lang.reflect.Method;
  * <li>the camera's 16 by 16 by 16 section has been built on the client ({@code isSectionCompiled}), or the camera is
  * outside the build height, the player a spectator or dead, or the section is still unbuilt 2 seconds after the
  * chunks came in ({@link #SECTION_GRACE_MS}: a renderer that builds nothing behind a screen);</li>
- * <li>or 30 seconds have passed since the join ({@code CLIENT_WAIT_TIMEOUT_MS}), whatever else;</li>
+ * <li>or nothing has moved for 60 seconds ({@link #STALL_TIMEOUT_MS}: no new chunk of the 7 by 7 on the client and
+ * none loaded on the server), or 10 minutes have passed since the join ({@link #MAX_WAIT_MS}), whatever else;</li>
  * <li>then 500 ms more ({@code LEVEL_LOAD_CLOSE_DELAY_MS}, as {@code doWorldLoad} makes its tracker).</li>
  * </ul>
  *
@@ -55,14 +56,21 @@ import java.lang.reflect.Method;
  * or at 16%) until the timeout while the player was already in the world. While the screen is up the player is not
  * ticked and takes no damage, as 1.21.4 on ({@link JoinShield}; the client's own player in {@link Events}).
  *
+ * <p>No fixed 30 seconds: 1.21.9 makes the player's chunks before it places the player, so its 30 second client wait
+ * only covers the client. Here the server makes them after the join, and in a large pack the first world of a game
+ * session can take minutes (every mod's world generation classes load and warm up then). A fixed timeout let the
+ * player in mid-generation, over the void or under water. The screen now waits as long as chunks keep coming.
+ *
  * <p>It never pauses the game (the server must go on loading) and Escape does nothing, as 1.21.9's. Another screen
  * opened meanwhile (a disconnect, a death screen, a mod's) takes over as usual.
  */
 @SideOnly(Side.CLIENT)
 public final class JoinLoadingScreen extends GuiScreen {
 
-    /** {@code LevelLoadTracker.CLIENT_WAIT_TIMEOUT_MS}. */
-    static final long WAIT_TIMEOUT_MS = 30000L;
+    /** How long the screen waits with no chunk arriving on the client and none loading on the server. */
+    public static final long STALL_TIMEOUT_MS = 60000L;
+    /** The longest the screen stays up after the join, however the loading goes. */
+    public static final long MAX_WAIT_MS = 600000L;
     /** {@code LevelLoadTracker.LEVEL_LOAD_CLOSE_DELAY_MS}, which singleplayer's {@code doWorldLoad} uses. */
     static final long CLOSE_DELAY_MS = 500L;
     /** How long the camera's section may stay unbuilt once the player's chunks are in: some renderers build nothing behind a screen. */
@@ -87,6 +95,11 @@ public final class JoinLoadingScreen extends GuiScreen {
     public static volatile int shownAtClose;
     public static volatile int outsideAtClose;
     public static volatile long upMs;
+    /**
+     * For the client self-test: until this time ({@code Minecraft.getSystemTime}), the screen counts the player's chunks
+     * as missing while still loading, as a slow first join does.
+     */
+    public static volatile long testHoldUntil;
 
     private static Field viewFrustum;
     private static Method renderChunkAt;
@@ -94,7 +107,10 @@ public final class JoinLoadingScreen extends GuiScreen {
 
     private final String title = I18n.format("menu.loadingLevel");
     private final long openedAt = Minecraft.getSystemTime();
-    private long timeoutAt = -1L;
+    private long joinedAt = -1L;
+    private long lastProgressAt = -1L;
+    private int lastClientChunks = -1;
+    private int lastServerChunks = -1;
     private long readyAt = -1L;
     private long chunksInAt = -1L;
     private boolean closing;
@@ -143,16 +159,28 @@ public final class JoinLoadingScreen extends GuiScreen {
             return;
         }
         long now = Minecraft.getSystemTime();
-        if (this.timeoutAt < 0L) {
-            // WaitingForServer's deadline, set as the client's level is made (handleJoinGame).
-            this.timeoutAt = now + WAIT_TIMEOUT_MS;
+        if (this.joinedAt < 0L) {
+            // From the client's level being made (handleJoinGame).
+            this.joinedAt = now;
+            this.lastProgressAt = now;
         }
         if (this.readyAt < 0L) {
-            if (now > this.timeoutAt) {
-                BackportCore.LOGGER.warn("Timed out while waiting for the client to load chunks, letting the player into the world anyway");
+            boolean held = now < testHoldUntil;
+            int client = this.playerChunksCount();
+            int server = SpawnProgress.chunksLoaded();
+            if (client > this.lastClientChunks || server != this.lastServerChunks || held) {
+                // Still loading: a chunk reached the client, or the server loaded (or let go of) one.
+                this.lastClientChunks = Math.max(this.lastClientChunks, client);
+                this.lastServerChunks = server;
+                this.lastProgressAt = now;
+            }
+            boolean stalled = now > this.lastProgressAt + STALL_TIMEOUT_MS;
+            if (stalled || now > this.joinedAt + MAX_WAIT_MS) {
+                BackportCore.LOGGER.warn("Timed out while waiting for the client to load chunks ({} of the player's chunks in, {}), letting the player into the world anyway",
+                        client, stalled ? "nothing loaded for " + STALL_TIMEOUT_MS / 1000L + " s" : "up " + MAX_WAIT_MS / 60000L + " min");
                 timedOut = true;
                 this.readyAt = now;
-            } else if (this.playerChunksIn()) {
+            } else if (!held && this.playerChunksIn()) {
                 if (this.chunksInAt < 0L) {
                     this.chunksInAt = now;
                 }
@@ -177,18 +205,25 @@ public final class JoinLoadingScreen extends GuiScreen {
         if (this.mc.player.isSpectator() || !this.mc.player.isEntityAlive()) {
             return true;
         }
+        int side = SpawnProgress.PLAYER_RADIUS * 2 + 1;
+        return this.playerChunksCount() == side * side;
+    }
+
+    /** @return how many chunks of the 7 by 7 around the player have reached the client */
+    private int playerChunksCount() {
         int cx = MathHelper.floor(this.mc.player.posX) >> 4;
         int cz = MathHelper.floor(this.mc.player.posZ) >> 4;
         int r = SpawnProgress.PLAYER_RADIUS;
+        int in = 0;
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
                 Chunk chunk = this.mc.world.getChunkProvider().getLoadedChunk(cx + dx, cz + dz);
-                if (chunk == null || chunk.isEmpty()) {
-                    return false;
+                if (chunk != null && !chunk.isEmpty()) {
+                    in++;
                 }
             }
         }
-        return true;
+        return in;
     }
 
     /** {@code WaitingForPlayerChunk.isReady} without the timeout. */

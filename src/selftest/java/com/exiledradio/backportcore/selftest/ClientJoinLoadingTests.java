@@ -59,6 +59,14 @@ final class ClientJoinLoadingTests {
         return System.getenv("BACKPORTCORE_JOINLOADTEST") != null;
     }
 
+    /**
+     * {@code BACKPORTCORE_JOINLOADTEST=slow}: the screen counts the player's chunks as still loading for 50 s, as a
+     * large pack's first world does, and the void hit lands at 42 s, past the shield's old 40 s cap.
+     */
+    private static final long SLOW_MS = "slow".equals(System.getenv("BACKPORTCORE_JOINLOADTEST")) ? 50000L : 0L;
+    private static final long SLOW_HIT_MS = 42000L;
+    private static long launchedAt;
+
     static void register() {
         // The dev client has no backport: a 1.16 piece gives the grid screen (1.14 on), as the main suite's tests do.
         com.exiledradio.backportcore.presentation.Presentation.version("1.16");
@@ -105,7 +113,8 @@ final class ClientJoinLoadingTests {
                     ticks = 0;
                     break;
                 case 1:
-                    if (mc.player != null && mc.world != null && mc.currentScreen instanceof JoinLoadingScreen && !hitSent) {
+                    if (mc.player != null && mc.world != null && mc.currentScreen instanceof JoinLoadingScreen && !hitSent
+                            && (SLOW_MS == 0L || Minecraft.getSystemTime() >= launchedAt + SLOW_HIT_MS)) {
                         hitSent = true;
                         hitBehindScreen(mc);
                     }
@@ -113,8 +122,8 @@ final class ClientJoinLoadingTests {
                         joined(mc);
                         stage = 2;
                         ticks = 0;
-                    } else if (ticks > 1600) {
-                        check("client join: the world loaded within 80 s", false, "screen "
+                    } else if (ticks > 1600 + SLOW_MS / 50L) {
+                        check("client join: the world loaded within 80 s (and the slow hold)", false, "screen "
                                 + (mc.currentScreen == null ? "none" : mc.currentScreen.getClass().getSimpleName()));
                         stage = 2;
                         ticks = 0;
@@ -149,6 +158,8 @@ final class ClientJoinLoadingTests {
         hitSent = false;
         hitShielded = false;
         healthAfterHit = -1.0F;
+        launchedAt = Minecraft.getSystemTime();
+        JoinLoadingScreen.testHoldUntil = SLOW_MS > 0L ? launchedAt + SLOW_MS : 0L;
         mc.launchIntegratedServer(WORLD, WORLD, new WorldSettings(20261202L, GameType.CREATIVE, true, false, WorldType.DEFAULT));
         // The server has started, having prepared nothing: 1.21.9's 10 of 59 for its start, the screen still up.
         check("client join: no spawn chunks: the server goes on recording for the joining player", SpawnProgress.isPlayerStage(),
@@ -195,9 +206,14 @@ final class ClientJoinLoadingTests {
                 + ", health after " + healthAfterHit + ", damage cancelled " + JoinShield.damageCancelled;
         BackportCore.LOGGER.info("CLIENT SELFTEST join screen: {}", what);
         check("client join: the screen stayed up through the join", JoinLoadingScreen.opened == 1 && JoinLoadingScreen.framesInWorld > 0, what);
-        check("client join: it closed when the player's chunks were ready, not on the 30 s timeout",
+        JoinLoadingScreen.testHoldUntil = 0L;
+        check("client join: it closed when the player's chunks were ready, not on a timeout",
                 JoinLoadingScreen.closedReady && !JoinLoadingScreen.timedOut, what);
-        check("client join: it closed promptly (within 10 s of opening)", JoinLoadingScreen.upMs > 0 && JoinLoadingScreen.upMs < 10000L, what);
+        if (SLOW_MS > 0L) {
+            check("client join (slow): it stayed up while loading went on, past 40 s", JoinLoadingScreen.upMs > 40000L, what);
+        }
+        check("client join: it closed promptly once ready (within 10 s)", JoinLoadingScreen.upMs > 0
+                && JoinLoadingScreen.upMs < SLOW_MS + 10000L, what);
         check("client join: the client did not tick its player behind the screen", JoinLoadingScreen.playerTicksHeld > 0, what);
         check("client join: the server did not tick the joining player behind the screen", JoinShield.ticksHeld > 0, what);
         check("client join: the player took no damage behind the screen",

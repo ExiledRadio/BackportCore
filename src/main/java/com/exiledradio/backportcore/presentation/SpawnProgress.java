@@ -67,7 +67,8 @@ public final class SpawnProgress {
     static final int SERVER_WEIGHT = 10;
     /** How long the player stage records at most: before anyone joins, and after the first player joined. */
     private static final long JOIN_WAIT_MS = 120000L;
-    private static final long JOINED_WAIT_MS = 40000L;
+    /** As long as the join screen may stay up (it waits while chunks keep loading: minutes in a large pack's first world). */
+    private static final long JOINED_WAIT_MS = JoinShield.MAX_MS;
 
     /** The classes that resize {@code initialWorldChunkLoad}'s area (their {@code prepareBlocks()}), first found wins. */
     private static final String[][] AREA_OWNERS = {
@@ -152,6 +153,18 @@ public final class SpawnProgress {
     /** @return true after the server has started with nothing prepared, until the first player's join screen closes */
     public static boolean isPlayerStage() {
         return active && playerStage;
+    }
+
+    /**
+     * @return how many chunks the server holds loaded in the grid's dimension while recording, or -1: the join screen
+     * reads a change as the server still loading
+     */
+    public static int chunksLoaded() {
+        if (!active) {
+            return -1;
+        }
+        Map<Long, Chunk> chunks = CHUNKS.get(dimension);
+        return chunks == null ? 0 : chunks.size();
     }
 
     /** @return true once the first player has joined in the player stage (the grid is then around the player) */

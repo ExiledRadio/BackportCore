@@ -23,11 +23,14 @@ import java.util.UUID;
  * ({@code JoinLoadingScreen}) shares this JVM: the client raises {@link #screenUp} while its screen is up, and the
  * server shields the owner from the login until the flag drops, or {@link #MAX_MS} after the login, whatever the
  * client does. The client side freezes its own player ({@code JoinLoadingScreen.Events}).
+ *
+ * <p>The shield lasts as long as the screen: in a large pack the first world of a game session can take minutes to
+ * load around the player, and a player let go after a fixed 40 seconds drowned while still waiting.
  */
 public final class JoinShield {
 
-    /** The longest the server shields the player after the login, past the client screen's own 30 s timeout. */
-    static final long MAX_MS = 40000L;
+    /** The longest the server shields the player after the login: the screen's own 10 minute cap, and a minute more. */
+    public static final long MAX_MS = 660000L;
 
     /** True while the client's join screen is up (set and cleared by the client). */
     private static volatile boolean screenUp;
