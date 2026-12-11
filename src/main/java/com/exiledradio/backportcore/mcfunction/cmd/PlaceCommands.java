@@ -347,7 +347,8 @@ public final class PlaceCommands {
             throw TOO_BIG.create();
         }
         byte to = (byte) (Biome.getIdForBiome(biome) & 255);
-        int changed = 0;
+        // today's count is every cell the filter lets through, already that biome or not
+        int matched = 0;
         List<Chunk> touched = new ArrayList<Chunk>();
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
@@ -358,9 +359,9 @@ public final class PlaceCommands {
                 if (filter != null && !matches(filter, was)) {
                     continue;
                 }
+                matched++;
                 if (array[i] != to) {
                     array[i] = to;
-                    changed++;
                     if (!touched.contains(c)) {
                         touched.add(c);
                     }
@@ -374,11 +375,11 @@ public final class PlaceCommands {
                 entry.sendPacket(new SPacketChunkData(c, 65535));
             }
         }
-        // 1.12.2's biomes are columns: every block of a changed column counts, as the cells it covers would
+        // 1.12.2's biomes are columns: every block of a matched column counts, as the 4x4x4 cells it covers would
         int height = maxY - minY + 1;
-        s.success(msg("%s biome entries set between %s, %s, %s and %s, %s, %s", changed * height / 64 > 0 ? changed * height / 64 : changed,
-                minX, minY, minZ, maxX, maxY, maxZ), true);
-        return changed;
+        int count = matched == 0 ? 0 : Math.max(1, matched * height / 64);
+        s.success(msg("%s biome entries set between %s, %s, %s and %s, %s, %s", count, minX, minY, minZ, maxX, maxY, maxZ), true);
+        return count;
     }
 
     private static boolean matches(String filter, @Nullable Biome b) {
