@@ -315,6 +315,9 @@ public final class BackportCore {
         com.exiledradio.backportcore.spacing.StructureSpacing.load();
         // Today's tags (tag/Tags): each worked out once, so a missing entry is in the log now.
         com.exiledradio.backportcore.tag.Tags.loadComplete();
+        // Data-driven registries (datapack/registry): variants, trims, paintings, banners, songs, damage types,
+        // trades. Before the client's trim atlas below.
+        com.exiledradio.backportcore.datapack.registry.DataRegistries.load();
         // What this game makes of each of those names (config/backportcore/modern_blocks_report.txt).
         com.exiledradio.backportcore.structure.ModernBlockScan.report();
         // Supplied tiles saved under Core's or an owner's id load as the block they belong to now (supply/tile, P97).
@@ -368,6 +371,8 @@ public final class BackportCore {
         event.registerServerCommand(new com.exiledradio.backportcore.structure.StructureCommand());
         // /reload also reads the tags again (tag/ReloadCommand), as today's does.
         event.registerServerCommand(new com.exiledradio.backportcore.tag.ReloadCommand());
+        // The server-only data-driven registries (trades, damage types) with this world's packs.
+        com.exiledradio.backportcore.datapack.registry.DataRegistries.reloadServer();
         // Canonical dumps of recipes, loot, tags, trades and advancements, for comparing builds (datapack/dump).
         event.registerServerCommand(new com.exiledradio.backportcore.datapack.dump.DumpCommand());
         // Today's /datapack over Core's data packs (datapack/), with dataPacks.enabled.

@@ -11,7 +11,7 @@ effect at the next start). Code: `datapack`, `tag`, `loot`, `recipe`, `advanceme
 |---|---|---|
 | `config/backportcore/datapacks/` | everything below | at startup |
 | `config/backportcore/structures/` | the same (its old name) | the same |
-| `<world>/datapacks/` | loot tables, advancements, predicates, item modifiers, jigsaw pools and templates | when the world loads; advancements again on `/reload` |
+| `<world>/datapacks/` | loot tables, advancements, predicates, item modifiers, jigsaw pools and templates, damage types, villager trades | when the world loads; advancements, damage types and trades again on `/reload` |
 
 A pack is a folder, a `.zip` or a `.jar`, laid out as on its own version (`pack.mcmeta`, `data/<namespace>/...`). A
 zip with one top folder is read from inside it. A world's packs are read only as folders.
@@ -39,9 +39,29 @@ read as the lowest version it names writes them: in a 1.20 pack, `minecraft:gras
 | Item modifiers | `item_modifier(s)/` | Read by loot tables' `reference` function. |
 | Jigsaw structures | `worldgen/structure`, `structure_set`, `template_pool`, `processor_list`, `structure(s)/*.nbt` | New structures generate. Packs that change vanilla's structures do not yet. |
 
-Not read yet: functions and commands, enchantments, damage types, trims, banner patterns, paintings, mob variants,
-villager trades, dimensions, worldgen features, biomes and terrain. A world pack's recipes and tags are not read (the
-client would need them too).
+| Registries | `damage_type`, `trim_pattern`, `trim_material`, `painting_variant`, `wolf_variant`, `frog_variant`, `cat_variant`, `pig_variant`, `cow_variant`, `chicken_variant`, `banner_pattern`, `jukebox_song`, `villager_trade`, `trade_set` | See below. |
+
+Not read yet: functions and commands, enchantments, dimensions, worldgen features, biomes and terrain. A world
+pack's recipes, tags and client-drawn registries are not read (the client would need them too).
+
+### Registries
+
+A pack adds entries and changes existing ones. Ids saved in worlds stay as they are: an entity whose variant a pack
+defined keeps its id while the pack is away and gets it back when the pack returns. Without a pack every backport
+behaves exactly as before.
+
+| Registry | Owner | What a pack does |
+|---|---|---|
+| Damage types (and `tags/damage_type`) | Core | `exhaustion` on players; the tags 1.12.2 has flags for (`bypasses_armor`, `bypasses_invulnerability`, `bypasses_effects`, `is_fire`, `is_projectile`, `is_explosion`, `witch_resistant_to`) change the damage. Every 1.12.2 damage is named by today's id. Read by `damage_source_properties` too. |
+| Trim patterns and materials | Core's smithing | New ones get a template (`template_item`, or the pack's `smithing_trim` recipe) and an ingredient. A 1.21.5+ material without an ingredient is left out. Colors are the description's. Textures come from a resource pack. |
+| Paintings (and `tags/painting_variant`) | Tricky Trials | New paintings, 1 to 16 blocks a side; `#placeable` decides which a placed painting can be. 1.12.2's 26 stay its own. |
+| Wolf, frog, cat, pig, cow and chicken variants | Trails & Tales, Wild Update, Village & Pillage, Tricky Trials | Spawn conditions (biome, structure, moon brightness) and priority as today; textures as each version names them. Pig, cow and chicken models are `normal`, `cold`, `warm`. |
+| Banner patterns (and `tags/banner_pattern`) | 1.12.2's banners | New patterns get a texture (`asset_id`, from a resource pack) and work in loot (`set_banner_pattern`), commands and NBT. The loom does not list them yet. |
+| Jukebox songs | Core, Game Drops | Comparator output and, with Game Drops, the length a playlist waits. |
+| Villager trades and trade sets (and `tags/villager_trade`) | Core, Village & Pillage | 26.1's files. Adding to a set's tag adds trades; changing a set, removing a trade or changing one of 26.1's makes the pool the data's (trades other mods add through Core stay). `amount` sets how many a level or a wanderer pool draws. `merchant_predicate` reads the villager's biome type. |
+
+Paintings, trims, banner patterns, mob variants and songs are read from global packs at startup: client and server
+need the same packs. Damage types and trades are server-only and read from world packs and on `/reload` too.
 
 ### Advancements
 

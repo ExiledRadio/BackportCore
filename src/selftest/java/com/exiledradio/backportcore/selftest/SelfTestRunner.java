@@ -159,6 +159,7 @@ public final class SelfTestRunner {
                     case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); ComponentTests.schedule(); break;
                     case "components": ComponentTests.schedule(); break;
                     case "dump": DataPackTests.scheduleDump(); break;
+                    case "registries": RegistryPackTests.schedule(); break;
                     case "shapes": ShapeTests.schedule(); break;
                     case "attributes": AttributeTests.schedule(); break;
                     case "attachments": AttachmentTests.schedule(); break;
@@ -225,6 +226,7 @@ public final class SelfTestRunner {
         RecipePackTests.schedule();
         AdvancementPackTests.schedule();
         ComponentTests.schedule();
+        RegistryPackTests.schedule();
         DataPackTests.scheduleDump();
         ShapeTests.schedule();
         AttributeTests.schedule();
