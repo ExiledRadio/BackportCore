@@ -2191,6 +2191,20 @@ User guide: DATA_PACKS.md.
   loads pack advancements with 1.12.2's; `loaded`, `replaced`, `NOTES`, `SKIPPED` describe the last load.
 - `recipe.RecipeOrder` (P144): with `recipes.modernRecipeOrder` on, `CraftingManager`'s lookups walk recipes by id,
   path then namespace (`RecipeOrder.MODERN`), the first match wins, as 26.x does.
+- `datapack.WorldPacks` (1.9.0): a world's own packs' recipes (`recipe.WorldRecipes`) and tags (`tag.WorldTags`), read
+  at server start, `/reload` and `/datapack enable|disable`, undone at server stop. `datapack.WorldPackSync` sends them
+  to clients with Core 1.9.0+ (channel `backportcore_packs`, gzip NBT) and rebuilds their recipe book;
+  `register(key, Part)` adds another part (write, read, clear) for a registry that needs client sync. Patch P155
+  (`ForgeHooks.sendRecipeBook`) leaves out recipes a client never heard of (`WorldRecipes.visible`).
+- `structure.WorldFiles.copies(rel)` (1.9.0): every enabled world pack's copy of one file, lowest first, overlays
+  after the pack's own. `structure.DataPacks.Sourced.of(json, format)`. `tag.TagFiles.setWorld(map)`: world tag files
+  merged above the global ones.
+- `emulated` (1.9.0, data packs on): `EntityMarker`, `EntityDisplay` (`BlockDisplay`, `ItemDisplay`, `TextDisplay`;
+  `merge(nbt)` sets today's keys, `matrix(nbt)` turns a transformation into a GL matrix), `BlockModernLight`,
+  `EmulatedContent` (ids `backportcore:marker`, `block_display`, `item_display`, `text_display`, `light`; mapped from
+  today's in `ModernPalette`), `ModernText` (today's text components, JSON or NBT, as 1.12.2's).
+- `emulated.dialog.Dialogs` (1.9.0): `find(id)`, `parse(text)` (an id or the dialog written out, named dialogs put in
+  place), `show(player, dialog)`, `clear(player)`, `onCustom(listener)` for `custom` actions, `fill(template, values)`.
 - `tag.PackTagOres`: data packs' `c:`, `forge:`, `ore:` and vanilla item tags into the Ore Dictionary, in post-init
   (`tags.packTagsToOreDictionary`).
 - `predicate.ModernPredicates.entity(predicate, entity, origin, format)` and `location(predicate, world, pos,

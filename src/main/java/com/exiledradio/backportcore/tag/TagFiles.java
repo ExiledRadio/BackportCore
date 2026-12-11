@@ -29,7 +29,25 @@ public final class TagFiles {
     /** Every tag file's path in the jars, class path folders and drop-in packs, per folder; null until listed. */
     private static Map<String, Set<String>> existing;
 
+    /**
+     * The world's data packs' copies of each tag file, by path ({@code data/<ns>/tags/<folder>/<path>.json}), lowest
+     * pack first: read from the world on a server, from the server's sync packet on a client. Merged after the jars'
+     * and the global packs' copies, as today's game puts a world's packs on top. Since 1.9.0.
+     */
+    private static volatile Map<String, List<DataPacks.Sourced>> world = java.util.Collections.emptyMap();
+
     private TagFiles() {
+    }
+
+    /** Sets the world packs' tag files (null: none); call {@link Tags#filesChanged} after. Since 1.9.0. */
+    public static void setWorld(@javax.annotation.Nullable Map<String, List<DataPacks.Sourced>> copies) {
+        world = copies == null ? java.util.Collections.<String, List<DataPacks.Sourced>>emptyMap() : copies;
+        forget();
+    }
+
+    /** @return the world packs' tag files by path (empty with none) */
+    public static Map<String, List<DataPacks.Sourced>> world() {
+        return world;
     }
 
     /** Lists the files again on next use: the drop-in packs or the files changed. */
@@ -80,10 +98,18 @@ public final class TagFiles {
         out.addAll(base);
         for (String folder : folders) {
             String path = path(folder, id);
-            if (!listed(folder, path)) {
+            List<DataPacks.Sourced> worldCopies = world.get(path);
+            if (!listed(folder, path) && worldCopies == null) {
                 continue;
             }
-            for (DataPacks.Sourced copy : DataPacks.jsonAllSourced(path)) {
+            List<DataPacks.Sourced> copies = new ArrayList<DataPacks.Sourced>();
+            if (listed(folder, path)) {
+                copies.addAll(DataPacks.jsonAllSourced(path));
+            }
+            if (worldCopies != null) {
+                copies.addAll(worldCopies);
+            }
+            for (DataPacks.Sourced copy : copies) {
                 JsonElement file = copy.json;
                 merged.anyFile = true;
                 if (!file.isJsonObject()) {
@@ -115,6 +141,14 @@ public final class TagFiles {
         for (String folder : folders) {
             for (ResourceLocation id : DataPacks.list("tags/" + folder, ".json").keySet()) {
                 out.add(id.toString());
+            }
+            String prefix = "/tags/" + folder + "/";
+            for (String path : world.keySet()) {
+                // data/<ns>/tags/<folder>/<path>.json
+                int at = path.indexOf(prefix);
+                if (path.startsWith("data/") && at > 5 && path.endsWith(".json")) {
+                    out.add(path.substring(5, at) + ":" + path.substring(at + prefix.length(), path.length() - 5));
+                }
             }
         }
         return out;
