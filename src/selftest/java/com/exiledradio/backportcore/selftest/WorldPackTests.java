@@ -1,0 +1,253 @@
+package com.exiledradio.backportcore.selftest;
+
+import com.exiledradio.backportcore.datapack.PackRepository;
+import com.exiledradio.backportcore.datapack.WorldPackSync;
+import com.exiledradio.backportcore.datapack.WorldPacks;
+import com.exiledradio.backportcore.recipe.WorldRecipes;
+import com.exiledradio.backportcore.tag.Tags;
+import com.exiledradio.backportcore.tag.WorldTags;
+
+import com.mojang.authlib.GameProfile;
+
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
+import net.minecraft.inventory.Container;
+import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.crafting.CraftingManager;
+import net.minecraft.item.crafting.FurnaceRecipes;
+import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.network.EnumPacketDirection;
+import net.minecraft.network.NetHandlerPlayServer;
+import net.minecraft.network.NetworkManager;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
+import net.minecraftforge.common.DimensionManager;
+import net.minecraftforge.common.util.FakePlayer;
+import net.minecraftforge.common.util.FakePlayerFactory;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
+import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
+
+/**
+ * Data packs Phase 9: a world's own pack's recipes and tags ({@code <world>/datapacks/bcst_p9/}, a 1.21 pack), read on
+ * a reload: a world tag, a new shapeless recipe that uses it, a vanilla recipe replaced in place, one switched off, a
+ * smelting recipe. Then the sync packet: written, through bytes and back, and applied the way a remote client with
+ * Core applies it (over Forge's login placeholders, at the server's registry ids), and the recipe book filter (P155)
+ * for a client that never heard of a recipe a later reload added. Everything goes again when the pack is removed.
+ * Group {@code worldpacks} (also in {@code datapacks}).
+ */
+final class WorldPackTests {
+
+    private static final String PACK = "bcst_p9";
+    private static final ResourceLocation NEW = new ResourceLocation("bcst", "dirt_diamond_block");
+    private static final ResourceLocation LATE = new ResourceLocation("bcst", "late_gold");
+    private static final ResourceLocation FLINT = new ResourceLocation("minecraft", "flint_and_steel");
+    private static final ResourceLocation JUKEBOX = new ResourceLocation("minecraft", "jukebox");
+
+    private static IRecipe flintBefore;
+    private static int flintNumber;
+    private static Map<ResourceLocation, Integer> serverIds;
+    private static FakePlayer remote;
+
+    private WorldPackTests() {
+    }
+
+    private static File pack() {
+        return new File(DimensionManager.getCurrentSaveRootDirectory(), "datapacks/" + PACK);
+    }
+
+    private static void write(File f, String text) throws IOException {
+        f.getParentFile().mkdirs();
+        Files.write(f.toPath(), text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static void delete(File f) {
+        File[] children = f.listFiles();
+        if (children != null) {
+            for (File c : children) {
+                delete(c);
+            }
+        }
+        f.delete();
+    }
+
+    private static ItemStack craft(World world, ItemStack... grid) {
+        InventoryCrafting inv = new InventoryCrafting(new Container() {
+            @Override
+            public boolean canInteractWith(EntityPlayer player) {
+                return false;
+            }
+        }, 3, 3);
+        for (int i = 0; i < grid.length; i++) {
+            inv.setInventorySlotContents(i, grid[i]);
+        }
+        return CraftingManager.findMatchingResult(inv, world);
+    }
+
+    private static ItemStack jukeboxGrid(World world) {
+        ItemStack p = new ItemStack(Blocks.PLANKS);
+        return craft(world, p, p, p, p, new ItemStack(Items.DIAMOND), p, p, p, p);
+    }
+
+    private static ItemStack smelt(ItemStack in) {
+        return FurnaceRecipes.instance().getSmeltingResult(in);
+    }
+
+    private static MinecraftServer server(World world) {
+        return world.getMinecraftServer();
+    }
+
+    static void schedule() {
+        then(1, "worldpacks: a world pack's recipes and tags", world -> {
+            check("worldpacks: P155 applied", "applied".equals(com.exiledradio.backportcore.asm.Asm.state("P155")),
+                    com.exiledradio.backportcore.asm.Asm.state("P155"));
+            check("worldpacks: data packs on", PackRepository.active());
+            flintBefore = CraftingManager.getRecipe(FLINT);
+            flintNumber = CraftingManager.REGISTRY.getIDForObject(flintBefore);
+            check("worldpacks: before: jukebox crafts", jukeboxGrid(world).getItem() == Item(Blocks.JUKEBOX), jukeboxGrid(world));
+            File p = pack();
+            write(new File(p, "pack.mcmeta"), "{\"pack\":{\"pack_format\":48,\"description\":\"phase 9\"}}");
+            write(new File(p, "data/bcst/tags/item/world_rocks.json"), "{\"values\":[\"minecraft:cobblestone\"]}");
+            write(new File(p, "data/bcst/recipe/dirt_diamond_block.json"), "{\"type\":\"minecraft:crafting_shapeless\","
+                    + "\"ingredients\":[\"#bcst:world_rocks\",\"minecraft:dirt\"],\"result\":{\"id\":\"minecraft:diamond_block\"}}");
+            write(new File(p, "data/minecraft/recipe/flint_and_steel.json"), "{\"type\":\"minecraft:crafting_shapeless\","
+                    + "\"ingredients\":[\"minecraft:flint\",\"minecraft:gravel\"],\"result\":{\"id\":\"minecraft:flint_and_steel\"}}");
+            write(new File(p, "data/minecraft/recipe/jukebox.json"), "{\"type\":\"minecraft:crafting_shaped\","
+                    + "\"neoforge:conditions\":[{\"type\":\"neoforge:false\"}],\"pattern\":[\"#\"],\"key\":{\"#\":\"minecraft:dirt\"},"
+                    + "\"result\":{\"id\":\"minecraft:jukebox\"}}");
+            write(new File(p, "data/bcst/recipe/clay_emerald.json"), "{\"type\":\"minecraft:smelting\","
+                    + "\"ingredient\":\"minecraft:clay_ball\",\"result\":{\"id\":\"minecraft:emerald\"},\"experience\":1.0}");
+            write(new File(p, "data/bcst/recipe/stone_cut.json"), "{\"type\":\"minecraft:stonecutting\","
+                    + "\"ingredient\":\"minecraft:stone\",\"result\":{\"id\":\"minecraft:stone_bricks\",\"count\":4}}");
+            PackRepository.reload();
+            WorldPacks.reload(server(world));
+
+            check("worldpacks: world tag read", Tags.item("bcst:world_rocks").contains(new ItemStack(Blocks.COBBLESTONE)) && WorldTags.files >= 1,
+                    Tags.item("bcst:world_rocks").stacks());
+            check("worldpacks: new recipe in the registry", CraftingManager.getRecipe(NEW) != null, WorldRecipes.ids());
+            ItemStack made = craft(world, new ItemStack(Blocks.COBBLESTONE), new ItemStack(Blocks.DIRT));
+            check("worldpacks: it crafts, through the world tag", made.getItem() == Item(Blocks.DIAMOND_BLOCK), made);
+            IRecipe flint = CraftingManager.getRecipe(FLINT);
+            check("worldpacks: a vanilla recipe replaced in place (same registry id)", flint != flintBefore
+                    && CraftingManager.REGISTRY.getIDForObject(flint) == flintNumber, flint + " #" + CraftingManager.REGISTRY.getIDForObject(flint));
+            check("worldpacks: the replacement crafts", craft(world, new ItemStack(Items.FLINT), new ItemStack(Blocks.GRAVEL)).getItem() == Items.FLINT_AND_STEEL);
+            check("worldpacks: the old shape no longer does", craft(world, new ItemStack(Items.IRON_INGOT), new ItemStack(Items.FLINT)).isEmpty());
+            check("worldpacks: a recipe switched off", jukeboxGrid(world).isEmpty(), jukeboxGrid(world));
+            check("worldpacks: smelting", smelt(new ItemStack(Items.CLAY_BALL)).getItem() == Items.EMERALD, smelt(new ItemStack(Items.CLAY_BALL)));
+            check("worldpacks: a machine recipe is skipped with a reason", WorldRecipes.SKIPPED.toString().contains("stone_cut"), WorldRecipes.SKIPPED);
+            check("worldpacks: counts", WorldRecipes.added == 1 && WorldRecipes.replaced == 1 && WorldRecipes.removed == 1 && WorldRecipes.smelting == 1,
+                    WorldRecipes.added + "/" + WorldRecipes.replaced + "/" + WorldRecipes.removed + "/" + WorldRecipes.smelting);
+            serverIds = WorldRecipes.ids();
+        });
+
+        then(1, "worldpacks: the same ids after /reload", world -> {
+            WorldPacks.reload(server(world));
+            check("worldpacks: reload gives the same registry ids", WorldRecipes.ids().equals(serverIds), WorldRecipes.ids() + " vs " + serverIds);
+            check("worldpacks: and no doubled smelting entry", smelt(new ItemStack(Items.CLAY_BALL)).getItem() == Items.EMERALD
+                    && WorldRecipes.smelting == 1);
+        });
+
+        then(1, "worldpacks: sync packet, as a remote client with Core applies it", world -> {
+            WorldPackSync.Sync sync = WorldPackSync.build();
+            ByteBuf buf = Unpooled.buffer();
+            sync.toBytes(buf);
+            WorldPackSync.Sync back = new WorldPackSync.Sync();
+            back.fromBytes(buf);
+            NBTTagCompound root = back.root;
+            NBTTagList recipes = root.getCompoundTag("recipes").getTagList("recipes", 10);
+            NBTTagList tags = root.getCompoundTag("tags").getTagList("files", 10);
+            check("worldpacks: packet round trip", root.getInteger("gen") == WorldPackSync.generation() && recipes.tagCount() == 3
+                    && tags.tagCount() >= 1, "gen " + root.getInteger("gen") + ", " + recipes.tagCount() + " recipes, " + tags.tagCount()
+                    + " tag files, " + sync.size() + " bytes");
+
+            // The client: the registry as Forge's login list leaves it (the world's new recipe a placeholder at the
+            // server's id, replaced ones the client's own), and no world tags.
+            MinecraftServer server = server(world);
+            WorldRecipes.unload(server);
+            WorldTags.clear();
+            check("worldpacks: server state gone", CraftingManager.getRecipe(NEW) == null && CraftingManager.getRecipe(FLINT) == flintBefore
+                    && !jukeboxGrid(world).isEmpty() && smelt(new ItemStack(Items.CLAY_BALL)).getItem() == Items.BRICK);
+            int placeholder = WorldRecipes.placeholderAt(NEW, serverIds.get(NEW));
+            check("worldpacks: placeholder at the server's id", placeholder == serverIds.get(NEW), placeholder + " vs " + serverIds.get(NEW));
+            WorldPackSync.applyClient(root, null);
+            check("worldpacks: client ids are the server's", WorldRecipes.ids().equals(serverIds), WorldRecipes.ids() + " vs " + serverIds);
+            check("worldpacks: client has the world tag", Tags.item("bcst:world_rocks").contains(new ItemStack(Blocks.COBBLESTONE)));
+            check("worldpacks: client recipe over the placeholder crafts",
+                    craft(world, new ItemStack(Blocks.DIRT), new ItemStack(Blocks.COBBLESTONE)).getItem() == Item(Blocks.DIAMOND_BLOCK));
+            check("worldpacks: client replacement and switch-off", craft(world, new ItemStack(Items.FLINT), new ItemStack(Blocks.GRAVEL)).getItem()
+                    == Items.FLINT_AND_STEEL && jukeboxGrid(world).isEmpty());
+
+            // The client leaves: Forge puts its registry back (here: Core's undo, then the placeholder goes).
+            WorldRecipes.forgetClient(null);
+            check("worldpacks: client undo puts the placeholder and the originals back", CraftingManager.getRecipe(NEW) instanceof WorldRecipes.Disabled
+                    && CraftingManager.getRecipe(FLINT) == flintBefore && !jukeboxGrid(world).isEmpty());
+            WorldRecipes.removeFromRegistry(NEW);
+            WorldPackSync.clearClient();
+            check("worldpacks: client tags gone", !Tags.item("bcst:world_rocks").contains(new ItemStack(Blocks.COBBLESTONE)));
+
+            // The server again.
+            WorldPacks.reload(server);
+            check("worldpacks: server back, same ids", WorldRecipes.ids().equals(serverIds), WorldRecipes.ids() + " vs " + serverIds);
+        });
+
+        then(1, "worldpacks: recipe book filter for a client that never heard of a recipe (P155)", world -> {
+            MinecraftServer server = server(world);
+            remote = FakePlayerFactory.get(world, new GameProfile(UUID.fromString("0e9b0000-0000-4000-8000-0000000000a9"), "[BCSTRemote]"));
+            new NetHandlerPlayServer(server, new NetworkManager(EnumPacketDirection.SERVERBOUND), remote);
+            new WorldPackSync.Events().onLogin(new PlayerEvent.PlayerLoggedInEvent(remote));
+            IRecipe dirt = CraftingManager.getRecipe(NEW);
+            List<IRecipe> asked = new ArrayList<IRecipe>(Arrays.asList(dirt, CraftingManager.getRecipe(FLINT)));
+            check("worldpacks: a recipe it joined with is sent", WorldRecipes.visible(remote.connection, asked).size() == 2);
+            try {
+                write(new File(pack(), "data/bcst/recipe/late_gold.json"), "{\"type\":\"minecraft:crafting_shapeless\","
+                        + "\"ingredients\":[\"minecraft:gold_nugget\",\"minecraft:dirt\"],\"result\":{\"id\":\"minecraft:gold_ingot\"}}");
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+            WorldPacks.reload(server);
+            IRecipe late = CraftingManager.getRecipe(LATE);
+            List<IRecipe> both = new ArrayList<IRecipe>(Arrays.asList(CraftingManager.getRecipe(NEW), late));
+            List<IRecipe> seen = WorldRecipes.visible(remote.connection, both);
+            check("worldpacks: a recipe added after it joined is left out", late != null && seen.size() == 1 && seen.get(0) == CraftingManager.getRecipe(NEW),
+                    seen);
+            WorldPackSync.answered(remote, WorldPackSync.generation());
+            check("worldpacks: after its client answered a sync, it is sent", WorldRecipes.visible(remote.connection, both).size() == 2);
+            check("worldpacks: Core version check", WorldPackSync.readsSince("1.9.0") && WorldPackSync.readsSince("1.10.2")
+                    && !WorldPackSync.readsSince("1.8.1") && !WorldPackSync.readsSince(null) && WorldPackSync.readsSince("dev"));
+            new WorldPackSync.Events().onLogout(new PlayerEvent.PlayerLoggedOutEvent(remote));
+        });
+
+        then(1, "worldpacks: the pack removed", world -> {
+            delete(pack());
+            PackRepository.reload();
+            WorldPacks.reload(server(world));
+            check("worldpacks: everything back", CraftingManager.getRecipe(NEW) == null && CraftingManager.getRecipe(LATE) == null
+                    && CraftingManager.getRecipe(FLINT) == flintBefore && !jukeboxGrid(world).isEmpty()
+                    && smelt(new ItemStack(Items.CLAY_BALL)).getItem() == Items.BRICK
+                    && !Tags.item("bcst:world_rocks").contains(new ItemStack(Blocks.COBBLESTONE)), WorldRecipes.ids());
+            check("worldpacks: registry ids freed", CraftingManager.REGISTRY.getObjectById(serverIds.get(NEW)) == null, serverIds);
+        });
+    }
+
+    private static net.minecraft.item.Item Item(net.minecraft.block.Block b) {
+        return net.minecraft.item.Item.getItemFromBlock(b);
+    }
+}

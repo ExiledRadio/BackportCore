@@ -549,6 +549,11 @@ public final class DataPacks {
             this.json = json;
             this.format = format;
         }
+
+        /** A copy from somewhere else (a world pack, a server's sync packet). Since 1.9.0. */
+        public static Sourced of(JsonElement json, @Nullable PackFormat format) {
+            return new Sourced(json, format);
+        }
     }
 
     /** {@link #jsonAll}, each copy with the format it is written for. Since 1.8.0. */

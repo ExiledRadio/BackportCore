@@ -50,7 +50,7 @@ import java.util.Map;
  * nothing), or that makes nothing, removes that recipe instead. {@code data/<ns>/backportcore/removed_recipes.json}
  * ({@code {"recipes": ["minecraft:wooden_door", ...]}}) removes recipes by their 1.12.2 id.
  *
- * <p>World packs' recipes would need the client told (1.12.2's recipes are a registry): not read.
+ * <p>A world's own packs' recipes are {@link WorldRecipes}', read when the world loads.
  */
 public final class PackRecipes {
 
@@ -68,7 +68,7 @@ public final class PackRecipes {
     public PackRecipes() {
     }
 
-    private static final class Pending {
+    static final class Pending {
         final ResourceLocation id;
         final JsonObject json;
         @Nullable
@@ -212,7 +212,7 @@ public final class PackRecipes {
     }
 
     @Nullable
-    private static IRecipe build(String type, JsonObject json, @Nullable PackFormat format) {
+    static IRecipe build(String type, JsonObject json, @Nullable PackFormat format) {
         ItemStack result = result(json.get("result"), json, format);
         if (result.isEmpty()) {
             return null;
@@ -501,7 +501,7 @@ public final class PackRecipes {
                 || "fabric:all_mods_loaded".equals(type) && (!c.has("values") || c.getAsJsonArray("values").size() == 0);
     }
 
-    private static boolean makesNothing(JsonObject json, @Nullable PackFormat format) {
+    static boolean makesNothing(JsonObject json, @Nullable PackFormat format) {
         JsonElement r = json.get("result");
         if (r == null) {
             return true;

@@ -146,6 +146,8 @@ public final class BackportCore {
         com.exiledradio.backportcore.presentation.CommandUsageNetwork.init();
         // The Game Rules screen's server side and Create World's chosen rules (gamerules/).
         com.exiledradio.backportcore.gamerules.GameRulesNetwork.init();
+        // World data packs' recipes and tags to clients with Core (datapack/WorldPackSync, Phase 9).
+        com.exiledradio.backportcore.datapack.WorldPackSync.init();
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.gamerules.NewWorldRules());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.gamerules.NewWorldDifficulty());
         com.exiledradio.backportcore.recipe.book.SmeltingBooks.init();
@@ -376,11 +378,14 @@ public final class BackportCore {
         }
         // Today's commands 1.12.2 lacks, each behind its own setting (command/).
         com.exiledradio.backportcore.command.ModernCommands.serverStarting(event);
+        // The world's own data packs' recipes and tags (datapack/WorldPacks, Phase 9).
+        com.exiledradio.backportcore.datapack.WorldPacks.serverStarting(event.getServer());
     }
 
     @Mod.EventHandler
     public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent event) {
         com.exiledradio.backportcore.command.ModernCommands.serverStopped();
+        com.exiledradio.backportcore.datapack.WorldPacks.serverStopped();
         com.exiledradio.backportcore.datapack.PackRepository.reload();
         SpawnProgress.stop();
     }

@@ -124,6 +124,9 @@ public final class DatapackCommand extends CommandBase {
         sender.sendMessage(new TextComponentTranslation(on ? "commands.datapack.modify.enable" : "commands.datapack.modify.disable", "[" + p.id + "]"));
         if (p.source != PackRepository.Source.WORLD) {
             sender.sendMessage(new TextComponentTranslation("commands.backportcore.datapack.global"));
+        } else {
+            // Today's game reloads after a switch: a world pack's recipes and tags come or go now (since 1.9.0).
+            WorldPacks.reload(sender.getServer());
         }
     }
 

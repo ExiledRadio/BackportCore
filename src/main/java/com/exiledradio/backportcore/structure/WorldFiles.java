@@ -167,6 +167,38 @@ public final class WorldFiles {
         return null;
     }
 
+    /**
+     * Every enabled world data pack's copy of one file ({@code data/<ns>/tags/item/logs.json}), lowest pack first, each
+     * pack's own file before its overlays' (the order today's game merges tag files in). Empty with data packs off or
+     * no server. Since 1.9.0 (world-pack tags).
+     */
+    public static List<Sourced> copies(String rel) {
+        List<Sourced> out = new ArrayList<Sourced>();
+        File root = root();
+        if (root == null || !PackRepository.active()) {
+            return out;
+        }
+        com.exiledradio.backportcore.datapack.PackFormat claimed = com.exiledradio.backportcore.datapack.PackFormats.claimed();
+        for (PackRepository.Pack p : PackRepository.worldPacks(root)) {
+            if (!p.enabled() || !p.file.isDirectory()) {
+                continue;
+            }
+            File base = p.base.isEmpty() ? p.file : new File(p.file, p.base);
+            File f = new File(base, rel);
+            if (f.isFile()) {
+                com.exiledradio.backportcore.datapack.PackFormat own = p.meta.baseFormat();
+                out.add(new Sourced(f, own == null ? claimed : own));
+            }
+            for (PackMeta.Overlay o : p.overlays()) {
+                File of = new File(new File(base, o.directory), rel);
+                if (of.isFile()) {
+                    out.add(new Sourced(of, claimed));
+                }
+            }
+        }
+        return out;
+    }
+
     /** {@link #packs}, each pack's own folder before its overlays, so an overlay's file replaces the pack's in {@link #list}. */
     private static List<File> listOrder(File root) {
         if (!PackRepository.active()) {

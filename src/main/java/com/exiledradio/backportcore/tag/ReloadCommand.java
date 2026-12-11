@@ -17,5 +17,7 @@ public final class ReloadCommand extends CommandReload {
     public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
         super.execute(server, sender, args);
         Tags.reload();
+        // And the world's own data packs' recipes and tags, sent again to clients with Core (since 1.9.0).
+        com.exiledradio.backportcore.datapack.WorldPacks.reload(server);
     }
 }
