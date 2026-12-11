@@ -143,7 +143,17 @@ public final class ModernTriggers {
     public static void containerLoot(EntityPlayerMP player, String table) {
         String id = full(table);
         T.fire(player, "minecraft:player_generates_container_loot", i -> i.only("loot_table")
-                && i.conditions.has("loot_table") && id.equals(full(i.conditions.get("loot_table").getAsString())));
+                && i.conditions.has("loot_table") && sameTable(id, full(i.conditions.get("loot_table").getAsString())));
+    }
+
+    /** A backport's own copy of today's table ({@code trailsandtalesbackport:archaeology/desert_well}) is today's. */
+    private static boolean sameTable(String have, String want) {
+        if (have.equals(want)) {
+            return true;
+        }
+        int c = have.indexOf(':');
+        return want.startsWith("minecraft:") && com.exiledradio.backportcore.settings.Family.get(have.substring(0, c)) != null
+                && have.substring(c + 1).equals(want.substring("minecraft:".length()));
     }
 
     /** The player a bolt was called down by (a channeling trident): Core fires {@code channeled_lightning} as it strikes. */
