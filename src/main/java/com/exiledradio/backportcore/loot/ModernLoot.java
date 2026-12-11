@@ -4,6 +4,7 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.catalog.Catalog;
 import com.exiledradio.backportcore.catalog.Entry;
 import com.exiledradio.backportcore.datapack.PackFormat;
+import com.exiledradio.backportcore.datapack.component.Components;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.tag.Tags;
 
@@ -20,15 +21,14 @@ import net.minecraft.item.ItemEnchantedBook;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.FurnaceRecipes;
 import net.minecraft.nbt.JsonToNBT;
+import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTException;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.nbt.NBTTagString;
 import net.minecraft.potion.PotionType;
 import net.minecraft.potion.PotionUtils;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.text.ITextComponent;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.loot.LootContext;
 import net.minecraft.world.storage.loot.LootTable;
@@ -63,8 +63,7 @@ public final class ModernLoot {
 
     /** Functions that change only what 1.12.2 cannot show or keep (components, banners, maps): the item stays as it is. */
     private static final Set<String> KEEP = new HashSet<String>(java.util.Arrays.asList(
-            "explosion_decay", "copy_state", "set_stew_effect", "set_instrument", "set_custom_model_data",
-            "set_ominous_bottle_amplifier", "set_random_dyes"));
+            "explosion_decay", "copy_state", "set_instrument", "set_ominous_bottle_amplifier", "set_random_dyes"));
 
     /** Functions a mod adds or reads its own way, by name without namespace; read before the built-in ones. */
     private static final Map<String, List<Function>> FUNCTIONS = new java.util.concurrent.ConcurrentHashMap<String, List<Function>>();
@@ -123,7 +122,8 @@ public final class ModernLoot {
             "limit_count", "apply_bonus", "set_item", "sequence", "exploration_map", "reference", "discard", "set_attributes",
             "set_book_cover", "set_written_book_pages", "set_writable_book_pages", "set_fireworks", "set_firework_explosion",
             "set_banner_pattern", "set_loot_table", "fill_player_head", "toggle_tooltips", "set_random_potion", "copy_name",
-            "copy_nbt", "copy_custom_data", "copy_components", "set_contents", "modify_contents"));
+            "copy_nbt", "copy_custom_data", "copy_components", "set_contents", "modify_contents", "set_components",
+            "set_custom_model_data", "set_stew_effect"));
 
     /**
      * Rolls a table by its modern id: a data pack's first, then a mod's own source, then 1.12.2's
@@ -934,17 +934,18 @@ public final class ModernLoot {
                         return false;
                     }
                     break;
-                case "nbt":
-                    try {
-                        NBTTagCompound want = JsonToNBT.getTagFromJson(e.getValue().getAsString());
-                        if (tool.isEmpty() || !net.minecraft.nbt.NBTUtil.areNBTEquals(want, tool.getTagCompound(), true)) {
-                            return false;
-                        }
-                    } catch (NBTException ex) {
+                case "nbt": {
+                    // Through the codec's reader: 1.14's single-quoted strings read too.
+                    NBTTagCompound want = Components.nbt(e.getValue());
+                    if (want == null) {
                         report("match_tool nbt that does not read");
                         return false;
                     }
+                    if (tool.isEmpty() || !oldNbtMatches(want, tool, ctx.format)) {
+                        return false;
+                    }
                     break;
+                }
                 case "potion": {
                     ResourceLocation have = tool.isEmpty() ? null : PotionType.REGISTRY.getNameForObject(PotionUtils.getPotionFromItem(tool));
                     if (have == null || !name(e.getValue().getAsString()).equals(name(have.toString()))) {
@@ -957,24 +958,35 @@ public final class ModernLoot {
                         return false;
                     }
                     break;
-                case "predicates": {
-                    for (Map.Entry<String, JsonElement> sub : e.getValue().getAsJsonObject().entrySet()) {
-                        if (!"minecraft:enchantments".equals(sub.getKey()) && !"enchantments".equals(sub.getKey())) {
-                            report("match_tool predicate " + sub.getKey());
-                            return false;
-                        }
-                        if (!enchantmentTests(sub.getValue(), "enchantments", ctx)) {
-                            return false;
-                        }
+                case "predicates":
+                    // 1.20.5's sub-predicates, through the components codec.
+                    if (tool.isEmpty() || !Components.matchesPredicates(tool, e.getValue().getAsJsonObject(), ctx.format)) {
+                        return false;
                     }
                     break;
-                }
+                case "components":
+                    if (tool.isEmpty() || !Components.matches(tool, e.getValue().getAsJsonObject(), ctx.format)) {
+                        return false;
+                    }
+                    break;
                 default:
                     report("match_tool test " + e.getKey());
                     return false;
             }
         }
         return true;
+    }
+
+    /**
+     * 1.13-1.20.4's {@code nbt} test: the NBT as 1.12.2 keeps it ({@link Components#applyOldTag}) is part of the
+     * stack's, and its {@code Damage}, if any, is the stack's damage.
+     */
+    private static boolean oldNbtMatches(NBTTagCompound want, ItemStack tool, @Nullable PackFormat format) {
+        ItemStack expect = Components.applyOldTag(new ItemStack(tool.getItem(), 1, tool.getMetadata()), want, format);
+        if (want.hasKey("Damage", 99) && expect.getItemDamage() != tool.getItemDamage()) {
+            return false;
+        }
+        return net.minecraft.nbt.NBTUtil.areNBTEquals(expect.getTagCompound(), tool.getTagCompound(), true);
     }
 
     private static JsonArray single(JsonElement e) {
@@ -1084,6 +1096,14 @@ public final class ModernLoot {
     @Nullable
     static ItemStack function(JsonObject fn, ItemStack stack, Context ctx) {
         String type = name(string(fn, "function", string(fn, "type", "")));
+        if ("set_components".equals(type) && fn.has("components") && fn.get("components").isJsonObject()) {
+            // Core's codec first; a mod's own set_components (Tricky Trials' trims before Core 1.9.0) then sees the
+            // result, and writing a trim again changes nothing.
+            stack = Components.apply(stack, fn.getAsJsonObject("components"), ctx.format);
+            if (stack.isEmpty()) {
+                return stack;
+            }
+        }
         List<Function> own = FUNCTIONS.get(type);
         if (own != null) {
             for (Function f : own) {
@@ -1114,29 +1134,17 @@ public final class ModernLoot {
                 return stack;
             }
             case "set_name": {
-                String key = translateOnly(fn.get("name"));
-                if (key != null) {
-                    // A bare translation stays one, so each client reads it in its own language.
-                    stack.setTranslatableName(key);
-                    return stack;
-                }
-                String text = text(fn.get("name"));
-                if (text != null) {
-                    stack.setStackDisplayName(text);
+                // 1.20.5's target: custom_name (the default) or item_name. The text reads through the components
+                // codec, as a loot function's component JSON (a string is plain text unless it is JSON).
+                if (fn.has("name")) {
+                    JsonObject c = new JsonObject();
+                    c.add("item_name".equals(name(string(fn, "target", "custom_name"))) ? "minecraft:item_name" : "minecraft:custom_name", fn.get("name"));
+                    return Components.apply(stack, c, null);
                 }
                 return stack;
             }
-            case "set_lore": {
-                if (fn.has("lore") && fn.get("lore").isJsonArray()) {
-                    NBTTagList lore = new NBTTagList();
-                    for (JsonElement l : fn.getAsJsonArray("lore")) {
-                        String t = text(l);
-                        lore.appendTag(new NBTTagString(t == null ? "" : t));
-                    }
-                    stack.getOrCreateSubCompound("display").setTag("Lore", lore);
-                }
-                return stack;
-            }
+            case "set_lore":
+                return setLore(fn, stack);
             case "set_enchantments": {
                 List<EnchantmentData> list = new ArrayList<EnchantmentData>();
                 if (fn.has("enchantments") && fn.get("enchantments").isJsonObject()) {
@@ -1162,8 +1170,17 @@ public final class ModernLoot {
             case "set_potion":
                 return withPotion(stack, string(fn, "id", "minecraft:empty"));
             case "set_nbt":
+                // 1.13-1.20.4 item NBT: enchantments by id, JSON names, Damage in the tag... as 1.12.2 keeps them.
+                return withOldTag(stack, fn.get("tag"), ctx);
             case "set_custom_data":
                 return withTag(stack, fn.get("tag"));
+            case "set_components":
+                // Applied above, before a mod's own.
+                return stack;
+            case "set_custom_model_data":
+                return setCustomModelData(fn, stack, ctx);
+            case "set_stew_effect":
+                return setStewEffect(fn, stack, ctx);
             case "furnace_smelt": {
                 ItemStack smelted = FurnaceRecipes.instance().getSmeltingResult(stack);
                 if (smelted.isEmpty()) {
@@ -1353,6 +1370,94 @@ public final class ModernLoot {
         return out;
     }
 
+    /**
+     * {@code set_lore}: lines as the components codec reads text. 1.14-1.20.4 append unless {@code replace} is true;
+     * 1.20.5 on apply a list operation ({@code mode}, {@code replace_all} when unset).
+     */
+    private static ItemStack setLore(JsonObject fn, ItemStack stack) {
+        if (!fn.has("lore") || !fn.get("lore").isJsonArray()) {
+            return stack;
+        }
+        JsonObject c = new JsonObject();
+        c.add("minecraft:lore", fn.get("lore"));
+        ItemStack lines = Components.apply(new ItemStack(Items.STICK), c, null);
+        List<NBTBase> values = new ArrayList<NBTBase>();
+        NBTTagList made = lines.getSubCompound("display") == null ? new NBTTagList()
+                : lines.getSubCompound("display").getTagList("Lore", 8);
+        for (int i = 0; i < made.tagCount(); i++) {
+            values.add(made.get(i));
+        }
+        List<NBTBase> old = new ArrayList<NBTBase>();
+        NBTTagCompound display = stack.getSubCompound("display");
+        NBTTagList had = display == null ? new NBTTagList() : display.getTagList("Lore", 8);
+        for (int i = 0; i < had.tagCount(); i++) {
+            old.add(had.get(i));
+        }
+        List<NBTBase> result;
+        if (fn.has("mode")) {
+            result = ItemFunctions.listOperation(fn, old, values);
+        } else if (fn.has("replace") && !fn.get("replace").getAsBoolean()) {
+            result = new ArrayList<NBTBase>(old);
+            result.addAll(values);
+        } else {
+            result = values;
+        }
+        NBTTagList lore = new NBTTagList();
+        for (NBTBase b : result) {
+            lore.appendTag(b);
+        }
+        stack.getOrCreateSubCompound("display").setTag("Lore", lore);
+        return stack;
+    }
+
+    /** 1.20.5's {@code value}, or 1.21.4's {@code floats} list's first value: what a 1.14 model reads. */
+    private static ItemStack setCustomModelData(JsonObject fn, ItemStack stack, Context ctx) {
+        JsonElement value = fn.get("value");
+        if (value == null && fn.has("floats") && fn.get("floats").isJsonObject()) {
+            JsonArray values = fn.getAsJsonObject("floats").getAsJsonArray("values");
+            value = values == null || values.size() == 0 ? null : values.get(0);
+        }
+        if (value == null) {
+            return stack;
+        }
+        JsonObject c = new JsonObject();
+        c.addProperty("minecraft:custom_model_data", Math.round(floatOf(value, ctx, 0.0F)));
+        return Components.apply(stack, c, ctx.format);
+    }
+
+    /** {@code set_stew_effect}: one of the effects, at random, as today's game picks it. */
+    private static ItemStack setStewEffect(JsonObject fn, ItemStack stack, Context ctx) {
+        JsonArray effects = fn.has("effects") && fn.get("effects").isJsonArray() ? fn.getAsJsonArray("effects") : new JsonArray();
+        if (effects.size() == 0) {
+            return stack;
+        }
+        JsonObject e = effects.get(ctx.random.nextInt(effects.size())).getAsJsonObject();
+        JsonObject effect = new JsonObject();
+        String id = string(e, "type", "");
+        net.minecraft.potion.Potion p = net.minecraft.potion.Potion.getPotionFromResourceLocation(id.indexOf(':') < 0 ? "minecraft:" + id : id);
+        // Seconds, made ticks unless the effect is instant (saturation), as SetStewEffectFunction does.
+        int seconds = intOf(e.get("duration"), ctx, 8);
+        effect.addProperty("id", id);
+        effect.addProperty("duration", p != null && p.isInstant() ? seconds : seconds * 20);
+        JsonArray list = new JsonArray();
+        list.add(effect);
+        JsonObject c = new JsonObject();
+        c.add("minecraft:suspicious_stew_effects", list);
+        return Components.apply(stack, c, ctx.format);
+    }
+
+    private static ItemStack withOldTag(ItemStack stack, @Nullable JsonElement tag, Context ctx) {
+        if (tag == null) {
+            return stack;
+        }
+        NBTTagCompound nbt = Components.nbt(tag.isJsonPrimitive() ? tag : new com.google.gson.JsonPrimitive(tag.toString()));
+        if (nbt == null) {
+            report("bad nbt " + tag);
+            return stack;
+        }
+        return Components.applyOldTag(stack, nbt, ctx.format);
+    }
+
     private static ItemStack withTag(ItemStack stack, @Nullable JsonElement tag) {
         if (tag == null) {
             return stack;
@@ -1366,29 +1471,6 @@ public final class ModernLoot {
             report("bad nbt " + tag);
         }
         return stack;
-    }
-
-    /** @return a text component's plain text (a string, or JSON text), or null */
-    @Nullable
-    private static String text(@Nullable JsonElement e) {
-        if (e == null || e.isJsonNull()) {
-            return null;
-        }
-        try {
-            if (e.isJsonPrimitive()) {
-                String s = e.getAsString();
-                // 1.14-1.20.4 write the component as a JSON string; 1.20.5 on as JSON itself.
-                if (s.startsWith("{") || s.startsWith("[") || s.startsWith("\"")) {
-                    ITextComponent c = ITextComponent.Serializer.jsonToComponent(s);
-                    return c == null ? s : c.getUnformattedText();
-                }
-                return s;
-            }
-            ITextComponent c = ITextComponent.Serializer.fromJsonLenient(e.toString());
-            return c == null ? null : c.getUnformattedText();
-        } catch (RuntimeException ex) {
-            return e.isJsonPrimitive() ? e.getAsString() : null;
-        }
     }
 
     // ---- small helpers
@@ -1409,16 +1491,6 @@ public final class ModernLoot {
         JsonArray one = new JsonArray();
         one.add(e);
         return one;
-    }
-
-    /** @return the key of a name that is only a translation ({"translate": k}), else null */
-    @Nullable
-    private static String translateOnly(@Nullable JsonElement e) {
-        if (e == null || !e.isJsonObject()) {
-            return null;
-        }
-        JsonObject o = e.getAsJsonObject();
-        return o.size() == 1 && o.has("translate") && o.get("translate").isJsonPrimitive() ? o.get("translate").getAsString() : null;
     }
 
     /** {@code minecraft:item} and {@code item} are {@code item}. */

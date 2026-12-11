@@ -45,7 +45,8 @@ client would need them too).
 ### Advancements
 
 Each advancement is turned into 1.12.2's form. Items keep their meaning: item tests read ids as the pack's version
-names them, with tags, count, durability, nbt, potion and enchantments. Blocks, entities, biomes, structures,
+names them, with tags, count, durability, nbt, potion, enchantments, components and sub-predicates (see Item
+components). Blocks, entities, biomes, structures,
 dimensions, potions, effects and recipes are read the same way. A pack's `player` test of where the player is, from
 1.16 and 1.20 alike, becomes 1.12.2's location test.
 
@@ -70,12 +71,47 @@ flags, equipment, vehicle, passenger, targeted_entity, team, player and slime ty
 
 Functions whose result 1.12.2 keeps in NBT write it there: `set_attributes`, `set_book_cover`,
 `set_written_book_pages`, `set_writable_book_pages`, `set_fireworks`, `set_firework_explosion`, `set_banner_pattern`,
-`set_loot_table`, `fill_player_head`, `toggle_tooltips` (the parts 1.12.2 can hide) and `set_random_potion`.
+`set_loot_table`, `fill_player_head`, `toggle_tooltips` (the parts 1.12.2 can hide), `set_random_potion` and
+`set_components` (see Item components).
 `discard` removes the item. `copy_name`, `copy_nbt`/`copy_custom_data` (NBT paths without filters) and
 `copy_components` (name, container, lock, container loot, banner patterns, bees) read the broken block's block
-entity or an entity; `set_contents` and `modify_contents` fill a container item. Functions that set components
-1.12.2 has no place for, `copy_state`, and `explosion_decay` (1.12.2's explosions already thin out drops) leave the
-item as it is.
+entity or an entity; `set_contents` and `modify_contents` fill a container item. `copy_state` and `explosion_decay`
+(1.12.2's explosions already thin out drops) leave the item as it is.
+
+### Item components
+
+Item data of every version reads through one codec (`datapack.component.Components`): 1.20.5's components (in
+recipe results, `set_components`, advancement icons and item tests) and 1.13-1.20.4's item NBT (`set_nbt`, recipe
+`nbt`, icon and test `nbt`). Each component is written where 1.12.2 or a backport already keeps it, so nothing is
+saved twice:
+
+| Component | 1.12.2 NBT |
+|---|---|
+| `custom_name`, `item_name`, `lore` | `display.Name`, `display.LocName` (a lone translation), `display.Lore`; styled text keeps its color codes |
+| `enchantments`, `stored_enchantments` | `ench`, `StoredEnchantments` (a book becomes an enchanted book) |
+| `damage`, `map_id`, `ominous_bottle_amplifier` | the item's metadata (Tricky Trials' bottle) |
+| `unbreakable`, `repair_cost`, `custom_model_data`, `dyed_color` | `Unbreakable`, `RepairCost`, `CustomModelData`, `display.color` |
+| `potion_contents`, `suspicious_stew_effects` | `Potion`, `CustomPotionColor`, `CustomPotionEffects` (an arrow becomes a tipped arrow); `Effects` |
+| `attribute_modifiers` | `AttributeModifiers` with 1.12.2's attribute names and slots (`hand`, `armor` split) |
+| `custom_data` | merged into the item's tag |
+| `container`, `container_loot`, `block_entity_data`, `banner_patterns`, `base_color`, `pot_decorations` | `BlockEntityTag` (`Items`, `LootTable`, `Patterns`, `Base`, Trails & Tales' `sherds`) |
+| `entity_data`, `profile`, `bundle_contents` | `EntityTag`, `SkullOwner`, Tricky Trials' `BundleContents` |
+| `written_book_content`, `writable_book_content`, `fireworks`, `firework_explosion`, `recipes` | `title`/`author`/`pages`..., `Fireworks`, `Explosion`, `Recipes` |
+| `trim`, `instrument` | Core's `Trim` (on a registered pattern and material), Wild Update's `instrument` |
+| `can_break`, `can_place_on` | `CanDestroy`, `CanPlaceOn` (block ids and tags) |
+| `tooltip_display`, `hide_tooltip`, `hide_additional_tooltip`, `show_in_tooltip: false` | `HideFlags` |
+
+Any other component (`food`, `rarity`, `max_stack_size`, ...) is kept as it is in the item tag's `BCComponents`
+compound, so it survives and reads back, but nothing acts on it yet. Every shape since 1.20.5 reads: 1.20.5's
+`{levels: ...}` enchantments and JSON-string names, 1.21.5's plain maps and inline text, patches with `!component`.
+
+Item tests read `components` (exact: the item's value equals the test's once both are 1.12.2 NBT; tooltip-only
+components such as `rarity` are left out) and 1.20.5's `predicates`: `damage`, `enchantments`,
+`stored_enchantments`, `potion_contents`, `custom_data`, `container`, `bundle_contents`, `firework_explosion`,
+`fireworks`, `writable_book_content`, `written_book_content`, `attribute_modifiers`, `trim` and `jukebox_playable`.
+An unknown one fails the test. `set_name` reads its `target` (`item_name` too), and `set_lore` its list mode.
+
+Mods map a component of their own with `Components.register`.
 
 ## Order
 
