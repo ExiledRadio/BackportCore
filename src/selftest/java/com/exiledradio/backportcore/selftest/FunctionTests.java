@@ -219,6 +219,12 @@ final class FunctionTests {
                         && world.getScoreboard().getObjective("bcst_fn_j") != null
                         && "stat.jump".equals(world.getScoreboard().getObjective("bcst_fn_j").getCriteria().getName()), "");
                 check("score: mined criterion", run("scoreboard objectives add bcst_fn_m minecraft.mined:minecraft.stone") > 0, "");
+                String longName = "bcst_fn.a_name_longer_than_sixteen";
+                check("score: names over 16 characters", run("scoreboard objectives add " + longName + " dummy") > 0
+                        && run("scoreboard players set #l " + longName + " 6") == 6 && run("execute if score #l " + longName + " matches 6") == 1
+                        && com.exiledradio.backportcore.mcfunction.arg.Objectives.find(world.getScoreboard(), null, longName).getName().length() <= 16
+                        && run("scoreboard objectives add " + longName + " dummy") == 0 && run("scoreboard objectives remove " + longName) >= 0
+                        && com.exiledradio.backportcore.mcfunction.arg.Objectives.find(world.getScoreboard(), null, longName) == null, "");
                 check("score: unknown criterion fails", run("scoreboard objectives add bcst_fn_x minecraft.custom:minecraft.no_such_stat") == 0, "");
                 run("scoreboard players set #a " + OBJ + " 7");
                 run("scoreboard players set #b " + OBJ + " 3");

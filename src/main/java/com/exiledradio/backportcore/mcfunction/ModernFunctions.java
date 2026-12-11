@@ -297,7 +297,7 @@ public final class ModernFunctions {
                 java.util.List<String> names = new java.util.ArrayList<String>();
                 for (net.minecraft.scoreboard.ScoreObjective o : server.getWorld(0).getScoreboard().getScoreObjectives()) {
                     if (o.getCriteria() == net.minecraft.scoreboard.IScoreCriteria.TRIGGER) {
-                        names.add(o.getName());
+                        names.add(com.exiledradio.backportcore.mcfunction.arg.Objectives.name(o));
                     }
                 }
                 return getListOfStringsMatchingLastWord(args, names);

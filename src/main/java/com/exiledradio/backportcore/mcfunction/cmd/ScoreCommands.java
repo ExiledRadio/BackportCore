@@ -281,6 +281,7 @@ public final class ScoreCommands {
                 .then(literal("remove").then(argument("objective", Objectives.objective()).executes(ctx -> {
                     ScoreObjective o = Objectives.get(ctx, "objective");
                     Objectives.board(ctx.getSource()).removeObjective(o);
+                    Objectives.forget(ctx.getSource().server, o);
                     Extras.get(ctx.getSource().server).removeObjective(o.getName());
                     ctx.getSource().success(msg("Removed objective %s", o.getDisplayName()), true);
                     return Objectives.board(ctx.getSource()).getScoreObjectives().size();
@@ -292,7 +293,7 @@ public final class ScoreCommands {
                         .then(literal("displayname").then(argument("displayName", Texts.component()).executes(ctx -> {
                             ScoreObjective o = Objectives.get(ctx, "objective");
                             o.setDisplayName(legacy(Texts.resolve(Texts.component(ctx, "displayName"), ctx.getSource(), null)));
-                            ctx.getSource().success(msg("Changed the display name of %s to %s", o.getName(), o.getDisplayName()), true);
+                            ctx.getSource().success(msg("Changed the display name of %s to %s", Objectives.name(o), o.getDisplayName()), true);
                             return 0;
                         })))
                         .then(literal("rendertype").then(argument("type", Misc.word("render type", "integer", "hearts")).executes(ctx -> {
@@ -306,7 +307,7 @@ public final class ScoreCommands {
                             ScoreObjective o = Objectives.get(ctx, "objective");
                             boolean on = BoolArgumentType.getBool(ctx, "value");
                             Extras.get(ctx.getSource().server).objective(o.getName()).setBoolean("display_auto_update", on);
-                            ctx.getSource().success(msg(on ? "Enabled display auto-update for objective %s" : "Disabled display auto-update for objective %s", o.getName()), true);
+                            ctx.getSource().success(msg(on ? "Enabled display auto-update for objective %s" : "Disabled display auto-update for objective %s", Objectives.name(o)), true);
                             return 0;
                         })))
                         .then(numberFormat(literal("numberformat"), (ctx, f) -> {
@@ -314,10 +315,10 @@ public final class ScoreCommands {
                             NBTTagCompound e = Extras.get(ctx.getSource().server).objective(o.getName());
                             if (f == null) {
                                 e.removeTag("number_format");
-                                ctx.getSource().success(msg("Cleared default number format of objective %s", o.getName()), true);
+                                ctx.getSource().success(msg("Cleared default number format of objective %s", Objectives.name(o)), true);
                             } else {
                                 e.setString("number_format", f);
-                                ctx.getSource().success(msg("Changed default number format of objective %s", o.getName()), true);
+                                ctx.getSource().success(msg("Changed default number format of objective %s", Objectives.name(o)), true);
                             }
                             return 0;
                         })))));
@@ -330,7 +331,7 @@ public final class ScoreCommands {
             ScoreObjective o = Objectives.get(ctx, "objective");
             Integer v = Objectives.value(Objectives.board(ctx.getSource()), name, o);
             if (v == null) {
-                throw Errors.simple("Can't get value of " + o.getName() + " for " + name + "; none is set").create();
+                throw Errors.simple("Can't get value of " + Objectives.name(o) + " for " + name + "; none is set").create();
             }
             ctx.getSource().success(msg("%s has %s [%s]", name, v, o.getDisplayName()), false);
             return v;
@@ -435,11 +436,11 @@ public final class ScoreCommands {
     private static int add(CommandContext<Source> ctx, @Nullable JsonElement display) throws CommandSyntaxException {
         String name = ctx.getArgument("objective", String.class);
         Scoreboard b = Objectives.board(ctx.getSource());
-        if (b.getObjective(name) != null) {
+        if (Objectives.find(b, ctx.getSource().server, name) != null) {
             throw EXISTS.create();
         }
         IScoreCriteria c = criterion(ctx.getArgument("criteria", String.class));
-        ScoreObjective o = b.addScoreObjective(name, c);
+        ScoreObjective o = Objectives.create(b, ctx.getSource().server, name, c);
         if (display != null) {
             o.setDisplayName(legacy(Texts.resolve(display, ctx.getSource(), null)));
         }
@@ -483,6 +484,10 @@ public final class ScoreCommands {
         } else {
             if (now == o) {
                 throw DISPLAY_UNCHANGED.create();
+            }
+            if (o.getDisplayName().length() > 32) {
+                // 1.12.2's client reads at most 32 characters of a shown objective's display name and drops the connection otherwise
+                o.setDisplayName(o.getDisplayName().substring(0, 32));
             }
             b.setObjectiveInDisplaySlot(slot, o);
             ctx.getSource().success(msg("Set display slot %s to show objective %s", slotName, o.getDisplayName()), true);

@@ -350,7 +350,7 @@ public final class Texts {
         String name = sc.get("name").getAsString();
         String objective = sc.get("objective").getAsString();
         Scoreboard board = s.server.getWorld(0).getScoreboard();
-        ScoreObjective o = board.getObjective(objective);
+        ScoreObjective o = com.exiledradio.backportcore.mcfunction.arg.Objectives.find(board, s.server, objective);
         if (o == null) {
             return "";
         }

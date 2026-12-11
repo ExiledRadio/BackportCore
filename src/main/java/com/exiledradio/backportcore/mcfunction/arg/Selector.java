@@ -512,7 +512,7 @@ public final class Selector {
                     Scoreboard board = src.server.getWorld(0).getScoreboard();
                     String holder = holderName(e);
                     for (Map.Entry<String, Range> s : scores.entrySet()) {
-                        ScoreObjective o = board.getObjective(s.getKey());
+                        ScoreObjective o = Objectives.find(board, src.server, s.getKey());
                         if (o == null || !board.entityHasObjective(holder, o)) {
                             return false;
                         }

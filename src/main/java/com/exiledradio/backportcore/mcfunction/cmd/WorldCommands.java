@@ -121,7 +121,9 @@ public final class WorldCommands {
                 .then(literal("query")
                         .then(literal("daytime").executes(ctx -> queryTime(ctx.getSource(), (int) (ctx.getSource().world.getWorldTime() % 24000))))
                         .then(literal("gametime").executes(ctx -> queryTime(ctx.getSource(), (int) (ctx.getSource().world.getTotalWorldTime() % Integer.MAX_VALUE))))
-                        .then(literal("day").executes(ctx -> queryTime(ctx.getSource(), (int) (ctx.getSource().world.getWorldTime() / 24000 % Integer.MAX_VALUE))))));
+                        .then(literal("day").executes(ctx -> queryTime(ctx.getSource(), (int) (ctx.getSource().world.getWorldTime() / 24000 % Integer.MAX_VALUE))))
+                        // 26.1's world clocks: the overworld clock's whole count, days included
+                        .then(literal("time").executes(ctx -> queryTime(ctx.getSource(), (int) (ctx.getSource().world.getWorldTime() % Integer.MAX_VALUE))))));
 
         // ---- weather
         d.register(literal("weather").requires(level(2))
