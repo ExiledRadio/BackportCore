@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "minecraft:multishot",
+      "required": false
+    },
+    {
+      "id": "minecraft:piercing",
+      "required": false
+    }
+  ]
+}

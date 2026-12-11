@@ -17,5 +17,7 @@ public final class ReloadCommand extends CommandReload {
     public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
         super.execute(server, sender, args);
         Tags.reload();
+        // Since 1.9.0: data pack enchantment values too.
+        com.exiledradio.backportcore.enchantment.ModernEnchantments.load(true);
     }
 }

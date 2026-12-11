@@ -80,6 +80,11 @@ public final class Tags {
         return (BiomeTag) handle(TagRegistry.BIOME, id);
     }
 
+    /** An enchantment tag ({@code minecraft:exclusive_set/armor}). Since 1.9.0. */
+    public static EnchantmentTag enchantment(String id) {
+        return (EnchantmentTag) handle(TagRegistry.ENCHANTMENT, id);
+    }
+
     /** @return the tag handle of any registry, made on first ask */
     @SuppressWarnings("unchecked")
     public static <T> Tag<T> get(TagRegistry registry, String id) {
@@ -102,6 +107,7 @@ public final class Tags {
                     case ITEM: tag = new ItemTag(rl); break;
                     case ENTITY_TYPE: tag = new EntityTypeTag(rl); break;
                     case FLUID: tag = new FluidTag(rl); break;
+                    case ENCHANTMENT: tag = new EnchantmentTag(rl); break;
                     default: tag = new BiomeTag(rl); break;
                 }
                 map.put(key, tag);

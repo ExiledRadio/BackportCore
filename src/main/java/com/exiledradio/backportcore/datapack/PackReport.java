@@ -245,6 +245,9 @@ public final class PackReport {
         if (rest.startsWith("recipe/") || rest.startsWith("recipes/")) {
             return "recipes (at startup)";
         }
+        if (rest.startsWith("enchantment/") || rest.startsWith("tags/enchantment/")) {
+            return "enchantments (at startup)";
+        }
         return phase4(rest);
     }
 
@@ -274,6 +277,10 @@ public final class PackReport {
         String four = phase4(rest);
         if (four != null) {
             return four;
+        }
+        if (rest.startsWith("enchantment/")) {
+            // 1.9.0: a world pack changes the values of enchantments the game has; new ones load at startup only.
+            return "enchantment values";
         }
         if (rest.startsWith("worldgen/template_pool/") || rest.startsWith("worldgen/processor_list/")) {
             return "jigsaw blocks";

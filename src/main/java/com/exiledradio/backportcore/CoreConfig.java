@@ -429,6 +429,18 @@ public final class CoreConfig {
         })
         @Setting.Server
         public boolean keepFamilyLootAdditions = false;
+
+        @Config.Comment({
+                "Today's data-driven enchantments: a data pack's enchantment files change the values of the game's",
+                "enchantments (levels, costs, items, exclusive sets, effects), and an enchantment the game lacks is",
+                "added from config/backportcore/datapacks (players need the same pack, as with a mod).",
+                "Enchantments once added keep their place, so worlds' enchanted items never change.",
+                "",
+                "Takes effect the next time the game starts."
+        })
+        @Setting.Server
+        @Config.RequiresMcRestart
+        public boolean enchantments = true;
     }
 
     public static final class Movement {

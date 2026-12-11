@@ -1,0 +1,12 @@
+{
+  "values": [
+    {
+      "id": "minecraft:loyalty",
+      "required": false
+    },
+    {
+      "id": "minecraft:channeling",
+      "required": false
+    }
+  ]
+}
