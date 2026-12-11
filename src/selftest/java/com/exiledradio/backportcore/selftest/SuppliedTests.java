@@ -105,6 +105,10 @@ final class SuppliedTests {
                 owners++;
                 check("supplied: " + row.name + " is left to " + row.owner, mine == null && r.state != null
                         && row.owner.equals(r.state.getBlock().getRegistryName().getNamespace()), r.via);
+            } else if (ForgeRegistries.BLOCKS.containsKey(new ResourceLocation(SelfTestMod.MOD_ID, row.name))) {
+                // The self-test mod's own stand-in (RequestTests' honey_block), a palette source: it wins.
+                check("supplied: " + row.name + " is the self-test mod's", r.state != null
+                        && SelfTestMod.MOD_ID.equals(r.state.getBlock().getRegistryName().getNamespace()), r.via);
             } else if (!ModernBlockScan.uses().containsKey("minecraft:" + row.name) && !listed(row.name)) {
                 check("supplied: " + row.name + " is not registered when nothing uses it", mine == null);
             } else {
@@ -227,6 +231,36 @@ final class SuppliedTests {
         }
         check("supplied: recipe counts", true, SuppliedRecipes.added + " added, " + SuppliedRecipes.decorative + " decorative, "
                 + ownerRows + " owner rows, missing " + SuppliedRecipes.missing());
+        // One line per supplied recipe, to compare one build's recipes with another's.
+        for (String name : added.keySet()) {
+            IRecipe r = ForgeRegistries.RECIPES.getValue(new ResourceLocation(BackportCore.MOD_ID, "supplied/" + name));
+            StringBuilder b = new StringBuilder("SUPPLIED DUMP ").append(name).append(" | ");
+            if (r == null) {
+                b.append("smelting");
+            } else {
+                b.append(stackName(r.getRecipeOutput())).append(" | ").append(r.getClass().getSimpleName()).append(" ")
+                        .append(r instanceof net.minecraftforge.common.crafting.IShapedRecipe ? ((net.minecraftforge.common.crafting.IShapedRecipe) r).getRecipeWidth()
+                                + "x" + ((net.minecraftforge.common.crafting.IShapedRecipe) r).getRecipeHeight() : "").append(" g=").append(r.getGroup());
+                for (net.minecraft.item.crafting.Ingredient in : r.getIngredients()) {
+                    java.util.TreeSet<String> names = new java.util.TreeSet<String>();
+                    for (ItemStack st : in.getMatchingStacks()) {
+                        names.add(stackName(st));
+                    }
+                    b.append(" | ").append(names);
+                }
+            }
+            BackportCore.LOGGER.info(b.toString());
+        }
+        for (Map.Entry<ItemStack, ItemStack> f : FurnaceRecipes.instance().getSmeltingList().entrySet()) {
+            if (f.getValue().getItem().getRegistryName() != null && BackportCore.MOD_ID.equals(f.getValue().getItem().getRegistryName().getNamespace())) {
+                BackportCore.LOGGER.info("SUPPLIED DUMP smelt " + stackName(f.getKey()) + " -> " + stackName(f.getValue()) + " xp="
+                        + FurnaceRecipes.instance().getSmeltingExperience(f.getValue()));
+            }
+        }
+    }
+
+    private static String stackName(ItemStack s) {
+        return s.isEmpty() ? "empty" : s.getItem().getRegistryName() + "@" + s.getMetadata() + "x" + s.getCount();
     }
 
     private static List<IRecipe> makers(ResourceLocation item) {

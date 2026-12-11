@@ -212,8 +212,54 @@ public final class PackRecipes {
     }
 
     @Nullable
+    /**
+     * How a recipe's item ids and tags become 1.12.2's stacks. Data packs use {@link #DEFAULT}; Core's supplied
+     * blocks' table resolves its own way ({@code supply.SuppliedRecipes}). Since 1.9.0.
+     */
+    public interface Resolver {
+        /** @return this game's stack for an item id, or EMPTY */
+        ItemStack item(String id, @Nullable PackFormat format);
+
+        /** Adds what a tag holds: stacks, Core item tags, ore names. */
+        void tag(String tag, List<ItemStack> items, List<ItemTag> tags, List<String> ores);
+
+        /** @return true to list a mixed ingredient's ore name's stacks before its items */
+        default boolean oresFirst() {
+            return false;
+        }
+    }
+
+    /** Data packs': {@link ModernLoot#item} and Core's item tags. */
+    public static final Resolver DEFAULT = new Resolver() {
+        @Override
+        public ItemStack item(String id, @Nullable PackFormat format) {
+            return ModernLoot.item(id, format);
+        }
+
+        @Override
+        public void tag(String tag, List<ItemStack> items, List<ItemTag> tags, List<String> ores) {
+            tags.add(Tags.item(tag));
+        }
+    };
+
+    /**
+     * A crafting recipe (shaped, shapeless, transmute) of any version's JSON, its items resolved this way. Since 1.9.0.
+     *
+     * @return the recipe, or null when its result or an ingredient is not in this game
+     */
+    @Nullable
+    public static IRecipe crafting(JsonObject json, @Nullable PackFormat format, Resolver resolver) {
+        return build(ModernLoot.name(ModernLoot.string(json, "type", "crafting_shaped")), json, format, resolver);
+    }
+
+    @Nullable
     private static IRecipe build(String type, JsonObject json, @Nullable PackFormat format) {
-        ItemStack result = result(json.get("result"), json, format);
+        return build(type, json, format, DEFAULT);
+    }
+
+    @Nullable
+    private static IRecipe build(String type, JsonObject json, @Nullable PackFormat format, Resolver resolver) {
+        ItemStack result = result(json.get("result"), json, format, resolver);
         if (result.isEmpty()) {
             return null;
         }
@@ -221,11 +267,11 @@ public final class PackRecipes {
         if ("crafting_shapeless".equals(type) || "crafting_transmute".equals(type)) {
             NonNullList<Ingredient> input = NonNullList.create();
             if ("crafting_transmute".equals(type)) {
-                input.add(ingredient(json.get("input"), format));
-                input.add(ingredient(json.get("material"), format));
+                input.add(ingredient(json.get("input"), format, resolver));
+                input.add(ingredient(json.get("material"), format, resolver));
             } else {
                 for (JsonElement e : json.getAsJsonArray("ingredients")) {
-                    input.add(ingredient(e, format));
+                    input.add(ingredient(e, format, resolver));
                 }
             }
             for (Ingredient i : input) {
@@ -239,7 +285,7 @@ public final class PackRecipes {
         Map<Character, Ingredient> key = new LinkedHashMap<Character, Ingredient>();
         key.put(' ', Ingredient.EMPTY);
         for (Map.Entry<String, JsonElement> e : json.getAsJsonObject("key").entrySet()) {
-            Ingredient i = ingredient(e.getValue(), format);
+            Ingredient i = ingredient(e.getValue(), format, resolver);
             if (i == null) {
                 return null;
             }
@@ -516,6 +562,11 @@ public final class PackRecipes {
      * sits beside the result before 1.20.5.
      */
     static ItemStack result(@Nullable JsonElement r, JsonObject recipe, @Nullable PackFormat format) {
+        return result(r, recipe, format, DEFAULT);
+    }
+
+    /** A recipe's result (an id, or an object with {@code id}/{@code item} and {@code count}). Since 1.9.0. */
+    public static ItemStack result(@Nullable JsonElement r, JsonObject recipe, @Nullable PackFormat format, Resolver resolver) {
         if (r == null || r.isJsonNull()) {
             return ItemStack.EMPTY;
         }
@@ -530,7 +581,7 @@ public final class PackRecipes {
                 count = o.get("count").getAsInt();
             }
         }
-        ItemStack stack = ModernLoot.item(id, format);
+        ItemStack stack = resolver.item(id, format);
         if (stack.isEmpty()) {
             return stack;
         }
@@ -551,42 +602,49 @@ public final class PackRecipes {
      */
     @Nullable
     static Ingredient ingredient(@Nullable JsonElement e, @Nullable PackFormat format) {
+        return ingredient(e, format, DEFAULT);
+    }
+
+    /** One ingredient of any version's JSON, resolved this way; null when none of its items exist. Since 1.9.0. */
+    @Nullable
+    public static Ingredient ingredient(@Nullable JsonElement e, @Nullable PackFormat format, Resolver resolver) {
         if (e == null || e.isJsonNull()) {
             return null;
         }
         List<ItemStack> items = new ArrayList<ItemStack>();
         List<ItemTag> tags = new ArrayList<ItemTag>();
         List<String> ores = new ArrayList<String>();
-        collect(e, format, items, tags, ores);
+        collect(e, format, items, tags, ores, resolver);
         if (items.isEmpty() && tags.isEmpty() && ores.isEmpty()) {
             return null;
         }
-        return new PackIngredient(items, tags, ores);
+        return new PackIngredient(items, tags, ores, resolver.oresFirst());
     }
 
-    private static void collect(JsonElement e, @Nullable PackFormat format, List<ItemStack> items, List<ItemTag> tags, List<String> ores) {
+    private static void collect(JsonElement e, @Nullable PackFormat format, List<ItemStack> items, List<ItemTag> tags, List<String> ores,
+            Resolver resolver) {
         if (e.isJsonArray()) {
             for (JsonElement c : e.getAsJsonArray()) {
-                collect(c, format, items, tags, ores);
+                collect(c, format, items, tags, ores, resolver);
             }
             return;
         }
         if (e.isJsonPrimitive()) {
             String s = e.getAsString();
             if (s.startsWith("#")) {
-                tags.add(Tags.item(s.substring(1)));
+                resolver.tag(s.substring(1), items, tags, ores);
             } else {
-                add(items, ModernLoot.item(s, format));
+                add(items, resolver.item(s, format));
             }
             return;
         }
         JsonObject o = e.getAsJsonObject();
         if (o.has("tag")) {
-            tags.add(Tags.item(o.get("tag").getAsString()));
+            resolver.tag(o.get("tag").getAsString(), items, tags, ores);
         } else if (o.has("ore")) {
             ores.add(o.get("ore").getAsString());
         } else if (o.has("item")) {
-            ItemStack s = ModernLoot.item(o.get("item").getAsString(), format);
+            ItemStack s = resolver.item(o.get("item").getAsString(), format);
             if (!s.isEmpty() && o.has("data")) {
                 s = s.copy();
                 s.setItemDamage(o.get("data").getAsInt());
@@ -613,17 +671,23 @@ public final class PackRecipes {
         @Nullable
         private IntList packed;
 
-        PackIngredient(List<ItemStack> items, List<ItemTag> tags, List<String> ores) {
+        private final boolean oresFirst;
+
+        PackIngredient(List<ItemStack> items, List<ItemTag> tags, List<String> ores, boolean oresFirst) {
             super(0);
             this.items = items;
             this.tags = tags;
             this.ores = ores;
+            this.oresFirst = oresFirst;
         }
 
         @Override
         public ItemStack[] getMatchingStacks() {
             if (this.stacks == null) {
                 List<ItemStack> all = new ArrayList<ItemStack>();
+                if (this.oresFirst) {
+                    oreStacks(all);
+                }
                 for (ItemStack s : this.items) {
                     expand(s, all);
                 }
@@ -632,14 +696,20 @@ public final class PackRecipes {
                         expand(s, all);
                     }
                 }
-                for (String ore : this.ores) {
-                    for (ItemStack s : OreDictionary.getOres(ore, false)) {
-                        expand(s, all);
-                    }
+                if (!this.oresFirst) {
+                    oreStacks(all);
                 }
                 this.stacks = all.toArray(new ItemStack[0]);
             }
             return this.stacks;
+        }
+
+        private void oreStacks(List<ItemStack> into) {
+            for (String ore : this.ores) {
+                for (ItemStack s : OreDictionary.getOres(ore, false)) {
+                    expand(s, into);
+                }
+            }
         }
 
         private static void expand(ItemStack s, List<ItemStack> into) {
