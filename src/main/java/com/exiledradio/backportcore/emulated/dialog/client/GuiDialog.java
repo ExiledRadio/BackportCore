@@ -1,7 +1,7 @@
 package com.exiledradio.backportcore.emulated.dialog.client;
 
 import com.exiledradio.backportcore.emulated.EntityDisplay;
-import com.exiledradio.backportcore.emulated.ModernText;
+import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.emulated.dialog.Dialogs;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -70,7 +70,7 @@ public class GuiDialog extends GuiScreen {
         this.middle.clear();
         this.footer.clear();
         this.inputs.clear();
-        this.title = ModernText.of(this.dialog.get("title"));
+        this.title = Texts.build(this.dialog.get("title"));
         JsonElement body = this.dialog.get("body");
         if (body != null) {
             for (JsonElement b : body.isJsonArray() ? body.getAsJsonArray() : one(body)) {
@@ -162,7 +162,7 @@ public class GuiDialog extends GuiScreen {
     private void body(JsonObject b) {
         String t = Dialogs.type(b);
         if ("plain_message".equals(t)) {
-            this.middle.add(new Text(ModernText.of(b.get("contents")), b.has("width") ? b.get("width").getAsInt() : 200));
+            this.middle.add(new Text(Texts.build(b.get("contents")), b.has("width") ? b.get("width").getAsInt() : 200));
         } else if ("item".equals(t)) {
             ItemStack stack = ItemStack.EMPTY;
             try {
@@ -176,7 +176,7 @@ public class GuiDialog extends GuiScreen {
                 JsonElement d = b.get("description");
                 JsonElement contents = d.isJsonObject() && d.getAsJsonObject().has("contents") ? d.getAsJsonObject().get("contents") : d;
                 int w = d.isJsonObject() && d.getAsJsonObject().has("width") ? d.getAsJsonObject().get("width").getAsInt() : 200;
-                description = new Text(ModernText.of(contents), w);
+                description = new Text(Texts.build(contents), w);
             }
             this.middle.add(new Item(stack, description, !b.has("show_decorations") || b.get("show_decorations").getAsBoolean(),
                     !b.has("show_tooltip") || b.get("show_tooltip").getAsBoolean(), b.has("width") ? b.get("width").getAsInt() : 16,
@@ -186,7 +186,7 @@ public class GuiDialog extends GuiScreen {
 
     private void input(JsonObject i) {
         String key = i.has("key") ? i.get("key").getAsString() : "";
-        ITextComponent label = ModernText.of(i.get("label"));
+        ITextComponent label = Texts.build(i.get("label"));
         int width = i.has("width") ? i.get("width").getAsInt() : 200;
         boolean labelVisible = !i.has("label_visible") || i.get("label_visible").getAsBoolean();
         Input input;
@@ -601,7 +601,7 @@ public class GuiDialog extends GuiScreen {
 
         Button(JsonObject json, int w) {
             this.json = json;
-            this.button = new GuiButton(0, 0, 0, w, 20, ModernText.of(json.get("label")).getFormattedText());
+            this.button = new GuiButton(0, 0, 0, w, 20, Texts.build(json.get("label")).getFormattedText());
         }
 
         @Override
@@ -626,7 +626,7 @@ public class GuiDialog extends GuiScreen {
             this.button.enabled = !GuiDialog.this.waiting;
             this.button.drawButton(GuiDialog.this.mc, hoverable ? mouseX : -1, hoverable ? mouseY : -1, pt);
             if (hoverable && this.json.has("tooltip") && over(mouseX, mouseY)) {
-                ITextComponent tip = ModernText.of(this.json.get("tooltip"));
+                ITextComponent tip = Texts.build(this.json.get("tooltip"));
                 return () -> drawHoveringText(GuiDialog.this.fontRenderer.listFormattedStringToWidth(tip.getFormattedText(), 200), mouseX, mouseY);
             }
             return null;
@@ -818,7 +818,7 @@ public class GuiDialog extends GuiScreen {
                     this.index = this.ids.size();
                 }
                 this.ids.add(id);
-                this.names.add(o.isJsonObject() && o.getAsJsonObject().has("display") ? ModernText.of(o.getAsJsonObject().get("display"))
+                this.names.add(o.isJsonObject() && o.getAsJsonObject().has("display") ? Texts.build(o.getAsJsonObject().get("display"))
                         : new TextComponentString(id));
             }
             this.button = new GuiButton(0, 0, 0, Math.max(1, Math.min(1024, w)), 20, "");

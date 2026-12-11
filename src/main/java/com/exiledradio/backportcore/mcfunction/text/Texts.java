@@ -252,8 +252,9 @@ public final class Texts {
         return v.equals("true") || v.equals("1b") || v.equals("1");
     }
 
+    /** @return 1.12.2's click event of today's (1.21.5: {@code url}, {@code command}, {@code page}; before: {@code value}) */
     @Nullable
-    private static ClickEvent click(JsonObject c) {
+    public static ClickEvent click(JsonObject c) {
         String action = c.has("action") ? c.get("action").getAsString() : "";
         String value;
         if (c.has("value")) {
@@ -494,6 +495,26 @@ public final class Texts {
             return new JsonPrimitive(((NBTPrimitive) v).getDouble() % 1 == 0 ? (Number) ((NBTPrimitive) v).getLong() : ((NBTPrimitive) v).getDouble());
         }
         return new JsonPrimitive(v.toString());
+    }
+
+    /** @return the component of a JSON string as NBT stores it ({@code '"hi"'}, {@code '{"text":"hi"}'}), or of plain text; never throws */
+    public static ITextComponent parse(@Nullable String json) {
+        if (json == null || json.isEmpty()) {
+            return new TextComponentString("");
+        }
+        try {
+            return build(new JsonParser().parse(json));
+        } catch (RuntimeException e) {
+            return new TextComponentString(json);
+        }
+    }
+
+    /** @return the component of an NBT tag: a string (JSON before 1.21.5, plain after), a compound or a list */
+    public static ITextComponent ofNbt(@Nullable NBTBase t) {
+        if (t == null) {
+            return new TextComponentString("");
+        }
+        return build(nbtToJson(t, t instanceof NBTTagString && looksJson(((NBTTagString) t).getString())));
     }
 
     /** The plain text of a name held in NBT (JSON string, plain string, or 1.21.5's compound). */

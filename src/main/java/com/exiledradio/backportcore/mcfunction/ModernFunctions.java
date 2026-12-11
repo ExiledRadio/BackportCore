@@ -40,6 +40,12 @@ public final class ModernFunctions {
 
     public static void preInit() {
         ForcedChunks.preInit();
+        if (on()) {
+            // An enchantment's run_function (Phase 6b) through this engine.
+            EffectFunctions.install();
+            // Item components in commands through Phase 5's codec.
+            com.exiledradio.backportcore.datapack.component.CommandComponents.install();
+        }
         MinecraftForge.EVENT_BUS.register(new ModernFunctions.Ticker());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.mcfunction.cmd.BossbarCommands.Events());
     }

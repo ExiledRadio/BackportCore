@@ -198,6 +198,23 @@ final class FunctionTests {
                     && run("execute if blocks " + xyz(at.up(6)) + " " + xyz(at.up(6)) + " " + xyz(at.up(7)) + " all") == 0, "");
             run("execute positioned " + xyz(at.up(8)) + " summon minecraft:armor_stand run tag @s add bcst_fn_sum");
             check("execute: summon", tagged(w, "bcst_fn_sum").size() == 1, "");
+            if (com.exiledradio.backportcore.emulated.EmulatedContent.entities()) {
+                // Today's ids of Core's emulated entities (Phase 8/9) through summon.
+                run("summon minecraft:marker " + xyz(at.up(8)) + " {Tags:[\"bcst_fn_mark\"]}");
+                List<Entity> mark = tagged(w, "bcst_fn_mark");
+                check("summon: minecraft:marker is Core's marker", mark.size() == 1 && mark.get(0) instanceof com.exiledradio.backportcore.emulated.EntityMarker, mark);
+                run("summon minecraft:text_display " + xyz(at.up(8)) + " {Tags:[\"bcst_fn_txt\"],text:'\"Hi\"'}");
+                List<Entity> txt = tagged(w, "bcst_fn_txt");
+                String saved = txt.size() == 1 ? txt.get(0).writeToNBT(new net.minecraft.nbt.NBTTagCompound()).toString() : "";
+                check("summon: minecraft:text_display is Core's, with its text", txt.size() == 1
+                        && txt.get(0) instanceof com.exiledradio.backportcore.emulated.EntityDisplay.TextDisplay && saved.contains("Hi"), saved);
+                for (Entity e : mark) {
+                    e.setDead();
+                }
+                for (Entity e : txt) {
+                    e.setDead();
+                }
+            }
             run("execute positioned " + (at.getX() + 0.5) + " " + (at.getY() + 9) + " " + (at.getZ() + 0.5) + " rotated 90 0 run summon minecraft:armor_stand ^ ^ ^2 {Tags:[\"bcst_fn_loc\"],NoGravity:1b}");
             List<Entity> loc = tagged(w, "bcst_fn_loc");
             check("execute: rotated and local coordinates", loc.size() == 1 && Math.abs(loc.get(0).posX - (at.getX() + 0.5 - 2)) < 0.01, loc.isEmpty() ? "" : loc.get(0).posX + "," + loc.get(0).posZ);

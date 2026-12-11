@@ -239,7 +239,9 @@ public final class EntityNbt {
         if (tag != null) {
             out.setTag("tag", tag);
         }
-        NBTTagCompound components = ItemComponents.get().fromLegacy(legacy.hasKey("tag", 10) ? legacy.getCompoundTag("tag") : null, damage, damageable);
+        NBTTagCompound components = stack.isEmpty()
+                ? ItemComponents.get().fromLegacy(legacy.hasKey("tag", 10) ? legacy.getCompoundTag("tag") : null, damage, damageable)
+                : ItemComponents.get().read(stack);
         if (!components.isEmpty()) {
             out.setTag("components", components);
         }
@@ -299,11 +301,11 @@ public final class EntityNbt {
             }
             tag.merge(t);
         }
-        if (modern.hasKey("components", 10)) {
-            ItemComponents.get().toLegacy(modern.getCompoundTag("components"), tag, damage);
-        }
         base.setItemDamage(damage[0]);
         base.setTagCompound(tag.isEmpty() ? null : tag);
+        if (modern.hasKey("components", 10)) {
+            base = ItemComponents.get().apply(base, modern.getCompoundTag("components"));
+        }
         return base;
     }
 

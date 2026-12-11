@@ -272,7 +272,7 @@ public final class Things {
         if (component.equals("minecraft:damage") && value == null) {
             return s.isItemStackDamageable();
         }
-        return ItemComponents.get().has(s.getTagCompound(), s.getItemDamage(), s.isItemStackDamageable(), component, value);
+        return ItemComponents.get().has(s, component, value);
     }
 
     // ---- blocks

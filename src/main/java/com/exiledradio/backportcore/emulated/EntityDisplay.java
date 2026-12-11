@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.emulated;
 
+import com.exiledradio.backportcore.mcfunction.text.Texts;
+
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.structure.ModernPalette;
 
@@ -485,7 +487,7 @@ public abstract class EntityDisplay extends Entity {
 
         @Override
         protected void draw(NBTTagCompound out) {
-            ITextComponent text = ModernText.ofNbt(this.modern.getTag("text"));
+            ITextComponent text = Texts.ofNbt(this.modern.getTag("text"));
             out.setString("text", ITextComponent.Serializer.componentToJson(text));
             out.setInteger("width", this.modern.hasKey("line_width") ? this.modern.getInteger("line_width") : 200);
             out.setInteger("background", this.modern.hasKey("background") ? this.modern.getInteger("background") : 0x40000000);

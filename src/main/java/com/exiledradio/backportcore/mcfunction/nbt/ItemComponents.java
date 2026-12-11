@@ -38,8 +38,29 @@ public interface ItemComponents {
         return value == null || net.minecraft.nbt.NBTUtil.areNBTEquals(value, mine.getTag(key), true);
     }
 
+    /** A stack with components applied (give, item NBT). The default goes through {@link #toLegacy}. */
+    default net.minecraft.item.ItemStack apply(net.minecraft.item.ItemStack stack, NBTTagCompound components) {
+        NBTTagCompound tag = stack.hasTagCompound() ? stack.getTagCompound().copy() : new NBTTagCompound();
+        int[] damage = {stack.getItemDamage()};
+        toLegacy(components, tag, damage);
+        net.minecraft.item.ItemStack out = stack.copy();
+        out.setItemDamage(damage[0]);
+        out.setTagCompound(tag.isEmpty() ? null : tag);
+        return out;
+    }
+
+    /** A stack's components. The default goes through {@link #fromLegacy}. */
+    default NBTTagCompound read(net.minecraft.item.ItemStack stack) {
+        return fromLegacy(stack.getTagCompound(), stack.getItemDamage(), stack.isItemStackDamageable());
+    }
+
+    /** @return true when the stack has the component with that value */
+    default boolean has(net.minecraft.item.ItemStack stack, String component, @Nullable NBTBase value) {
+        return has(stack.getTagCompound(), stack.getItemDamage(), stack.isItemStackDamageable(), component, value);
+    }
+
     final class Holder {
-        static ItemComponents current = new Basic();
+        static volatile ItemComponents current = new Basic();
 
         private Holder() {
         }

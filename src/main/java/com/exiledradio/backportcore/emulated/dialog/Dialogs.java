@@ -2,7 +2,7 @@ package com.exiledradio.backportcore.emulated.dialog;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.WorldPackSync;
-import com.exiledradio.backportcore.emulated.ModernText;
+import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.structure.WorldFiles;
 import com.google.gson.JsonArray;
@@ -183,7 +183,7 @@ public final class Dialogs {
             e = new JsonParser().parse(reader);
         } catch (Exception json) {
             try {
-                e = ModernText.json(JsonToNBT.getTagFromJson(t));
+                e = Texts.nbtToJson(JsonToNBT.getTagFromJson(t), false);
             } catch (Exception snbt) {
                 return null;
             }
@@ -308,14 +308,14 @@ public final class Dialogs {
     /** @return a dialog as chat lines for a client without Core: title, text, then the buttons that work from chat */
     public static List<ITextComponent> asChat(JsonObject dialog) {
         List<ITextComponent> out = new ArrayList<ITextComponent>();
-        ITextComponent title = ModernText.of(dialog.get("title"));
+        ITextComponent title = Texts.build(dialog.get("title"));
         title.getStyle().setBold(true);
         out.add(title);
         if (dialog.has("body")) {
             JsonElement body = dialog.get("body");
             for (JsonElement b : body.isJsonArray() ? body.getAsJsonArray() : single(body)) {
                 if (b.isJsonObject() && "plain_message".equals(stripped(b.getAsJsonObject().get("type")))) {
-                    out.add(ModernText.of(b.getAsJsonObject().get("contents")));
+                    out.add(Texts.build(b.getAsJsonObject().get("contents")));
                 }
             }
         }
@@ -326,10 +326,10 @@ public final class Dialogs {
             if (click == null) {
                 continue;
             }
-            ITextComponent label = new TextComponentString("[").appendSibling(ModernText.of(button.get("label"))).appendText("]");
+            ITextComponent label = new TextComponentString("[").appendSibling(Texts.build(button.get("label"))).appendText("]");
             Style s = label.getStyle().setColor(TextFormatting.GREEN).setClickEvent(click);
             if (button.has("tooltip")) {
-                s.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, ModernText.of(button.get("tooltip"))));
+                s.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, Texts.build(button.get("tooltip"))));
             }
             if (n++ > 0) {
                 row.appendText(" ");
@@ -402,7 +402,7 @@ public final class Dialogs {
             return null;
         }
         a.addProperty("action", type);
-        return ModernText.click(a);
+        return Texts.click(a);
     }
 
     /** @return {@code template} with each {@code $(key)} replaced by that input's value (as today's dynamic actions do) */

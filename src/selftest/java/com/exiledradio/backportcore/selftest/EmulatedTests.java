@@ -4,7 +4,7 @@ import com.exiledradio.backportcore.emulated.BlockModernLight;
 import com.exiledradio.backportcore.emulated.EmulatedContent;
 import com.exiledradio.backportcore.emulated.EntityDisplay;
 import com.exiledradio.backportcore.emulated.EntityMarker;
-import com.exiledradio.backportcore.emulated.ModernText;
+import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.emulated.dialog.Dialogs;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.google.gson.JsonObject;
@@ -189,7 +189,7 @@ final class EmulatedTests {
             } else {
                 check("emulated: text display made", false, text);
             }
-            ITextComponent hover = ModernText.parse("{\"text\":\"a\",\"extra\":[{\"text\":\"b\",\"click_event\":{\"action\":\"run_command\",\"command\":\"say hi\"},"
+            ITextComponent hover = Texts.parse("{\"text\":\"a\",\"extra\":[{\"text\":\"b\",\"click_event\":{\"action\":\"run_command\",\"command\":\"say hi\"},"
                     + "\"hover_event\":{\"action\":\"show_text\",\"value\":\"tip\"}}]}");
             ITextComponent b = hover.getSiblings().isEmpty() ? null : hover.getSiblings().get(0);
             check("emulated: modern click and hover events", b != null && b.getStyle().getClickEvent() != null

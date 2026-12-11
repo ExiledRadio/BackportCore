@@ -2202,7 +2202,7 @@ User guide: DATA_PACKS.md.
 - `emulated` (1.9.0, data packs on): `EntityMarker`, `EntityDisplay` (`BlockDisplay`, `ItemDisplay`, `TextDisplay`;
   `merge(nbt)` sets today's keys, `matrix(nbt)` turns a transformation into a GL matrix), `BlockModernLight`,
   `EmulatedContent` (ids `backportcore:marker`, `block_display`, `item_display`, `text_display`, `light`; mapped from
-  today's in `ModernPalette`), `ModernText` (today's text components, JSON or NBT, as 1.12.2's).
+  today's in `ModernPalette`), `mcfunction.text.Texts` (today's text components, JSON or NBT, as 1.12.2's: `build`, `parse`, `ofNbt`, `resolve`).
 - `emulated.dialog.Dialogs` (1.9.0): `find(id)`, `parse(text)` (an id or the dialog written out, named dialogs put in
   place), `show(player, dialog)`, `clear(player)`, `onCustom(listener)` for `custom` actions, `fill(template, values)`.
 - `tag.PackTagOres`: data packs' `c:`, `forge:`, `ore:` and vanilla item tags into the Ore Dictionary, in post-init
