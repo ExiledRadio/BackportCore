@@ -2175,7 +2175,7 @@ MANA.has(player); MANA.remove(player); MANA.getExisting(player);   // null when 
   `backportcore_att` channel; a client gets everything again when it logs in, changes dimension, respawns, starts
   tracking an entity or starts watching a chunk. Client-side sets stay on the client.
 
-## Data packs (`datapack.*`, `loot.ModernLoot`, `advancement.PackAdvancements`, 1.9.0)
+## Data packs (`datapack.*`, `loot.ModernLoot`, `advancement.PackAdvancements`, `enchantment.*`, 1.9.0)
 
 User guide: DATA_PACKS.md.
 
@@ -2211,6 +2211,13 @@ User guide: DATA_PACKS.md.
   `Explosion`. Core fires `lightning_strike`, `filled_bucket` (buckets that fire `FillBucketEvent`),
   `ride_entity_in_lava`, `fall_after_explosion` and `player_generates_container_loot` itself.
 - `predicate.ModernPredicates.blockMatches/isBlock/state`: today's block predicate, block id and state properties.
+- `enchantment.ModernEnchantments` (P150-P153): data pack enchantments. `resolve(id)` (today's id, family ones too),
+  `modernId(enchantment)`, `definition(enchantment)` (the file in effect), `change(enchantment)`, `hasComponent(id)`,
+  `notes()`, `describeChanges()`. New ones are `DataEnchantment`. A backport's enchantment needs nothing: its today's
+  file in Core's built-in pack is the base packs are compared with, and its code effects stay unless a pack changes
+  `damage` or `damage_protection`.
+- `enchantment.FunctionRunner.set(runner)`: what runs an effect's `run_function` (1.12.2's function manager until the
+  command engine). `EffectConditions.setItemTest(test)`: the item predicate requirements use.
 
 ## Helpers
 

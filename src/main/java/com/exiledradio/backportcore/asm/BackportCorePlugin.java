@@ -124,6 +124,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             FbpPlaceLightTransformer.class.getName(),
             InfiniteEffectsTransformer.class.getName(),
             AttachToFullBlocksTransformer.class.getName(),
+            EnchantmentsTransformer.class.getName(),
     };
 
     @Override

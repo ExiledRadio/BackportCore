@@ -18,5 +18,7 @@ public final class ReloadCommand extends CommandReload {
         super.execute(server, sender, args);
         Tags.reload();
         com.exiledradio.backportcore.datapack.registry.DataRegistries.reloadServer();
+        // Since 1.9.0: data pack enchantment values too.
+        com.exiledradio.backportcore.enchantment.ModernEnchantments.load(true);
     }
 }

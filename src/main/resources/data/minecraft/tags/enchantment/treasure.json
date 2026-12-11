@@ -1,0 +1,20 @@
+{
+  "values": [
+    "minecraft:binding_curse",
+    "minecraft:vanishing_curse",
+    {
+      "id": "minecraft:swift_sneak",
+      "required": false
+    },
+    {
+      "id": "minecraft:soul_speed",
+      "required": false
+    },
+    "minecraft:frost_walker",
+    "minecraft:mending",
+    {
+      "id": "minecraft:wind_burst",
+      "required": false
+    }
+  ]
+}

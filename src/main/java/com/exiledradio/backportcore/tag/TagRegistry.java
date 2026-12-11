@@ -16,7 +16,9 @@ public enum TagRegistry {
     ENTITY_TYPE("entity_types", "entity_type"),
     FLUID("fluids", "fluid"),
     /** Read through {@link com.exiledradio.backportcore.structure.DataTags}, as structures have always read them. */
-    BIOME("worldgen/biome");
+    BIOME("worldgen/biome"),
+    /** 1.21's enchantment tags ({@code exclusive_set/armor}, {@code in_enchanting_table}). Since 1.9.0. */
+    ENCHANTMENT("enchantment");
 
     private final List<String> folders;
 

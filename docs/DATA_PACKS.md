@@ -3,7 +3,7 @@
 Since Core 1.8.0 (advancements, triggers and predicates complete in 1.9.0), data packs made for 1.13 through 26.x load
 on 1.12.2. A pack does what it does on its own version
 wherever 1.12.2 and the installed backports have the content. Setting `dataPacks.enabled` (on by default; takes
-effect at the next start). Code: `datapack`, `tag`, `loot`, `recipe`, `advancement`.
+effect at the next start). Code: `datapack`, `tag`, `loot`, `recipe`, `advancement`, `enchantment`.
 
 ## Where packs go
 
@@ -11,7 +11,7 @@ effect at the next start). Code: `datapack`, `tag`, `loot`, `recipe`, `advanceme
 |---|---|---|
 | `config/backportcore/datapacks/` | everything below | at startup |
 | `config/backportcore/structures/` | the same (its old name) | the same |
-| `<world>/datapacks/` | loot tables, advancements, predicates, item modifiers, jigsaw pools and templates, damage types, villager trades | when the world loads; advancements, damage types and trades again on `/reload` |
+| `<world>/datapacks/` | loot tables, advancements, predicates, item modifiers, jigsaw pools and templates, damage types, villager trades, enchantment values | when the world loads; advancements, damage types, trades and enchantment values again on `/reload` |
 
 A pack is a folder, a `.zip` or a `.jar`, laid out as on its own version (`pack.mcmeta`, `data/<namespace>/...`). A
 zip with one top folder is read from inside it. A world's packs are read only as folders.
@@ -37,11 +37,12 @@ read as the lowest version it names writes them: in a 1.20 pack, `minecraft:gras
 | Advancements | `advancement(s)/` | Replace 1.12.2's or a mod's of the same id. See below. |
 | Predicates | `predicate(s)/` | Read by loot tables' `reference` condition. Entity and location tests read as on later versions, 1.20's condition lists too. |
 | Item modifiers | `item_modifier(s)/` | Read by loot tables' `reference` function. |
+| Enchantments | `enchantment/`, `tags/enchantment/` | Change 1.12.2's and the backports' enchantments, or add new ones. See below. |
 | Jigsaw structures | `worldgen/structure`, `structure_set`, `template_pool`, `processor_list`, `structure(s)/*.nbt` | New structures generate. Packs that change vanilla's structures do not yet. |
 
 | Registries | `damage_type`, `trim_pattern`, `trim_material`, `painting_variant`, `wolf_variant`, `frog_variant`, `cat_variant`, `pig_variant`, `cow_variant`, `chicken_variant`, `banner_pattern`, `jukebox_song`, `villager_trade`, `trade_set` | See below. |
 
-Not read yet: functions and commands, enchantments, dimensions, worldgen features, biomes and terrain. A world
+Not read yet: functions and commands (an enchantment's `run_function` excepted), dimensions, worldgen features, biomes and terrain. A world
 pack's recipes, tags and client-drawn registries are not read (the client would need them too).
 
 ### Registries
@@ -90,6 +91,34 @@ not told the movement keys). Structure tags read the pack's tag file, a backport
 Anything else 1.12.2 cannot test is impossible, never easier: a trigger nobody fires
 (`minecraft:kill_mob_near_sculk_catalyst`), a test Core does not know. A missing icon is a barrier. Reward recipes
 that are not in the game are left out, and reward functions are not run. The report and `debug.log` name each.
+
+### Enchantments
+
+Core ships today's file for each of 1.12.2's enchantments and the family's (`backportcore_data/enchantment/`) and
+today's enchantment tags. With no pack nothing changes. A pack's file changes only what it writes differently from
+that built-in one: `max_level`, `weight`, `min_cost`, `max_cost`, `supported_items`, `primary_items`, `slots`,
+`exclusive_set` and `effects`. `anvil_cost` becomes 1.12.2's rarity (1 common, 2 uncommon, up to 5 rare, above very
+rare), which also sets the repair cost; the weight stays the file's. Tags decide the rest once a pack writes them:
+`#in_enchanting_table` (otherwise treasure), `#curse`, and the `exclusive_set` tags. Setting
+`dataPacks.enchantments`.
+
+A file whose id 1.12.2 has no enchantment for adds one, from a jar or a global pack, at startup; the client needs
+the same pack. Its numeric id is kept in `config/backportcore/data_enchantments.txt`: an enchantment whose pack is
+gone stays as a placeholder, so books and tools in a world keep their other enchantments and get it back with the
+pack. A world's packs change values only.
+
+Effects run on 1.12.2's events: `damage`, `damage_protection`, `damage_immunity`, `armor_effectiveness`, `knockback`,
+`attributes`, `post_attack`, `tick`, `location_changed`, `hit_block`, `projectile_spawned`, `item_damage`,
+`block_experience`, `mob_experience` and `repair_with_xp`. Value effects (`add`, `multiply`, `set`,
+`remove_binomial`, `all_of`) and level-based values (`linear`, `clamped`, `fraction`, `levels_squared`, `lookup`,
+`exponent`) read as today; requirements are loot conditions. Entity effects: `apply_mob_effect`, `damage_entity`,
+`ignite`, `explode`, `play_sound`, `spawn_particles`, `summon_entity`, `change_item_damage`, `replace_block`,
+`replace_disk`, `apply_impulse`, `apply_exhaustion` and `run_function`, which runs the pack's `.mcfunction` with
+1.12.2's commands. Components 1.12.2 has no place for (`crossbow_charge_time`, `trident_spin_attack_strength`,
+`equipment_drops`, ...) are named in `debug.log`.
+
+A 1.12.2 or mod enchantment keeps its own code effects; a pack's `damage` and `damage_protection` replace them, and
+its other effects run on top. Villagers' enchanted books still pick from every enchantment, not `#tradeable`.
 
 ### Loot conditions and functions
 

@@ -1,0 +1,86 @@
+{
+  "values": [
+    "minecraft:binding_curse",
+    "minecraft:vanishing_curse",
+    {
+      "id": "minecraft:riptide",
+      "required": false
+    },
+    {
+      "id": "minecraft:channeling",
+      "required": false
+    },
+    {
+      "id": "minecraft:wind_burst",
+      "required": false
+    },
+    "minecraft:frost_walker",
+    {
+      "id": "minecraft:lunge",
+      "required": false
+    },
+    "minecraft:sharpness",
+    "minecraft:smite",
+    "minecraft:bane_of_arthropods",
+    {
+      "id": "minecraft:impaling",
+      "required": false
+    },
+    "minecraft:power",
+    {
+      "id": "minecraft:density",
+      "required": false
+    },
+    {
+      "id": "minecraft:breach",
+      "required": false
+    },
+    {
+      "id": "minecraft:piercing",
+      "required": false
+    },
+    "minecraft:sweeping_edge",
+    {
+      "id": "minecraft:multishot",
+      "required": false
+    },
+    "minecraft:fire_aspect",
+    "minecraft:flame",
+    "minecraft:knockback",
+    "minecraft:punch",
+    "minecraft:protection",
+    "minecraft:blast_protection",
+    "minecraft:fire_protection",
+    "minecraft:projectile_protection",
+    "minecraft:feather_falling",
+    "minecraft:fortune",
+    "minecraft:looting",
+    "minecraft:silk_touch",
+    "minecraft:luck_of_the_sea",
+    "minecraft:efficiency",
+    {
+      "id": "minecraft:quick_charge",
+      "required": false
+    },
+    "minecraft:lure",
+    "minecraft:respiration",
+    "minecraft:aqua_affinity",
+    {
+      "id": "minecraft:soul_speed",
+      "required": false
+    },
+    {
+      "id": "minecraft:swift_sneak",
+      "required": false
+    },
+    "minecraft:depth_strider",
+    "minecraft:thorns",
+    {
+      "id": "minecraft:loyalty",
+      "required": false
+    },
+    "minecraft:unbreaking",
+    "minecraft:infinity",
+    "minecraft:mending"
+  ]
+}

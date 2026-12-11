@@ -156,8 +156,9 @@ public final class SelfTestRunner {
                     case "rideeffects": RideEffectsTests.schedule(); break;
                     case "features": FeatureTests.schedule(); break;
                     case "lootmods": LootModifierTests.schedule(); break;
-                    case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); ComponentTests.schedule(); break;
+                    case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); ComponentTests.schedule(); EnchantmentPackTests.schedule(); break;
                     case "components": ComponentTests.schedule(); break;
+                    case "enchantments": EnchantmentPackTests.schedule(); break;
                     case "dump": DataPackTests.scheduleDump(); break;
                     case "registries": RegistryPackTests.schedule(); break;
                     case "shapes": ShapeTests.schedule(); break;
@@ -227,6 +228,7 @@ public final class SelfTestRunner {
         AdvancementPackTests.schedule();
         ComponentTests.schedule();
         RegistryPackTests.schedule();
+        EnchantmentPackTests.schedule();
         DataPackTests.scheduleDump();
         ShapeTests.schedule();
         AttributeTests.schedule();

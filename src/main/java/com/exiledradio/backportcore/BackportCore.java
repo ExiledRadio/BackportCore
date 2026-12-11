@@ -113,6 +113,8 @@ public final class BackportCore {
     public void preInit(FMLPreInitializationEvent event) {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.recipe.PackRecipes());
         com.exiledradio.backportcore.advancement.PackAdvancements.preInit();
+        // Data pack enchantments (enchantment/ModernEnchantments): new ones register after every mod's, effects run on events.
+        com.exiledradio.backportcore.enchantment.ModernEnchantments.preInit();
         // The supplied blocks decide after every mod's lowest-priority block registration (supply/SuppliedBlocks.Late).
         com.exiledradio.backportcore.supply.SuppliedBlocks.subscribeLate();
         // RLCraft Dregora's endgame biomes and sites for other world types (compat/dregora/).
@@ -318,6 +320,8 @@ public final class BackportCore {
         // Data-driven registries (datapack/registry): variants, trims, paintings, banners, songs, damage types,
         // trades. Before the client's trim atlas below.
         com.exiledradio.backportcore.datapack.registry.DataRegistries.load();
+        // Data pack enchantment values from the global packs, once the tags are known.
+        com.exiledradio.backportcore.enchantment.ModernEnchantments.load(false);
         // What this game makes of each of those names (config/backportcore/modern_blocks_report.txt).
         com.exiledradio.backportcore.structure.ModernBlockScan.report();
         // Supplied tiles saved under Core's or an owner's id load as the block they belong to now (supply/tile, P97).
@@ -360,6 +364,8 @@ public final class BackportCore {
     @Mod.EventHandler
     public void serverStarting(FMLServerStartingEvent event) {
         event.registerServerCommand(new FutureMcCommand());
+        // Data pack enchantment values, with this world's packs.
+        com.exiledradio.backportcore.enchantment.ModernEnchantments.load(true);
         com.exiledradio.backportcore.recipe.RecipeUnlocks.serverStarting();
         // Today's /locate, in place of 1.12.2's (same name, so it replaces vanilla's).
         event.registerServerCommand(new com.exiledradio.backportcore.locate.LocateCommand());
@@ -387,6 +393,7 @@ public final class BackportCore {
     public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent event) {
         com.exiledradio.backportcore.command.ModernCommands.serverStopped();
         com.exiledradio.backportcore.datapack.PackRepository.reload();
+        com.exiledradio.backportcore.enchantment.ModernEnchantments.load(false);
         SpawnProgress.stop();
     }
 
