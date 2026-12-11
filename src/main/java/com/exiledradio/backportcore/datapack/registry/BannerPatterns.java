@@ -61,13 +61,8 @@ public final class BannerPatterns {
         return json;
     }
 
-    private static boolean applied;
-
+    /** Adds or changes every pack pattern. Idempotent: a second run finds the constants it added. */
     private static synchronized void apply() {
-        if (applied) {
-            return;
-        }
-        applied = true;
         for (Map.Entry<String, JsonObject> e : REGISTRY.entries().entrySet()) {
             String id = e.getKey();
             String file = new ResourceLocation(e.getValue().get("asset_id").getAsString()).getPath();

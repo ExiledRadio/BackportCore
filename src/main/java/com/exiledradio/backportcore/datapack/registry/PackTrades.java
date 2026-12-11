@@ -603,6 +603,13 @@ public final class PackTrades {
         return s;
     }
 
+    /** @return one trade file's offer with no villager (a recipe viewer's example, tests), or null */
+    @Nullable
+    public static MerchantRecipe example(String id, Random random) {
+        JsonObject t = TRADES.get(id);
+        return t == null ? null : make(DataRegistry.normalize(id), t, null, random);
+    }
+
     /** For dumps and tests: each set's mode and trades, after the packs. */
     public static Map<String, String> describe() {
         Map<String, String> out = new LinkedHashMap<String, String>();

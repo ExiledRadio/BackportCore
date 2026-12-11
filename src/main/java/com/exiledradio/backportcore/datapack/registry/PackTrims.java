@@ -90,14 +90,11 @@ public final class PackTrims {
 
     // ---- applying
 
-    private static boolean applied;
-
-    /** Startup only: patterns and materials register once, before the client builds its trim atlas. */
+    /**
+     * Registers or overrides every pack pattern and material. Idempotent (a second run finds its own patterns and
+     * overrides them with the same values); runs at load complete, before the client builds its trim atlas.
+     */
     private static synchronized void apply() {
-        if (applied) {
-            return;
-        }
-        applied = true;
         for (Map.Entry<String, JsonObject> e : PATTERNS.entries().entrySet()) {
             ResourceLocation id = new ResourceLocation(e.getKey());
             JsonObject json = e.getValue();
