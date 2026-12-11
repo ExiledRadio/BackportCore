@@ -73,6 +73,16 @@ public final class ModernTemples extends MapGenScatteredFeature {
         return -1;
     }
 
+    /**
+     * @return today's id of the temple 1.12.2's or this generator's start in a biome is ({@code minecraft:desert_pyramid},
+     * ...), or null for a biome with none (structure overrides, W1)
+     */
+    @Nullable
+    public static String templeId(@Nullable Biome biome) {
+        int kind = templeOf(biome);
+        return kind < 0 ? null : "minecraft:" + KINDS[kind];
+    }
+
     /** A jungle temple or swamp hut cuts the trees its neighbors grew into its space: their leaves go too. */
     @Override
     public synchronized boolean generateStructure(World world, java.util.Random random, ChunkPos chunk) {

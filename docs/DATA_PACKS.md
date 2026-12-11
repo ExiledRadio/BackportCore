@@ -38,12 +38,13 @@ read as the lowest version it names writes them: in a 1.20 pack, `minecraft:gras
 | Predicates | `predicate(s)/` | Read by loot tables' `reference` condition. Entity and location tests read as on later versions, 1.20's condition lists too. |
 | Item modifiers | `item_modifier(s)/` | Read by loot tables' `reference` function. |
 | Enchantments | `enchantment/`, `tags/enchantment/` | Change 1.12.2's and the backports' enchantments, or add new ones. See below. |
-| Jigsaw structures | `worldgen/structure`, `structure_set`, `template_pool`, `processor_list`, `structure(s)/*.nbt` | New structures generate. Packs that change vanilla's structures do not yet. |
+| Jigsaw structures | `worldgen/structure`, `structure_set`, `template_pool`, `processor_list`, `structure(s)/*.nbt` | New structures generate, on `random_spread` or `concentric_rings` sets. Since 1.9.0 a pack's jigsaw structure under a vanilla id replaces the vanilla one (see below). |
 
 | Registries | `damage_type`, `trim_pattern`, `trim_material`, `painting_variant`, `wolf_variant`, `frog_variant`, `cat_variant`, `pig_variant`, `cow_variant`, `chicken_variant`, `banner_pattern`, `jukebox_song`, `villager_trade`, `trade_set` | See below. |
 
-Not read yet: functions and commands (an enchantment's `run_function` excepted), dimensions, worldgen features, biomes and terrain. A world
-pack's recipes, tags and client-drawn registries are not read (the client would need them too).
+Not read yet: functions and commands (an enchantment's `run_function` excepted), dimensions, worldgen features, biomes and terrain. A pack's settings for a hardcoded
+structure type (a ruined portal's setups, a set that moves shipwrecks) are not read. A world pack's recipes, tags and
+client-drawn registries are not read (the client would need them too).
 
 ### Registries
 
@@ -63,6 +64,33 @@ behaves exactly as before.
 
 Paintings, trims, banner patterns, mob variants and songs are read from global packs at startup: client and server
 need the same packs. Damage types and trades are server-only and read from world packs and on `/reload` too.
+
+### Vanilla structure overrides
+
+Since Core 1.9.0 a global pack's `minecraft:jigsaw` structure under a vanilla id (`minecraft:stronghold`,
+`minecraft:pillager_outpost`, `minecraft:village_plains`, `minecraft:ancient_city`, ...) replaces the generator that
+builds that id today, 1.12.2's own or a backport's, as on later versions. Dungeons and Taverns' overhauls work this way.
+
+- The pack's set places it. Where the pack has no set for it, today's vanilla set does (desert pyramids on 32/8,
+  strongholds on rings). The set's other members stay with their old generators and still take their turn in the
+  set's draw, so a pack that replaces only fortresses leaves bastions where they were.
+- A pack's vanilla set that leaves a member out removes it (an empty `minecraft:woodland_mansions` means no
+  mansions).
+- `concentric_rings` places strongholds as today's game does, with its biome search. The positions are worked out
+  once per world and saved.
+- Old chunks keep their old structures: each chunk saves the ids that were replaced when it was made, a replaced id
+  starts only in chunks made under the pack, and the old generator keeps starting it in chunks made before.
+- `/locate structure`, `/locate Stronghold`, eyes of ender, explorer maps and dolphins find the pack's structure.
+- Every id nobody replaces keeps its generator and its seed.
+- A pack's structure of a hardcoded type (`minecraft:ruined_portal`, `minecraft:shipwreck` with other settings) does
+  not replace anything: the backport's generator keeps building it. A pack that changes only template pools (Improved
+  Pillager Outpost) changes nothing until a backport builds that structure from today's pools.
+- `structure.blacklist` keeps an id with its old generator. Overrides come from global packs only, at startup.
+- Heights and `dimension_padding` are written for today's 384-block world. In 1.12.2's 256 blocks a height below
+  y 0 and the padding are scaled to fit (Dungeons and Taverns' stronghold starts at y -15 and becomes y 32), so the
+  structure keeps its place in the world's layers. A world that reaches y -64 (Caves & Cliffs) uses them as written.
+- Tested with Dungeons and Taverns' ten overworld overhauls, Hopo's mineshafts, ruined portals and underwater ruins,
+  and Improved Pillager Outpost.
 
 ### Advancements
 

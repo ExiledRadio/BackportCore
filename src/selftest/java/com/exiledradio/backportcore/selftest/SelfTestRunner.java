@@ -161,6 +161,8 @@ public final class SelfTestRunner {
                     case "enchantments": EnchantmentPackTests.schedule(); break;
                     case "dump": DataPackTests.scheduleDump(); break;
                     case "registries": RegistryPackTests.schedule(); break;
+                    case "overrides": OverrideTests.schedule(); break;
+                    case "realpacks": RealPackTests.schedule(); break;
                     case "shapes": ShapeTests.schedule(); break;
                     case "attributes": AttributeTests.schedule(); break;
                     case "attachments": AttachmentTests.schedule(); break;

@@ -531,17 +531,28 @@ public final class ModernProcessors {
 
     private static Map<String, String> props(JsonObject state) {
         Map<String, String> out = new LinkedHashMap<String, String>();
-        if (state.has("Properties")) {
-            for (Map.Entry<String, JsonElement> e : state.getAsJsonObject("Properties").entrySet()) {
+        JsonObject properties = state.has("Properties") ? state.getAsJsonObject("Properties")
+                : state.has("properties") ? state.getAsJsonObject("properties") : null;
+        if (properties != null) {
+            for (Map.Entry<String, JsonElement> e : properties.entrySet()) {
                 out.put(e.getKey(), e.getValue().getAsString());
             }
         }
         return out;
     }
 
+    /** @return a state's block id: {@code Name} as 1.21 writes it, {@code id} as newer packs do */
+    static String stateName(JsonObject state) {
+        JsonElement n = state.has("Name") ? state.get("Name") : state.get("id");
+        if (n == null) {
+            throw new IllegalArgumentException("block state has no Name or id: " + state);
+        }
+        return n.getAsString();
+    }
+
     /** @return {@code minecraft:name[key=value,...]} for a state as the files write it */
     static String stateText(JsonObject state) {
-        String name = ModernPalette.full(state.get("Name").getAsString());
+        String name = ModernPalette.full(stateName(state));
         Map<String, String> props = props(state);
         if (props.isEmpty()) {
             return name;

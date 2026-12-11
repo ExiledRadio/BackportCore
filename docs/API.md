@@ -2218,6 +2218,17 @@ User guide: DATA_PACKS.md.
   `damage` or `damage_protection`.
 - `enchantment.FunctionRunner.set(runner)`: what runs an effect's `run_function` (1.12.2's function manager until the
   command engine). `EffectConditions.setItemTest(test)`: the item predicate requirements use.
+- `structure.StructureOverrides` (W1, patch P160): vanilla ids a pack's jigsaw structure replaces (`replaced()`) or
+  its vanilla set removes (`removed()`). P160 wraps every `MapGenStructure`'s `canSpawnStructureAtCoords` and
+  `getNearestStructurePos`, so 1.12.2's and every backport's generator stops starting a replaced id in chunks made
+  under the pack and `getNearestStructurePos` finds the pack's. Core names a generator's starts by its structure name
+  (1.12.2's, `Pillager_Outpost`) or, for a `ScatteredStructure`, by the ids and name rule its kind gave
+  `StructureLocate.scattered`. A generator under another structure name calls `StructureOverrides.name(structureName,
+  (world, generator, x, z) -> id, ids...)` in init. `oldMayStart(world, id, x, z)` asks the same question by hand.
+- `structure.ChunkMarks`: each chunk saves the ids overridden when it was made (`Level.BackportCoreStructureOverrides`);
+  `generatedUnder(world, x, z, id)`.
+- `structure.ConcentricRings`: 26.3's `concentric_rings` positions (`generate(seed, biomes)`, `positions(world)`,
+  saved in `data/backportcore_rings.dat`); `DataPlacement.readAny` reads either placement type.
 
 ## Helpers
 
