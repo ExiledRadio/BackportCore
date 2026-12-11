@@ -9,7 +9,7 @@ import org.objectweb.asm.tree.MethodNode;
 import java.util.List;
 
 /**
- * Patch P123 (docs/PATCHES.md): a command's tab completion can't crash the game.
+ * Patch P128 (docs/PATCHES.md): a command's tab completion can't crash the game.
  *
  * <p>{@code CommandHandler.getTabCompletions} hands the arguments to the command's
  * {@code ICommand.getTabCompletions}, and {@code MinecraftServer.getTabCompletions} reads the answer without a null
@@ -20,7 +20,7 @@ import java.util.List;
  */
 public final class TabCompleteTransformer implements IClassTransformer {
 
-    static final String PATCH = "P123";
+    static final String PATCH = "P128";
     private static final String WHAT = "safe tab completion (CommandHandler.getTabCompletions)";
     private static final String TARGET = "net.minecraft.command.CommandHandler";
     private static final String DESC = "(Lnet/minecraft/server/MinecraftServer;Lnet/minecraft/command/ICommandSender;[Ljava/lang/String;"

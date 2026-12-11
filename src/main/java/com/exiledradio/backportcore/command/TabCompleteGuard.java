@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Patch P123's hook ({@code asm.TabCompleteTransformer}): {@code CommandHandler.getTabCompletions} asks a command for
+ * Patch P128's hook ({@code asm.TabCompleteTransformer}): {@code CommandHandler.getTabCompletions} asks a command for
  * its completions through this. Null or an exception becomes no completions, and the command is logged once, so a
  * broken command (any mod's) costs its suggestions, not the world.
  */
