@@ -234,7 +234,7 @@ public final class WorldRecipes {
             disable(old.getRegistryName());
         }
         boolean existed = registry().containsKey(p.id);
-        made.setRegistryName(p.id);
+        PackRecipes.name(made, p.id);
         int number = put(made, -1);
         SYNCED.put(p.id, new Synced(number, json.toString(), p.format));
         if (existed) {
@@ -505,7 +505,7 @@ public final class WorldRecipes {
             if (made == null) {
                 made = new Disabled(id);
             } else {
-                made.setRegistryName(id);
+                PackRecipes.name(made, id);
             }
             int got = put(made, number);
             SYNCED.put(id, new Synced(got, null, null));
@@ -588,7 +588,7 @@ public final class WorldRecipes {
     /** A recipe that matches nothing: what a removed recipe's id holds while the world's packs are in. */
     public static final class Disabled extends IForgeRegistryEntry.Impl<IRecipe> implements IRecipe {
         public Disabled(ResourceLocation id) {
-            setRegistryName(id);
+            PackRecipes.name(this, id);
         }
 
         @Override

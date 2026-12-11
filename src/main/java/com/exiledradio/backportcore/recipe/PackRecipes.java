@@ -156,6 +156,30 @@ public final class PackRecipes {
         return out;
     }
 
+    private static java.lang.reflect.Field registryName;
+
+    /**
+     * Names a pack's recipe with the pack's id. {@code setRegistryName} logs FML's "Potentially Dangerous alternative
+     * prefix" warning for every namespace but the active mod's; this sets the name as Forge's own
+     * {@code GameData.forceRegistryName} does. Since 1.9.0.
+     */
+    public static void name(IRecipe recipe, ResourceLocation id) {
+        if (recipe instanceof net.minecraftforge.registries.IForgeRegistryEntry.Impl && recipe.getRegistryName() == null) {
+            try {
+                if (registryName == null) {
+                    java.lang.reflect.Field f = net.minecraftforge.registries.IForgeRegistryEntry.Impl.class.getDeclaredField("registryName");
+                    f.setAccessible(true);
+                    registryName = f;
+                }
+                registryName.set(recipe, id);
+                return;
+            } catch (ReflectiveOperationException | RuntimeException e) {
+                BackportCore.LOGGER.debug("Could not name recipe {} directly: {}", id, e.toString());
+            }
+        }
+        recipe.setRegistryName(id);
+    }
+
     // ---- crafting
 
     private static void crafting(IForgeRegistry<IRecipe> registry, Pending p) {
@@ -210,7 +234,7 @@ public final class PackRecipes {
         } else {
             added++;
         }
-        made.setRegistryName(p.id);
+        name(made, p.id);
         registry.register(made);
         // Unlocked in the recipe book as vanilla's rule for its result says, else by any ingredient.
         RecipeUnlocks.addRecipe(p.id);

@@ -71,6 +71,8 @@ public final class DataRegistry<T> {
     private final Reader<T> reader;
 
     private final Map<String, T> code = new LinkedHashMap<String, T>();
+    /** Ids whose code entry is Core's stand-in ({@link #registerDefault}). */
+    private final Set<String> defaults = new java.util.HashSet<String>();
     private Map<String, T> current = new LinkedHashMap<String, T>();
     private Set<String> fromPacks = Collections.emptySet();
     private List<String> notes = Collections.emptyList();
@@ -104,10 +106,32 @@ public final class DataRegistry<T> {
     public synchronized T register(ResourceLocation id, T entry) {
         String key = id.toString();
         this.code.put(key, entry);
+        this.defaults.remove(key);
         if (!this.fromPacks.contains(key)) {
             this.current.put(key, entry);
         }
         return entry;
+    }
+
+    /**
+     * Registers Core's stand-in for a vanilla entry, kept only while no owner registered that id (an owner's
+     * {@link #register}, before or after, wins). A pack's file of the same id replaces it.
+     */
+    public synchronized void registerDefault(ResourceLocation id, T entry) {
+        String key = id.toString();
+        if (this.code.containsKey(key)) {
+            return;
+        }
+        this.defaults.add(key);
+        this.code.put(key, entry);
+        if (!this.fromPacks.contains(key)) {
+            this.current.put(key, entry);
+        }
+    }
+
+    /** @return true while the entry of this id is Core's stand-in, not an owner's */
+    public synchronized boolean isDefault(String id) {
+        return this.defaults.contains(normalize(id));
     }
 
     /** @return the entry code registered under this id, whatever packs did, or null */

@@ -271,7 +271,22 @@ public final class PackReport {
                 || rest.startsWith("tags/function/") || rest.startsWith("tags/functions/"))) {
             return "functions";
         }
+        if (rest.startsWith("dialog/") || rest.startsWith("tags/dialog/")) {
+            return "dialogs";
+        }
         return null;
+    }
+
+    /** @return true for a tag file of a registry {@link com.exiledradio.backportcore.tag.WorldTags} reads */
+    private static boolean worldTag(String rest) {
+        for (com.exiledradio.backportcore.tag.TagRegistry r : com.exiledradio.backportcore.tag.TagRegistry.values()) {
+            for (String f : r.folders()) {
+                if (rest.startsWith("tags/" + f + "/")) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** @return what reads a world pack's file today (the jigsaw block's pools and templates), or null */
@@ -289,6 +304,13 @@ public final class PackReport {
         String four = phase4(rest);
         if (four != null) {
             return four;
+        }
+        if (rest.startsWith("recipe/") || rest.startsWith("recipes/")) {
+            // Phase 9: WorldRecipes, when the world loads and on /reload.
+            return "recipes (when the world loads)";
+        }
+        if (worldTag(rest)) {
+            return "tags (when the world loads)";
         }
         if (rest.startsWith("enchantment/")) {
             // 1.9.0: a world pack changes the values of enchantments the game has; new ones load at startup only.

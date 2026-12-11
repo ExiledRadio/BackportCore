@@ -156,13 +156,14 @@ public final class SelfTestRunner {
                     case "rideeffects": RideEffectsTests.schedule(); break;
                     case "features": FeatureTests.schedule(); break;
                     case "lootmods": LootModifierTests.schedule(); break;
-                    case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); ComponentTests.schedule(); EnchantmentPackTests.schedule(); WorldPackTests.schedule(); EmulatedTests.schedule(); FunctionTests.schedule(); break;
+                    case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); ComponentTests.schedule(); EnchantmentPackTests.schedule(); WorldPackTests.schedule(); EmulatedTests.schedule(); FunctionTests.schedule(); PlaytestRegistryFixTests.schedule(); break;
                     case "components": ComponentTests.schedule(); break;
                     case "enchantments": EnchantmentPackTests.schedule(); break;
                     case "worldpacks": WorldPackTests.schedule(); break;
                     case "emulated": EmulatedTests.schedule(); break;
                     case "dump": DataPackTests.scheduleDump(); break;
                     case "registries": RegistryPackTests.schedule(); break;
+                    case "playtestregistries": PlaytestRegistryFixTests.schedule(); break;
                     case "overrides": OverrideTests.schedule(); break;
                     case "realpacks": RealPackTests.schedule(); break;
                     case "functions": FunctionTests.schedule(); break;
@@ -238,6 +239,7 @@ public final class SelfTestRunner {
         WorldPackTests.schedule();
         EmulatedTests.schedule();
         FunctionTests.schedule();
+        PlaytestRegistryFixTests.schedule();
         DataPackTests.scheduleDump();
         ShapeTests.schedule();
         AttributeTests.schedule();
