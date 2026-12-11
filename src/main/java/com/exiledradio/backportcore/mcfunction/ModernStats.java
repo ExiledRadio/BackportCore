@@ -252,6 +252,11 @@ public final class ModernStats {
 
     // ---- events
 
+    /** @return true when Update Aquatic keeps {@code stat.timeSinceRest} (its phantoms' insomnia) */
+    static boolean restCounted() {
+        return net.minecraftforge.fml.common.Loader.isModLoaded("updateaquaticbackport");
+    }
+
     public static final class Events {
 
         /** Today's {@code minecraft.mined} for a block 1.12.2 keeps no statistic for (its harvestBlock counts the rest). */
@@ -297,7 +302,7 @@ public final class ModernStats {
 
         @SubscribeEvent
         public void death(LivingDeathEvent event) {
-            if (event.getEntityLiving() instanceof EntityPlayerMP) {
+            if (event.getEntityLiving() instanceof EntityPlayerMP && !restCounted()) {
                 ((EntityPlayerMP) event.getEntityLiving()).takeStat(STATS.get("time_since_rest"));
             }
         }
@@ -310,7 +315,9 @@ public final class ModernStats {
             EntityPlayerMP p = (EntityPlayerMP) event.player;
             p.addStat(STATS.get("total_world_time"));
             StatBase rest = STATS.get("time_since_rest");
-            if (p.isPlayerSleeping()) {
+            if (restCounted()) {
+                // Update Aquatic's insomnia counts the same statistic itself
+            } else if (p.isPlayerSleeping()) {
                 if (p.getStatFile().readStat(rest) != 0) {
                     p.takeStat(rest);
                 }
