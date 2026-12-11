@@ -7,6 +7,7 @@ import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
@@ -136,36 +137,43 @@ public final class EnchantmentsTransformer implements IClassTransformer {
     private static byte[] getters(byte[] basicClass, boolean base) {
         ClassNode node = base ? Asm.read(basicClass) : AsmUtil.read(basicClass);
         int patched = 0;
+        List<MethodNode> wrappers = new ArrayList<MethodNode>();
         for (MethodNode m : node.methods) {
-            if ((m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_STATIC | Opcodes.ACC_BRIDGE | Opcodes.ACC_SYNTHETIC)) != 0) {
+            if ((m.access & (Opcodes.ACC_ABSTRACT | Opcodes.ACC_STATIC | Opcodes.ACC_BRIDGE | Opcodes.ACC_SYNTHETIC | Opcodes.ACC_NATIVE)) != 0) {
                 continue;
             }
             for (Getter g : GETTERS) {
                 if (!g.desc.equals(m.desc) || !Asm.named(m.name, g.mcp, g.srg)) {
                     continue;
                 }
-                int ret = Type.getReturnType(g.desc).getOpcode(Opcodes.IRETURN);
-                List<AbstractInsnNode> returns = new ArrayList<AbstractInsnNode>();
-                for (AbstractInsnNode insn : m.instructions.toArray()) {
-                    if (insn.getOpcode() == ret) {
-                        returns.add(insn);
-                    }
-                }
-                for (AbstractInsnNode r : returns) {
-                    InsnList hook = new InsnList();
-                    hook.add(new VarInsnNode(Opcodes.ALOAD, 0));
-                    int local = 1;
-                    for (int op : g.args) {
-                        hook.add(new VarInsnNode(op, local));
-                        local += op == Opcodes.LLOAD || op == Opcodes.DLOAD ? 2 : 1;
-                    }
-                    hook.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, g.hook, g.hookDesc(), false));
-                    m.instructions.insertBefore(r, hook);
-                }
-                patched += returns.isEmpty() ? 0 : 1;
+                // The body moves to a private method and the getter becomes a straight-line wrapper: call it, pass
+                // its value through the hook. No jump is added, so no stack map frame is needed: loading this and
+                // the arguments at the body's own returns broke on the obfuscated game's frames, which mark
+                // locals a branch no longer uses as unset (a VerifyError at startup).
+                String name = m.name;
+                String body = "backportcore$" + name;
+                MethodNode wrapper = new MethodNode(m.access, name, m.desc, m.signature,
+                        m.exceptions == null ? null : m.exceptions.toArray(new String[0]));
+                wrapper.visibleAnnotations = m.visibleAnnotations;
+                wrapper.invisibleAnnotations = m.invisibleAnnotations;
+                m.visibleAnnotations = null;
+                m.invisibleAnnotations = null;
+                m.name = body;
+                m.access = m.access & ~(Opcodes.ACC_PUBLIC | Opcodes.ACC_PROTECTED) | Opcodes.ACC_PRIVATE | Opcodes.ACC_SYNTHETIC;
+                InsnList code = wrapper.instructions;
+                code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                loadArgs(code, g);
+                code.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, node.name, body, m.desc, false));
+                code.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                loadArgs(code, g);
+                code.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, g.hook, g.hookDesc(), false));
+                code.add(new InsnNode(Type.getReturnType(g.desc).getOpcode(Opcodes.IRETURN)));
+                wrappers.add(wrapper);
+                patched++;
                 break;
             }
         }
+        node.methods.addAll(wrappers);
         if (base) {
             if (patched < 10) {
                 Asm.skipped(P150, "data pack enchantment values (Enchantment and its subclasses)", "only " + patched + " getters found");
@@ -178,6 +186,14 @@ public final class EnchantmentsTransformer implements IClassTransformer {
             Asm.LOG.debug("{} {}: {} enchantment getters.", P150, node.name, patched);
         }
         return AsmUtil.write(node);
+    }
+
+    private static void loadArgs(InsnList code, Getter g) {
+        int local = 1;
+        for (int op : g.args) {
+            code.add(new VarInsnNode(op, local));
+            local += op == Opcodes.LLOAD || op == Opcodes.DLOAD ? 2 : 1;
+        }
     }
 
     // ---- P151
