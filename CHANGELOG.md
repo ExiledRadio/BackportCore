@@ -15,6 +15,9 @@
 *   Supplied blocks' recipes are built by the data pack recipe reader (`PackRecipes.crafting` with a
     `PackRecipes.Resolver` for the table's names): the same 295 recipes as before. Pack and supplied recipes pass
     JEI/HEI 4.16's crafting checks (self-test).
+*   Real packs (BACAP, Smelting Plus, Players Drop Heads, Towns and Towers, Explorify): 26.3's block states
+    (`{"id", "properties"}` or a bare id) in processor lists; vanilla's 40 processor lists ship in Core
+    (`data/minecraft/worldgen/processor_list`); a `pack_format` of `94.1` reads as 94, as today's game does.
 *   `/test`: a world pack written while the server runs (Save Structure's tests) is found again; 1.8.0's pack list kept
     the world's packs from when it first read them.
 

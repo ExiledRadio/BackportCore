@@ -175,8 +175,9 @@ public final class ModernBlockScan {
         } else if (e.isJsonObject()) {
             JsonObject o = e.getAsJsonObject();
             for (Map.Entry<String, JsonElement> c : o.entrySet()) {
-                if ("output_state".equals(c.getKey()) && c.getValue().isJsonObject() && c.getValue().getAsJsonObject().has("Name")) {
-                    String name = ModernPalette.full(c.getValue().getAsJsonObject().get("Name").getAsString());
+                if ("output_state".equals(c.getKey()) && (c.getValue().isJsonObject() || c.getValue().isJsonPrimitive())
+                        && ModernProcessors.state(c.getValue()).has("Name")) {
+                    String name = ModernPalette.full(ModernProcessors.state(c.getValue()).get("Name").getAsString());
                     add(names, Flattening.upgrade(name, new HashMap<String, String>(), Integer.MAX_VALUE), 1);
                 } else {
                     json(c.getValue(), names);

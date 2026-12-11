@@ -130,6 +130,9 @@ public final class PackRecipes {
                     skip(p.id, "does not read: " + e);
                 }
             }
+            if (!PENDING_SMELTING.isEmpty()) {
+                BackportCore.LOGGER.info("Data pack smelting: {} furnace recipes from {} files.", smelting, PENDING_SMELTING.size());
+            }
             PENDING_SMELTING.clear();
         }
     }

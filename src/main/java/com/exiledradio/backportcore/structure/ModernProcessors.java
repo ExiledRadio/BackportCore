@@ -145,7 +145,7 @@ public final class ModernProcessors {
                 case "minecraft:block_ignore": {
                     Set<String> names = new HashSet<String>();
                     for (JsonElement b : p.getAsJsonArray("blocks")) {
-                        names.add(ModernPalette.full(b.getAsJsonObject().get("Name").getAsString()));
+                        names.add(ModernPalette.full(state(b).get("Name").getAsString()));
                     }
                     specs.add(pivot -> (world, pos, block, random) -> names.contains(block.name()) ? null : block);
                     break;
@@ -242,7 +242,7 @@ public final class ModernProcessors {
             }
             list.add(new Rule(stateTest(r.getAsJsonObject("input_predicate")), worldTest(r.getAsJsonObject("location_predicate")),
                     posTest(r.has("position_predicate") ? r.getAsJsonObject("position_predicate") : null),
-                    stateText(r.getAsJsonObject("output_state")), nbt));
+                    stateText(state(r.get("output_state"))), nbt));
         }
         return pivot -> (world, pos, block, random) -> {
             // Today's RuleProcessor: one random per block, from its position; the world block where it goes.
@@ -271,13 +271,13 @@ public final class ModernProcessors {
                 return (b, r) -> b.name().equals(name) && r.nextFloat() < chance;
             }
             case "minecraft:blockstate_match": {
-                JsonObject s = p.getAsJsonObject("block_state");
+                JsonObject s = state(p.get("block_state"));
                 String name = ModernPalette.full(s.get("Name").getAsString());
                 Map<String, String> props = props(s);
                 return (b, r) -> b.name().equals(name) && sameProps(b.props(), props);
             }
             case "minecraft:random_blockstate_match": {
-                JsonObject s = p.getAsJsonObject("block_state");
+                JsonObject s = state(p.get("block_state"));
                 String name = ModernPalette.full(s.get("Name").getAsString());
                 Map<String, String> props = props(s);
                 float chance = p.get("probability").getAsFloat();
@@ -309,7 +309,7 @@ public final class ModernProcessors {
             }
             case "minecraft:blockstate_match":
             case "minecraft:random_blockstate_match": {
-                String text = stateText(p.getAsJsonObject("block_state"));
+                String text = stateText(state(p.get("block_state")));
                 float chance = p.has("probability") ? p.get("probability").getAsFloat() : 2.0F;
                 return (s, r) -> {
                     IBlockState want = ModernPalette.resolve(text).state;
@@ -503,6 +503,30 @@ public final class ModernProcessors {
             }
         }
         return true;
+    }
+
+    /**
+     * A block state as any version writes it: {@code {"Name", "Properties"}} (to 26.2), 26.3's {@code {"id",
+     * "properties"}} or a bare id. Since 1.9.0.
+     *
+     * @return the state as {@code {"Name", "Properties"}}
+     */
+    public static JsonObject state(JsonElement e) {
+        if (e.isJsonPrimitive()) {
+            JsonObject o = new JsonObject();
+            o.addProperty("Name", e.getAsString());
+            return o;
+        }
+        JsonObject in = e.getAsJsonObject();
+        if (in.has("Name") || !in.has("id")) {
+            return in;
+        }
+        JsonObject o = new JsonObject();
+        o.add("Name", in.get("id"));
+        if (in.has("properties")) {
+            o.add("Properties", in.get("properties"));
+        }
+        return o;
     }
 
     private static Map<String, String> props(JsonObject state) {

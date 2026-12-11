@@ -33,12 +33,21 @@ public final class PackFormat implements Comparable<PackFormat> {
             if (a.size() < 1 || a.size() > 2) {
                 throw new DecodeException(path, "expected [major] or [major, minor]");
             }
-            int major = Codecs.INT.decode(a.get(0), Codecs.index(path, 0));
-            int minor = a.size() > 1 ? Codecs.INT.decode(a.get(1), Codecs.index(path, 1)) : 0;
+            int major = number(a.get(0), Codecs.index(path, 0));
+            int minor = a.size() > 1 ? number(a.get(1), Codecs.index(path, 1)) : 0;
             return new PackFormat(major, minor);
+        }
+        if (json.isJsonPrimitive() && json.getAsJsonPrimitive().isNumber()) {
+            // Today's Codec.INT takes any number's intValue: Smelting Plus writes "pack_format": 94.1, read as 94.
+            return of(json.getAsNumber().intValue());
         }
         return of(Codecs.INT.decode(json, path));
     };
+
+    /** Today's Codec.INT: any number, as its intValue (94.1 is 94). */
+    private static int number(com.google.gson.JsonElement e, String path) throws DecodeException {
+        return e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber() ? e.getAsNumber().intValue() : Codecs.INT.decode(e, path);
+    }
 
     @Override
     public int compareTo(PackFormat o) {
