@@ -103,6 +103,15 @@ final class ComponentTests {
         check("components: damage 0 test takes an undamaged item", Components.matches(sword, damageOnly, F1205));
         check("components: damage 0 test refuses a damaged one", !Components.matches(worn, damageOnly, F1205));
 
+        // pot_decorations as a list of ids and as today's object by side: the same pot.
+        JsonObject potList = new JsonParser().parse("{\"pot_decorations\":[\"minecraft:brick\",\"minecraft:diamond\",\"minecraft:brick\","
+                + "\"minecraft:emerald\"]}").getAsJsonObject();
+        JsonObject potSides = new JsonParser().parse("{\"pot_decorations\":{\"front\":{\"id\":\"minecraft:emerald\"},"
+                + "\"left\":{\"id\":\"minecraft:diamond\"}}}").getAsJsonObject();
+        NBTTagCompound fromList = Components.apply(new ItemStack(Items.BRICK), potList, F1215).getTagCompound();
+        NBTTagCompound fromSides = Components.apply(new ItemStack(Items.BRICK), potSides, F1215).getTagCompound();
+        check("components: pot_decorations by side reads as the list", fromList != null && fromList.equals(fromSides) && fromSides.toString().contains("minecraft:emerald"), fromSides);
+
         // 1.21.5: suspicious stew's recipe result.
         JsonElement result = file("1.21.5/suspicious_stew_from_allium.json").get("result");
         ItemStack stew = Components.stack(result, F1215);

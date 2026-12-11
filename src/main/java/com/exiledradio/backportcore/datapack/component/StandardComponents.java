@@ -647,11 +647,17 @@ final class StandardComponents {
         });
         reg("pot_decorations", new Simple() {
             public ItemStack write(ItemStack s, JsonElement v, Context ctx) {
-                // Trails & Tales' pots: back, left, right, front by 1.12.2 item name; bricks when unknown.
+                // Trails & Tales' pots: back, left, right, front by 1.12.2 item name; bricks when unknown. Today's
+                // packs write a list of ids or an object by side ({"front": {"id": ...}}), a side left out is bricks.
                 NBTTagList list = new NBTTagList();
-                JsonArray a = array(v);
+                String[] sides = {"back", "left", "right", "front"};
+                JsonArray a = v.isJsonObject() ? null : array(v);
                 for (int i = 0; i < 4; i++) {
-                    ItemStack sherd = i < a.size() ? ModernLoot.item(a.get(i).getAsString(), ctx.format) : ItemStack.EMPTY;
+                    JsonElement e = a != null ? (i < a.size() ? a.get(i) : null) : v.getAsJsonObject().get(sides[i]);
+                    if (e != null && e.isJsonObject()) {
+                        e = e.getAsJsonObject().get("id");
+                    }
+                    ItemStack sherd = e != null && e.isJsonPrimitive() ? ModernLoot.item(e.getAsString(), ctx.format) : ItemStack.EMPTY;
                     Item item = sherd.isEmpty() ? Items.BRICK : sherd.getItem();
                     list.appendTag(new NBTTagString(String.valueOf(item.getRegistryName())));
                 }
