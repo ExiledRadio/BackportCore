@@ -1219,7 +1219,7 @@ final class StandardComponents {
     /** @return a mob effect by today's id: 1.12.2's, else a family mod's of the same path */
     @Nullable
     static Potion effect(String id) {
-        ResourceLocation rl = new ResourceLocation(Components.full(id));
+        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(Components.full(id));
         Potion p = ForgeRegistries.POTIONS.getValue(rl);
         if (p != null) {
             return p;
@@ -1759,7 +1759,7 @@ final class StandardComponents {
 
     /** @return today's id of a registered pattern or material: a family copy of a vanilla one under {@code minecraft:} */
     static String vanillaTrim(String registered) {
-        ResourceLocation rl = new ResourceLocation(registered);
+        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(registered);
         return VANILLA_TRIMS.contains(rl.getPath()) ? "minecraft:" + rl.getPath() : rl.toString();
     }
 

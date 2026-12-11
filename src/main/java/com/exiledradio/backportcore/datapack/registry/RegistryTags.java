@@ -92,7 +92,7 @@ public final class RegistryTags {
                 Collections.<TagEntry>emptyList()));
         if (world && PackRepository.active()) {
             try {
-                WorldFiles.Sourced w = WorldFiles.dataSourced("tags/" + folder, new ResourceLocation(id), ".json");
+                WorldFiles.Sourced w = WorldFiles.dataSourced("tags/" + folder, com.exiledradio.backportcore.util.ResourceIds.of(id), ".json");
                 if (w != null) {
                     JsonObject o = read(w.file);
                     if (o != null) {

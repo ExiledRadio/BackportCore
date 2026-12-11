@@ -42,7 +42,7 @@ final class EffectFunctions extends FunctionRunner {
         McFunction fn = null;
         if (engine != null && functions != null && !function.isEmpty() && ctx.world instanceof WorldServer) {
             try {
-                fn = functions.function(new ResourceLocation(function));
+                fn = functions.function(com.exiledradio.backportcore.util.ResourceIds.of(function));
             } catch (RuntimeException e) {
                 fn = null;
             }

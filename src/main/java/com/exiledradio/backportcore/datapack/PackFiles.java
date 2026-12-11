@@ -79,7 +79,7 @@ public final class PackFiles {
     @Nullable
     public static Found find(String[] folders, String id) {
         try {
-            return find(folders, id.indexOf(':') < 0 ? new ResourceLocation("minecraft", id) : new ResourceLocation(id));
+            return find(folders, com.exiledradio.backportcore.util.ResourceIds.of(id));
         } catch (RuntimeException e) {
             return null;
         }

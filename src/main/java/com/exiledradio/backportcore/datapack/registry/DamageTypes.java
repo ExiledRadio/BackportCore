@@ -221,7 +221,7 @@ public final class DamageTypes {
 
     /** @return true when a data pack (not a jar) has a file of this damage type tag */
     private static boolean packTouched(String tag) {
-        ResourceLocation rl = new ResourceLocation(tag);
+        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(tag);
         String path = "data/" + rl.getNamespace() + "/tags/damage_type/" + rl.getPath() + ".json";
         for (DataPacks.Sourced c : DataPacks.jsonAllSourced(path)) {
             if (c.format != null) {

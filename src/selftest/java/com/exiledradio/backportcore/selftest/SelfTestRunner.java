@@ -156,7 +156,7 @@ public final class SelfTestRunner {
                     case "rideeffects": RideEffectsTests.schedule(); break;
                     case "features": FeatureTests.schedule(); break;
                     case "lootmods": LootModifierTests.schedule(); break;
-                    case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); ComponentTests.schedule(); EnchantmentPackTests.schedule(); WorldPackTests.schedule(); EmulatedTests.schedule(); FunctionTests.schedule(); break;
+                    case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); ComponentTests.schedule(); EnchantmentPackTests.schedule(); WorldPackTests.schedule(); EmulatedTests.schedule(); FunctionTests.schedule(); PlaytestFixTests.schedule(); break;
                     case "components": ComponentTests.schedule(); break;
                     case "enchantments": EnchantmentPackTests.schedule(); break;
                     case "worldpacks": WorldPackTests.schedule(); break;
@@ -165,7 +165,8 @@ public final class SelfTestRunner {
                     case "registries": RegistryPackTests.schedule(); break;
                     case "overrides": OverrideTests.schedule(); break;
                     case "realpacks": RealPackTests.schedule(); break;
-                    case "functions": FunctionTests.schedule(); break;
+                    case "functions": FunctionTests.schedule(); PlaytestFixTests.schedule(); break;
+                    case "playtestfixes": PlaytestFixTests.schedule(); break;
                     case "functionpacks": FunctionPackTests.schedule(); break;
                     case "shapes": ShapeTests.schedule(); break;
                     case "attributes": AttributeTests.schedule(); break;
@@ -238,6 +239,7 @@ public final class SelfTestRunner {
         WorldPackTests.schedule();
         EmulatedTests.schedule();
         FunctionTests.schedule();
+        PlaytestFixTests.schedule();
         DataPackTests.scheduleDump();
         ShapeTests.schedule();
         AttributeTests.schedule();

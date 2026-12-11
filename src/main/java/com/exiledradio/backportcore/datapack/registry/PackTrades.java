@@ -286,7 +286,7 @@ public final class PackTrades {
     /** @return the {@code trades} of the jars' copy of a trade set, or null */
     @Nullable
     private static JsonElement builtInTrades(String set) {
-        ResourceLocation rl = new ResourceLocation(set);
+        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(set);
         for (DataPacks.Sourced c : DataPacks.jsonAllSourced("data/" + rl.getNamespace() + "/trade_set/" + rl.getPath() + ".json")) {
             if (c.format == null && c.json.isJsonObject()) {
                 return c.json.getAsJsonObject().get("trades");
@@ -321,7 +321,7 @@ public final class PackTrades {
         if (!visiting.add(id)) {
             return;
         }
-        ResourceLocation rl = new ResourceLocation(id);
+        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(id);
         String path = "data/" + rl.getNamespace() + "/tags/villager_trade/" + rl.getPath() + ".json";
         List<JsonObject> files = new ArrayList<JsonObject>();
         for (DataPacks.Sourced c : DataPacks.jsonAllSourced(path)) {

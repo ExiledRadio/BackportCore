@@ -35,6 +35,11 @@ public final class Range {
     }
 
     public static Range read(StringReader r, boolean ints) throws CommandSyntaxException {
+        return read(r, ints, false);
+    }
+
+    /** @param wraps rotation ranges ({@code 316..44}): min may pass max, as vanilla's WrappedMinMaxBounds */
+    public static Range read(StringReader r, boolean ints, boolean wraps) throws CommandSyntaxException {
         int start = r.getCursor();
         Double min = number(r, ints);
         Double max;
@@ -53,7 +58,7 @@ public final class Range {
             r.setCursor(start);
             throw Errors.simple("Expected value or range of values").createWithContext(r);
         }
-        if (min != null && max != null && min > max) {
+        if (!wraps && min != null && max != null && min > max) {
             r.setCursor(start);
             throw Errors.simple("Min cannot be bigger than max").createWithContext(r);
         }

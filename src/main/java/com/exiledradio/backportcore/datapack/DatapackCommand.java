@@ -57,10 +57,10 @@ public final class DatapackCommand extends CommandBase {
                 if (args.length < 2) {
                     throw new WrongUsageException(getUsage(sender));
                 }
-                toggle(sender, args[1], args[0].equals("enable"));
+                toggle(sender, name(args), args[0].equals("enable"));
                 return;
             case "report":
-                report(sender, args.length > 1 ? args[1] : null);
+                report(sender, args.length > 1 ? name(args) : null);
                 return;
             default:
                 throw new WrongUsageException(getUsage(sender));
@@ -102,6 +102,36 @@ public final class DatapackCommand extends CommandBase {
             out.appendSibling(name);
         }
         return out;
+    }
+
+    /**
+     * The pack name from the second word on, as today's string argument reads it: {@code "file/Some Pack.zip"} quoted
+     * (with {@code \"} and {@code \\} escapes, or in single quotes), or bare. Since 1.9.0.
+     */
+    static String name(String[] args) {
+        String s = String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length));
+        if (s.length() >= 2 && (s.charAt(0) == '"' || s.charAt(0) == '\'') && s.charAt(s.length() - 1) == s.charAt(0)) {
+            StringBuilder out = new StringBuilder();
+            for (int i = 1; i < s.length() - 1; i++) {
+                char c = s.charAt(i);
+                if (c == '\\' && i + 1 < s.length() - 1) {
+                    c = s.charAt(++i);
+                }
+                out.append(c);
+            }
+            return out.toString();
+        }
+        return s;
+    }
+
+    /** A name as today's suggestions write it: quoted unless every character may stand bare. */
+    static String quoted(String id) {
+        for (char c : id.toCharArray()) {
+            if (!(c >= '0' && c <= '9' || c >= 'A' && c <= 'Z' || c >= 'a' && c <= 'z' || c == '_' || c == '-' || c == '.' || c == '+')) {
+                return "\"" + id.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+            }
+        }
+        return id;
     }
 
     private static PackRepository.Pack pack(String id) throws CommandException {
@@ -172,17 +202,23 @@ public final class DatapackCommand extends CommandBase {
         if (args.length == 1) {
             return getListOfStringsMatchingLastWord(args, "list", "enable", "disable", "report");
         }
-        if (args.length == 2) {
-            if (args[0].equals("list")) {
-                return getListOfStringsMatchingLastWord(args, "available", "enabled");
-            }
-            List<String> ids = new ArrayList<String>();
+        if (args.length == 2 && args[0].equals("list")) {
+            return getListOfStringsMatchingLastWord(args, "available", "enabled");
+        }
+        if (args.length >= 2 && (args[0].equals("enable") || args[0].equals("disable") || args[0].equals("report"))) {
+            // Names are quoted as today's (a name with a space spans words: the client replaces only the last one).
+            String typed = String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length));
+            String last = args[args.length - 1];
+            List<String> out = new ArrayList<String>();
             for (PackRepository.Pack p : PackRepository.all()) {
                 if (args[0].equals("report") || !p.required() && p.enabled() == args[0].equals("disable")) {
-                    ids.add(p.id);
+                    String q = quoted(p.id);
+                    if (q.regionMatches(true, 0, typed, 0, typed.length())) {
+                        out.add(q.substring(typed.length() - last.length()));
+                    }
                 }
             }
-            return getListOfStringsMatchingLastWord(args, ids);
+            return out;
         }
         return Collections.emptyList();
     }

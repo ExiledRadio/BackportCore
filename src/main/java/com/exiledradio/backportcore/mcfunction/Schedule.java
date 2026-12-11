@@ -145,7 +145,7 @@ public final class Schedule extends WorldSavedData {
         for (int i = 0; i < list.tagCount(); i++) {
             NBTTagCompound c = list.getCompoundTagAt(i);
             try {
-                events.add(new Event(new ResourceLocation(c.getString("Name")), "tag".equals(c.getString("Type")), c.getLong("TriggerTime")));
+                events.add(new Event(com.exiledradio.backportcore.util.ResourceIds.of(c.getString("Name")), "tag".equals(c.getString("Type")), c.getLong("TriggerTime")));
             } catch (RuntimeException ignored) {
                 // a bad id: dropped
             }

@@ -174,7 +174,7 @@ public interface ItemComponents {
                 levels = levels.getCompoundTag("levels");
             }
             for (String id : levels.getKeySet()) {
-                Enchantment e = Enchantment.REGISTRY.getObject(new ResourceLocation(legacyEnchantment(id)));
+                Enchantment e = Enchantment.REGISTRY.getObject(com.exiledradio.backportcore.util.ResourceIds.of(legacyEnchantment(id)));
                 if (e == null) {
                     continue;
                 }

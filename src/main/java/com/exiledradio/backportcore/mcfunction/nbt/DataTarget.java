@@ -113,7 +113,7 @@ public abstract class DataTarget {
         List<NBTTagCompound> out = new ArrayList<NBTTagCompound>();
         if (o.has("storage")) {
             String id = o.get("storage").getAsString();
-            out.add(Storage.get(s.server, id.indexOf(':') < 0 ? new ResourceLocation("minecraft", id) : new ResourceLocation(id)));
+            out.add(Storage.get(s.server, com.exiledradio.backportcore.util.ResourceIds.of(id)));
         } else if (o.has("entity")) {
             for (Entity e : Selector.read(new StringReader(o.get("entity").getAsString())).find(s)) {
                 out.add(EntityNbt.read(e));

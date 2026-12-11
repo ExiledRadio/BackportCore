@@ -317,8 +317,8 @@ public final class PlaceCommands {
     @Nullable
     public static Biome biome(String today) {
         String full = today.indexOf(':') < 0 ? "minecraft:" + today : today;
-        Biome named = ForgeRegistries.BIOMES.getValue(new ResourceLocation(full));
-        if (named != null && ForgeRegistries.BIOMES.containsKey(new ResourceLocation(full))) {
+        Biome named = ForgeRegistries.BIOMES.getValue(com.exiledradio.backportcore.util.ResourceIds.of(full));
+        if (named != null && ForgeRegistries.BIOMES.containsKey(com.exiledradio.backportcore.util.ResourceIds.of(full))) {
             return named;
         }
         for (Biome b : ForgeRegistries.BIOMES) {

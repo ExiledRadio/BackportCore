@@ -194,7 +194,7 @@ public final class Things {
             if (!want.isEmpty()) {
                 return want.getItem() == s.getItem() && (!want.getHasSubtypes() || want.getMetadata() == s.getMetadata());
             }
-            Item item = Item.REGISTRY.getObject(new ResourceLocation(id));
+            Item item = Item.REGISTRY.getObject(com.exiledradio.backportcore.util.ResourceIds.of(id));
             return item != null && item == s.getItem();
         };
     }

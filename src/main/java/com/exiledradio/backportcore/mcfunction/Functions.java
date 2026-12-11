@@ -161,7 +161,7 @@ public final class Functions {
     }
 
     public static ResourceLocation id(String s) {
-        return s.indexOf(':') < 0 ? new ResourceLocation("minecraft", s) : new ResourceLocation(s);
+        return com.exiledradio.backportcore.util.ResourceIds.of(s);
     }
 
     @Nullable

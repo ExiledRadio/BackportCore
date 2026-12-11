@@ -512,7 +512,7 @@ public final class DataStructures {
      */
     private static void wrapKindLocators() {
         for (String id : StructureOverrides.replaced()) {
-            ResourceLocation rl = new ResourceLocation(id);
+            ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(id);
             if (!"minecraft".equals(rl.getNamespace())) {
                 continue;
             }

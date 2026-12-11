@@ -135,7 +135,7 @@ public final class EntityNbt {
             NBTTagList legacy = new NBTTagList();
             for (int i = 0; i < effects.tagCount(); i++) {
                 NBTTagCompound fx = effects.getCompoundTagAt(i);
-                Potion p = Potion.REGISTRY.getObject(new ResourceLocation(fx.getString("id")));
+                Potion p = Potion.REGISTRY.getObject(com.exiledradio.backportcore.util.ResourceIds.of(fx.getString("id")));
                 if (p == null) {
                     continue;
                 }
@@ -278,7 +278,7 @@ public final class EntityNbt {
         String id = modern.getString("id");
         ItemStack base = ModernItems.stack(id);
         if (base.isEmpty()) {
-            Item item = Item.REGISTRY.getObject(new ResourceLocation(id));
+            Item item = Item.REGISTRY.getObject(com.exiledradio.backportcore.util.ResourceIds.of(id));
             if (item == null) {
                 return ItemStack.EMPTY;
             }
@@ -328,7 +328,7 @@ public final class EntityNbt {
         for (int i = 0; i < modern.tagCount(); i++) {
             NBTTagCompound c = modern.getCompoundTagAt(i);
             net.minecraft.enchantment.Enchantment e = net.minecraft.enchantment.Enchantment.REGISTRY.getObject(
-                    new ResourceLocation(ItemComponents.Basic.legacyEnchantment(c.getString("id"))));
+                    com.exiledradio.backportcore.util.ResourceIds.of(ItemComponents.Basic.legacyEnchantment(c.getString("id"))));
             if (e != null) {
                 NBTTagCompound l = new NBTTagCompound();
                 l.setShort("id", (short) net.minecraft.enchantment.Enchantment.getEnchantmentID(e));

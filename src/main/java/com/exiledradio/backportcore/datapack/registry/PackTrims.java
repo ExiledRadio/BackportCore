@@ -96,7 +96,7 @@ public final class PackTrims {
      */
     private static synchronized void apply() {
         for (Map.Entry<String, JsonObject> e : PATTERNS.entries().entrySet()) {
-            ResourceLocation id = new ResourceLocation(e.getKey());
+            ResourceLocation id = com.exiledradio.backportcore.util.ResourceIds.of(e.getKey());
             JsonObject json = e.getValue();
             ResourceLocation asset = new ResourceLocation(json.get("asset_id").getAsString());
             boolean decal = json.has("decal") && json.get("decal").getAsBoolean();
@@ -109,7 +109,7 @@ public final class PackTrims {
             }
         }
         for (Map.Entry<String, JsonObject> e : MATERIALS.entries().entrySet()) {
-            ResourceLocation id = new ResourceLocation(e.getKey());
+            ResourceLocation id = com.exiledradio.backportcore.util.ResourceIds.of(e.getKey());
             JsonObject json = e.getValue();
             ResourceLocation palette = palette(json);
             int color = color(json.has("description") ? json.get("description") : null, 0xFFFFFF);
@@ -245,7 +245,7 @@ public final class PackTrims {
 
     /** {@code iron} and {@code minecraft:trim/iron} are both {@code minecraft:iron} (textures/trims/color_palettes/iron). */
     private static ResourceLocation paletteOf(String name) {
-        ResourceLocation rl = new ResourceLocation(name.indexOf(':') < 0 ? "minecraft:" + name : name);
+        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(name);
         String path = rl.getPath();
         if (path.startsWith("trim/")) {
             path = path.substring(5);

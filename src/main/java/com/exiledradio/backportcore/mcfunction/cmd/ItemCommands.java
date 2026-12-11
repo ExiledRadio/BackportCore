@@ -228,7 +228,7 @@ public final class ItemCommands {
             replace.then(literal(kind).then(target.then(slot)));
 
             ArgumentBuilder<Source, ?> mTarget = block ? argument("pos", Coords.blockPos()) : argument("targets", EntityArg.entities());
-            modify.then(literal(kind).then(mTarget.then(argument("slot", Slots.range(false))
+            modify.then(literal(kind).then(mTarget.then(argument("slot", modifySlot())
                     .then(argument("modifier", modifier()).executes(ctx -> modify(ctx, block))))));
         }
         d.register(literal("item").requires(level(2)).then(replace).then(modify));
@@ -264,10 +264,57 @@ public final class ItemCommands {
         return changed.size();
     }
 
+    /** {@code item modify}'s slot: a slot name, or (26.x) a slot source by id or written out. */
+    static final class ModifySlot {
+        @Nullable
+        final Slots.Range range;
+        @Nullable
+        final ResourceLocation source;
+        @Nullable
+        final JsonElement inline;
+        final String text;
+
+        ModifySlot(@Nullable Slots.Range range, @Nullable ResourceLocation source, @Nullable JsonElement inline, String text) {
+            this.range = range;
+            this.source = source;
+            this.inline = inline;
+            this.text = text;
+        }
+    }
+
+    static final DynamicCommandExceptionType UNKNOWN_SLOT_SOURCE = Errors.dynamic("Unknown slot source '%s'");
+
+    static ArgumentType<ModifySlot> modifySlot() {
+        return r -> {
+            int start = r.getCursor();
+            if (r.canRead() && (r.peek() == '{' || r.peek() == '[')) {
+                JsonElement inline = json(Snbt.readValue(r));
+                return new ModifySlot(null, null, inline, r.getString().substring(start, r.getCursor()));
+            }
+            try {
+                Slots.Range range = Slots.range(false).parse(r);
+                return new ModifySlot(range, null, null, range.text);
+            } catch (CommandSyntaxException e) {
+                r.setCursor(start);
+                String word = Ids.readWord(r);
+                r.setCursor(start);
+                if (word.indexOf(':') < 0) {
+                    throw e;
+                }
+                ResourceLocation id = Ids.read(r);
+                return new ModifySlot(null, id, null, id.toString());
+            }
+        };
+    }
+
     private static int modify(CommandContext<Source> ctx, boolean block) throws CommandSyntaxException {
         Source s = ctx.getSource();
-        Slots.Range range = Slots.range(ctx, "slot");
+        ModifySlot target = ctx.getArgument("slot", ModifySlot.class);
         Modifier m = ctx.getArgument("modifier", Modifier.class);
+        if (target.range == null) {
+            return modifySources(ctx, block, target, m);
+        }
+        Slots.Range range = target.range;
         if (block) {
             BlockPos pos = Coords.loadedBlockPos(ctx, "pos");
             Slots.Slot slot = blockSlot(s, pos, range, NOT_CONTAINER);
@@ -292,6 +339,47 @@ public final class ItemCommands {
         s.success(changed.size() == 1 ? msg("Modified item in slot %s of %s", range.text, changed.get(0).getName())
                 : msg("Modified item in slot %s of %s entities", range.text, changed.size()), true);
         return changed.size();
+    }
+
+    /** 26.x: every slot a slot source gives, on each target. */
+    private static int modifySources(CommandContext<Source> ctx, boolean block, ModifySlot slot, Modifier m) throws CommandSyntaxException {
+        Source s = ctx.getSource();
+        JsonElement json = slot.inline;
+        com.exiledradio.backportcore.datapack.PackFormat format = null;
+        if (json == null) {
+            PackFiles.Found f = com.exiledradio.backportcore.mcfunction.arg.SlotSources.find(slot.source.toString());
+            if (f == null) {
+                throw UNKNOWN_SLOT_SOURCE.create(slot.source);
+            }
+            json = f.json;
+            format = f.format;
+        }
+        int changed = 0;
+        if (block) {
+            BlockPos pos = Coords.loadedBlockPos(ctx, "pos");
+            TileEntity te = container(s, pos, NOT_CONTAINER);
+            for (Slots.Slot sl : com.exiledradio.backportcore.mcfunction.arg.SlotSources.slots(json, null, te, format)) {
+                if (sl.set(m.apply(s, sl.get()))) {
+                    changed++;
+                }
+            }
+        } else {
+            for (Entity e : EntityArg.getEntities(ctx, "targets")) {
+                for (Slots.Slot sl : com.exiledradio.backportcore.mcfunction.arg.SlotSources.slots(json, e, null, format)) {
+                    if (sl.set(m.apply(s, sl.get()))) {
+                        changed++;
+                    }
+                }
+                if (e instanceof EntityPlayerMP) {
+                    ((EntityPlayerMP) e).inventoryContainer.detectAndSendChanges();
+                }
+            }
+        }
+        if (changed == 0) {
+            throw NO_TARGETS.create(slot.text);
+        }
+        s.success(msg("Modified %s items in %s", changed, slot.text), true);
+        return changed;
     }
 
     // ---- /loot

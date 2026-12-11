@@ -82,7 +82,7 @@ public abstract class FunctionRunner {
             String id = function.indexOf(':') < 0 ? "minecraft:" + function : function;
             FunctionObject fn = this.cache.get(id);
             if (fn == null) {
-                fn = load(manager, new ResourceLocation(id));
+                fn = load(manager, com.exiledradio.backportcore.util.ResourceIds.of(id));
                 this.cache.put(id, fn);
             }
             if (fn == MISSING) {

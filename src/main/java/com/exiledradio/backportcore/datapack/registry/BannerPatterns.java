@@ -89,7 +89,7 @@ public final class BannerPatterns {
     @Nullable
     public static BannerPattern legacy(String id) {
         String key = DataRegistry.normalize(id);
-        ResourceLocation rl = new ResourceLocation(key);
+        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(key);
         for (BannerPattern p : BannerPattern.values()) {
             if (key.equals(p.getHashname())) {
                 return p; // a pack's pattern: its id is its hash
