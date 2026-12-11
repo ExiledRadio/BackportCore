@@ -435,6 +435,11 @@ public final class PackTrades {
                 JsonObject fn = m.getAsJsonObject();
                 String type = ModernLoot.name(ModernLoot.string(fn, "function", ModernLoot.string(fn, "type", "")));
                 boolean withCost = fn.has("include_additional_cost_component") && fn.get("include_additional_cost_component").getAsBoolean();
+                if (type.startsWith("enchant_") && gives.getItem() == net.minecraft.init.Items.ENCHANTED_BOOK
+                        && net.minecraft.item.ItemEnchantedBook.getEnchantments(gives).isEmpty()) {
+                    // Today's enchanted book with nothing stored is enchanted as a book; 1.12.2 enchants only a book.
+                    gives = new ItemStack(net.minecraft.init.Items.BOOK, gives.getCount());
+                }
                 if ("filtered".equals(type)) {
                     JsonObject next = filter(fn, gives) ? (fn.has("on_pass") ? fn.getAsJsonObject("on_pass") : null)
                             : (fn.has("on_fail") ? fn.getAsJsonObject("on_fail") : null);

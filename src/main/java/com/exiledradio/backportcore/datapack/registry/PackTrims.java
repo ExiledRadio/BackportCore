@@ -151,7 +151,8 @@ public final class PackTrims {
             case CHAIN:
                 return "chainmail";
             default: {
-                String n = armor.getArmorMaterial().getName().toLowerCase(Locale.ROOT);
+                // getName() is client-only; the enum name is the same word (IRON, DIAMOND, a mod's own).
+                String n = armor.getArmorMaterial().name().toLowerCase(Locale.ROOT);
                 if (armor.getRegistryName() != null && armor.getRegistryName().getPath().contains("netherite")) {
                     return "netherite";
                 }

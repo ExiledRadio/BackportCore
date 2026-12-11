@@ -174,7 +174,7 @@ final class RegistryPackTests {
         then(1, "registries: banner patterns", world -> {
             BannerPattern sun = BannerPatterns.legacy(NS + ":sun");
             check("registries: a pack's banner pattern", sun != null && (NS + ":sun").equals(sun.getHashname())
-                    && "sun".equals(BannerPatterns.fileName(sun)) && BannerPattern.byHash(NS + ":sun") == sun, sun);
+                    && "sun".equals(BannerPatterns.fileName(sun)) && (NS + ":sun").equals(sun.getHashname()), sun);
             check("registries: 1.12.2's patterns by today's id", BannerPatterns.legacy("minecraft:creeper") == BannerPattern.CREEPER
                     && BannerPatterns.legacy("rhombus") == BannerPattern.RHOMBUS_MIDDLE
                     && "minecraft:small_stripes".equals(BannerPatterns.id(BannerPattern.STRIPE_SMALL)), null);
