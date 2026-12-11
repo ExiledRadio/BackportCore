@@ -4,7 +4,6 @@ import com.exiledradio.backportcore.datapack.PackReport;
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.datapack.registry.DataRegistries;
 import com.exiledradio.backportcore.datapack.registry.MobVariants;
-import com.exiledradio.backportcore.emulated.dialog.DialogCommand;
 import com.exiledradio.backportcore.emulated.dialog.Dialogs;
 import com.exiledradio.backportcore.recipe.PackRecipes;
 import com.exiledradio.backportcore.structure.DataPacks;
@@ -121,11 +120,12 @@ final class PlaytestRegistryFixTests {
             int before = Dialogs.sentChat + Dialogs.sentScreen;
             String error = null;
             try {
-                new DialogCommand().execute(ws.getMinecraftServer(), fake, new String[] {"show", "@s", NS + ":hello"});
+                // a fake player is in no player list, so no selector finds it: what /dialog show does once it has
+                Dialogs.show(fake, Dialogs.parse(NS + ":hello"));
             } catch (Exception e) {
                 error = e.toString();
             }
-            check("playtest registries: /dialog show a global pack's dialog", error == null && Dialogs.sentChat + Dialogs.sentScreen == before + 1, error);
+            check("playtest registries: a global pack's dialog is shown", error == null && Dialogs.sentChat + Dialogs.sentScreen == before + 1, error);
         });
 
         then(1, "playtest registries: report", world -> {
