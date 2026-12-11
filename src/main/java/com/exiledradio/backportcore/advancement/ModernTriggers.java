@@ -56,7 +56,7 @@ public final class ModernTriggers {
     /** Core's own: before advancements load. */
     public static void register() {
         ModernTrigger.handles("lightning_strike", "filled_bucket", "ride_entity_in_lava", "fall_after_explosion",
-                "player_generates_container_loot");
+                "player_generates_container_loot", "avoid_vibration");
         MinecraftForge.EVENT_BUS.register(new Events());
     }
 
