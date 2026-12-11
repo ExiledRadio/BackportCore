@@ -2203,6 +2203,14 @@ User guide: DATA_PACKS.md.
   calls `ModernTrigger.handles("minecraft:shot_crossbow")` in pre-init and `ModernTrigger.INSTANCE.fire(player,
   trigger, instance -> instance.only("item") && instance.item("item", stack))` where it happens; pack criteria of
   that trigger then get their full conditions instead of being impossible.
+- `advancement.ModernTriggers`: today's triggers by what fires them, each testing its conditions as today's game
+  does: `player`, `item`, `filledBucket`, `targetHit`, `beeNestDestroyed`, `slideDownBlock`, `killed`,
+  `itemOnLocation`, `thrownItemPickedUpByEntity`, `travelled`, `fallAfterExplosion`, `spearMobs`,
+  `channeledLightning`, `recipeCrafted`, `containerLoot`. `lightningCause(bolt, player)` names who called a bolt down
+  (Core then fires `channeled_lightning`); `explosionHit(player, cause)` reports a blast made without 1.12.2's
+  `Explosion`. Core fires `lightning_strike`, `filled_bucket` (buckets that fire `FillBucketEvent`),
+  `ride_entity_in_lava`, `fall_after_explosion` and `player_generates_container_loot` itself.
+- `predicate.ModernPredicates.blockMatches/isBlock/state`: today's block predicate, block id and state properties.
 
 ## Helpers
 

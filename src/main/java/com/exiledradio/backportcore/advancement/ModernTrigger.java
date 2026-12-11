@@ -246,6 +246,69 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
         public boolean entity(String key, @Nullable Entity entity, EntityPlayerMP player) {
             return ModernPredicates.entity(this.conditions.get(key), entity, new net.minecraft.util.math.Vec3d(player.posX, player.posY, player.posZ), this.format);
         }
+
+        /** A list of entity tests ({@code victims}): each one holds for some entity. Since 1.9.0. */
+        public boolean entities(String key, java.util.Collection<? extends Entity> entities, EntityPlayerMP player) {
+            JsonElement p = this.conditions.get(key);
+            if (p == null) {
+                return true;
+            }
+            if (!p.isJsonArray()) {
+                return false;
+            }
+            for (JsonElement want : p.getAsJsonArray()) {
+                boolean found = false;
+                for (Entity e : entities) {
+                    if (ModernPredicates.entity(want, e, new Vec3d(player.posX, player.posY, player.posZ), this.format)) {
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        /** A number or range ({@code bees_inside}). Since 1.9.0. */
+        public boolean ints(String key, int value) {
+            return ModernPredicates.within(this.conditions.get(key), value);
+        }
+
+        /** A location: today's predicate object, or 1.20's list of loot conditions at the position. Since 1.9.0. */
+        public boolean location(String key, EntityPlayerMP player, net.minecraft.world.World world, BlockPos pos, ItemStack tool) {
+            JsonElement location = this.conditions.get(key);
+            if (location == null) {
+                return true;
+            }
+            if (location.isJsonArray()) {
+                if (!(world instanceof WorldServer)) {
+                    return false;
+                }
+                ModernLoot.Context ctx = new ModernLoot.Context(world.rand, null, this.format).forBlock((WorldServer) world, tool)
+                        .about(player, (WorldServer) world, new Vec3d(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
+                return ModernLoot.test(location, ctx);
+            }
+            return location.isJsonObject() && ModernPredicates.location(location.getAsJsonObject(), world, pos, this.format);
+        }
+
+        /** A block id ({@code block}) and its {@code state} properties. Since 1.9.0. */
+        public boolean block(String key, net.minecraft.block.state.IBlockState state) {
+            JsonElement b = this.conditions.get(key);
+            if (b != null && (!b.isJsonPrimitive() || !ModernPredicates.isBlock(b.getAsString(), state, this.format))) {
+                return false;
+            }
+            JsonElement s = this.conditions.get("state");
+            return s == null || s.isJsonObject() && ModernPredicates.state(s.getAsJsonObject(), state);
+        }
+
+        /** A damage source predicate ({@code killing_blow}). Since 1.9.0. */
+        public boolean damage(String key, net.minecraft.util.DamageSource source, EntityPlayerMP player) {
+            JsonElement d = this.conditions.get(key);
+            return d == null || d.isJsonObject() && ModernPredicates.damageSource(d.getAsJsonObject(), source,
+                    new Vec3d(player.posX, player.posY, player.posZ), this.format);
+        }
     }
 
     /** The events that fire it. */
@@ -297,17 +360,7 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
         }
 
         private static boolean blockUse(Instance i, EntityPlayerMP player, WorldServer world, BlockPos pos, ItemStack held) {
-            JsonElement location = i.conditions.get("location");
-            if (location != null && location.isJsonArray()) {
-                ModernLoot.Context ctx = new ModernLoot.Context(world.rand, null, i.format).forBlock(world, held)
-                        .about(player, world, new Vec3d(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
-                if (!ModernLoot.test(location, ctx)) {
-                    return false;
-                }
-            } else if (location != null && !ModernPredicates.location(location.getAsJsonObject(), world, pos, i.format)) {
-                return false;
-            }
-            return i.item("item", held);
+            return i.location("location", player, world, pos, held) && i.item("item", held);
         }
 
         @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = false)
@@ -435,7 +488,12 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
                     inputs.add(grid.getStackInSlot(s));
                 }
             }
-            INSTANCE.fire(player, "minecraft:recipe_crafted", i -> {
+            INSTANCE.fire(player, "minecraft:recipe_crafted", i -> crafted(i, id, inputs));
+        }
+
+        /** {@code recipe_crafted}'s test: the recipe id and each ingredient test held by a different input. */
+        static boolean crafted(Instance i, String id, List<ItemStack> inputs) {
+            {
                 if (!i.only("recipe_id", "ingredients")) {
                     return false;
                 }
@@ -462,7 +520,7 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
                     }
                 }
                 return true;
-            });
+            }
         }
     }
 }

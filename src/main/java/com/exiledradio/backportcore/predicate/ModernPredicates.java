@@ -140,6 +140,9 @@ public final class ModernPredicates {
                 if ("player".equals(type)) {
                     return entity instanceof EntityPlayer && player(t, (EntityPlayer) entity, format);
                 }
+                if ("lightning".equals(type) || "lightning_bolt".equals(type)) {
+                    return lightning(t, entity, origin, format);
+                }
                 if ("slime".equals(type)) {
                     return entity instanceof EntitySlime && (!t.has("size") || within(t.get("size"), ((EntitySlime) entity).getSlimeSize()));
                 }
@@ -559,13 +562,92 @@ public final class ModernPredicates {
                     }
                     break;
                 case "state":
-                    if (!v.getAsJsonObject().entrySet().isEmpty()) {
-                        return unread("block state test");
+                    if (!state(v.getAsJsonObject(), state)) {
+                        return false;
                     }
                     break;
                 default:
                     return unread("block test " + e.getKey());
             }
+        }
+        return true;
+    }
+
+    /** Today's block predicate ({@code blocks}, {@code tag}, {@code state}) on a 1.12.2 block state. Since 1.9.0. */
+    public static boolean blockMatches(JsonObject p, IBlockState state, @Nullable PackFormat format) {
+        return block(p, state, format);
+    }
+
+    /** @return true when a block id (today's or the block's own) names this state's block. Since 1.9.0. */
+    public static boolean isBlock(String id, IBlockState state, @Nullable PackFormat format) {
+        net.minecraft.util.ResourceLocation own = state.getBlock().getRegistryName();
+        return own != null && own.toString().equals(full(id)) || sameBlock(id, state, format);
+    }
+
+    /**
+     * Today's state properties test: each property by name, a value or a {@code {min, max}} range. A property the
+     * 1.12.2 state does not have makes it false. Since 1.9.0.
+     */
+    public static boolean state(JsonObject props, IBlockState state) {
+        for (Map.Entry<String, JsonElement> e : props.entrySet()) {
+            net.minecraft.block.properties.IProperty<?> prop = null;
+            for (net.minecraft.block.properties.IProperty<?> p : state.getPropertyKeys()) {
+                if (p.getName().equals(e.getKey())) {
+                    prop = p;
+                }
+            }
+            if (prop == null) {
+                return false;
+            }
+            Comparable<?> have = state.getValue(prop);
+            String name = valueName(prop, have);
+            JsonElement want = e.getValue();
+            if (want.isJsonPrimitive()) {
+                if (!name.equals(want.getAsString())) {
+                    return false;
+                }
+            } else if (want.isJsonObject() && have instanceof Integer) {
+                if (!within(want, (Integer) have)) {
+                    return false;
+                }
+            } else if (want.isJsonObject()) {
+                JsonObject r = want.getAsJsonObject();
+                if (r.has("min") && name.compareTo(r.get("min").getAsString()) < 0 || r.has("max") && name.compareTo(r.get("max").getAsString()) > 0) {
+                    return false;
+                }
+            } else {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static String valueName(net.minecraft.block.properties.IProperty prop, Comparable value) {
+        return prop.getName(value);
+    }
+
+    /** The entities each lightning bolt struck, while it lives (kept by {@link com.exiledradio.backportcore.advancement.ModernTriggers}). */
+    public static final Map<Entity, Set<Entity>> STRUCK = Collections.synchronizedMap(new java.util.WeakHashMap<Entity, Set<Entity>>());
+
+    private static boolean lightning(JsonObject t, Entity entity, @Nullable Vec3d origin, @Nullable PackFormat format) {
+        if (!(entity instanceof net.minecraft.entity.effect.EntityLightningBolt)) {
+            return false;
+        }
+        if (t.has("blocks_set_on_fire")) {
+            return unread("lightning blocks_set_on_fire");
+        }
+        if (t.has("entity_struck")) {
+            Set<Entity> struck = STRUCK.get(entity);
+            boolean any = false;
+            if (struck != null) {
+                synchronized (STRUCK) {
+                    for (Entity e : struck) {
+                        any |= entity(t.get("entity_struck"), e, origin, format);
+                    }
+                }
+            }
+            return any;
         }
         return true;
     }

@@ -53,9 +53,10 @@ A criterion 1.12.2's own trigger cannot express (a list or tag of biomes, a play
 Core's trigger, which tests the modern conditions itself: `location`, `tick`, `slept_in_bed`,
 `player_interacted_with_entity`, `item_used_on_block`, `any_block_use`, `default_block_use`, `started_riding`,
 `fishing_rod_hooked`, `recipe_crafted`, `using_item`, `thrown_item_picked_up_by_player`, `fall_from_height` and
-`killed_by_arrow` (its `fired_from_weapon` is false: 1.12.2's arrows do not know their bow). Location and tick are
-checked once a second. Triggers of things a backport adds (crossbows, raids, bees, sculk) work once that backport
-fires them through Core.
+`killed_by_arrow` (its `fired_from_weapon` is false: 1.12.2's arrows do not know their bow), `lightning_strike`,
+`filled_bucket`, `ride_entity_in_lava`, `fall_after_explosion` and `player_generates_container_loot`. Location and
+tick are checked once a second. Triggers of things a backport adds (crossbows, raids, bees, sculk, the crafter) work
+when that backport is installed: it fires them through Core.
 
 Anything else 1.12.2 cannot test is impossible, never easier: a trigger nobody fires
 (`minecraft:kill_mob_near_sculk_catalyst`), a test Core does not know. A missing icon is a barrier. Reward recipes

@@ -75,6 +75,7 @@ public final class PackAdvancements {
     public static void preInit() {
         ItemPredicates.register(new ResourceLocation("backportcore", "modern"), ModernItemPredicate::read);
         ModernTrigger.register();
+        ModernTriggers.register();
     }
 
     /**

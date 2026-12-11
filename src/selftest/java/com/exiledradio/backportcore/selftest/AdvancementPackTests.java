@@ -206,6 +206,27 @@ final class AdvancementPackTests {
                     new JsonParser().parse("{\"trigger\":\"minecraft:killed_by_arrow\",\"conditions\":{\"fired_from_weapon\":{\"items\":\"minecraft:crossbow\"}},"
                             + "\"format\":[121,0]}").getAsJsonObject(), null);
             check("advancements: killed_by_arrow's weapon test is not a known condition", !arrow.only("victims", "unique_entity_types"), arrow.conditions);
+            StringBuilder own = new StringBuilder();
+            boolean ownAll = true;
+            for (String t : new String[] {"lightning_strike", "filled_bucket", "ride_entity_in_lava", "fall_after_explosion", "player_generates_container_loot"}) {
+                String to = criterionTrigger(t, "{}");
+                own.append(t).append('=').append(to).append(' ');
+                ownAll &= "backportcore:modern".equals(to);
+            }
+            check("advancements: Core fires lightning, buckets, lava rides, blasts and container loot", ownAll, own);
+            com.exiledradio.backportcore.advancement.ModernTrigger.Instance slide = instance("slide_down_block",
+                    "{\"block\":\"minecraft:lever\",\"state\":{\"powered\":\"true\"}}");
+            net.minecraft.block.state.IBlockState lever = net.minecraft.init.Blocks.LEVER.getDefaultState();
+            check("advancements: a block and its state", slide.block("block", lever.withProperty(net.minecraft.block.BlockLever.POWERED, true))
+                    && !slide.block("block", lever) && !slide.block("block", net.minecraft.init.Blocks.STONE.getDefaultState()), slide.conditions);
+            com.exiledradio.backportcore.advancement.ModernTrigger.Instance nest = instance("bee_nest_destroyed", "{\"num_bees_inside\":{\"min\":2}}");
+            check("advancements: a number range", nest.ints("num_bees_inside", 3) && !nest.ints("num_bees_inside", 1), nest.conditions);
+            com.exiledradio.backportcore.advancement.ModernTrigger.Instance hit = instance("channeled_lightning", "{\"victims\":[{\"type\":\"minecraft:pig\"}]}");
+            net.minecraftforge.common.util.FakePlayer fake = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft((WorldServer) world);
+            net.minecraft.entity.Entity pig = new net.minecraft.entity.passive.EntityPig(world);
+            net.minecraft.entity.Entity cow = new net.minecraft.entity.passive.EntityCow(world);
+            check("advancements: each victim test holds for some entity", hit.entities("victims", java.util.Arrays.asList(cow, pig), fake)
+                    && !hit.entities("victims", java.util.Collections.singletonList(cow), fake), hit.conditions);
         });
         then(1, "loot: item data functions and conditions", world -> {
             WorldServer ws = (WorldServer) world;
@@ -310,6 +331,11 @@ final class AdvancementPackTests {
     }
 
     /** @return the trigger a one-criterion 1.21 advancement of today's trigger becomes */
+    private static com.exiledradio.backportcore.advancement.ModernTrigger.Instance instance(String trigger, String conditions) {
+        return com.exiledradio.backportcore.advancement.ModernTrigger.INSTANCE.deserializeInstance(new JsonParser().parse(
+                "{\"trigger\":\"minecraft:" + trigger + "\",\"conditions\":" + conditions + ",\"format\":[48,0]}").getAsJsonObject(), null);
+    }
+
     private static String criterionTrigger(String trigger, String conditions) {
         JsonObject adv = new JsonParser().parse("{\"criteria\":{\"c\":{\"trigger\":\"minecraft:" + trigger + "\",\"conditions\":" + conditions + "}}}").getAsJsonObject();
         JsonObject legacy = PackAdvancements.convert(adv, PackFormat.of(48), new ArrayList<String>());

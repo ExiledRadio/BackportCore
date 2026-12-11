@@ -2,7 +2,9 @@
 
 *   **Data packs** (`docs/DATA_PACKS.md`): loot tables (P142), recipes, tags, advancements (P143), predicates and item
     modifiers from packs of any version 1.13 to 26.x. Criteria 1.12.2's triggers cannot express go to
-    `backportcore:modern`; backports fire today's triggers through `ModernTrigger.handles`/`fire`.
+    `backportcore:modern`; backports fire today's triggers through `ModernTrigger.handles` and `advancement.ModernTriggers`. Core fires
+    `lightning_strike`, `filled_bucket`, `ride_entity_in_lava`, `fall_after_explosion` and
+    `player_generates_container_loot` itself.
 *   A data pack's loot table now replaces the whole table, as today's game does: `dataPacks.keepFamilyLootAdditions`
     defaults to off. The setting is new in 1.9.0, so no released config holds the old default; a 1.9.0 test build's
     config keeps whatever it wrote.
