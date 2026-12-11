@@ -115,6 +115,8 @@ public final class BackportCore {
         com.exiledradio.backportcore.advancement.PackAdvancements.preInit();
         // Data pack enchantments (enchantment/ModernEnchantments): new ones register after every mod's, effects run on events.
         com.exiledradio.backportcore.enchantment.ModernEnchantments.preInit();
+        // Pack functions and today's command engine (mcfunction/): the tick hook and /forceload's chunk tickets.
+        com.exiledradio.backportcore.mcfunction.ModernFunctions.preInit();
         // The supplied blocks decide after every mod's lowest-priority block registration (supply/SuppliedBlocks.Late).
         com.exiledradio.backportcore.supply.SuppliedBlocks.subscribeLate();
         // RLCraft Dregora's endgame biomes and sites for other world types (compat/dregora/).
@@ -398,12 +400,15 @@ public final class BackportCore {
         if (com.exiledradio.backportcore.emulated.EmulatedContent.active()) {
             event.registerServerCommand(new com.exiledradio.backportcore.emulated.dialog.DialogCommand());
         }
+        // /function, /reload, /trigger and /modern for pack functions (mcfunction/); the engine starts in serverStarted.
+        com.exiledradio.backportcore.mcfunction.ModernFunctions.serverStarting(event);
     }
 
     @Mod.EventHandler
     public void serverStopped(net.minecraftforge.fml.common.event.FMLServerStoppedEvent event) {
         com.exiledradio.backportcore.command.ModernCommands.serverStopped();
         com.exiledradio.backportcore.datapack.WorldPacks.serverStopped();
+        com.exiledradio.backportcore.mcfunction.ModernFunctions.serverStopped();
         com.exiledradio.backportcore.datapack.PackRepository.reload();
         com.exiledradio.backportcore.enchantment.ModernEnchantments.load(false);
         SpawnProgress.stop();
@@ -419,6 +424,9 @@ public final class BackportCore {
         // Who generates the overworld, the nether and the end ("Backport check:", util/WorldGenCheck).
         com.exiledradio.backportcore.util.WorldGenCheck.check();
         com.exiledradio.backportcore.util.CrashCheck.selfTest();
+        // Today's command engine, once every mod's commands exist; then the packs' functions (mcfunction/).
+        com.exiledradio.backportcore.mcfunction.ModernFunctions.serverStarted(
+                net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance());
         com.exiledradio.backportcore.seedcheck.OverworldDump.serverStarted(
                 net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance());
     }

@@ -232,7 +232,7 @@ final class DataPackTests {
             File report = new File(server.getDataDirectory(), "backportcore/datapack-report.txt");
             String text = report.isFile() ? new String(Files.readAllBytes(report.toPath()), StandardCharsets.UTF_8) : "";
             check("datapacks: /datapack report written", r > 0 && text.contains("global/bcst_dp_a"), report);
-            check("datapacks: report names the phase", text.contains("not read yet: data/" + NS + "/function/f.mcfunction (functions (phase 7))"), "");
+            check("datapacks: report counts functions as read", !text.contains("not read yet: data/" + NS + "/function/f.mcfunction"), "");
             check("datapacks: report reads advancements", text.contains("read: data/" + NS + "/advancement/x.json"), "");
             check("datapacks: report marks hidden files", text.contains("hidden by a filter: data/" + NS + "/tags/item/hidden_one.json"), "");
             check("datapacks: report reads world template pools", text.contains("read: data/" + NS + "/worldgen/template_pool/p.json"), "");

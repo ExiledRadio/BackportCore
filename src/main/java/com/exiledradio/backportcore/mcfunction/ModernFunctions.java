@@ -1,0 +1,311 @@
+package com.exiledradio.backportcore.mcfunction;
+
+import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.datapack.PackRepository;
+
+import net.minecraft.command.CommandBase;
+import net.minecraft.command.CommandException;
+import net.minecraft.command.ICommand;
+import net.minecraft.command.ICommandSender;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+
+import javax.annotation.Nullable;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Where pack functions meet the game: the engine starts once every mod's commands are registered, packs' functions
+ * load, {@code #minecraft:load} and {@code #minecraft:tick} run from the server tick. Chat keeps 1.12.2's syntax
+ * (decision D1, option a), with four exceptions a player needs for packs: {@code /function} runs a pack function by
+ * its id (anything else is 1.12.2's own), {@code /trigger} (Phase 7d), {@code /reload} also reloads functions, and
+ * {@code /modern <command>} runs one line of today's syntax.
+ *
+ * @since 1.9.0
+ */
+public final class ModernFunctions {
+
+    private ModernFunctions() {
+    }
+
+    private static boolean on() {
+        return CoreConfig.dataPacks.enabled && CoreConfig.dataPacks.functions;
+    }
+
+    public static void preInit() {
+        ForcedChunks.preInit();
+        MinecraftForge.EVENT_BUS.register(new ModernFunctions.Ticker());
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.mcfunction.cmd.BossbarCommands.Events());
+    }
+
+    /** Registers the chat commands; the engine itself waits for {@link #serverStarted}, when other mods' commands exist. */
+    public static void serverStarting(FMLServerStartingEvent event) {
+        if (!on()) {
+            return;
+        }
+        ICommand vanillaFunction = event.getServer().getCommandManager().getCommands().get("function");
+        ICommand vanillaReload = event.getServer().getCommandManager().getCommands().get("reload");
+        event.registerServerCommand(new FunctionChat(vanillaFunction));
+        event.registerServerCommand(new ReloadChat(vanillaReload));
+        event.registerServerCommand(new ModernChat());
+        event.registerServerCommand(new TriggerChat());
+    }
+
+    public static void serverStarted(MinecraftServer server) {
+        if (!on()) {
+            return;
+        }
+        Engine e = Engine.start(server);
+        Functions.reload(e);
+    }
+
+    public static void serverStopped() {
+        Functions.stop();
+        Engine.stop();
+        ForcedChunks.serverStopped();
+        com.exiledradio.backportcore.mcfunction.cmd.BossbarCommands.serverStopped();
+    }
+
+    /** Runs the functions at the start of each server tick, as today's game does before the worlds tick. */
+    public static final class Ticker {
+        @SubscribeEvent
+        public void tick(TickEvent.ServerTickEvent event) {
+            if (event.phase != TickEvent.Phase.START) {
+                return;
+            }
+            Engine e = Engine.get();
+            Functions f = Functions.get();
+            if (e != null && f != null) {
+                try {
+                    f.tick(e, e.server());
+                } catch (RuntimeException ex) {
+                    BackportCore.LOGGER.error("Pack functions failed this tick.", ex);
+                }
+            }
+        }
+    }
+
+    // ---- chat commands
+
+    /** {@code /function}: a pack function or tag by today's engine, else 1.12.2's own. */
+    static final class FunctionChat extends CommandBase {
+        @Nullable
+        private final ICommand vanilla;
+
+        FunctionChat(@Nullable ICommand vanilla) {
+            this.vanilla = vanilla;
+        }
+
+        @Override
+        public String getName() {
+            return "function";
+        }
+
+        @Override
+        public int getRequiredPermissionLevel() {
+            return 2;
+        }
+
+        @Override
+        public String getUsage(ICommandSender sender) {
+            return vanilla != null ? vanilla.getUsage(sender) : "/function <name>";
+        }
+
+        @Override
+        public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+            Engine e = Engine.get();
+            Functions f = Functions.get();
+            if (args.length >= 1 && e != null && f != null && isPackFunction(f, args[0])) {
+                int r = e.run(Source.of(sender), "function " + String.join(" ", args));
+                sender.setCommandStat(net.minecraft.command.CommandResultStats.Type.QUERY_RESULT, r);
+                return;
+            }
+            if (vanilla == null) {
+                throw new CommandException("commands.function.unknown", args.length > 0 ? args[0] : "");
+            }
+            vanilla.execute(server, sender, args);
+        }
+
+        @Override
+        public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos pos) {
+            List<String> base = vanilla == null ? new java.util.ArrayList<String>() : new java.util.ArrayList<String>(vanilla.getTabCompletions(server, sender, args, pos));
+            Functions f = Functions.get();
+            if (args.length == 1 && f != null) {
+                java.util.List<String> ids = new java.util.ArrayList<String>();
+                for (ResourceLocation id : f.functionIds()) {
+                    ids.add(id.toString());
+                }
+                for (ResourceLocation id : f.tagIds()) {
+                    ids.add("#" + id);
+                }
+                base.addAll(getListOfStringsMatchingLastWord(args, ids));
+            }
+            return base;
+        }
+
+        private static boolean isPackFunction(Functions f, String name) {
+            try {
+                if (name.startsWith("#")) {
+                    return f.hasTag(Functions.id(name.substring(1)));
+                }
+                return f.function(Functions.id(name)) != null || f.failed.containsKey(Functions.id(name));
+            } catch (RuntimeException e) {
+                return false;
+            }
+        }
+    }
+
+    /** {@code /reload}: 1.12.2's, then the data packs and their functions again. */
+    static final class ReloadChat extends CommandBase {
+        @Nullable
+        private final ICommand vanilla;
+
+        ReloadChat(@Nullable ICommand vanilla) {
+            this.vanilla = vanilla;
+        }
+
+        @Override
+        public String getName() {
+            return "reload";
+        }
+
+        @Override
+        public int getRequiredPermissionLevel() {
+            return 2;
+        }
+
+        @Override
+        public String getUsage(ICommandSender sender) {
+            return "commands.reload.usage";
+        }
+
+        @Override
+        public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+            PackRepository.reload();
+            com.exiledradio.backportcore.structure.DataPacks.scanDropIns();
+            if (vanilla != null) {
+                vanilla.execute(server, sender, args);
+            } else {
+                server.reload();
+            }
+            reloadFunctions();
+        }
+    }
+
+    /** Reads the functions and function tags of the enabled packs again; nothing when the engine is not running. */
+    public static void reloadFunctions() {
+        Engine e = Engine.get();
+        if (e != null) {
+            Functions.reload(e);
+        }
+    }
+
+    /** {@code /modern <command>}: one line in today's syntax, from chat or a command block. */
+    static final class ModernChat extends CommandBase {
+        @Override
+        public String getName() {
+            return "modern";
+        }
+
+        @Override
+        public int getRequiredPermissionLevel() {
+            return 0;
+        }
+
+        @Override
+        public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+            return true;
+        }
+
+        @Override
+        public String getUsage(ICommandSender sender) {
+            return "/modern <command in today's syntax>";
+        }
+
+        @Override
+        public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+            Engine e = Engine.get();
+            if (e == null) {
+                throw new CommandException("Pack functions are off (dataPacks.functions).");
+            }
+            int r = e.run(Source.of(sender), String.join(" ", args));
+            sender.setCommandStat(net.minecraft.command.CommandResultStats.Type.QUERY_RESULT, r);
+        }
+
+        @Override
+        public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos pos) {
+            Engine e = Engine.get();
+            if (e == null) {
+                return Collections.emptyList();
+            }
+            String line = String.join(" ", args);
+            try {
+                com.exiledradio.backportcore.brigadier.ParseResults<Source> p = e.dispatcher().parse(line, Source.of(sender));
+                com.exiledradio.backportcore.brigadier.suggestion.Suggestions s = e.dispatcher().getCompletionSuggestions(p).get();
+                List<String> out = new java.util.ArrayList<String>();
+                for (com.exiledradio.backportcore.brigadier.suggestion.Suggestion one : s.getList()) {
+                    out.add(one.getText());
+                }
+                return out;
+            } catch (Exception ex) {
+                return Collections.emptyList();
+            }
+        }
+    }
+
+    /** {@code /trigger}: today's syntax from chat (and a pack's click events), run by today's engine. */
+    static final class TriggerChat extends CommandBase {
+        @Override
+        public String getName() {
+            return "trigger";
+        }
+
+        @Override
+        public int getRequiredPermissionLevel() {
+            return 0;
+        }
+
+        @Override
+        public boolean checkPermission(MinecraftServer server, ICommandSender sender) {
+            return true;
+        }
+
+        @Override
+        public String getUsage(ICommandSender sender) {
+            return "/trigger <objective> [add|set <value>]";
+        }
+
+        @Override
+        public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+            Engine e = Engine.get();
+            if (e == null) {
+                throw new CommandException("commands.trigger.usage");
+            }
+            int r = e.run(Source.of(sender), "trigger " + String.join(" ", args));
+            sender.setCommandStat(net.minecraft.command.CommandResultStats.Type.QUERY_RESULT, r);
+        }
+
+        @Override
+        public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos pos) {
+            if (args.length == 1) {
+                java.util.List<String> names = new java.util.ArrayList<String>();
+                for (net.minecraft.scoreboard.ScoreObjective o : server.getWorld(0).getScoreboard().getScoreObjectives()) {
+                    if (o.getCriteria() == net.minecraft.scoreboard.IScoreCriteria.TRIGGER) {
+                        names.add(com.exiledradio.backportcore.mcfunction.arg.Objectives.name(o));
+                    }
+                }
+                return getListOfStringsMatchingLastWord(args, names);
+            }
+            if (args.length == 2) {
+                return getListOfStringsMatchingLastWord(args, "add", "set");
+            }
+            return Collections.emptyList();
+        }
+    }
+}
