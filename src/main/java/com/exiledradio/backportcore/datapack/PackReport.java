@@ -260,6 +260,10 @@ public final class PackReport {
         if (rest.startsWith("item_modifier/") || rest.startsWith("item_modifiers/")) {
             return "item modifiers";
         }
+        if (com.exiledradio.backportcore.CoreConfig.dataPacks.functions && (rest.startsWith("function/") || rest.startsWith("functions/")
+                || rest.startsWith("tags/function/") || rest.startsWith("tags/functions/"))) {
+            return "functions";
+        }
         return null;
     }
 

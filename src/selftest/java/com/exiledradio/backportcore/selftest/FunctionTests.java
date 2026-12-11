@@ -289,6 +289,14 @@ final class FunctionTests {
             fn("cont", "scoreboard players \\", "    set #cont " + OBJ + " 5");
             fn("sched", "scoreboard players add #sched " + OBJ + " 1");
             fn("broken", "say fine", "notacommand foo");
+            fn("rec", "scoreboard players add #rec " + OBJ + " 1", "execute if score #rec " + OBJ + " matches ..1999 run function " + NS + ":rec");
+            String[] many = new String[30];
+            for (int i = 0; i < many.length; i++) {
+                many[i] = "scoreboard players add #many " + OBJ + " 1";
+            }
+            fn("many", many);
+            fn("fail", "return fail");
+            fn("early", "execute if score #early " + OBJ + " matches 1.. run return 3", "return 4");
             write("data/" + NS + "/functions/old.mcfunction", "scoreboard players set #old " + OBJ + " 3\n");
             reload();
         });
@@ -357,6 +365,27 @@ final class FunctionTests {
         data();
         execute();
         scores();
+        then(1, "functions: 7e", world -> {
+            run("data modify storage " + NS + ":s m set value {v:11}");
+            run("function " + NS + ":mac with storage " + NS + ":s m");
+            check("macro: with storage", score(world, "#mac") == 11, score(world, "#mac"));
+            check("macro: missing argument fails", run("function " + NS + ":mac {w:1}") == 0, "");
+            run("execute store result score #rv " + OBJ + " run function " + NS + ":ret");
+            check("return: value stored", score(world, "#rv") == 7, score(world, "#rv"));
+            check("return: fail", run("function " + NS + ":fail") == 0, "");
+            run("execute store success score #rf " + OBJ + " run function " + NS + ":fail");
+            check("return: fail stores no success", score(world, "#rf") == 0, score(world, "#rf"));
+            check("return run in a condition", run("function " + NS + ":early") == 4 && run("scoreboard players set #early " + OBJ + " 1") >= 0
+                    && run("function " + NS + ":early") == 3, "");
+            run("function " + NS + ":rec");
+            check("functions: 2000 deep recursion", score(world, "#rec") == 2000, score(world, "#rec"));
+            run("gamerule maxCommandChainLength 10");
+            run("function " + NS + ":many");
+            check("functions: maxCommandChainLength stops a function", score(world, "#many") == 10, score(world, "#many"));
+            run("gamerule maxCommandChainLength 65536");
+            run("execute store result score #rand " + OBJ + " run random value 4..5");
+            check("random: value", score(world, "#rand") == 4 || score(world, "#rand") == 5, score(world, "#rand"));
+        });
         then(1, "functions: cleanup", world -> {
             for (int dx = 0; dx <= 2; dx++) {
                 world.setBlockToAir(at.east(dx));
