@@ -570,7 +570,8 @@ final class PatchTests {
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/gameevent/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/structure/")
                         || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/shape/")
-                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/ownership/"))
+                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/ownership/")
+                        || ((MethodInsnNode) insn).owner.startsWith("com/exiledradio/backportcore/util/"))
                         || ((MethodInsnNode) insn).owner.startsWith("git/jbredwards/"))) {
                     n++;
                 }

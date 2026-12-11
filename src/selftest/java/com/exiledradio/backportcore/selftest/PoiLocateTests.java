@@ -114,7 +114,8 @@ final class PoiLocateTests {
 
         then(1, "locate poi search and messages", world -> {
             BlockPos spawn = world.getSpawnPoint();
-            BlockPos from = new BlockPos(spawn.getX(), 220, spawn.getZ());
+            // 2000 out: other groups (the /test runs) leave barriers, this test's marker, near spawn.
+            BlockPos from = new BlockPos(spawn.getX() + 2000, 220, spawn.getZ());
             LocateChecks.generateAround(world, from.getX() >> 4, from.getZ() >> 4, 17);
             BlockPos stand = from.add(2, 0, 1);
             BlockPos marker = from.add(-7, 3, 4);

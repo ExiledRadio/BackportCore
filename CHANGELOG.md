@@ -12,6 +12,11 @@
 *   **Today's recipe order** (P144, `recipe.RecipeOrder`, setting `recipes.modernRecipeOrder`, server, off). When two
     crafting recipes fit the same grid, `CraftingManager` picks the first by id, path then namespace, as 26.x's
     `RecipeManager` does. Off keeps 1.12.2's pick (first registered).
+*   Supplied blocks' recipes are built by the data pack recipe reader (`PackRecipes.crafting` with a
+    `PackRecipes.Resolver` for the table's names): the same 295 recipes as before. Pack and supplied recipes pass
+    JEI/HEI 4.16's crafting checks (self-test).
+*   `/test`: a world pack written while the server runs (Save Structure's tests) is found again; 1.8.0's pack list kept
+    the world's packs from when it first read them.
 
 # 1.8.1
 

@@ -26,7 +26,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 /**
  * Data pack recipes (Phase 3): two global packs written in pre-init, as recipes are read once at startup.
  * A 1.20.1 pack (format 15) replaces 1.12.2's wooden door by shape, adds a shapeless recipe with a 1.20 id,
- * removes the bookshelf through a false loader condition and smelts sand into a diamond; a 1.21.4 pack
+ * removes the bookshelf through a false loader condition and smelts netherrack into a diamond; a 1.21.4 pack
  * (format 61) uses string ingredients and an {@code id} result. Group {@code datapacks}.
  */
 final class RecipePackTests {
@@ -58,8 +58,8 @@ final class RecipePackTests {
             write(new File(a, "data/minecraft/recipes/bookshelf.json"), "{\"type\":\"minecraft:crafting_shaped\","
                     + "\"forge:conditions\":[{\"type\":\"forge:false\"}],\"pattern\":[\"#\"],\"key\":{\"#\":{\"item\":\"minecraft:dirt\"}},"
                     + "\"result\":{\"item\":\"minecraft:bookshelf\"}}");
-            write(new File(a, "data/bcst/recipes/sand_diamond.json"), "{\"type\":\"minecraft:smelting\","
-                    + "\"ingredient\":{\"item\":\"minecraft:sand\"},\"result\":\"minecraft:diamond\",\"experience\":2.0,\"cookingtime\":200}");
+            write(new File(a, "data/bcst/recipes/netherrack_diamond.json"), "{\"type\":\"minecraft:smelting\","
+                    + "\"ingredient\":{\"item\":\"minecraft:netherrack\"},\"result\":\"minecraft:diamond\",\"experience\":2.0,\"cookingtime\":200}");
             write(new File(a, "data/bcst/recipes/beef_smoke.json"), "{\"type\":\"minecraft:smoking\","
                     + "\"ingredient\":{\"item\":\"minecraft:beef\"},\"result\":\"minecraft:diamond\",\"experience\":0.35,\"cookingtime\":100}");
             // Tags to the Ore Dictionary (post-init): c: and forge: names, a 1.20 id read as 1.20 names it.
@@ -215,8 +215,9 @@ final class RecipePackTests {
             check("recipes: shapeless with a tag and a 1.20 id (grass is short grass)", diamond.getItem() == Items.DIAMOND, diamond);
             IRecipe shelf = ForgeRegistries.RECIPES.getValue(new ResourceLocation("minecraft", "bookshelf"));
             check("recipes: forge:false removes the bookshelf", shelf == null, shelf);
-            ItemStack smelt = FurnaceRecipes.instance().getSmeltingResult(new ItemStack(Blocks.SAND));
-            check("recipes: smelting replaces sand's glass", smelt.getItem() == Items.DIAMOND, smelt);
+            // Netherrack, not sand: the smelting book's test (same run) wants sand's glass.
+            ItemStack smelt = FurnaceRecipes.instance().getSmeltingResult(new ItemStack(Blocks.NETHERRACK));
+            check("recipes: smelting replaces netherrack's nether brick", smelt.getItem() == Items.DIAMOND, smelt);
             ItemStack emerald = craft(world, 1, 2, new ItemStack(Blocks.LOG, 1, 1), new ItemStack(Items.STICK));
             check("recipes: a 1.21.4 pack's string ingredients and id result", emerald.getItem() == Items.EMERALD && emerald.getCount() == 2, emerald);
             java.util.List<com.exiledradio.backportcore.tweak.TweakRecipe> smoke = com.exiledradio.backportcore.tweak.RecipeTweaks.SMOKER_RECIPES.added();
@@ -234,9 +235,61 @@ final class RecipePackTests {
             check("recipes: counts", PackRecipes.added >= 2 && PackRecipes.replaced >= 1 && PackRecipes.removed >= 1 && PackRecipes.smelting >= 1,
                     PackRecipes.added + " added, " + PackRecipes.replaced + " replaced, " + PackRecipes.removed + " removed, " + PackRecipes.smelting
                     + " smelting, skipped " + PackRecipes.SKIPPED);
+            jei();
             deleteTree(old());
             deleteTree(modern());
         });
+    }
+
+    /**
+     * JEI/HEI 4.16's crafting list, headless: every recipe made of Core's pack ingredients (packs and supplied blocks)
+     * passes JEI's own CraftingRecipeChecker rules, so JEI shows it. JEI hands a recipe to a handler by class or
+     * superclass (ShapedOreRecipe, ShapelessOreRecipe); it drops one with no output, with an empty ore ingredient,
+     * with a non-simple ingredient that lists no stacks, or with no or more than nine inputs. Smelting it reads from
+     * the furnace list as is.
+     */
+    private static void jei() {
+        int seen = 0;
+        java.util.List<String> hidden = new java.util.ArrayList<String>();
+        for (IRecipe r : CraftingManager.REGISTRY) {
+            boolean ours = false;
+            for (net.minecraft.item.crafting.Ingredient in : r.getIngredients()) {
+                ours |= in.getClass().getName().startsWith("com.exiledradio.backportcore.recipe.PackRecipes");
+            }
+            if (!ours) {
+                continue;
+            }
+            seen++;
+            String why = null;
+            if (!(r instanceof net.minecraftforge.oredict.ShapedOreRecipe) && !(r instanceof net.minecraftforge.oredict.ShapelessOreRecipe)) {
+                why = "no JEI handler for " + r.getClass().getName();
+            } else if (r.getRecipeOutput().isEmpty()) {
+                why = "no output";
+            } else {
+                int inputs = 0;
+                for (net.minecraft.item.crafting.Ingredient in : r.getIngredients()) {
+                    if (in == net.minecraft.item.crafting.Ingredient.EMPTY) {
+                        inputs++;
+                        continue;
+                    }
+                    if (in.getMatchingStacks().length == 0 && (!in.isSimple() || in instanceof net.minecraftforge.oredict.OreIngredient)) {
+                        why = "an ingredient lists no stacks";
+                        break;
+                    }
+                    inputs++;
+                }
+                if (why == null && (inputs == 0 || inputs > 9)) {
+                    why = inputs + " inputs";
+                }
+            }
+            if (why != null) {
+                hidden.add(r.getRegistryName() + ": " + why);
+            }
+        }
+        check("recipes: JEI's crafting list takes every pack and supplied recipe", seen > 0 && hidden.isEmpty(), seen + " seen, hidden " + hidden);
+        ResourceLocation id = new ResourceLocation("bcst", "grass_diamond");
+        check("recipes: the 1.20 pack's shapeless recipe is one of them", CraftingManager.REGISTRY.containsKey(id)
+                && !hidden.toString().contains(id.toString()));
     }
 
     private static void deleteTree(File f) {

@@ -82,8 +82,12 @@ final class FeatureTests {
                             && com.exiledradio.backportcore.client.DefaultSkins.index(new java.util.UUID(0L, 9L)) == 9
                             && !com.exiledradio.backportcore.client.DefaultSkins.slim(9)
                             && com.exiledradio.backportcore.client.DefaultSkins.index(new java.util.UUID(0L, 0xFFFFFFFFL)) == 17);
-            check("features: 17 features, one config field each", Feature.values().length == 17
-                    && CoreConfig.FeatureSettings.class.getFields().length == 17, CoreConfig.FeatureSettings.class.getFields().length);
+            int settings = 0;
+            for (Field field : CoreConfig.FeatureSettings.class.getFields()) {
+                // The category's other fields (attachToFullBlocks, 1.8.1) are not features.
+                settings += field.getType() == CoreConfig.FeatureSetting.class ? 1 : 0;
+            }
+            check("features: 17 features, one config field each", Feature.values().length == 17 && settings == 17, settings);
             // A mod's request fills DEFAULT; the player's ON or OFF wins.
             Features.setForTests(Feature.LOCATOR_BAR, CoreConfig.FeatureSetting.DEFAULT);
             Features.request(Feature.LOCATOR_BAR, true);

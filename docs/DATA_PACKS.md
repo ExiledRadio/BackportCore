@@ -1,6 +1,7 @@
 # Modern data packs
 
-Since Core 1.8.0, data packs made for 1.13 through 26.x load on 1.12.2. A pack does what it does on its own version
+Since Core 1.8.0 (advancements, triggers and predicates complete in 1.9.0), data packs made for 1.13 through 26.x load
+on 1.12.2. A pack does what it does on its own version
 wherever 1.12.2 and the installed backports have the content. Setting `dataPacks.enabled` (on by default; takes
 effect at the next start). Code: `datapack`, `tag`, `loot`, `recipe`, `advancement`.
 

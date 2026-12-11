@@ -79,7 +79,8 @@ final class StructureTests {
 
     static void init() {
         ModernPalette.map("backportcore_selftest:mapped", props -> Blocks.GOLD_BLOCK.getDefaultState());
-        ModernPalette.fallback("minecraft:polished_tuff_wall", "minecraft:stone_bricks");
+        // A name nothing supplies (Core supplies polished_tuff_wall since 1.5.0).
+        ModernPalette.fallback("minecraft:bcst_unsupplied_wall", "minecraft:stone_bricks");
         ModernPalette.lootTable("minecraft:chests/shipwreck_supply", new ResourceLocation(SelfTestMod.MOD_ID, "chests/test"));
         MapGenStructureIO.registerStructure(TestStructure.Start.class, "BCST_Test");
         MapGenStructureIO.registerStructureComponent(TestStructure.Piece.class, "BCST_TestPiece");
@@ -175,7 +176,7 @@ final class StructureTests {
             } else {
                 checkState("fallback stripped log", "minecraft:stripped_birch_log[axis=z]", 5023, Blocks.LOG, "variant", "birch", "axis", "z");
             }
-            checkState("registered fallback", "minecraft:polished_tuff_wall", 5023, Blocks.STONEBRICK);
+            checkState("registered fallback", "minecraft:bcst_unsupplied_wall", 5023, Blocks.STONEBRICK);
             checkState("registered mapping", "backportcore_selftest:mapped", 5023, Blocks.GOLD_BLOCK);
 
             ModernPalette.Resolved bed = ModernPalette.resolve("minecraft:lime_bed", props("facing", "east", "part", "head"), 5023);

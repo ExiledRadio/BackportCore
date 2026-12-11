@@ -251,7 +251,8 @@ final class PresentationTests {
             check("an option removed in 1.15 is hidden at 1.16, shown at 1.14", !retired.isShown() && retired.isShownAt(v114));
             List<PresentationOption> video = new java.util.ArrayList<PresentationOption>();
             for (PresentationOption o : Presentation.optionsOn(OptionScreen.VIDEO)) {
-                if (!o.isCoreOwned()) {
+                // Only this test's options: Core's own (Simulation Distance, every Look Version since 1.4.5) show there too.
+                if (o.id().startsWith(SelfTestMod.MOD_ID + ":")) {
                     video.add(o);
                 }
             }

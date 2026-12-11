@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.selftest;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.passive.AbstractHorse;
 import net.minecraft.init.Biomes;
@@ -68,7 +69,16 @@ final class WorldGenSpawnTests {
                 inside.add(e.getName() + "@" + e.getPosition());
             }
         }
-        check("worldgen spawning placed mobs, horses among them", mobs > 50 && horses > 5, mobs + " mobs, " + horses + " horses");
+        // The seed is random: the area may be sea, where plains' horses have nowhere to stand.
+        int land = 0;
+        for (int x = 0; x < SIZE; x++) {
+            for (int z = 0; z < SIZE; z++) {
+                BlockPos top = world.getTopSolidOrLiquidBlock(new BlockPos((CX + x) * 16 + 8, 0, (CZ + z) * 16 + 8));
+                land += world.getBlockState(top).getMaterial().isLiquid() ? 0 : 1;
+            }
+        }
+        check("worldgen spawning placed mobs, horses among them", land < SIZE * SIZE / 2 || mobs > 50 && horses > 5,
+                mobs + " mobs, " + horses + " horses, " + land + "/" + SIZE * SIZE + " land chunks");
         check("worldgen spawning: no mob starts inside a block", inside.isEmpty(),
                 inside.size() + " of " + mobs + " " + (inside.size() > 12 ? inside.subList(0, 12) : inside));
         for (Entity e : new ArrayList<Entity>(world.loadedEntityList)) {

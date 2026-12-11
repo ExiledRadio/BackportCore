@@ -38,6 +38,8 @@ public final class GameTestRegistry {
 
     /** Reads every file again. */
     public static synchronized void reload() {
+        // A world pack written while the server runs (Save Structure's tests) is found, as before packs were listed.
+        com.exiledradio.backportcore.datapack.PackRepository.forgetWorldPacks();
         Map<ResourceLocation, JsonElement> envFiles = files("test_environment");
         Map<ResourceLocation, TestEnvironment> envs = new LinkedHashMap<ResourceLocation, TestEnvironment>();
         // Environments name others: read each when first asked for (a loop is refused).

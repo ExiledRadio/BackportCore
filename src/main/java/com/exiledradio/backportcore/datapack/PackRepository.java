@@ -287,6 +287,13 @@ public final class PackRepository {
         return world == null ? Collections.<Pack>emptyList() : worldPacks(world);
     }
 
+    /** Forgets the world packs read, so the next call lists the world's folder again (a pack added while it runs). */
+    public static void forgetWorldPacks() {
+        synchronized (LOCK) {
+            WORLD_PACKS.clear();
+        }
+    }
+
     /** @return the packs of the world saved in {@code world}, enabled or not, in name order */
     public static List<Pack> worldPacks(File world) {
         File key = world.getAbsoluteFile();
