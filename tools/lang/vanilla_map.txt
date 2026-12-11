@@ -303,3 +303,4 @@ commands.datapack.modify.enable = commands.datapack.modify.enable
 commands.datapack.unknown = commands.datapack.unknown
 commands.datapack.enable.failed = commands.datapack.enable.failed
 commands.datapack.disable.failed = commands.datapack.disable.failed
+stat.swimmingOneCm = stat.minecraft.swim_one_cm

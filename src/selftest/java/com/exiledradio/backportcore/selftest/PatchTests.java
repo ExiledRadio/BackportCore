@@ -154,6 +154,8 @@ final class PatchTests {
             {"net.minecraft.client.gui.GuiIngame", "P165", new String[] {"sidebar"}},
             {"net.minecraft.client.gui.GuiPlayerTabOverlay", "P165", new String[] {"tab"}},
             {"net.minecraft.client.renderer.entity.RenderPlayer", "P165", new String[] {"belowName"}},
+            {"net.minecraft.entity.player.EntityPlayer", "P166", new String[] {"shieldBlocked"}},
+            {"net.minecraft.entity.EntityLivingBase", "P166", new String[] {"resisting"}},
     };
 
     private PatchTests() {
@@ -487,6 +489,7 @@ final class PatchTests {
             case "P121": cls = "SubscriberOrderTransformer"; break;
             case "P122": cls = "ItemBlockTransformer"; break;
             case "P165": cls = "ScoreDrawTransformer"; break;
+            case "P166": cls = "ModernStatsTransformer"; break;
             default: cls = "CameraHeightTransformer"; break;
         }
         return (IClassTransformer) Class.forName("com.exiledradio.backportcore.asm." + cls).newInstance();

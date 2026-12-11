@@ -115,6 +115,23 @@ Where 1.12.2 differs:
 - A shown objective's display name is cut to 32 characters.
 - Criteria for things 1.12.2 lacks (`minecraft.mined:minecraft.deepslate_coal_ore`) fail to add, as for an unknown block.
 - Advancement reward functions run as the player, as today.
+- `/time` takes every version's forms. 26.1's: `query time|gametime`, `query <timeline> [repetition]`,
+  `set <time marker>`, `pause`, `resume`, `rate`, and each under `of <clock>`. A bare `day` keeps its older meaning
+  (`query day` is the day count, `set day` is 1000); `minecraft:day` is 26.1's timeline. 1.12.2 has one clock, the
+  world time, which `minecraft:overworld` and `minecraft:the_end` both read. Timelines are 26.1's own (`day`, `moon`,
+  `villager_schedule`, `early_game`) plus a pack's `timeline/` files. `pause` is the `doDaylightCycle` rule.
+- Today's custom statistics that 1.12.2 never kept are Core statistics of their own. They work as criteria, in the
+  statistics file and screen, and in player predicates:
+  - `damage_absorbed`, `damage_dealt_absorbed`, `damage_resisted`, `damage_dealt_resisted`, `damage_blocked_by_shield`
+    (tenths of a health point, as `damage_taken`);
+  - `total_world_time`, `time_since_rest` (0 while asleep and after death);
+  - `swim_one_cm` (Core's swimming; 1.12.2's `walk_under_water_one_cm` also counts swimming under water);
+  - `strider_one_cm`, `happy_ghast_one_cm`, `nautilus_one_cm` (riding any mod's entity of that name);
+  - `interact_with_` anvil, grindstone, smithing table, blast furnace, smoker, lectern, cartography table, loom and
+    stonecutter, and `open_barrel`: counted when the block's screen opens (any mod's block of that name);
+  - `bell_ring` and `interact_with_campfire` (a right-click with food that cooks), `target_hit` (a projectile a
+    player shot hits a `target` block);
+  - `raid_trigger` and `raid_win` are accepted but only count when a raid backport calls `ModernStats.award`.
 
 ## Order
 

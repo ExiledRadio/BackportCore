@@ -125,6 +125,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             InfiniteEffectsTransformer.class.getName(),
             AttachToFullBlocksTransformer.class.getName(),
             ScoreDrawTransformer.class.getName(),
+            ModernStatsTransformer.class.getName(),
     };
 
     @Override

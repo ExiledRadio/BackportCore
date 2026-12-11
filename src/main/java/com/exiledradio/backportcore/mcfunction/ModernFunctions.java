@@ -40,6 +40,7 @@ public final class ModernFunctions {
 
     public static void preInit() {
         ForcedChunks.preInit();
+        ModernStats.preInit();
         MinecraftForge.EVENT_BUS.register(new ModernFunctions.Ticker());
         MinecraftForge.EVENT_BUS.register(new ModernFunctions.Rewards());
         ScoreSync.init();
@@ -88,6 +89,9 @@ public final class ModernFunctions {
             }
             Engine e = Engine.get();
             Functions f = Functions.get();
+            if (e != null) {
+                com.exiledradio.backportcore.mcfunction.cmd.TimeCommands.tick(e.server());
+            }
             if (e != null && f != null) {
                 try {
                     f.tick(e, e.server());

@@ -135,6 +135,11 @@ public final class ScoreCommands {
         switch (type) {
             case "custom": {
                 String id = strip(value);
+                // today's statistics 1.12.2 never kept: Core keeps them (ModernStats)
+                String added = com.exiledradio.backportcore.mcfunction.ModernStats.legacyId(id);
+                if (added != null) {
+                    return added;
+                }
                 String mapped = CUSTOM.get(id);
                 return "stat." + (mapped != null ? mapped : camel(id));
             }
