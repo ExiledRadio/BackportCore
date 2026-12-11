@@ -52,10 +52,10 @@ public final class ArmorTrims {
 
         public final ResourceLocation id;
         /** Where its textures are: {@code <ns>:textures/trims/models/armor/<path>[_leggings].png}. */
-        public final ResourceLocation assetId;
-        private final Supplier<Item> template;
+        public ResourceLocation assetId;
+        private Supplier<Item> template;
         /** 1.20's decal flag (drawn with a depth offset); no 1.20 pattern sets it. */
-        public final boolean decal;
+        public boolean decal;
         /** Taken out by {@link #removePattern}: its template no longer trims. */
         volatile boolean removed;
 
@@ -87,12 +87,12 @@ public final class ArmorTrims {
     public static final class Material {
 
         public final ResourceLocation id;
-        private final Predicate<ItemStack> ingredient;
-        private final Supplier<List<ItemStack>> examples;
+        private Predicate<ItemStack> ingredient;
+        private Supplier<List<ItemStack>> examples;
         /** Its palette: {@code <ns>:textures/trims/color_palettes/<path>.png}. */
-        public final ResourceLocation palette;
+        public ResourceLocation palette;
         /** The tooltip color, 0xRRGGBB. */
-        public final int color;
+        public int color;
         private final List<Predicate<ItemStack>> darkerOn = new ArrayList<Predicate<ItemStack>>();
         private final List<ResourceLocation> darkerPalettes = new ArrayList<ResourceLocation>();
 
@@ -200,6 +200,51 @@ public final class ArmorTrims {
         PALETTES.put(palette.toString(), palette);
         tweaksFrom(id.getNamespace());
         return material;
+    }
+
+    /**
+     * A data pack's {@code trim_pattern} file over a registered pattern: its id (saved in armor's NBT) stays; what the
+     * file gives replaces the rest. Before load complete only (the client's trim atlas is built then).
+     *
+     * @param template null keeps the pattern's template
+     * @since 1.9.0
+     */
+    public static synchronized void overridePattern(ResourceLocation id, ResourceLocation assetId, boolean decal,
+                                                    @Nullable Supplier<Item> template) {
+        Pattern p = PATTERNS.get(id.toString());
+        if (p == null) {
+            throw new IllegalArgumentException("no trim pattern " + id);
+        }
+        p.assetId = assetId;
+        p.decal = decal;
+        if (template != null) {
+            p.template = template;
+        }
+    }
+
+    /**
+     * A data pack's {@code trim_material} file over a registered material: its id stays; the palette and color are the
+     * file's, and its ingredient when it names one.
+     *
+     * @param ingredient null keeps the material's ingredient (and examples)
+     * @since 1.9.0
+     */
+    public static synchronized void overrideMaterial(ResourceLocation id, ResourceLocation palette, int color,
+                                                     @Nullable Predicate<ItemStack> ingredient,
+                                                     @Nullable Supplier<List<ItemStack>> examples) {
+        Material m = MATERIALS.get(id.toString());
+        if (m == null) {
+            throw new IllegalArgumentException("no trim material " + id);
+        }
+        m.palette = palette;
+        m.color = color;
+        PALETTES.put(palette.toString(), palette);
+        if (ingredient != null) {
+            m.ingredient = ingredient;
+            if (examples != null) {
+                m.examples = examples;
+            }
+        }
     }
 
     /**

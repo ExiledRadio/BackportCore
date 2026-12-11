@@ -378,7 +378,8 @@ public final class ModernPredicates {
                         String tag = to.get("id").getAsString();
                         Boolean has = damageFlag(tag.indexOf(':') < 0 ? tag : tag.substring(tag.indexOf(':') + 1), source);
                         if (has == null) {
-                            return unread("damage type tag " + tag);
+                            // Any other damage type tag, from Core's 26.3 files and the packs (1.9.0).
+                            has = com.exiledradio.backportcore.datapack.registry.DamageTypes.is(source, tag);
                         }
                         if (has != expected) {
                             return false;

@@ -48,6 +48,10 @@ public final class JukeboxSignal {
         if (disc == null || disc.isEmpty()) {
             return -1;
         }
+        int pack = com.exiledradio.backportcore.datapack.registry.JukeboxSongs.packSignal(disc);
+        if (pack >= 0) {
+            return pack; // a data pack's jukebox_song file (1.9.0)
+        }
         Method m = method(disc.getItem());
         if (m == NONE) {
             return -1;

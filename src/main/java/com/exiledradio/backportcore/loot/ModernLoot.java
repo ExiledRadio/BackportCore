@@ -1056,6 +1056,22 @@ public final class ModernLoot {
         return out;
     }
 
+    /**
+     * One loot function or item modifier entry of today's game on a stack, its conditions first (villager trades'
+     * {@code given_item_modifier}).
+     *
+     * @return the stack it makes, or null when it discards the item
+     * @since 1.9.0
+     */
+    @Nullable
+    public static ItemStack applyFunction(JsonObject fn, ItemStack stack, Context ctx) {
+        if (!conditions(fn, ctx)) {
+            return stack;
+        }
+        ItemStack out = function(fn, stack, ctx);
+        return out == null || out.isEmpty() ? null : out;
+    }
+
     @Nullable
     static ItemStack functions(JsonArray list, ItemStack stack, Context ctx) {
         for (JsonElement f : list) {

@@ -223,6 +223,10 @@ public final class PackReport {
 
     /** @return what reads a file of a mod jar or drop-in pack today, or null */
     private static String reader(String rest) {
+        String registry = com.exiledradio.backportcore.datapack.registry.DataRegistries.reader(rest, false);
+        if (registry != null) {
+            return registry;
+        }
         if (rest.startsWith("worldgen/structure/") || rest.startsWith("worldgen/structure_set/")
                 || rest.startsWith("worldgen/template_pool/") || rest.startsWith("worldgen/processor_list/")) {
             return "jigsaw structures";
@@ -265,6 +269,10 @@ public final class PackReport {
 
     /** @return what reads a world pack's file today (the jigsaw block's pools and templates), or null */
     private static String worldReader(String rest, boolean folder) {
+        String registry = folder ? com.exiledradio.backportcore.datapack.registry.DataRegistries.reader(rest, true) : null;
+        if (registry != null) {
+            return registry;
+        }
         if (rest.startsWith("loot_table/") || rest.startsWith("loot_tables/")) {
             return "loot tables";
         }
