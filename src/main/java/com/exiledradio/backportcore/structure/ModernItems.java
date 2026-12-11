@@ -79,8 +79,33 @@ public final class ModernItems {
             Item item = registered(legacy.id);
             return item == null ? ItemStack.EMPTY : new ItemStack(item, 1, legacy.meta);
         }
-        Item item = registered(new ResourceLocation(key));
+        Item item = registered(com.exiledradio.backportcore.util.ResourceIds.of(key));
+        if (item == null) {
+            item = family(key);
+        }
         return item == null ? ItemStack.EMPTY : new ItemStack(item);
+    }
+
+    /**
+     * A family backport's own item under today's path, for a vanilla item 1.12.2 lacks that no backport maps:
+     * {@code minecraft:trident} is Update Aquatic's {@code updateaquaticbackport:trident} (as SuppliedRecipes and
+     * ModernPalette's family step find them). Since 1.9.0.
+     */
+    @Nullable
+    private static Item family(String key) {
+        if (!key.startsWith("minecraft:")) {
+            return null;
+        }
+        String path = key.substring("minecraft:".length());
+        for (com.exiledradio.backportcore.settings.Family.Member m : com.exiledradio.backportcore.settings.Family.MEMBERS) {
+            if (!BackportCore.MOD_ID.equals(m.modid) && net.minecraftforge.fml.common.Loader.isModLoaded(m.modid)) {
+                Item item = registered(new ResourceLocation(m.modid, path));
+                if (item != null) {
+                    return item;
+                }
+            }
+        }
+        return null;
     }
 
     /** @return 1.12.2's item for today's name (its metadata is {@link #stack}'s), or null */

@@ -156,7 +156,7 @@ public final class SelfTestRunner {
                     case "rideeffects": RideEffectsTests.schedule(); break;
                     case "features": FeatureTests.schedule(); break;
                     case "lootmods": LootModifierTests.schedule(); break;
-                    case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); ComponentTests.schedule(); EnchantmentPackTests.schedule(); WorldPackTests.schedule(); EmulatedTests.schedule(); FunctionTests.schedule(); PlaytestAdvancementTests.schedule(); PlaytestRegistryFixTests.schedule(); break;
+                    case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); ComponentTests.schedule(); EnchantmentPackTests.schedule(); WorldPackTests.schedule(); EmulatedTests.schedule(); FunctionTests.schedule(); PlaytestAdvancementTests.schedule(); PlaytestRegistryFixTests.schedule(); PlaytestFixTests.schedule(); break;
                     case "components": ComponentTests.schedule(); break;
                     case "enchantments": EnchantmentPackTests.schedule(); break;
                     case "worldpacks": WorldPackTests.schedule(); break;
@@ -166,7 +166,8 @@ public final class SelfTestRunner {
                     case "playtestregistries": PlaytestRegistryFixTests.schedule(); break;
                     case "overrides": OverrideTests.schedule(); break;
                     case "realpacks": RealPackTests.schedule(); break;
-                    case "functions": FunctionTests.schedule(); break;
+                    case "functions": FunctionTests.schedule(); PlaytestFixTests.schedule(); break;
+                    case "playtestfixes": PlaytestFixTests.schedule(); break;
                     case "functionpacks": FunctionPackTests.schedule(); break;
                     case "playtestadvancements": PlaytestAdvancementTests.schedule(); break;
                     case "shapes": ShapeTests.schedule(); break;
@@ -242,6 +243,7 @@ public final class SelfTestRunner {
         FunctionTests.schedule();
         PlaytestAdvancementTests.schedule();
         PlaytestRegistryFixTests.schedule();
+        PlaytestFixTests.schedule();
         DataPackTests.scheduleDump();
         ShapeTests.schedule();
         AttributeTests.schedule();

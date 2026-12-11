@@ -121,7 +121,34 @@ public final class ScoreCommands {
             return same;
         }
         String legacy = legacyCriterion(name);
-        return legacy == null ? null : IScoreCriteria.INSTANCES.get(legacy);
+        IScoreCriteria c = legacy == null ? null : IScoreCriteria.INSTANCES.get(legacy);
+        if (c == null && itemOrEntityStatistic(name)) {
+            // Today's id with no 1.12.2 statistic (a crafted item with no recipe, an item no mod adds): an objective
+            // that never counts, kept as dummy so it outlives a restart. A function using it still loads.
+            return IScoreCriteria.DUMMY;
+        }
+        return c;
+    }
+
+    /** {@code minecraft.used:minecraft.trident}: a statistic about an item, block or entity type, by a well-formed id. */
+    private static boolean itemOrEntityStatistic(String name) {
+        int colon = name.indexOf(':');
+        if (colon < 0) {
+            return false;
+        }
+        switch (strip(name.substring(0, colon).replace('.', ':'))) {
+            case "mined":
+            case "crafted":
+            case "used":
+            case "broken":
+            case "picked_up":
+            case "dropped":
+            case "killed":
+            case "killed_by":
+                return name.substring(colon + 1).replace('.', ':').matches("([a-z0-9_.\\-]+:)?[a-z0-9_.\\-/]+");
+            default:
+                return false;
+        }
     }
 
     @Nullable
@@ -145,7 +172,12 @@ public final class ScoreCommands {
             }
             case "mined": {
                 Block b = block(value);
-                return b == null ? null : "stat.mineBlock." + b.getRegistryName().toString().replace(':', '.');
+                if (b == null) {
+                    return null;
+                }
+                // a block 1.12.2 keeps no statistic for (it has no item: wheat, carrots): Core's (ModernStats)
+                String own = com.exiledradio.backportcore.mcfunction.ModernStats.minedId(b);
+                return own != null ? own : "stat.mineBlock." + b.getRegistryName().toString().replace(':', '.');
             }
             case "crafted":
             case "used":

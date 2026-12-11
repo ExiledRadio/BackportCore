@@ -388,12 +388,12 @@ public final class Selector {
                 dz = r.readDouble();
                 break;
             case "x_rotation": {
-                Range range = Range.read(r, false);
+                Range range = Range.read(r, false, true);
                 tests.add(e -> rotationIn(range, e.rotationPitch));
                 break;
             }
             case "y_rotation": {
-                Range range = Range.read(r, false);
+                Range range = Range.read(r, false, true);
                 tests.add(e -> rotationIn(range, e.rotationYaw));
                 break;
             }
@@ -641,6 +641,11 @@ public final class Selector {
         JsonObject ref = new JsonObject();
         ref.addProperty("condition", "minecraft:reference");
         ref.addProperty("name", id.toString());
+        return predicate(ref, e, s);
+    }
+
+    /** Tests a predicate written out (1.20.5's inline {@code execute if predicate {...}}): one condition or a list. */
+    public static boolean predicate(com.google.gson.JsonElement ref, @Nullable Entity e, Source s) {
         com.exiledradio.backportcore.loot.ModernLoot.Context ctx = new com.exiledradio.backportcore.loot.ModernLoot.Context(new Random(), null, null);
         if (e != null) {
             ctx = ctx.about(e, (WorldServer) e.world, s.pos);

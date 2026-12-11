@@ -140,9 +140,7 @@ public final class PackAdvancements {
                 if (modern.has("rewards") && modern.get("rewards").isJsonObject()
                         && modern.getAsJsonObject("rewards").has("function")) {
                     String fn = modern.getAsJsonObject("rewards").get("function").getAsString();
-                    // (namespace, path): 1.12.2 folds a one-letter namespace into minecraft
-                    REWARD_FUNCTIONS.put(id, fn.indexOf(':') < 0 ? new ResourceLocation("minecraft", fn)
-                            : new ResourceLocation(fn.substring(0, fn.indexOf(':')), fn.substring(fn.indexOf(':') + 1)));
+                    REWARD_FUNCTIONS.put(id, com.exiledradio.backportcore.util.ResourceIds.of(fn));
                 }
                 loaded++;
             } catch (JsonParseException | IllegalArgumentException | Unread ex) {

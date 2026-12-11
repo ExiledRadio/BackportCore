@@ -129,6 +129,46 @@ public final class ModernStats {
         STATS.put(path, existing != null ? existing : new StatBasic(statId, new TextComponentTranslation(statId), type).registerStat());
     }
 
+    /** Blocks 1.12.2 keeps no mined statistic for (no item of their own: wheat, carrots, fire) to Core's. */
+    private static final Map<Block, StatBase> MINED = new java.util.HashMap<Block, StatBase>();
+
+    /**
+     * Server about to start (before the scoreboard loads, so objectives on them are kept): a
+     * {@code stat.mineBlock.<block>} statistic for each block 1.12.2 keeps none for, as today's {@code minecraft.mined}
+     * has for every block. Counted on breaking ({@link Events#broken}).
+     */
+    public static synchronized void serverAboutToStart() {
+        for (Block b : Block.REGISTRY) {
+            if (MINED.containsKey(b) || b.getRegistryName() == null) {
+                continue;
+            }
+            StatBase own;
+            try {
+                own = net.minecraft.stats.StatList.getBlockStats(b);
+            } catch (RuntimeException e) {
+                // a block id past 1.12.2's table (JEID/REID)
+                own = null;
+            }
+            if (own != null) {
+                continue;
+            }
+            String id = "stat.mineBlock." + b.getRegistryName().toString().replace(':', '.');
+            StatBase s = net.minecraft.stats.StatList.getOneShotStat(id);
+            if (s == null) {
+                // a plain StatBase, not StatBasic: kept out of the statistics screen's general list
+                s = new StatBase(id, new TextComponentTranslation("stat.mineBlock", b.getLocalizedName())).registerStat();
+            }
+            MINED.put(b, s);
+        }
+    }
+
+    /** @return the statistic id Core keeps for mining a block 1.12.2 keeps none for, or null */
+    @Nullable
+    public static synchronized String minedId(Block b) {
+        StatBase s = MINED.get(b);
+        return s == null ? null : s.statId;
+    }
+
     /**
      * @param path today's custom statistic, without its namespace
      * @return the 1.12.2 statistic id Core keeps it as, or null for one 1.12.2 keeps itself
@@ -213,6 +253,22 @@ public final class ModernStats {
     // ---- events
 
     public static final class Events {
+
+        /** Today's {@code minecraft.mined} for a block 1.12.2 keeps no statistic for (its harvestBlock counts the rest). */
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        public void broken(net.minecraftforge.event.world.BlockEvent.BreakEvent event) {
+            EntityPlayer p = event.getPlayer();
+            if (!(p instanceof EntityPlayerMP) || p.isCreative() || event.getWorld().isRemote) {
+                return;
+            }
+            StatBase s;
+            synchronized (ModernStats.class) {
+                s = MINED.get(event.getState().getBlock());
+            }
+            if (s != null) {
+                p.addStat(s);
+            }
+        }
 
         /** Absorption before 1.12.2 takes the damage from it (armor never changes it). */
         @SubscribeEvent(priority = EventPriority.LOWEST)

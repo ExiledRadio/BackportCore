@@ -324,8 +324,15 @@ public final class ExecuteCommands {
         DataCommands.each(data, "source", (k, n) -> argument(n, k.type()).then(count(argument("path", NbtArgs.path()), root, positive,
                 ctx -> ctx.getArgument("path", NbtPath.class).count(k.resolve(ctx, n).get()))));
         head.then(data);
-        head.then(literal("predicate").then(test(argument("predicate", Ids.id()), root, positive,
-                ctx -> Selector.predicate(Ids.id(ctx, "predicate"), ctx.getSource().entity, ctx.getSource()))));
+        // 1.20.5: an id, or the predicate written out as SNBT
+        head.then(literal("predicate").then(test(argument("predicate", (com.exiledradio.backportcore.brigadier.arguments.ArgumentType<Object>) r ->
+                        r.canRead() && (r.peek() == '{' || r.peek() == '[')
+                                ? ItemCommands.json(com.exiledradio.backportcore.mcfunction.nbt.Snbt.readValue(r)) : Ids.read(r)), root, positive,
+                ctx -> {
+                    Object p = ctx.getArgument("predicate", Object.class);
+                    return p instanceof ResourceLocation ? Selector.predicate((ResourceLocation) p, ctx.getSource().entity, ctx.getSource())
+                            : Selector.predicate((com.google.gson.JsonElement) p, ctx.getSource().entity, ctx.getSource());
+                })));
         head.then(literal("function").then(test(argument("name", Ids.tagged()), root, positive, ExecuteCommands::function)));
         ArgumentBuilder<Source, ?> items = literal("items");
         items.then(literal("entity").then(argument("entities", EntityArg.entities()).then(argument("slots", Slots.range(true))

@@ -387,7 +387,7 @@ final class ItemFunctions {
         }
         String legacy = com.exiledradio.backportcore.structure.ModernPalette.lootTable(id);
         NBTTagCompound be = stack.getOrCreateSubCompound("BlockEntityTag");
-        be.setString("LootTable", legacy == null ? new ResourceLocation(id).toString() : legacy);
+        be.setString("LootTable", legacy == null ? com.exiledradio.backportcore.util.ResourceIds.of(id).toString() : legacy);
         long seed = fn.has("seed") ? fn.get("seed").getAsLong() : 0L;
         if (seed != 0L) {
             be.setLong("LootTableSeed", seed);

@@ -182,7 +182,7 @@ public final class WorldRecipes {
             if (json != null && json.isJsonObject() && json.getAsJsonObject().has("recipes")) {
                 for (JsonElement r : json.getAsJsonObject().getAsJsonArray("recipes")) {
                     String s = r.getAsString();
-                    out.add(s.indexOf(':') < 0 ? new ResourceLocation("minecraft", s) : new ResourceLocation(s));
+                    out.add(com.exiledradio.backportcore.util.ResourceIds.of(s));
                 }
             }
         }

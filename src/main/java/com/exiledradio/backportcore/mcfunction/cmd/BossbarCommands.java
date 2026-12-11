@@ -100,7 +100,7 @@ public final class BossbarCommands {
             bars.clear();
             for (String key : nbt.getKeySet()) {
                 NBTTagCompound c = nbt.getCompoundTag(key);
-                ResourceLocation id = new ResourceLocation(key);
+                ResourceLocation id = com.exiledradio.backportcore.util.ResourceIds.of(key);
                 String json = c.getString("Name");
                 Bar b = new Bar(id, json, text(json));
                 b.value = c.getInteger("Value");

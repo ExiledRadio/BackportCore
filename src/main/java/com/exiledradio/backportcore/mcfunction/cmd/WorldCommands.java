@@ -79,8 +79,12 @@ public final class WorldCommands {
         for (String mode : new String[] {"destroy", "hollow", "keep", "outline", "strict"}) {
             fillBlock.then(literal(mode).executes(ctx -> fill(ctx, mode, null)));
         }
-        fillBlock.then(literal("replace").executes(ctx -> fill(ctx, "replace", null))
-                .then(argument("filter", Things.blockPredicate()).executes(ctx -> fill(ctx, "replace", Things.blockPredicate(ctx, "filter")))));
+        ArgumentBuilder<Source, ?> filter = argument("filter", Things.blockPredicate()).executes(ctx -> fill(ctx, "replace", Things.blockPredicate(ctx, "filter")));
+        // 26.x: a mode after the filter ("replace minecraft:wheat[age=7] destroy")
+        for (String mode : new String[] {"destroy", "hollow", "keep", "outline", "strict"}) {
+            filter.then(literal(mode).executes(ctx -> fill(ctx, mode, Things.blockPredicate(ctx, "filter"))));
+        }
+        fillBlock.then(literal("replace").executes(ctx -> fill(ctx, "replace", null)).then(filter));
         d.register(literal("fill").requires(level(2)).then(argument("from", Coords.blockPos()).then(argument("to", Coords.blockPos()).then(fillBlock))));
 
         // ---- clone
@@ -287,7 +291,11 @@ public final class WorldCommands {
                     placeAir = !edge;
                     break;
                 case "destroy":
-                    w.destroyBlock(pos, true);
+                    // destroyed to air by "fill ... air destroy": filled, though the air placed after changes nothing
+                    if (w.destroyBlock(pos, true) && want == Blocks.AIR.getDefaultState() && in.nbt == null) {
+                        changed.add(pos);
+                        continue;
+                    }
                     break;
                 default:
                     break;
