@@ -132,6 +132,8 @@ public final class BackportCore {
         com.exiledradio.backportcore.speleothem.Speleothems.preInit();
         if (event.getSide().isClient()) {
             com.exiledradio.backportcore.speleothem.client.SpeleothemClient.preInit();
+            // Data packs' display entities and light block (emulated/, since 1.9.0).
+            com.exiledradio.backportcore.emulated.client.EmulatedClient.preInit();
             // 1.14's horse model with Core's 1.14 textures (horse/client/HorseLook).
             com.exiledradio.backportcore.horse.client.HorseLook.preInit();
             // 1.19.3's vex model with Core's 1.19 textures (vex/client/VexLook).
@@ -148,6 +150,8 @@ public final class BackportCore {
         com.exiledradio.backportcore.gamerules.GameRulesNetwork.init();
         // World data packs' recipes and tags to clients with Core (datapack/WorldPackSync, Phase 9).
         com.exiledradio.backportcore.datapack.WorldPackSync.init();
+        // Dialogs from data packs and /dialog (emulated/dialog, since 1.9.0).
+        com.exiledradio.backportcore.emulated.dialog.Dialogs.init();
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.gamerules.NewWorldRules());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.gamerules.NewWorldDifficulty());
         com.exiledradio.backportcore.recipe.book.SmeltingBooks.init();
@@ -380,6 +384,9 @@ public final class BackportCore {
         com.exiledradio.backportcore.command.ModernCommands.serverStarting(event);
         // The world's own data packs' recipes and tags (datapack/WorldPacks, Phase 9).
         com.exiledradio.backportcore.datapack.WorldPacks.serverStarting(event.getServer());
+        if (com.exiledradio.backportcore.emulated.EmulatedContent.active()) {
+            event.registerServerCommand(new com.exiledradio.backportcore.emulated.dialog.DialogCommand());
+        }
     }
 
     @Mod.EventHandler

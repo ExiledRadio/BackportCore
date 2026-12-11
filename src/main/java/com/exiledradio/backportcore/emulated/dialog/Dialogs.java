@@ -1,0 +1,520 @@
+package com.exiledradio.backportcore.emulated.dialog;
+
+import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.datapack.WorldPackSync;
+import com.exiledradio.backportcore.emulated.ModernText;
+import com.exiledradio.backportcore.structure.DataPacks;
+import com.exiledradio.backportcore.structure.WorldFiles;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.google.gson.stream.JsonReader;
+
+import io.netty.buffer.ByteBuf;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.nbt.JsonToNBT;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.Style;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.text.event.ClickEvent;
+import net.minecraft.util.text.event.HoverEvent;
+import net.minecraftforge.fml.common.network.ByteBufUtils;
+import net.minecraftforge.fml.common.network.NetworkRegistry;
+import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
+import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
+import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
+import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
+import net.minecraftforge.fml.relauncher.Side;
+
+import javax.annotation.Nullable;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.BiConsumer;
+
+/**
+ * 1.21.6's dialogs: {@code data/<ns>/dialog/<path>.json} from the world's packs and the global ones, shown with
+ * {@code /dialog show} (or {@link #show}) and closed with {@code /dialog clear}.
+ *
+ * <p>The server reads the dialog and puts every dialog it names (a {@code show_dialog} action's, a
+ * {@code dialog_list}'s) in its place, four deep, and sends the whole JSON to a client with Core 1.9.0+, which draws
+ * it ({@code dialog/client/GuiDialog}). A client without Core gets the dialog as chat: its title, its text and its
+ * buttons as clickable words.
+ *
+ * <p>A {@code custom} or {@code dynamic/custom} action comes back to the server as its id and payload, for the
+ * listeners added with {@link #onCustom}; with none, it is logged. 1.12.2 has no server links: a {@code server_links}
+ * dialog shows only its exit button.
+ *
+ * @since 1.9.0
+ */
+public final class Dialogs {
+
+    public static final String CHANNEL = "backportcore_dlg";
+    /** How deep named dialogs are put in place. */
+    static final int DEPTH = 4;
+
+    private static SimpleNetworkWrapper channel;
+    private static final List<BiConsumer<EntityPlayerMP, Custom>> CUSTOM = new ArrayList<BiConsumer<EntityPlayerMP, Custom>>();
+
+    /** For the self-test: dialogs sent (as the screen, as chat), customs taken. */
+    public static volatile int sentScreen;
+    public static volatile int sentChat;
+    public static volatile int customs;
+
+    private Dialogs() {
+    }
+
+    public static void init() {
+        channel = NetworkRegistry.INSTANCE.newSimpleChannel(CHANNEL);
+        channel.registerMessage(ShowHandler.class, Show.class, 0, Side.CLIENT);
+        channel.registerMessage(CustomHandler.class, Custom.class, 1, Side.SERVER);
+    }
+
+    /** Adds a listener for {@code custom} actions (id, payload as JSON), called on the server thread. */
+    public static synchronized void onCustom(BiConsumer<EntityPlayerMP, Custom> listener) {
+        CUSTOM.add(listener);
+    }
+
+    // ---- reading
+
+    /** @return the dialog of this id (the world's packs first, then the global ones), or null */
+    @Nullable
+    public static JsonObject find(ResourceLocation id) {
+        WorldFiles.Sourced world = WorldFiles.dataSourced("dialog", id, ".json");
+        JsonElement e = null;
+        if (world != null) {
+            e = read(world.file);
+        }
+        if (e == null) {
+            e = DataPacks.json("data/" + id.getNamespace() + "/dialog/" + id.getPath() + ".json");
+        }
+        return e != null && e.isJsonObject() ? e.getAsJsonObject() : null;
+    }
+
+    /** @return every dialog id the packs have */
+    public static Set<ResourceLocation> ids() {
+        Set<ResourceLocation> out = new TreeSet<ResourceLocation>((a, b) -> a.toString().compareTo(b.toString()));
+        out.addAll(WorldFiles.list("dialog", ".json").keySet());
+        out.addAll(DataPacks.list("dialog", ".json").keySet());
+        return out;
+    }
+
+    /** @return the ids in a dialog tag ({@code data/<ns>/tags/dialog/<path>.json}, every pack's copy merged) */
+    public static Set<ResourceLocation> tag(ResourceLocation id, int depth) {
+        Set<ResourceLocation> out = new LinkedHashSet<ResourceLocation>();
+        String rel = "data/" + id.getNamespace() + "/tags/dialog/" + id.getPath() + ".json";
+        List<JsonElement> copies = new ArrayList<JsonElement>(DataPacks.jsonAll(rel));
+        for (WorldFiles.Sourced s : WorldFiles.copies(rel)) {
+            copies.add(read(s.file));
+        }
+        for (JsonElement copy : copies) {
+            if (copy == null || !copy.isJsonObject()) {
+                continue;
+            }
+            JsonObject o = copy.getAsJsonObject();
+            if (o.has("replace") && o.get("replace").getAsBoolean()) {
+                out.clear();
+            }
+            if (!o.has("values") || !o.get("values").isJsonArray()) {
+                continue;
+            }
+            for (JsonElement v : o.getAsJsonArray("values")) {
+                String s = v.isJsonObject() && v.getAsJsonObject().has("id") ? v.getAsJsonObject().get("id").getAsString() : v.isJsonPrimitive() ? v.getAsString() : null;
+                if (s == null) {
+                    continue;
+                }
+                if (s.startsWith("#")) {
+                    if (depth > 0) {
+                        out.addAll(tag(id(s.substring(1)), depth - 1));
+                    }
+                } else {
+                    out.add(id(s));
+                }
+            }
+        }
+        return out;
+    }
+
+    /** @return {@code ns:path}, {@code minecraft} when it has no namespace (as today's ids read) */
+    public static ResourceLocation id(String s) {
+        int colon = s.indexOf(':');
+        return colon < 0 ? new ResourceLocation("minecraft", s) : new ResourceLocation(s.substring(0, colon), s.substring(colon + 1));
+    }
+
+    @Nullable
+    private static JsonElement read(File file) {
+        try (Reader r = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
+            return new JsonParser().parse(r);
+        } catch (Exception e) {
+            BackportCore.LOGGER.error("Could not read dialog file {}.", file, e);
+            return null;
+        }
+    }
+
+    /**
+     * @param text an id ({@code minecraft:foo}), or a dialog written out (JSON, or SNBT as today's command reads it)
+     * @return the dialog with what it names in place, or null when there is no such dialog
+     */
+    @Nullable
+    public static JsonObject parse(String text) {
+        String t = text.trim();
+        if (!t.startsWith("{")) {
+            JsonObject found = find(id(t));
+            return found == null ? null : resolve(found, DEPTH);
+        }
+        JsonElement e;
+        try {
+            JsonReader reader = new JsonReader(new StringReader(t));
+            reader.setLenient(true);
+            e = new JsonParser().parse(reader);
+        } catch (Exception json) {
+            try {
+                e = ModernText.json(JsonToNBT.getTagFromJson(t));
+            } catch (Exception snbt) {
+                return null;
+            }
+        }
+        return e != null && e.isJsonObject() ? resolve(e.getAsJsonObject(), DEPTH) : null;
+    }
+
+    /**
+     * @return a copy of the dialog with every dialog it names (by id or tag) written in place, {@code depth} deep (a
+     *         name left at the bottom stays a name; the client leaves its button out)
+     */
+    public static JsonObject resolve(JsonObject dialog, int depth) {
+        JsonObject out = copy(dialog);
+        if (depth <= 0) {
+            return out;
+        }
+        String type = type(out);
+        if ("dialog_list".equals(type) && out.has("dialogs")) {
+            JsonArray list = new JsonArray();
+            JsonElement d = out.get("dialogs");
+            List<JsonElement> refs = new ArrayList<JsonElement>();
+            if (d.isJsonArray()) {
+                d.getAsJsonArray().forEach(refs::add);
+            } else if (d.isJsonPrimitive() && d.getAsString().startsWith("#")) {
+                for (ResourceLocation id : tag(id(d.getAsString().substring(1)), 8)) {
+                    refs.add(new com.google.gson.JsonPrimitive(id.toString()));
+                }
+            } else {
+                refs.add(d);
+            }
+            for (JsonElement r : refs) {
+                JsonObject one = ref(r, depth - 1);
+                if (one != null) {
+                    list.add(one);
+                }
+            }
+            out.add("dialogs", list);
+        }
+        for (Map.Entry<String, JsonElement> e : out.entrySet()) {
+            if (!"dialogs".equals(e.getKey())) {
+                walk(e.getValue(), depth);
+            }
+        }
+        return out;
+    }
+
+    /** Puts {@code show_dialog} actions' dialogs in place, anywhere in this element. */
+    private static void walk(JsonElement e, int depth) {
+        if (e.isJsonArray()) {
+            for (JsonElement x : e.getAsJsonArray()) {
+                walk(x, depth);
+            }
+        } else if (e.isJsonObject()) {
+            JsonObject o = e.getAsJsonObject();
+            if ("show_dialog".equals(stripped(o.get("type"))) && o.has("dialog")) {
+                JsonObject one = ref(o.get("dialog"), depth - 1);
+                if (one != null) {
+                    o.add("dialog", one);
+                } else {
+                    o.remove("dialog");
+                }
+                return;
+            }
+            for (Map.Entry<String, JsonElement> x : o.entrySet()) {
+                walk(x.getValue(), depth);
+            }
+        }
+    }
+
+    @Nullable
+    private static JsonObject ref(JsonElement r, int depth) {
+        if (r.isJsonObject()) {
+            return resolve(r.getAsJsonObject(), depth);
+        }
+        if (r.isJsonPrimitive()) {
+            JsonObject found = find(id(r.getAsString()));
+            return found == null ? null : resolve(found, depth);
+        }
+        return null;
+    }
+
+    /** @return the dialog's type without {@code minecraft:} ({@code notice}, {@code multi_action}...) */
+    public static String type(JsonObject dialog) {
+        return stripped(dialog.get("type"));
+    }
+
+    /** A deep copy (1.12.2's Gson has no public deepCopy). */
+    public static JsonObject copy(JsonObject o) {
+        return new JsonParser().parse(o.toString()).getAsJsonObject();
+    }
+
+    static String stripped(@Nullable JsonElement e) {
+        if (e == null || !e.isJsonPrimitive()) {
+            return "";
+        }
+        String s = e.getAsString();
+        return s.startsWith("minecraft:") ? s.substring(10) : s;
+    }
+
+    // ---- showing
+
+    /** Shows a dialog (resolved, as {@link #parse} gives it) to a player: the screen with Core, chat without. */
+    public static void show(EntityPlayerMP player, JsonObject dialog) {
+        if (channel != null && WorldPackSync.readsSync(player)) {
+            channel.sendTo(new Show(dialog.toString()), player);
+            sentScreen++;
+        } else {
+            for (ITextComponent line : asChat(dialog)) {
+                player.sendMessage(line);
+            }
+            sentChat++;
+        }
+    }
+
+    /** Closes a dialog a player's client has open (as today's {@code /dialog clear}). */
+    public static void clear(EntityPlayerMP player) {
+        if (channel != null && WorldPackSync.readsSync(player)) {
+            channel.sendTo(new Show(""), player);
+        }
+    }
+
+    /** @return a dialog as chat lines for a client without Core: title, text, then the buttons that work from chat */
+    public static List<ITextComponent> asChat(JsonObject dialog) {
+        List<ITextComponent> out = new ArrayList<ITextComponent>();
+        ITextComponent title = ModernText.of(dialog.get("title"));
+        title.getStyle().setBold(true);
+        out.add(title);
+        if (dialog.has("body")) {
+            JsonElement body = dialog.get("body");
+            for (JsonElement b : body.isJsonArray() ? body.getAsJsonArray() : single(body)) {
+                if (b.isJsonObject() && "plain_message".equals(stripped(b.getAsJsonObject().get("type")))) {
+                    out.add(ModernText.of(b.getAsJsonObject().get("contents")));
+                }
+            }
+        }
+        ITextComponent row = new TextComponentString("");
+        int n = 0;
+        for (JsonObject button : buttons(dialog)) {
+            ClickEvent click = chatClick(button.get("action"));
+            if (click == null) {
+                continue;
+            }
+            ITextComponent label = new TextComponentString("[").appendSibling(ModernText.of(button.get("label"))).appendText("]");
+            Style s = label.getStyle().setColor(TextFormatting.GREEN).setClickEvent(click);
+            if (button.has("tooltip")) {
+                s.setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, ModernText.of(button.get("tooltip"))));
+            }
+            if (n++ > 0) {
+                row.appendText(" ");
+            }
+            row.appendSibling(label);
+        }
+        if (n > 0) {
+            out.add(row);
+        }
+        return out;
+    }
+
+    private static Collection<JsonElement> single(JsonElement e) {
+        List<JsonElement> l = new ArrayList<JsonElement>();
+        l.add(e);
+        return l;
+    }
+
+    /** @return a dialog's buttons, in the order the screen shows them (the exit button last) */
+    public static List<JsonObject> buttons(JsonObject dialog) {
+        List<JsonObject> out = new ArrayList<JsonObject>();
+        switch (type(dialog)) {
+            case "notice":
+                out.add(dialog.has("action") ? dialog.getAsJsonObject("action") : okButton());
+                break;
+            case "confirmation":
+                add(out, dialog.get("yes"));
+                add(out, dialog.get("no"));
+                break;
+            case "multi_action":
+                if (dialog.has("actions")) {
+                    for (JsonElement a : dialog.getAsJsonArray("actions")) {
+                        add(out, a);
+                    }
+                }
+                break;
+            default:
+                break;
+        }
+        if (!"notice".equals(type(dialog)) && !"confirmation".equals(type(dialog))) {
+            add(out, dialog.get("exit_action"));
+        }
+        return out;
+    }
+
+    private static void add(List<JsonObject> out, @Nullable JsonElement e) {
+        if (e != null && e.isJsonObject()) {
+            out.add(e.getAsJsonObject());
+        }
+    }
+
+    /** @return a notice's default button: "OK", closing it */
+    public static JsonObject okButton() {
+        JsonObject ok = new JsonObject();
+        JsonObject label = new JsonObject();
+        label.addProperty("translate", "gui.ok");
+        ok.add("label", label);
+        return ok;
+    }
+
+    /** @return a chat click for a button's action, or null when chat can't do it (dialogs, inputs, custom) */
+    @Nullable
+    public static ClickEvent chatClick(@Nullable JsonElement action) {
+        if (action == null || !action.isJsonObject()) {
+            return null;
+        }
+        JsonObject a = copy(action.getAsJsonObject());
+        String type = stripped(a.get("type"));
+        if ("copy_to_clipboard".equals(type)) {
+            return null;
+        }
+        a.addProperty("action", type);
+        return ModernText.click(a);
+    }
+
+    /** @return {@code template} with each {@code $(key)} replaced by that input's value (as today's dynamic actions do) */
+    public static String fill(String template, Map<String, String> values) {
+        StringBuilder out = new StringBuilder();
+        int i = 0;
+        while (i < template.length()) {
+            int start = template.indexOf("$(", i);
+            int end = start < 0 ? -1 : template.indexOf(')', start + 2);
+            if (start < 0 || end < 0) {
+                out.append(template, i, template.length());
+                break;
+            }
+            out.append(template, i, start);
+            String key = template.substring(start + 2, end);
+            String v = values.get(key);
+            out.append(v != null ? v : "");
+            i = end + 1;
+        }
+        return out.toString();
+    }
+
+    // ---- network
+
+    /** Server to client: a dialog's JSON (empty: close it). */
+    public static final class Show implements IMessage {
+        public String json;
+
+        public Show() {
+        }
+
+        public Show(String json) {
+            this.json = json;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            byte[] b = new byte[ByteBufUtils.readVarInt(buf, 5)];
+            buf.readBytes(b);
+            this.json = new String(b, StandardCharsets.UTF_8);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            byte[] b = this.json.getBytes(StandardCharsets.UTF_8);
+            ByteBufUtils.writeVarInt(buf, b.length, 5);
+            buf.writeBytes(b);
+        }
+    }
+
+    /** Client to server: a {@code custom} action's id and payload (JSON). */
+    public static final class Custom implements IMessage {
+        public String id;
+        public String payload;
+
+        public Custom() {
+        }
+
+        public Custom(String id, String payload) {
+            this.id = id;
+            this.payload = payload;
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            this.id = ByteBufUtils.readUTF8String(buf);
+            this.payload = ByteBufUtils.readUTF8String(buf);
+        }
+
+        @Override
+        public void toBytes(ByteBuf buf) {
+            ByteBufUtils.writeUTF8String(buf, this.id);
+            ByteBufUtils.writeUTF8String(buf, this.payload.length() > 30000 ? "" : this.payload);
+        }
+    }
+
+    /** Client: sends a custom action. */
+    public static void sendCustom(String id, String payload) {
+        if (channel != null) {
+            channel.sendToServer(new Custom(id, payload));
+        }
+    }
+
+    public static final class ShowHandler implements IMessageHandler<Show, IMessage> {
+        @Override
+        public IMessage onMessage(Show message, MessageContext ctx) {
+            com.exiledradio.backportcore.emulated.dialog.client.DialogClient.receive(message.json);
+            return null;
+        }
+    }
+
+    public static final class CustomHandler implements IMessageHandler<Custom, IMessage> {
+        @Override
+        public IMessage onMessage(final Custom message, MessageContext ctx) {
+            final EntityPlayerMP player = ctx.getServerHandler().player;
+            final MinecraftServer server = player.getServer();
+            if (server != null) {
+                server.addScheduledTask(() -> custom(player, message));
+            }
+            return null;
+        }
+    }
+
+    /** Server: a custom action came back. */
+    public static synchronized void custom(EntityPlayerMP player, Custom message) {
+        customs++;
+        if (CUSTOM.isEmpty()) {
+            BackportCore.LOGGER.info("Dialog action {} from {}: {}", message.id, player.getName(), message.payload);
+            return;
+        }
+        for (BiConsumer<EntityPlayerMP, Custom> l : CUSTOM) {
+            l.accept(player, message);
+        }
+    }
+}
