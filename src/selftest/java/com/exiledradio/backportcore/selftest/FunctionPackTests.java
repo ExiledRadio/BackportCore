@@ -35,6 +35,8 @@ final class FunctionPackTests {
 
     static EntityPlayerMP player;
     static EntityArmorStand stand;
+    static EntityArmorStand looked;
+    static Entity interaction;
     static BlockPos at;
 
     private FunctionPackTests() {
@@ -93,7 +95,8 @@ final class FunctionPackTests {
                     && "stat.useItem.minecraft.armor_stand".equals(com.exiledradio.backportcore.mcfunction.arg.Objectives.find(b, null, "armor_stand_arms.placed").getCriteria().getName()), "");
 
             // A player with an iron pickaxe, a three-block coal vein, and a new armor stand.
-            at = new BlockPos(world.getSpawnPoint().getX(), 200, world.getSpawnPoint().getZ());
+            // 40 blocks from the functions group's spot, whose cleanup clears its own blocks
+            at = new BlockPos(world.getSpawnPoint().getX() + 40, 200, world.getSpawnPoint().getZ() + 40);
             for (int dx = 0; dx < 3; dx++) {
                 world.setBlockState(at.east(dx), Blocks.COAL_ORE.getDefaultState());
             }
@@ -121,6 +124,50 @@ final class FunctionPackTests {
             }
             check("veinminer: mines the whole vein", left == 0, left + " coal ore left");
             check("armor stand arms: a placed stand gets arms", stand.getShowArms(), "");
+        });
+        then(1, "armor stand arms: look", world -> {
+            // sneaking with an empty hand, looking at a stand without arms two blocks south
+            BlockPos base = at.up(10);
+            player.setHeldItem(EnumHand.MAIN_HAND, ItemStack.EMPTY);
+            player.setPositionAndRotation(base.getX() + 0.5, base.getY(), base.getZ() + 0.5, 0F, 0F);
+            player.rotationYawHead = 0F;
+            player.setSneaking(true);
+            looked = new EntityArmorStand(world, base.getX() + 0.5, base.getY(), base.getZ() + 2.5);
+            looked.setNoGravity(true);
+            world.spawnEntity(looked);
+            Scoreboard b = world.getScoreboard();
+            b.getOrCreateScore(player.getName(), com.exiledradio.backportcore.mcfunction.arg.Objectives.find(b, null, "armor_stand_arms.raycast_start")).setScorePoints(0);
+        });
+        then(2, "armor stand arms: right-click", world -> {
+            interaction = null;
+            for (Entity e : world.loadedEntityList) {
+                if (e instanceof com.exiledradio.backportcore.mcfunction.entity.EntityInteraction && e.getDistanceSq(looked.posX, looked.posY, looked.posZ) < 1) {
+                    interaction = e;
+                }
+            }
+            Scoreboard b = world.getScoreboard();
+            String why = "predicate " + com.exiledradio.backportcore.mcfunction.Engine.get().run(com.exiledradio.backportcore.mcfunction.Source.server(world.getMinecraftServer()),
+                    "execute if entity @a[predicate=armor_stand_arms:looking_at_armor_stand]")
+                    + ", config " + score(b, "&right_click_arms", "armor_stand_arms.config")
+                    + ", raycast_start " + score(b, player.getName(), "armor_stand_arms.raycast_start")
+                    + ", hit " + score(b, player.getName(), "armor_stand_arms.raycast_hit")
+                    + ", distance " + score(b, player.getName(), "armor_stand_arms.raycast_distance");
+            check("armor stand arms: looking at a stand puts an interaction on it", interaction != null, why);
+            check("armor stand arms: the stand has no arms yet", !looked.getShowArms(), "");
+            if (interaction != null) {
+                player.interactOn(interaction, EnumHand.MAIN_HAND);
+            }
+        });
+        then(1, "armor stand arms: right-click result", world -> {
+            check("armor stand arms: right-clicking gives the stand arms", looked.getShowArms(), "");
+            net.minecraft.advancements.Advancement adv = world.getMinecraftServer().getAdvancementManager()
+                    .getAdvancement(new ResourceLocation("armor_stand_arms", "right_click"));
+            check("armor stand arms: its reward function revoked the advancement", adv != null && !player.getAdvancements().getProgress(adv).isDone(), "");
+            player.setSneaking(false);
+            looked.setDead();
+            if (interaction != null) {
+                interaction.setDead();
+            }
         });
         then(1, "functionpacks: cleanup", world -> {
             world.getMinecraftServer().getPlayerList().getPlayers().remove(player);

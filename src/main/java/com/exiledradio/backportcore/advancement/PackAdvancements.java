@@ -90,7 +90,14 @@ public final class PackAdvancements {
         return map;
     }
 
+    /**
+     * Each pack advancement's reward function (today's id), which Core's command engine runs as the player when the
+     * advancement is done ({@code mcfunction.ModernFunctions}). Since 1.9.0.
+     */
+    public static final Map<ResourceLocation, ResourceLocation> REWARD_FUNCTIONS = new java.util.concurrent.ConcurrentHashMap<ResourceLocation, ResourceLocation>();
+
     private static void add(Map<ResourceLocation, Advancement.Builder> map) {
+        REWARD_FUNCTIONS.clear();
         loaded = 0;
         replaced = 0;
         NOTES.clear();
@@ -111,6 +118,12 @@ public final class PackAdvancements {
                 Advancement.Builder b = AdvancementManager.GSON.fromJson(legacy, Advancement.Builder.class);
                 if (map.put(id, b) != null) {
                     replaced++;
+                }
+                JsonObject modern = f.json.getAsJsonObject();
+                if (modern.has("rewards") && modern.get("rewards").isJsonObject()
+                        && modern.getAsJsonObject("rewards").has("function")) {
+                    String fn = modern.getAsJsonObject("rewards").get("function").getAsString();
+                    REWARD_FUNCTIONS.put(id, fn.indexOf(':') < 0 ? new ResourceLocation("minecraft", fn) : new ResourceLocation(fn));
                 }
                 loaded++;
             } catch (JsonParseException | IllegalArgumentException | Unread ex) {
@@ -220,7 +233,9 @@ public final class PackAdvancements {
             out.add("recipes", recipes);
         }
         if (r.has("function")) {
-            notes.add("reward function " + r.get("function").getAsString() + " is not run (functions are not read yet)");
+            if (!com.exiledradio.backportcore.CoreConfig.dataPacks.functions) {
+                notes.add("reward function " + r.get("function").getAsString() + " is not run (dataPacks.functions is off)");
+            }
         }
         return out;
     }

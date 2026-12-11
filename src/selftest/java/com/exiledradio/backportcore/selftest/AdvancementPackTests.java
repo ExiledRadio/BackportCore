@@ -132,7 +132,9 @@ final class AdvancementPackTests {
                     && trig.contains("plains=PositionTrigger") && trig.contains("granite=PlacedBlockTrigger") && trig.contains("piglin=KilledTrigger"), trig);
             check("advancements: a biome tag goes to Core's modern trigger", trig.contains("tagged=ModernTrigger"), trig);
             List<String> notes = PackAdvancements.NOTES.get(NS + ":child");
-            check("advancements: notes name what was left out", notes != null && notes.toString().contains("reward function")
+            check("advancements: notes name what was left out", notes != null
+                    // reward functions run through Core's command engine since 1.9.0: no note unless dataPacks.functions is off
+                    && notes.toString().contains("reward function") != com.exiledradio.backportcore.CoreConfig.dataPacks.functions
                     && notes.toString().contains("no_such_recipe") && notes.toString().contains("kill_mob_near_sculk_catalyst"), notes);
 
             // The converted JSON: items, blocks and entities read as the pack's release names them.

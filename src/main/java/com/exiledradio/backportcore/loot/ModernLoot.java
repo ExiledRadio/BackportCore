@@ -891,10 +891,21 @@ public final class ModernLoot {
         for (Map.Entry<String, JsonElement> e : p.entrySet()) {
             switch (e.getKey()) {
                 case "items": {
-                    if (tool.isEmpty()) {
-                        return false;
-                    }
                     JsonElement items = e.getValue();
+                    if (tool.isEmpty()) {
+                        // today's empty stack is air: "items": "minecraft:air" tests for an empty hand
+                        boolean air = false;
+                        if (!(items.isJsonPrimitive() && items.getAsString().startsWith("#"))) {
+                            for (JsonElement i : items.isJsonArray() ? items.getAsJsonArray() : single(items)) {
+                                String id = i.getAsString();
+                                air |= id.equals("air") || id.equals("minecraft:air");
+                            }
+                        }
+                        if (!air) {
+                            return false;
+                        }
+                        break;
+                    }
                     if (items.isJsonPrimitive() && items.getAsString().startsWith("#")) {
                         if (!Tags.item(items.getAsString().substring(1)).contains(tool)) {
                             return false;
@@ -1054,6 +1065,31 @@ public final class ModernLoot {
             }
         }
         return out;
+    }
+
+    /**
+     * Applies an item modifier as today's {@code /item modify} does: one function or a list, in today's form, about
+     * {@code self} (or nothing) at {@code origin}. Since 1.9.0.
+     *
+     * @return the changed stack, EMPTY when a function removes it
+     */
+    public static ItemStack modify(JsonElement modifier, ItemStack stack, WorldServer world, @Nullable Entity self,
+            @Nullable net.minecraft.util.math.Vec3d origin, @Nullable PackFormat format) {
+        Context ctx = new Context(world.rand, null, format);
+        if (self != null) {
+            ctx.about(self, world, origin);
+        } else {
+            ctx.blockWorld = world;
+            ctx.origin = origin == null ? null : new net.minecraft.util.math.BlockPos(origin);
+        }
+        ItemStack out = functions(modifier.isJsonArray() ? modifier.getAsJsonArray() : single(modifier), stack.copy(), ctx);
+        return out == null ? ItemStack.EMPTY : out;
+    }
+
+    /** A data pack's item modifier file by id, or null. Since 1.9.0. */
+    @Nullable
+    public static com.exiledradio.backportcore.datapack.PackFiles.Found itemModifier(String id) {
+        return com.exiledradio.backportcore.datapack.PackFiles.find(ITEM_MODIFIERS, id);
     }
 
     @Nullable

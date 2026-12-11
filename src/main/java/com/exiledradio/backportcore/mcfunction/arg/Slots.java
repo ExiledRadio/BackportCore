@@ -127,6 +127,11 @@ public final class Slots {
         };
     }
 
+    /** Every slot of the family a slot belongs to ({@code container.3} gives {@code container.*}); a named slot is itself. */
+    public static Range family(Range r) {
+        return isIndexed(r.family) ? new Range(r.family, -1, r.family + ".*") : r;
+    }
+
     public static Range range(CommandContext<Source> ctx, String name) {
         return ctx.getArgument(name, Range.class);
     }

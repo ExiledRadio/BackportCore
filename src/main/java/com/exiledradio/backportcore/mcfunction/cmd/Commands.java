@@ -27,6 +27,8 @@ public final class Commands {
         ExecuteCommands.register(d);
         ScoreCommands.register(d);
         BossbarCommands.register(d);
+        ItemCommands.register(d);
+        PlaceCommands.register(d);
     }
 
     /** Today's permission checks: {@code requires(level(2))}. */

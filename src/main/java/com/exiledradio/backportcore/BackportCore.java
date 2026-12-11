@@ -134,6 +134,8 @@ public final class BackportCore {
         com.exiledradio.backportcore.speleothem.Speleothems.preInit();
         if (event.getSide().isClient()) {
             com.exiledradio.backportcore.speleothem.client.SpeleothemClient.preInit();
+            // 1.19.4's interaction entity, for pack functions (mcfunction/entity).
+            com.exiledradio.backportcore.mcfunction.entity.client.InteractionClient.preInit();
             // 1.14's horse model with Core's 1.14 textures (horse/client/HorseLook).
             com.exiledradio.backportcore.horse.client.HorseLook.preInit();
             // 1.19.3's vex model with Core's 1.19 textures (vex/client/VexLook).

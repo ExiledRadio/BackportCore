@@ -60,7 +60,7 @@ fires them through Core.
 
 Anything else 1.12.2 cannot test is impossible, never easier: a trigger nobody fires
 (`minecraft:kill_mob_near_sculk_catalyst`), a test Core does not know. A missing icon is a barrier. Reward recipes
-that are not in the game are left out, and reward functions are not run. The report and `debug.log` name each.
+that are not in the game are left out. The report and `debug.log` name each.
 
 ### Loot conditions and functions
 
@@ -93,7 +93,7 @@ Commands in today's syntax: `execute` (every modifier, condition and `store` tar
 (today's criteria such as `minecraft.mined:minecraft.stone`), `trigger`, `bossbar` (saved with the world),
 `team`, `function`, `schedule`, `return`, `give`, `clear`, `summon`, `kill`, `tp`/`teleport`, `effect`, `enchant`,
 `experience`, `gamemode`, `spawnpoint`, `damage`, `ride`, `tag`, `setblock`, `fill`, `clone`, `time`, `weather`,
-`playsound`, `stopsound`, `particle`, `forceload`, `say`, `tellraw`, `title`, `msg`, `me`, `teammsg`, `list`, and
+`playsound`, `stopsound`, `particle`, `forceload`, `item`, `loot`, `place`, `fillbiome`, `say`, `tellraw`, `title`, `msg`, `me`, `teammsg`, `list`, and
 Core's `random`, `attribute`, `rotate`, `spectate`, `difficulty`, `setworldspawn`, `defaultgamemode`. Selectors take
 every option, `@n` included. Every other command is 1.12.2's own, passed its words as written.
 
@@ -103,10 +103,18 @@ UUIDs); command storage saves as `data/command_storage_<namespace>.dat`.
 Where 1.12.2 differs:
 - An objective name over 16 characters gets a short stand-in in 1.12.2's scoreboard (`data/backportcore_objectives.dat`),
   shown by its full name. 1.12.2's own `/scoreboard` sees the stand-in.
-- Number formats, score display names and `displayautoupdate` are kept but not drawn: 1.12.2's client shows plain numbers.
+- Number formats and score display names are drawn by clients with Core 1.9.0+ (sidebar, tab list, below names);
+  other clients show plain numbers. `displayautoupdate` is kept but changes nothing.
+- A team name over 16 characters gets a stand-in the same way (`data/backportcore_teams.dat`), with the full name as
+  its display name.
+- `/place feature` places what a backport registered for the feature, else 1.12.2's own generator where it has one
+  (trees, huge mushrooms, desert well, ice spike, monster room, fossil, forest rock). `/place structure` places a pack's
+  jigsaw structures. `/fillbiome` sets whole columns: 1.12.2's biomes have no height.
+- `minecraft:interaction` is Core's `backportcore:interaction`: clicks and hits are recorded for packs, and an entity's
+  `data` is kept on any entity.
 - A shown objective's display name is cut to 32 characters.
 - Criteria for things 1.12.2 lacks (`minecraft.mined:minecraft.deepslate_coal_ore`) fail to add, as for an unknown block.
-- Advancement reward functions are not run yet.
+- Advancement reward functions run as the player, as today.
 
 ## Order
 

@@ -35,6 +35,9 @@ public final class EntityNbt {
     // ---- entities
 
     /** What {@code nbt=}, {@code /data get entity} and {@code execute if data entity} read. */
+    /** Where an entity's {@code data} is kept in 1.12.2's Forge entity data. */
+    static final String DATA = "backportcore:data";
+
     public static NBTTagCompound read(Entity e) {
         NBTTagCompound raw = e.writeToNBT(new NBTTagCompound());
         if (e instanceof EntityPlayer) {
@@ -49,6 +52,11 @@ public final class EntityNbt {
     /** 1.12.2 entity NBT to today's view. */
     public static NBTTagCompound toModern(NBTTagCompound raw) {
         NBTTagCompound out = (NBTTagCompound) modernize(raw);
+        // today's custom "data" on any entity (a marker keeps its own), kept in Forge's entity data
+        NBTTagCompound forge = raw.getCompoundTag("ForgeData");
+        if (!out.hasKey("data") && forge.hasKey(DATA, 10)) {
+            out.setTag("data", forge.getCompoundTag(DATA).copy());
+        }
         if (raw.hasKey("UUIDMost")) {
             out.setTag("UUID", Snbt.uuidTag(new java.util.UUID(raw.getLong("UUIDMost"), raw.getLong("UUIDLeast"))));
         }
@@ -113,6 +121,11 @@ public final class EntityNbt {
     public static NBTTagCompound toLegacy(NBTTagCompound modern) {
         NBTTagCompound out = (NBTTagCompound) legacify(modern);
         out.removeTag("UUID");
+        if (modern.hasKey("data", 10)) {
+            NBTTagCompound forge = out.getCompoundTag("ForgeData");
+            forge.setTag(DATA, modern.getCompoundTag("data").copy());
+            out.setTag("ForgeData", forge);
+        }
         if (modern.hasKey("CustomName")) {
             NBTBase n = modern.getTag("CustomName");
             out.setString("CustomName", Texts.plain(n));

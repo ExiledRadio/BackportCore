@@ -263,6 +263,17 @@ public final class ScoreCommands {
             return o;
         }
 
+        @Override
+        public void markDirty() {
+            super.markDirty();
+            com.exiledradio.backportcore.mcfunction.ScoreSync.changed();
+        }
+
+        /** Every objective's extras, as clients draw them. */
+        public static NBTTagCompound snapshot(MinecraftServer server) {
+            return get(server).data.getCompoundTag("objectives").copy();
+        }
+
         void removeObjective(String name) {
             data.getCompoundTag("objectives").removeTag(name);
             markDirty();
@@ -415,12 +426,12 @@ public final class ScoreCommands {
     private static int join(CommandContext<Source> ctx, Collection<String> names) throws CommandSyntaxException {
         String team = ctx.getArgument("team", String.class);
         Scoreboard b = Objectives.board(ctx.getSource());
-        ScorePlayerTeam t = b.getTeam(team);
+        ScorePlayerTeam t = com.exiledradio.backportcore.mcfunction.arg.Teams.find(b, ctx.getSource().server, team);
         if (t == null) {
             throw UNKNOWN_TEAM.create(team);
         }
         for (String name : names) {
-            b.addPlayerToTeam(name, team);
+            b.addPlayerToTeam(name, t.getName());
         }
         ctx.getSource().success(msg("Added %s to team %s", describe(names), t.getDisplayName()), true);
         return names.size();
@@ -662,6 +673,7 @@ public final class ScoreCommands {
             per.setTag(name, h);
         }
         e.setTag("scores", per);
+        Extras.get(ctx.getSource().server).markDirty();
         ctx.getSource().success(msg(key.equals("name") ? "Changed the display name of %s in %s" : "Changed the number format of %s in %s", describe(names), o.getDisplayName()), true);
         return names.size();
     }

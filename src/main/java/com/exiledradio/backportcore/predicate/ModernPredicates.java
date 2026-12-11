@@ -111,7 +111,9 @@ public final class ModernPredicates {
             case "effects":
                 return effects(v.getAsJsonObject(), entity);
             case "nbt":
-                return nbt(v.getAsString(), CommandBase.entityToNBT(entity));
+                // 1.12.2's own NBT, else today's view of it (int-array UUIDs, components, any entity's "data")
+                return nbt(v.getAsString(), CommandBase.entityToNBT(entity))
+                        || nbt(v.getAsString(), com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.read(entity));
             case "flags":
                 return flags(v.getAsJsonObject(), entity);
             case "equipment":
@@ -130,7 +132,8 @@ public final class ModernPredicates {
                 return entity instanceof net.minecraft.entity.EntityLiving && entity(v, ((net.minecraft.entity.EntityLiving) entity).getAttackTarget(), origin, format);
             case "team": {
                 Team team = entity.getTeam();
-                return team != null && team.getName().equals(v.getAsString());
+                // a long team name has a short stand-in in 1.12.2's scoreboard (mcfunction.arg.Teams)
+                return com.exiledradio.backportcore.mcfunction.arg.Teams.is(team, v.getAsString());
             }
             case "player":
                 return entity instanceof EntityPlayer && player(v.getAsJsonObject(), (EntityPlayer) entity, format);
@@ -282,11 +285,63 @@ public final class ModernPredicates {
                     }
                     break;
                 }
+                case "looking_at": {
+                    Entity seen = lookingAt(player);
+                    if (seen == null || !entity(e.getValue(), seen, null, format)) {
+                        return false;
+                    }
+                    break;
+                }
+                case "input": {
+                    for (Map.Entry<String, JsonElement> key : e.getValue().getAsJsonObject().entrySet()) {
+                        boolean want = key.getValue().getAsBoolean();
+                        switch (key.getKey()) {
+                            case "sneak":
+                                if (player.isSneaking() != want) {
+                                    return false;
+                                }
+                                break;
+                            case "sprint":
+                                if (player.isSprinting() != want) {
+                                    return false;
+                                }
+                                break;
+                            default:
+                                // 1.12.2's server is not sent the movement keys
+                                return unread("player input " + key.getKey());
+                        }
+                    }
+                    break;
+                }
                 default:
                     return unread("player test " + e.getKey());
             }
         }
         return true;
+    }
+
+    /** The entity a player looks at, as 1.17's {@code looking_at} finds it: within 100 blocks, in sight, the nearest hit. */
+    @Nullable
+    static Entity lookingAt(EntityPlayer player) {
+        Vec3d eye = player.getPositionEyes(1F);
+        Vec3d look = player.getLook(1F);
+        Vec3d end = eye.add(look.scale(100D));
+        Entity best = null;
+        double bestDist = Double.MAX_VALUE;
+        for (Entity e : player.world.getEntitiesInAABBexcluding(player,
+                player.getEntityBoundingBox().expand(look.x * 100D, look.y * 100D, look.z * 100D).grow(1D), net.minecraft.util.EntitySelectors.NOT_SPECTATING)) {
+            net.minecraft.util.math.RayTraceResult hit = e.getEntityBoundingBox().grow(e.getCollisionBorderSize()).calculateIntercept(eye, end);
+            boolean inside = e.getEntityBoundingBox().contains(eye);
+            if (hit == null && !inside) {
+                continue;
+            }
+            double d = inside ? 0 : eye.squareDistanceTo(hit.hitVec);
+            if (d < bestDist && player.canEntityBeSeen(e)) {
+                best = e;
+                bestDist = d;
+            }
+        }
+        return best;
     }
 
     // ---- damage sources
