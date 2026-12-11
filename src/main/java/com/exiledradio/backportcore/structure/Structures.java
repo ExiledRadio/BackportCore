@@ -68,6 +68,12 @@ public final class Structures {
         LOCATORS.remove(kind);
     }
 
+    /** @return the locator registered for a kind, or null */
+    @Nullable
+    public static synchronized Locator locator(String kind) {
+        return LOCATORS.get(kind);
+    }
+
     /** @return true if some mod finds this kind */
     public static synchronized boolean has(String kind) {
         return LOCATORS.containsKey(kind);

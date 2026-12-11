@@ -155,9 +155,12 @@ final class DataStructureTests {
                     && DataStructures.blacklisted("nothing_here:anything") && !DataStructures.blacklisted(TOWER),
                     DataStructures.skipped());
             String skipped = DataStructures.skipped().toString();
-            check("data structures: concentric_rings and hardcoded types are skipped",
-                    skipped.contains(NS + ":rings: placement minecraft:concentric_rings") && skipped.contains(NS + ":hardcoded: structure type minecraft:igloo")
-                            && !sets.containsKey(new ResourceLocation(NS, "rings")), skipped);
+            DataStructures.SetDef rings = set(NS + ":rings");
+            check("data structures: concentric_rings load (1.9.0), hardcoded types are skipped",
+                    skipped.contains(NS + ":hardcoded: structure type minecraft:igloo") && rings != null
+                            && rings.placement.rings() != null && rings.placement.rings().count == 3
+                            && rings.placement.rings().preferredBiomes.contains("minecraft:deep_ocean")
+                            && rings.kind.equals(NS + ":rings"), skipped);
             DataStructures.SetDef towers = set(NS + ":tiny_towers");
             DataStructures.SetDef mix = set(NS + ":tiny_mix");
             check("data structures: kinds", towers.kind.equals(TOWER) && mix.kind.equals(NS + ":tiny_mix")

@@ -64,6 +64,9 @@ public final class DataPlacement {
     @Nullable
     private final ResourceLocation exclusionSet;
     private final int exclusionChunks;
+    /** A {@code concentric_rings} placement's rings; null for a {@code random_spread} grid. */
+    @Nullable
+    private ConcentricRings rings;
 
     public DataPlacement(ScatteredPlacement grid, float frequency, FrequencyReduction reduction, int offsetX, int offsetY,
                          int offsetZ, @Nullable ResourceLocation exclusionSet, int exclusionChunks) {
@@ -123,6 +126,41 @@ public final class DataPlacement {
                 reduction, ox, oy, oz, other, chunks);
     }
 
+    /**
+     * Reads a set's {@code placement} of either type: {@code random_spread} as {@link #read}, or
+     * {@code concentric_rings} ({@link #rings()}; its {@link #grid()} is a stand-in no caller should walk).
+     *
+     * @since 1.9.0
+     */
+    public static DataPlacement readAny(JsonObject p) {
+        String type = ModernPalette.full(p.get("type").getAsString());
+        if (!"minecraft:concentric_rings".equals(type)) {
+            return read(p);
+        }
+        int salt = p.has("salt") ? p.get("salt").getAsInt() : 0;
+        float frequency = p.has("frequency") ? p.get("frequency").getAsFloat() : 1.0F;
+        FrequencyReduction reduction = p.has("frequency_reduction_method")
+                ? FrequencyReduction.of(p.get("frequency_reduction_method").getAsString()) : FrequencyReduction.DEFAULT;
+        int ox = 0;
+        int oy = 0;
+        int oz = 0;
+        if (p.has("locate_offset")) {
+            JsonArray a = p.getAsJsonArray("locate_offset");
+            ox = a.get(0).getAsInt();
+            oy = a.get(1).getAsInt();
+            oz = a.get(2).getAsInt();
+        }
+        DataPlacement d = new DataPlacement(new ScatteredPlacement(64, 32, salt), frequency, reduction, ox, oy, oz, null, 0);
+        d.rings = ConcentricRings.read(p);
+        return d;
+    }
+
+    /** @return the rings of a {@code concentric_rings} placement, or null for a grid */
+    @Nullable
+    public ConcentricRings rings() {
+        return this.rings;
+    }
+
     public ScatteredPlacement grid() {
         return this.grid;
     }
@@ -179,7 +217,8 @@ public final class DataPlacement {
             return true;
         }
         DataPlacement other = sets.apply(this.exclusionSet);
-        if (other == null) {
+        if (other == null || other.rings != null) {
+            // Rings need the world's biomes; no vanilla set keeps away from strongholds.
             return true;
         }
         // Today's hasStructureChunkInRange: any chunk of the square that is the other set's structure chunk.

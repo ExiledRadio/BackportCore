@@ -94,6 +94,12 @@ public abstract class ScatteredStructure extends MapGenStructure {
         return this.saveName;
     }
 
+    /** @return the kind {@link #of} made this instance for, or null for one made elsewhere */
+    @Nullable
+    public String kind() {
+        return this.kind;
+    }
+
     /**
      * The grid this kind's candidates lie on in this instance's world: the world generator's when it decides where
      * the kind starts ({@link StructureSource}), else the kind's own.
@@ -209,6 +215,10 @@ public abstract class ScatteredStructure extends MapGenStructure {
         this.world = world;
         StartRule rule = rule();
         if (rule != null ? rule.startAt(chunkX, chunkZ) == null : !canStartAt(world, chunkX, chunkZ)) {
+            return false;
+        }
+        // A data pack's structure replaces this one's id here (W1): the old generator starts none.
+        if (!(this instanceof DataStructures.Generator) && !StructureOverrides.canSpawn(true, this, chunkX, chunkZ)) {
             return false;
         }
         initializeStructureData(world);

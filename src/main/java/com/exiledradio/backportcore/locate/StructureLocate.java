@@ -205,6 +205,9 @@ public final class StructureLocate {
     /** id or "#tag" -> its finder. */
     private static final Map<String, Finder> FINDERS = new LinkedHashMap<String, Finder>();
     private static final Map<String, Set<String>> TAGS = new LinkedHashMap<String, Set<String>>();
+    /** A {@link ScatteredStructure} kind's ids (first: the one it starts without a name rule) and its name rule. */
+    private static final Map<String, List<String>> KIND_IDS = new LinkedHashMap<String, List<String>>();
+    private static final Map<String, StartName> KIND_NAMES = new LinkedHashMap<String, StartName>();
 
     private StructureLocate() {
     }
@@ -252,6 +255,21 @@ public final class StructureLocate {
     public static void scattered(String set, final String kind, @Nullable final StartName name,
                                  final int offsetX, final int offsetY, final int offsetZ, String... ids) {
         final String only = normalize(ids[0]);
+        synchronized (StructureLocate.class) {
+            List<String> all = KIND_IDS.get(kind);
+            if (all == null) {
+                all = new ArrayList<String>();
+                KIND_IDS.put(kind, all);
+            }
+            for (String id : ids) {
+                if (!all.contains(normalize(id))) {
+                    all.add(normalize(id));
+                }
+            }
+            if (name != null) {
+                KIND_NAMES.put(kind, name);
+            }
+        }
         placement(set, world -> {
             final ScatteredStructure structure = ScatteredStructure.of(world, kind);
             if (structure == null) {
@@ -293,6 +311,35 @@ public final class StructureLocate {
     }
 
     // ---- asking
+
+    /** @return the ids a {@link ScatteredStructure} kind registered with {@link #scattered}, empty for none */
+    public static synchronized List<String> kindIds(String kind) {
+        List<String> ids = KIND_IDS.get(kind);
+        return ids == null ? Collections.<String>emptyList() : new ArrayList<String>(ids);
+    }
+
+    /**
+     * @return the id of a kind's start in a chunk that starts one, by the name rule it registered (or its only id),
+     * or null
+     */
+    @Nullable
+    public static String kindIdAt(String kind, World world, ScatteredStructure structure, int chunkX, int chunkZ) {
+        StartName name;
+        List<String> ids;
+        synchronized (StructureLocate.class) {
+            name = KIND_NAMES.get(kind);
+            ids = KIND_IDS.get(kind);
+        }
+        if (name == null) {
+            return ids == null || ids.isEmpty() ? null : ids.get(0);
+        }
+        return name.idAt(world, structure, chunkX, chunkZ);
+    }
+
+    /** @return true if a grid set of this name is registered */
+    public static synchronized boolean hasSet(String set) {
+        return SETS.containsKey(set);
+    }
 
     /** @return today's id form: lower case, {@code minecraft:} where no namespace is given; a leading '#' is kept */
     public static String normalize(String id) {
