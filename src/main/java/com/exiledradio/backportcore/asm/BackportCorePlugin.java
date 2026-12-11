@@ -128,6 +128,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             EnchantmentsTransformer.class.getName(),
             StructureGateTransformer.class.getName(),
             ScoreDrawTransformer.class.getName(),
+            ModernStatsTransformer.class.getName(),
     };
 
     @Override

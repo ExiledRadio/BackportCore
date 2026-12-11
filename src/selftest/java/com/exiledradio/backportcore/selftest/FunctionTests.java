@@ -87,6 +87,16 @@ final class FunctionTests {
         return sb.getOrCreateScore(holder, o).getScorePoints();
     }
 
+    static String name(String criterion) {
+        net.minecraft.scoreboard.IScoreCriteria c = com.exiledradio.backportcore.mcfunction.cmd.ScoreCommands.criterion(criterion);
+        return c == null ? null : c.getName();
+    }
+
+    static int points(World w, net.minecraft.entity.player.EntityPlayer p, String objective) {
+        ScoreObjective o = w.getScoreboard().getObjective(objective);
+        return o == null || !w.getScoreboard().entityHasObjective(p.getName(), o) ? 0 : w.getScoreboard().getOrCreateScore(p.getName(), o).getScorePoints();
+    }
+
     static String xyz(BlockPos p) {
         return p.getX() + " " + p.getY() + " " + p.getZ();
     }
@@ -370,6 +380,8 @@ final class FunctionTests {
             write("data/" + NS + "/worldgen/template_pool/j.json", "{\"fallback\":\"minecraft:empty\",\"elements\":[{\"weight\":1,\"element\":"
                     + "{\"element_type\":\"minecraft:single_pool_element\",\"location\":\"" + NS + ":j\",\"projection\":\"rigid\",\"processors\":\"minecraft:empty\"}}]}");
             jigsawTemplate(new File(pack(), "data/" + NS + "/structure/j.nbt"));
+            write("data/" + NS + "/timeline/week.json", "{\"clock\":\"minecraft:overworld\",\"period_ticks\":168000,"
+                    + "\"time_markers\":{\"" + NS + ":monday\":{\"ticks\":0,\"show_in_commands\":true}}}");
             fn("tick", "# counts ticks", "", "scoreboard players add #tick " + OBJ + " 1");
             fn("ret", "return 7", "scoreboard players set #after " + OBJ + " 1");
             fn("retrun", "return run function " + NS + ":ret");
@@ -562,6 +574,120 @@ final class FunctionTests {
             for (Entity e : new ArrayList<Entity>(world.loadedEntityList)) {
                 if (e instanceof net.minecraft.entity.item.EntityItem && e.getDistanceSq(box) < 400) {
                     e.setDead();
+                }
+            }
+        });
+        then(1, "functions: 7g time forms and today's statistics", world -> {
+            // ---- /time, 26.1's world-clock forms beside the older ones
+            long saved = world.getWorldTime();
+            String cycle = world.getGameRules().getString("doDaylightCycle");
+            for (WorldServer w : server().worlds) {
+                w.setWorldTime(3 * 24000L + 5000L);
+            }
+            check("time: query minecraft:day (26.1 timeline)", run("time query minecraft:day") == 5000, run("time query minecraft:day"));
+            check("time: query minecraft:day repetition", run("time query minecraft:day repetition") == 3, run("time query minecraft:day repetition"));
+            check("time: query minecraft:moon", run("time query minecraft:moon") == 77000, run("time query minecraft:moon"));
+            check("time: query time (the clock)", run("time query time") == 77000, run("time query time"));
+            check("time: bare day is still the day count", run("time query day") == 3 && run("time query daytime") == 5000, run("time query day"));
+            check("time: of <clock> query", run("time of minecraft:overworld query minecraft:day") == 5000, "");
+            check("time: a pack timeline", run("time query " + NS + ":week") == 77000 % 168000 && run("time query " + NS + ":week repetition") == 0, run("time query " + NS + ":week"));
+            check("time: unknown timeline fails", run("time query " + NS + ":nope") == 0, "");
+            run("time set minecraft:noon");
+            check("time: set a time marker moves forward to it", world.getWorldTime() == 3 * 24000L + 6000L, world.getWorldTime());
+            run("time set minecraft:noon");
+            check("time: on the marker, set waits a whole day", world.getWorldTime() == 4 * 24000L + 6000L, world.getWorldTime());
+            run("time set " + NS + ":monday");
+            check("time: a pack's time marker", world.getWorldTime() == 168000L, world.getWorldTime());
+            run("time set day");
+            check("time: set day keeps its older meaning", world.getWorldTime() == 7 * 24000L + 1000L, world.getWorldTime());
+            run("time pause");
+            check("time: pause stops the daylight cycle", !world.getGameRules().getBoolean("doDaylightCycle"), "");
+            run("time resume");
+            check("time: resume", world.getGameRules().getBoolean("doDaylightCycle"), "");
+            run("time rate 2");
+            long before = world.getWorldTime();
+            com.exiledradio.backportcore.mcfunction.cmd.TimeCommands.tick(server());
+            check("time: rate 2 adds a tick a tick", world.getWorldTime() == before + 1, world.getWorldTime() - before);
+            run("time rate 1");
+            world.getGameRules().setOrCreateGameRule("doDaylightCycle", cycle);
+            for (WorldServer w : server().worlds) {
+                w.setWorldTime(saved);
+            }
+
+            // ---- today's custom statistics 1.12.2 never kept
+            check("stats: criterion damage_absorbed", "stat.damageAbsorbed".equals(name("minecraft.custom:minecraft.damage_absorbed")),
+                    name("minecraft.custom:minecraft.damage_absorbed"));
+            check("stats: swim_one_cm is today's swimming, not 1.12.2's swimOneCm", "stat.swimmingOneCm".equals(name("minecraft.custom:minecraft.swim_one_cm"))
+                    && "stat.swimOneCm".equals(name("minecraft.custom:minecraft.walk_on_water_one_cm")), name("minecraft.custom:minecraft.swim_one_cm"));
+            String[] all = {"damage_absorbed", "damage_resisted", "damage_blocked_by_shield", "damage_dealt_absorbed", "damage_dealt_resisted",
+                    "total_world_time", "time_since_rest", "swim_one_cm", "strider_one_cm", "happy_ghast_one_cm", "nautilus_one_cm",
+                    "interact_with_anvil", "interact_with_grindstone", "interact_with_smithing_table", "interact_with_blast_furnace",
+                    "interact_with_smoker", "interact_with_lectern", "interact_with_campfire", "interact_with_cartography_table",
+                    "interact_with_loom", "interact_with_stonecutter", "open_barrel", "bell_ring", "target_hit", "raid_trigger", "raid_win"};
+            List<String> unknown = new ArrayList<String>();
+            for (String s : all) {
+                if (name("minecraft.custom:minecraft." + s) == null) {
+                    unknown.add(s);
+                }
+            }
+            check("stats: every 26.1 custom statistic 1.12.2 lacks is a criterion", unknown.isEmpty(), unknown);
+            for (String o : new String[] {"bcab", "bcrs", "bcsh", "bcan", "bcrw"}) {
+                ScoreObjective old = world.getScoreboard().getObjective(o);
+                if (old != null) {
+                    world.getScoreboard().removeObjective(old);
+                }
+            }
+            run("scoreboard objectives add bcab minecraft.custom:minecraft.damage_absorbed");
+            run("scoreboard objectives add bcrs minecraft.custom:minecraft.damage_resisted");
+            run("scoreboard objectives add bcsh minecraft.custom:minecraft.damage_blocked_by_shield");
+            run("scoreboard objectives add bcan minecraft.custom:minecraft.interact_with_anvil");
+            run("scoreboard objectives add bcrw minecraft.custom:minecraft.raid_win");
+            check("stats: objectives on today's statistics", world.getScoreboard().getObjective("bcab") != null
+                    && world.getScoreboard().getObjective("bcsh") != null, "");
+            net.minecraft.entity.player.EntityPlayerMP p = PoseTests.player((WorldServer) world, "Stats");
+            p.setPosition(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+            p.setAbsorptionAmount(4F);
+            p.hurtResistantTime = 0;
+            p.attackEntityFrom(net.minecraft.util.DamageSource.GENERIC, 3F);
+            check("stats: damage_absorbed counts what absorption soaked (tenths)", points(world, p, "bcab") == 30 && p.getAbsorptionAmount() == 1F,
+                    points(world, p, "bcab") + ", absorption " + p.getAbsorptionAmount());
+            p.setAbsorptionAmount(0F);
+            p.setHealth(20F);
+            p.addPotionEffect(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.RESISTANCE, 200, 1));
+            p.hurtResistantTime = 0;
+            p.attackEntityFrom(net.minecraft.util.DamageSource.GENERIC, 5F);
+            check("stats: damage_resisted (P166, Resistance II takes 2 of 5)", points(world, p, "bcrs") == 20, points(world, p, "bcrs"));
+            try {
+                java.lang.reflect.Method shield = net.minecraftforge.fml.relauncher.ReflectionHelper.findMethod(net.minecraft.entity.player.EntityPlayer.class,
+                        "damageShield", "func_184590_k", float.class);
+                shield.invoke(p, 2.5F);
+            } catch (Exception ex) {
+                check("stats: damageShield callable", false, ex);
+            }
+            check("stats: damage_blocked_by_shield (P166)", points(world, p, "bcsh") == 25, points(world, p, "bcsh"));
+            net.minecraft.stats.StatBase world0 = net.minecraft.stats.StatList.getOneShotStat("stat.totalWorldTime");
+            net.minecraft.stats.StatBase rest = net.minecraft.stats.StatList.getOneShotStat("stat.timeSinceRest");
+            int w0 = p.getStatFile().readStat(world0);
+            int r0 = p.getStatFile().readStat(rest);
+            new com.exiledradio.backportcore.mcfunction.ModernStats.Events().tick(new net.minecraftforge.fml.common.gameevent.TickEvent.PlayerTickEvent(
+                    net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END, p));
+            check("stats: total_world_time and time_since_rest tick", p.getStatFile().readStat(world0) == w0 + 1
+                    && p.getStatFile().readStat(rest) == r0 + 1, p.getStatFile().readStat(world0) - w0);
+            BlockPos anvil = at.up(8);
+            world.setBlockState(anvil, Blocks.ANVIL.getDefaultState());
+            world.setBlockState(anvil.down(), Blocks.STONE.getDefaultState());
+            p.interactionManager.processRightClickBlock(p, world, ItemStack.EMPTY, net.minecraft.util.EnumHand.MAIN_HAND, anvil, EnumFacing.UP, 0.5F, 1F, 0.5F);
+            check("stats: interact_with_anvil counts the anvil screen opening", points(world, p, "bcan") == 1 && p.openContainer != p.inventoryContainer,
+                    points(world, p, "bcan") + ", " + p.openContainer);
+            p.closeContainer();
+            world.setBlockToAir(anvil);
+            world.setBlockToAir(anvil.down());
+            com.exiledradio.backportcore.mcfunction.ModernStats.award(p, "minecraft:raid_win", 1);
+            check("stats: raid_win through ModernStats.award", points(world, p, "bcrw") == 1, points(world, p, "bcrw"));
+            for (String o : new String[] {"bcab", "bcrs", "bcsh", "bcan", "bcrw"}) {
+                ScoreObjective old = world.getScoreboard().getObjective(o);
+                if (old != null) {
+                    world.getScoreboard().removeObjective(old);
                 }
             }
         });

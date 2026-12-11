@@ -101,29 +101,7 @@ public final class WorldCommands {
         d.register(literal("clone").requires(level(2)).then(argument("begin", Coords.blockPos()).then(argument("end", Coords.blockPos()).then(dest))));
 
         // ---- time
-        d.register(literal("time").requires(level(2))
-                .then(literal("set")
-                        .then(literal("day").executes(ctx -> setTime(ctx.getSource(), 1000)))
-                        .then(literal("noon").executes(ctx -> setTime(ctx.getSource(), 6000)))
-                        .then(literal("night").executes(ctx -> setTime(ctx.getSource(), 13000)))
-                        .then(literal("midnight").executes(ctx -> setTime(ctx.getSource(), 18000)))
-                        .then(argument("time", Misc.time(0)).executes(ctx -> setTime(ctx.getSource(), ctx.getArgument("time", Integer.class)))))
-                .then(literal("add").then(argument("time", Misc.time(Integer.MIN_VALUE)).executes(ctx -> {
-                    Source s = ctx.getSource();
-                    int add = ctx.getArgument("time", Integer.class);
-                    for (WorldServer w : s.server.worlds) {
-                        w.setWorldTime(w.getWorldTime() + add);
-                    }
-                    int day = (int) (s.server.getWorld(0).getWorldTime() % 24000);
-                    s.success(msg("Set the time to %s", day), true);
-                    return day;
-                })))
-                .then(literal("query")
-                        .then(literal("daytime").executes(ctx -> queryTime(ctx.getSource(), (int) (ctx.getSource().world.getWorldTime() % 24000))))
-                        .then(literal("gametime").executes(ctx -> queryTime(ctx.getSource(), (int) (ctx.getSource().world.getTotalWorldTime() % Integer.MAX_VALUE))))
-                        .then(literal("day").executes(ctx -> queryTime(ctx.getSource(), (int) (ctx.getSource().world.getWorldTime() / 24000 % Integer.MAX_VALUE))))
-                        // 26.1's world clocks: the overworld clock's whole count, days included
-                        .then(literal("time").executes(ctx -> queryTime(ctx.getSource(), (int) (ctx.getSource().world.getWorldTime() % Integer.MAX_VALUE))))));
+        TimeCommands.register(d);
 
         // ---- weather
         d.register(literal("weather").requires(level(2))

@@ -46,6 +46,7 @@ public final class ModernFunctions {
             // Item components in commands through Phase 5's codec.
             com.exiledradio.backportcore.datapack.component.CommandComponents.install();
         }
+        ModernStats.preInit();
         MinecraftForge.EVENT_BUS.register(new ModernFunctions.Ticker());
         MinecraftForge.EVENT_BUS.register(new ModernFunctions.Rewards());
         ScoreSync.init();
@@ -94,6 +95,9 @@ public final class ModernFunctions {
             }
             Engine e = Engine.get();
             Functions f = Functions.get();
+            if (e != null) {
+                com.exiledradio.backportcore.mcfunction.cmd.TimeCommands.tick(e.server());
+            }
             if (e != null && f != null) {
                 try {
                     f.tick(e, e.server());
