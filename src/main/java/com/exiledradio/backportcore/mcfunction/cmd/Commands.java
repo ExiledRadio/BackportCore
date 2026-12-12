@@ -30,6 +30,7 @@ public final class Commands {
         ItemCommands.register(d);
         PlaceCommands.register(d);
         AdvancementCommands.register(d);
+        PostEffectCommands.register(d);
     }
 
     /** Today's permission checks: {@code requires(level(2))}. */

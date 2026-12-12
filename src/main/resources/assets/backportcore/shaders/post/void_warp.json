@@ -1,0 +1,67 @@
+{
+    "targets": [
+        "swap"
+    ],
+    "passes": [
+        {
+            "name": "deconverge",
+            "intarget": "minecraft:main",
+            "outtarget": "swap",
+            "uniforms": [
+                {
+                    "name": "ConvergeX",
+                    "values": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ]
+                },
+                {
+                    "name": "ConvergeY",
+                    "values": [
+                        0.0,
+                        0.0,
+                        0.0
+                    ]
+                },
+                {
+                    "name": "RadialConvergeX",
+                    "values": [
+                        1.04,
+                        1.0,
+                        0.96
+                    ]
+                },
+                {
+                    "name": "RadialConvergeY",
+                    "values": [
+                        1.04,
+                        1.0,
+                        0.96
+                    ]
+                }
+            ]
+        },
+        {
+            "name": "color_convolve",
+            "intarget": "swap",
+            "outtarget": "minecraft:main",
+            "uniforms": [
+                {
+                    "name": "ColorScale",
+                    "values": [
+                        0.9335,
+                        0.7445,
+                        1.0595
+                    ]
+                },
+                {
+                    "name": "Saturation",
+                    "values": [
+                        1.0
+                    ]
+                }
+            ]
+        }
+    ]
+}
