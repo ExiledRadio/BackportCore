@@ -30,9 +30,10 @@ import java.util.function.Supplier;
  * Trails &amp; Tales' {@code coast}, whatever namespace it registered under. A new id adds a pattern or material.
  *
  * <p>Formats: 1.19.4-1.21.4 name a pattern's {@code template_item} and a material's {@code ingredient}; 1.21.5+ name
- * neither (a {@code smithing_trim} recipe's {@code pattern} gives the template; a material's ingredient is an item
- * component), so a new 1.21.5+ material is left out. A material's palette is {@code asset_name} (to 1.21.11) or
- * {@code palette_id} (26.x); {@code override_armor_materials} / {@code override_armor_assets} give the darker
+ * neither (a {@code smithing_trim} recipe's {@code pattern} gives the template; a material comes from the item
+ * component {@code provides_trim_material}, which {@link ArmorTrims#material(ItemStack)} reads), so a new 1.21.5+
+ * material has no ingredient of its own: only items given the component make it. A material's palette is
+ * {@code asset_name} (to 1.21.11) or {@code palette_id} (26.x); {@code override_armor_materials} / {@code override_armor_assets} give the darker
  * palettes. Read at load complete, from global packs (the client draws trims, so both sides need them). Textures come
  * from a resource pack.
  *
@@ -80,10 +81,10 @@ public final class PackTrims {
             notes.skip("no asset_name or palette_id");
             return null;
         }
-        if (findMaterial(id) == null && ingredient(json) == null) {
-            notes.skip(json.has("ingredient") ? "its ingredient " + json.get("ingredient") + " is not in this game"
-                    : "a new material needs an ingredient (1.21.5+ gives it as an item component, which items here lack)");
-            return null;
+        if (findMaterial(id) == null && json.has("ingredient") && ingredient(json) == null) {
+            // Still loads: an item carrying provides_trim_material (a command, a loot table) can give it.
+            notes.note("its ingredient " + json.get("ingredient") + " is not in this game; only items given the"
+                    + " provides_trim_material component make it");
         }
         return json;
     }

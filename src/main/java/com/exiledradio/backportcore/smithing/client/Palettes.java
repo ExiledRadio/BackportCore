@@ -30,11 +30,61 @@ final class Palettes {
         return new ResourceLocation(palette.getNamespace(), "textures/trims/color_palettes/" + palette.getPath() + ".png");
     }
 
+    /** 26.x's place for a {@code palette_id} of {@code <ns>:trim/<path>}: {@code <ns>:textures/palettes/trim/<path>.png}. */
+    static ResourceLocation modernPaletteTexture(ResourceLocation palette) {
+        return new ResourceLocation(palette.getNamespace(), "textures/palettes/trim/" + palette.getPath() + ".png");
+    }
+
+    /**
+     * The palette's colors: its texture where 1.20-1.21.11 keep it, else where 26.x does, else (a data pack's material
+     * whose resource pack is not installed) the key's grays tinted with the material's tooltip color.
+     */
+    private static int[] paletteColors(IResourceManager manager, ResourceLocation palette, int[] key) throws IOException {
+        try {
+            return colors(read(manager, paletteTexture(palette)));
+        } catch (IOException first) {
+            try {
+                return colors(read(manager, modernPaletteTexture(palette)));
+            } catch (IOException second) {
+                Integer color = null;
+                for (com.exiledradio.backportcore.smithing.ArmorTrims.Material m : com.exiledradio.backportcore.smithing.ArmorTrims.materials()) {
+                    if (m.palette.equals(palette)) {
+                        color = m.color;
+                        break;
+                    }
+                }
+                if (color == null) {
+                    throw first;
+                }
+                return tinted(key, color);
+            }
+        }
+    }
+
+    /** @return the key's colors as shades of {@code rgb}: its brightest gray is the color, darker grays darker */
+    static int[] tinted(int[] key, int rgb) {
+        int brightest = 1;
+        for (int k : key) {
+            brightest = Math.max(brightest, gray(k));
+        }
+        int[] out = new int[key.length];
+        for (int i = 0; i < key.length; i++) {
+            float f = gray(key[i]) / (float) brightest;
+            int r = Math.round((rgb >> 16 & 0xFF) * f), g = Math.round((rgb >> 8 & 0xFF) * f), b = Math.round((rgb & 0xFF) * f);
+            out[i] = 0xFF000000 | r << 16 | g << 8 | b;
+        }
+        return out;
+    }
+
+    private static int gray(int argb) {
+        return ((argb >> 16 & 0xFF) + (argb >> 8 & 0xFF) + (argb & 0xFF)) / 3;
+    }
+
     /** @return the source redrawn in the palette, as ARGB pixels, row by row */
     static BufferedImage permute(IResourceManager manager, ResourceLocation source, ResourceLocation palette) throws IOException {
         BufferedImage image = read(manager, source);
         int[] key = colors(read(manager, KEY));
-        int[] to = colors(read(manager, paletteTexture(palette)));
+        int[] to = paletteColors(manager, palette, key);
         int n = Math.min(key.length, to.length);
         BufferedImage out = new BufferedImage(image.getWidth(), image.getHeight(), BufferedImage.TYPE_INT_ARGB);
         for (int y = 0; y < image.getHeight(); y++) {

@@ -53,7 +53,7 @@ public final class CommandComponents implements ItemComponents {
     public boolean has(ItemStack stack, String component, @Nullable NBTBase value) {
         String key = Components.full(component);
         if (value == null) {
-            return Components.encode(stack).has(key);
+            return Components.encode(stack).has(key) || StandardComponents.prototype(key, stack) != null;
         }
         JsonObject want = new JsonObject();
         JsonElement v = Nbt.toJson(value);

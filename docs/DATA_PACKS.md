@@ -56,7 +56,7 @@ behaves exactly as before.
 | Registry | Owner | What a pack does |
 |---|---|---|
 | Damage types (and `tags/damage_type`) | Core | `exhaustion` on players; the tags 1.12.2 has flags for (`bypasses_armor`, `bypasses_invulnerability`, `bypasses_effects`, `is_fire`, `is_projectile`, `is_explosion`, `witch_resistant_to`) change the damage. Every 1.12.2 damage is named by today's id. Read by `damage_source_properties` too. |
-| Trim patterns and materials | Core's smithing | New ones get a template (`template_item`, or the pack's `smithing_trim` recipe) and an ingredient. A 1.21.5+ material without an ingredient is left out. Colors are the description's. Textures come from a resource pack. |
+| Trim patterns and materials | Core's smithing | New ones get a template (`template_item`, or the pack's `smithing_trim` recipe) and an ingredient. A 1.21.5+ material without an ingredient loads; items given the `provides_trim_material` component make it. Colors are the description's. Textures come from a resource pack (palettes at `textures/trims/color_palettes/` or 26.x's `textures/palettes/trim/`); a material with no palette texture is drawn in its color. |
 | Paintings (and `tags/painting_variant`) | Tricky Trials | New paintings, 1 to 16 blocks a side; `#placeable` decides which a placed painting can be. 1.12.2's 26 stay its own. |
 | Wolf, frog, cat, pig, cow and chicken variants | Trails & Tales, Wild Update, Village & Pillage, Tricky Trials | Spawn conditions (biome, structure, moon brightness) and priority as today; textures as each version names them. Pig, cow and chicken models are `normal`, `cold`, `warm`. |
 | Banner patterns (and `tags/banner_pattern`) | 1.12.2's banners | New patterns get a texture (`asset_id`, from a resource pack) and work in loot (`set_banner_pattern`), commands and NBT. The loom does not list them yet. |
@@ -201,6 +201,7 @@ saved twice:
 | `entity_data`, `profile`, `bundle_contents` | `EntityTag`, `SkullOwner`, Tricky Trials' `BundleContents` |
 | `written_book_content`, `writable_book_content`, `fireworks`, `firework_explosion`, `recipes` | `title`/`author`/`pages`..., `Fireworks`, `Explosion`, `Recipes` |
 | `trim`, `instrument` | Core's `Trim` (on a registered pattern and material), Wild Update's `instrument` |
+| `provides_trim_material` | `BCComponents`, read by Core's smithing (the material it names, over the item's own) |
 | `can_break`, `can_place_on` | `CanDestroy`, `CanPlaceOn` (block ids and tags) |
 | `tooltip_display`, `hide_tooltip`, `hide_additional_tooltip`, `show_in_tooltip: false` | `HideFlags` |
 

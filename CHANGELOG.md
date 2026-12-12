@@ -43,6 +43,10 @@
     (no static). Each falls back to the nearest stock shader (`desaturate`, `green`, `flip`, `deconverge`, `blur`).
     Any other id loads `ns:shaders/post/path.json` from a resource pack if there is one; otherwise it is skipped
     with 26.3's warning, as 26.3 skips a missing post effect.
+*   The `provides_trim_material` item component (Color Splash): set by commands, `/give` and loot, tested by
+    `if items`; an item carrying it is that trim material at the smithing table (`ArmorTrims.material`). 26.x trim
+    materials with no ingredient now load. Palettes are read from 26.x's `textures/palettes/trim/` too; with no
+    palette texture at all, the trim is drawn in the material's tooltip color.
 
 # 1.8.1
 
