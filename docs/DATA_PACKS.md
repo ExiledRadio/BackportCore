@@ -56,7 +56,7 @@ behaves exactly as before.
 | Registry | Owner | What a pack does |
 |---|---|---|
 | Damage types (and `tags/damage_type`) | Core | `exhaustion` on players; the tags 1.12.2 has flags for (`bypasses_armor`, `bypasses_invulnerability`, `bypasses_effects`, `is_fire`, `is_projectile`, `is_explosion`, `witch_resistant_to`) change the damage. Every 1.12.2 damage is named by today's id. Read by `damage_source_properties` too. |
-| Trim patterns and materials | Core's smithing | New ones get a template (`template_item`, or the pack's `smithing_trim` recipe) and an ingredient. A 1.21.5+ material without an ingredient loads; items given the `provides_trim_material` component make it. Colors are the description's. Textures come from a resource pack (palettes at `textures/trims/color_palettes/` or 26.x's `textures/palettes/trim/`); a material with no palette texture is drawn in its color. |
+| Trim patterns and materials | Core's smithing | New ones get a template (`template_item`, or the pack's `smithing_trim` recipe) and an ingredient. A 1.21.5+ material without an ingredient loads; items given the `provides_trim_material` component make it. Colors are the description's. Textures come from a resource pack (palettes at `textures/trims/color_palettes/` or 26.x's `textures/palettes/trim/`); a material with no palette texture is drawn in its color. JEI/HEI's Smithing page lists pack materials (below). |
 | Paintings (and `tags/painting_variant`) | Tricky Trials | New paintings, 1 to 16 blocks a side; `#placeable` decides which a placed painting can be. 1.12.2's 26 stay its own. |
 | Wolf, frog, cat, pig, cow and chicken variants | Trails & Tales, Wild Update, Village & Pillage, Tricky Trials | Spawn conditions (biome, structure, moon brightness) and priority as today; textures as each version names them. Pig, cow and chicken models are `normal`, `cold`, `warm`. |
 | Banner patterns (and `tags/banner_pattern`) | 1.12.2's banners | New patterns get a texture (`asset_id`, from a resource pack) and work in loot (`set_banner_pattern`), commands and NBT. The loom does not list them yet. |
@@ -65,6 +65,17 @@ behaves exactly as before.
 
 Paintings, trims, banner patterns, mob variants and songs are read from global packs at startup: client and server
 need the same packs. Damage types and trades are server-only and read from world packs and on `/reload` too.
+
+In JEI or HEI, each smithing template's trim page cycles through every trimmable armor piece in every trim material
+that some item makes, pack materials included, and the result slot and armor stand show the piece trimmed by what
+the other slots hold. A 1.21.5+ material has no ingredient of its own, so its items are the ones the packs' files
+give its `provides_trim_material` component: a function line (`execute if items ... blaze_rod run item modify ...`,
+as Color Splash writes it, or `give`/`item replace` with `blaze_rod[provides_trim_material=...]`), a recipe's
+result or a loot table's `set_components` item. They show carrying the component; looking up the plain item finds
+the pages too. A material that no file gives to an item 1.12.2 has (Color Splash's rose gold, made from a jigsaw) is
+left out. The pages are looked up when JEI asks, so they hold whatever Core has loaded: `/reload` reads the items
+again from functions, recipes and loot tables (world packs too, in single player), while the materials themselves
+stay as read at startup. A client on a dedicated server sees only its own global packs' items.
 
 ### Vanilla structure overrides
 

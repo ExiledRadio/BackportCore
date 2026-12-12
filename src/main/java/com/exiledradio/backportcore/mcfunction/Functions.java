@@ -87,6 +87,8 @@ public final class Functions {
         }
         Functions f = new Functions(functions, tags, failed);
         current = f;
+        // Functions can give items a trim material (provides_trim_material): the recipe viewer's trim pages read them again.
+        com.exiledradio.backportcore.smithing.TrimRecipes.forget();
         BackportCore.LOGGER.info("Loaded {} pack functions ({} failed) and {} function tags in {} ms.", functions.size(), failed.size(),
                 tags.size(), (System.nanoTime() - start) / 1000000);
         return f;

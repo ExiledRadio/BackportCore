@@ -26,7 +26,7 @@ import java.util.zip.ZipFile;
  *
  * @since 1.9.0
  */
-final class PackText {
+public final class PackText {
 
     private PackText() {
     }
@@ -42,6 +42,19 @@ final class PackText {
             this.path = path;
             this.text = text;
         }
+    }
+
+    /**
+     * @return id to the text of the copy that counts (the topmost pack's) of every file of these folders, as
+     *         {@link #all} stacks them; for readers outside the function engine (the smithing page's material items)
+     */
+    public static Map<ResourceLocation, String> topTexts(String[] folders, String ext) {
+        Map<ResourceLocation, String> out = new LinkedHashMap<ResourceLocation, String>();
+        for (Map.Entry<ResourceLocation, List<Copy>> e : all(folders, ext).entrySet()) {
+            List<Copy> copies = e.getValue();
+            out.put(e.getKey(), copies.get(copies.size() - 1).text);
+        }
+        return out;
     }
 
     /** @return the packs in stacking order, lowest first */

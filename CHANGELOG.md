@@ -1,5 +1,10 @@
 # 1.9.0 (in progress)
 
+*   **Trim recipes in JEI/HEI** (`smithing.TrimRecipes`, `smithing.client.jei.TrimPages`): each template's trim page
+    now lists data pack trim materials too, a 1.21.5+ material through the items the pack's functions, recipes or
+    loot tables give its `provides_trim_material` component (Color Splash), and the result always matches the three
+    inputs shown. The pages come from a recipe registry plugin, looked up when asked, so materials read after JEI
+    starts are there and `/reload` refreshes the items.
 *   **Data packs** (`docs/DATA_PACKS.md`): loot tables (P142), recipes, tags, advancements (P143), predicates and item
     modifiers from packs of any version 1.13 to 26.x. Criteria 1.12.2's triggers cannot express go to
     `backportcore:modern`; backports fire today's triggers through `ModernTrigger.handles` and `advancement.ModernTriggers`. Core fires
