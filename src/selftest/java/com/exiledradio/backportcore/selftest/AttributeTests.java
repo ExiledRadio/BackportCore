@@ -423,6 +423,31 @@ final class AttributeTests {
                             && at(pig, CoreAttributes.SCALE).getBaseValue() == 1.0D,
                     vanilla + " " + old + " " + reset + " " + missing);
             pig.setDead();
+
+            // A player has no (World) constructor: the reset used to print a stack trace and give the attribute's own
+            // default, 2 attack damage for a player's 1.
+            EntityPlayerMP p = PoseTests.player(world, "resetter");
+            p.setPosition(base.getX() + 0.5D, base.getY(), base.getZ() + 0.5D);
+            world.spawnEntity(p);
+            String player = p.getCachedUniqueIdString();
+            java.io.PrintStream err = System.err;
+            java.io.ByteArrayOutputStream printed = new java.io.ByteArrayOutputStream();
+            int done = 0;
+            try {
+                System.setErr(new java.io.PrintStream(printed, true));
+                for (String attribute : new String[] {"attack_damage", "gravity"}) {
+                    done += server.getCommandManager().executeCommand(server, "attribute " + player + " minecraft:" + attribute + " base set 0.5");
+                    done += server.getCommandManager().executeCommand(server, "attribute " + player + " minecraft:" + attribute + " base reset");
+                }
+            } finally {
+                System.setErr(err);
+            }
+            double damage = p.getEntityAttribute(SharedMonsterAttributes.ATTACK_DAMAGE).getBaseValue();
+            double gravity = at(p, CoreAttributes.GRAVITY).getBaseValue();
+            check("/attribute ... base reset on a player: a player's own 1 attack damage and 0.08 gravity, nothing printed",
+                    done == 4 && damage == 1.0D && near(gravity, 0.08D) && printed.size() == 0,
+                    done + " " + damage + " " + gravity + " " + printed.size());
+            world.removeEntityDangerously(p);
         });
     }
 

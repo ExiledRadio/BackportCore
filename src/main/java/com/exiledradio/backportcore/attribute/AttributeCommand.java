@@ -2,6 +2,8 @@ package com.exiledradio.backportcore.attribute;
 
 import com.exiledradio.backportcore.command.Args;
 
+import com.mojang.authlib.GameProfile;
+
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.CommandResultStats;
@@ -11,11 +13,15 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.ai.attributes.AttributeModifier;
 import net.minecraft.entity.ai.attributes.IAttributeInstance;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.util.FakePlayer;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
@@ -107,21 +113,39 @@ public final class AttributeCommand extends CommandBase {
         }
     }
 
+    /**
+     * The bases a new player starts with, by attribute name: a player has no (World) constructor, so one is made once
+     * here. Packs reset a player's attributes every tick.
+     */
+    @Nullable
+    private static java.util.Map<String, Double> playerBases;
+
     /** The base a new entity of the same kind starts with (1.21.4's {@code base reset}). */
     private static double defaultBase(EntityLivingBase target, IAttributeInstance attribute) {
+        String name = attribute.getAttribute().getName();
+        Double base = null;
         try {
-            Entity fresh = net.minecraft.entity.EntityList.newEntity(target.getClass(), target.world);
-            if (fresh instanceof EntityLivingBase) {
-                IAttributeInstance same = ((EntityLivingBase) fresh).getAttributeMap()
-                        .getAttributeInstanceByName(attribute.getAttribute().getName());
-                if (same != null) {
-                    return same.getBaseValue();
+            if (target instanceof EntityPlayer) {
+                if (playerBases == null && target.world instanceof WorldServer) {
+                    playerBases = bases(new FakePlayer((WorldServer) target.world, new GameProfile(UUID.randomUUID(), "[Attributes]")));
                 }
+                base = playerBases == null ? null : playerBases.get(name);
+            } else {
+                // Not EntityList.newEntity: it prints a stack trace for a class it cannot build.
+                base = bases(target.getClass().getConstructor(World.class).newInstance(target.world)).get(name);
             }
-        } catch (RuntimeException ignored) {
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
             // a mob that cannot be built away from the world: the attribute's own default
         }
-        return attribute.getAttribute().getDefaultValue();
+        return base == null ? attribute.getAttribute().getDefaultValue() : base;
+    }
+
+    private static java.util.Map<String, Double> bases(EntityLivingBase fresh) {
+        java.util.Map<String, Double> out = new java.util.HashMap<String, Double>();
+        for (IAttributeInstance i : fresh.getAttributeMap().getAllAttributes()) {
+            out.put(i.getAttribute().getName(), i.getBaseValue());
+        }
+        return out;
     }
 
     private void modifier(ICommandSender sender, EntityLivingBase target, IAttributeInstance attribute, ITextComponent name,
