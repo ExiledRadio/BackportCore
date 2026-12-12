@@ -1,5 +1,7 @@
 # 1.9.0 (in progress)
 
+*   Dark title bar on Cleanroom 0.7 (LWJGL 3's SDL window; lwjgly has no `getWindow` or `display_impl`), which logged
+    `NoSuchFieldException: display_impl` at every start.
 *   VeinMiner now mines the whole vein. Pack tick functions run after the tick's queued tasks, where a client's dig
     packet breaks the block, and before the worlds tick (`ModernFunctions.Ticker`), as today's game runs them. They
     ran at the tick's start, so the drop had already aged a tick and `@n[type=item,nbt={Age:0s}]` found nothing.
