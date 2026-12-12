@@ -494,4 +494,11 @@ public final class EnderPearls {
             PearlTickets.expire((WorldServer) event.world);
         }
     }
+
+    @SubscribeEvent
+    public static void worldUnload(net.minecraftforge.event.world.WorldEvent.Unload event) {
+        if (!event.getWorld().isRemote) {
+            PearlTickets.unload((WorldServer) event.getWorld());
+        }
+    }
 }

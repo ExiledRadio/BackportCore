@@ -65,6 +65,9 @@ public final class ThrowableHooks {
      * then {@code applyGravity} and {@code applyInertia}, so the trace and the move use the new motion.
      */
     public static void beforeMove(EntityThrowable e) {
+        if (!vanilla(e)) {
+            return;
+        }
         if (e.ticksExisted <= 1 && blocksAct()) {
             firstTickColumns(e);
         }
@@ -85,6 +88,9 @@ public final class ThrowableHooks {
      * which {@link #beforeMove} has already done, so that is undone; then the blocks it is in act on it.
      */
     public static void afterMove(EntityThrowable e) {
+        if (!vanilla(e)) {
+            return;
+        }
         if (modernMotion()) {
             float inertia = e.isInWater() ? WATER_INERTIA : AIR_INERTIA;
             if (!e.hasNoGravity()) {
@@ -118,6 +124,17 @@ public final class ThrowableHooks {
             return old;
         }
         return world.rayTraceBlocks(from, to, false, true, false);
+    }
+
+    /**
+     * @return true for the throwables that are 26.x {@code ThrowableProjectile}s (snowball, egg, potion, bottle o'
+     *         enchanting, ender pearl) and their subclasses. Mods' own throwables keep their tick: a backport's wind
+     *         charge, a 26.x {@code AbstractHurtingProjectile}, has its own motion.
+     */
+    public static boolean vanilla(EntityThrowable e) {
+        return e instanceof net.minecraft.entity.item.EntityEnderPearl || e instanceof net.minecraft.entity.projectile.EntitySnowball
+                || e instanceof net.minecraft.entity.projectile.EntityEgg || e instanceof net.minecraft.entity.projectile.EntityPotion
+                || e instanceof net.minecraft.entity.item.EntityExpBottle;
     }
 
     /** 26.x {@code handleFirstTickBubbleColumn}: a throwable starting in a bubble column is pushed before it moves. */

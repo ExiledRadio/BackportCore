@@ -107,7 +107,7 @@ public final class PearlTickets {
     /** Releases the tickets whose 40 ticks are over. */
     static void expire(WorldServer world) {
         Map<UUID, Entry> tickets = TICKETS.get(world);
-        if (tickets == null || tickets.isEmpty()) {
+        if (tickets == null || tickets.isEmpty() || !loaded(world)) {
             return;
         }
         long now = world.getTotalWorldTime();
@@ -134,11 +134,23 @@ public final class PearlTickets {
     }
 
     static void clear() {
-        for (Map<UUID, Entry> tickets : TICKETS.values()) {
-            for (Entry e : tickets.values()) {
+        for (Map.Entry<WorldServer, Map<UUID, Entry>> w : TICKETS.entrySet()) {
+            if (!loaded(w.getKey())) {
+                continue; // ForgeChunkManager forgot an unloaded world's tickets; releasing one throws
+            }
+            for (Entry e : w.getValue().values()) {
                 ForgeChunkManager.releaseTicket(e.ticket);
             }
         }
         TICKETS.clear();
+    }
+
+    /** A world that unloads takes its pearls' tickets with it. */
+    static void unload(WorldServer world) {
+        TICKETS.remove(world);
+    }
+
+    private static boolean loaded(WorldServer world) {
+        return world != null && net.minecraftforge.common.DimensionManager.getWorld(world.provider.getDimension()) == world;
     }
 }

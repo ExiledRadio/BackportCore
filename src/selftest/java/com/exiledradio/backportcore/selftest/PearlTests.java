@@ -67,6 +67,25 @@ final class PearlTests {
             check("on, gravity and drag come before the move: -0.0297", Math.abs(snow.posY - y0 + 0.0297D) < 1.0E-6D, snow.posY - y0);
             snow.setDead();
 
+            // A mod's throwable (TT's wind charge is one) keeps its own tick: no drag before the move.
+            EntityThrowable mod = new EntityThrowable(world) {
+                @Override
+                protected void onImpact(net.minecraft.util.math.RayTraceResult result) {
+                }
+
+                @Override
+                protected float getGravityVelocity() {
+                    return 0.0F;
+                }
+            };
+            rest(mod, x + 40.0D, AT.getY() + 30.0D, z);
+            mod.motionX = 1.5D;
+            double x0 = mod.posX;
+            tick(mod, 1);
+            check("on, a mod's own throwable is not one of today's: it moves 1.5, then 1.12.2's drag", !ThrowableHooks.vanilla(mod)
+                    && Math.abs(mod.posX - x0 - 1.5D) < 1.0E-6D && Math.abs(mod.motionX - 1.485D) < 1.0E-6D, mod.posX - x0);
+            mod.setDead();
+
             EntityThrowable sink = rest(new EntityEnderPearl(world), x, AT.getY() + 9.5D, z);
             tick(sink, 30);
             double s0 = sink.posY;
