@@ -113,6 +113,8 @@ public final class ModernFunctions {
 
     /** A pack advancement's reward function, run as and at the player at permission level 2, as today's game does. */
     public static final class Rewards {
+        private static final java.util.Set<ResourceLocation> MISSING_REWARDS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
         @SubscribeEvent
         public void done(net.minecraftforge.event.entity.player.AdvancementEvent event) {
             ResourceLocation fn = com.exiledradio.backportcore.advancement.PackAdvancements.REWARD_FUNCTIONS.get(event.getAdvancement().getId());
@@ -123,7 +125,10 @@ public final class ModernFunctions {
             }
             McFunction mf = f.function(fn);
             if (mf == null) {
-                BackportCore.LOGGER.warn("Advancement {} names reward function {}, which is not loaded.", event.getAdvancement().getId(), fn);
+                // Today's game skips a missing reward function without a word; one line per advancement here.
+                if (MISSING_REWARDS.add(event.getAdvancement().getId())) {
+                    BackportCore.LOGGER.warn("Advancement {} names reward function {}, which is not loaded.", event.getAdvancement().getId(), fn);
+                }
                 return;
             }
             try {

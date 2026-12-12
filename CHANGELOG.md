@@ -52,6 +52,13 @@
     (no static). Each falls back to the nearest stock shader (`desaturate`, `green`, `flip`, `deconverge`, `blur`).
     Any other id loads `ns:shaders/post/path.json` from a resource pack if there is one; otherwise it is skipped
     with 26.3's warning, as 26.3 skips a missing post effect.
+*   Commands run by a function (tick and load tags, `/function`, `/schedule`, advancement rewards) send no feedback
+    and no admin broadcast, as today's game does; BlazeandCave's tick functions flooded chat. `say`, `tellraw`, `msg`
+    and `title` still reach chat, and `/function` still answers "Running function ...".
+*   P182: score holder names longer than 40 characters (BlazeandCave keeps scores on advancement ids); they save and
+    load in scoreboard.dat and reach clients with Core.
+*   A missing advancement reward function is logged once per advancement, not on every grant.
+*   The dark title bar finds Cleanroom's window (no more `NoSuchFieldException: display_impl`).
 *   An item argument's `component~value` (`if items`, `clear`, `item` sources) tests the item sub-predicate, as
     today's game does; before, it only checked that the component was there, so a helmet with one enchantment matched
     every `enchantments~[...]` test.

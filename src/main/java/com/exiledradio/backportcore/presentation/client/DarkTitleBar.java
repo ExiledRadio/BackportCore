@@ -107,10 +107,20 @@ public final class DarkTitleBar {
     private static Field displayImpl;
     private static Method getHwnd;
 
+    /** Cleanroom's lwjglx Display has getWindow (and no display_impl), whatever the borderless check found. */
+    private static boolean lwjglx() {
+        try {
+            org.lwjgl.opengl.Display.class.getMethod("getWindow");
+            return true;
+        } catch (NoSuchMethodException e) {
+            return false;
+        }
+    }
+
     /** @return the game window's HWND: lwjglx's GLFW window on Cleanroom, LWJGL 2's {@code WindowsDisplay} otherwise; 0 if none yet */
     static long hwnd() throws ReflectiveOperationException {
         ClassLoader loader = DarkTitleBar.class.getClassLoader();
-        if (VanillaRevisions.lwjglxBorderless() != null || lwjglxWindow != null) {
+        if (VanillaRevisions.lwjglxBorderless() != null || lwjglxWindow != null || lwjglx()) {
             if (lwjglxWindow == null) {
                 lwjglxWindow = org.lwjgl.opengl.Display.class.getMethod("getWindow");
                 glfwWindow = Class.forName("org.lwjgl.glfw.GLFWNativeWin32", true, loader).getMethod("glfwGetWin32Window", long.class);

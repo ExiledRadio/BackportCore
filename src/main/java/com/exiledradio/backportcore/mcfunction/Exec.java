@@ -108,7 +108,10 @@ public final class Exec {
         List<ParseResults<Source>> lines = lines(engine, f, args);
         Frame parent = source.frame;
         Frame frame = new Frame(parent, parent == null ? new Budget(chainLimit(source)) : parent.budget);
-        Source inside = source.withFrame(frame).withSink(Source.ResultSink.NONE);
+        // Today's game runs every function's lines with output suppressed (FunctionCommand.modifySenderForExecution,
+        // AdvancementRewards, ServerFunctionManager): no feedback to the runner and no admin broadcast. say, tellraw,
+        // msg and title don't go through feedback, so they still reach chat. /function's own reply uses its caller.
+        Source inside = source.withFrame(frame).withSink(Source.ResultSink.NONE).withSilent();
         if (frame.depth > 0 && frame.depth % HANDOFF_EVERY == 0) {
             runOnBigStack(engine, lines, inside, frame);
         } else {
