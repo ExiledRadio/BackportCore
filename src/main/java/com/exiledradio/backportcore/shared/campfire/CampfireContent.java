@@ -165,7 +165,9 @@ public final class CampfireContent {
         for (String mod : OLD_MODS) {
             Class<? extends TileEntityCampfire> legacy = mod.equals("villagerbackport") ? LegacyVillagerBackport.class
                     : LegacyBuzzyBees.class;
-            GameRegistry.registerTileEntity(legacy, new ResourceLocation(mod, "campfire"));
+            // Straight to the tile registry: GameRegistry's prefix check warns "Potentially Dangerous alternative prefix"
+            // for every alias that isn't Core's, and these old mods' ids are deliberate (old worlds' tiles).
+            net.minecraft.tileentity.TileEntity.register(new ResourceLocation(mod, "campfire").toString(), legacy);
         }
     }
 

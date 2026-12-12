@@ -42,6 +42,13 @@ public final class SelfTestRunner {
         }
     }
 
+    private static boolean again;
+
+    /** Called in a step: it runs once more next tick, before the steps after it. */
+    static void again() {
+        again = true;
+    }
+
     /** Adds a step that runs {@code delay} ticks after the one before it. */
     static void then(int delay, String name, Step step) {
         STEPS.add(new Scheduled(delay, name, step));
@@ -262,6 +269,8 @@ public final class SelfTestRunner {
         PresentationTests.scheduleFinish();
     }
 
+    private boolean repeating;
+
     @SubscribeEvent
     public void onTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || this.done) {
@@ -270,14 +279,21 @@ public final class SelfTestRunner {
         this.tick++;
         MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
         WorldServer world = server.getWorld(0);
-        while (this.next < STEPS.size() && this.tick >= this.lastRun + STEPS.get(this.next).delay) {
+        while (this.next < STEPS.size() && this.tick >= this.lastRun + (this.repeating ? 1 : STEPS.get(this.next).delay)) {
             Scheduled step = STEPS.get(this.next++);
             this.lastRun = this.tick;
+            again = false;
             try {
                 step.body.run(world);
             } catch (Throwable t) {
+                again = false;
                 fail("step " + step.name + " threw", t.toString());
                 BackportCore.LOGGER.error("SELFTEST step {} threw", step.name, t);
+            }
+            this.repeating = again;
+            if (again) {
+                this.next--;
+                break;
             }
         }
         if (this.next >= STEPS.size()) {

@@ -128,5 +128,40 @@ final class PlaytestAdvancementTests {
             check("playtest advancements: vanilla's own, or one two namespaces have, stays", !renamed.containsKey("minecraft:story/root")
                     && !renamed.containsKey("minecraft:twice/here"), renamed);
         });
+        then(1, "playtest: campfire's old mods' tile ids", world -> {
+            if (!com.exiledradio.backportcore.shared.campfire.CampfireContent.active()) {
+                return;
+            }
+            // Registered straight in the tile registry, so FML's prefix check no longer warns for them.
+            for (String mod : com.exiledradio.backportcore.shared.campfire.CampfireContent.OLD_MODS) {
+                net.minecraft.nbt.NBTTagCompound tag = new net.minecraft.nbt.NBTTagCompound();
+                tag.setString("id", mod + ":campfire");
+                net.minecraft.tileentity.TileEntity t = net.minecraft.tileentity.TileEntity.create(world, tag);
+                check("playtest: an old " + mod + ":campfire tile still loads", t != null, tag);
+            }
+        });
+        then(1, "playtest advancements: missing parents drop as today's game does", world -> {
+            // Advancements+: shoot_when_ready and squeaky_clean are not in the pack; their children and grandchildren drop
+            ResourceLocation root = new ResourceLocation("minecraft", "story/root");
+            ResourceLocation bad = new ResourceLocation("advancements_plus", "adventure_extras/bad_to_the_bone");
+            ResourceLocation growth = new ResourceLocation("advancements_plus", "adventure_extras/manual_growth");
+            ResourceLocation boney = new ResourceLocation("advancements_plus", "adventure_extras/boney_m");
+            ResourceLocation squeak = new ResourceLocation("advancements_plus", "copper/squeakier_and_smaller");
+            ResourceLocation ok = new ResourceLocation("advancements_plus", "fine");
+            Map<ResourceLocation, ResourceLocation> parents = new HashMap<ResourceLocation, ResourceLocation>();
+            parents.put(bad, new ResourceLocation("advancements_plus", "adventure_extras/shoot_when_ready"));
+            parents.put(growth, bad);
+            parents.put(boney, growth);
+            parents.put(squeak, new ResourceLocation("advancements_plus", "copper/squeaky_clean"));
+            parents.put(ok, root);
+            List<ResourceLocation> known = Arrays.asList(root, bad, growth, boney, squeak, ok);
+            List<ResourceLocation> orphans = PackAdvancements.orphans(known, parents);
+            check("playtest advancements: a missing parent drops it and its descendants, sorted, once",
+                    orphans.equals(Arrays.asList(bad, boney, growth, squeak)), orphans);
+            check("playtest advancements: \"Couldn't load advancements: [...]\" lists ids as today's game does",
+                    ("Couldn't load advancements: " + orphans).equals("Couldn't load advancements: [advancements_plus:adventure_extras/bad_to_the_bone, "
+                    + "advancements_plus:adventure_extras/boney_m, advancements_plus:adventure_extras/manual_growth, advancements_plus:copper/squeakier_and_smaller]"),
+                    orphans);
+        });
     }
 }

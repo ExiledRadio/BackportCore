@@ -113,6 +113,7 @@ public final class PackAdvancements {
             jsons.put(e.getKey(), e.getValue().json);
         }
         Map<String, ResourceLocation> renamed = renamed(map.keySet(), jsons);
+        Map<ResourceLocation, ResourceLocation> parents = new HashMap<ResourceLocation, ResourceLocation>();
         for (Map.Entry<ResourceLocation, PackFiles.Found> e : found.entrySet()) {
             ResourceLocation id = e.getKey();
             if (renamed.containsKey(id.toString())) {
@@ -133,6 +134,9 @@ public final class PackAdvancements {
                     }
                 }
                 Advancement.Builder b = AdvancementManager.GSON.fromJson(legacy, Advancement.Builder.class);
+                if (legacy.has("parent") && legacy.get("parent").isJsonPrimitive()) {
+                    parents.put(id, com.exiledradio.backportcore.util.ResourceIds.of(legacy.get("parent").getAsString()));
+                }
                 if (map.put(id, b) != null) {
                     replaced++;
                 }
@@ -152,10 +156,41 @@ public final class PackAdvancements {
                 BackportCore.LOGGER.debug("Data pack advancement {}: {}", id, notes);
             }
         }
+        List<ResourceLocation> orphans = orphans(map.keySet(), parents);
+        if (!orphans.isEmpty()) {
+            for (ResourceLocation id : orphans) {
+                map.remove(id);
+                REWARD_FUNCTIONS.remove(id);
+                loaded--;
+            }
+            VANILLA_LOG.error("Couldn't load advancements: {}", orphans);
+        }
         if (loaded + SKIPPED.size() > 0) {
             BackportCore.LOGGER.info("Data pack advancements: {} loaded ({} in place of 1.12.2's or a mod's), {} with tests 1.12.2 cannot make, {} skipped.",
                     loaded, replaced, NOTES.size(), SKIPPED.size());
         }
+    }
+
+    private static final org.apache.logging.log4j.Logger VANILLA_LOG = org.apache.logging.log4j.LogManager.getLogger("minecraft/AdvancementTree");
+
+    /**
+     * Pack advancements whose parent is missing, or is itself one of these, sorted. Today's game drops them all and
+     * logs one {@code Couldn't load advancements: [ids]} line ({@code AdvancementTree.addAll}); 1.12.2 would log one
+     * line per advancement instead. Since 1.9.0.
+     */
+    public static List<ResourceLocation> orphans(java.util.Collection<ResourceLocation> known, Map<ResourceLocation, ResourceLocation> parents) {
+        java.util.Set<ResourceLocation> out = new java.util.TreeSet<ResourceLocation>();
+        boolean changed = true;
+        while (changed) {
+            changed = false;
+            for (Map.Entry<ResourceLocation, ResourceLocation> e : parents.entrySet()) {
+                if (!out.contains(e.getKey()) && (!known.contains(e.getValue()) || out.contains(e.getValue()))) {
+                    out.add(e.getKey());
+                    changed = true;
+                }
+            }
+        }
+        return new ArrayList<ResourceLocation>(out);
     }
 
     /**
