@@ -20,6 +20,15 @@
     (`data/minecraft/worldgen/processor_list`); a `pack_format` of `94.1` reads as 94, as today's game does.
 *   `/test`: a world pack written while the server runs (Save Structure's tests) is found again; 1.8.0's pack list kept
     the world's packs from when it first read them.
+*   **Ender pearl stasis chambers** (P180, P181, `pearl.ThrowableHooks`, `pearl.EnderPearls`, `pearl.PearlTickets`).
+    Thrown projectiles now run their blocks' `onEntityCollision` after they move and pass through blocks without a
+    collision box (from a 1.16.2 backport), so Update Aquatic's bubble columns carry an ender pearl up and hold it
+    there. With a 1.21.2 backport: gravity and drag come before the move (a pearl sinks in water at 0.12 a tick, not
+    0.15); a pearl keeps its owner's UUID and finds the owner in any dimension; landing teleports the owner from any
+    dimension (with the 5 damage, even through the dimension change); a dead owner's pearl vanishes only under
+    `enderPearlsVanishOnDeath`; a player's pearls leave the world with the player on logout and server stop and come
+    back on login (saved in the player's data); and a pearl keeps the 3x3 chunks around it loaded, and its dimension,
+    while its owner is online (one Forge ticket per pearl, released 40 ticks after the pearl last renewed it).
 
 # 1.8.1
 

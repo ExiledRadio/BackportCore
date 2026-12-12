@@ -41,6 +41,11 @@ public final class ForcedChunks {
         }
         ForgeChunkManager.setForcedChunkLoadingCallback(mod, (tickets, world) -> {
             for (ForgeChunkManager.Ticket t : tickets) {
+                // An ender pearl's ticket (pearl/PearlTickets) does not outlast a restart: the pearl went with its player.
+                if (t.getModData().getBoolean(com.exiledradio.backportcore.pearl.PearlTickets.MARK)) {
+                    ForgeChunkManager.releaseTicket(t);
+                    continue;
+                }
                 if (!t.getModData().getBoolean("bcForceload")) {
                     continue;
                 }
