@@ -164,20 +164,32 @@ public final class PackRecipes {
      * {@code GameData.forceRegistryName} does. Since 1.9.0.
      */
     public static void name(IRecipe recipe, ResourceLocation id) {
-        if (recipe instanceof net.minecraftforge.registries.IForgeRegistryEntry.Impl && recipe.getRegistryName() == null) {
+        if (recipe instanceof net.minecraftforge.registries.IForgeRegistryEntry.Impl) {
+            forceName((net.minecraftforge.registries.IForgeRegistryEntry.Impl<?>) recipe, id);
+        } else {
+            recipe.setRegistryName(id);
+        }
+    }
+
+    /**
+     * Names any registry entry as {@code GameData.forceRegistryName} does, with no prefix warning: for entries Core
+     * makes while another mod is the active one (its goat sounds, made when a backport asks for the goat). Since 1.9.0.
+     */
+    public static void forceName(net.minecraftforge.registries.IForgeRegistryEntry.Impl<?> entry, ResourceLocation id) {
+        if (entry.getRegistryName() == null) {
             try {
                 if (registryName == null) {
                     java.lang.reflect.Field f = net.minecraftforge.registries.IForgeRegistryEntry.Impl.class.getDeclaredField("registryName");
                     f.setAccessible(true);
                     registryName = f;
                 }
-                registryName.set(recipe, id);
+                registryName.set(entry, id);
                 return;
             } catch (ReflectiveOperationException | RuntimeException e) {
-                BackportCore.LOGGER.debug("Could not name recipe {} directly: {}", id, e.toString());
+                BackportCore.LOGGER.debug("Could not name {} directly: {}", id, e.toString());
             }
         }
-        recipe.setRegistryName(id);
+        entry.setRegistryName(id);
     }
 
     // ---- crafting

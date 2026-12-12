@@ -128,6 +128,16 @@ final class PlaytestAdvancementTests {
             check("playtest advancements: vanilla's own, or one two namespaces have, stays", !renamed.containsKey("minecraft:story/root")
                     && !renamed.containsKey("minecraft:twice/here"), renamed);
         });
+        then(1, "playtest: entries Core names for another mod", world -> {
+            // Goat sounds are made while a backport is the active mod; forceName keeps Core's id with no prefix warning.
+            ResourceLocation id = new ResourceLocation("backportcore", "entity.goat.ambient");
+            net.minecraft.util.SoundEvent e = new net.minecraft.util.SoundEvent(id);
+            com.exiledradio.backportcore.recipe.PackRecipes.forceName(e, id);
+            check("playtest: forceName keeps the given namespace", id.equals(e.getRegistryName()), e.getRegistryName());
+            net.minecraft.util.SoundEvent goat = net.minecraft.util.SoundEvent.REGISTRY.getObject(id);
+            check("playtest: the goat's sound is registered as Core's, if the goat is in", goat == null || id.equals(goat.getRegistryName()),
+                    goat == null ? "no goat" : goat.getRegistryName());
+        });
         then(1, "playtest: campfire's old mods' tile ids", world -> {
             if (!com.exiledradio.backportcore.shared.campfire.CampfireContent.active()) {
                 return;

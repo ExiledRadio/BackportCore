@@ -151,7 +151,8 @@ public final class Goats {
     private static SoundEvent sound(String path) {
         ResourceLocation id = new ResourceLocation(BackportCore.MOD_ID, path);
         SoundEvent event = new SoundEvent(id);
-        event.setRegistryName(id);
+        // Made when whichever backport asks first is the active mod: named directly, so FML doesn't warn.
+        com.exiledradio.backportcore.recipe.PackRecipes.forceName(event, id);
         SOUNDS.add(event);
         return event;
     }
