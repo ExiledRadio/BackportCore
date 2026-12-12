@@ -177,7 +177,8 @@ public final class SelfTestRunner {
                     case "realpacks": RealPackTests.schedule(); break;
                     case "functions": FunctionTests.schedule(); PlaytestFixTests.schedule(); PlaytestChatTests.schedule(); VeinMinerTests.schedule(); PostEffectTests.schedule(); TopLevelCommandTests.schedule(); break;
                     case "toplevel": TopLevelCommandTests.schedule(); break;
-                    case "playtestfixes": PlaytestFixTests.schedule(); PlaytestChatTests.schedule(); break;
+                    case "playtestfixes": PlaytestFixTests.schedule(); PlaytestChatTests.schedule(); ModernKeyTests.schedule(); break;
+                    case "modernkeys": ModernKeyTests.schedule(); break;
                     case "veinminer": VeinMinerTests.schedule(); break;
                     case "posteffect": PostEffectTests.schedule(); break;
                     case "functionpacks": FunctionPackTests.schedule(); break;
@@ -259,6 +260,7 @@ public final class SelfTestRunner {
         TrimMaterialTests.schedule();
         PlaytestFixTests.schedule();
         PlaytestChatTests.schedule();
+        ModernKeyTests.schedule();
         VeinMinerTests.schedule();
         PostEffectTests.schedule();
         TopLevelCommandTests.schedule();

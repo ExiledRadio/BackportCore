@@ -105,6 +105,7 @@ public final class BackportCore {
             com.exiledradio.backportcore.client.ModernTextures.install();
             com.exiledradio.backportcore.client.modernpacks.ModernPacks.install();
             com.exiledradio.backportcore.presentation.client.VanillaAssetPack.install();
+            com.exiledradio.backportcore.client.modernpacks.ModernNamesPack.install();
             com.exiledradio.backportcore.presentation.client.HighContrastPack.install();
         }
     }
@@ -338,6 +339,12 @@ public final class BackportCore {
         com.exiledradio.backportcore.datapack.registry.DataRegistries.load();
         // Data pack enchantment values from the global packs, once the tags are known.
         com.exiledradio.backportcore.enchantment.ModernEnchantments.load(false);
+        // Today's translation keys for vanilla's names, which packs write in text (mcfunction/text/ModernKeys).
+        if (event.getSide().isClient()) {
+            com.exiledradio.backportcore.mcfunction.client.ModernKeysClient.loadComplete();
+        } else {
+            com.exiledradio.backportcore.mcfunction.text.ModernKeys.apply();
+        }
         // What this game makes of each of those names (config/backportcore/modern_blocks_report.txt).
         com.exiledradio.backportcore.structure.ModernBlockScan.report();
         // Supplied tiles saved under Core's or an owner's id load as the block they belong to now (supply/tile, P97).

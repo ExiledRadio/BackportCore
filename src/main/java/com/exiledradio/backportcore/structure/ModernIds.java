@@ -72,6 +72,17 @@ public final class ModernIds {
         return set != null && set.contains(name);
     }
 
+    /** @return every id of the kind (see {@link #has}), sorted. Since 1.9.0. */
+    public static Set<String> names(String kind) {
+        Set<String> set = ids().get(kind);
+        return set == null ? Collections.<String>emptySet() : new java.util.TreeSet<String>(set);
+    }
+
+    /** @return every block of today's game, sorted. Since 1.9.0. */
+    public static Set<String> blockNames() {
+        return new java.util.TreeSet<String>(blocks().keySet());
+    }
+
     /**
      * Today's properties for a block: every property it has, the given value where today's game accepts it, else the
      * default. Walls' {@code true}/{@code false} sides (1.13 to 1.15) become {@code low}/{@code none}. Sorted by key, as

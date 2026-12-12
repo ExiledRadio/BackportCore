@@ -1,5 +1,13 @@
 # 1.9.0 (in progress)
 
+*   Advancement tabs whose background is a block texture by today's name (`block/piston_side`, `block/oak_planks`;
+    BlazeandCave's Redstone tab and others) no longer show the missing texture. A last resource pack
+    (`client.modernpacks.ModernNamesPack`) answers today's `textures/block/` and `textures/item/` paths with 1.12.2's
+    file or a backport's, read through the resource manager so a player's pack still changes it.
+*   Data pack text no longer shows vanilla names as raw keys (`enchantment.minecraft.looting`,
+    `item.minecraft.enchanted_book` in BlazeandCave's reward messages). Today's item, block, entity, enchantment,
+    effect, potion, color, profession and biome keys are in the language table with this game's names, in the language
+    in use (`mcfunction.text.ModernKeys`).
 *   Dark title bar on Cleanroom 0.7 (LWJGL 3's SDL window; lwjgly has no `getWindow` or `display_impl`), which logged
     `NoSuchFieldException: display_impl` at every start.
 *   VeinMiner now mines the whole vein. Pack tick functions run after the tick's queued tasks, where a client's dig
