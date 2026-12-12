@@ -251,10 +251,33 @@ public final class MenuBackground {
         }
         blur(mc, mc.getRenderPartialTicks());
         tile(mc.world == null ? MENU : INWORLD_MENU, MENU_COLOR, 0, top, width, height - top, 0, 0);
+        stampDepth(width, height);
         if (mc.world == null) {
             menuFrames++;
         } else {
             worldFrames++;
+        }
+    }
+
+    /**
+     * Writes depth at z 0 over the whole screen, as the gradient or dirt this background replaces did. Screens clip with
+     * the depth buffer against it: 1.12.2's advancements tab masks its inner area at z -400 with {@code GL_GEQUAL} and
+     * tiles its background with {@code GL_LEQUAL}, which only fails outside the window if z 0 is stored there. The blur
+     * clears main's depth and the tile draws with the depth test off, so without this the tab background spilled over the
+     * whole screen. Color writes stay off; the depth test is left as it was. Since Core 1.8.1.
+     */
+    private static void stampDepth(int width, int height) {
+        boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        GlStateManager.colorMask(false, false, false, false);
+        GlStateManager.enableDepth();
+        GlStateManager.depthMask(true);
+        GlStateManager.depthFunc(GL11.GL_ALWAYS);
+        Gui.drawRect(0, 0, width, height, 0xFF000000);
+        GlStateManager.depthFunc(GL11.GL_LEQUAL);
+        GlStateManager.colorMask(true, true, true, true);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+        if (!depth) {
+            GlStateManager.disableDepth();
         }
     }
 

@@ -4,7 +4,9 @@
 *   With Pulsar Lighting Engine installed, Core's light engine steps aside and Pulsar lights the world. Before, both ran at once.
 *   Fixed: with Star Tech 1.1.1, the game crashed in third person (F5) and the player showed black in the inventory.
 *   Fixed: the campfire's name showed as `tile.backportcore.campfire.name` and it made no crackling sound (since 1.6.0).
+*   Fixed: with a resource pack made for 1.13 or later, stripped logs, wood trapdoors, blue ice, sea pickles and the campfire kept their default textures.
 *   The settings screen names and explains a few 1.8.0 settings that showed without a description.
+*   Fixed: with the newer menu backgrounds on, the advancement tab's background spilled out past the advancements window.
 
 # 1.8.0
 
