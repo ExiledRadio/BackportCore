@@ -18,7 +18,8 @@ import javax.annotation.Nullable;
  * both do exactly what 1.12.2 does.
  *
  * <ul>
- * <li>{@link #arrowTrace}: the arrow's {@code world.rayTraceBlocks}, with a flag set while it runs so
+ * <li>{@link #arrowTraceStart} and {@link #arrowTraceEnd}, around the arrow's {@code world.rayTraceBlocks} (which
+ * stays in place, so another mod's redirect of it still applies): a flag set while it runs so
  * {@link ShapedBlocks#rayTrace} traces the collision shape, as today's projectiles do
  * ({@code ClipContext.Block.COLLIDER}).</li>
  * <li>{@link #arrowStuckBox}: 1.12.2 sticks an arrow when its position is inside the block's one collision box. For a
@@ -43,7 +44,23 @@ public final class ShapeHooks {
         return PROJECTILE.get();
     }
 
-    /** P99: in place of {@code world.rayTraceBlocks(start, end, stopOnLiquid, ignoreNoBox, returnLast)} in {@code EntityArrow.onUpdate}. */
+    /**
+     * P99: just before {@code world.rayTraceBlocks(start, end, stopOnLiquid, ignoreNoBox, returnLast)} in
+     * {@code EntityArrow.onUpdate}. Every block trace until {@link #arrowTraceEnd} is the arrow's, including one a
+     * mixin put in that call's place.
+     */
+    public static void arrowTraceStart(EntityArrow arrow) {
+        PROJECTILE.set(arrow);
+    }
+
+    /** P99: just after that call, given its result, which it returns unchanged. */
+    @Nullable
+    public static RayTraceResult arrowTraceEnd(@Nullable RayTraceResult result) {
+        PROJECTILE.remove();
+        return result;
+    }
+
+    /** The arrow's block trace as P99 makes it, for a caller outside {@code EntityArrow.onUpdate}. */
     @Nullable
     public static RayTraceResult arrowTrace(World world, Vec3d start, Vec3d end, boolean stopOnLiquid, boolean ignoreNoBox,
                                             boolean returnLast, EntityArrow arrow) {
