@@ -43,8 +43,11 @@ final class ClientSwimShots {
         return LIST.isFile();
     }
 
+    private static ClientSwimShots INSTANCE;
+
     static void register() {
-        MinecraftForge.EVENT_BUS.register(new ClientSwimShots());
+        INSTANCE = new ClientSwimShots();
+        MinecraftForge.EVENT_BUS.register(INSTANCE);
     }
 
     private final List<String> names = new ArrayList<String>();
@@ -58,12 +61,21 @@ final class ClientSwimShots {
     private volatile boolean staged;
     /** Forward and the sprint key held while true. */
     private boolean swimming;
+    /** The list's second line, {@code wings=worn|carried|flying}: Wings Legacy's wings for this run, else none. */
+    private String wings = "none";
+    /** The player model's arm angles as last drawn in third person: right X, Y, Z, left X, Y, Z. */
+    private final float[] arms = new float[6];
+    private int armFrames;
+    private int strokeFrames;
 
     private ClientSwimShots() {
         try {
             List<String> lines = FileUtils.readLines(LIST, "UTF-8");
             if (!lines.isEmpty() && !lines.get(0).trim().isEmpty()) {
                 this.label = lines.get(0).trim();
+            }
+            if (lines.size() > 1 && lines.get(1).trim().startsWith("wings=")) {
+                this.wings = lines.get(1).trim().substring("wings=".length());
             }
         } catch (java.io.IOException e) {
             BackportCore.LOGGER.error("SWIM SHOTS cannot read " + LIST, e);
@@ -104,6 +116,11 @@ final class ClientSwimShots {
             return true;
         });
         add(null, () -> true);
+        add(null, () -> {
+            this.armFrames = 0;
+            this.strokeFrames = 0;
+            return true;
+        });
         add("back", () -> true);
         add(null, () -> {
             mc.gameSettings.thirdPersonView = 2;
@@ -136,6 +153,7 @@ final class ClientSwimShots {
         mc.getIntegratedServer().addScheduledTask(() -> {
             sp.capabilities.isFlying = false;
             sp.sendPlayerAbilities();
+            WingsLegacy.equip(sp, this.wings);
             sp.connection.setPlayerLocation(b.getX() + 1.5D, b.getY() + 1.2D, b.getZ() + 0.5D, -90.0F, 12.0F);
         });
     }
@@ -185,12 +203,21 @@ final class ClientSwimShots {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
+        if ("flying".equals(this.wings)) {
+            // Wings' flight stays on in water until the player lands; keep it on for both sides of this player.
+            WingsLegacy.fly(mc.player);
+            EntityPlayerMP sp = server(mc);
+            if (sp != null) {
+                mc.getIntegratedServer().addScheduledTask(() -> WingsLegacy.fly(sp));
+            }
+        }
         event.getMovementInput().moveForward = 1.0F;
         event.getMovementInput().forwardKeyDown = true;
         KeyBinding.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), true);
-        // Keep pointed along the pool, a little down, so the swim stays under the surface.
+        // Keep pointed along the pool, a little down, so the swim stays under the surface. Wings' flight lifts
+        // (0.05 a tick at shallow pitches), so a flyer looks steeply down to stay in the water.
         mc.player.rotationYaw = -90.0F;
-        mc.player.rotationPitch = 12.0F;
+        mc.player.rotationPitch = "flying".equals(this.wings) ? 60.0F : 12.0F;
     }
 
     @SubscribeEvent
@@ -243,10 +270,39 @@ final class ClientSwimShots {
         Minecraft mc = Minecraft.getMinecraft();
         EntityPlayer c = mc.player;
         EntityPlayerMP s = server(mc);
+        BackportCore.LOGGER.info(String.format("SWIM ARMS %s: chest %s, wings %s, Wings flying %s, Core swim amount %.2f;"
+                        + " right arm %.2f %.2f %.2f, left arm %.2f %.2f %.2f; stroke drawn in %d of %d frames",
+                what, c.getItemStackFromSlot(net.minecraft.inventory.EntityEquipmentSlot.CHEST).getItem().getRegistryName(),
+                INSTANCE.wings, WingsLegacy.flying(c), Poses.swimAmount(c, 1.0F), a(0), a(1), a(2), a(3), a(4), a(5),
+                INSTANCE.strokeFrames, INSTANCE.armFrames));
         BackportCore.LOGGER.info(String.format("SWIM SHOT %s: switch on (client) %s, by Core %s; client pose %s %.2f x %.2f eyes %.2f swimming %s"
                         + " sprinting %s in water %s eyes under %s; server pose %s %.2f tall swimming %s",
                 what, Swimming.on(), Swimming.byCore(), Poses.get(c), c.width, c.height, c.getEyeHeight(), Swimming.isSwimming(c),
                 c.isSprinting(), c.isInWater(), Swimming.eyesInWater(c), Poses.get(s), s.height, Swimming.isSwimming(s)));
+    }
+
+    private static float a(int i) {
+        return INSTANCE.arms[i];
+    }
+
+    /**
+     * After every third-person draw of this client's player: the main model's arm angles as drawn (LLibrary's
+     * SetRotationAngles event, where Wings poses its flyers, runs at the end of setRotationAngles, after Core's P3).
+     * 1.14's swim stroke turns both arms about Y to half a turn; nothing else draws a player's arms that way.
+     */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void onRenderPlayer(net.minecraftforge.client.event.RenderPlayerEvent.Post event) {
+        if (event.getEntityPlayer() != Minecraft.getMinecraft().player) {
+            return;
+        }
+        net.minecraft.client.model.ModelPlayer m = event.getRenderer().getMainModel();
+        float[] v = {m.bipedRightArm.rotateAngleX, m.bipedRightArm.rotateAngleY, m.bipedRightArm.rotateAngleZ,
+                m.bipedLeftArm.rotateAngleX, m.bipedLeftArm.rotateAngleY, m.bipedLeftArm.rotateAngleZ};
+        System.arraycopy(v, 0, this.arms, 0, 6);
+        this.armFrames++;
+        if (Math.abs(Math.abs(v[1]) - (float) Math.PI) < 0.5F && Math.abs(Math.abs(v[4]) - (float) Math.PI) < 0.5F) {
+            this.strokeFrames++;
+        }
     }
 
     @SubscribeEvent
