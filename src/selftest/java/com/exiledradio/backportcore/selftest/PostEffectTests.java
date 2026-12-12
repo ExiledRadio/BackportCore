@@ -113,6 +113,23 @@ final class PostEffectTests {
         }
     }
 
+    /** A file in the jar (client assets included), or null. */
+    static String resource(String path) {
+        try (java.io.InputStream in = PostEffects.class.getResourceAsStream(path)) {
+            if (in == null) {
+                return null;
+            }
+            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+            byte[] buf = new byte[4096];
+            for (int n; (n = in.read(buf)) > 0; ) {
+                out.write(buf, 0, n);
+            }
+            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            return null;
+        }
+    }
+
     static List<String> state(EntityPlayerMP p) {
         List<String> out = new ArrayList<String>();
         for (ResourceLocation id : PostEffects.get(p)) {
@@ -201,6 +218,50 @@ final class PostEffectTests {
                 }
             }
         });
+        then(1, "posteffect: shader files", world -> {
+            for (String[] shaders : PostEffects.SHADERS.values()) {
+                for (String shader : shaders) {
+                    ResourceLocation rl = new ResourceLocation(shader);
+                    if (!"backportcore".equals(rl.getNamespace())) {
+                        // 1.12.2's own shaders come from the asset index, not a jar on this classpath.
+                        continue;
+                    }
+                    String post = "/assets/" + rl.getNamespace() + "/" + rl.getPath();
+                    String text = resource(post);
+                    check("pfx: " + shader + " is in the jar", text != null, post);
+                    if (text == null) {
+                        continue;
+                    }
+                    com.google.gson.JsonObject json = new com.google.gson.JsonParser().parse(text).getAsJsonObject();
+                    for (com.google.gson.JsonElement pass : json.getAsJsonArray("passes")) {
+                        String name = pass.getAsJsonObject().get("name").getAsString();
+                        if (!name.startsWith("backportcore_")) {
+                            continue;
+                        }
+                        String program = resource("/assets/minecraft/shaders/program/" + name + ".json");
+                        boolean ok = program != null;
+                        if (ok) {
+                            com.google.gson.JsonObject pj = new com.google.gson.JsonParser().parse(program).getAsJsonObject();
+                            ok = resource("/assets/minecraft/shaders/program/" + pj.get("vertex").getAsString() + ".vsh") != null
+                                    && resource("/assets/minecraft/shaders/program/" + pj.get("fragment").getAsString() + ".fsh") != null;
+                            java.util.Set<String> declared = new java.util.HashSet<String>();
+                            for (com.google.gson.JsonElement u : pj.getAsJsonArray("uniforms")) {
+                                declared.add(u.getAsJsonObject().get("name").getAsString());
+                            }
+                            if (pass.getAsJsonObject().has("uniforms")) {
+                                for (com.google.gson.JsonElement u : pass.getAsJsonObject().getAsJsonArray("uniforms")) {
+                                    ok &= declared.contains(u.getAsJsonObject().get("name").getAsString());
+                                }
+                            }
+                        }
+                        check("pfx: " + shader + " pass " + name + ": program, shaders and uniforms exist", ok, "");
+                    }
+                }
+            }
+            String nv = resource("/assets/backportcore/shaders/post/nightvision.json");
+            check("pfx: night vision does not use color_convolve (its Saturation 1.8 made it solid green)",
+                    nv != null && !nv.contains("color_convolve") && nv.contains("backportcore_nightvision"), "");
+        });
         then(1, "posteffect: cleanup", world -> {
             FunctionTests.deleteTree(pack());
             FunctionTests.reload();
@@ -232,6 +293,28 @@ final class PostEffectTests {
         endTick(a);
         check("pfx: taking the helmet off removes it and sends an empty list", state(a).isEmpty() && PostEffects.lastSent(a) != null
                 && PostEffects.lastSent(a).isEmpty(), state(a) + " / " + PostEffects.lastSent(a));
+
+        // The client run's steps: the helmet replaced by air through the engine, then Encore's function.
+        a.setItemStackToSlot(EntityEquipmentSlot.HEAD, helmet.copy());
+        Source as = Source.entity(a, 2);
+        check("pfx: if items armor.head #head_armor[enchantments~[...]] is true for the enchanted helmet",
+                e.run(as, "execute if items entity @s armor.head " + HELMET) == 1, a.getItemStackFromSlot(EntityEquipmentSlot.HEAD));
+        e.run(loop, "function " + NS + ":night_vision");
+        endTick(a);
+        check("pfx: helmet on: night vision on", state(a).equals(Collections.singletonList("enchantencore:nightvision")), state(a));
+        r = e.run(as, "item replace entity @s armor.head with minecraft:air");
+        check("pfx: item replace armor.head with minecraft:air empties it", r == 1 && a.getItemStackFromSlot(EntityEquipmentSlot.HEAD).isEmpty(),
+                r + " " + a.getItemStackFromSlot(EntityEquipmentSlot.HEAD));
+        check("pfx: if items armor.head #head_armor[enchantments~[...]] is false for an empty head",
+                e.run(as, "execute if items entity @s armor.head " + HELMET) == 0 && e.run(as, "execute unless items entity @s armor.head " + HELMET) == 1, "");
+        check("pfx: if items armor.head * is false for an empty head", e.run(as, "execute if items entity @s armor.head *") == 0, "");
+        e.run(loop, "function " + NS + ":night_vision");
+        endTick(a);
+        check("pfx: helmet off: night vision removed and an empty list sent", state(a).isEmpty() && PostEffects.lastSent(a).isEmpty(), state(a));
+        a.setItemStackToSlot(EntityEquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+        check("pfx: if items is false for a helmet without the enchantment", e.run(as, "execute if items entity @s armor.head " + HELMET) == 0, "");
+        check("pfx: item replace ... with minecraft:air 5 empties it too", e.run(as, "item replace entity @s armor.head with minecraft:air 5") == 1
+                && a.getItemStackFromSlot(EntityEquipmentSlot.HEAD).isEmpty(), a.getItemStackFromSlot(EntityEquipmentSlot.HEAD));
 
         // All eight of Encore's ids, in order of adding.
         a.setItemStackToSlot(EntityEquipmentSlot.HEAD, helmet);

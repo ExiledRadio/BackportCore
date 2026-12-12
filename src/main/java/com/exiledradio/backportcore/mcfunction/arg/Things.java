@@ -59,6 +59,17 @@ public final class Things {
             this.nbt = nbt;
         }
 
+        /**
+         * As {@link #create}, but {@code minecraft:air} (with any components) is the empty stack, as today's
+         * {@code ItemInput.createItemStack} gives it: what {@code item replace ... with minecraft:air} puts in a slot.
+         */
+        public ItemStack createOrEmpty(int count) throws CommandSyntaxException {
+            if ("minecraft".equals(id.getNamespace()) && "air".equals(id.getPath())) {
+                return ItemStack.EMPTY;
+            }
+            return create(count);
+        }
+
         /** @return the stack, or fails naming the item 1.12.2 and the installed backports lack */
         public ItemStack create(int count) throws CommandSyntaxException {
             NBTTagCompound modern = new NBTTagCompound();

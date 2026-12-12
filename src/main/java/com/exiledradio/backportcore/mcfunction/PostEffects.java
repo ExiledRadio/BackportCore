@@ -46,8 +46,10 @@ public final class PostEffects {
     /**
      * Today's post effect id to 1.12.2 post shaders ({@code shaders/post/*.json}, drawn by {@code EntityRenderer}'s one
      * shader group), first choice first; a later one is tried when an earlier one fails to load. "core x.json" is
-     * {@code backportcore:shaders/post/x.json}, a 1.12.2-format chain of 1.12.2's own programs (plus one vertex shader,
-     * {@code backportcore_mirror}, for the mirror) written to match the modern effect; a bare name is 1.12.2's own
+     * {@code backportcore:shaders/post/x.json}, a 1.12.2-format chain written to match the modern effect, of 1.12.2's
+     * programs and Core's own GLSL 1.20 ones in {@code minecraft:shaders/program/backportcore_*} ({@code _mirror}, a
+     * vertex shader; {@code _color_matrix}, color_convolve without its saturation step, whose 1.8 default a chain's
+     * override did not reliably replace; {@code _nightvision}, the pack's fragment shader); a bare name is 1.12.2's own
      * {@code minecraft:shaders/post/x.json}, the nearest stock shader.
      *
      * <pre>
@@ -58,8 +60,8 @@ public final class PostEffects {
      * minecraft:blur               core menu_blur.json, blur.json          six box-blur passes of radius 5; 26.3 reads Menu Background Blurriness (default 5)
      * minecraft:entity_outline     (none)                                  none; 26.3 rejects it as a post effect too (it reads the outline target)
      * enchantencore:blur           core blur_step2.json, blur.json         same six passes stepping 2 pixels; no bilinear filtering, so a little grainier
-     * enchantencore:nightvision    core nightvision.json, green.json       green luminance boost as a straight line (the pack's gamma curve fitted); no grain, no vignette
-     * enchantencore:achromatopsia  core achromatopsia.json, desaturate.json   same (luminance grey)
+     * enchantencore:nightvision    core nightvision.json, green.json       same (the pack's shader: gain, gamma, green tint, grain, vignette); grain changes once a second
+     * enchantencore:achromatopsia  core achromatopsia.json, desaturate.json   same (luminance gray)
      * enchantencore:protanopia     core protanopia.json, desaturate.json     same matrix
      * enchantencore:deuteranopia   core deuteranopia.json, desaturate.json   same matrix
      * enchantencore:tritanopia     core tritanopia.json, desaturate.json     same matrix

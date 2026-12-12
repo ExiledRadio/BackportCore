@@ -203,9 +203,9 @@ public final class ItemCommands {
             ArgumentBuilder<Source, ?> target = block ? argument("pos", Coords.blockPos()) : argument("targets", EntityArg.entities());
             ArgumentBuilder<Source, ?> slot = argument("slot", Slots.range(false));
             slot.then(literal("with").then(argument("item", Things.item())
-                    .executes(ctx -> replace(ctx, block, Things.item(ctx, "item").create(1)))
+                    .executes(ctx -> replace(ctx, block, Things.item(ctx, "item").createOrEmpty(1)))
                     .then(argument("count", IntegerArgumentType.integer(1, 99))
-                            .executes(ctx -> replace(ctx, block, Things.item(ctx, "item").create(IntegerArgumentType.getInteger(ctx, "count")))))));
+                            .executes(ctx -> replace(ctx, block, Things.item(ctx, "item").createOrEmpty(IntegerArgumentType.getInteger(ctx, "count")))))));
             ArgumentBuilder<Source, ?> from = literal("from");
             Supplier fromBlock = ctx -> blockSlot(ctx.getSource(), Coords.loadedBlockPos(ctx, "source"), Slots.range(ctx, "sourceSlot"), SOURCE_NOT_CONTAINER).get().copy();
             Supplier fromEntity = ctx -> {
@@ -439,7 +439,7 @@ public final class ItemCommands {
     /** {@code [<tool>|mainhand|offhand]} after a position; nothing is an empty hand. */
     private static void tools(ArgumentBuilder<Source, ?> node, WithTool run) {
         node.executes(ctx -> run.run(ctx, ItemStack.EMPTY));
-        node.then(argument("tool", Things.item()).executes(ctx -> run.run(ctx, Things.item(ctx, "tool").create(1))));
+        node.then(argument("tool", Things.item()).executes(ctx -> run.run(ctx, Things.item(ctx, "tool").createOrEmpty(1))));
         node.then(literal("mainhand").executes(ctx -> run.run(ctx, hand(ctx.getSource(), EnumHand.MAIN_HAND))));
         node.then(literal("offhand").executes(ctx -> run.run(ctx, hand(ctx.getSource(), EnumHand.OFF_HAND))));
     }

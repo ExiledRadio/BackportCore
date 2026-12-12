@@ -38,11 +38,13 @@
     spider, enderman) or another mod's wins while it is up. Modern ids map to 1.12.2 shaders: `minecraft:invert`,
     `creeper`, `spider` to the same shaders; `minecraft:blur` to Core's six-pass `menu_blur`;
     `enchantencore:blur` to the same with a 2-pixel step; `achromatopsia`, `protanopia`, `deuteranopia`,
-    `tritanopia` to `color_convolve` with the pack's matrices; `nightvision` to a green luminance boost (no grain or
-    vignette); `mirror_h` to a left-right mirror; `void_warp` to `deconverge`'s radial color split plus a purple tint
+    `tritanopia` to a color matrix with the pack's values; `nightvision` to the pack's own shader in GLSL 1.20;
+    `mirror_h` to a left-right mirror; `void_warp` to `deconverge`'s radial color split plus a purple tint
     (no static). Each falls back to the nearest stock shader (`desaturate`, `green`, `flip`, `deconverge`, `blur`).
     Any other id loads `ns:shaders/post/path.json` from a resource pack if there is one; otherwise it is skipped
     with 26.3's warning, as 26.3 skips a missing post effect.
+*   `item replace ... with minecraft:air` (and a `loot ... mine` tool of air) empties the slot, as today's game does;
+    it failed with "Unknown item" before, so Enchantments Encore's vision effects stayed after the helmet came off.
 *   The `provides_trim_material` item component (Color Splash): set by commands, `/give` and loot, tested by
     `if items`; an item carrying it is that trim material at the smithing table (`ArmorTrims.material`). 26.x trim
     materials with no ingredient now load. Palettes are read from 26.x's `textures/palettes/trim/` too; with no

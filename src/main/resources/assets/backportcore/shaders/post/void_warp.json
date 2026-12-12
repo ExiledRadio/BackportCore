@@ -43,7 +43,7 @@
             ]
         },
         {
-            "name": "color_convolve",
+            "name": "backportcore_color_matrix",
             "intarget": "swap",
             "outtarget": "minecraft:main",
             "uniforms": [
@@ -53,12 +53,6 @@
                         0.9335,
                         0.7445,
                         1.0595
-                    ]
-                },
-                {
-                    "name": "Saturation",
-                    "values": [
-                        1.0
                     ]
                 }
             ]
