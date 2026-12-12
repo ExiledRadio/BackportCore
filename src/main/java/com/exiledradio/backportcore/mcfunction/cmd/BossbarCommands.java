@@ -246,7 +246,7 @@ public final class BossbarCommands {
     }
 
     static String display(Bar b) {
-        return "[" + b.info.getName().getFormattedText() + "]";
+        return Commands.bracket(b.info.getName().getFormattedText());
     }
 
     /** {@code execute store ... bossbar <id> value|max}. */

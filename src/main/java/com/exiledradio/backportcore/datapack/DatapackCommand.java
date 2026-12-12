@@ -96,9 +96,11 @@ public final class DatapackCommand extends CommandBase {
             }
             TextComponentString name = new TextComponentString("[" + p.id + "]");
             name.getStyle().setColor(TextFormatting.GREEN);
-            String desc = p.meta.descriptionText();
-            String hover = p.file.getName() + "\nformat " + p.baseFormat() + (desc.isEmpty() ? "" : "\n" + desc);
-            name.getStyle().setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new TextComponentString(hover)));
+            TextComponentString hover = new TextComponentString(p.file.getName() + "\nformat " + p.baseFormat());
+            if (p.meta.description != null) {
+                hover.appendText("\n").appendSibling(p.meta.descriptionComponent());
+            }
+            name.getStyle().setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover));
             out.appendSibling(name);
         }
         return out;

@@ -118,12 +118,16 @@ public final class Source {
                 e.getName(), e.getDisplayName(), Anchor.FEET, e, false, ResultSink.NONE, null);
     }
 
+    /**
+     * {@code execute as}: another executor. What is told still goes to whoever ran the command, as today's
+     * {@code withEntity} keeps its {@code CommandSource}: a player hears "Displaying particle", not the cow.
+     */
     public Source withEntity(@Nullable Entity e) {
         if (e == entity) {
             return this;
         }
         return new Source(server, world, pos, rot, e, level, e == null ? "Server" : e.getName(),
-                e == null ? new TextComponentString("Server") : e.getDisplayName(), anchor, e == null ? output : e, silent, sink, frame);
+                e == null ? new TextComponentString("Server") : e.getDisplayName(), anchor, output, silent, sink, frame);
     }
 
     public Source withPos(Vec3d p) {

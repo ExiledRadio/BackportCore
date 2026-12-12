@@ -31,8 +31,6 @@ import net.minecraft.block.BlockOldLeaf;
 import net.minecraft.block.BlockOldLog;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
-import net.minecraft.network.play.server.SPacketChunkData;
-import net.minecraft.server.management.PlayerChunkMapEntry;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Rotation;
@@ -370,10 +368,7 @@ public final class PlaceCommands {
         }
         for (Chunk c : touched) {
             c.markDirty();
-            PlayerChunkMapEntry entry = s.world.getPlayerChunkMap().getEntry(c.x, c.z);
-            if (entry != null && entry.isSentToPlayers()) {
-                entry.sendPacket(new SPacketChunkData(c, 65535));
-            }
+            com.exiledradio.backportcore.mcfunction.BiomeNetwork.send(s.world, c);
         }
         // 1.12.2's biomes are columns: every block of a matched column counts, as the 4x4x4 cells it covers would
         int height = maxY - minY + 1;

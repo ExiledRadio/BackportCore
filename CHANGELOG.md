@@ -1,5 +1,18 @@
 # 1.9.0 (in progress)
 
+*   A window title set by another mod stays (Custom Window Title, or any mod that names the window): Core's 1.15.2 title
+    now only replaces the game's own (`presentation.versions.TitleOwner`).
+*   Iron golems no longer spin in place in deep water. Mobs that cannot swim path along the water's floor (P184,
+    `entity.WaterFloorPath`), and golems step up whole blocks, both as in today's game, so they walk across and out.
+*   Placing the last armor stand or block of a stack counts in its `minecraft.used` statistic (P183); Armor Stand Arms
+    never saw a stand placed from a stack of one, nor any in creative with one in hand.
+*   `/fillbiome` sends only the biomes (`mcfunction.BiomeNetwork`), as today's game does. It sent whole chunks again, and
+    the client lost what other mods keep in them, such as Fluidlogged API's water.
+*   A scoreboard objective with no scores shows its title in the sidebar.
+*   `/execute as <entity> run ...` answers whoever ran it, not the entity (`[Cow: Displaying particle ...]` in chat).
+*   Objective and boss bar names in command feedback keep their color to themselves, and objectives show their real name
+    on hover. `/data` answers in today's words.
+*   `/datapack list` shows a pack's description with its colors and fallback text.
 *   Advancement tabs whose background is a block texture by today's name (`block/piston_side`, `block/oak_planks`;
     BlazeandCave's Redstone tab and others) no longer show the missing texture. A last resource pack
     (`client.modernpacks.ModernNamesPack`) answers today's `textures/block/` and `textures/item/` paths with 1.12.2's

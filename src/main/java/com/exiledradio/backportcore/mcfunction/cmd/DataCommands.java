@@ -207,7 +207,7 @@ public final class DataCommands {
 
     private static int getAll(CommandContext<Source> ctx, DataTarget t) throws CommandSyntaxException {
         NBTTagCompound root = t.get();
-        ctx.getSource().success(msg("%s has the following data: %s", t.describe(), Snbt.write(root)), false);
+        ctx.getSource().success(msg(t.said(0), t.describe(), Snbt.write(root)), false);
         return 1;
     }
 
@@ -251,7 +251,7 @@ public final class DataCommands {
     private static int get(CommandContext<Source> ctx, DataTarget t, NbtPath path) throws CommandSyntaxException {
         NBTBase tag = single(path, t.get());
         int v = value(tag);
-        ctx.getSource().success(msg("%s has the following data: %s", t.describe(), Snbt.write(tag)), false);
+        ctx.getSource().success(msg(t.said(0), t.describe(), Snbt.write(tag)), false);
         return v;
     }
 
@@ -261,7 +261,7 @@ public final class DataCommands {
             throw NOT_NUMBER.create();
         }
         int v = MathHelper.floor(((NBTPrimitive) tag).getDouble() * scale);
-        ctx.getSource().success(msg("Got %s from %s, scaled by %s, as %s", path, t.describe(), scale, v), false);
+        ctx.getSource().success(msg(t.said(2), path, t.describe(), String.format(java.util.Locale.ROOT, "%.2f", scale), v), false);
         return v;
     }
 
@@ -275,7 +275,7 @@ public final class DataCommands {
             throw UNCHANGED.create();
         }
         t.set(after);
-        ctx.getSource().success(msg("Modified %s", t.describe()), true);
+        ctx.getSource().success(msg(t.said(1), t.describe()), true);
         return 1;
     }
 
@@ -286,7 +286,7 @@ public final class DataCommands {
             throw UNCHANGED.create();
         }
         t.set(root);
-        ctx.getSource().success(msg("Modified %s", t.describe()), true);
+        ctx.getSource().success(msg(t.said(1), t.describe()), true);
         return n;
     }
 
@@ -298,7 +298,7 @@ public final class DataCommands {
             throw UNCHANGED.create();
         }
         t.set(root);
-        ctx.getSource().success(msg("Modified %s", t.describe()), true);
+        ctx.getSource().success(msg(t.said(1), t.describe()), true);
         return n;
     }
 

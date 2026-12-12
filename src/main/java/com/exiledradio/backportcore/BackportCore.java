@@ -106,6 +106,7 @@ public final class BackportCore {
             com.exiledradio.backportcore.client.modernpacks.ModernPacks.install();
             com.exiledradio.backportcore.presentation.client.VanillaAssetPack.install();
             com.exiledradio.backportcore.client.modernpacks.ModernNamesPack.install();
+            com.exiledradio.backportcore.presentation.versions.client.Look115Client.start();
             com.exiledradio.backportcore.presentation.client.HighContrastPack.install();
         }
     }
@@ -151,6 +152,7 @@ public final class BackportCore {
             com.exiledradio.backportcore.goat.client.GoatClient.preInit();
         }
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.freeze.FreezeEvents());
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.entity.GolemStep());
         com.exiledradio.backportcore.settings.SettingsNetwork.init();
         com.exiledradio.backportcore.presentation.CommandUsageNetwork.init();
         // The Game Rules screen's server side and Create World's chosen rules (gamerules/).
@@ -186,6 +188,7 @@ public final class BackportCore {
         com.exiledradio.backportcore.mechanics.CancelUse.init();
         // 1.20.3's /tick: the rate and the frozen state reach the client (command/tick/).
         com.exiledradio.backportcore.command.tick.TickNetwork.init();
+        com.exiledradio.backportcore.mcfunction.BiomeNetwork.init();
         // Today's jigsaw block: its screen's two packets (block/).
         com.exiledradio.backportcore.block.JigsawNetwork.init();
         // 1.21.5's test blocks: their screens' packets, and the test runner's tick (block/, gametest/).

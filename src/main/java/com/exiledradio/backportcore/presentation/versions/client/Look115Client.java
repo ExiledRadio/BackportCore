@@ -36,7 +36,8 @@ public final class Look115Client {
     /** For the client self-test. */
     public static volatile int debugEdits;
 
-    private String shownTitle;
+    /** What the window was called before any mod's pre-init, then what Core last called it. */
+    private static final com.exiledradio.backportcore.presentation.versions.TitleOwner OWNER = new com.exiledradio.backportcore.presentation.versions.TitleOwner();
 
     private Look115Client() {
     }
@@ -55,15 +56,32 @@ public final class Look115Client {
         debugEdits++;
     }
 
-    /** 1.15.2 {@code Minecraft.createTitle}, set whenever it changes. */
+    /** From Core's construction: the title the game itself gave the window. */
+    public static void start() {
+        OWNER.start(current(), net.minecraftforge.fml.common.Loader.isModLoaded("customwindowtitle"));
+    }
+
+    /** The window's title now, or null where this Display cannot say. */
+    @javax.annotation.Nullable
+    private static String current() {
+        try {
+            return Display.getTitle();
+        } catch (LinkageError | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /**
+     * 1.15.2 {@code Minecraft.createTitle}, set whenever it changes, until another mod (Custom Window Title) or a pack
+     * names the window: then that title stays.
+     */
     @SubscribeEvent
     public void onTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END || !Presentation.isAtLeast("1.15.2") || !LegacyCopies.coreRuns(LEGACY_TITLE)) {
             return;
         }
         String title = title(Minecraft.getMinecraft());
-        if (!title.equals(this.shownTitle)) {
-            this.shownTitle = title;
+        if (OWNER.set(current(), title)) {
             lastTitle = title;
             Display.setTitle(title);
         }

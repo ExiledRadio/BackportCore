@@ -130,13 +130,16 @@ public final class ScoreDraw {
     public static boolean sidebar(GuiIngame gui, ScoreObjective objective, ScaledResolution res) {
         NBTTagCompound e = extras(objective);
         if (e == null) {
-            return false;
+            return emptySidebar(gui, objective, res);
         }
         FontRenderer font = gui.getFontRenderer();
         Scoreboard board = objective.getScoreboard();
         Collection<Score> sorted = board.getSortedScores(objective);
         List<Score> list = Lists.newArrayList(Iterables.filter(sorted, s -> s.getPlayerName() != null && !s.getPlayerName().startsWith("#")));
         Collection<Score> shown = list.size() > 15 ? Lists.newArrayList(Iterables.skip(list, sorted.size() - 15)) : list;
+        if (shown.isEmpty()) {
+            return emptySidebar(gui, objective, res);
+        }
         int width = font.getStringWidth(objective.getDisplayName());
         for (Score score : shown) {
             width = Math.max(width, font.getStringWidth(name(board, e, score) + ": " + number(format(e, score.getPlayerName()), score.getScorePoints(), TextFormatting.RED)));
@@ -161,6 +164,29 @@ public final class ScoreDraw {
                 font.drawString(title, left + width / 2 - font.getStringWidth(title) / 2, y - font.FONT_HEIGHT, 553648127);
             }
         }
+        return true;
+    }
+
+    /**
+     * 1.20.3 draws an objective's title with no scores under it; 1.12.2 draws the title with its first line only, so
+     * an objective just put there did not show.
+     *
+     * @return true when it drew the title (the objective has nothing to list)
+     */
+    private static boolean emptySidebar(GuiIngame gui, ScoreObjective objective, ScaledResolution res) {
+        for (Score s : objective.getScoreboard().getSortedScores(objective)) {
+            if (s.getPlayerName() != null && !s.getPlayerName().startsWith("#")) {
+                return false;
+            }
+        }
+        FontRenderer font = gui.getFontRenderer();
+        String title = objective.getDisplayName();
+        int width = font.getStringWidth(title);
+        int y = res.getScaledHeight() / 2;
+        int left = res.getScaledWidth() - width - 3;
+        Gui.drawRect(left - 2, y - font.FONT_HEIGHT - 1, res.getScaledWidth() - 1, y - 1, 1610612736);
+        Gui.drawRect(left - 2, y - 1, res.getScaledWidth() - 1, y, 1342177280);
+        font.drawString(title, left, y - font.FONT_HEIGHT, 553648127);
         return true;
     }
 

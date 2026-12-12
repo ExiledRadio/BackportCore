@@ -331,7 +331,7 @@ public final class ScoreCommands {
                     Objectives.board(ctx.getSource()).removeObjective(o);
                     Objectives.forget(ctx.getSource().server, o);
                     Extras.get(ctx.getSource().server).removeObjective(o.getName());
-                    ctx.getSource().success(msg("Removed objective %s", o.getDisplayName()), true);
+                    ctx.getSource().success(msg("Removed objective %s", shown(o)), true);
                     return Objectives.board(ctx.getSource()).getScoreObjectives().size();
                 })))
                 .then(literal("setdisplay").then(argument("slot", Ids.name())
@@ -341,14 +341,14 @@ public final class ScoreCommands {
                         .then(literal("displayname").then(argument("displayName", Texts.component()).executes(ctx -> {
                             ScoreObjective o = Objectives.get(ctx, "objective");
                             o.setDisplayName(legacy(Texts.resolve(Texts.component(ctx, "displayName"), ctx.getSource(), null)));
-                            ctx.getSource().success(msg("Changed the display name of %s to %s", Objectives.name(o), o.getDisplayName()), true);
+                            ctx.getSource().success(msg("Changed the display name of %s to %s", Objectives.name(o), shown(o)), true);
                             return 0;
                         })))
                         .then(literal("rendertype").then(argument("type", Misc.word("render type", "integer", "hearts")).executes(ctx -> {
                             ScoreObjective o = Objectives.get(ctx, "objective");
                             String t = ctx.getArgument("type", String.class);
                             o.setRenderType(t.equals("hearts") ? IScoreCriteria.EnumRenderType.HEARTS : IScoreCriteria.EnumRenderType.INTEGER);
-                            ctx.getSource().success(msg("Changed the render type of objective %s", o.getDisplayName()), true);
+                            ctx.getSource().success(msg("Changed the render type of objective %s", shown(o)), true);
                             return 0;
                         })))
                         .then(literal("displayautoupdate").then(argument("value", BoolArgumentType.bool()).executes(ctx -> {
@@ -381,7 +381,7 @@ public final class ScoreCommands {
             if (v == null) {
                 throw Errors.simple("Can't get value of " + Objectives.name(o) + " for " + name + "; none is set").create();
             }
-            ctx.getSource().success(msg("%s has %s [%s]", name, v, o.getDisplayName()), false);
+            ctx.getSource().success(msg("%s has %s %s", name, v, shown(o)), false);
             return v;
         }))));
         players.then(change("set", (now, v) -> v));
@@ -408,7 +408,7 @@ public final class ScoreCommands {
             if (n == 0) {
                 throw Errors.simple("Nothing changed. That trigger is already enabled").create();
             }
-            ctx.getSource().success(msg("Enabled trigger %s for %s", o.getDisplayName(), describe(names)), true);
+            ctx.getSource().success(msg("Enabled trigger %s for %s", shown(o), describe(names)), true);
             return n;
         }))));
         players.then(literal("operation").then(argument("targets", EntityArg.holder(true)).then(argument("targetObjective", Objectives.objective())
@@ -493,8 +493,16 @@ public final class ScoreCommands {
             o.setDisplayName(legacy(Texts.resolve(display, ctx.getSource(), null)));
         }
         o.setRenderType(c.getRenderType());
-        ctx.getSource().success(msg("Created new objective %s", o.getDisplayName()), true);
+        ctx.getSource().success(msg("Created new objective %s", shown(o)), true);
         return b.getScoreObjectives().size();
+    }
+
+    /** An objective as today's feedback names it: its display name in brackets, its own name on hovering. */
+    private static ITextComponent shown(ScoreObjective o) {
+        ITextComponent c = new TextComponentString(Commands.bracket(o.getDisplayName()));
+        c.getStyle().setHoverEvent(new net.minecraft.util.text.event.HoverEvent(net.minecraft.util.text.event.HoverEvent.Action.SHOW_TEXT,
+                new TextComponentString(Objectives.name(o))));
+        return c;
     }
 
     private static int listObjectives(CommandContext<Source> ctx) {
@@ -502,11 +510,14 @@ public final class ScoreCommands {
         if (all.isEmpty()) {
             ctx.getSource().success(new TextComponentString("There are no objectives"), false);
         } else {
-            List<String> names = new ArrayList<String>();
+            ITextComponent names = new TextComponentString("");
             for (ScoreObjective o : all) {
-                names.add("[" + o.getDisplayName() + "]");
+                if (!names.getSiblings().isEmpty()) {
+                    names.appendText(", ");
+                }
+                names.appendSibling(shown(o));
             }
-            ctx.getSource().success(msg("There are %s objective(s): %s", all.size(), String.join(", ", names)), false);
+            ctx.getSource().success(msg("There are %s objective(s): %s", all.size(), names), false);
         }
         return all.size();
     }
@@ -538,7 +549,7 @@ public final class ScoreCommands {
                 o.setDisplayName(o.getDisplayName().substring(0, 32));
             }
             b.setObjectiveInDisplaySlot(slot, o);
-            ctx.getSource().success(msg("Set display slot %s to show objective %s", slotName, o.getDisplayName()), true);
+            ctx.getSource().success(msg("Set display slot %s to show objective %s", slotName, shown(o)), true);
         }
         return 0;
     }
@@ -586,12 +597,12 @@ public final class ScoreCommands {
                         sum += last;
                     }
                     if (word.equals("set")) {
-                        ctx.getSource().success(msg("Set %s for %s to %s", o.getDisplayName(), describe(names), v), true);
+                        ctx.getSource().success(msg("Set %s for %s to %s", shown(o), describe(names), v), true);
                         return v * names.size();
                     }
                     ctx.getSource().success(names.size() == 1
-                            ? msg(word.equals("add") ? "Added %s to %s for %s (now %s)" : "Removed %s from %s for %s (now %s)", v, o.getDisplayName(), describe(names), last)
-                            : msg(word.equals("add") ? "Added %s to %s for %s" : "Removed %s from %s for %s", v, o.getDisplayName(), describe(names)), true);
+                            ? msg(word.equals("add") ? "Added %s to %s for %s (now %s)" : "Removed %s from %s for %s (now %s)", v, shown(o), describe(names), last)
+                            : msg(word.equals("add") ? "Added %s to %s for %s" : "Removed %s from %s for %s", v, shown(o), describe(names)), true);
                     return sum;
                 }))));
     }
@@ -602,7 +613,7 @@ public final class ScoreCommands {
         for (String name : names) {
             b.removeObjectiveFromEntity(name, o);
         }
-        ctx.getSource().success(o == null ? msg("Reset all scores for %s", describe(names)) : msg("Reset %s for %s", o.getDisplayName(), describe(names)), true);
+        ctx.getSource().success(o == null ? msg("Reset all scores for %s", describe(names)) : msg("Reset %s for %s", shown(o), describe(names)), true);
         return names.size();
     }
 
@@ -624,7 +635,7 @@ public final class ScoreCommands {
         } else {
             ctx.getSource().success(msg("%s has %s score(s):", name, scores.size()), false);
             for (Map.Entry<ScoreObjective, Score> e : scores.entrySet()) {
-                ctx.getSource().success(msg("[%s]: %s", e.getKey().getDisplayName(), e.getValue().getScorePoints()), false);
+                ctx.getSource().success(msg("%s: %s", shown(e.getKey()), e.getValue().getScorePoints()), false);
             }
         }
         return scores.size();
@@ -646,8 +657,8 @@ public final class ScoreCommands {
             }
             sum += a.getScorePoints();
         }
-        ctx.getSource().success(targets.size() == 1 ? msg("Set %s for %s to %s", to.getDisplayName(), describe(targets), sum)
-                : msg("Set %s for %s entities to %s", to.getDisplayName(), targets.size(), sum), true);
+        ctx.getSource().success(targets.size() == 1 ? msg("Set %s for %s to %s", shown(to), describe(targets), sum)
+                : msg("Set %s for %s entities to %s", shown(to), targets.size(), sum), true);
         return sum;
     }
 
@@ -711,7 +722,7 @@ public final class ScoreCommands {
         }
         e.setTag("scores", per);
         Extras.get(ctx.getSource().server).markDirty();
-        ctx.getSource().success(msg(key.equals("name") ? "Changed the display name of %s in %s" : "Changed the number format of %s in %s", describe(names), o.getDisplayName()), true);
+        ctx.getSource().success(msg(key.equals("name") ? "Changed the display name of %s in %s" : "Changed the number format of %s in %s", describe(names), shown(o)), true);
         return names.size();
     }
 
@@ -738,10 +749,10 @@ public final class ScoreCommands {
         score.setLocked(true);
         if ("set".equals(how)) {
             score.setScorePoints(value);
-            s.success(msg("Triggered %s (set value to %s)", o.getDisplayName(), value), true);
+            s.success(msg("Triggered %s (set value to %s)", shown(o), value), true);
         } else {
             score.setScorePoints(score.getScorePoints() + value);
-            s.success(how == null ? msg("Triggered %s", o.getDisplayName()) : msg("Triggered %s (added %s to value)", o.getDisplayName(), value), true);
+            s.success(how == null ? msg("Triggered %s", shown(o)) : msg("Triggered %s (added %s to value)", shown(o), value), true);
         }
         return score.getScorePoints();
     }

@@ -36,6 +36,9 @@ public abstract class DataTarget {
     /** For messages: "block 1, 2, 3", "entity Steve", "storage ns:id". */
     public abstract String describe();
 
+    /** Today's feedback for it, with {@link #describe} in it: 0 what it holds, 1 it was changed, 2 a scaled value. */
+    public abstract String said(int what);
+
     public static DataTarget block(WorldServer world, BlockPos pos) throws CommandSyntaxException {
         TileEntity te = world.getTileEntity(pos);
         if (te == null) {
@@ -62,7 +65,12 @@ public abstract class DataTarget {
 
             @Override
             public String describe() {
-                return "block " + pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
+                return pos.getX() + ", " + pos.getY() + ", " + pos.getZ();
+            }
+
+            @Override
+            public String said(int what) {
+                return what == 0 ? "%s has the following block data: %s" : what == 1 ? "Modified block data of %s" : "%s on block %s after scale factor of %s is %s";
             }
         };
     }
@@ -84,7 +92,12 @@ public abstract class DataTarget {
 
             @Override
             public String describe() {
-                return "entity " + e.getName();
+                return e.getName();
+            }
+
+            @Override
+            public String said(int what) {
+                return what == 0 ? "%s has the following entity data: %s" : what == 1 ? "Modified entity data of %s" : "%s on %s after scale factor of %s is %s";
             }
         };
     }
@@ -103,7 +116,12 @@ public abstract class DataTarget {
 
             @Override
             public String describe() {
-                return "storage " + id;
+                return id.toString();
+            }
+
+            @Override
+            public String said(int what) {
+                return what == 0 ? "Storage %s has the following contents: %s" : what == 1 ? "Modified storage %s" : "%s in storage %s after scale factor of %s is %s";
             }
         };
     }

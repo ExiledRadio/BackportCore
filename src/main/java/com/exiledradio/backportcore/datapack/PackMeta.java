@@ -186,35 +186,14 @@ public final class PackMeta {
         return out;
     }
 
-    /** @return the description as plain text, for lists */
-    public String descriptionText() {
-        if (this.description == null) {
-            return "";
-        }
-        if (this.description.isJsonPrimitive()) {
-            return this.description.getAsString();
-        }
-        StringBuilder sb = new StringBuilder();
-        text(this.description, sb);
-        return sb.toString();
+    /** @return the description as today's game shows it, with its colors and fallbacks (empty when there is none) */
+    public net.minecraft.util.text.ITextComponent descriptionComponent() {
+        return this.description == null ? new net.minecraft.util.text.TextComponentString("")
+                : com.exiledradio.backportcore.mcfunction.text.Texts.build(this.description);
     }
 
-    private static void text(JsonElement e, StringBuilder sb) {
-        if (e.isJsonPrimitive()) {
-            sb.append(e.getAsString());
-        } else if (e.isJsonArray()) {
-            for (JsonElement c : e.getAsJsonArray()) {
-                text(c, sb);
-            }
-        } else if (e.isJsonObject()) {
-            JsonElement t = e.getAsJsonObject().get("text");
-            if (t != null) {
-                text(t, sb);
-            }
-            JsonElement extra = e.getAsJsonObject().get("extra");
-            if (extra != null) {
-                text(extra, sb);
-            }
-        }
+    /** @return the description as plain text, for lists */
+    public String descriptionText() {
+        return descriptionComponent().getUnformattedText();
     }
 }

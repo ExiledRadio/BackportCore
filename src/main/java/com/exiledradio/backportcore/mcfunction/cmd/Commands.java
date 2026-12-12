@@ -40,11 +40,24 @@ public final class Commands {
 
     /** An English message with {@code %s} filled in (the engine's feedback; 1.12.2's clients lack today's keys). */
     public static ITextComponent msg(String format, Object... args) {
-        Object[] text = new Object[args.length];
-        for (int i = 0; i < args.length; i++) {
-            text[i] = args[i] instanceof ITextComponent ? ((ITextComponent) args[i]).getUnformattedText() : args[i];
+        boolean parts = false;
+        for (Object a : args) {
+            parts |= a instanceof ITextComponent;
         }
-        return new TextComponentString(String.format(format, text));
+        if (parts) {
+            // No key of that name: 1.12.2 formats the text itself, keeping each part's style and hover.
+            return new net.minecraft.util.text.TextComponentTranslation(format, args);
+        }
+        return new TextComponentString(String.format(format, args));
+    }
+
+    /** A name in brackets, what its section-sign codes color ending with it. */
+    public static String bracket(String name) {
+        String n = name;
+        while (n.endsWith("§r")) {
+            n = n.substring(0, n.length() - 2);
+        }
+        return "[" + n + (n.indexOf('§') >= 0 ? "§r" : "") + "]";
     }
 
     /** Today's way of naming targets in feedback: the one name, or "N entities". */

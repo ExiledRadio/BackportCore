@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.asm;
 
 import net.minecraft.launchwrapper.IClassTransformer;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -17,6 +18,10 @@ import org.objectweb.asm.tree.VarInsnNode;
  *     <li>{@code EntityLivingBase.applyPotionDamageCalculations}: {@code ModernStats.resisting(this, source, damage);}
  *     at the head: {@code damage_resisted} and {@code damage_dealt_resisted}.</li>
  * </ul>
+ * Patch P183, the same class of gap: Forge's {@code ForgeHooks.onPlaceItemIntoWorld} counts the use of an item after the
+ * item was used, from {@code stack.getItem()}, which is air once the last one is gone. So placing the last (or only)
+ * armor stand or block of a stack counted nothing. The item now comes from {@code ModernStats.used(stack)}.
+ *
  * Each call only reads its arguments; nothing on the stack or in the locals changes.
  */
 public final class ModernStatsTransformer implements IClassTransformer {
@@ -37,9 +42,38 @@ public final class ModernStatsTransformer implements IClassTransformer {
                 return head(basicClass, "damage resisted (EntityLivingBase.applyPotionDamageCalculations)", "applyPotionDamageCalculations",
                         "func_70672_c", "(Lnet/minecraft/util/DamageSource;F)F", "resisting",
                         "(Lnet/minecraft/entity/EntityLivingBase;Lnet/minecraft/util/DamageSource;F)V", Opcodes.ALOAD, Opcodes.FLOAD);
+            case "net.minecraftforge.common.ForgeHooks":
+                return lastItem(basicClass);
             default:
                 return basicClass;
         }
+    }
+
+    private static byte[] lastItem(byte[] bytes) {
+        String what = "use statistic of a stack's last item (ForgeHooks.onPlaceItemIntoWorld)";
+        ClassNode node = Asm.read(bytes);
+        int found = 0;
+        for (MethodNode m : node.methods) {
+            if (!"onPlaceItemIntoWorld".equals(m.name)) {
+                continue;
+            }
+            for (MethodInsnNode stat : Asm.calls(m, Opcodes.INVOKESTATIC, null, "getObjectUseStats", "func_188057_b",
+                    "(Lnet/minecraft/item/Item;)Lnet/minecraft/stats/StatBase;")) {
+                AbstractInsnNode before = stat.getPrevious();
+                if (before instanceof MethodInsnNode && before.getOpcode() == Opcodes.INVOKEVIRTUAL
+                        && "()Lnet/minecraft/item/Item;".equals(((MethodInsnNode) before).desc)) {
+                    m.instructions.set(before, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK, "used",
+                            "(Lnet/minecraft/item/ItemStack;)Lnet/minecraft/item/Item;", false));
+                    found++;
+                }
+            }
+        }
+        if (found != 1) {
+            Asm.skipped("P183", what, "stack.getItem() before getObjectUseStats found " + found + " times");
+            return bytes;
+        }
+        Asm.applied("P183", what);
+        return Asm.write(node);
     }
 
     private static byte[] head(byte[] bytes, String what, String mcp, String srg, String desc, String hook, String hookDesc, int... loads) {

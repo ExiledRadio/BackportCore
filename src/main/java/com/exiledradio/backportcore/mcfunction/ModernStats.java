@@ -119,6 +119,25 @@ public final class ModernStats {
         MinecraftForge.EVENT_BUS.register(new ModernStats.Events());
     }
 
+    private static java.lang.reflect.Field stackItem;
+
+    /** Patch P183: the item of a stack, also when its last one was just used (where {@code getItem} says air). */
+    public static net.minecraft.item.Item used(ItemStack stack) {
+        net.minecraft.item.Item item = stack.getItem();
+        if (item != net.minecraft.init.Items.AIR) {
+            return item;
+        }
+        try {
+            if (stackItem == null) {
+                stackItem = net.minecraftforge.fml.relauncher.ReflectionHelper.findField(ItemStack.class, "item", "field_151002_e");
+            }
+            net.minecraft.item.Item was = (net.minecraft.item.Item) stackItem.get(stack);
+            return was == null ? item : was;
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            return item;
+        }
+    }
+
     private static void dist(String path, @Nullable String id) {
         add(path, id, StatBase.distanceStatType);
     }

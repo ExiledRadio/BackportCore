@@ -130,6 +130,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             ScoreDrawTransformer.class.getName(),
             ScoreNamesTransformer.class.getName(),
             ModernStatsTransformer.class.getName(),
+            WaterFloorPathTransformer.class.getName(),
             NativeTriggersTransformer.class.getName(),
             ThrowableTransformer.class.getName(),
     };

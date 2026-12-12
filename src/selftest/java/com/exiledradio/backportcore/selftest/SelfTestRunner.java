@@ -179,6 +179,7 @@ public final class SelfTestRunner {
                     case "toplevel": TopLevelCommandTests.schedule(); break;
                     case "playtestfixes": PlaytestFixTests.schedule(); PlaytestChatTests.schedule(); ModernKeyTests.schedule(); break;
                     case "modernkeys": ModernKeyTests.schedule(); break;
+                    case "playreport": PlayReportTests.schedule(); break;
                     case "veinminer": VeinMinerTests.schedule(); break;
                     case "posteffect": PostEffectTests.schedule(); break;
                     case "functionpacks": FunctionPackTests.schedule(); break;
@@ -261,6 +262,7 @@ public final class SelfTestRunner {
         PlaytestFixTests.schedule();
         PlaytestChatTests.schedule();
         ModernKeyTests.schedule();
+        PlayReportTests.schedule();
         VeinMinerTests.schedule();
         PostEffectTests.schedule();
         TopLevelCommandTests.schedule();
