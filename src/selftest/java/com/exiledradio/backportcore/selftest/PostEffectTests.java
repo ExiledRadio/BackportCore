@@ -302,6 +302,13 @@ final class PostEffectTests {
         e.run(loop, "function " + NS + ":night_vision");
         endTick(a);
         check("pfx: helmet on: night vision on", state(a).equals(Collections.singletonList("enchantencore:nightvision")), state(a));
+        // The client run: a helmet with one enchantment matched all of Encore's other vision checks (key~value tested presence only)
+        check("pfx: if items [enchantments~[{enchantments:<another id>}]] is false for a helmet with a different enchantment",
+                e.run(as, "execute if items entity @s armor.head #minecraft:head_armor[minecraft:enchantments~[{enchantments:\"minecraft:aqua_affinity\",level:1}]]") == 0
+                        && e.run(as, "execute if items entity @s armor.head *[enchantments~[{enchantments:\"minecraft:respiration\",levels:{min:2}}]]") == 0
+                        && e.run(as, "execute if items entity @s armor.head *[enchantments~[{enchantments:[\"minecraft:thorns\",\"minecraft:respiration\"]}]]") == 1
+                        && e.run(as, "execute if items entity @s armor.head *[!enchantments~[{enchantments:\"minecraft:thorns\"}]]") == 1
+                        && e.run(as, "execute if items entity @s armor.head *[damage~{damage:{max:0}}]") == 1, "");
         r = e.run(as, "item replace entity @s armor.head with minecraft:air");
         check("pfx: item replace armor.head with minecraft:air empties it", r == 1 && a.getItemStackFromSlot(EntityEquipmentSlot.HEAD).isEmpty(),
                 r + " " + a.getItemStackFromSlot(EntityEquipmentSlot.HEAD));

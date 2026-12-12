@@ -236,7 +236,14 @@ public final class Things {
                     } else {
                         NBTBase value = Snbt.readValue(r);
                         String k = key.toString();
-                        one = sub ? s -> has(s, k, null) : s -> has(s, k, value);
+                        if (sub) {
+                            // key~value is an item sub-predicate (26.x): the value is tested, not just the component's presence
+                            com.google.gson.JsonObject test = new com.google.gson.JsonObject();
+                            test.add(k, com.exiledradio.backportcore.mcfunction.text.Texts.nbtToJson(value, false));
+                            one = s -> !s.isEmpty() && com.exiledradio.backportcore.datapack.component.Components.matchesPredicates(s, test, null);
+                        } else {
+                            one = s -> has(s, k, value);
+                        }
                     }
                 } else {
                     String k = key.toString();

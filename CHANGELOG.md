@@ -43,6 +43,9 @@
     (no static). Each falls back to the nearest stock shader (`desaturate`, `green`, `flip`, `deconverge`, `blur`).
     Any other id loads `ns:shaders/post/path.json` from a resource pack if there is one; otherwise it is skipped
     with 26.3's warning, as 26.3 skips a missing post effect.
+*   An item argument's `component~value` (`if items`, `clear`, `item` sources) tests the item sub-predicate, as
+    today's game does; before, it only checked that the component was there, so a helmet with one enchantment matched
+    every `enchantments~[...]` test.
 *   `item replace ... with minecraft:air` (and a `loot ... mine` tool of air) empties the slot, as today's game does;
     it failed with "Unknown item" before, so Enchantments Encore's vision effects stayed after the helmet came off.
 *   The `provides_trim_material` item component (Color Splash): set by commands, `/give` and loot, tested by

@@ -132,12 +132,19 @@ public final class PostEffectsClient {
             return false;
         }
         for (ResourceLocation shader : shaders) {
-            r.loadShader(shader);
+            try {
+                r.loadShader(shader);
+            } catch (RuntimeException e) {
+                BackportCore.LOGGER.warn("Post effect {}: {} did not load", id, shader, e);
+                continue;
+            }
             if (r.getShaderGroup() != null) {
                 ours = r.getShaderGroup();
                 oursId = id;
+                BackportCore.LOGGER.info("Post effect {}: {}", id, shader);
                 return true;
             }
+            BackportCore.LOGGER.info("Post effect {}: {} did not load, trying the next", id, shader);
         }
         BackportCore.LOGGER.warn("Failed to load post effect {} ({})", id, shaders);
         return false;
