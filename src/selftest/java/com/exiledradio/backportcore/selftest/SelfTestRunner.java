@@ -164,7 +164,7 @@ public final class SelfTestRunner {
                     case "rideeffects": RideEffectsTests.schedule(); break;
                     case "features": FeatureTests.schedule(); break;
                     case "lootmods": LootModifierTests.schedule(); break;
-                    case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); ComponentTests.schedule(); EnchantmentPackTests.schedule(); WorldPackTests.schedule(); EmulatedTests.schedule(); FunctionTests.schedule(); PlaytestAdvancementTests.schedule(); PlaytestRegistryFixTests.schedule(); PlaytestFixTests.schedule(); PlaytestChatTests.schedule(); PostEffectTests.schedule(); TrimMaterialTests.schedule(); break;
+                    case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); ComponentTests.schedule(); EnchantmentPackTests.schedule(); WorldPackTests.schedule(); EmulatedTests.schedule(); FunctionTests.schedule(); PlaytestAdvancementTests.schedule(); PlaytestRegistryFixTests.schedule(); PlaytestFixTests.schedule(); PlaytestChatTests.schedule(); VeinMinerTests.schedule(); PostEffectTests.schedule(); TrimMaterialTests.schedule(); break;
                     case "components": ComponentTests.schedule(); break;
                     case "enchantments": EnchantmentPackTests.schedule(); break;
                     case "worldpacks": WorldPackTests.schedule(); break;
@@ -175,8 +175,9 @@ public final class SelfTestRunner {
                     case "trimmaterials": TrimMaterialTests.schedule(); break;
                     case "overrides": OverrideTests.schedule(); break;
                     case "realpacks": RealPackTests.schedule(); break;
-                    case "functions": FunctionTests.schedule(); PlaytestFixTests.schedule(); PlaytestChatTests.schedule(); PostEffectTests.schedule(); break;
+                    case "functions": FunctionTests.schedule(); PlaytestFixTests.schedule(); PlaytestChatTests.schedule(); VeinMinerTests.schedule(); PostEffectTests.schedule(); break;
                     case "playtestfixes": PlaytestFixTests.schedule(); PlaytestChatTests.schedule(); break;
+                    case "veinminer": VeinMinerTests.schedule(); break;
                     case "posteffect": PostEffectTests.schedule(); break;
                     case "functionpacks": FunctionPackTests.schedule(); break;
                     case "playtestadvancements": PlaytestAdvancementTests.schedule(); break;
@@ -257,6 +258,7 @@ public final class SelfTestRunner {
         TrimMaterialTests.schedule();
         PlaytestFixTests.schedule();
         PlaytestChatTests.schedule();
+        VeinMinerTests.schedule();
         PostEffectTests.schedule();
         DataPackTests.scheduleDump();
         ShapeTests.schedule();

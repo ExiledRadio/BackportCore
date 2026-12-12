@@ -99,6 +99,17 @@ public final class ModernPredicates {
     }
 
     private static boolean entityTest(String key, JsonElement v, Entity entity, @Nullable Vec3d origin, @Nullable PackFormat format) {
+        // 26.x names each type-specific test by its own key, {"minecraft:type_specific/player":{...}} (VeinMiner's
+        // sneaking predicate), for 1.20.5's {"type_specific":{"type":"player",...}}
+        String bare = key.startsWith("minecraft:") ? key.substring("minecraft:".length()) : key;
+        if (bare.startsWith("type_specific/") && v.isJsonObject()) {
+            JsonObject t = new JsonObject();
+            for (Map.Entry<String, JsonElement> e : v.getAsJsonObject().entrySet()) {
+                t.add(e.getKey(), e.getValue());
+            }
+            t.addProperty("type", bare.substring("type_specific/".length()));
+            return entityTest("type_specific", t, entity, origin, format);
+        }
         switch (key) {
             case "type":
             case "entity_type": // as Blaze and Cave's packs write it
