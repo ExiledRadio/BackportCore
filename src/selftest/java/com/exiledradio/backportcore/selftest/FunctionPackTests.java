@@ -113,7 +113,12 @@ final class FunctionPackTests {
         then(2, "functionpacks: act", world -> {
             Scoreboard b = world.getScoreboard();
             b.getOrCreateScore(player.getName(), com.exiledradio.backportcore.mcfunction.arg.Objectives.find(b, null, "armor_stand_arms.placed")).setScorePoints(1);
-            check("veinminer: the first block breaks", player.interactionManager.tryHarvestBlock(at), world.getBlockState(at));
+            // as a client's dig packet: in the next tick's task queue (VeinMinerTests.digLikeAClient)
+            final net.minecraft.server.MinecraftServer server = world.getMinecraftServer();
+            Thread t = new Thread(() -> server.addScheduledTask(() -> check("veinminer: the first block breaks",
+                    player.interactionManager.tryHarvestBlock(at), player.world.getBlockState(at))), "bcst functionpacks dig");
+            t.start();
+            t.join();
         });
         then(4, "functionpacks: results", world -> {
             int left = 0;

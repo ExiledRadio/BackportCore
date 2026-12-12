@@ -1,5 +1,9 @@
 # 1.9.0 (in progress)
 
+*   VeinMiner now mines the whole vein. Pack tick functions run after the tick's queued tasks, where a client's dig
+    packet breaks the block, and before the worlds tick (`ModernFunctions.Ticker`), as today's game runs them. They
+    ran at the tick's start, so the drop had already aged a tick and `@n[type=item,nbt={Age:0s}]` found nothing.
+    Entity predicates also read 26.x's `minecraft:type_specific/<type>` keys (VeinMiner's sneak setting).
 *   **Trim recipes in JEI/HEI** (`smithing.TrimRecipes`, `smithing.client.jei.TrimPages`): each template's trim page
     now lists data pack trim materials too, a 1.21.5+ material through the items the pack's functions, recipes or
     loot tables give its `provides_trim_material` component (Color Splash), and the result always matches the three

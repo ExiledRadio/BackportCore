@@ -86,22 +86,50 @@ public final class ModernFunctions {
         ScoreSync.serverStopped();
     }
 
-    /** Runs the functions at the start of each server tick, as today's game does before the worlds tick. */
+    /**
+     * Runs the functions once each server tick, after the tick's queued tasks and before the worlds tick, where today's
+     * game runs them. A client's packets (digging, using, dropping) run in that queue in 1.12.2, after
+     * {@code ServerTickEvent} START; today they run between ticks, before the functions. So the functions wait for the
+     * first world's {@code WorldTickEvent} START: what a player did this tick is seen this tick, before any entity
+     * ticks, as VeinMiner needs to find its drop by {@code nbt={Age:0s}}.
+     */
     public static final class Ticker {
+        /** The server and tick the functions last ran in. */
+        private java.lang.ref.WeakReference<MinecraftServer> ranServer = new java.lang.ref.WeakReference<MinecraftServer>(null);
+        private int ranTick;
+
+        @SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.HIGHEST)
+        public void worldTick(TickEvent.WorldTickEvent event) {
+            if (event.phase == TickEvent.Phase.START && event.side == net.minecraftforge.fml.relauncher.Side.SERVER) {
+                runOnce();
+            }
+        }
+
         @SubscribeEvent
         public void tick(TickEvent.ServerTickEvent event) {
             if (event.phase == TickEvent.Phase.END) {
+                // no world ticked this tick (never in practice): still run them once
+                runOnce();
                 if (Engine.get() != null) {
                     ScoreSync.flush(Engine.get().server());
                 }
+            }
+        }
+
+        private void runOnce() {
+            Engine e = Engine.get();
+            if (e == null || e.server() == ranServer.get() && e.server().getTickCounter() == ranTick) {
                 return;
             }
-            Engine e = Engine.get();
+            ranServer = new java.lang.ref.WeakReference<MinecraftServer>(e.server());
+            ranTick = e.server().getTickCounter();
+            run(e);
+        }
+
+        private static void run(Engine e) {
             Functions f = Functions.get();
-            if (e != null) {
-                com.exiledradio.backportcore.mcfunction.cmd.TimeCommands.tick(e.server());
-            }
-            if (e != null && f != null) {
+            com.exiledradio.backportcore.mcfunction.cmd.TimeCommands.tick(e.server());
+            if (f != null) {
                 try {
                     f.tick(e, e.server());
                 } catch (RuntimeException ex) {
