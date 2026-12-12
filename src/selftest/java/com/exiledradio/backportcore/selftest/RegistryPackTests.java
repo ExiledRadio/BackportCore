@@ -146,7 +146,10 @@ final class RegistryPackTests {
                     && flinty.color == 0xB87333 && flinty.palette.equals(new ResourceLocation("minecraft", "flinty"))
                     && flinty.paletteFor(new ItemStack(Items.IRON_CHESTPLATE)).equals(new ResourceLocation("minecraft", "flinty_darker")),
                     flinty == null ? null : flinty.palette);
-            check("registries: a new material with no ingredient is left out", ArmorTrims.material(new ResourceLocation(NS, "airy")) == null,
+            // 1.21.5+: items give it through provides_trim_material (TrimMaterialTests), so it loads with no ingredient.
+            check("registries: a new material with no ingredient loads, matching no plain item",
+                    ArmorTrims.material(new ResourceLocation(NS, "airy")) != null
+                            && !ArmorTrims.material(new ResourceLocation(NS, "airy")).matches(new ItemStack(Items.FLINT)),
                     PackTradesNotes.of(com.exiledradio.backportcore.datapack.registry.PackTrims.MATERIALS.notes()));
         });
         then(1, "registries: paintings", world -> {

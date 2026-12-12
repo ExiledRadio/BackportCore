@@ -44,6 +44,16 @@ public final class ArmorTrims {
     public static final String PATTERN = "pattern";
     public static final String MATERIAL = "material";
 
+    /**
+     * 1.21.5's {@code provides_trim_material} item component, kept in the stack's {@code BCComponents} compound (Core's
+     * data pack component codec) as the material's id: an item carrying it is that material at the smithing table,
+     * whatever the item.
+     *
+     * @since 1.9.0
+     */
+    public static final String PROVIDES_MATERIAL = "minecraft:provides_trim_material";
+    private static final String COMPONENT_BAG = "BCComponents";
+
     /** 1.20's {@code HideFlags} bit for the upgrade lines (TooltipPart.UPGRADES). */
     public static final int HIDE_UPGRADES = 128;
 
@@ -96,11 +106,11 @@ public final class ArmorTrims {
         private final List<Predicate<ItemStack>> darkerOn = new ArrayList<Predicate<ItemStack>>();
         private final List<ResourceLocation> darkerPalettes = new ArrayList<ResourceLocation>();
 
-        Material(ResourceLocation id, Predicate<ItemStack> ingredient, Supplier<List<ItemStack>> examples,
+        Material(ResourceLocation id, @Nullable Predicate<ItemStack> ingredient, @Nullable Supplier<List<ItemStack>> examples,
                  ResourceLocation palette, int color) {
             this.id = id;
-            this.ingredient = ingredient;
-            this.examples = examples;
+            this.ingredient = ingredient == null ? s -> false : ingredient;
+            this.examples = examples == null ? Collections::emptyList : examples;
             this.palette = palette;
             this.color = color;
         }
@@ -187,13 +197,14 @@ public final class ArmorTrims {
     /**
      * A material.
      *
-     * @param ingredient what in the addition slot is this material
-     * @param examples   what a recipe viewer shows for it
+     * @param ingredient what in the addition slot is this material; null for nothing (only items carrying the
+     *                   {@link #PROVIDES_MATERIAL} component give it, as a 1.21.5+ data pack's new material)
+     * @param examples   what a recipe viewer shows for it (null: nothing)
      * @param palette    its palette (see {@link Material#palette})
      * @param color      the tooltip color, 0xRRGGBB
      */
-    public static synchronized Material registerMaterial(ResourceLocation id, Predicate<ItemStack> ingredient,
-                                                         Supplier<List<ItemStack>> examples, ResourceLocation palette,
+    public static synchronized Material registerMaterial(ResourceLocation id, @Nullable Predicate<ItemStack> ingredient,
+                                                         @Nullable Supplier<List<ItemStack>> examples, ResourceLocation palette,
                                                          int color) {
         Material material = new Material(id, ingredient, examples, palette, color);
         MATERIALS.put(id.toString(), material);
@@ -366,12 +377,67 @@ public final class ArmorTrims {
         return null;
     }
 
-    /** @return the material this addition is, or null */
+    /**
+     * @return the material this addition is, or null: the one its {@link #PROVIDES_MATERIAL} component names (as
+     *         1.21.5+, where that component alone decides), else the one whose ingredient it is
+     */
     @Nullable
     public static synchronized Material material(ItemStack addition) {
+        if (addition.isEmpty()) {
+            return null;
+        }
+        String provided = providedMaterial(addition);
+        if (provided != null) {
+            return materialById(provided);
+        }
+        return defaultMaterial(addition);
+    }
+
+    /** @return the material an item is without the component (1.21.5's default component on vanilla's items), or null */
+    @Nullable
+    public static synchronized Material defaultMaterial(ItemStack stack) {
         for (Material m : MATERIALS.values()) {
-            if (m.matches(addition)) {
+            if (m.matches(stack)) {
                 return m;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * @return the material id the stack's {@link #PROVIDES_MATERIAL} component names ({@code minecraft:} added), or
+     *         null when it has none or holds an inline material (1.21.5's direct form, which no registry here holds)
+     * @since 1.9.0
+     */
+    @Nullable
+    public static String providedMaterial(ItemStack stack) {
+        NBTTagCompound tag = stack.isEmpty() ? null : stack.getTagCompound();
+        if (tag == null || !tag.hasKey(COMPONENT_BAG, Constants.NBT.TAG_COMPOUND)) {
+            return null;
+        }
+        NBTTagCompound bag = tag.getCompoundTag(COMPONENT_BAG);
+        if (!bag.hasKey(PROVIDES_MATERIAL, Constants.NBT.TAG_STRING)) {
+            return null;
+        }
+        String id = bag.getString(PROVIDES_MATERIAL).trim().toLowerCase(java.util.Locale.ROOT);
+        return id.isEmpty() ? null : id.indexOf(':') < 0 ? "minecraft:" + id : id;
+    }
+
+    /**
+     * @return the material registered under this id, or for a vanilla id ({@code minecraft:iron}) the family's own
+     *         material of that name, whatever namespace it registered under
+     * @since 1.9.0
+     */
+    @Nullable
+    public static synchronized Material materialById(String id) {
+        Material m = MATERIALS.get(id);
+        if (m != null || !id.startsWith("minecraft:")) {
+            return m;
+        }
+        String path = id.substring("minecraft:".length());
+        for (Material q : MATERIALS.values()) {
+            if (q.id.getPath().equals(path)) {
+                return q;
             }
         }
         return null;

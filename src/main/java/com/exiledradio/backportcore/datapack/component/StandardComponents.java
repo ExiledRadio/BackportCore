@@ -715,6 +715,25 @@ final class StandardComponents {
                 return o;
             }
         });
+        reg("provides_trim_material", new Simple() {
+            public ItemStack write(ItemStack s, JsonElement v, Context ctx) {
+                // A material id ("colorsplash:blaze"), kept as given so a material a pack adds later still reads;
+                // an inline material (1.21.5's direct form) is kept but trims nothing (ArmorTrims reads ids only).
+                Components.bag(s, ArmorTrims.PROVIDES_MATERIAL,
+                        v.isJsonPrimitive() ? new JsonPrimitive(Components.full(v.getAsString())) : v);
+                return s;
+            }
+
+            public void remove(ItemStack s) {
+                Components.unbag(s, ArmorTrims.PROVIDES_MATERIAL);
+            }
+
+            public JsonElement read(ItemStack s) {
+                NBTTagCompound bag = Components.bagOf(s);
+                return bag != null && bag.hasKey(ArmorTrims.PROVIDES_MATERIAL)
+                        ? Nbt.toJson(bag.getTag(ArmorTrims.PROVIDES_MATERIAL)) : null;
+            }
+        });
         reg("instrument", new Simple() {
             public ItemStack write(ItemStack s, JsonElement v, Context ctx) {
                 if (!v.isJsonPrimitive()) {
@@ -1755,6 +1774,19 @@ final class StandardComponents {
             }
         }
         return byPath;
+    }
+
+    /**
+     * @return the value an item has for a component without carrying it (today's default components on vanilla's
+     *         items): {@code provides_trim_material} on a trim material's ingredient. Null for none.
+     */
+    @Nullable
+    static JsonElement prototype(String id, ItemStack s) {
+        if (ArmorTrims.PROVIDES_MATERIAL.equals(id) && !s.isEmpty()) {
+            ArmorTrims.Material m = ArmorTrims.defaultMaterial(s);
+            return m == null ? null : new JsonPrimitive(vanillaTrim(m.id.toString()));
+        }
+        return null;
     }
 
     /** @return today's id of a registered pattern or material: a family copy of a vanilla one under {@code minecraft:} */

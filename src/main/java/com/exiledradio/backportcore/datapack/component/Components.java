@@ -347,6 +347,9 @@ public final class Components {
                 return false;
             }
             JsonElement have = stack.isEmpty() ? null : c.read(stack);
+            if (have == null && !stack.isEmpty()) {
+                have = StandardComponents.prototype(id, stack);
+            }
             if (want != null && have != null && RAW_NBT.contains(id)) {
                 if (!java.util.Objects.equals(nbt(want), nbt(have))) {
                     return false;

@@ -29,6 +29,10 @@
     `enderPearlsVanishOnDeath`; a player's pearls leave the world with the player on logout and server stop and come
     back on login (saved in the player's data); and a pearl keeps the 3x3 chunks around it loaded, and its dimension,
     while its owner is online (one Forge ticket per pearl, released 40 ticks after the pearl last renewed it).
+*   The `provides_trim_material` item component (Color Splash): set by commands, `/give` and loot, tested by
+    `if items`; an item carrying it is that trim material at the smithing table (`ArmorTrims.material`). 26.x trim
+    materials with no ingredient now load. Palettes are read from 26.x's `textures/palettes/trim/` too; with no
+    palette texture at all, the trim is drawn in the material's tooltip color.
 
 # 1.8.1
 
