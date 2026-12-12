@@ -50,6 +50,8 @@ public final class ModernFunctions {
         MinecraftForge.EVENT_BUS.register(new ModernFunctions.Ticker());
         MinecraftForge.EVENT_BUS.register(new ModernFunctions.Rewards());
         ScoreSync.init();
+        // 26.3's /posteffect: the player's list reaches the client (PostEffects, client.PostEffectsClient).
+        PostEffects.init();
         net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(new ScoreSync.Events());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.mcfunction.cmd.BossbarCommands.Events());
     }
@@ -65,6 +67,7 @@ public final class ModernFunctions {
         event.registerServerCommand(new ReloadChat(vanillaReload));
         event.registerServerCommand(new ModernChat());
         event.registerServerCommand(new TriggerChat());
+        event.registerServerCommand(new PostEffectChat());
     }
 
     public static void serverStarted(MinecraftServer server) {
@@ -346,6 +349,57 @@ public final class ModernFunctions {
                 return getListOfStringsMatchingLastWord(args, "add", "set");
             }
             return Collections.emptyList();
+        }
+    }
+
+    /** 26.3's {@code /posteffect} from chat and command blocks, run by today's engine ({@code cmd.PostEffectCommands}). */
+    static final class PostEffectChat extends CommandBase {
+        @Override
+        public String getName() {
+            return "posteffect";
+        }
+
+        @Override
+        public int getRequiredPermissionLevel() {
+            return 2;
+        }
+
+        @Override
+        public String getUsage(ICommandSender sender) {
+            return "commands.backportcore.posteffect.usage";
+        }
+
+        @Override
+        public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+            Engine e = Engine.get();
+            if (e == null) {
+                throw new CommandException(getUsage(sender));
+            }
+            int r = e.run(Source.of(sender), "posteffect " + String.join(" ", args));
+            sender.setCommandStat(net.minecraft.command.CommandResultStats.Type.QUERY_RESULT, r);
+        }
+
+        @Override
+        public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos pos) {
+            if (args.length == 1) {
+                return getListOfStringsMatchingLastWord(args, "add", "clear", "list", "remove");
+            }
+            if (args.length == 2) {
+                return getListOfStringsMatchingLastWord(args, server.getOnlinePlayerNames());
+            }
+            if (args.length == 3 && ("add".equals(args[0]) || "remove".equals(args[0]))) {
+                List<ResourceLocation> ids = new java.util.ArrayList<ResourceLocation>();
+                for (String id : PostEffects.known()) {
+                    ids.add(new ResourceLocation(id));
+                }
+                return getListOfStringsMatchingLastWord(args, ids);
+            }
+            return Collections.emptyList();
+        }
+
+        @Override
+        public boolean isUsernameIndex(String[] args, int index) {
+            return index == 1;
         }
     }
 }

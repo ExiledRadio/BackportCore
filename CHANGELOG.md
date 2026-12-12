@@ -29,6 +29,20 @@
     `enderPearlsVanishOnDeath`; a player's pearls leave the world with the player on logout and server stop and come
     back on login (saved in the player's data); and a pearl keeps the 3x3 chunks around it loaded, and its dimension,
     while its owner is online (one Forge ticket per pearl, released 40 ticks after the pearl last renewed it).
+*   **`/posteffect`** (26.3; `mcfunction.cmd.PostEffectCommands`, `mcfunction.PostEffects`,
+    `mcfunction.client.PostEffectsClient`): `add|remove <targets> <posteffect>`, `clear <targets>`, `list <target>`,
+    level 2, in pack functions and typed in chat, with 26.3's messages and errors. The list is per player, in order of
+    adding, kept through relog, death and dimension changes, and sent to the client on its own channel
+    (`backportcore_pfx`). Enchantments Encore's eight vision functions now load. 1.12.2 draws one post shader at a
+    time, so the client shows the most recently added effect that loads; 1.12.2's own spectator shader (creeper,
+    spider, enderman) or another mod's wins while it is up. Modern ids map to 1.12.2 shaders: `minecraft:invert`,
+    `creeper`, `spider` to the same shaders; `minecraft:blur` to Core's six-pass `menu_blur`;
+    `enchantencore:blur` to the same with a 2-pixel step; `achromatopsia`, `protanopia`, `deuteranopia`,
+    `tritanopia` to `color_convolve` with the pack's matrices; `nightvision` to a green luminance boost (no grain or
+    vignette); `mirror_h` to a left-right mirror; `void_warp` to `deconverge`'s radial color split plus a purple tint
+    (no static). Each falls back to the nearest stock shader (`desaturate`, `green`, `flip`, `deconverge`, `blur`).
+    Any other id loads `ns:shaders/post/path.json` from a resource pack if there is one; otherwise it is skipped
+    with 26.3's warning, as 26.3 skips a missing post effect.
 
 # 1.8.1
 
