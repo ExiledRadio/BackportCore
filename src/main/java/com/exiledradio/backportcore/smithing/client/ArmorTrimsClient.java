@@ -224,7 +224,14 @@ public final class ArmorTrimsClient {
         if (map != Minecraft.getMinecraft().getTextureMapBlocks()) {
             return;
         }
-        for (ResourceLocation palette : ArmorTrims.palettes()) {
+        // The registered palettes, the packs' (read from their files: this first stitch comes before load complete
+        // registers the packs' materials) and the white one a palette stitched nowhere is tinted from.
+        java.util.Map<ResourceLocation, Integer> packs = com.exiledradio.backportcore.datapack.registry.PackTrims.packPalettes();
+        Palettes.packColors = packs;
+        java.util.Set<ResourceLocation> palettes = new java.util.LinkedHashSet<ResourceLocation>(ArmorTrims.palettes());
+        palettes.addAll(packs.keySet());
+        palettes.add(Palettes.WHITE);
+        for (ResourceLocation palette : palettes) {
             for (EntityEquipmentSlot slot : new EntityEquipmentSlot[] {EntityEquipmentSlot.HEAD, EntityEquipmentSlot.CHEST,
                     EntityEquipmentSlot.LEGS, EntityEquipmentSlot.FEET}) {
                 ResourceLocation name = iconSprite(slot, palette);
@@ -235,7 +242,7 @@ public final class ArmorTrimsClient {
         // The overlays fitted to other mods' armor icons, in every palette too.
         TrimIcons.load();
         for (String fitted : TrimIcons.overlays()) {
-            for (ResourceLocation palette : ArmorTrims.palettes()) {
+            for (ResourceLocation palette : palettes) {
                 map.setTextureEntry(new PalettedSprite(TrimIcons.sprite(fitted, palette).toString(), TrimIcons.source(fitted), palette));
             }
         }
@@ -359,6 +366,14 @@ public final class ArmorTrimsClient {
 
     static TextureAtlasSprite sprite(ResourceLocation name) {
         return Minecraft.getMinecraft().getTextureMapBlocks().getAtlasSprite(name.toString());
+    }
+
+    /** @return the sprite stitched under this name, or null (the atlas answers its missing sprite for any other) */
+    @javax.annotation.Nullable
+    static TextureAtlasSprite stitched(ResourceLocation name) {
+        TextureMap map = Minecraft.getMinecraft().getTextureMapBlocks();
+        TextureAtlasSprite s = map.getAtlasSprite(name.toString());
+        return s == null || s == map.getMissingSprite() || !name.toString().equals(s.getIconName()) ? null : s;
     }
 
     // ---------------------------------------------------------------------------------------------

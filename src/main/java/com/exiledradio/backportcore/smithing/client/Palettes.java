@@ -26,6 +26,18 @@ final class Palettes {
     private Palettes() {
     }
 
+    /**
+     * Not a material's palette: the key's grays brightened so the lightest is white, for an overlay drawn in a
+     * material's color by vertex tint (a palette the item atlas did not stitch, see {@code TrimmedItemModel}).
+     */
+    static final ResourceLocation WHITE = new ResourceLocation(BackportCore.MOD_ID, "tint_white");
+
+    /**
+     * The packs' palettes and their materials' colors as read for the last item atlas stitch
+     * ({@code PackTrims.packPalettes}): the atlas is stitched before load complete registers those materials.
+     */
+    static volatile java.util.Map<ResourceLocation, Integer> packColors = java.util.Collections.emptyMap();
+
     static ResourceLocation paletteTexture(ResourceLocation palette) {
         return new ResourceLocation(palette.getNamespace(), "textures/trims/color_palettes/" + palette.getPath() + ".png");
     }
@@ -40,6 +52,9 @@ final class Palettes {
      * whose resource pack is not installed) the key's grays tinted with the material's tooltip color.
      */
     private static int[] paletteColors(IResourceManager manager, ResourceLocation palette, int[] key) throws IOException {
+        if (WHITE.equals(palette)) {
+            return tinted(key, 0xFFFFFF);
+        }
         try {
             return colors(read(manager, paletteTexture(palette)));
         } catch (IOException first) {
@@ -52,6 +67,10 @@ final class Palettes {
                         color = m.color;
                         break;
                     }
+                }
+                if (color == null) {
+                    // Stitched before load complete registers the packs' materials: their files give the color.
+                    color = packColors.get(palette);
                 }
                 if (color == null) {
                     throw first;

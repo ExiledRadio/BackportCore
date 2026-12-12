@@ -131,16 +131,63 @@ final class TrimmedItemModel implements IBakedModel {
             Pair<IBakedModel, ResourceLocation> key = Pair.of(picked, palette);
             IBakedModel out = this.cache.get(key);
             if (out == null) {
-                String fitted = TrimmedItemModel.this.fitted;
-                TextureAtlasSprite sprite = ArmorTrimsClient.sprite(fitted != null ? TrimIcons.sprite(fitted, palette)
-                        : ArmorTrimsClient.iconSprite(TrimmedItemModel.this.slot, palette));
-                boolean[] clip = TrimmedItemModel.this.clip;
-                out = new Layered(picked, clip != null ? pixelQuads(sprite, clip)
-                        : ItemLayerModel.getQuadsForSprite(-1, sprite, DefaultVertexFormats.ITEM, Optional.<TRSRTransformation>empty()));
+                out = new Layered(picked, overlay(palette, trim.material.color));
                 this.cache.put(key, out);
             }
             return out;
         }
+    }
+
+    /**
+     * The trim overlay in this palette. A palette the item atlas did not stitch (a material known only after the
+     * stitch) is never the missing texture: the white overlay, drawn in the material's color by vertex color.
+     */
+    List<BakedQuad> overlay(ResourceLocation palette, int color) {
+        TextureAtlasSprite sprite = ArmorTrimsClient.stitched(spriteName(palette));
+        int argb = -1;
+        if (sprite == null) {
+            sprite = ArmorTrimsClient.stitched(spriteName(Palettes.WHITE));
+            argb = 0xFF000000 | color;
+        }
+        if (sprite == null) {
+            return java.util.Collections.emptyList();
+        }
+        List<BakedQuad> quads = this.clip != null ? pixelQuads(sprite, this.clip)
+                : ItemLayerModel.getQuadsForSprite(-1, sprite, DefaultVertexFormats.ITEM, Optional.<TRSRTransformation>empty());
+        return argb == -1 ? quads : colored(quads, argb);
+    }
+
+    private ResourceLocation spriteName(ResourceLocation palette) {
+        return this.fitted != null ? TrimIcons.sprite(this.fitted, palette) : ArmorTrimsClient.iconSprite(this.slot, palette);
+    }
+
+    /** Copies of the quads with every vertex in this color (Forge's item renderer multiplies it by the tint, white here). */
+    static List<BakedQuad> colored(List<BakedQuad> quads, int argb) {
+        List<BakedQuad> out = new ArrayList<BakedQuad>(quads.size());
+        for (BakedQuad q : quads) {
+            net.minecraft.client.renderer.vertex.VertexFormat f = q.getFormat();
+            int color = -1;
+            for (int e = 0; e < f.getElementCount(); e++) {
+                if (f.getElement(e).getUsage() == net.minecraft.client.renderer.vertex.VertexFormatElement.EnumUsage.COLOR) {
+                    color = e;
+                    break;
+                }
+            }
+            if (color < 0 || f.getElement(color).getType() != net.minecraft.client.renderer.vertex.VertexFormatElement.EnumType.UBYTE) {
+                out.add(q);
+                continue;
+            }
+            int[] data = q.getVertexData().clone();
+            int stride = f.getIntegerSize();
+            int offset = f.getOffset(color) / 4;
+            // RGBA bytes in memory order: little-endian ints hold them as ABGR.
+            int abgr = (argb >>> 24) << 24 | (argb & 0xFF) << 16 | (argb >> 8 & 0xFF) << 8 | (argb >> 16 & 0xFF);
+            for (int v = 0; v < 4; v++) {
+                data[v * stride + offset] = abgr;
+            }
+            out.add(new BakedQuad(data, q.getTintIndex(), q.getFace(), q.getSprite(), q.shouldApplyDiffuseLighting(), f));
+        }
+        return out;
     }
 
     /**

@@ -164,6 +164,46 @@ public final class PackTrims {
         }
     }
 
+    /**
+     * Every palette the global packs' trim materials name (their own and their darker ones), read straight from the
+     * files without registering anything. The client stitches its item atlas before load complete, when
+     * {@link #MATERIALS} is read, so the trim overlays of pack materials are stitched from this list.
+     *
+     * @return each palette, as {@link ArmorTrims.Material#palette} holds it, to its material's description color
+     *         (for a palette with no texture); empty with data packs off
+     */
+    public static Map<ResourceLocation, Integer> packPalettes() {
+        Map<ResourceLocation, Integer> out = new java.util.LinkedHashMap<ResourceLocation, Integer>();
+        if (!com.exiledradio.backportcore.datapack.PackRepository.active()) {
+            return out;
+        }
+        try {
+            for (RegistryFiles.Entry e : RegistryFiles.all(false, "trim_material").values()) {
+                if (e.format == null) {
+                    continue; // a jar's copy: the backports register their own
+                }
+                ResourceLocation p = palette(e.json);
+                int color = color(e.json.has("description") ? e.json.get("description") : null, 0xFFFFFF);
+                if (p != null) {
+                    out.put(p, color);
+                }
+                JsonObject over = e.json.has("override_armor_materials") ? e.json.getAsJsonObject("override_armor_materials")
+                        : e.json.has("override_armor_assets") ? e.json.getAsJsonObject("override_armor_assets") : null;
+                if (over != null) {
+                    for (Map.Entry<String, JsonElement> o : over.entrySet()) {
+                        if (o.getValue().isJsonPrimitive()) {
+                            out.put(paletteOf(o.getValue().getAsString()), color);
+                        }
+                    }
+                }
+            }
+        } catch (RuntimeException ex) {
+            com.exiledradio.backportcore.BackportCore.LOGGER.warn("Armor trims: could not read the packs' trim material palettes ({}).",
+                    ex.toString());
+        }
+        return out;
+    }
+
     // ---- lookups
 
     /** @return the registered pattern this id names: the same id, or vanilla's id over a backport's of that path */

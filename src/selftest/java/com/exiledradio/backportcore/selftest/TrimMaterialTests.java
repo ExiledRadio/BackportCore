@@ -106,7 +106,8 @@ final class TrimMaterialTests {
                     + NS + ".blaze\"},\"asset_name\":\"blaze_old\"}");
             // 1.20's form: an ingredient, so quartz is this material without the component.
             write("data/" + NS + "/trim_material/quartzy.json", "{\"description\":{\"color\":\"#E3D4C4\",\"translate\":\"trim_material."
-                    + NS + ".quartzy\"},\"asset_name\":\"quartzy\",\"ingredient\":\"minecraft:quartz\"}");
+                    + NS + ".quartzy\"},\"asset_name\":\"quartzy\",\"ingredient\":\"minecraft:quartz\","
+                    + "\"override_armor_assets\":{\"minecraft:iron\":\"quartzy_darker\"}}");
             write("data/" + NS + "/tags/item/new_materials.json", "{\"values\":[\"minecraft:blaze_rod\"]}");
             write("data/" + NS + "/function/check.mcfunction",
                     "execute as @e[type=item,tag=" + TAG + "] if items entity @s contents #" + NS + ":new_materials[!custom_data~{converted:true}]"
@@ -143,6 +144,16 @@ final class TrimMaterialTests {
                 warned |= n.contains(NS) && n.contains("blaze");
             }
             check("trim materials: no left-out note for it", !warned, PackTrims.MATERIALS.notes());
+            // The client stitches its item atlas before load complete registers these: it reads their palettes from the files.
+            java.util.Map<ResourceLocation, Integer> palettes = PackTrims.packPalettes();
+            check("trim materials: the atlas stitch finds a pack palette and its color", Integer.valueOf(0xF7A21B).equals(
+                    palettes.get(new ResourceLocation(NS, "blaze"))), palettes);
+            check("trim materials: an asset_name palette and its darker one", palettes.containsKey(new ResourceLocation("minecraft", "quartzy"))
+                    && palettes.containsKey(new ResourceLocation("minecraft", "quartzy_darker")), palettes);
+            check("trim materials: not the overlay's copy Core does not read", !palettes.containsKey(new ResourceLocation("minecraft", "blaze_old")),
+                    palettes);
+            check("trim materials: the same palettes the registered materials use", blaze != null && palettes.containsKey(blaze.palette)
+                    && ArmorTrims.palettes().containsAll(palettes.keySet()), ArmorTrims.palettes());
             check("trim materials: a plain blaze rod is no material", ArmorTrims.material(new ItemStack(Items.BLAZE_ROD)) == null, "");
         });
 
