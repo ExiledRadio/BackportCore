@@ -59,8 +59,14 @@ final class SimulationTests {
     private SimulationTests() {
     }
 
+    private static boolean savingWas;
+
     static void schedule() {
         then(1, "simulation distance: set up", world -> {
+            // The far chunks have no player: 1.12.2's autosave (every 900 ticks) queues every such chunk to unload,
+            // which took the far button, water and waiting ticks away when it fell inside a test. No saving until the end.
+            savingWas = world.disableLevelSaving;
+            world.disableLevelSaving = true;
             world.resetUpdateEntityTick();
             BlockPos spawn = world.getTopSolidOrLiquidBlock(world.getSpawnPoint()).up(6);
             BlockPos far = new BlockPos(spawn.getX() + FAR, spawn.getY(), spawn.getZ());
@@ -299,6 +305,7 @@ final class SimulationTests {
             }
         });
         then(1, "simulation distance: server.properties", world -> {
+            world.disableLevelSaving = savingWas;
             SimulationDistance.serverAboutToStart(FMLCommonHandler.instance().getMinecraftServerInstance());
             int d = SimulationDistance.distance();
             SimulationDistance.set(0);
