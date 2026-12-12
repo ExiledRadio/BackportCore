@@ -138,7 +138,7 @@ public final class SelfTestRunner {
                     case "boatleash": BoatLeashTests.schedule(); break;
                     case "pearls": PearlTests.schedule(); break;
                     case "snow": SnowTests.schedule(); break;
-                    case "commands": CommandTests.schedule(); ClickActionTests.schedule(); break;
+                    case "commands": CommandTests.schedule(); ClickActionTests.schedule(); TopLevelCommandTests.schedule(); break;
                     case "gamerules": GameRulesTests.schedule(); GameRuleNamesTests.schedule(); break;
                     case "boats": BoatTests.schedule(); break;
                     case "teids": TileEntityIdTests.schedule(); break;
@@ -175,7 +175,8 @@ public final class SelfTestRunner {
                     case "trimmaterials": TrimMaterialTests.schedule(); break;
                     case "overrides": OverrideTests.schedule(); break;
                     case "realpacks": RealPackTests.schedule(); break;
-                    case "functions": FunctionTests.schedule(); PlaytestFixTests.schedule(); PostEffectTests.schedule(); break;
+                    case "functions": FunctionTests.schedule(); PlaytestFixTests.schedule(); PostEffectTests.schedule(); TopLevelCommandTests.schedule(); break;
+                    case "toplevel": TopLevelCommandTests.schedule(); break;
                     case "playtestfixes": PlaytestFixTests.schedule(); break;
                     case "posteffect": PostEffectTests.schedule(); break;
                     case "functionpacks": FunctionPackTests.schedule(); break;
@@ -257,6 +258,7 @@ public final class SelfTestRunner {
         TrimMaterialTests.schedule();
         PlaytestFixTests.schedule();
         PostEffectTests.schedule();
+        TopLevelCommandTests.schedule();
         DataPackTests.scheduleDump();
         ShapeTests.schedule();
         AttributeTests.schedule();

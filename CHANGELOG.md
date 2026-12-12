@@ -1,5 +1,11 @@
 # 1.9.0 (in progress)
 
+*   **Today's commands in chat without `/modern`** (`mcfunction.TopLevelCommands`). The engine's commands 1.12.2
+    lacks (`/bossbar`, `/damage`, `/data`, `/fillbiome`, `/forceload`, `/item`, `/loot`, `/place`, `/return`,
+    `/schedule`) are top-level commands with today's permission levels and completion; a name another mod's command
+    has is left to it (logged once). Vanilla's own `/execute`, `/scoreboard`, `/summon`, `/give`, `/kill`, `/fill`,
+    `/setblock` and the rest run 1.12.2's syntax first, exactly as before; when 1.12.2's rejects a line it could not
+    read, today's engine tries it (chat, command blocks, 1.12.2's functions). Completion adds today's suggestions.
 *   **Trim recipes in JEI/HEI** (`smithing.TrimRecipes`, `smithing.client.jei.TrimPages`): each template's trim page
     now lists data pack trim materials too, a 1.21.5+ material through the items the pack's functions, recipes or
     loot tables give its `provides_trim_material` component (Color Splash), and the result always matches the three

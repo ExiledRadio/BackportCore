@@ -40,6 +40,8 @@ public final class Engine {
     /** Log each failed command in a function ({@code /datapack functions debug}). */
     public boolean debug;
     private int passthrough;
+    /** The commands of today's engine itself, before 1.12.2's are offered: what chat gets at top level or as a fallback. */
+    private final java.util.Set<String> natives = new java.util.TreeSet<String>();
 
     private Engine(MinecraftServer server) {
         this.server = server;
@@ -60,6 +62,9 @@ public final class Engine {
     public static Engine start(MinecraftServer server) {
         Engine e = new Engine(server);
         Commands.registerAll(e.dispatcher);
+        for (CommandNode<Source> n : e.dispatcher.getRoot().getChildren()) {
+            e.natives.add(n.getName());
+        }
         e.offerLegacyCommands();
         current = e;
         BackportCore.LOGGER.info("Command engine: {} commands, {} of them 1.12.2's offered as they are.", e.dispatcher.getRoot().getChildren().size(), e.passthrough);
@@ -312,6 +317,11 @@ public final class Engine {
         public MinecraftServer getServer() {
             return s.server;
         }
+    }
+
+    /** @return the names of today's own commands (not 1.12.2's offered as they are) */
+    public java.util.Set<String> nativeNames() {
+        return java.util.Collections.unmodifiableSet(natives);
     }
 
     /** @return the node of a top-level command, for tests */
