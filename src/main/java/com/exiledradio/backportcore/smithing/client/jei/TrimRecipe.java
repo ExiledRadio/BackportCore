@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.smithing.client.jei;
 
 import com.exiledradio.backportcore.smithing.ArmorTrims;
+import com.exiledradio.backportcore.smithing.TrimRecipes;
 
 import mezz.jei.api.ingredients.IIngredients;
 import mezz.jei.api.ingredients.VanillaTypes;
@@ -15,63 +16,68 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * One trim pattern's page: its template, every trimmable armor piece, every material. Steps through each piece in
- * each material: the piece changes every second and the material with it, so a full round shows every pairing.
+ * One trim pattern's page: its template, every trimmable armor piece, every material's items, data packs' materials
+ * included ({@link TrimRecipes}, read each time the page is laid out). Steps through each piece in each material:
+ * the piece changes every second and the material with it, so a full round shows every pairing, and the result is
+ * always what the table makes of the three shown.
  *
- * <p>A look-up narrows it: an armor piece (or a trimmed piece as the result) to that piece, a material to that
- * material, a trimmed piece in this pattern to its own trim.
+ * <p>A look-up narrows it: an armor piece (or a trimmed piece as the result) to that piece, a material's item to that
+ * material (a plain item a pack makes a material shows as the item carrying it), a trimmed piece in this pattern to
+ * its own trim.
  */
 @SideOnly(Side.CLIENT)
 final class TrimRecipe extends CyclingPage {
 
     final ArmorTrims.Pattern pattern;
-    private final ItemStack template;
-    private final List<ItemStack> armor;
-    private final List<ArmorTrims.Material> materials;
 
-    TrimRecipe(ArmorTrims.Pattern pattern, List<ItemStack> armor, List<ArmorTrims.Material> materials) {
+    TrimRecipe(ArmorTrims.Pattern pattern) {
         this.pattern = pattern;
-        this.template = new ItemStack(pattern.template());
-        this.armor = armor;
-        this.materials = materials;
+    }
+
+    private ItemStack template() {
+        return this.pattern.template() == null ? ItemStack.EMPTY : new ItemStack(this.pattern.template());
     }
 
     @Override
     public void getIngredients(IIngredients ingredients) {
+        List<ItemStack> armor = TrimRecipes.armor();
+        List<ArmorTrims.Material> materials = TrimRecipes.materials();
         List<List<ItemStack>> inputs = new ArrayList<List<ItemStack>>();
-        inputs.add(SmithingJei.one(this.template));
-        inputs.add(this.armor);
+        inputs.add(SmithingJei.one(template()));
+        inputs.add(armor);
         List<ItemStack> additions = new ArrayList<ItemStack>();
-        for (ArmorTrims.Material m : this.materials) {
-            additions.addAll(m.examples());
+        for (ArmorTrims.Material m : materials) {
+            additions.addAll(TrimRecipes.items(m));
         }
         inputs.add(additions);
         ingredients.setInputLists(VanillaTypes.ITEM, inputs);
-        // One result per piece for look-ups (JEI tells items apart by item and damage, not by the trim).
-        List<ItemStack> outputs = new ArrayList<ItemStack>(this.armor.size());
-        ArmorTrims.Material first = this.materials.get(0);
-        for (ItemStack a : this.armor) {
-            outputs.add(ArmorTrims.apply(a, this.pattern, first));
+        // One result per piece (JEI tells items apart by item and damage, not by the trim).
+        List<ItemStack> outputs = new ArrayList<ItemStack>(armor.size());
+        if (!materials.isEmpty()) {
+            for (ItemStack a : armor) {
+                outputs.add(ArmorTrims.apply(a, this.pattern, materials.get(0)));
+            }
         }
         ingredients.setOutputLists(VanillaTypes.ITEM, SmithingJei.one(outputs));
     }
 
     @Override
     Combos combos(IFocus<?> focus) {
+        List<ItemStack> armor = TrimRecipes.armor();
         List<ItemStack> bases = new ArrayList<ItemStack>();
-        for (ItemStack a : this.armor) {
+        for (ItemStack a : armor) {
             if (!SmithingJei.hidden(a)) {
                 bases.add(a);
             }
         }
-        List<ArmorTrims.Material> mats = new ArrayList<ArmorTrims.Material>(this.materials);
+        List<ArmorTrims.Material> mats = TrimRecipes.materials();
         ItemStack addition = null;
         Object value = focus == null ? null : focus.getValue();
         if (value instanceof ItemStack && !((ItemStack) value).isEmpty()) {
             ItemStack f = (ItemStack) value;
             if (f.getItem() instanceof ItemArmor) {
                 List<ItemStack> same = new ArrayList<ItemStack>();
-                for (ItemStack b : this.armor) {
+                for (ItemStack b : armor) {
                     if (b.getItem() == f.getItem() && b.getMetadata() == f.getMetadata()) {
                         same.add(b);
                     }
@@ -85,19 +91,20 @@ final class TrimRecipe extends CyclingPage {
                     mats.add(trim.material);
                 }
             } else {
-                ArmorTrims.Material m = ArmorTrims.material(f);
-                if (m != null && mats.contains(m)) {
-                    mats.clear();
-                    mats.add(m);
-                    addition = f.copy();
-                    addition.setCount(1);
+                List<ArmorTrims.Material> of = TrimRecipes.materialsOf(f);
+                if (!of.isEmpty()) {
+                    mats = new ArrayList<ArmorTrims.Material>(of);
+                    addition = f;
                 }
             }
+        }
+        if (bases.isEmpty() || mats.isEmpty()) {
+            return new Pairs(bases, mats, null);
         }
         return new Pairs(bases, mats, addition);
     }
 
-    /** Every base with every material: entry i is base i mod n, in the material (round + base) mod m. */
+    /** {@link TrimRecipes#combination}: every base with every material. */
     private final class Pairs extends Combos {
 
         private final List<ItemStack> bases;
@@ -112,23 +119,13 @@ final class TrimRecipe extends CyclingPage {
 
         @Override
         int size() {
-            return this.bases.size() * this.mats.size();
+            return TrimRecipes.size(this.bases, this.mats);
         }
 
         @Override
         Combo get(int index) {
-            int n = this.bases.size();
-            int round = index / n;
-            int b = index % n;
-            ArmorTrims.Material m = this.mats.get((round + b) % this.mats.size());
-            ItemStack base = this.bases.get(b);
-            ItemStack add = this.addition;
-            if (add == null) {
-                List<ItemStack> examples = m.examples();
-                add = examples.get(round % examples.size()).copy();
-                add.setCount(1);
-            }
-            return new Combo(TrimRecipe.this.template, base, add, ArmorTrims.apply(base, TrimRecipe.this.pattern, m));
+            TrimRecipes.Combination c = TrimRecipes.combination(TrimRecipe.this.pattern, this.bases, this.mats, this.addition, index);
+            return new Combo(c.template, c.base, c.addition, c.result);
         }
     }
 }

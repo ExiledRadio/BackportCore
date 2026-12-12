@@ -4,6 +4,7 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.duplicate.DuplicateBlocks;
 import com.exiledradio.backportcore.smithing.ArmorTrims;
 import com.exiledradio.backportcore.smithing.SmithingTemplates;
+import com.exiledradio.backportcore.smithing.TrimRecipes;
 
 import mezz.jei.api.IJeiHelpers;
 import mezz.jei.api.IModPlugin;
@@ -13,7 +14,6 @@ import mezz.jei.api.ingredients.IIngredientBlacklist;
 import mezz.jei.api.recipe.IRecipeCategoryRegistration;
 
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
@@ -31,8 +31,9 @@ import java.util.Set;
  *
  * <ul>
  * <li>Armor trims: one page per pattern ({@link TrimRecipe}). It steps through every trimmable armor piece in every
- * trim material, the slots in step and the stand wearing the result, so a template's look can be seen before it is
- * found. Looking up a template shows its page; an armor piece, every pattern on it; a material, every pattern in it;
+ * trim material, data packs' included ({@link TrimRecipes}), the slots in step and the stand wearing the result, so a
+ * template's look can be seen before it is found. The pages come from a recipe registry plugin ({@link TrimPages}),
+ * looked up when asked, since JEI can start before Core reads the packs' materials. Looking up a template shows its page; an armor piece, every pattern on it; a material, every pattern in it;
  * a trimmed piece, its own trim.</li>
  * <li>Netherite upgrades and other transforms that take a template ({@link SmithingTemplates#list}), one page each.</li>
  * </ul>
@@ -85,51 +86,18 @@ public final class SmithingJei implements IModPlugin {
                 recipes.add(new UpgradeRecipe(r));
             }
         }
-        List<ItemStack> armor = trimmableArmor();
-        List<ArmorTrims.Material> materials = new ArrayList<ArmorTrims.Material>();
-        for (ArmorTrims.Material m : ArmorTrims.materials()) {
-            if (!m.examples().isEmpty()) {
-                materials.add(m);
-            }
-        }
-        int trims = 0;
-        if (!armor.isEmpty() && !materials.isEmpty()) {
-            for (ArmorTrims.Pattern p : ArmorTrims.patterns()) {
-                if (p.template() != null) {
-                    recipes.add(new TrimRecipe(p, armor, materials));
-                    trims++;
-                }
-            }
-        }
+        // Trim pages are looked up when asked (TrimPages): pack materials may load after JEI starts.
+        registry.addRecipeRegistryPlugin(new TrimPages());
         registry.addRecipes(recipes, UID);
         for (ItemStack table : tables()) {
             registry.addRecipeCatalyst(table, UID);
         }
-        BackportCore.LOGGER.info("JEI smithing: {} trim pages ({} armor pieces, {} materials), {} other recipes.",
-                trims, armor.size(), materials.size(), recipes.size() - trims);
+        BackportCore.LOGGER.info("JEI smithing: {} upgrade recipes; trim pages on look-up.", recipes.size());
     }
 
-    /**
-     * Every armor piece the table trims, in item registry order (1.20's {@code trimmable_armor}, with other mods'
-     * armor after it). The hidden half of a duplicated pair is left out.
-     */
+    /** {@link TrimRecipes#armor}: every armor piece the table trims. */
     static List<ItemStack> trimmableArmor() {
-        Set<Item> hidden = DuplicateBlocks.hiddenItems();
-        List<ItemStack> out = new ArrayList<ItemStack>();
-        for (Item item : ForgeRegistries.ITEMS) {
-            if (!(item instanceof ItemArmor) || hidden.contains(item)) {
-                continue;
-            }
-            ItemStack stack = new ItemStack(item);
-            try {
-                if (ArmorTrims.isTrimmable(stack)) {
-                    out.add(stack);
-                }
-            } catch (RuntimeException e) {
-                BackportCore.LOGGER.debug("JEI smithing: skipped {}", item.getRegistryName(), e);
-            }
-        }
-        return out;
+        return TrimRecipes.armor();
     }
 
     /** The smithing tables in the game that are not hidden. */

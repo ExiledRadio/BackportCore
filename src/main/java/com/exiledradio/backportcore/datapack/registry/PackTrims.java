@@ -128,6 +128,8 @@ public final class PackTrims {
             }
             darker(m, json);
         }
+        // The recipe viewer's trim pages read their materials' items again.
+        com.exiledradio.backportcore.smithing.TrimRecipes.forget();
     }
 
     /** 1.20's {@code override_armor_materials} ({@code "iron": "iron_darker"}), 1.21.4's {@code override_armor_assets}. */
