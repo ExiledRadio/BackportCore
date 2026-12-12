@@ -133,15 +133,12 @@ public final class PearlTickets {
         return tickets == null ? 0 : tickets.size();
     }
 
+    /**
+     * Server stop: forget the tickets without releasing them. FMLServerStoppingEvent comes after the server stopped
+     * running, when a dimension unloading in the last tick has made ForgeChunkManager.unloadWorld clear every world's
+     * ticket map (releasing then threw). A saved pearl ticket is dropped on the next load (mcfunction/ForcedChunks).
+     */
     static void clear() {
-        for (Map.Entry<WorldServer, Map<UUID, Entry>> w : TICKETS.entrySet()) {
-            if (!loaded(w.getKey())) {
-                continue; // ForgeChunkManager forgot an unloaded world's tickets; releasing one throws
-            }
-            for (Entry e : w.getValue().values()) {
-                ForgeChunkManager.releaseTicket(e.ticket);
-            }
-        }
         TICKETS.clear();
     }
 
