@@ -14,6 +14,7 @@ import net.minecraft.nbt.JsonToNBT;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -74,10 +75,26 @@ public final class ModernProcessors {
         final List<Spec> specs;
         @Nullable
         final Gravity gravity;
+        /** Every processor in the file's order, for data packs' pieces. */
+        private final List<StepSpec> steps;
 
         ProcessorList(List<Spec> specs, @Nullable Gravity gravity) {
+            this(specs, gravity, Collections.<StepSpec>emptyList());
+        }
+
+        ProcessorList(List<Spec> specs, @Nullable Gravity gravity, List<StepSpec> steps) {
             this.specs = specs;
             this.gravity = gravity;
+            this.steps = steps;
+        }
+
+        /** @return the list as today's game runs it over a whole piece ({@link ModernTemplate#placeElement}) */
+        List<Step> steps(BlockPos pivot) {
+            List<Step> out = new ArrayList<Step>(this.steps.size() + 2);
+            for (StepSpec s : this.steps) {
+                out.add(s.build(pivot));
+            }
+            return out;
         }
 
         /**
@@ -118,6 +135,109 @@ public final class ModernProcessors {
         TemplateProcessor build(BlockPos pivot);
     }
 
+    interface StepSpec {
+        Step build(BlockPos pivot);
+    }
+
+    /** A template's block on its way into the world: today's {@code StructureBlockInfo} and its place in the file. */
+    static final class Placing {
+        final BlockPos local;
+        BlockPos pos;
+        TemplateBlock block;
+
+        Placing(BlockPos local, BlockPos pos, TemplateBlock block) {
+            this.local = local;
+            this.pos = pos;
+            this.block = block;
+        }
+    }
+
+    /**
+     * Today's {@code StructureProcessor}: changes or moves a block, then, once every block has been through the list,
+     * may look at all of them. Processors see what the ones before them made of the block, its position included.
+     */
+    interface Step {
+        /** @return false to leave the block out */
+        boolean process(World world, Placing p);
+
+        /** {@code evaluatesEntirePieceState}: the blocks outside the chunk are processed too. */
+        default boolean wholePiece() {
+            return false;
+        }
+
+        /** {@code finalizeProcessing}. */
+        default void finish(World world, BlockPos origin, List<Placing> all) {
+        }
+    }
+
+    /** A processor of the older, block by block kind as a step. */
+    private static Step step(TemplateProcessor processor) {
+        return (world, p) -> {
+            TemplateBlock b = processor.process(world, p.pos, p.block, null);
+            if (b == null) {
+                return false;
+            }
+            p.block = b;
+            return true;
+        };
+    }
+
+    /** Today's {@code GravityProcessor}: the block's own height in the file above the heightmap at its column. */
+    static Step gravity(java.util.function.IntBinaryOperator surface, int offset) {
+        return (world, p) -> {
+            p.pos = new BlockPos(p.pos.getX(), surface.applyAsInt(p.pos.getX(), p.pos.getZ()) + offset + p.local.getY(), p.pos.getZ());
+            return true;
+        };
+    }
+
+    /** Today's {@code CappedProcessor}: its delegate changes at most {@code limit} blocks of the piece, picked at random. */
+    private static Step capped(Step delegate, DataFeatures.Ints limit) {
+        return new Step() {
+            @Override
+            public boolean process(World world, Placing p) {
+                return true;
+            }
+
+            @Override
+            public boolean wholePiece() {
+                return true;
+            }
+
+            @Override
+            public void finish(World world, BlockPos origin, List<Placing> all) {
+                if (all.isEmpty()) {
+                    return;
+                }
+                // RandomSource.create(seed).forkPositional().at(position)
+                Random random = new Random(ModernTemplate.positionSeed(origin) ^ new Random(world.getSeed()).nextLong());
+                int max = Math.min(limit.sample(random), all.size());
+                if (max < 1) {
+                    return;
+                }
+                int[] order = new int[all.size()];
+                for (int i = 0; i < order.length; i++) {
+                    order[i] = i;
+                }
+                for (int i = order.length; i > 1; i--) {
+                    int j = random.nextInt(i);
+                    int was = order[i - 1];
+                    order[i - 1] = order[j];
+                    order[j] = was;
+                }
+                int replaced = 0;
+                for (int i = 0; i < order.length && replaced < max; i++) {
+                    Placing p = all.get(order[i]);
+                    Placing copy = new Placing(p.local, p.pos, p.block);
+                    if (delegate.process(world, copy) && !(copy.pos.equals(p.pos) && copy.block.same(p.block))) {
+                        replaced++;
+                        p.pos = copy.pos;
+                        p.block = copy.block;
+                    }
+                }
+            }
+        };
+    }
+
     static final ProcessorList EMPTY = new ProcessorList(Collections.<Spec>emptyList(), null);
 
     /**
@@ -134,9 +254,14 @@ public final class ModernProcessors {
         JsonArray array = json.isJsonArray() ? json.getAsJsonArray()
                 : json.getAsJsonObject().has("processors") ? json.getAsJsonObject().getAsJsonArray("processors") : new JsonArray();
         List<Spec> specs = new ArrayList<Spec>();
+        List<StepSpec> steps = new ArrayList<StepSpec>();
         Gravity gravity = null;
         for (JsonElement e : array) {
             JsonObject p = e.getAsJsonObject();
+            StepSpec step = stepSpec(p);
+            if (step != null) {
+                steps.add(step);
+            }
             String type = ModernPalette.full(string(p, "processor_type", "minecraft:nop"));
             switch (type) {
                 case "minecraft:rule":
@@ -193,17 +318,102 @@ public final class ModernProcessors {
                     }
             }
         }
-        return new ProcessorList(specs, gravity);
+        return new ProcessorList(specs, gravity, steps);
+    }
+
+    /** One processor for {@link ProcessorList#steps}, or null for one with nothing to do. */
+    @Nullable
+    private static StepSpec stepSpec(JsonObject p) {
+        String type = ModernPalette.full(string(p, "processor_type", "minecraft:nop"));
+        switch (type) {
+            case "minecraft:rule": {
+                List<Rule> list = rules(p.getAsJsonArray("rules"));
+                return pivot -> (world, b) -> {
+                    Random r = new Random(ModernTemplate.positionSeed(b.pos));
+                    for (Rule rule : list) {
+                        if (rule.input.test(b.block, b.pos, r) && (rule.anywhere || rule.location.test(here(world, b.pos), b.pos, r))
+                                && rule.position.test(b.pos, pivot, r)) {
+                            b.block = rule.apply(b.block, r);
+                            return true;
+                        }
+                    }
+                    return true;
+                };
+            }
+            case "minecraft:capped": {
+                StepSpec delegate = stepSpec(p.getAsJsonObject("delegate"));
+                DataFeatures.Ints limit = DataFeatures.ints(p.get("limit"));
+                return delegate == null ? null : pivot -> capped(delegate.build(pivot), limit);
+            }
+            case "minecraft:gravity": {
+                String heightmap = string(p, "heightmap", "WORLD_SURFACE_WG");
+                int offset = p.has("offset") ? p.get("offset").getAsInt() : 0;
+                return pivot -> (world, b) -> gravity((x, z) -> DataFeatures.height(world, heightmap, new BlockPos(x, 0, z)), offset)
+                        .process(world, b);
+            }
+            case "minecraft:block_rot": {
+                float integrity = p.has("integrity") ? p.get("integrity").getAsFloat() : 1.0F;
+                java.util.function.Predicate<TemplateBlock> rottable = p.has("rottable_blocks") ? holders(p.get("rottable_blocks")) : b -> true;
+                return pivot -> (world, b) -> !rottable.test(b.block)
+                        || new Random(ModernTemplate.positionSeed(b.pos)).nextFloat() <= integrity;
+            }
+            case "minecraft:protected_blocks": {
+                // What stands in the world there and is one of them is never replaced.
+                DataFeatures.Blocky blocks = DataFeatures.blocks(p.has("value") ? p.get("value")
+                        : new com.google.gson.JsonPrimitive("#minecraft:features_cannot_replace"));
+                return pivot -> (world, b) -> !blocks.holds(here(world, b.pos));
+            }
+            case "minecraft:block_ignore": {
+                Set<String> names = new HashSet<String>();
+                for (JsonElement b : p.getAsJsonArray("blocks")) {
+                    names.add(ModernPalette.full(state(b).get("Name").getAsString()));
+                }
+                return pivot -> (world, b) -> !names.contains(b.block.name());
+            }
+            case "minecraft:block_age": {
+                float mossiness = p.get("mossiness").getAsFloat();
+                return pivot -> step(blockAge(mossiness));
+            }
+            case "minecraft:blackstone_replace":
+                return pivot -> step(blackstoneReplace());
+            case "minecraft:lava_submerged_block":
+                return pivot -> (world, b) -> !world.isBlockLoaded(b.pos) || step(lavaSubmerged()).process(world, b);
+            default:
+                return null;
+        }
+    }
+
+    /** The block in the world, for a test: air in a chunk that is not there yet (none is loaded for it). */
+    private static IBlockState here(World world, BlockPos pos) {
+        return world.isBlockLoaded(pos) ? world.getBlockState(pos) : net.minecraft.init.Blocks.AIR.getDefaultState();
+    }
+
+    /** Today's holder set of blocks ({@code #tag}, an id or a list of ids) over a template's blocks. */
+    private static java.util.function.Predicate<TemplateBlock> holders(JsonElement json) {
+        if (json.isJsonArray()) {
+            Set<String> names = new HashSet<String>();
+            for (JsonElement e : json.getAsJsonArray()) {
+                names.add(ModernPalette.full(e.getAsString()));
+            }
+            return b -> names.contains(b.name());
+        }
+        String id = json.getAsString();
+        if (id.startsWith("#")) {
+            String tag = ModernPalette.full(id.substring(1));
+            return b -> inTag(tag, b.name());
+        }
+        String name = ModernPalette.full(id);
+        return b -> b.name().equals(name);
     }
 
     // ---- rule
 
     private interface StateTest {
-        boolean test(TemplateBlock block, Random random);
+        boolean test(TemplateBlock block, BlockPos pos, Random random);
     }
 
     private interface WorldTest {
-        boolean test(IBlockState state, Random random);
+        boolean test(IBlockState state, BlockPos pos, Random random);
     }
 
     private interface PosTest {
@@ -217,17 +427,53 @@ public final class ModernProcessors {
         final String output;
         @Nullable
         final NBTTagCompound nbt;
+        /** True where {@link #location} looks at nothing, so the world is not read. */
+        final boolean anywhere;
+        /** Today's {@code block_entity_modifier}, or null for {@code passthrough}. */
+        @Nullable
+        final JsonObject modifier;
 
-        Rule(StateTest input, WorldTest location, PosTest position, String output, @Nullable NBTTagCompound nbt) {
+        Rule(StateTest input, WorldTest location, PosTest position, String output, @Nullable NBTTagCompound nbt, boolean anywhere,
+             @Nullable JsonObject modifier) {
+            this.anywhere = anywhere;
+            this.modifier = modifier;
             this.input = input;
             this.location = location;
             this.position = position;
             this.output = output;
             this.nbt = nbt;
         }
+
+        /** The output state and its tile data: today's default keeps what the block had. */
+        TemplateBlock apply(TemplateBlock block, Random random) {
+            NBTTagCompound tile = this.nbt != null ? this.nbt.copy() : block.tile();
+            switch (this.modifier == null ? "" : ModernPalette.full(string(this.modifier, "type", "minecraft:passthrough"))) {
+                case "minecraft:clear":
+                    tile = new NBTTagCompound();
+                    break;
+                case "minecraft:append_static":
+                    tile = tile == null ? new NBTTagCompound() : tile;
+                    JsonElement data = this.modifier.get("data");
+                    try {
+                        tile.merge(JsonToNBT.getTagFromJson(data.isJsonPrimitive() ? data.getAsString() : data.toString()));
+                    } catch (net.minecraft.nbt.NBTException e) {
+                        if (REPORTED.add(data.toString())) {
+                            BackportCore.LOGGER.warn("A rule processor's block_entity_modifier could not be read: {}", data, e);
+                        }
+                    }
+                    break;
+                case "minecraft:append_loot":
+                    tile = tile == null ? new NBTTagCompound() : tile;
+                    tile.setString("LootTable", ModernPalette.full(this.modifier.get("loot_table").getAsString()));
+                    tile.setLong("LootTableSeed", random.nextLong());
+                    break;
+                default:
+            }
+            return block.become(this.output, tile);
+        }
     }
 
-    private static Spec rule(JsonArray rules) {
+    private static List<Rule> rules(JsonArray rules) {
         List<Rule> list = new ArrayList<Rule>();
         for (JsonElement e : rules) {
             JsonObject r = e.getAsJsonObject();
@@ -242,14 +488,21 @@ public final class ModernProcessors {
             }
             list.add(new Rule(stateTest(r.getAsJsonObject("input_predicate")), worldTest(r.getAsJsonObject("location_predicate")),
                     posTest(r.has("position_predicate") ? r.getAsJsonObject("position_predicate") : null),
-                    stateText(state(r.get("output_state"))), nbt));
+                    stateText(state(r.get("output_state"))), nbt,
+                    "minecraft:always_true".equals(ModernPalette.full(string(r.getAsJsonObject("location_predicate"), "predicate_type",
+                            "minecraft:always_true"))), r.has("block_entity_modifier") ? r.getAsJsonObject("block_entity_modifier") : null));
         }
+        return list;
+    }
+
+    private static Spec rule(JsonArray rules) {
+        List<Rule> list = rules(rules);
         return pivot -> (world, pos, block, random) -> {
             // Today's RuleProcessor: one random per block, from its position; the world block where it goes.
             Random r = new Random(ModernTemplate.positionSeed(pos));
             IBlockState here = world.getBlockState(pos);
             for (Rule rule : list) {
-                if (rule.input.test(block, r) && rule.location.test(here, r) && rule.position.test(pos, pivot, r)) {
+                if (rule.input.test(block, pos, r) && rule.location.test(here, pos, r) && rule.position.test(pos, pivot, r)) {
                     TemplateBlock out = block.replacedBy(rule.output);
                     return rule.nbt == null ? out : out.withTile(rule.nbt);
                 }
@@ -258,40 +511,66 @@ public final class ModernProcessors {
         };
     }
 
+    private static boolean within(JsonObject p, BlockPos pos) {
+        return p.get("min_inclusive").getAsInt() <= pos.getY() && pos.getY() <= p.get("max_inclusive").getAsInt();
+    }
+
     private static StateTest stateTest(JsonObject p) {
         String type = ModernPalette.full(string(p, "predicate_type", "minecraft:always_true"));
         switch (type) {
+            case "minecraft:all_of":
+            case "minecraft:any_of": {
+                List<StateTest> all = new ArrayList<StateTest>();
+                for (JsonElement e : p.getAsJsonArray("rules")) {
+                    all.add(stateTest(e.getAsJsonObject()));
+                }
+                boolean any = type.endsWith("any_of");
+                return (b, pos, r) -> {
+                    for (StateTest t : all) {
+                        if (t.test(b, pos, r) == any) {
+                            return any;
+                        }
+                    }
+                    return !any;
+                };
+            }
+            case "minecraft:not": {
+                StateTest not = stateTest(p.getAsJsonObject("rule"));
+                return (b, pos, r) -> !not.test(b, pos, r);
+            }
+            case "minecraft:height_match":
+                return (b, pos, r) -> within(p, pos);
             case "minecraft:block_match": {
                 String name = ModernPalette.full(p.get("block").getAsString());
-                return (b, r) -> b.name().equals(name);
+                return (b, pos, r) -> b.name().equals(name);
             }
             case "minecraft:random_block_match": {
                 String name = ModernPalette.full(p.get("block").getAsString());
                 float chance = p.get("probability").getAsFloat();
-                return (b, r) -> b.name().equals(name) && r.nextFloat() < chance;
+                return (b, pos, r) -> b.name().equals(name) && r.nextFloat() < chance;
             }
             case "minecraft:blockstate_match": {
                 JsonObject s = state(p.get("block_state"));
                 String name = ModernPalette.full(s.get("Name").getAsString());
                 Map<String, String> props = props(s);
-                return (b, r) -> b.name().equals(name) && sameProps(b.props(), props);
+                return (b, pos, r) -> b.name().equals(name) && sameProps(b.props(), props);
             }
             case "minecraft:random_blockstate_match": {
                 JsonObject s = state(p.get("block_state"));
                 String name = ModernPalette.full(s.get("Name").getAsString());
                 Map<String, String> props = props(s);
                 float chance = p.get("probability").getAsFloat();
-                return (b, r) -> b.name().equals(name) && sameProps(b.props(), props) && r.nextFloat() < chance;
+                return (b, pos, r) -> b.name().equals(name) && sameProps(b.props(), props) && r.nextFloat() < chance;
             }
             case "minecraft:tag_match": {
                 String tag = ModernPalette.full(p.get("tag").getAsString());
-                return (b, r) -> inTag(tag, b.name());
+                return (b, pos, r) -> inTag(tag, b.name());
             }
             case "minecraft:always_true":
-                return (b, r) -> true;
+                return (b, pos, r) -> true;
             default:
                 unknown(type);
-                return (b, r) -> false;
+                return (b, pos, r) -> false;
         }
     }
 
@@ -299,26 +578,53 @@ public final class ModernProcessors {
     private static WorldTest worldTest(JsonObject p) {
         String type = ModernPalette.full(string(p, "predicate_type", "minecraft:always_true"));
         switch (type) {
+            case "minecraft:all_of":
+            case "minecraft:any_of": {
+                List<WorldTest> all = new ArrayList<WorldTest>();
+                for (JsonElement e : p.getAsJsonArray("rules")) {
+                    all.add(worldTest(e.getAsJsonObject()));
+                }
+                boolean any = type.endsWith("any_of");
+                return (s, pos, r) -> {
+                    for (WorldTest t : all) {
+                        if (t.test(s, pos, r) == any) {
+                            return any;
+                        }
+                    }
+                    return !any;
+                };
+            }
+            case "minecraft:not": {
+                WorldTest not = worldTest(p.getAsJsonObject("rule"));
+                return (s, pos, r) -> !not.test(s, pos, r);
+            }
+            case "minecraft:height_match":
+                return (s, pos, r) -> within(p, pos);
+            case "minecraft:tag_match": {
+                DataFeatures.Blocky blocks = DataFeatures.blocks(new com.google.gson.JsonPrimitive(
+                        "#" + ModernPalette.full(p.get("tag").getAsString())));
+                return (s, pos, r) -> blocks.holds(s);
+            }
             case "minecraft:always_true":
-                return (s, r) -> true;
+                return (s, pos, r) -> true;
             case "minecraft:block_match":
             case "minecraft:random_block_match": {
                 String name = ModernPalette.full(p.get("block").getAsString());
                 float chance = p.has("probability") ? p.get("probability").getAsFloat() : 2.0F;
-                return (s, r) -> sameBlock(s, name) && (chance > 1.0F || r.nextFloat() < chance);
+                return (s, pos, r) -> sameBlock(s, name) && (chance > 1.0F || r.nextFloat() < chance);
             }
             case "minecraft:blockstate_match":
             case "minecraft:random_blockstate_match": {
                 String text = stateText(state(p.get("block_state")));
                 float chance = p.has("probability") ? p.get("probability").getAsFloat() : 2.0F;
-                return (s, r) -> {
+                return (s, pos, r) -> {
                     IBlockState want = ModernPalette.resolve(text).state;
                     return want != null && s == want && (chance > 1.0F || r.nextFloat() < chance);
                 };
             }
             default:
                 unknown(type);
-                return (s, r) -> false;
+                return (s, pos, r) -> false;
         }
     }
 
@@ -489,11 +795,23 @@ public final class ModernProcessors {
 
     // ---- helpers
 
+    /** Vanilla's block tags by today's names ({@code minecraft:deepslate_bricks}). */
+    private static final Map<String, Set<String>> VANILLA_TAGS = new java.util.concurrent.ConcurrentHashMap<String, Set<String>>();
+
+    /** @return true if today's block of this name, as a structure file has it, is in the tag */
     private static boolean inTag(String tag, String name) {
         synchronized (ModernProcessors.class) {
             Set<String> names = TAGS.get(tag);
-            return names != null && names.contains(name);
+            if (names != null && names.contains(name)) {
+                return true;
+            }
         }
+        // Core's own tag files list 1.12.2's blocks, so vanilla's members by today's names come from the catalog.
+        if (VANILLA_TAGS.computeIfAbsent(tag, t -> com.exiledradio.backportcore.catalog.Catalog.today().tag("block", t)).contains(name)) {
+            return true;
+        }
+        // Today's own file or a pack's (since 1.9.0).
+        return DataTags.members("block", tag).contains(name);
     }
 
     private static boolean sameProps(Map<String, String> have, Map<String, String> want) {

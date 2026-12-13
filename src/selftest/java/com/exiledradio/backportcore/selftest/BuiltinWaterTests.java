@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.selftest;
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 import com.exiledradio.backportcore.waterlog.builtin.ChunkWater;
+import com.exiledradio.backportcore.waterlog.builtin.WaterTicks;
 import com.exiledradio.backportcore.waterlog.builtin.WaterStore;
 
 import net.minecraft.block.BlockDirectional;
@@ -95,6 +96,15 @@ final class BuiltinWaterTests {
                     git.jbredwards.fluidlogged_api.api.util.FluidloggedUtils.getFluidState(world, pos, world.getBlockState(pos));
             return !fluid.isEmpty() && fluid.getFluid() == net.minecraftforge.fluids.FluidRegistry.LAVA;
         }
+    }
+
+    private static boolean waiting(ChunkWater store, BlockPos pos) {
+        for (net.minecraft.nbt.NBTBase t : ((NBTTagCompound) store.serialize()).getTagList(ChunkWater.TICKS, 4)) {
+            if (((net.minecraft.nbt.NBTTagLong) t).getLong() == pos.toLong()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static void schedule() {
@@ -477,6 +487,22 @@ final class BuiltinWaterTests {
                     && deepNbt.getTagList(ChunkWater.EXTENDED, 10).tagCount() == 2, deepNbt);
             check("builtin 9: extended heights read back", deepBack.has(new BlockPos(1, -50, 2)) && deepBack.has(new BlockPos(3, 300, 4))
                     && deepBack.has(new BlockPos(5, 64, 6)) && deepBack.size() == 3);
+            // 26.3 saves the fluid ticks still waiting and wakes nothing else when a chunk loads: a structure's
+            // waterlogged block with an open side (an ancient city's sculk sensor) does not start to leak.
+            BlockPos still = at(40);
+            world.setBlockState(still.down(), Blocks.STONE.getDefaultState(), 2);
+            Waterlogging.placeWithWater(world, still, TestBlocks.optional.getDefaultState(), 2 | 16);
+            net.minecraft.world.chunk.Chunk home = world.getChunk(still);
+            ChunkWater store = WaterStore.of(home);
+            WaterTicks ticks = new WaterTicks();
+            ticks.chunkLoad(new net.minecraftforge.event.world.ChunkEvent.Load(home));
+            check("builtin 17: a loaded chunk's water stays still", store.has(still) && !waiting(store, still), store.serialize());
+            Waterlogging.setWater(world, still, false, 2 | 16);
+            Waterlogging.setWater(world, still, true, 3);
+            ChunkWater again = new ChunkWater(home.x, home.z);
+            again.deserialize(store.serialize());
+            check("builtin 17: water still to flow is saved with its chunk", waiting(store, still) && waiting(again, still),
+                    again.serialize());
         });
         then(12, "builtin water: flow, breaking, pistons", world -> {
             if (com.exiledradio.backportcore.terrain.WorldHeights.isCavesAndCliffsExtended(world)) {

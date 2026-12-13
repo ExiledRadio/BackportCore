@@ -91,6 +91,27 @@ public final class TemplateBlock {
         return new TemplateBlock(n, p, r.state, r.tile, this.water || r.water);
     }
 
+    /**
+     * @return the block a rule puts here, its water the new state's own, with this tile data (today's
+     * {@code StructureBlockInfo(pos, outputState, nbt)})
+     */
+    TemplateBlock become(String modernState, @Nullable NBTTagCompound tile) {
+        Map<String, String> p = new LinkedHashMap<String, String>();
+        String n = ModernPalette.full(Flattening.parse(modernState.trim(), p));
+        ModernPalette.Resolved r = ModernPalette.resolve(n, p, Integer.MAX_VALUE);
+        NBTTagCompound data = tile;
+        if (r.tile != null) {
+            data = tile == null ? new NBTTagCompound() : tile;
+            data.merge(r.tile);
+        }
+        return new TemplateBlock(n, p, r.state, data, r.water);
+    }
+
+    /** @return true for the same block, properties and data */
+    boolean same(TemplateBlock o) {
+        return this == o || this.name.equals(o.name) && this.props.equals(o.props) && java.util.Objects.equals(this.tile, o.tile);
+    }
+
     @Override
     public String toString() {
         return this.name + this.props + " -> " + this.state;

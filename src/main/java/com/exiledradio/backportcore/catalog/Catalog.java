@@ -232,6 +232,12 @@ public final class Catalog {
         return new At(versionOf(format));
     }
 
+    /** @return the catalog at its newest release */
+    public static At today() {
+        List<Version> versions = data().versions;
+        return new At(versions.get(versions.size() - 1));
+    }
+
     /** @return the catalog at one release */
     public static At at(GameVersion version) {
         Version found = data().versions.get(0);

@@ -119,7 +119,8 @@ public class JigsawPiece extends StructureComponent {
 
     /**
      * The ground for {@code terrain_matching} elements at placement: the column's height in its
-     * chunk, which is loaded (only columns inside the chunk being placed are asked). A chunk's heights
+     * chunk, which is loaded (only columns inside the chunk being placed are asked), under any trees and plants
+     * ({@link StructureSteps#ground}): today's heightmap is from before they grew. A chunk's heights
      * are taken once, before the piece's first block goes in: blocks of a structure never raise today's
      * {@code WORLD_SURFACE_WG}, and the live height would put each block of a column on top of the last.
      */
@@ -135,7 +136,7 @@ public class JigsawPiece extends StructureComponent {
                 }
                 heights = new int[256];
                 for (int i = 0; i < 256; i++) {
-                    heights[i] = c.getHeightValue(i & 15, i >> 4);
+                    heights[i] = StructureSteps.ground(world, at.x << 4 | i & 15, at.z << 4 | i >> 4, true);
                 }
                 before.put(at, heights);
             }

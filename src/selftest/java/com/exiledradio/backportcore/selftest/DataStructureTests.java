@@ -310,7 +310,13 @@ final class DataStructureTests {
         // raise the ground the next ones stand on.
         then(1, "data structures: a terrain_matching piece has no gaps", world -> {
             BlockPos at = new BlockPos((world.getSpawnPoint().getX() >> 4 << 4) + 5, 0, (world.getSpawnPoint().getZ() >> 4 << 4) + 9);
-            int ground = world.getChunk(at).getHeightValue(5, 9);
+            int top = world.getChunk(at).getHeightValue(5, 9);
+            // A tree may stand here: the ground is under it.
+            while (!world.getBlockState(at.up(top - 1)).isFullCube() || world.getBlockState(at.up(top - 1)).getBlock().isWood(world, at.up(top - 1))
+                    || world.getBlockState(at.up(top - 1)).getBlock().isLeaves(world.getBlockState(at.up(top - 1)), world, at.up(top - 1))) {
+                top--;
+            }
+            int ground = top;
             JigsawElement column = JigsawPools.element(json("{\"element_type\":\"minecraft:legacy_single_pool_element\",\"location\":\"" + NS
                     + ":tiny/middle\",\"processors\":\"minecraft:empty\",\"projection\":\"terrain_matching\"}").getAsJsonObject());
             // Laid out far from the ground: the ground at placement decides.
@@ -332,6 +338,25 @@ final class DataStructureTests {
             }
             check("data structures: a terrain_matching column has no gaps, its first block in the ground", gold.equals(Arrays.asList(-1, 0, 1)),
                     "gold at " + gold + " from the ground");
+            // Under a jungle tree that grew first (a Towns and Towers village's paths lay on the treetops).
+            world.setBlockState(at.up(ground - 1), Blocks.GRASS.getDefaultState(), 2);
+            for (int y = 0; y < 9; y++) {
+                world.setBlockState(at.up(ground + y), y < 4 ? Blocks.LOG.getDefaultState()
+                        .withProperty(net.minecraft.block.BlockOldLog.VARIANT, net.minecraft.block.BlockPlanks.EnumType.JUNGLE)
+                        : y < 8 ? Blocks.LEAVES.getDefaultState() : Blocks.BROWN_MUSHROOM_BLOCK.getDefaultState(), 2);
+            }
+            piece.addComponentParts(world, new Random(1L), new StructureBoundingBox(at.getX(), 1, at.getZ(), at.getX(), 255, at.getZ()));
+            List<Integer> under = new ArrayList<Integer>();
+            for (BlockPos p : was.keySet()) {
+                if (world.getBlockState(p).getBlock() == Blocks.GOLD_BLOCK) {
+                    under.add(p.getY() - ground);
+                }
+            }
+            for (Map.Entry<BlockPos, IBlockState> e : was.entrySet()) {
+                world.setBlockState(e.getKey(), e.getValue(), 2);
+            }
+            check("data structures: a terrain_matching column lies under a tree, not on it", under.equals(Arrays.asList(-1, 0, 1)),
+                    "gold at " + under + " from the ground");
         });
 
         then(1, "data structures: weighted set", world -> {

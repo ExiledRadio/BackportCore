@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.terrain;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.structure.DecorationRegion;
 
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
@@ -142,6 +143,9 @@ public final class WorldHeights {
 
     /** @return the lowest buildable y */
     public static int minY(World world) {
+        if (world instanceof DecorationRegion) {
+            return ((DecorationRegion) world).target().minY();
+        }
         lookUp();
         if (ccIsExtended != null) {
             try {
@@ -169,6 +173,9 @@ public final class WorldHeights {
 
     /** @return one above the highest buildable y */
     public static int maxYExclusive(World world) {
+        if (world instanceof DecorationRegion) {
+            return ((DecorationRegion) world).target().maxYExclusive();
+        }
         lookUp();
         if (ccIsExtended != null) {
             try {

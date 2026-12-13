@@ -1,5 +1,23 @@
 # 1.9.0 (in progress)
 
+*   Data packs' structures are built in 26.4's order (`structure.StructureSteps`): each in the decoration step its file names, in registry
+    order, before that step's features. Trees, plants and snow come after them, so no tree stands inside a house and no leaves are left in
+    its rooms. In Caves & Cliffs worlds they go into the chunk as its terrain is decorated (`StructureSteps.stamp`, `DecorationRegion`); in
+    other worlds they are built after 1.12.2's lakes and before its ores and trees. New chunks only. The family's own structures and worlds
+    without packs generate as before. The whole order, point by point: docs/STRUCTURE_PARITY.md.
+*   Pieces of data packs' structures are placed as 26.4 places them: `capped` processors (suspicious sand and gravel), `block_entity_modifier`
+    (`append_loot` and the rest: chests a rule fills had no loot), `tag_match`, `all_of`, `any_of`, `not` and `height_match`, `rottable_blocks`, any
+    tag in `protected_blocks`, `gravity` on its own heightmap, `override_liquid_settings`, and water flowing into a piece's blocks from beside. Paths lie on the
+    ground from before anything was built or grown, not on a tree or a house. A container's loot seed comes from the world and its place.
+*   Paths of packs' villages no longer lie on treetops (Towns and Towers' jungle village), also with `/place structure`. Rules also match blocks of older
+    structure files by today's names: its streets have their grass patches again.
+*   Each structure of a set has its own `terrain_adaptation`; the first one's was used for all.
+*   Without Fluidlogged API, waterlogged blocks no longer start to leak each time their chunk loads. As in 26.4 their water waits for a change
+    beside them, and water still flowing when a chunk is saved goes on when it loads. An ancient city's waterlogged sculk sensors made streams.
+*   `Waterlogging.flow(world, pos)`: lets a block's kept water flow out at once and keeps the block. Caves & Cliffs Backport's fluid updates use it;
+    they replaced waterlogged stairs in aquifer pools with water.
+*   When two drop-in packs have the same file, the later pack's is read, as in today's game. The first one's was, so a pack that overhauls
+    another (Dungeons and Taverns' add-ons) had its changed pools, templates and features ignored, and jigsaw layouts came out different.
 *   No air gap when a block goes into or out of water: kelp, seagrass, stairs and every other waterlogged block showed
     dry for a few frames until the server answered, when placed and when broken. A break the server refuses no longer
     leaves the block dry on that player's screen. Core's own waterlogging; Fluidlogged API handles its own.

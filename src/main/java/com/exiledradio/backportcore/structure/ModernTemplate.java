@@ -549,17 +549,164 @@ public final class ModernTemplate {
         }
 
         if (placement.entities) {
-            for (EntityEntry entry : this.entities) {
-                BlockPos blockPos = worldPos(origin, entry.blockPos, placement);
-                if (clip != null && !clip.isVecInside(blockPos)) {
-                    continue;
-                }
-                Vec3d pos = transform(entry.pos, placement.mirror, placement.rotation, placement.pivot)
-                        .add(origin.getX(), origin.getY(), origin.getZ());
-                spawn(world, entry.nbt, pos, blockPos, placement);
-            }
+            spawnAll(world, origin, placement);
         }
         return placed;
+    }
+
+    private void spawnAll(World world, BlockPos origin, TemplatePlacement placement) {
+        StructureBoundingBox clip = placement.clip;
+        for (EntityEntry entry : this.entities) {
+            BlockPos blockPos = worldPos(origin, entry.blockPos, placement);
+            if (clip != null && !clip.isVecInside(blockPos)) {
+                continue;
+            }
+            Vec3d pos = transform(entry.pos, placement.mirror, placement.rotation, placement.pivot)
+                    .add(origin.getX(), origin.getY(), origin.getZ());
+            spawn(world, entry.nbt, pos, blockPos, placement);
+        }
+    }
+
+    /** The blocks of one palette in the order today's game places them, jigsaws among them. */
+    private static final class Ordered {
+        final BlockPos local;
+        @Nullable
+        final Entry entry;
+        @Nullable
+        final Jigsaw jigsaw;
+
+        Ordered(BlockPos local, @Nullable Entry entry, @Nullable Jigsaw jigsaw) {
+            this.local = local;
+            this.entry = entry;
+            this.jigsaw = jigsaw;
+        }
+    }
+
+    @Nullable
+    private volatile Ordered[][] ordered;
+
+    /** Today's {@code buildInfoList}: full blocks, then the others, then those with data; each by y, x, z. */
+    private Ordered[] ordered(int palette) {
+        Ordered[][] all = this.ordered;
+        if (all == null) {
+            all = new Ordered[palettes()][];
+            this.ordered = all;
+        }
+        Ordered[] known = all[palette];
+        if (known != null) {
+            return known;
+        }
+        List<Ordered> full = new ArrayList<Ordered>();
+        List<Ordered> other = new ArrayList<Ordered>();
+        List<Ordered> data = new ArrayList<Ordered>();
+        for (Entry e : this.blocks) {
+            IBlockState state = e.nbt != null ? null : block(e, palette).state();
+            (e.nbt != null ? data : state == null || state.isFullCube() ? full : other).add(new Ordered(e.pos, e, null));
+        }
+        for (Jigsaw j : this.jigsaws) {
+            data.add(new Ordered(j.pos, null, j));
+        }
+        java.util.Comparator<Ordered> byPlace = java.util.Comparator.<Ordered>comparingInt(o -> o.local.getY())
+                .thenComparingInt(o -> o.local.getX()).thenComparingInt(o -> o.local.getZ());
+        full.sort(byPlace);
+        other.sort(byPlace);
+        data.sort(byPlace);
+        full.addAll(other);
+        full.addAll(data);
+        known = full.toArray(new Ordered[0]);
+        all[palette] = known;
+        return known;
+    }
+
+    /** Water a piece was placed into: today's {@code lockedFluids} and {@code toFill}. */
+    private static final class Water {
+        final java.util.Set<BlockPos> locked = new java.util.HashSet<BlockPos>();
+        final List<BlockPos> toFill = new ArrayList<BlockPos>();
+    }
+
+    private static final EnumFacing[] FLOWS_FROM = {EnumFacing.UP, EnumFacing.NORTH, EnumFacing.EAST, EnumFacing.SOUTH, EnumFacing.WEST};
+
+    /**
+     * 26.4's {@code StructureTemplate.placeInWorld} for a data pack's pool element: every block through the processors
+     * in their order, then those that look at the whole piece, then placed, then water let in from beside.
+     *
+     * @return how many blocks were placed
+     */
+    int placeElement(World world, BlockPos origin, TemplatePlacement placement, List<ModernProcessors.Step> steps) {
+        StructureBoundingBox clip = placement.clip;
+        int placed = 0;
+        if (!placement.noBlocks) {
+            boolean whole = false;
+            for (ModernProcessors.Step s : steps) {
+                whole |= s.wholePiece();
+            }
+            int palette = palettes() == 1 ? 0 : new Random(positionSeed(origin)).nextInt(palettes());
+            List<ModernProcessors.Placing> all = new ArrayList<ModernProcessors.Placing>();
+            for (Ordered o : ordered(palette)) {
+                BlockPos pos = worldPos(origin, o.local, placement);
+                if (clip != null && !whole && (pos.getX() < clip.minX || pos.getX() > clip.maxX || pos.getZ() < clip.minZ || pos.getZ() > clip.maxZ)) {
+                    continue;
+                }
+                TemplateBlock b = o.entry != null ? block(o.entry, palette) : placement.keepJigsaws ? kept(o.jigsaw) : finalState(o.jigsaw);
+                if (b == null) {
+                    continue;
+                }
+                ModernProcessors.Placing p = new ModernProcessors.Placing(o.local, pos, b);
+                boolean keep = true;
+                for (ModernProcessors.Step s : steps) {
+                    if (!s.process(world, p)) {
+                        keep = false;
+                        break;
+                    }
+                }
+                if (keep) {
+                    all.add(p);
+                }
+            }
+            for (ModernProcessors.Step s : steps) {
+                s.finish(world, origin, all);
+            }
+            Water water = placement.keepWater ? new Water() : null;
+            boolean restoring = world.restoringBlockSnapshots;
+            world.restoringBlockSnapshots = true;
+            try {
+                for (ModernProcessors.Placing p : all) {
+                    if ((clip == null || clip.isVecInside(p.pos)) && !world.isOutsideBuildHeight(p.pos)
+                            && set(world, p.pos, p.block, placement, water)) {
+                        placed++;
+                    }
+                }
+                if (water != null) {
+                    fill(world, water, placement.flags);
+                }
+            } finally {
+                world.restoringBlockSnapshots = restoring;
+            }
+        }
+        if (placement.entities) {
+            spawnAll(world, origin, placement);
+        }
+        return placed;
+    }
+
+    /** Blocks that can hold water take it from a source above or beside them, as long as any does. */
+    private static void fill(World world, Water water, int flags) {
+        boolean filled = true;
+        while (filled && !water.toFill.isEmpty()) {
+            filled = false;
+            for (java.util.Iterator<BlockPos> it = water.toFill.iterator(); it.hasNext(); ) {
+                BlockPos pos = it.next();
+                for (EnumFacing side : FLOWS_FROM) {
+                    BlockPos from = pos.offset(side);
+                    if (world.isBlockLoaded(from) && !water.locked.contains(from) && Waterlogging.hasWaterSource(world, from)) {
+                        Waterlogging.setWater(world, pos, true, flags);
+                        filled = true;
+                        it.remove();
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     /** @return the jigsaw block itself, its data kept (today's {@code keepJigsaws}) */
@@ -610,6 +757,10 @@ public final class ModernTemplate {
         String name = entry.state < this.names.get(p).length ? this.names.get(p)[entry.state] : "minecraft:air";
         Map<String, String> props = entry.state < this.props.get(p).size()
                 ? this.props.get(p).get(entry.state) : Collections.<String, String>emptyMap();
+        if (this.dataVersion >= FLATTENING) {
+            // As today's game loads an older file: its processors' rules name a 1.16 file's grass_path dirt_path.
+            name = Flattening.upgrade(ModernPalette.full(name), props, this.dataVersion);
+        }
         ModernPalette.Resolved r = entry.state < all[p].length ? all[p][entry.state] : new ModernPalette.Resolved(null, null, false);
         NBTTagCompound tile = merge(entry.nbt, r.tile);
         return new TemplateBlock(name, new LinkedHashMap<String, String>(props), r.state, tile, r.water);
@@ -642,16 +793,26 @@ public final class ModernTemplate {
                 return false;
             }
         }
+        return set(world, pos, b, placement, null);
+    }
+
+    /**
+     * @param water the piece's water, for a data pack's piece: a source already there stays in a block that can hold
+     *              it, whatever the block was. Null for the older placement, and for {@code ignore_waterlogging}
+     */
+    private boolean set(World world, BlockPos pos, TemplateBlock b, TemplatePlacement placement, @Nullable Water water) {
         IBlockState base = b.state();
         if (base == null) {
             return false;
         }
+        boolean source = water != null && Waterlogging.hasWaterSource(world, pos);
         IBlockState state = base.withMirror(placement.mirror).withRotation(placement.rotation);
         NBTTagCompound tile = b.tile();
 
         TileEntity old = world.getTileEntity(pos);
         if (old != null) {
-            if (old instanceof IInventory) {
+            // While a chunk is decorated nothing can drop from it, and a loot chest would roll its loot to be emptied.
+            if (old instanceof IInventory && !(world instanceof DecorationRegion)) {
                 ((IInventory) old).clear();
             }
             world.setBlockState(pos, Blocks.BARRIER.getDefaultState(), 4 | Waterlogging.REMOVE_WATER);
@@ -659,7 +820,8 @@ public final class ModernTemplate {
 
         Block kind = state.getBlock();
         boolean required = kind instanceof Waterloggable && ((Waterloggable) kind).waterNeed(state) == Waterloggable.Need.REQUIRED;
-        boolean wet = b.water() || required || (placement.keepWater && old == null && Waterlogging.hasWaterSource(world, pos));
+        boolean wet = b.water() || required || source
+                || (water == null && placement.keepWater && old == null && Waterlogging.hasWaterSource(world, pos));
         boolean done = state.getMaterial().isLiquid() || !wet
                 ? Waterlogging.placeDry(world, pos, state, placement.flags)
                 : Waterlogging.placeWithWater(world, pos, state, placement.flags) || world.getBlockState(pos) == state;
@@ -672,6 +834,14 @@ public final class ModernTemplate {
         if (!done) {
             return false;
         }
+        if (water != null) {
+            if (b.water() || required || state.getBlock() instanceof net.minecraft.block.BlockLiquid
+                    && state.getValue(net.minecraft.block.BlockLiquid.LEVEL) == 0) {
+                water.locked.add(pos);
+            } else if (!source && !state.getMaterial().isLiquid() && Waterlogging.canHoldWater(state, world, pos)) {
+                water.toFill.add(pos);
+            }
+        }
         if (tile != null) {
             TileEntity te = world.getTileEntity(pos);
             if (te != null) {
@@ -680,6 +850,9 @@ public final class ModernTemplate {
                 tile.setInteger("z", pos.getZ());
                 if (tile.hasKey("LootTable", Constants.NBT.TAG_STRING)) {
                     tile.setString("LootTable", ModernPalette.lootTable(tile.getString("LootTable")));
+                    if (placement.lootSeeds && tile.getLong("LootTableSeed") == 0L) {
+                        tile.setLong("LootTableSeed", StructureSteps.lootSeed(world, pos));
+                    }
                 }
                 // Today's stacks with components first (ModernNbt), then counts, names, signs (both sides), bees
                 // and sherds as the tile reads them (ModernTileData, which also reads front_text).

@@ -46,6 +46,11 @@ public final class ChunkWater {
     /** Entries read but not used, saved again as they were. */
     private final List<NBTTagCompound> kept = new ArrayList<NBTTagCompound>();
     private volatile int count;
+    /** Water still to flow ({@link WaterTicks}), saved with the chunk as 26.3 saves its fluid ticks. Server thread. */
+    final java.util.Set<BlockPos> ticks = new java.util.LinkedHashSet<BlockPos>();
+
+    /** The NBT list of those positions. */
+    public static final String TICKS = "backportcore:ticks";
 
     /**
      * Client: positions whose water this client changed ahead of the server (its player placed or broke a block), each
@@ -220,6 +225,13 @@ public final class ChunkWater {
         if (!outside.isEmpty()) {
             nbt.setTag(EXTENDED, outside);
         }
+        if (!this.ticks.isEmpty()) {
+            NBTTagList waiting = new NBTTagList();
+            for (BlockPos pos : this.ticks) {
+                waiting.appendTag(new NBTTagLong(pos.toLong()));
+            }
+            nbt.setTag(TICKS, waiting);
+        }
         nbt.setInteger("version", 2);
         return nbt;
     }
@@ -228,6 +240,7 @@ public final class ChunkWater {
         clear();
         this.kept.clear();
         this.unreadable = null;
+        this.ticks.clear();
         if (nbtIn instanceof NBTTagCompound) {
             NBTTagCompound nbt = (NBTTagCompound) nbtIn;
             if (nbt.hasKey(UNREADABLE, Constants.NBT.TAG_COMPOUND)) {
@@ -242,6 +255,12 @@ public final class ChunkWater {
             }
             read(nbt.getTagList("data", Constants.NBT.TAG_COMPOUND));
             read(nbt.getTagList(EXTENDED, Constants.NBT.TAG_COMPOUND));
+            for (NBTBase tick : nbt.getTagList(TICKS, Constants.NBT.TAG_LONG)) {
+                BlockPos pos = BlockPos.fromLong(((NBTTagLong) tick).getLong());
+                if (has(pos) && (pos.getX() >> 4) == this.chunkX && (pos.getZ() >> 4) == this.chunkZ) {
+                    this.ticks.add(pos);
+                }
+            }
         } else if (nbtIn instanceof NBTTagList) {
             // Fluidlogged API's oldest format: a list of {id, pos (long)}.
             read((NBTTagList) nbtIn);

@@ -165,6 +165,8 @@ public abstract class JigsawElement {
 
     // ---- kinds
 
+    private static volatile boolean cornersReported;
+
     static final class Single extends JigsawElement {
         final ResourceLocation location;
         final ModernProcessors.ProcessorList processors;
@@ -177,6 +179,11 @@ public abstract class JigsawElement {
             this.location = location;
             this.processors = processors;
             this.legacy = legacy;
+            if (json.has("corner_constraint") && !cornersReported) {
+                cornersReported = true;
+                com.exiledradio.backportcore.BackportCore.LOGGER.warn("A structure piece ({}) has a corner_constraint (26.4), which "
+                        + "asks the terrain's density functions: not supported, the piece is placed anywhere.", location);
+            }
         }
 
         ModernTemplate loadTemplate() {
@@ -216,6 +223,10 @@ public abstract class JigsawElement {
         void place(World world, BlockPos pos, Rotation rotation, StructureBoundingBox clip, Random random, BlockPos pivot,
                    IntBinaryOperator surface, JigsawPiece piece) {
             ModernTemplate template = loadTemplate();
+            if (piece instanceof DataStructures.Piece) {
+                placePacks(template, world, pos, rotation, clip, pivot, surface, piece);
+                return;
+            }
             TemplatePlacement placement = TemplatePlacement.of(rotation, Mirror.NONE).clip(clip).finalizeEntities(true)
                     .keepWater(piece == null || piece.applyWaterlogging())
                     .keepJigsaws(piece != null && piece.keepJigsaws());
@@ -239,6 +250,28 @@ public abstract class JigsawElement {
                     piece.handleDataMarker(marker.metadata, at, world, random, clip);
                 }
             }
+        }
+
+        /** A data pack's piece, as 26.4's {@code SinglePoolElement.place}. */
+        private void placePacks(ModernTemplate template, World world, BlockPos pos, Rotation rotation, StructureBoundingBox clip,
+                                BlockPos pivot, IntBinaryOperator surface, JigsawPiece piece) {
+            boolean waterlog = piece.applyWaterlogging();
+            if (this.json.has("override_liquid_settings")) {
+                waterlog = !this.json.get("override_liquid_settings").getAsString().endsWith("ignore_waterlogging");
+            }
+            TemplatePlacement placement = TemplatePlacement.of(rotation, Mirror.NONE).clip(clip).finalizeEntities(true)
+                    .keepWater(waterlog).keepJigsaws(piece.keepJigsaws()).flags(2 | 16)
+                    .entities(!(world instanceof DecorationRegion));
+            placement.lootSeeds = !(world instanceof DecorationRegion);
+            placement.noBlocks = StructureSteps.entitiesOnly();
+            List<ModernProcessors.Step> steps = this.processors.steps(pivot);
+            if (!rigid()) {
+                steps.add(ModernProcessors.gravity(surface, -1));
+            }
+            if (this.legacy) {
+                steps.add((w, b) -> !"minecraft:air".equals(b.block.name()));
+            }
+            template.placeElement(world, pos, placement, steps);
         }
 
         @Override
@@ -305,7 +338,7 @@ public abstract class JigsawElement {
         @Override
         void place(World world, BlockPos pos, Rotation rotation, StructureBoundingBox clip, Random random, BlockPos pivot,
                    IntBinaryOperator surface, JigsawPiece piece) {
-            if (!clip.isVecInside(pos)) {
+            if (!clip.isVecInside(pos) || StructureSteps.entitiesOnly()) {
                 return;
             }
             JigsawPools.placeFeature(world, pos, random, this.feature);

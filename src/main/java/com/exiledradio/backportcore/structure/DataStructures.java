@@ -116,6 +116,8 @@ public final class DataStructures {
         public final int paddingBottom;
         public final int paddingTop;
         public final boolean applyWaterlogging;
+        /** The decoration step it is built in ({@code step}, {@link StructureSteps}). Since 1.9.0. */
+        public final int step;
         /** 1.12.2 dimensions it can start in: 0, -1, 1. */
         public final Set<Integer> dimensions;
         /** {@code spawn_overrides} by 1.12.2's creature type. */
@@ -166,6 +168,7 @@ public final class DataStructures {
                 this.paddingTop = o.has("top") ? o.get("top").getAsInt() : 0;
             }
             this.applyWaterlogging = !s.has("liquid_settings") || !"ignore_waterlogging".equals(s.get("liquid_settings").getAsString());
+            this.step = s.has("step") ? StructureSteps.step(s.get("step").getAsString()) : StructureSteps.SURFACE_STRUCTURES;
             this.dimensions = Collections.unmodifiableSet(dimensionsOf(this.biomes));
             this.spawns = SpawnOverride.read(id, s.has("spawn_overrides") ? s.getAsJsonObject("spawn_overrides") : null);
         }
@@ -216,7 +219,8 @@ public final class DataStructures {
         public final String kind;
         final String saveName;
         final Set<Integer> dimensions;
-        final TerrainAdaptation.Kind adaptation;
+        /** The terrain adaptations of its structures, each once. */
+        final Set<TerrainAdaptation.Kind> adaptations;
         final int range;
         /** Every member in file order, where some are kept by their old generators; else null. */
         @Nullable
@@ -238,17 +242,17 @@ public final class DataStructures {
                     ? structures.get(0).id.toString() : id.toString();
             this.saveName = START_NAME + "_" + id.toString().replaceAll("[^a-z0-9_.-]", "_");
             Set<Integer> dims = new LinkedHashSet<Integer>();
-            TerrainAdaptation.Kind adaptation = TerrainAdaptation.Kind.NONE;
+            Set<TerrainAdaptation.Kind> adaptations = new LinkedHashSet<TerrainAdaptation.Kind>();
             int reach = 0;
             for (JigsawDef s : structures) {
                 dims.addAll(s.dimensions);
-                if (adaptation == TerrainAdaptation.Kind.NONE) {
-                    adaptation = s.adaptation;
+                if (s.adaptation != TerrainAdaptation.Kind.NONE) {
+                    adaptations.add(s.adaptation);
                 }
                 reach = Math.max(reach, s.maxHorizontal);
             }
             this.dimensions = dims;
-            this.adaptation = adaptation;
+            this.adaptations = adaptations;
             // Chunks from the start chunk a layout can reach: its box, plus a start piece's own size beyond it.
             this.range = Math.min(9, Math.max(2, (reach + 15) / 16 + 1));
         }
@@ -281,6 +285,36 @@ public final class DataStructures {
     /** @return every structure loaded, by id */
     public static synchronized Map<ResourceLocation, JigsawDef> structures() {
         return new LinkedHashMap<ResourceLocation, JigsawDef>(STRUCTURES);
+    }
+
+    /** @return the structure of this id, or null if no pack has it. Since 1.9.0. */
+    @Nullable
+    static synchronized JigsawDef structure(ResourceLocation id) {
+        return STRUCTURES.get(id);
+    }
+
+    private static TerrainAdaptation.Kind adaptationOf(Start start) {
+        JigsawDef def = structure(new ResourceLocation(start.structure()));
+        return def == null ? TerrainAdaptation.Kind.NONE : def.adaptation;
+    }
+
+    /** @return the pack structure sets this world has, in the order they were read. Since 1.9.0. */
+    static List<Generator> generators(WorldServer world) {
+        List<SetDef> sets;
+        synchronized (DataStructures.class) {
+            if (SETS.isEmpty()) {
+                return Collections.emptyList();
+            }
+            sets = new ArrayList<SetDef>(SETS.values());
+        }
+        List<Generator> out = new ArrayList<Generator>();
+        for (SetDef set : sets) {
+            ScatteredStructure s = set.dimensions.contains(world.provider.getDimension()) ? ScatteredStructure.of(world, set.kind) : null;
+            if (s instanceof Generator) {
+                out.add((Generator) s);
+            }
+        }
+        return out;
     }
 
     /** @return every structure set loaded, by id */
@@ -387,6 +421,7 @@ public final class DataStructures {
             }
         }
         deriveSets(family);
+        StructureSteps.setStructures(STRUCTURES.values());
         tagStructures();
         wrapKindLocators();
         BackportCore.LOGGER.info("Data-driven structures: {} sets ({} structures) loaded, {} skipped.", SETS.size(), STRUCTURES.size(),
@@ -677,11 +712,18 @@ public final class DataStructures {
                 });
             }
         }
-        if (set.adaptation != TerrainAdaptation.Kind.NONE) {
-            TerrainAdaptation.register(set.kind, set.adaptation, (world, cx, cz, out) -> {
+        // Each structure has its own (terrain_adaptation), so a set with several gets an entry for each.
+        for (TerrainAdaptation.Kind adaptation : set.adaptations) {
+            String name = adaptation == set.adaptations.iterator().next() ? set.kind
+                    : set.kind + "#" + adaptation.name().toLowerCase(Locale.ROOT);
+            TerrainAdaptation.register(name, adaptation, (world, cx, cz, out) -> {
                 ScatteredStructure s = ScatteredStructure.of(world, set.kind);
                 if (s instanceof Generator) {
-                    ((Generator) s).startsNear(world, cx, cz, out);
+                    ((Generator) s).startsNear(world, cx, cz, start -> {
+                        if (start instanceof Start && adaptationOf((Start) start) == adaptation) {
+                            out.accept(start);
+                        }
+                    });
                 }
             });
         }
@@ -1184,7 +1226,7 @@ public final class DataStructures {
 
         /** @return the start laid out in a chunk, laying it out if it is not yet; null where none starts */
         @Nullable
-        public Start startAt(World world, int chunkX, int chunkZ) {
+        public synchronized Start startAt(World world, int chunkX, int chunkZ) {
             this.world = world;
             initializeStructureData(world);
             long key = ChunkPos.asLong(chunkX, chunkZ);
@@ -1197,7 +1239,7 @@ public final class DataStructures {
         }
 
         /** @return every start of this set laid out in this world so far */
-        public List<Start> laidOut(World world) {
+        public synchronized List<Start> laidOut(World world) {
             this.world = world;
             initializeStructureData(world);
             List<Start> out = new ArrayList<Start>();
@@ -1209,8 +1251,22 @@ public final class DataStructures {
             return out;
         }
 
+        /**
+         * Lays out the starts in range of a chunk being populated, as 1.12.2 does, and adds those whose box reaches
+         * the columns. Nothing is built, so the lock is never held while the world is read or written.
+         */
+        synchronized void startsInPopulate(World world, int cx, int cz, StructureBoundingBox columns, List<Start> out) {
+            generate(world, cx, cz, null);
+            for (StructureStart s : this.structureMap.values()) {
+                if (s instanceof Start && s.isSizeableStructure()
+                        && s.getBoundingBox().intersectsWith(columns.minX, columns.minZ, columns.maxX, columns.maxZ)) {
+                    out.add((Start) s);
+                }
+            }
+        }
+
         /** Core's terrain adaptation planner. Loads no chunks. */
-        void startsNear(World world, int cx, int cz, Consumer<StructureStart> out) {
+        synchronized void startsNear(World world, int cx, int cz, Consumer<StructureStart> out) {
             this.world = world;
             initializeStructureData(world);
             int reach = this.range;
@@ -1274,7 +1330,7 @@ public final class DataStructures {
 
         /** The spawn override at a position, or null. */
         @Nullable
-        SpawnOverride overrideAt(World world, BlockPos pos, EnumCreatureType type) {
+        synchronized SpawnOverride overrideAt(World world, BlockPos pos, EnumCreatureType type) {
             this.world = world;
             initializeStructureData(world);
             for (StructureStart s : this.structureMap.values()) {
@@ -1372,6 +1428,19 @@ public final class DataStructures {
         @Override
         protected boolean applyWaterlogging() {
             return this.waterlogging;
+        }
+
+        /**
+         * Today's {@code WORLD_SURFACE_WG}: the ground before anything was built or grown on it, so a path does not
+         * climb a tree or a house (since 1.9.0).
+         */
+        @Override
+        protected IntBinaryOperator surface(World world) {
+            IntBinaryOperator live = super.surface(world);
+            return (x, z) -> {
+                Integer ground = StructureSteps.groundAt(world, "WORLD_SURFACE_WG", x, z);
+                return ground == null ? live.applyAsInt(x, z) : ground;
+            };
         }
 
         @Override
