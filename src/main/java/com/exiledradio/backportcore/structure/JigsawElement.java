@@ -308,10 +308,7 @@ public abstract class JigsawElement {
             if (!clip.isVecInside(pos)) {
                 return;
             }
-            JigsawPools.FeaturePlacer placer = JigsawPools.featurePlacer(this.feature);
-            if (placer != null) {
-                placer.place(world, pos, random, this.feature);
-            }
+            JigsawPools.placeFeature(world, pos, random, this.feature);
         }
     }
 

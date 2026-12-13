@@ -60,7 +60,7 @@ public final class JigsawPools {
     private static final Map<String, FeaturePlacer> FEATURES = new HashMap<String, FeaturePlacer>();
     private static final Set<String> REPORTED = Collections.synchronizedSet(new HashSet<String>());
 
-    /** Places a {@code feature_pool_element}'s feature: 1.12.2 has none of today's configured features. */
+    /** Places a {@code feature_pool_element}'s feature in code, where no file can say it ({@link DataFeatures}). */
     @FunctionalInterface
     public interface FeaturePlacer {
         /**
@@ -87,7 +87,8 @@ public final class JigsawPools {
     /**
      * Registers the placer for a feature element: by the configured feature's id
      * ({@code minecraft:oak}) where the file names one, or by the feature's {@code type}
-     * ({@code minecraft:tree}) where the file writes it out. An element nobody places is left empty.
+     * ({@code minecraft:tree}) where the file writes it out. An element with no placer is placed by the files
+     * ({@link DataFeatures}); one that has neither is left empty.
      */
     public static synchronized void feature(String idOrType, FeaturePlacer placer) {
         FEATURES.put(ModernPalette.full(idOrType), placer);
@@ -106,11 +107,25 @@ public final class JigsawPools {
     static synchronized FeaturePlacer featurePlacer(JsonElement feature) {
         String key = feature.isJsonPrimitive() ? feature.getAsString()
                 : feature.isJsonObject() && feature.getAsJsonObject().has("type") ? feature.getAsJsonObject().get("type").getAsString() : "";
-        FeaturePlacer placer = FEATURES.get(ModernPalette.full(key));
-        if (placer == null && REPORTED.add(key)) {
-            BackportCore.LOGGER.warn("Nothing places jigsaw feature {}; those elements are left empty.", key);
+        return FEATURES.get(ModernPalette.full(key));
+    }
+
+    /** Places an element's feature: the one registered for it, else the one the files write ({@link DataFeatures}). */
+    static void placeFeature(World world, BlockPos pos, Random random, JsonElement feature) {
+        FeaturePlacer placer = featurePlacer(feature);
+        if (placer != null) {
+            placer.place(world, pos, random, feature);
+        } else if (DataFeatures.place(world, pos, random, feature) == null && REPORTED.add(feature.toString())) {
+            BackportCore.LOGGER.warn("Nothing places jigsaw feature {}; those elements are left empty.", feature);
         }
-        return placer;
+    }
+
+    /** A feature file ({@code worldgen/placed_feature}, {@code worldgen/feature}), a world's data pack's included; or null. */
+    @Nullable
+    static JsonObject featureFile(String folder, String id) {
+        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(id);
+        JsonObject json = read(folder, rl, ".json");
+        return json == null ? readWorld(folder, rl, ".json") : json;
     }
 
     // ---- pools
@@ -332,6 +347,7 @@ public final class JigsawPools {
 
     /** Drops every pool and list read, so a test or a resource reload reads files again. */
     public static synchronized void clearCache() {
+        DataFeatures.clearCache();
         POOLS.clear();
         MISSING.clear();
         LISTS.clear();

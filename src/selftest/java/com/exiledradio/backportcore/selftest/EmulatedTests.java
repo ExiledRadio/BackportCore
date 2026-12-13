@@ -132,6 +132,11 @@ final class EmulatedTests {
                 BlockPos lp = base.up(4);
                 world.setBlockState(lp, r.state, 3);
                 world.checkLight(lp);
+                com.exiledradio.backportcore.waterlog.Waterlogging.setWater(world, lp, true, 2);
+                check("emulated: light block holds water",
+                        com.exiledradio.backportcore.waterlog.Waterlogging.hasWaterSource(world, lp)
+                                && world.getBlockState(lp).getBlock() == EmulatedContent.light(), world.getBlockState(lp));
+                com.exiledradio.backportcore.waterlog.Waterlogging.setWater(world, lp, false, 2);
                 check("emulated: light block gives level 7", world.getLightFor(EnumSkyBlock.BLOCK, lp) == 7, world.getLightFor(EnumSkyBlock.BLOCK, lp));
                 check("emulated: light block is replaceable and not solid", world.getBlockState(lp).getBlock().isReplaceable(world, lp)
                         && world.getBlockState(lp).getCollisionBoundingBox(world, lp) == null, "");

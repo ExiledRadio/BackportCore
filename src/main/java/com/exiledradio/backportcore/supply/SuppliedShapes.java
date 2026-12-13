@@ -700,10 +700,16 @@ public final class SuppliedShapes {
     }
 
     /** Leaves that never decay. Stored as meta 4 (1.12.2's "not decayable"), so an owner's leaves stay put too. */
-    public static class Leaves extends Cube {
+    public static class Leaves extends Cube implements Waterloggable {
         Leaves(SuppliedTable.Row row) {
             super(row);
             setLightOpacity(1);
+        }
+
+        /** A full collision box: water neither runs out of waterlogged leaves nor in. */
+        @Override
+        public Boolean waterFlowsThrough(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+            return false;
         }
 
         @Override

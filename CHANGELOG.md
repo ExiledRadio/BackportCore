@@ -1,5 +1,12 @@
 # 1.9.0 (in progress)
 
+*   Packs' own features are placed in jigsaw structures and by `/place feature` (`structure.DataFeatures`): block columns
+    and piles, simple blocks, overlays, sequences and random selectors, with their placement. Pillars and foundations
+    in packs' structures reach the ground.
+*   A structure's chest halves keep the file's `type`: pairs join and side-by-side singles stay apart (with Update
+    Aquatic Backport).
+*   Modern entity NBT: `attributes` and `drop_chances` carry over.
+*   Supplied leaves and the light block hold water.
 *   Packs' loot tables for the family's own mobs work: the warden, ravager, hoglin, drowned and the rest drop what
     `minecraft:entities/<mob>` says, as 1.12.2's mobs did already.
 *   Loot numbers read `storage`, `score` and 26.3's arithmetic, choices and number files. They were 0, so Mob Heads and

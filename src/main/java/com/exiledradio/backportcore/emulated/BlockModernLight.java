@@ -31,7 +31,7 @@ import java.util.function.BooleanSupplier;
  *
  * @since 1.9.0
  */
-public class BlockModernLight extends Block {
+public class BlockModernLight extends Block implements com.exiledradio.backportcore.waterlog.Waterloggable {
 
     public static final PropertyInteger LEVEL = PropertyInteger.create("level", 0, 15);
 

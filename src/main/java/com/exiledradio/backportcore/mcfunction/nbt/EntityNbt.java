@@ -189,6 +189,38 @@ public final class EntityNbt {
             out.setTag("ArmorItems", armor);
             out.setTag("HandItems", hands);
         }
+        if (modern.hasKey("drop_chances", 10)) {
+            NBTTagCompound chances = modern.getCompoundTag("drop_chances");
+            out.removeTag("drop_chances");
+            out.setTag("ArmorDropChances", chances(chances, "feet", "legs", "chest", "head"));
+            out.setTag("HandDropChances", chances(chances, "mainhand", "offhand"));
+        }
+        if (modern.hasKey("attributes", 9)) {
+            NBTTagList list = modern.getTagList("attributes", 10);
+            NBTTagList legacy = new NBTTagList();
+            for (int i = 0; i < list.tagCount(); i++) {
+                NBTTagCompound a = list.getCompoundTagAt(i);
+                String name = com.exiledradio.backportcore.attribute.CoreAttributes.legacyName(a.getString("id"));
+                if (name == null || !a.hasKey("base", 99)) {
+                    continue;
+                }
+                NBTTagCompound l = new NBTTagCompound();
+                l.setString("Name", name);
+                l.setDouble("Base", a.getDouble("base"));
+                legacy.appendTag(l);
+            }
+            out.removeTag("attributes");
+            out.setTag("Attributes", legacy);
+        }
+        return out;
+    }
+
+    /** Today's {@code drop_chances} by slot as 1.12.2's list; a slot it leaves out keeps 0.085. */
+    private static NBTTagList chances(NBTTagCompound modern, String... slots) {
+        NBTTagList out = new NBTTagList();
+        for (String slot : slots) {
+            out.appendTag(new net.minecraft.nbt.NBTTagFloat(modern.hasKey(slot, 99) ? modern.getFloat(slot) : 0.085F));
+        }
         return out;
     }
 

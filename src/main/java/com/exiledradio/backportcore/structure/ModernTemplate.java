@@ -691,7 +691,32 @@ public final class ModernTemplate {
                 te.markDirty();
             }
         }
+        pairChest(world, pos, b, placement);
         return true;
+    }
+
+    /**
+     * Today's chest halves ({@code type}: single, left, right) as Update Aquatic Backport stores them (its
+     * {@code ChestPairing}): the direction to the other half, -1 for a single chest. Without it, it would join any two
+     * chests side by side, or neither, by which was asked about first. Nothing else reads the tag.
+     */
+    private static void pairChest(World world, BlockPos pos, TemplateBlock b, TemplatePlacement placement) {
+        String type = b.props().get("type");
+        if (type == null || !"minecraft:chest".equals(b.name()) && !"minecraft:trapped_chest".equals(b.name())) {
+            return;
+        }
+        TileEntity te = world.getTileEntity(pos);
+        if (te == null || te.getClass() != net.minecraft.tileentity.TileEntityChest.class) {
+            return;
+        }
+        byte pair = -1;
+        EnumFacing facing = EnumFacing.byName(b.props().get("facing"));
+        if (!"single".equals(type) && facing != null && facing.getAxis().isHorizontal()) {
+            EnumFacing other = "left".equals(type) ? facing.rotateY() : facing.rotateYCCW();
+            pair = (byte) placement.rotation.rotate(placement.mirror.mirror(other)).getIndex();
+        }
+        te.getTileData().setByte("UpdateAquaticChestPair", pair);
+        te.markDirty();
     }
 
     private static void writeRaw(World world, BlockPos pos, IBlockState state, IBlockState was) {
