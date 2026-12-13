@@ -1,5 +1,8 @@
 # 1.9.0 (in progress)
 
+*   No air gap when a block goes into or out of water: kelp, seagrass, stairs and every other waterlogged block showed
+    dry for a few frames until the server answered, when placed and when broken. A break the server refuses no longer
+    leaves the block dry on that player's screen. Core's own waterlogging; Fluidlogged API handles its own.
 *   Packs' loot tables for the family's own mobs work: the warden, ravager, hoglin, drowned and the rest drop what
     `minecraft:entities/<mob>` says, as 1.12.2's mobs did already.
 *   Loot numbers read `storage`, `score` and 26.3's arithmetic, choices and number files. They were 0, so Mob Heads and

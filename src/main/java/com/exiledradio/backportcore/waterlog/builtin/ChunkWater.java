@@ -47,6 +47,12 @@ public final class ChunkWater {
     private final List<NBTTagCompound> kept = new ArrayList<NBTTagCompound>();
     private volatile int count;
 
+    /**
+     * Client: positions whose water this client changed ahead of the server (its player placed or broke a block), each
+     * with what the server last said. Only the client's main thread touches it.
+     */
+    private java.util.Map<BlockPos, Boolean> predicted;
+
     public ChunkWater(int chunkX, int chunkZ) {
         this.chunkX = chunkX;
         this.chunkZ = chunkZ;
@@ -112,6 +118,39 @@ public final class ChunkWater {
         return set(pos.getX(), pos.getY(), pos.getZ(), water);
     }
 
+    /** Client: changes a position's water ahead of the server, remembering what the server last said. */
+    void predict(BlockPos pos, boolean water) {
+        if (this.predicted == null) {
+            this.predicted = new java.util.HashMap<BlockPos, Boolean>();
+        }
+        this.predicted.putIfAbsent(pos.toImmutable(), this.has(pos));
+        set(pos, water);
+    }
+
+    /** Client: the server sent this position's block, so its own word on the water counts again. @return true if it changed */
+    boolean answered(BlockPos pos) {
+        Boolean said = this.predicted == null ? null : this.predicted.remove(pos);
+        return said != null && set(pos, said);
+    }
+
+    /** Client: {@link #answered} for every position (the server sent the whole chunk). */
+    void answeredAll() {
+        if (this.predicted != null) {
+            for (java.util.Map.Entry<BlockPos, Boolean> e : this.predicted.entrySet()) {
+                set(e.getKey(), e.getValue());
+            }
+            this.predicted = null;
+        }
+    }
+
+    /** Client: the server's word on one position. @return true if it changed */
+    public boolean fromServer(BlockPos pos, boolean water) {
+        if (this.predicted != null) {
+            this.predicted.remove(pos);
+        }
+        return set(pos, water);
+    }
+
     /** @return how many positions hold water */
     public int size() {
         return this.count;
@@ -131,6 +170,7 @@ public final class ChunkWater {
             this.sections[s] = null;
         }
         this.count = 0;
+        this.predicted = null;
     }
 
     /** @return every position holding water, as block positions */
