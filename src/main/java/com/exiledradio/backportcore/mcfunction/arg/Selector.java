@@ -569,7 +569,7 @@ public final class Selector {
             case "predicate": {
                 boolean not = negated(r);
                 ResourceLocation id = Ids.read(r);
-                sourceTests.add((e, src) -> predicate(id, e, src) != not);
+                sourceTests.add((e, src) -> predicate(reference(id), e, (WorldServer) e.world, e.getPositionVector()) != not);
                 break;
             }
             default:
@@ -636,23 +636,30 @@ public final class Selector {
         return true;
     }
 
-    /** Tests a data pack predicate file about an entity, as {@code predicate=} and {@code execute if predicate} do. */
-    public static boolean predicate(ResourceLocation id, @Nullable Entity e, Source s) {
+    private static JsonObject reference(ResourceLocation id) {
         JsonObject ref = new JsonObject();
         ref.addProperty("condition", "minecraft:reference");
         ref.addProperty("name", id.toString());
-        return predicate(ref, e, s);
+        return ref;
+    }
+
+    /** Tests a data pack predicate file as {@code execute if predicate} does. */
+    public static boolean predicate(ResourceLocation id, @Nullable Entity e, Source s) {
+        return predicate(reference(id), e, s);
     }
 
     /** Tests a predicate written out (1.20.5's inline {@code execute if predicate {...}}): one condition or a list. */
     public static boolean predicate(com.google.gson.JsonElement ref, @Nullable Entity e, Source s) {
-        com.exiledradio.backportcore.loot.ModernLoot.Context ctx = new com.exiledradio.backportcore.loot.ModernLoot.Context(new Random(), null, null);
-        if (e != null) {
-            ctx = ctx.about(e, (WorldServer) e.world, s.pos);
-        } else {
-            ctx = ctx.at(new net.minecraft.util.math.BlockPos(s.pos));
-        }
-        return com.exiledradio.backportcore.loot.ModernLoot.test(ref, ctx);
+        return predicate(ref, e, s.world, s.pos);
+    }
+
+    /**
+     * {@code execute if predicate} asks in the source's world and place, with or without an entity (the console, a
+     * command block, {@code positioned}, {@code in}); {@code predicate=} where each entity is.
+     */
+    private static boolean predicate(com.google.gson.JsonElement ref, @Nullable Entity e, WorldServer world, net.minecraft.util.math.Vec3d at) {
+        return com.exiledradio.backportcore.loot.ModernLoot.test(ref,
+                new com.exiledradio.backportcore.loot.ModernLoot.Context(new Random(), null, null).about(e, world, at));
     }
 
     /** @return a living entity's effective health, for checks */
