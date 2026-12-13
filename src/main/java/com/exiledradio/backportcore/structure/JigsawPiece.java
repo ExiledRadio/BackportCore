@@ -5,12 +5,15 @@ import com.exiledradio.backportcore.BackportCore;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureComponent;
 import net.minecraft.world.gen.structure.template.TemplateManager;
 
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Random;
 import java.util.function.IntBinaryOperator;
 
@@ -116,12 +119,27 @@ public class JigsawPiece extends StructureComponent {
 
     /**
      * The ground for {@code terrain_matching} elements at placement: the column's height in its
-     * chunk, which is loaded (only columns inside the chunk being placed are asked).
+     * chunk, which is loaded (only columns inside the chunk being placed are asked). A chunk's heights
+     * are taken once, before the piece's first block goes in: blocks of a structure never raise today's
+     * {@code WORLD_SURFACE_WG}, and the live height would put each block of a column on top of the last.
      */
     protected IntBinaryOperator surface(World world) {
+        Map<ChunkPos, int[]> before = new HashMap<ChunkPos, int[]>();
         return (x, z) -> {
-            Chunk c = world.getChunkProvider().getLoadedChunk(x >> 4, z >> 4);
-            return c == null ? this.position.getY() : c.getHeightValue(x & 15, z & 15);
+            ChunkPos at = new ChunkPos(x >> 4, z >> 4);
+            int[] heights = before.get(at);
+            if (heights == null) {
+                Chunk c = world.getChunkProvider().getLoadedChunk(at.x, at.z);
+                if (c == null) {
+                    return this.position.getY();
+                }
+                heights = new int[256];
+                for (int i = 0; i < 256; i++) {
+                    heights[i] = c.getHeightValue(i & 15, i >> 4);
+                }
+                before.put(at, heights);
+            }
+            return heights[(z & 15) << 4 | x & 15];
         };
     }
 
