@@ -28,6 +28,9 @@
     recipes and commands (`structure.ModernItems`).
 *   A window title set by another mod stays (Custom Window Title, or any mod that names the window): Core's 1.15.2 title
     now only replaces the game's own (`presentation.versions.TitleOwner`).
+*   Data pack structures: `terrain_matching` pieces taller than one block no longer come apart. Each block of a column
+    stood on the one placed before it, with growing gaps (the palisade of Dungeons and Taverns' pillager outpost);
+    the ground's height is now read before the piece is built (`structure.JigsawPiece`).
 *   Iron golems no longer spin in place in deep water. Mobs that cannot swim path along the water's floor (P184,
     `entity.WaterFloorPath`), and golems step up whole blocks, both as in today's game, so they walk across and out.
 *   Placing the last armor stand or block of a stack counts in its `minecraft.used` statistic (P183); Armor Stand Arms
