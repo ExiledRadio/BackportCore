@@ -163,6 +163,16 @@ final class WorldPackTests {
             check("worldpacks: reload gives the same registry ids", WorldRecipes.ids().equals(serverIds), WorldRecipes.ids() + " vs " + serverIds);
             check("worldpacks: and no doubled smelting entry", smelt(new ItemStack(Items.CLAY_BALL)).getItem() == Items.EMERALD
                     && WorldRecipes.smelting == 1);
+            net.minecraft.entity.player.EntityPlayerMP p = PoseTests.player((net.minecraft.world.WorldServer) world, "Book");
+            p.getRecipeBook().unlock(CraftingManager.getRecipe(NEW));
+            p.getRecipeBook().markNew(CraftingManager.getRecipe(NEW));
+            String threw = "";
+            try {
+                WorldRecipes.sendBook(p);
+            } catch (Throwable t) {
+                threw = t.toString();
+            }
+            check("worldpacks: a player's unlocked world recipes are sent on a dedicated server", threw.isEmpty(), threw);
         });
 
         then(1, "worldpacks: sync packet, as a remote client with Core applies it", world -> {

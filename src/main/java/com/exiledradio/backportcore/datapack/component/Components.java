@@ -191,7 +191,7 @@ public final class Components {
     }
 
     /** Components whose value is raw NBT: read back as SNBT strings and compared as NBT. */
-    private static final Set<String> RAW_NBT = new HashSet<String>(Arrays.asList(
+    static final Set<String> RAW_NBT = new HashSet<String>(Arrays.asList(
             "minecraft:custom_data", "minecraft:block_entity_data", "minecraft:entity_data", "minecraft:bucket_entity_data"));
 
     /**
@@ -405,6 +405,11 @@ public final class Components {
     }
 
     // ---- helpers
+
+    /** A number as JSON that keeps its NBT type when it is read back ({@code 1b} stays a byte). Since 1.9.0. */
+    public static com.google.gson.JsonPrimitive number(net.minecraft.nbt.NBTPrimitive n) {
+        return Nbt.number(n);
+    }
 
     /** @return item NBT written as SNBT (a string) or as a JSON object; null when it does not read */
     @Nullable

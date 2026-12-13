@@ -208,6 +208,7 @@ public final class PackRepository {
             globalPacks = null;
             WORLD_PACKS.clear();
         }
+        com.exiledradio.backportcore.loot.PackLootTables.forget();
     }
 
     /** @return the drop-in packs ({@code structures/}, then {@code datapacks/}), enabled or not, lowest first */

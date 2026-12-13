@@ -152,9 +152,7 @@ public final class ItemCommands {
             return new JsonPrimitive(((NBTTagByte) t).getByte() == 1);
         }
         if (t instanceof NBTPrimitive) {
-            byte id = t.getId();
-            NBTPrimitive p = (NBTPrimitive) t;
-            return id == 5 || id == 6 ? new JsonPrimitive(p.getDouble()) : new JsonPrimitive(p.getLong());
+            return com.exiledradio.backportcore.datapack.component.Components.number((NBTPrimitive) t);
         }
         return new JsonPrimitive(t.toString());
     }
@@ -474,43 +472,28 @@ public final class ItemCommands {
     }
 
     private static List<ItemStack> kill(Source s, Entity e) throws CommandSyntaxException {
-        if (!(e instanceof EntityLiving)) {
+        if (!(e instanceof EntityLivingBase)) {
             throw NO_LOOT_TABLE.create(e.getName());
         }
-        ResourceLocation id = lootTable((EntityLiving) e);
+        ResourceLocation id;
+        if (e instanceof EntityLiving) {
+            id = com.exiledradio.backportcore.loot.MobTables.of((EntityLiving) e);
+            if (id == null) {
+                id = com.exiledradio.backportcore.loot.PackLootTables.forTableless(e);
+            }
+        } else {
+            // Players and armor stands have a table today, empty unless a pack fills it.
+            id = e instanceof EntityPlayer ? com.exiledradio.backportcore.loot.PlayerLoot.TABLE : new ResourceLocation("minecraft", "entities/armor_stand");
+            if (com.exiledradio.backportcore.loot.PackLootTables.find(id.toString()) == null) {
+                return Collections.emptyList();
+            }
+        }
         if (id == null) {
             throw NO_LOOT_TABLE.create(e.getName());
         }
         DamageSource damage = s.entity instanceof EntityPlayer ? DamageSource.causePlayerDamage((EntityPlayer) s.entity)
                 : s.entity instanceof EntityLivingBase ? DamageSource.causeMobDamage((EntityLivingBase) s.entity) : DamageSource.GENERIC;
         return table(s, id, e, damage, 0);
-    }
-
-    private static Method lootTableMethod;
-
-    @Nullable
-    private static ResourceLocation lootTable(EntityLiving e) {
-        try {
-            ResourceLocation set = net.minecraftforge.fml.common.ObfuscationReflectionHelper.getPrivateValue(EntityLiving.class, e, "field_184659_bA");
-            if (set != null) {
-                return set;
-            }
-        } catch (RuntimeException ignored) {
-            // no deathLootTable field by that name: ask the entity
-        }
-        try {
-            if (lootTableMethod == null) {
-                for (Method m : EntityLiving.class.getDeclaredMethods()) {
-                    if ((m.getName().equals("getLootTable") || m.getName().equals("func_184647_J")) && m.getParameterCount() == 0) {
-                        m.setAccessible(true);
-                        lootTableMethod = m;
-                    }
-                }
-            }
-            return lootTableMethod == null ? null : (ResourceLocation) lootTableMethod.invoke(e);
-        } catch (ReflectiveOperationException ex) {
-            return null;
-        }
     }
 
     private static List<ItemStack> fish(CommandContext<Source> ctx, ItemStack tool) throws CommandSyntaxException {

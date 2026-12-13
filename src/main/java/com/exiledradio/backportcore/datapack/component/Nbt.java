@@ -19,6 +19,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagLong;
 import net.minecraft.nbt.NBTTagLongArray;
 import net.minecraft.nbt.NBTTagString;
+import net.minecraftforge.common.util.Constants;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
 
@@ -43,14 +44,8 @@ final class Nbt {
         if (tag instanceof NBTTagString) {
             return new JsonPrimitive(((NBTTagString) tag).getString());
         }
-        if (tag instanceof NBTTagDouble || tag instanceof NBTTagFloat) {
-            return new JsonPrimitive(((NBTPrimitive) tag).getDouble());
-        }
-        if (tag instanceof NBTTagLong) {
-            return new JsonPrimitive(((NBTTagLong) tag).getLong());
-        }
         if (tag instanceof NBTPrimitive) {
-            return new JsonPrimitive(((NBTPrimitive) tag).getInt());
+            return number((NBTPrimitive) tag);
         }
         if (tag instanceof NBTTagIntArray) {
             JsonArray a = new JsonArray();
@@ -87,9 +82,72 @@ final class Nbt {
         return o;
     }
 
+    /** A number as JSON that keeps its NBT type, so {@link #fromJson} gives the same tag back. */
+    public static JsonPrimitive number(NBTPrimitive n) {
+        switch (n.getId()) {
+            case Constants.NBT.TAG_BYTE:
+                return new JsonPrimitive(n.getByte());
+            case Constants.NBT.TAG_SHORT:
+                return new JsonPrimitive(n.getShort());
+            case Constants.NBT.TAG_LONG:
+                return new JsonPrimitive(n.getLong());
+            case Constants.NBT.TAG_FLOAT:
+                return new JsonPrimitive(n.getFloat());
+            case Constants.NBT.TAG_DOUBLE:
+                return new JsonPrimitive(n.getDouble());
+            default:
+                return new JsonPrimitive(n.getInt());
+        }
+    }
+
+    /** A number of a JSON file takes the smallest type that holds it, as today's game reads one; one made from a tag keeps its type. */
+    private static NBTBase number(Number n, String text) {
+        if (n instanceof Byte) {
+            return new NBTTagByte(n.byteValue());
+        }
+        if (n instanceof Short) {
+            return new net.minecraft.nbt.NBTTagShort(n.shortValue());
+        }
+        if (n instanceof Integer) {
+            return new NBTTagInt(n.intValue());
+        }
+        if (n instanceof Long) {
+            return new NBTTagLong(n.longValue());
+        }
+        if (n instanceof Float) {
+            return new NBTTagFloat(n.floatValue());
+        }
+        java.math.BigDecimal d = new java.math.BigDecimal(text);
+        try {
+            long l = d.longValueExact();
+            return l == (byte) l ? new NBTTagByte((byte) l) : l == (short) l ? new net.minecraft.nbt.NBTTagShort((short) l)
+                    : l == (int) l ? new NBTTagInt((int) l) : new NBTTagLong(l);
+        } catch (ArithmeticException decimal) {
+            return d.floatValue() == d.doubleValue() ? new NBTTagFloat(d.floatValue()) : new NBTTagDouble(d.doubleValue());
+        }
+    }
+
+    /** Puts a list's numbers in one type: 1.12.2's lists hold one kind. */
+    private static NBTBase widen(NBTPrimitive n, int type) {
+        switch (type) {
+            case Constants.NBT.TAG_BYTE:
+                return n.copy();
+            case Constants.NBT.TAG_SHORT:
+                return new net.minecraft.nbt.NBTTagShort(n.getShort());
+            case Constants.NBT.TAG_INT:
+                return new NBTTagInt(n.getInt());
+            case Constants.NBT.TAG_LONG:
+                return new NBTTagLong(n.getLong());
+            case Constants.NBT.TAG_FLOAT:
+                return new NBTTagFloat(n.getFloat());
+            default:
+                return new NBTTagDouble(n.getDouble());
+        }
+    }
+
     /**
-     * @return the JSON as NBT: true/false as bytes, whole numbers as ints (longs past int), others as doubles; a list
-     *         of mixed kinds keeps the first kind's (NBT lists hold one kind)
+     * @return the JSON as NBT: true/false as bytes, numbers as {@link #number(Number, String)}; a list of numbers takes
+     *         the widest type among them, one of other mixed kinds keeps the first kind's
      */
     static NBTBase fromJson(JsonElement e) {
         if (e == null || e.isJsonNull()) {
@@ -101,19 +159,19 @@ final class Nbt {
                 return new NBTTagByte((byte) (p.getAsBoolean() ? 1 : 0));
             }
             if (p.isNumber()) {
-                double d = p.getAsDouble();
-                if (d == Math.rint(d) && !p.getAsString().contains(".") && !p.getAsString().contains("e")) {
-                    long l = p.getAsLong();
-                    return l == (int) l ? new NBTTagInt((int) l) : new NBTTagLong(l);
-                }
-                return new NBTTagDouble(d);
+                return number(p.getAsNumber(), p.getAsString());
             }
             return new NBTTagString(p.getAsString());
         }
         if (e.isJsonArray()) {
             NBTTagList list = new NBTTagList();
+            int type = 0;
+            for (JsonElement c : e.getAsJsonArray()) {
+                type = c.isJsonPrimitive() && type >= 0 && !c.getAsJsonPrimitive().isString() ? Math.max(type, fromJson(c).getId()) : -1;
+            }
             for (JsonElement c : e.getAsJsonArray()) {
                 NBTBase n = fromJson(c);
+                n = type > 0 ? widen((NBTPrimitive) n, type) : n;
                 if (list.tagCount() == 0 || list.getTagType() == n.getId()) {
                     list.appendTag(n);
                 }
@@ -186,15 +244,15 @@ final class Nbt {
                 if (!json) {
                     return new Text(null, s);
                 }
-                c = ITextComponent.Serializer.jsonToComponent(s);
+                com.google.gson.stream.JsonReader r = new com.google.gson.stream.JsonReader(new java.io.StringReader(s));
+                r.setLenient(true);
+                c = com.exiledradio.backportcore.mcfunction.text.Texts.build(new com.google.gson.JsonParser().parse(r));
             } else {
-                c = ITextComponent.Serializer.fromJsonLenient(e.toString());
+                // with 1.19.4's fallback for a translation no mod or pack has
+                c = com.exiledradio.backportcore.mcfunction.text.Texts.build(e);
             }
         } catch (RuntimeException ex) {
             return e.isJsonPrimitive() ? new Text(null, e.getAsString()) : null;
-        }
-        if (c == null) {
-            return null;
         }
         if (c instanceof TextComponentTranslation && c.getSiblings().isEmpty() && ((TextComponentTranslation) c).getFormatArgs().length == 0) {
             // A lone translation stays one (1.12.2's LocName), so each client reads it in its own language. Its style

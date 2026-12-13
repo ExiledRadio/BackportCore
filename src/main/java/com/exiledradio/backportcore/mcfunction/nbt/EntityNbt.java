@@ -56,6 +56,15 @@ public final class EntityNbt {
             // a villager: today's VillagerData, for nbt tests
             out.setTag("VillagerData", com.exiledradio.backportcore.structure.ModernNbt.villagerData(raw));
         }
+        // 1.12.2 writes these only when they are true; today's game always does
+        if (raw.hasKey("ExplosionRadius", 99) && !out.hasKey("powered")) {
+            out.setBoolean("powered", false);
+        }
+        if (raw.hasKey("ConversionTime", 99) || raw.hasKey("DrownedConversionTime", 99) || raw.hasKey("CanBreakDoors", 99)) {
+            if (!out.hasKey("IsBaby")) {
+                out.setBoolean("IsBaby", false);
+            }
+        }
         // today's custom "data" on any entity (a marker keeps its own), kept in Forge's entity data
         NBTTagCompound forge = raw.getCompoundTag("ForgeData");
         if (!out.hasKey("data") && forge.hasKey(DATA, 10)) {
@@ -153,6 +162,19 @@ public final class EntityNbt {
             }
             out.removeTag("active_effects");
             out.setTag("ActiveEffects", legacy);
+        }
+        if (modern.hasKey("Passengers", 9)) {
+            NBTTagList riders = modern.getTagList("Passengers", 10);
+            NBTTagList legacy = new NBTTagList();
+            for (int i = 0; i < riders.tagCount(); i++) {
+                NBTTagCompound rider = toLegacy(riders.getCompoundTagAt(i));
+                String id = riders.getCompoundTagAt(i).getString("id");
+                net.minecraft.util.ResourceLocation known = com.exiledradio.backportcore.mcfunction.cmd.EntityCommands
+                        .legacyEntity(com.exiledradio.backportcore.util.ResourceIds.of(id));
+                rider.setString("id", known == null ? id : known.toString());
+                legacy.appendTag(rider);
+            }
+            out.setTag("Passengers", legacy);
         }
         if (modern.hasKey("equipment", 10)) {
             NBTTagCompound eq = (NBTTagCompound) legacify(modern.getCompoundTag("equipment"));
@@ -277,16 +299,28 @@ public final class EntityNbt {
         return out;
     }
 
+    /**
+     * 1.12.2's one wooden button, pressure plate and trapdoor for another wood's, which packs give an entity to carry
+     * components; EMPTY for anything else.
+     */
+    private static ItemStack oak(String id) {
+        java.util.regex.Matcher m = WOODEN.matcher(id);
+        return !m.matches() ? ItemStack.EMPTY : ModernItems.stack("minecraft:oak_" + m.group(1));
+    }
+
+    private static final java.util.regex.Pattern WOODEN = java.util.regex.Pattern.compile(
+            "(?:minecraft:)?(?:spruce|birch|jungle|acacia|dark_oak|mangrove|cherry|bamboo|pale_oak|crimson|warped)_(button|pressure_plate|trapdoor)");
+
     /** A stack from today's item compound: {@code {id, Count, tag}} or {@code {id, count, components}}; EMPTY if unknown. */
     public static ItemStack stack(NBTTagCompound modern) {
         String id = modern.getString("id");
         ItemStack base = ModernItems.stack(id);
         if (base.isEmpty()) {
             Item item = Item.REGISTRY.getObject(com.exiledradio.backportcore.util.ResourceIds.of(id));
-            if (item == null) {
-                return ItemStack.EMPTY;
+            base = item == null ? oak(id) : new ItemStack(item);
+            if (base.isEmpty()) {
+                return base;
             }
-            base = new ItemStack(item);
         }
         int count = modern.hasKey("count", 99) ? modern.getInteger("count") : modern.hasKey("Count", 99) ? modern.getByte("Count") : 1;
         base.setCount(Math.max(1, count));
@@ -356,7 +390,7 @@ public final class EntityNbt {
     public static NBTTagCompound blockToLegacy(NBTTagCompound modern) {
         NBTTagCompound out = (NBTTagCompound) legacify(modern);
         if (modern.hasKey("CustomName")) {
-            out.setString("CustomName", Texts.plain(modern.getTag("CustomName")));
+            out.setString("CustomName", Texts.legacyText(modern.getTag("CustomName")));
         }
         return out;
     }

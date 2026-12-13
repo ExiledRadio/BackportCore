@@ -173,7 +173,7 @@ final class AdvancementPackTests {
                     jp.parse("[{\"condition\":\"minecraft:entity_properties\",\"entity\":\"this\",\"predicate\":{\"type\":\"minecraft:player\","
                             + "\"flags\":{\"is_sneaking\":false},\"location\":{\"dimension\":\"minecraft:overworld\"}}}]"), fake, null, f121), "");
             check("predicates: an unknown test is false", !com.exiledradio.backportcore.predicate.ModernPredicates.entity(
-                    jp.parse("{\"movement\":{\"speed\":{\"min\":0}}}"), fake, null, f121), "");
+                    jp.parse("{\"bcst_nothing\":{\"min\":0}}"), fake, null, f121), "");
             ModernLoot.Context lctx = new ModernLoot.Context(new Random(1), null, f121).about(fake, ws, null);
             boolean here70 = ModernLoot.test(jp.parse("{\"condition\":\"minecraft:location_check\",\"predicate\":{\"position\":{\"y\":{\"min\":69,\"max\":71}}}}"), lctx);
             boolean value = ModernLoot.test(jp.parse("{\"condition\":\"minecraft:value_check\",\"value\":3,\"range\":{\"min\":1,\"max\":5}}"), lctx)

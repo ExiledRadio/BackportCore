@@ -69,6 +69,11 @@ public final class PackLootTables {
     PackLootTables() {
     }
 
+    /** The packs changed: every table is read again. Since 1.9.0. */
+    public static void forget() {
+        CACHE.clear();
+    }
+
     /** @return the topmost data pack's table of that id (today's or a release's name), or null */
     @Nullable
     public static Found find(String id) {
@@ -148,6 +153,11 @@ public final class PackLootTables {
                 f = find(modern);
             }
         }
+        if (f == null && id.getPath().startsWith("entities/") && !"minecraft".equals(id.getNamespace())
+                && com.exiledradio.backportcore.settings.Family.get(id.getNamespace()) != null) {
+            // A family backport's mob: its table is today's minecraft one.
+            f = find("minecraft:" + id.getPath());
+        }
         return f;
     }
 
@@ -168,6 +178,54 @@ public final class PackLootTables {
         }
         event.setTable(made);
         BackportCore.LOGGER.debug("Loot table {} from data pack file {}.", event.getName(), found.path);
+    }
+
+    /**
+     * The table a pack has for a family backport's mob that drops without one ({@code dropFewItems}): the warden's, the
+     * ravager's. Null for any other mob, and with no pack's table. Since 1.9.0.
+     */
+    @Nullable
+    public static ResourceLocation forTableless(net.minecraft.entity.Entity mob) {
+        ResourceLocation id = net.minecraft.entity.EntityList.getKey(mob);
+        if (id == null || "minecraft".equals(id.getNamespace()) || com.exiledradio.backportcore.settings.Family.get(id.getNamespace()) == null) {
+            return null;
+        }
+        ResourceLocation today = new ResourceLocation("minecraft", "entities/" + id.getPath());
+        return find(today.toString()) == null ? null : today;
+    }
+
+    /** {@link #forTableless} in place of what such a mob dropped itself; what it wore or held stays. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onMobDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
+        net.minecraft.entity.EntityLivingBase mob = event.getEntityLiving();
+        if (!(mob instanceof net.minecraft.entity.EntityLiving) || !(mob.world instanceof net.minecraft.world.WorldServer) || mob.isChild()
+                || !PackRepository.active()) {
+            return;
+        }
+        ResourceLocation id = forTableless(mob);
+        if (id == null || MobTables.of((net.minecraft.entity.EntityLiving) mob) != null) {
+            return;
+        }
+        List<net.minecraft.item.ItemStack> drops;
+        try {
+            drops = PlayerLoot.roll(mob, id, event.getSource());
+        } catch (RuntimeException e) {
+            BackportCore.LOGGER.error("The data pack loot table {} could not be rolled; the mob's own drops are kept.", id, e);
+            return;
+        }
+        event.getDrops().removeIf(item -> {
+            for (net.minecraft.inventory.EntityEquipmentSlot slot : net.minecraft.inventory.EntityEquipmentSlot.values()) {
+                if (mob.getItemStackFromSlot(slot) == item.getItem()) {
+                    return false;
+                }
+            }
+            return true;
+        });
+        for (net.minecraft.item.ItemStack stack : drops) {
+            net.minecraft.entity.item.EntityItem item = new net.minecraft.entity.item.EntityItem(mob.world, mob.posX, mob.posY, mob.posZ, stack);
+            item.setDefaultPickupDelay();
+            event.getDrops().add(item);
+        }
     }
 
     /** The block entity of the last block a player broke, saved before 1.12.2 removed it (copy functions read it). */
@@ -230,7 +288,7 @@ public final class PackLootTables {
                 : event.getHarvester().getHeldItemMainhand();
         ModernLoot.Context ctx = new ModernLoot.Context(event.getWorld().rand, null, found.format)
                 .forBlock((net.minecraft.world.WorldServer) event.getWorld(), tool).at(event.getPos())
-                .withBlockEntity(blockEntity(event.getWorld(), event.getPos()));
+                .withBlockEntity(blockEntity(event.getWorld(), event.getPos())).withState(event.getState()).by(event.getHarvester());
         List<net.minecraft.item.ItemStack> drops = ModernLoot.roll(found.json, ctx);
         event.getDrops().clear();
         for (net.minecraft.item.ItemStack stack : drops) {

@@ -26,7 +26,6 @@ import com.exiledradio.backportcore.mcfunction.arg.Things;
 import com.exiledradio.backportcore.mcfunction.nbt.DataTarget;
 import com.exiledradio.backportcore.mcfunction.nbt.NbtArgs;
 import com.exiledradio.backportcore.mcfunction.nbt.NbtPath;
-import com.exiledradio.backportcore.tag.Tags;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -59,7 +58,6 @@ import net.minecraft.util.math.BlockPos;
 import com.exiledradio.backportcore.mcfunction.Rot;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.WorldServer;
-import net.minecraft.world.biome.Biome;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
 import java.util.ArrayList;
@@ -360,12 +358,9 @@ public final class ExecuteCommands {
         head.then(literal("dimension").then(test(argument("dimension", Dimensions.dimension()), root, positive,
                 ctx -> Dimensions.world(ctx, "dimension") == ctx.getSource().world)));
         head.then(literal("biome").then(argument("pos", Coords.blockPos()).then(test(argument("biome", Ids.tagged()), root, positive, ctx -> {
-            Biome b = ctx.getSource().world.getBiome(Coords.loadedBlockPos(ctx, "pos"));
             Ids.Tagged want = Ids.tagged(ctx, "biome");
-            if (want.tag) {
-                return Tags.biome(want.id.toString()).contains(b);
-            }
-            return want.id.equals(b.getRegistryName());
+            return com.exiledradio.backportcore.predicate.ModernPredicates.biomeIs((want.tag ? "#" : "") + want.id,
+                    ctx.getSource().world, Coords.loadedBlockPos(ctx, "pos"));
         }))));
         return head;
     }

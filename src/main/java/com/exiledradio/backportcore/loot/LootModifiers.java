@@ -126,6 +126,8 @@ public final class LootModifiers {
         ModernConditions.register();
         MinecraftForge.EVENT_BUS.register(new LootHooks());
         MinecraftForge.EVENT_BUS.register(new PackLootTables());
+        MinecraftForge.EVENT_BUS.register(new PlayerLoot());
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.predicate.EntityTests());
     }
 
     // ---------------------------------------------------------------------------------------------

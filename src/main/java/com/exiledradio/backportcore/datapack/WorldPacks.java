@@ -40,7 +40,16 @@ public final class WorldPacks {
         WorldRecipes.load(server);
         if (server != null && !server.isDedicatedServer() && FMLCommonHandler.instance().getSide().isClient()) {
             // A local game's client shares the registry: its recipe book table is rebuilt on the client thread.
-            com.exiledradio.backportcore.datapack.client.WorldPackSyncClient.rebuildLater();
+            // Recipe ids may have moved, so it takes over what the server's books know (copied here, on the server thread).
+            java.util.Map<java.util.UUID, net.minecraft.stats.RecipeBook> books = new java.util.HashMap<java.util.UUID, net.minecraft.stats.RecipeBook>();
+            if (server.getPlayerList() != null) {
+                for (net.minecraft.entity.player.EntityPlayerMP p : server.getPlayerList().getPlayers()) {
+                    net.minecraft.stats.RecipeBook copy = new net.minecraft.stats.RecipeBook();
+                    copy.copyFrom(p.getRecipeBook());
+                    books.put(p.getUniqueID(), copy);
+                }
+            }
+            com.exiledradio.backportcore.datapack.client.WorldPackSyncClient.rebuildLater(books);
         }
         WorldPackSync.loaded(server);
     }

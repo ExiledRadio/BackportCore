@@ -123,7 +123,7 @@ public final class ModernLoot {
             "set_book_cover", "set_written_book_pages", "set_writable_book_pages", "set_fireworks", "set_firework_explosion",
             "set_banner_pattern", "set_loot_table", "fill_player_head", "toggle_tooltips", "set_random_potion", "copy_name",
             "copy_nbt", "copy_custom_data", "copy_components", "set_contents", "modify_contents", "set_components",
-            "set_custom_model_data", "set_stew_effect"));
+            "set_custom_model_data", "set_stew_effect", "filtered"));
 
     /**
      * Rolls a table by its modern id: a data pack's first, then a mod's own source, then 1.12.2's
@@ -193,6 +193,15 @@ public final class ModernLoot {
         /** The entity a predicate is about ({@code this}), when there is no 1.12.2 loot context. Since 1.9.0. */
         @Nullable
         private Entity self;
+        /** The broken block, or null. Since 1.9.0. */
+        @Nullable
+        private net.minecraft.block.state.IBlockState state;
+
+        /** The block a roll or a predicate is about ({@code block_state_property}, {@code match_block}). Since 1.9.0. */
+        public Context withState(@Nullable net.minecraft.block.state.IBlockState state) {
+            this.state = state;
+            return this;
+        }
 
         /**
          * A predicate about an entity (an advancement's player, an entity test's list of loot conditions): {@code this}
@@ -202,6 +211,12 @@ public final class ModernLoot {
             this.self = entity;
             this.blockWorld = world;
             this.origin = origin == null ? new net.minecraft.util.math.BlockPos(entity) : new net.minecraft.util.math.BlockPos(origin);
+            return this;
+        }
+
+        /** {@code this} of a block's drops: who broke it, or null. Since 1.9.0. */
+        public Context by(@Nullable Entity entity) {
+            this.self = entity;
             return this;
         }
 
@@ -247,6 +262,7 @@ public final class ModernLoot {
             c.origin = this.origin;
             c.blockEntity = this.blockEntity;
             c.self = this.self;
+            c.state = this.state;
             return c;
         }
 
@@ -275,9 +291,13 @@ public final class ModernLoot {
             return this.legacy != null && this.legacy.getKillerPlayer() != null;
         }
 
+        /** {@code this}: the entity the roll is about; a container's is the player who opens it. */
         @Nullable
         Entity entity() {
-            return this.self != null ? this.self : this.legacy == null ? null : this.legacy.getLootedEntity();
+            if (this.self != null || this.legacy == null) {
+                return this.self;
+            }
+            return this.legacy.getLootedEntity() != null ? this.legacy.getLootedEntity() : this.legacy.getKillerPlayer();
         }
 
         /** {@code entity} of entity_properties: this, the killer (attacker), the direct killer, the killer player. */
@@ -504,19 +524,11 @@ public final class ModernLoot {
             String id = value.getAsString();
             PackLootTables.Found found = PackLootTables.find(id);
             if (found != null) {
-                Context sub = new Context(ctx.random, ctx.legacy, found.format);
-                sub.origin = ctx.origin;
-                sub.depth = ctx.depth;
-                return roll(found.json, sub);
+                return roll(found.json, ctx.reading(found.format));
             }
             JsonElement own = source(id);
             if (own != null && own.isJsonObject()) {
-                Context sub = new Context(ctx.random, ctx.legacy, null);
-                sub.origin = ctx.origin;
-                sub.depth = ctx.depth;
-                sub.blockWorld = ctx.blockWorld;
-                sub.tool = ctx.tool;
-                return roll(own.getAsJsonObject(), sub);
+                return roll(own.getAsJsonObject(), ctx.reading(null));
             }
             WorldServer world = ctx.world();
             if (world == null || ctx.legacy == null) {
@@ -573,7 +585,7 @@ public final class ModernLoot {
             return fallback;
         }
         if (e.isJsonPrimitive()) {
-            return e.getAsFloat();
+            return number(e) ? e.getAsFloat() : (float) ModernNumbers.file(e.getAsString(), ctx, false);
         }
         JsonObject o = e.getAsJsonObject();
         String type = o.has("type") ? name(o.get("type").getAsString()) : (o.has("min") || o.has("max") ? "uniform" : "constant");
@@ -597,8 +609,20 @@ public final class ModernLoot {
                 return sum;
             }
             default:
-                // score, storage, enchantment_level: nothing to read on 1.12.2
-                return 0.0F;
+                return (float) ModernNumbers.of(o, type, ctx, false);
+        }
+    }
+
+    /** A number (or one written as text), not the id of a number provider's file. */
+    private static boolean number(JsonElement e) {
+        if (e.getAsJsonPrimitive().isNumber()) {
+            return true;
+        }
+        try {
+            Double.parseDouble(e.getAsString());
+            return true;
+        } catch (NumberFormatException x) {
+            return false;
         }
     }
 
@@ -607,7 +631,11 @@ public final class ModernLoot {
             return fallback;
         }
         if (e.isJsonPrimitive()) {
-            return Math.round(e.getAsFloat());
+            if (!number(e)) {
+                return (int) ModernNumbers.file(e.getAsString(), ctx, true);
+            }
+            double n = e.getAsDouble();
+            return n == Math.rint(n) ? (int) n : Math.round((float) n);
         }
         JsonObject o = e.getAsJsonObject();
         String type = o.has("type") ? name(o.get("type").getAsString()) : (o.has("min") || o.has("max") ? "uniform" : "constant");
@@ -619,7 +647,10 @@ public final class ModernLoot {
         if ("binomial".equals(type)) {
             return (int) binomial(o, ctx);
         }
-        return Math.round(floatOf(e, ctx, fallback));
+        if ("constant".equals(type)) {
+            return intOf(o.get("value"), ctx, fallback);
+        }
+        return "sum".equals(type) ? Math.round(floatOf(e, ctx, fallback)) : (int) Math.round(ModernNumbers.of(o, type, ctx, true));
     }
 
     private static float binomial(JsonObject o, Context ctx) {
@@ -665,7 +696,7 @@ public final class ModernLoot {
     /** Tests one loot condition or a list that must all hold (a predicate file's shape). Since 1.9.0. */
     public static boolean test(JsonElement conditions, Context ctx) {
         for (JsonElement c : conditions.isJsonArray() ? conditions.getAsJsonArray() : single(conditions)) {
-            if (!c.isJsonObject() || !condition(c.getAsJsonObject(), ctx)) {
+            if (!holds(c, ctx)) {
                 return false;
             }
         }
@@ -678,18 +709,37 @@ public final class ModernLoot {
             return true;
         }
         for (JsonElement c : list) {
-            if (!c.isJsonObject() || !condition(c.getAsJsonObject(), ctx)) {
+            if (!holds(c, ctx)) {
                 return false;
             }
         }
         return true;
     }
 
+    /** One condition, 26.3's id of a predicate file, or a list that must all hold; nothing holds. */
+    static boolean holds(@Nullable JsonElement c, Context ctx) {
+        if (c == null || c.isJsonNull()) {
+            return true;
+        }
+        if (c.isJsonArray()) {
+            return test(c, ctx);
+        }
+        return c.isJsonPrimitive() ? reference(c.getAsString(), ctx) : condition(c.getAsJsonObject(), ctx);
+    }
+
+    /** {@code terms}: a list, or 26.3's one condition or predicate id. */
+    private static JsonArray terms(JsonObject c) {
+        JsonElement t = c.get("terms");
+        return t == null ? new JsonArray() : t.isJsonArray() ? t.getAsJsonArray() : single(t);
+    }
+
     /**
      * {@code random_chance}, {@code random_chance_with_looting}, {@code random_chance_with_enchanted_bonus},
      * {@code killed_by_player}, {@code inverted}, {@code any_of}/{@code alternative}, {@code all_of},
      * {@code survives_explosion} (no explosion rolls these tables), {@code table_bonus} (no tool: its first chance),
-     * {@code entity_properties} and {@code location_check} (through ModernPredicates), {@code value_check}, {@code time_check}, {@code weather_check}; {@code match_tool}
+     * {@code entity_properties} and {@code location_check} (through ModernPredicates), {@code value_check}
+     * (26.3's {@code int_value_check}, {@code float_value_check}), {@code time_check}, {@code weather_check},
+     * {@code block_state_property} and 26.3's {@code match_block} (the broken block); {@code match_tool}
      * and {@code damage_source_properties} are false (no tool or source to test here).
      */
     static boolean condition(JsonObject c, Context ctx) {
@@ -714,18 +764,18 @@ public final class ModernLoot {
                 return ctx.killedByPlayer() != inverse;
             }
             case "inverted":
-                return c.has("term") && !condition(c.getAsJsonObject("term"), ctx);
+                return c.has("term") && !holds(c.get("term"), ctx);
             case "alternative":
             case "any_of":
-                for (JsonElement t : c.getAsJsonArray("terms")) {
-                    if (condition(t.getAsJsonObject(), ctx)) {
+                for (JsonElement t : terms(c)) {
+                    if (holds(t, ctx)) {
                         return true;
                     }
                 }
                 return false;
             case "all_of":
-                for (JsonElement t : c.getAsJsonArray("terms")) {
-                    if (!condition(t.getAsJsonObject(), ctx)) {
+                for (JsonElement t : terms(c)) {
+                    if (!holds(t, ctx)) {
                         return false;
                     }
                 }
@@ -761,7 +811,24 @@ public final class ModernLoot {
             case "entity_scores":
                 return entityScores(c, ctx);
             case "reference":
-                return reference(c, ctx);
+                return reference(string(c, "name", string(c, "id", "")), ctx);
+            case "block_state_property":
+                return ctx.state != null && (!c.has("block") || com.exiledradio.backportcore.predicate.ModernPredicates.isBlock(
+                        c.get("block").getAsString(), ctx.state, ctx.format))
+                        && (!c.has("properties") || com.exiledradio.backportcore.predicate.ModernPredicates.state(c.getAsJsonObject("properties"), ctx.state));
+            case "match_block":
+                return ctx.state != null && com.exiledradio.backportcore.predicate.ModernPredicates.matchBlock(
+                        c.has("predicate") ? c.getAsJsonObject("predicate") : c, ctx.state, ctx.format);
+            case "int_value_check":
+            case "float_value_check": {
+                boolean whole = "int_value_check".equals(type);
+                JsonElement test = c.has("test") ? c.get("test") : c.get("range");
+                float value = whole ? intOf(c.get("value"), ctx, 0) : floatOf(c.get("value"), ctx, 0.0F);
+                if (test != null && (test.isJsonPrimitive() || test.isJsonObject() && test.getAsJsonObject().has("type"))) {
+                    return value == (whole ? intOf(test, ctx, 0) : floatOf(test, ctx, 0.0F));
+                }
+                return com.exiledradio.backportcore.predicate.ModernPredicates.within(range(test, ctx), value);
+            }
             case "location_check": {
                 WorldServer w = ctx.world();
                 net.minecraft.util.math.BlockPos at = ctx.origin();
@@ -821,8 +888,7 @@ public final class ModernLoot {
      * {@code predicates/}), one condition or a list that must all hold, read at that file's format. A name no pack
      * has is false. Since 1.9.0.
      */
-    private static boolean reference(JsonObject c, Context ctx) {
-        String id = string(c, "name", string(c, "id", ""));
+    private static boolean reference(String id, Context ctx) {
         com.exiledradio.backportcore.datapack.PackFiles.Found f = com.exiledradio.backportcore.datapack.PackFiles.find(PREDICATES, id);
         if (f == null) {
             report("predicate " + id + " (no pack has it)");
@@ -834,7 +900,7 @@ public final class ModernLoot {
         Context sub = ctx.reading(f.format);
         sub.depth = ctx.depth + 1;
         for (JsonElement e : f.json.isJsonArray() ? f.json.getAsJsonArray() : single(f.json)) {
-            if (!e.isJsonObject() || !condition(e.getAsJsonObject(), sub)) {
+            if (!holds(e, sub)) {
                 return false;
             }
         }
@@ -847,8 +913,7 @@ public final class ModernLoot {
      * item as it is. Since 1.9.0.
      */
     @Nullable
-    private static ItemStack referenceFunction(JsonObject fn, ItemStack stack, Context ctx) {
-        String id = string(fn, "name", string(fn, "id", ""));
+    private static ItemStack referenceFunction(String id, ItemStack stack, Context ctx) {
         com.exiledradio.backportcore.datapack.PackFiles.Found f = com.exiledradio.backportcore.datapack.PackFiles.find(ITEM_MODIFIERS, id);
         if (f == null) {
             report("item modifier " + id + " (no pack has it)");
@@ -1124,6 +1189,11 @@ public final class ModernLoot {
     static ItemStack functions(JsonArray list, ItemStack stack, Context ctx) {
         for (JsonElement f : list) {
             if (!f.isJsonObject()) {
+                // 26.3 writes an item modifier file's id in place of a function
+                stack = f.isJsonPrimitive() ? referenceFunction(f.getAsString(), stack, ctx) : stack;
+                if (stack == null || stack.isEmpty()) {
+                    return null;
+                }
                 continue;
             }
             JsonObject fn = f.getAsJsonObject();
@@ -1167,7 +1237,7 @@ public final class ModernLoot {
         }
         switch (type) {
             case "reference":
-                return referenceFunction(fn, stack, ctx);
+                return referenceFunction(string(fn, "name", string(fn, "id", "")), stack, ctx);
             case "exploration_map":
                 return explorationMap(fn, stack, ctx);
             case "set_count": {
@@ -1308,6 +1378,12 @@ public final class ModernLoot {
                 return BlockEntityFunctions.setContents(fn, stack, ctx);
             case "modify_contents":
                 return BlockEntityFunctions.modifyContents(fn, stack, ctx);
+            case "filtered": {
+                JsonObject filter = fn.has("item_filter") ? fn.getAsJsonObject("item_filter") : new JsonObject();
+                boolean pass = itemMatches(filter, stack, ctx.format);
+                JsonArray list = pass && fn.has("modifier") ? list(fn, "modifiers", "modifier") : list(fn, "", pass ? "on_pass" : "on_fail");
+                return list != null ? functions(list, stack, ctx) : stack;
+            }
             case "sequence":
             {
                 JsonArray list = list(fn, "functions", "modifier");

@@ -163,7 +163,7 @@ final class ComponentTests {
                         71, Items.POTIONITEM, "{CustomPotionColor:255,CustomPotionEffects:[{Id:1b,Amplifier:1b,Duration:200,Ambient:0b,ShowParticles:1b}]}", -1},
                 {"{\"minecraft:attribute_modifiers\":[{\"type\":\"minecraft:attack_damage\",\"id\":\"bcst:hit\",\"amount\":4.0,\"operation\":\"add_value\",\"slot\":\"mainhand\"}]}",
                         71, Items.STICK, null, -1},
-                {"{\"minecraft:custom_data\":{\"bcst\":{\"n\":3,\"s\":\"x\"}}}", 71, Items.STICK, "{bcst:{n:3,s:\"x\"}}", -1},
+                {"{\"minecraft:custom_data\":{\"bcst\":{\"n\":3,\"s\":\"x\"}}}", 71, Items.STICK, "{bcst:{n:3b,s:\"x\"}}", -1},
                 {"{\"minecraft:custom_data\":\"{bcst:1b}\"}", 41, Items.STICK, "{bcst:1b}", -1},
                 {"{\"minecraft:written_book_content\":{\"title\":{\"raw\":\"T\"},\"author\":\"A\",\"pages\":[{\"raw\":{\"text\":\"p1\"}},\"p2\"]}}", 71,
                         Items.WRITTEN_BOOK, "{title:\"T\",author:\"A\",generation:0,pages:[\"{\\\"text\\\":\\\"p1\\\"}\",\"{\\\"text\\\":\\\"p2\\\"}\"]}", -1},
@@ -185,7 +185,7 @@ final class ComponentTests {
                 {"{\"minecraft:tooltip_display\":{\"hidden_components\":[\"minecraft:enchantments\",\"minecraft:unbreakable\"]}}", 71, Items.STICK,
                         "{HideFlags:5}", -1},
                 {"{\"minecraft:food\":{\"nutrition\":3,\"saturation\":1.5}}", 71, Items.STICK,
-                        "{BCComponents:{\"minecraft:food\":{nutrition:3,saturation:1.5d}}}", -1},
+                        "{BCComponents:{\"minecraft:food\":{nutrition:3b,saturation:1.5f}}}", -1},
                 {"{\"minecraft:recipes\":[\"minecraft:bread\"]}", 71, Items.KNOWLEDGE_BOOK, "{Recipes:[\"minecraft:bread\"]}", -1},
         };
         int roundTrips = 0;
@@ -247,7 +247,7 @@ final class ComponentTests {
         check("components: enchantments sub-predicate refuses a lower level", !Components.matchesPredicates(ench,
                 json("{\"minecraft:enchantments\":[{\"enchantments\":\"minecraft:sharpness\",\"levels\":{\"min\":4}}]}"), null));
         check("components: custom_data sub-predicate", Components.matchesPredicates(
-                Components.apply(new ItemStack(Items.STICK), json("{\"custom_data\":{\"a\":1,\"b\":2}}"), null), json("{\"custom_data\":\"{a:1}\"}"), null));
+                Components.apply(new ItemStack(Items.STICK), json("{\"custom_data\":{\"a\":1,\"b\":2}}"), null), json("{\"custom_data\":\"{a:1b}\"}"), null));
         check("components: unknown sub-predicate fails", !Components.matchesPredicates(ench, json("{\"minecraft:bcst_nothing\":{}}"), null));
     }
 

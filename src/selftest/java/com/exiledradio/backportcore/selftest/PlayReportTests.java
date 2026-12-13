@@ -157,6 +157,48 @@ final class PlayReportTests {
             ItemStack icon = com.exiledradio.backportcore.datapack.component.Components.stack(new JsonParser().parse("{\"id\":\"minecraft:cow_spawn_egg\"}"), null);
             check("play report: an advancement icon's egg keeps its mob", ItemStack.areItemStacksEqual(cow, icon), icon.getTagCompound());
         });
+        then(1, "play report: the player's loot table", world -> {
+            EntityPlayerMP victim = PoseTests.player((WorldServer) world, "Victim");
+            EntityPlayerMP killer = PoseTests.player((WorldServer) world, "Killer");
+            victim.setPosition(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+            killer.setPosition(at.getX() + 1.5, at.getY() + 1, at.getZ() + 0.5);
+            File pack = new File(net.minecraftforge.common.DimensionManager.getCurrentSaveRootDirectory(), "datapacks/bcst_heads");
+            PlaytestChatTests.Recorder r = new PlaytestChatTests.Recorder(world.getMinecraftServer(), world);
+            Source asKiller = Source.of(r).withEntity(killer);
+            world.spawnEntity(victim);
+            Engine.get().run(asKiller, "loot spawn ~ ~ ~ kill " + victim.getUniqueID());
+            check("play report: loot kill on a player with no pack gives nothing, and no error", r.heard.toString().contains("0 items"), r.heard);
+            r.heard.clear();
+            try {
+                write(new File(pack, "pack.mcmeta"), "{\"pack\":{\"description\":\"heads\",\"min_format\":[129,0],\"max_format\":[129,0]}}");
+                write(new File(pack, "data/minecraft/loot_table/entities/player.json"), "{\"type\":\"minecraft:entity\",\"pools\":[{\"rolls\":1,"
+                        + "\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:player_head\",\"modifier\":[{\"type\":\"minecraft:set_name\","
+                        + "\"entity\":\"this\"},{\"type\":\"minecraft:fill_player_head\",\"entity\":\"this\"}],\"condition\":{\"type\":"
+                        + "\"minecraft:killed_by_player\"}}]}]}");
+            } catch (java.io.IOException e) {
+                throw new RuntimeException(e);
+            }
+            PackRepository.reload();
+            com.exiledradio.backportcore.datapack.WorldPacks.reload(world.getMinecraftServer());
+            world.getLootTableManager().reloadLootTables();
+            Engine.get().run(asKiller, "loot spawn ~ ~ ~ kill " + victim.getUniqueID());
+            check("play report: loot kill on a player gives the pack's head", heads(world, "PoseVictim") == 1, r.heard + " " + heads(world, "PoseVictim"));
+            victim.setHealth(0);
+            victim.onDeath(net.minecraft.util.DamageSource.OUT_OF_WORLD);
+            check("play report: a death no player caused drops no head", heads(world, "PoseVictim") == 0, "");
+            victim.setHealth(20);
+            world.getGameRules().setOrCreateGameRule("keepInventory", "true");
+            net.minecraftforge.fml.common.ObfuscationReflectionHelper.setPrivateValue(EntityPlayerMP.class, victim, 0, "field_147101_bU");
+            victim.hurtResistantTime = 0;
+            boolean hit = victim.attackEntityFrom(net.minecraft.util.DamageSource.causePlayerDamage(killer), 1000);
+            world.getGameRules().setOrCreateGameRule("keepInventory", "false");
+            check("play report: a player killed by a player drops the pack's head", hit && heads(world, "PoseVictim") == 1, hit + " health " + victim.getHealth());
+            world.removeEntityDangerously(victim);
+            FunctionTests.deleteTree(pack);
+            PackRepository.reload();
+            com.exiledradio.backportcore.datapack.WorldPacks.reload(world.getMinecraftServer());
+            world.getLootTableManager().reloadLootTables();
+        });
         then(1, "play report: window title", world -> {
             TitleOwner t = new TitleOwner();
             t.start("Minecraft 1.12.2", false);
@@ -200,6 +242,12 @@ final class PlayReportTests {
         if (asa != null && !asa.isEmpty()) {
             armorStandArms(new File(asa));
         }
+        entityTests();
+        packNbt();
+        String heads = System.getenv("BCST_HEADS");
+        if (heads != null) {
+            mobHeads(new File(heads));
+        }
         golems();
         then(1, "play report: player gone", world -> {
             world.getMinecraftServer().getPlayerList().getPlayers().remove(player);
@@ -207,20 +255,131 @@ final class PlayReportTests {
         });
     }
 
+    private static void copy(File from, File to) throws java.io.IOException {
+        Path src = from.toPath();
+        try (Stream<Path> walk = Files.walk(src)) {
+            for (Path p : walk.collect(Collectors.toList())) {
+                Path out = to.toPath().resolve(src.relativize(p).toString());
+                if (Files.isDirectory(p)) {
+                    Files.createDirectories(out);
+                } else {
+                    Files.copy(p, out, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        }
+    }
+
+    private static boolean is(Entity e, String test) {
+        return com.exiledradio.backportcore.predicate.ModernPredicates.entity(new JsonParser().parse(test), e, e.getPositionVector(), null);
+    }
+
+    /** What Mine Treasure's chests hang on: number types, raw components in commands, and a summoned stand's boots and rider. */
+    static void packNbt() {
+        then(1, "play report: pack NBT", world -> {
+            net.minecraft.nbt.NBTTagCompound n = com.exiledradio.backportcore.datapack.component.Components.nbt(new JsonParser().parse(
+                    "{\"a\":1,\"b\":300,\"c\":70000,\"d\":0.5,\"e\":[1,300],\"f\":0.1}"));
+            check("play report: a file's numbers take the smallest NBT type", n.getTag("a").getId() == 1 && n.getTag("b").getId() == 2
+                    && n.getTag("c").getId() == 3 && n.getTag("d").getId() == 5 && n.getTagList("e", 2).tagCount() == 2 && n.getTag("f").getId() == 6, n.toString());
+            net.minecraft.nbt.NBTTagCompound modern = com.exiledradio.backportcore.datapack.component.Components.nbt(new com.google.gson.JsonPrimitive(
+                    "{equipment:{feet:{id:\"minecraft:acacia_button\",count:1,components:{\"minecraft:custom_data\":{name:\"Drv\"}}}},Passengers:[{id:\"minecraft:item_display\"}]}"));
+            net.minecraft.nbt.NBTTagCompound old = com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.toLegacy(modern);
+            ItemStack feet = new ItemStack(old.getTagList("ArmorItems", 10).getCompoundTagAt(0));
+            check("play report: a wood 1.12.2 lacks gives the oak button, with its data", feet.getItem() == net.minecraft.item.Item.getItemFromBlock(Blocks.WOODEN_BUTTON)
+                    && feet.hasTagCompound() && "Drv".equals(feet.getTagCompound().getString("name")), old.toString());
+            check("play report: a rider's id is the entity here", "backportcore:item_display".equals(old.getTagList("Passengers", 10).getCompoundTagAt(0).getString("id")), old.toString());
+            net.minecraft.nbt.NBTTagCompound view = com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.itemView(feet).getCompoundTag("components");
+            check("play report: commands walk into custom_data", "Drv".equals(view.getCompoundTag("minecraft:custom_data").getString("name")), view.toString());
+            String here = com.exiledradio.backportcore.advancement.AdventuringTime.standingIn(world, at);
+            check("play report: a location's biome is the one the player stands in",
+                    com.exiledradio.backportcore.predicate.ModernPredicates.biomeIs(here, world, at)
+                            && !com.exiledradio.backportcore.predicate.ModernPredicates.biomeIs("#minecraft:is_nether", world, at), here);
+        });
+    }
+
+    /** 26.x's entity tests, each key with and without its namespace. */
+    static void entityTests() {
+        then(1, "play report: 26.x's entity tests", world -> {
+            net.minecraft.entity.monster.EntityZombie z = new net.minecraft.entity.monster.EntityZombie(world);
+            z.setPosition(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+            z.addTag("a");
+            z.addTag("b");
+            z.ticksExisted = 40;
+            z.motionX = 0.1;
+            z.motionY = z.motionZ = 0;
+            z.fallDistance = 5;
+            z.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(Items.IRON_SWORD));
+            EntityCow cow = new EntityCow(world);
+            net.minecraft.entity.passive.EntitySheep sheep = new net.minecraft.entity.passive.EntitySheep(world);
+            sheep.setFleeceColor(net.minecraft.item.EnumDyeColor.SILVER);
+            sheep.setSheared(true);
+            net.minecraft.entity.monster.EntitySlime slime = new net.minecraft.entity.monster.EntitySlime(world);
+            Object[][] tests = {
+                    {z, "entity_type", "'minecraft:zombie'", true}, {z, "entity_type", "'minecraft:cow'", false}, {z, "flags", "{is_baby:false}", true},
+                    {z, "flags", "{is_in_water:true}", false}, {z, "entity_tags", "{any_of:['a','x']}", true}, {z, "entity_tags", "{all_of:['a','x']}", false},
+                    {z, "entity_tags", "{none_of:['x']}", true}, {z, "entity_tags", "{none_of:['b']}", false}, {z, "periodic_tick", "20", true},
+                    {z, "periodic_tick", "3", false}, {z, "movement", "{horizontal_speed:{min:1.9,max:2.1}}", true}, {z, "movement", "{speed:{min:3}}", false},
+                    {z, "movement", "{fall_distance:{min:4}}", true}, {z, "slots", "{'weapon.mainhand':{items:'minecraft:iron_sword'}}", true},
+                    {z, "slots", "{'weapon.offhand':{items:'minecraft:iron_sword'}}", false}, {sheep, "components", "{'minecraft:sheep/color':'light_gray'}", true},
+                    {sheep, "components", "{'minecraft:sheep/color':'red'}", false}, {sheep, "type_specific/sheep", "{sheared:true}", true},
+                    {sheep, "type_specific/sheep", "{sheared:false}", false}, {cow, "components", "{'minecraft:cow/variant':'minecraft:temperate'}", true},
+                    {cow, "components", "{'minecraft:cow/variant':'minecraft:warm'}", false}, {sheep, "components", "{'minecraft:cow/variant':'minecraft:temperate'}", false},
+                    {slime, "type_specific/cube_mob", "{size:{min:1,max:4}}", true}, {cow, "type_specific/cube_mob", "{size:{min:0}}", false},
+                    {cow, "type_specific/raider", "{has_raid:false}", false}, {z, "movement_affected_by", "{dimension:'minecraft:overworld'}", true}};
+            for (Object[] t : tests) {
+                boolean bare = is((Entity) t[0], "{'" + t[1] + "':" + t[2] + "}");
+                boolean full = is((Entity) t[0], "{'minecraft:" + t[1] + "':" + t[2] + "}");
+                check("play report: entity test " + t[1] + " " + t[2] + " is " + t[3], bare == (Boolean) t[3] && full == bare, bare + " " + full);
+            }
+            z.setChild(true);
+            check("play report: a baby zombie is a baby", is(z, "{'minecraft:flags':{is_baby:true}}"), "");
+        });
+    }
+
+    /** The real Mob Heads with its library (5555ff lib), unpacked as {@code a_lib} and {@code b_heads} under this folder. */
+    static void mobHeads(File from) {
+        File lib = new File(PackRepository.globalFolder(), "bcst_heads_a_lib");
+        File heads = new File(PackRepository.globalFolder(), "bcst_heads_b_heads");
+        then(1, "play report: Mob Heads, loaded", world -> {
+            copy(new File(from, "a_lib"), lib);
+            copy(new File(from, "b_heads"), heads);
+            FunctionTests.reload();
+            world.getMinecraftServer().reload();
+        });
+        then(20, "play report: Mob Heads, all rates 100%", world ->
+                System.out.println("[play report] set_1: " + heard(world, "function mob_heads:config/update/set_1")));
+        then(2, "play report: Mob Heads, kills", world -> {
+            EntityPlayerMP killer = PoseTests.player((WorldServer) world, "Hunter");
+            killer.setPosition(at.getX() + 1.5, at.getY() + 1, at.getZ() + 0.5);
+            for (String mob : new String[] {"zombie", "skeleton", "creeper", "cow", "sheep", "spider", "enderman"}) {
+                net.minecraft.entity.EntityLiving e = (net.minecraft.entity.EntityLiving) net.minecraft.entity.EntityList.createEntityByIDFromName(
+                        new net.minecraft.util.ResourceLocation(mob), world);
+                e.setPosition(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+                e.setNoAI(true);
+                world.spawnEntity(e);
+                e.attackEntityFrom(net.minecraft.util.DamageSource.causePlayerDamage(killer), 1000);
+                List<String> got = new java.util.ArrayList<String>();
+                boolean head = false;
+                for (Entity d : new java.util.ArrayList<Entity>(world.loadedEntityList)) {
+                    if (d instanceof net.minecraft.entity.item.EntityItem && !d.isDead) {
+                        ItemStack s = ((net.minecraft.entity.item.EntityItem) d).getItem();
+                        got.add(s.getCount() + " " + s.getDisplayName());
+                        head |= s.getItem() == Items.SKULL;
+                        d.setDead();
+                    }
+                }
+                check("Mob Heads: a " + mob + " a player killed drops its head", head && !got.toString().contains("mob_heads."), got);
+            }
+            FunctionTests.deleteTree(lib);
+            FunctionTests.deleteTree(heads);
+            FunctionTests.reload();
+            world.getMinecraftServer().reload();
+        });
+    }
+
     static void armorStandArms(File from) {
         File to = new File(PackRepository.globalFolder(), "bcst_asa");
         then(1, "play report: Armor Stand Arms, loaded", world -> {
-            Path src = from.toPath();
-            try (Stream<Path> walk = Files.walk(src)) {
-                for (Path p : walk.collect(Collectors.toList())) {
-                    Path out = to.toPath().resolve(src.relativize(p).toString());
-                    if (Files.isDirectory(p)) {
-                        Files.createDirectories(out);
-                    } else {
-                        Files.copy(p, out, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                    }
-                }
-            }
+            copy(from, to);
             FunctionTests.reload();
             world.getMinecraftServer().reload();
         });
@@ -266,6 +425,28 @@ final class PlayReportTests {
     /** Two pools 4 deep with stairs up at the far side: golem 0 with 1.12.2's path, golem 1 with P184's. */
     static BlockPos pool(int i) {
         return at.add(0, 10, 20 + i * 14);
+    }
+
+    private static void write(File f, String text) throws java.io.IOException {
+        f.getParentFile().mkdirs();
+        Files.write(f.toPath(), text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    /** Takes away the dropped heads of this player, and counts them. */
+    private static int heads(World world, String owner) {
+        int n = 0;
+        for (Entity e : new java.util.ArrayList<Entity>(world.loadedEntityList)) {
+            if (e instanceof net.minecraft.entity.item.EntityItem && !e.isDead) {
+                ItemStack s = ((net.minecraft.entity.item.EntityItem) e).getItem();
+                if (s.getItem() == Items.SKULL && s.getMetadata() == 3) {
+                    if (s.hasTagCompound() && s.getTagCompound().toString().contains(owner)) {
+                        n++;
+                    }
+                    e.setDead();
+                }
+            }
+        }
+        return n;
     }
 
     static void golems() {

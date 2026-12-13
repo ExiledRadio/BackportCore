@@ -1,5 +1,28 @@
 # 1.9.0 (in progress)
 
+*   Packs' loot tables for the family's own mobs work: the warden, ravager, hoglin, drowned and the rest drop what
+    `minecraft:entities/<mob>` says, as 1.12.2's mobs did already.
+*   Loot numbers read `storage`, `score` and 26.3's arithmetic, choices and number files. They were 0, so Mob Heads and
+    Mine Treasure never dropped anything.
+*   Loot conditions read 26.3's `int_value_check`, `float_value_check`, `match_block` and the id of a predicate file in place of
+    a condition, and `block_state_property`; loot functions read `filtered` and the id of an item modifier file, and
+    `set_contents` and `modify_contents` fill bundles. `this` in a
+    block's table is the player who broke it, also in a table it points to, which had lost the tool as well; in a
+    container's table it is the player who opens it.
+*   Entity predicates read every 26.x key with its namespace (`minecraft:entity_type`), which were false, and the tests
+    `movement`, `movement_affected_by`, `periodic_tick`, `entity_tags`, `slots`, `components` and `predicates` (variants and colors),
+    `type_specific/cube_mob`, `raider` and `sheep`, and the flags `is_in_water` and `is_fall_flying`. A baby zombie is a baby.
+*   Biome tests in loot, predicates and `/execute if biome` know the biome at the block's height (lush caves, deep dark,
+    Caves & Cliffs' 3D biomes), not only the column's.
+*   Numbers in a pack's `custom_data` take the smallest NBT type, as today's game stores them, so `custom_data~{treasure:1b}`
+    matches; `/data` walks into `custom_data` (it was one string).
+*   `/summon`: riders (`Passengers`) by today's entity names, and equipment made of a wooden button, pressure plate or trapdoor 1.12.2
+    has only in oak. A block's `CustomName` keeps its color.
+*   A data pack's `minecraft:entities/player` loot table drops when a player dies (1.12.2 never read one), and `/loot ... kill`
+    takes players and armor stands: nothing without a pack's table, not "has no loot table".
+*   The recipe book no longer empties when a data pack is switched on or off until the next recipe is unlocked, and its
+    search finds recipes again; in a local game it also takes over the server's unlocked recipes, whose ids may have moved.
+*   A player with a world data pack's recipes unlocked could not be sent them on a dedicated server (client-only methods).
 *   Data packs' spawn eggs by today's names (`minecraft:dolphin_spawn_egg`) are 1.12.2's egg with that mob in it, and
     `turtle_scute` is Update Aquatic's scute: some 50 of BlazeandCave's advancement icons were barriers. Also in loot,
     recipes and commands (`structure.ModernItems`).

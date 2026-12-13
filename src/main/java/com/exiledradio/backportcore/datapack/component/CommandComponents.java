@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.common.util.Constants;
 
 import javax.annotation.Nullable;
 
@@ -46,7 +47,19 @@ public final class CommandComponents implements ItemComponents {
     public NBTTagCompound read(ItemStack stack) {
         JsonObject json = Components.encode(stack);
         NBTTagCompound out = json.size() == 0 ? null : Nbt.compound(json);
-        return out == null ? new NBTTagCompound() : out;
+        if (out == null) {
+            return new NBTTagCompound();
+        }
+        // Raw NBT components are SNBT text in JSON; commands walk into them.
+        for (String key : Components.RAW_NBT) {
+            if (out.hasKey(key, Constants.NBT.TAG_STRING)) {
+                NBTTagCompound raw = Components.snbt(out.getString(key));
+                if (raw != null) {
+                    out.setTag(key, raw);
+                }
+            }
+        }
+        return out;
     }
 
     @Override

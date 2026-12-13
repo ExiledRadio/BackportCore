@@ -205,6 +205,23 @@ final class BlockEntityFunctions {
             items.addAll(ModernLoot.roll(table, ctx));
         }
         NBTTagList list = new NBTTagList();
+        if (bundle(fn)) {
+            // As much as a bundle holds: 64 of what stacks to 64, one of what does not stack.
+            float room = 1.0F;
+            for (ItemStack item : items) {
+                int fits = Math.min(item.getCount(), (int) (room * item.getMaxStackSize() + 0.001F));
+                if (fits > 0) {
+                    room -= fits / (float) item.getMaxStackSize();
+                    item.setCount(fits);
+                    list.appendTag(item.writeToNBT(new NBTTagCompound()));
+                }
+            }
+            if (!stack.hasTagCompound()) {
+                stack.setTagCompound(new NBTTagCompound());
+            }
+            stack.getTagCompound().setTag(BUNDLE, list);
+            return stack;
+        }
         for (int slot = 0; slot < items.size() && slot < 27; slot++) {
             NBTTagCompound s = items.get(slot).writeToNBT(new NBTTagCompound());
             s.setByte("Slot", (byte) slot);
@@ -216,8 +233,10 @@ final class BlockEntityFunctions {
 
     /** {@code modify_contents}: the modifier on each item of the container; an item it removes leaves its slot. */
     static ItemStack modifyContents(JsonObject fn, ItemStack stack, ModernLoot.Context ctx) {
-        NBTTagCompound be = stack.getSubCompound(BLOCK_ENTITY_TAG);
-        if (!container(fn) || be == null || !be.hasKey("Items", 9) || !fn.has("modifier")) {
+        boolean bundle = bundle(fn);
+        NBTTagCompound be = bundle ? stack.getTagCompound() : stack.getSubCompound(BLOCK_ENTITY_TAG);
+        String key = bundle ? BUNDLE : "Items";
+        if (!container(fn) || be == null || !be.hasKey(key, 9) || !fn.has("modifier")) {
             return stack;
         }
         JsonElement m = fn.get("modifier");
@@ -225,25 +244,34 @@ final class BlockEntityFunctions {
         if (m.isJsonObject()) {
             modifier.add(m);
         }
-        NBTTagList old = be.getTagList("Items", 10);
+        NBTTagList old = be.getTagList(key, 10);
         NBTTagList out = new NBTTagList();
         for (int i = 0; i < old.tagCount(); i++) {
             NBTTagCompound s = old.getCompoundTagAt(i);
             ItemStack item = ModernLoot.functions(modifier, new ItemStack(s), ctx);
             if (item != null && !item.isEmpty()) {
                 NBTTagCompound w = item.writeToNBT(new NBTTagCompound());
-                w.setByte("Slot", s.getByte("Slot"));
+                if (!bundle) {
+                    w.setByte("Slot", s.getByte("Slot"));
+                }
                 out.appendTag(w);
             }
         }
-        be.setTag("Items", out);
+        be.setTag(key, out);
         return stack;
+    }
+
+    /** Where Tricky Trials' bundles keep their items (StandardComponents' {@code bundle_contents}). */
+    private static final String BUNDLE = "BundleContents";
+
+    private static boolean bundle(JsonObject fn) {
+        return "bundle_contents".equals(ModernLoot.name(ModernLoot.string(fn, "component", "")));
     }
 
     /** 1.20.5's {@code component} or 1.14-1.20.4's block entity {@code type}: true for a container of slots. */
     private static boolean container(JsonObject fn) {
         String c = ModernLoot.name(ModernLoot.string(fn, "component", ModernLoot.string(fn, "type", "minecraft:container")));
-        if ("bundle_contents".equals(c) || "charged_projectiles".equals(c)) {
+        if ("charged_projectiles".equals(c)) {
             ModernLoot.report("contents of " + c);
             return false;
         }

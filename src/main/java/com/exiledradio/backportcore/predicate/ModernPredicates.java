@@ -18,7 +18,6 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.block.material.Material;
 import net.minecraft.command.CommandBase;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityAgeable;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.monster.EntitySlime;
 import net.minecraft.entity.player.EntityPlayer;
@@ -110,7 +109,8 @@ public final class ModernPredicates {
             t.addProperty("type", bare.substring("type_specific/".length()));
             return entityTest("type_specific", t, entity, origin, format);
         }
-        switch (key) {
+        // 26.x also writes every other test's key with its namespace ({"minecraft:entity_type":...}, Mob Heads).
+        switch (bare) {
             case "type":
             case "entity_type": // as Blaze and Cave's packs write it
                 return type(v, entity);
@@ -118,6 +118,19 @@ public final class ModernPredicates {
                 return location(v.getAsJsonObject(), entity.world, new BlockPos(entity), format);
             case "stepping_on":
                 return location(v.getAsJsonObject(), entity.world, new BlockPos(entity.posX, entity.posY - 0.5E-5, entity.posZ).down(), format);
+            case "movement_affected_by":
+                return location(v.getAsJsonObject(), entity.world, new BlockPos(entity.posX, entity.posY - 0.500001, entity.posZ), format);
+            case "movement":
+                return EntityTests.movement(v.getAsJsonObject(), entity);
+            case "periodic_tick":
+                return v.getAsInt() > 0 && entity.ticksExisted % v.getAsInt() == 0;
+            case "entity_tags":
+                return EntityTests.tags(v.getAsJsonObject(), entity.getTags());
+            case "slots":
+                return EntityTests.slots(v.getAsJsonObject(), entity, format);
+            case "components":
+            case "predicates":
+                return EntityTests.components(v.getAsJsonObject(), entity);
             case "distance":
                 return origin != null && distance(v.getAsJsonObject(), origin, new Vec3d(entity.posX, entity.posY, entity.posZ));
             case "effects":
@@ -158,8 +171,15 @@ public final class ModernPredicates {
                 if ("lightning".equals(type) || "lightning_bolt".equals(type)) {
                     return lightning(t, entity, origin, format);
                 }
-                if ("slime".equals(type)) {
+                if ("slime".equals(type) || "cube_mob".equals(type)) {
                     return entity instanceof EntitySlime && (!t.has("size") || within(t.get("size"), ((EntitySlime) entity).getSlimeSize()));
+                }
+                if ("raider".equals(type)) {
+                    return EntityTests.raider(t, entity);
+                }
+                if ("sheep".equals(type)) {
+                    return entity instanceof net.minecraft.entity.passive.EntitySheep && (!t.has("sheared")
+                            || t.get("sheared").getAsBoolean() == ((net.minecraft.entity.passive.EntitySheep) entity).getSheared());
                 }
                 return unread("entity type_specific " + type);
             }
@@ -203,7 +223,9 @@ public final class ModernPredicates {
                 case "is_sneaking": have = entity.isSneaking(); break;
                 case "is_sprinting": have = entity.isSprinting(); break;
                 case "is_swimming": have = entity.isInWater() && entity.isSprinting(); break;
-                case "is_baby": have = entity instanceof EntityAgeable && ((EntityAgeable) entity).isChild(); break;
+                case "is_baby": have = entity instanceof EntityLivingBase && ((EntityLivingBase) entity).isChild(); break;
+                case "is_in_water": have = entity.isInWater(); break;
+                case "is_fall_flying": have = entity instanceof EntityLivingBase && ((EntityLivingBase) entity).isElytraFlying(); break;
                 case "is_on_ground": have = entity.onGround; break;
                 case "is_flying": have = entity instanceof EntityPlayer && ((EntityPlayer) entity).capabilities.isFlying
                         || entity instanceof EntityLivingBase && ((EntityLivingBase) entity).isElytraFlying(); break;
@@ -463,7 +485,7 @@ public final class ModernPredicates {
                 }
                 case "biome":
                 case "biomes":
-                    if (!biome(v, world.getBiome(pos))) {
+                    if (!biome(v, world, pos)) {
                         return false;
                     }
                     break;
@@ -511,21 +533,35 @@ public final class ModernPredicates {
         return true;
     }
 
-    private static boolean biome(JsonElement v, Biome biome) {
+    private static boolean biome(JsonElement v, net.minecraft.world.World world, BlockPos pos) {
         if (v.isJsonArray()) {
             for (JsonElement e : v.getAsJsonArray()) {
-                if (biome(e, biome)) {
+                if (biome(e, world, pos)) {
                     return true;
                 }
             }
             return false;
         }
-        String id = v.getAsString();
-        if (id.startsWith("#")) {
-            return Tags.biome(id.substring(1)).contains(biome);
+        return biomeIs(v.getAsString(), world, pos);
+    }
+
+    /**
+     * @param want a biome id, or a tag with '#'
+     * @return true when the block is in it: an underground biome or a modern world's biome at that height, else the column's
+     */
+    public static boolean biomeIs(String want, net.minecraft.world.World world, BlockPos pos) {
+        String here = com.exiledradio.backportcore.advancement.AdventuringTime.standingIn(world, pos);
+        if (want.startsWith("#")) {
+            return com.exiledradio.backportcore.structure.DataTags.members("worldgen/biome", full(want.substring(1))).contains(here)
+                    || Tags.biome(want.substring(1)).contains(world.getBiome(pos)) && columnOnly(world, pos, here);
         }
-        String want = full(id);
-        return want.equals(BiomeLocate.id(biome)) || biome.getRegistryName() != null && want.equals(biome.getRegistryName().toString());
+        net.minecraft.util.ResourceLocation name = world.getBiome(pos).getRegistryName();
+        return full(want).equals(here) || name != null && full(want).equals(name.toString()) && columnOnly(world, pos, here);
+    }
+
+    /** True when the column's own biome is what the block is in, not a cave biome below it. */
+    private static boolean columnOnly(net.minecraft.world.World world, BlockPos pos, String here) {
+        return here == null || here.equals(BiomeLocate.id(world.getBiome(pos)));
     }
 
     private static boolean structure(JsonElement v, net.minecraft.world.World world, BlockPos pos) {
@@ -701,6 +737,17 @@ public final class ModernPredicates {
             default:
                 return id;
         }
+    }
+
+    /** Today's block predicate on a block alone ({@code blocks}, {@code state}); {@code type} is the loot condition's own key. Since 1.9.0. */
+    public static boolean matchBlock(JsonObject p, IBlockState state, @Nullable PackFormat format) {
+        JsonObject only = new JsonObject();
+        for (Map.Entry<String, JsonElement> e : p.entrySet()) {
+            if (!"type".equals(e.getKey()) && !"condition".equals(e.getKey())) {
+                only.add(e.getKey(), e.getValue());
+            }
+        }
+        return block(only, state, format);
     }
 
     private static boolean block(JsonObject p, IBlockState state, @Nullable PackFormat format) {

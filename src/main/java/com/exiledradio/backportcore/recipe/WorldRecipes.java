@@ -422,21 +422,28 @@ public final class WorldRecipes {
         if (set.isEmpty()) {
             return;
         }
-        RecipeBook book = player.getRecipeBook();
+        net.minecraft.stats.RecipeBookServer book = player.getRecipeBook();
+        // RecipeBook.isNew, isGuiOpen and isFilteringCraftable are not on a dedicated server; what the book saves is.
+        NBTTagCompound saved = book.write();
+        Set<String> isNew = new java.util.HashSet<String>();
+        NBTTagList newIds = saved.getTagList("toBeDisplayed", 8);
+        for (int i = 0; i < newIds.tagCount(); i++) {
+            isNew.add(newIds.getStringTagAt(i));
+        }
         List<IRecipe> unlocked = new ArrayList<IRecipe>();
         List<IRecipe> fresh = new ArrayList<IRecipe>();
         for (IRecipe r : set) {
             if (book.isUnlocked(r)) {
                 unlocked.add(r);
-                if (book.isNew(r)) {
+                if (isNew.contains(String.valueOf(r.getRegistryName()))) {
                     fresh.add(r);
                 }
             }
         }
         if (!unlocked.isEmpty()) {
             // INIT adds to the client's book without toasts.
-            player.connection.sendPacket(new SPacketRecipeBook(SPacketRecipeBook.State.INIT, unlocked, fresh, book.isGuiOpen(),
-                    book.isFilteringCraftable()));
+            player.connection.sendPacket(new SPacketRecipeBook(SPacketRecipeBook.State.INIT, unlocked, fresh, saved.getBoolean("isGuiOpen"),
+                    saved.getBoolean("isFilteringCraftable")));
         }
     }
 
