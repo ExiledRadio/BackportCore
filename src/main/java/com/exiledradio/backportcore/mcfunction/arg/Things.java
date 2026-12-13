@@ -203,7 +203,8 @@ public final class Things {
             }
             ItemStack want = ModernItems.stack(id);
             if (!want.isEmpty()) {
-                return want.getItem() == s.getItem() && (!want.getHasSubtypes() || want.getMetadata() == s.getMetadata());
+                return want.getItem() == s.getItem() && (!want.getHasSubtypes() || want.getMetadata() == s.getMetadata())
+                        && ModernItems.sameEgg(want, s);
             }
             Item item = Item.REGISTRY.getObject(com.exiledradio.backportcore.util.ResourceIds.of(id));
             return item != null && item == s.getItem();

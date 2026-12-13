@@ -140,7 +140,8 @@ public final class EnchantmentDef {
         }
         ItemStack want = ModernLoot.item(s, format);
         return !want.isEmpty() && want.getItem() == stack.getItem()
-                && (!want.getHasSubtypes() || want.getMetadata() == stack.getMetadata());
+                && (!want.getHasSubtypes() || want.getMetadata() == stack.getMetadata())
+                && com.exiledradio.backportcore.structure.ModernItems.sameEgg(want, stack);
     }
 
     /** An enchantment holder set: {@code "#tag"}, one id, or a list of ids. */

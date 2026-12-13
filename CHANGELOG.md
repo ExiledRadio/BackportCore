@@ -1,5 +1,8 @@
 # 1.9.0 (in progress)
 
+*   Data packs' spawn eggs by today's names (`minecraft:dolphin_spawn_egg`) are 1.12.2's egg with that mob in it, and
+    `turtle_scute` is Update Aquatic's scute: some 50 of BlazeandCave's advancement icons were barriers. Also in loot,
+    recipes and commands (`structure.ModernItems`).
 *   A window title set by another mod stays (Custom Window Title, or any mod that names the window): Core's 1.15.2 title
     now only replaces the game's own (`presentation.versions.TitleOwner`).
 *   Iron golems no longer spin in place in deep water. Mobs that cannot swim path along the water's floor (P184,

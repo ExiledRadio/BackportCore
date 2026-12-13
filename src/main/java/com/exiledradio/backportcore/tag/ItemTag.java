@@ -84,6 +84,10 @@ public final class ItemTag extends Tag<Item> {
      */
     private static boolean addModern(String id, Contents<Item> out) {
         ItemStack stack = ModernItems.stack(id);
+        if (stack.getItem() == Items.SPAWN_EGG) {
+            // a tag holds items and metadata, and every mob's egg is one item here
+            return false;
+        }
         if (!stack.isEmpty()) {
             add(stack.getItem(), stack.getMetadata(), out);
             return true;

@@ -144,7 +144,7 @@ public final class ItemMatch implements Predicate<ItemStack> {
             // 1.12.2's own name: every metadata, as a 1.12.2 recipe or loot table means it.
             return s -> s.getItem() == legacy;
         }
-        return s -> s.getItem() == want.getItem() && (!want.getHasSubtypes() || s.getMetadata() == want.getMetadata());
+        return s -> s.getItem() == want.getItem() && (!want.getHasSubtypes() || s.getMetadata() == want.getMetadata()) && ModernItems.sameEgg(want, s);
     }
 
     /**

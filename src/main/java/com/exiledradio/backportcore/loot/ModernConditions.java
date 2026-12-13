@@ -182,6 +182,9 @@ public final class ModernConditions {
                         throw new JsonSyntaxException("Unknown item '" + name + "'");
                     }
                     one.addProperty("item", String.valueOf(modern.getItem().getRegistryName()));
+                    if (modern.getItem() == net.minecraft.init.Items.SPAWN_EGG && !one.has("nbt")) {
+                        one.addProperty("nbt", String.valueOf(modern.getTagCompound()));
+                    }
                     if (modern.getHasSubtypes() && !one.has("data")) {
                         one.add("data", new JsonPrimitive(modern.getMetadata()));
                     }

@@ -833,7 +833,7 @@ public final class PackRecipes {
                 return false;
             }
             for (ItemStack s : this.items) {
-                if (OreDictionary.itemMatches(s, stack, false)) {
+                if (OreDictionary.itemMatches(s, stack, false) && com.exiledradio.backportcore.structure.ModernItems.sameEgg(s, stack)) {
                     return true;
                 }
             }

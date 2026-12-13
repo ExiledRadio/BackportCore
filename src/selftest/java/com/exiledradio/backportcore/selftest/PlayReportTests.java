@@ -8,6 +8,7 @@ import com.exiledradio.backportcore.mcfunction.Engine;
 import com.exiledradio.backportcore.mcfunction.Source;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.presentation.versions.TitleOwner;
+import com.exiledradio.backportcore.structure.ModernItems;
 
 import com.google.gson.JsonParser;
 import net.minecraft.entity.Entity;
@@ -141,6 +142,20 @@ final class PlayReportTests {
         then(1, "play report: chat", world -> {
             at = new BlockPos(world.getSpawnPoint().getX() + 40, 200, world.getSpawnPoint().getZ() + 40);
             chat(world);
+        });
+        then(1, "play report: spawn eggs by today's names", world -> {
+            String[][] eggs = {{"cow", "cow"}, {"magma_cube", "magma_cube"}, {"zombified_piglin", "zombie_pigman"}, {"vindicator", "vindication_illager"}};
+            for (String[] e : eggs) {
+                ItemStack s = ModernItems.stack("minecraft:" + e[0] + "_spawn_egg");
+                check("play report: " + e[0] + "_spawn_egg", s.getItem() == Items.SPAWN_EGG
+                        && ("minecraft:" + e[1]).equals(String.valueOf(net.minecraft.item.ItemMonsterPlacer.getNamedIdFrom(s))), s.getTagCompound());
+            }
+            check("play report: no egg of a mob that is not here", ModernItems.stack("minecraft:bcst_nobody_spawn_egg").isEmpty(), "");
+            ItemStack cow = ModernItems.stack("minecraft:cow_spawn_egg");
+            check("play report: a cow egg test takes only cow eggs", com.exiledradio.backportcore.mcfunction.arg.Things.isItem("minecraft:cow_spawn_egg").test(cow)
+                    && !com.exiledradio.backportcore.mcfunction.arg.Things.isItem("minecraft:cow_spawn_egg").test(ModernItems.stack("minecraft:pig_spawn_egg")), "");
+            ItemStack icon = com.exiledradio.backportcore.datapack.component.Components.stack(new JsonParser().parse("{\"id\":\"minecraft:cow_spawn_egg\"}"), null);
+            check("play report: an advancement icon's egg keeps its mob", ItemStack.areItemStacksEqual(cow, icon), icon.getTagCompound());
         });
         then(1, "play report: window title", world -> {
             TitleOwner t = new TitleOwner();

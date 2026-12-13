@@ -74,6 +74,9 @@ public final class ModernItems {
                 return s.copy();
             }
         }
+        if (key.endsWith(EGG)) {
+            return egg(key);
+        }
         Legacy legacy = table().get(key);
         if (legacy != null) {
             Item item = registered(legacy.id);
@@ -83,7 +86,44 @@ public final class ModernItems {
         if (item == null) {
             item = family(key);
         }
+        if (item == null && "minecraft:turtle_scute".equals(key)) {
+            // 1.20.5's name of 1.13's scute
+            item = family("minecraft:scute");
+        }
         return item == null ? ItemStack.EMPTY : new ItemStack(item);
+    }
+
+    private static final String EGG = "_spawn_egg";
+
+    /**
+     * Today's spawn egg of a mob ({@code minecraft:dolphin_spawn_egg}): 1.12.2's one egg item with that mob in it, when
+     * the mob is 1.12.2's or a family backport's and has an egg. Since 1.9.0.
+     */
+    private static ItemStack egg(String key) {
+        for (ResourceLocation mob : net.minecraft.entity.EntityList.ENTITY_EGGS.keySet()) {
+            String today = com.exiledradio.backportcore.creative.CreativePlacement.modernEggId(mob);
+            if (today == null && com.exiledradio.backportcore.settings.Family.get(mob.getNamespace()) != null) {
+                today = "minecraft:" + mob.getPath() + EGG;
+            }
+            if (key.equals(today)) {
+                ItemStack s = new ItemStack(Items.SPAWN_EGG);
+                net.minecraft.item.ItemMonsterPlacer.applyEntityIdToItemStack(s, mob);
+                return s;
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    /**
+     * @return false only when {@code want} is a mob's spawn egg and {@code stack} is not an egg of that mob: 1.12.2's eggs
+     * are one item, so whoever compares items and metadata asks this too. Since 1.9.0.
+     */
+    public static boolean sameEgg(ItemStack want, ItemStack stack) {
+        if (want.getItem() != Items.SPAWN_EGG) {
+            return true;
+        }
+        ResourceLocation mob = net.minecraft.item.ItemMonsterPlacer.getNamedIdFrom(want);
+        return mob == null || stack.getItem() == Items.SPAWN_EGG && mob.equals(net.minecraft.item.ItemMonsterPlacer.getNamedIdFrom(stack));
     }
 
     /**
