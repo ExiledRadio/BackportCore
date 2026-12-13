@@ -63,6 +63,10 @@ public final class Structures {
         }
     }
 
+    static synchronized void mark(RegistryMark mark) {
+        mark.map(LOCATORS, Structures.class);
+    }
+
     /** For tests. */
     public static synchronized void unregister(String kind) {
         LOCATORS.remove(kind);

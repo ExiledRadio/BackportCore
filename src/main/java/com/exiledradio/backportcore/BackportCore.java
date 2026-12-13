@@ -378,6 +378,8 @@ public final class BackportCore {
         com.exiledradio.backportcore.util.PatchCheck.check();
         // Generators a mod registered late get their gates too.
         com.exiledradio.backportcore.spacing.WorldGenerators.apply();
+        // This world's data packs, before its first chunks (datapack/WorldPacks).
+        com.exiledradio.backportcore.datapack.WorldPacks.serverAboutToStart(event.getServer());
         // No entity gets id 0, which 1.12.2's firework rocket cannot boost (mechanics/FirstEntityId).
         com.exiledradio.backportcore.mechanics.FirstEntityId.skipZero();
         // Mined statistics for blocks 1.12.2 keeps none for, before the scoreboard loads.

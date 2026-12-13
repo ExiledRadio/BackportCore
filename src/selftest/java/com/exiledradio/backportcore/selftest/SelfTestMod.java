@@ -117,6 +117,8 @@ public final class SelfTestMod {
                 ClientSuppliedTests.register();
             } else if (ClientOptiFineTests.active()) {
                 ClientOptiFineTests.register();
+            } else if (ClientPackScreenShots.active()) {
+                ClientPackScreenShots.register();
             } else if (ClientMenuShots.active()) {
                 ClientMenuShots.register();
             } else if (ClientVideoShots.active()) {
@@ -178,6 +180,7 @@ public final class SelfTestMod {
     public void preInit(net.minecraftforge.fml.common.event.FMLPreInitializationEvent event) {
         DataStructureTests.preInit();
         OverrideTests.preInit();
+        NewWorldPacksTests.preInit();
         RecipePackTests.preInit();
         ComponentTests.preInit();
         TagTests.preInit();
@@ -197,6 +200,7 @@ public final class SelfTestMod {
         FlatTests.init();
         BiomeLocateTests.init();
         PoiLocateTests.init();
+        NewWorldPacksTests.init();
     }
 
     @Mod.EventHandler

@@ -67,7 +67,44 @@ public final class PackRecipes {
     /** Smelting is added in post-init, when every furnace recipe and ore name is in. */
     private static final List<Pending> PENDING_SMELTING = new ArrayList<Pending>();
 
+    /** Every pack recipe file read at startup. */
+    private static final Map<ResourceLocation, Pending> STARTUP = new LinkedHashMap<ResourceLocation, Pending>();
+    /** What startup changed, in order: what {@link WorldRecipes} takes back in a world that turns a drop-in pack off. */
+    private static final List<Done> DONE = new ArrayList<Done>();
+
     public PackRecipes() {
+    }
+
+    /** One change startup made for a pack: a crafting recipe put in, one taken out, or furnace entries. Since 1.9.0. */
+    static final class Done {
+        /** The pack recipe's id; null for a {@code removed_recipes.json} entry. */
+        @Nullable
+        final ResourceLocation id;
+        /** The recipe put in under {@link #id}, or null. */
+        @Nullable
+        IRecipe made;
+        /** The recipe taken out, and its id. */
+        @Nullable
+        IRecipe old;
+        @Nullable
+        ResourceLocation oldId;
+        final Map<ItemStack, ItemStack> smeltRemoved = new LinkedHashMap<ItemStack, ItemStack>();
+        final List<ItemStack> smeltAdded = new ArrayList<ItemStack>();
+
+        Done(@Nullable ResourceLocation id, @Nullable IRecipe made, @Nullable IRecipe old, @Nullable ResourceLocation oldId) {
+            this.id = id;
+            this.made = made;
+            this.old = old;
+            this.oldId = oldId;
+        }
+    }
+
+    static Map<ResourceLocation, Pending> startup() {
+        return Collections.unmodifiableMap(STARTUP);
+    }
+
+    static List<Done> done() {
+        return new ArrayList<Done>(DONE);
     }
 
     static final class Pending {
@@ -106,10 +143,16 @@ public final class PackRecipes {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void registerRecipes(RegistryEvent.Register<IRecipe> event) {
         IForgeRegistry<IRecipe> registry = event.getRegistry();
+        STARTUP.clear();
+        DONE.clear();
         for (ResourceLocation id : removals()) {
-            retire(registry, id);
+            IRecipe old = registry.containsKey(id) ? registry.getValue(id) : null;
+            if (retire(registry, id)) {
+                DONE.add(new Done(null, null, old, id));
+            }
         }
-        for (Pending p : read().values()) {
+        STARTUP.putAll(read());
+        for (Pending p : STARTUP.values()) {
             try {
                 crafting(registry, p);
             } catch (RuntimeException e) {
@@ -139,7 +182,7 @@ public final class PackRecipes {
         }
     }
 
-    private static List<ResourceLocation> removals() {
+    static List<ResourceLocation> removals() {
         List<ResourceLocation> out = new ArrayList<ResourceLocation>();
         for (Map.Entry<ResourceLocation, String> e : DataPacks.list("backportcore", ".json").entrySet()) {
             if (!"removed_recipes".equals(e.getKey().getPath())) {
@@ -230,9 +273,11 @@ public final class PackRecipes {
         }
         IRecipe made = off(json) ? null : build(type, json, p.format);
         IRecipe old = registry.containsKey(p.id) ? registry.getValue(p.id) : made == null ? null : same(registry, made);
+        ResourceLocation oldId = old == null ? null : old.getRegistryName();
         if (made == null) {
             if (off(json) || makesNothing(json, p.format)) {
-                if (old != null && retire(registry, old.getRegistryName())) {
+                if (old != null && retire(registry, oldId)) {
+                    DONE.add(new Done(p.id, null, old, oldId));
                     removed++;
                 }
             } else {
@@ -252,6 +297,7 @@ public final class PackRecipes {
         }
         name(made, p.id);
         registry.register(made);
+        DONE.add(new Done(p.id, made, old, oldId));
         // Unlocked in the recipe book as vanilla's rule for its result says, else by any ingredient.
         RecipeUnlocks.addRecipe(p.id);
     }
@@ -587,16 +633,24 @@ public final class PackRecipes {
         }
         float xp = p.json.has("experience") ? p.json.get("experience").getAsFloat() : 0.0F;
         Map<ItemStack, ItemStack> list = FurnaceRecipes.instance().getSmeltingList();
+        Done done = new Done(p.id, null, null, null);
+        DONE.add(done);
         for (ItemStack in : input.getMatchingStacks()) {
             // One result per input: the pack's replaces the furnace's.
             for (Iterator<Map.Entry<ItemStack, ItemStack>> it = list.entrySet().iterator(); it.hasNext(); ) {
-                ItemStack key = it.next().getKey();
+                Map.Entry<ItemStack, ItemStack> e = it.next();
+                ItemStack key = e.getKey();
                 if (key.getItem() == in.getItem() && (key.getMetadata() == OreDictionary.WILDCARD_VALUE || in.getMetadata() == OreDictionary.WILDCARD_VALUE
                         || key.getMetadata() == in.getMetadata())) {
+                    if (!done.smeltAdded.contains(key)) {
+                        done.smeltRemoved.put(key, e.getValue());
+                    }
                     it.remove();
                 }
             }
-            FurnaceRecipes.instance().addSmeltingRecipe(in.copy(), result.copy(), xp);
+            ItemStack key = in.copy();
+            FurnaceRecipes.instance().addSmeltingRecipe(key, result.copy(), xp);
+            done.smeltAdded.add(key);
             smelting++;
         }
     }

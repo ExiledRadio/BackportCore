@@ -298,3 +298,7 @@ config.backportcore.movement=Рух
 config.backportcore.movement.tooltip=Як рухаються гравці, як у пізніших версіях, в іграх без бекпорту з власним налаштуванням.
 backportcore.general.movement.swimming=Плавання
 backportcore.general.movement.swimming.tooltip=Плавання з 1.13: біжіть, опустивши голову під воду, щоб плисти. Ви лягаєте горизонтально у фігуру заввишки 0.6 блока, рухаєтеся швидше, пливете туди, куди дивитеся, і пролазите в отвори заввишки один блок. Якщо встановлено Update Aquatic Backport, вирішує його swimming.enabled. На сервері діє налаштування сервера.
+backportcore.datapacks.needs_global=%s: частина вмісту працює лише з config/backportcore/datapacks після перезапуску гри
+backportcore.datapacks.stays=%s: частина вмісту залишиться в цьому світі, бо гра завантажує її під час запуску
+backportcore.datapacks.not_packs=Не набір даних: %s
+backportcore.datapacks.all_worlds=усі світи

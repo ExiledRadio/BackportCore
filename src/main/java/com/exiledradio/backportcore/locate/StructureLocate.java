@@ -303,6 +303,17 @@ public final class StructureLocate {
         }, ids);
     }
 
+    /** For {@code structure.DataStructures}: what a load registers here from now on can be taken back. Since 1.9.0. */
+    public static synchronized void mark(com.exiledradio.backportcore.structure.RegistryMark mark) {
+        mark.map(SETS, StructureLocate.class);
+        mark.map(SET_OF, StructureLocate.class);
+        mark.map(FINDERS, StructureLocate.class);
+        mark.map(KIND_NAMES, StructureLocate.class);
+        mark.members(TAGS, StructureLocate.class);
+        mark.members(KIND_IDS, StructureLocate.class);
+        mark.members(INSIDE, StructureLocate.class);
+    }
+
     /**
      * Registers a finder for an id, or for a tag ({@code "#minecraft:village"}). An id's finder answers in worlds
      * where its grid gives no placement; a tag's finder answers in worlds where none of its members can be

@@ -55,6 +55,9 @@ public final class DataPacks {
     public static final String DROP_IN = "backportcore/structures";
 
     private static final List<Root> DROP_INS = new ArrayList<Root>();
+    /** The open world's packs that were on when it opened, for world generation's files only ({@link #worldOpened}). */
+    private static volatile List<Root> worldRoots = Collections.emptyList();
+    private static volatile List<PackRepository.Pack> worldPacks = Collections.emptyList();
     /** Each mod jar's {@code data/} files, read once per {@link #scanDropIns}. */
     private static final Map<File, List<String>> JAR_NAMES = new java.util.HashMap<File, List<String>>();
     @Nullable
@@ -373,6 +376,51 @@ public final class DataPacks {
         return new ArrayList<Root>(DROP_INS);
     }
 
+    /**
+     * The packs a file is read from, lowest first: the drop-in packs, then, for what world generation reads (a
+     * structure, set, pool, processor list, feature or template), the open world's.
+     */
+    private static List<Root> roots(String path) {
+        List<Root> out = dropIns();
+        List<Root> world = worldRoots;
+        if (!world.isEmpty() && worldgen(path)) {
+            out.addAll(world);
+        }
+        return out;
+    }
+
+    /** @return true for {@code data/<ns>/worldgen/}, {@code structure/} and {@code structures/} */
+    private static boolean worldgen(String path) {
+        int slash = path.startsWith("data/") ? path.indexOf('/', 5) : -1;
+        return slash > 0 && (path.startsWith("worldgen/", slash + 1) || path.startsWith("structure/", slash + 1)
+                || path.startsWith("structures/", slash + 1));
+    }
+
+    /**
+     * The world opens: its packs that are on join the drop-in packs for world generation's files until it closes, as
+     * today's game reads them once when a world opens ({@code /reload} does not change them). Null: it closed.
+     * Since 1.9.0.
+     */
+    public static void worldOpened(@Nullable List<PackRepository.Pack> packs) {
+        List<Root> out = new ArrayList<Root>();
+        List<PackRepository.Pack> used = new ArrayList<PackRepository.Pack>();
+        for (PackRepository.Pack p : packs == null ? Collections.<PackRepository.Pack>emptyList() : packs) {
+            // Folders only, as WorldFiles reads a world's other files.
+            Root root = p.enabled() && p.file.isDirectory() ? dataPackRoot(p) : null;
+            if (root != null) {
+                out.add(root);
+                used.add(p);
+            }
+        }
+        worldPacks = Collections.unmodifiableList(used);
+        worldRoots = out.isEmpty() ? Collections.<Root>emptyList() : Collections.unmodifiableList(out);
+    }
+
+    /** @return the open world's packs {@link #worldOpened} took, lowest first; empty with no world open */
+    static List<PackRepository.Pack> openWorldPacks() {
+        return worldPacks;
+    }
+
     /** @return the names of the drop-in packs read */
     public static List<String> dropInNames() {
         List<String> out = new ArrayList<String>();
@@ -471,12 +519,13 @@ public final class DataPacks {
 
     /**
      * @param path from the pack's root, {@code data/<namespace>/...}
-     * @return the file: a drop-in pack's, else the class path's; null if none has it
+     * @return the file: the last drop-in pack's that has it (a later pack goes over an earlier one, as in today's game),
+     *         else the class path's; null if none has it
      */
     @Nullable
     public static InputStream open(String path) {
-        List<Root> roots = dropIns();
-        for (int i = 0; i < roots.size(); i++) {
+        List<Root> roots = roots(path);
+        for (int i = roots.size() - 1; i >= 0; i--) {
             Root r = roots.get(i);
             if (hiddenAbove(roots, path, i)) {
                 continue;
@@ -559,7 +608,7 @@ public final class DataPacks {
     /** {@link #jsonAll}, each copy with the format it is written for. Since 1.8.0. */
     public static List<Sourced> jsonAllSourced(String path) {
         List<Sourced> out = new ArrayList<Sourced>();
-        List<Root> roots = dropIns();
+        List<Root> roots = roots(path);
         try {
             // A data pack's filter can hide every jar's copy.
             Enumeration<URL> urls = hiddenAbove(roots, path, -1) ? Collections.<URL>emptyEnumeration()
@@ -619,7 +668,7 @@ public final class DataPacks {
                 BackportCore.LOGGER.debug("Could not look through {} for {}: {}", root, folder, e.toString());
             }
         }
-        for (Root r : dropIns()) {
+        for (Root r : roots("data/x/" + folder + "/")) {
             if (!r.filters.isEmpty()) {
                 // A data pack's filter hides the files of everything below it.
                 out.values().removeIf(path -> {
