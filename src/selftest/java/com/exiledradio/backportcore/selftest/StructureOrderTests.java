@@ -119,11 +119,15 @@ final class StructureOrderTests {
         }
     }
 
-    /** Places the parity piece at 0, 64, 0 with these processors and other fields of its element. */
-    private static MapTarget piece(WorldServer world, String processors, String projection, String more, MapTarget target) {
-        JigsawElement e = JigsawPools.element(new JsonParser().parse(("{'element_type':'minecraft:single_pool_element','location':"
+    private static JigsawElement element(String processors, String projection, String more) {
+        return JigsawPools.element(new JsonParser().parse(("{'element_type':'minecraft:single_pool_element','location':"
                 + "'bcst_data:parity','projection':'" + projection + "'" + more + ",'processors':{'processors':[" + processors + "]}}")
                 .replace('\'', '"')).getAsJsonObject());
+    }
+
+    /** Places the parity piece at 0, 64, 0 with these processors and other fields of its element. */
+    private static MapTarget piece(WorldServer world, String processors, String projection, String more, MapTarget target) {
+        JigsawElement e = element(processors, projection, more);
         BlockPos at = new BlockPos(0, 64, 0);
         DataStructures.Piece p = new DataStructures.Piece(e, at, 1, Rotation.NONE, e.box(at, Rotation.NONE), true);
         DecorationRegion region = new DecorationRegion(world, target);
@@ -170,6 +174,26 @@ final class StructureOrderTests {
             NBTTagCompound chest = t.tiles.get(new BlockPos(2, 65, 2));
             check("structure order: append_loot fills the chest", chest != null && "minecraft:chests/simple_dungeon".equals(chest.getString("LootTable")), chest);
 
+            // A second piece over the first one's chest, in the same chunk: it must not roll the chest's loot.
+            MapTarget twice = new MapTarget();
+            String loot = rule(block("chest"), ANY, "chest", ",'block_entity_modifier':{'type':'minecraft:append_loot',"
+                    + "'loot_table':'minecraft:chests/simple_dungeon'}");
+            JigsawElement over = element(loot, "rigid", "");
+            BlockPos at = new BlockPos(0, 64, 0);
+            DecorationRegion both = new DecorationRegion(world, twice);
+            String failed = null;
+            try {
+                for (int i = 0; i < 2; i++) {
+                    new DataStructures.Piece(over, at, 1, Rotation.NONE, over.box(at, Rotation.NONE), true)
+                            .addComponentParts(both, new Random(1L), new StructureBoundingBox(0, 1, 0, 15, 255, 15));
+                }
+                both.flush();
+            } catch (RuntimeException e) {
+                failed = e.toString();
+            }
+            check("structure order: a piece over another's loot chest", failed == null
+                    && twice.tiles.get(new BlockPos(2, 65, 2)) != null, failed);
+
             MapTarget leaves = new MapTarget();
             leaves.blocks.put(new BlockPos(1, 64, 1), Blocks.LEAVES.getDefaultState());
             t = piece(world, rule(block("stone"), "{'predicate_type':'minecraft:tag_match','tag':'minecraft:leaves'}", "emerald_block", ""),
@@ -181,12 +205,31 @@ final class StructureOrderTests {
                     + "'min_inclusive':64,'max_inclusive':64}]}", ANY, "gold_block", ""), "rigid", "", new MapTarget());
             check("structure order: all_of and height_match", t.count(Blocks.GOLD_BLOCK) == 25, t.count(Blocks.GOLD_BLOCK));
 
+            // Today's name for 1.12.2's stonebrick: the tag is looked up by the file's names.
+            String rot = rule(block("stone"), ANY, "stone_bricks", "") + ",{'processor_type':'minecraft:block_rot','integrity':0.0,'rottable_blocks':";
+            t = piece(world, rot + "'#minecraft:stone_bricks'}", "rigid", "", new MapTarget());
+            check("structure order: block_rot wears a vanilla tag's blocks", t.count(Blocks.STONEBRICK) == 0, t.count(Blocks.STONEBRICK));
+            t = piece(world, rot + "'#minecraft:ancient_city_replaceable'}", "rigid", "", new MapTarget());
+            check("structure order: block_rot leaves others", t.count(Blocks.STONEBRICK) == 25, t.count(Blocks.STONEBRICK));
+
             t = piece(world, "{'processor_type':'minecraft:gravity','heightmap':'OCEAN_FLOOR_WG','offset':-1}", "rigid", "", new MapTarget());
             check("structure order: gravity follows its own heightmap", t.get(0, 49, 0).getBlock() == Blocks.STONE
                     && t.blocks.containsKey(new BlockPos(0, 49, 0)) && !t.blocks.containsKey(new BlockPos(0, 64, 0)));
             t = piece(world, "", "terrain_matching", "", new MapTarget());
             check("structure order: terrain_matching lies on the ground, not on a tree", t.blocks.containsKey(new BlockPos(0, 63, 0))
                     && !t.blocks.containsKey(new BlockPos(0, 79, 0)));
+        });
+        then(1, "structure order: a spawner's tile", world -> {
+            BlockPos far = new BlockPos(-9000, 40, 9000);
+            NBTTagCompound pig = new NBTTagCompound();
+            NBTTagCompound entity = new NBTTagCompound();
+            entity.setString("id", "minecraft:pig");
+            pig.setTag("SpawnData", entity);
+            boolean before = world.getChunkProvider().chunkExists(far.getX() >> 4, far.getZ() >> 4);
+            net.minecraft.tileentity.TileEntity te = StructureSteps.tile(world, far, Blocks.MOB_SPAWNER.getDefaultState(), pig);
+            check("structure order: a spawner's tile loads no chunk (it would be made inside itself)", !before && te != null
+                    && "minecraft:pig".equals(te.writeToNBT(new NBTTagCompound()).getCompoundTag("SpawnData").getString("id"))
+                    && !world.getChunkProvider().chunkExists(far.getX() >> 4, far.getZ() >> 4));
         });
         then(1, "structure order: water", world -> {
             if (!com.exiledradio.backportcore.waterlog.Waterlogging.isAvailable()) {

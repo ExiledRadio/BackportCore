@@ -807,7 +807,8 @@ public final class ModernTemplate {
 
         TileEntity old = world.getTileEntity(pos);
         if (old != null) {
-            if (old instanceof IInventory) {
+            // While a chunk is decorated nothing can drop from it, and a loot chest would roll its loot to be emptied.
+            if (old instanceof IInventory && !(world instanceof DecorationRegion)) {
                 ((IInventory) old).clear();
             }
             world.setBlockState(pos, Blocks.BARRIER.getDefaultState(), 4 | Waterlogging.REMOVE_WATER);

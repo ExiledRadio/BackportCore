@@ -91,12 +91,12 @@ Same: matches 26.4. Fixed: was different, matches since 1.9.0. Partly / differen
 |---|---|---|
 | Blocks in order: full, others, those with data; each by y, x, z | The file's order | **Fixed** |
 | Processors in order: structure block ignore, jigsaw replacement, the list, the projection's gravity, `legacy`'s air ignore | Gravity apart, before the list | **Fixed** |
-| `rule`: tests `always_true`, `block_match`, `blockstate_match`, the random ones, `tag_match` | `tag_match` on the world's block never matched; on the template's only for doors | **Fixed**: every block tag, vanilla's and packs' |
+| `rule`: tests `always_true`, `block_match`, `blockstate_match`, the random ones, `tag_match` | `tag_match` on the world's block never matched; on the template's only for doors | **Fixed**: every block tag, vanilla's and packs', by today's block names (`doors`, `wool_carpets`, `ancient_city_replaceable`) |
 | `rule`: `all_of`, `any_of`, `not`, `height_match` | Never matched | **Fixed** |
 | `rule`: `block_entity_modifier` (`append_loot`, `append_static`, `clear`, `passthrough`) | Not read: chests and suspicious sand without loot, and the block's own data lost | **Fixed** |
 | `rule`: the random is made from the block's place | Same | Same |
 | `capped` | Skipped (suspicious blocks and the like never appeared) | **Fixed**: the same blocks picked, from the world's seed and the piece's place |
-| `block_rot` with `rottable_blocks` | Rotted everything | **Fixed** |
+| `block_rot` with `rottable_blocks` | Rotted everything | **Fixed**, also for vanilla's own tags |
 | `protected_blocks` | One tag only | **Fixed**: any tag |
 | `gravity` with its own `heightmap` | Always the surface | **Fixed** |
 | `terrain_matching` lies on `WORLD_SURFACE_WG` | On the highest block at that moment: trees, leaves, a house beside, the same piece's own earlier blocks | **Fixed**: the ground from before anything was built or grown |
@@ -119,6 +119,16 @@ Same: matches 26.4. Fixed: was different, matches since 1.9.0. Partly / differen
 | Leaves of trees that were cut decay | 1.12.2's leaves would stay until a neighbor changes: Core takes them away | Same result |
 | `spawn_overrides`, `full` and `piece` | For the creature types 1.12.2 has | Partly: axolotls, underground water creatures and misc have no 1.12.2 type |
 | Spawners, trial spawners, vaults | By Tricky Trials Backport where it is installed | Same |
+
+### Water and lava
+
+| 26.4 | Core and C&C before 1.9.0 | Now |
+|---|---|---|
+| `beard_box` hollows the noise around an ancient city; the aquifer puts its pools and lava lakes where it would without the city, and only looks at the bent noise to decide what is solid | The same | Same |
+| Nothing holds a pool back where a piece cuts into it. The aquifer's fluids are marked, and tick once when the chunk starts ticking, so they flow into the city | The same (`FluidUpdates`) | Same |
+| That tick on a waterlogged block lets its water out, and the block stays | With Core's own waterlogging (no Fluidlogged API) the tick put water in the block's place: waterlogged stairs in a marked pool vanished | **Fixed** (`Waterlogging.flow`) |
+| A waterlogged block in a piece keeps its water to itself until something beside it changes, also after its chunk is loaded again | Every waterlogged block with an open side began to flow each time its chunk loaded, so a city's waterlogged sculk sensors leaked | **Fixed**: only the water still to flow when the chunk was saved does |
+| `liquid_settings` | See above | Same. Dungeons and Taverns' ancient city sets none, so `apply_waterlogging` |
 
 ## What C&C worlds do
 
@@ -152,7 +162,7 @@ Chunks may be made and populated on another thread while the server ticks. What 
 
 ## Checked against a vanilla server
 
-Seed 2026121103, x -1024 to -1, z 256 to 1279 (4,096 chunks), the same 16 packs (Dungeons and Taverns and its overhauls,
+Seed 2026121103, x -1024 to -1, z 256 to 1279 (4,096 chunks), y 0 and up, the same 16 packs (Dungeons and Taverns and its overhauls,
 Towns and Towers, Explorify, Hopo's two, Enchantments Encore) on a vanilla 26.3 server and on Forge with all the backports in a
 Caves & Cliffs world. Leaves and logs inside the boxes of the packs' structures (472 pieces; a treehouse and a surface
 dungeon that stand in a village are left out, since the village is the family's own):
@@ -170,6 +180,28 @@ dungeon that stand in a village are left out, since the village is the family's 
 
 The same area with Multi-Core gives the same result. Time for the area: 81 s before, 84 s now, 68 s with Multi-Core.
 Blocks still missing in these packs' structures are 26.4's wool stairs and slabs, which no backport adds.
+
+### An ancient city in the water
+
+A player saw water and lava run into the ancient city of Dungeons and Taverns' Ancient City Overhaul. That city (chunk 362, 387 of the same seed; 190
+pieces, x 5678 to 5908, y -55 to -22, z 6071 to 6303) was made again by vanilla 26.3 and by Forge, both left running until the streams stood still.
+Fluid blocks inside its pieces:
+
+| | Still water | Flowing water | Still lava | Flowing lava | Separate bodies |
+|---|---|---|---|---|---|
+| Vanilla 26.3 | 993 | 1,567 | 24 | 124 | 31 |
+| The player's world | 1,029 | 1,648 | 24 | 125 | |
+| Now | 989 | 1,644 | 24 | 116 | 31 |
+
+**Vanilla floods this city the same way**: the same pools, and the same streams from the same springs (the largest is 976 blocks there, 975 here). The pack builds
+much larger rooms than vanilla's city, and they cut through aquifer pools. Core doesn't dry it out, since that would no longer be vanilla's city.
+What is left of the difference: gray wool slabs and stairs 1.12.2 doesn't have, and sculk that lies in other spots and stops or lets through a stream.
+
+Other differences in that city:
+
+- About 5% of some wall blocks that vanilla wears away stood there (`ancient_city_replaceable`, above). Fixed.
+- Sculk is grown at other spots: Wild Update and C&C use their own random numbers, not 26.4's. One large dripstone column (about 3,800 blocks) stands in a room where
+  vanilla has none for that reason: there a patch of sculk had covered the floor it needs. Vanilla grows the same column when the sculk isn't there.
 
 ## For other mods' generators
 

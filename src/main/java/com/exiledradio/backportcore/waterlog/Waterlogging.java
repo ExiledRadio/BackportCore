@@ -225,6 +225,18 @@ public final class Waterlogging {
     }
 
     /**
+     * Lets the water kept in a block flow out at once, as a fluid tick with no delay (a generated chunk's marked fluids).
+     * The block stays. Nothing where the position is not a block with water in it.
+     *
+     * @since 1.9.0
+     */
+    public static void flow(World world, BlockPos pos) {
+        if (!(world.getBlockState(pos).getBlock() instanceof net.minecraft.block.BlockLiquid) && hasWaterSource(world, pos)) {
+            backend().flow(world, pos);
+        }
+    }
+
+    /**
      * For terrain generation that fills a {@link ChunkPrimer} (before decoration): gives the block at
      * these chunk-local coordinates a water source, or takes it away. The block itself is set on the
      * primer as usual. Fluidlogged API moves the water into the chunk with the blocks; without it, nothing.

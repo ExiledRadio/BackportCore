@@ -795,12 +795,20 @@ public final class ModernProcessors {
 
     // ---- helpers
 
+    /** Vanilla's block tags by today's names ({@code minecraft:deepslate_bricks}). */
+    private static final Map<String, Set<String>> VANILLA_TAGS = new java.util.concurrent.ConcurrentHashMap<String, Set<String>>();
+
+    /** @return true if today's block of this name, as a structure file has it, is in the tag */
     private static boolean inTag(String tag, String name) {
         synchronized (ModernProcessors.class) {
             Set<String> names = TAGS.get(tag);
             if (names != null && names.contains(name)) {
                 return true;
             }
+        }
+        // Core's own tag files list 1.12.2's blocks, so vanilla's members by today's names come from the catalog.
+        if (VANILLA_TAGS.computeIfAbsent(tag, t -> com.exiledradio.backportcore.catalog.Catalog.today().tag("block", t)).contains(name)) {
+            return true;
         }
         // Today's own file or a pack's (since 1.9.0).
         return DataTags.members("block", tag).contains(name);

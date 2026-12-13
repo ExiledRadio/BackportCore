@@ -352,8 +352,9 @@ public final class StructureSteps {
         if (tag.hasKey("LootTable") && tag.getLong("LootTableSeed") == 0L) {
             tag.setLong("LootTableSeed", lootSeed(world, pos));
         }
-        te.setWorld(world);
+        // Its world last, as a loaded tile gets it: a spawner with a world looks up its block, in a chunk still being made.
         te.readFromNBT(tag);
+        te.setWorld(world);
         return te;
     }
 

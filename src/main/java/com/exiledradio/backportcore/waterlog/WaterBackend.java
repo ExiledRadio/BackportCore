@@ -30,6 +30,11 @@ public interface WaterBackend {
 
     void setWater(ChunkPrimer primer, int x, int y, int z, boolean water);
 
+    /** One tick of the water kept in a block: Fluidlogged API runs the flowing water's tick on it. */
+    default void flow(World world, BlockPos pos) {
+        net.minecraft.init.Blocks.FLOWING_WATER.updateTick(world, pos, net.minecraft.init.Blocks.FLOWING_WATER.getDefaultState(), world.rand);
+    }
+
     /**
      * Without Fluidlogged API: water is only ever a water block (vanilla's, or a block of water material such as
      * kelp), and no other block holds any. Every block is placed as {@code World.setBlockState} places it.

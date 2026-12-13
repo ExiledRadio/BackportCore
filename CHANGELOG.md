@@ -10,6 +10,10 @@
     tag in `protected_blocks`, `gravity` on its own heightmap, `override_liquid_settings`, and water flowing into a piece's blocks from beside. Paths lie on the
     ground from before anything was built or grown, not on a tree or a house. A container's loot seed comes from the world and its place.
 *   Each structure of a set has its own `terrain_adaptation`; the first one's was used for all.
+*   Without Fluidlogged API, waterlogged blocks no longer start to leak each time their chunk loads. As in 26.4 their water waits for a change
+    beside them, and water still flowing when a chunk is saved goes on when it loads. An ancient city's waterlogged sculk sensors made streams.
+*   `Waterlogging.flow(world, pos)`: lets a block's kept water flow out at once and keeps the block. Caves & Cliffs Backport's fluid updates use it;
+    they replaced waterlogged stairs in aquifer pools with water.
 *   When two drop-in packs have the same file, the later pack's is read, as in today's game. The first one's was, so a pack that overhauls
     another (Dungeons and Taverns' add-ons) had its changed pools, templates and features ignored, and jigsaw layouts came out different.
 *   Chests and barrels in packs' structures fill when their loot table is a backport's: shipwreck, ocean ruin, village,

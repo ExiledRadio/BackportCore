@@ -227,6 +227,12 @@ public final class BuiltinWater implements WaterBackend {
         return placed || now == state;
     }
 
+    /** Not vanilla's tick: it writes its own block back at the position, over the block that holds the water. */
+    @Override
+    public void flow(World world, BlockPos pos) {
+        WaterTicks.spread(world, pos);
+    }
+
     @Override
     public void setWater(ChunkPrimer primer, int x, int y, int z, boolean water) {
         // A primer has no room for it; generation sets water once the chunk exists (populate, decoration).

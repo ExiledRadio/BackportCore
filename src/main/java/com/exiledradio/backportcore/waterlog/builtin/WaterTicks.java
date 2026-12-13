@@ -11,7 +11,6 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-import net.minecraft.block.material.Material;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
@@ -53,6 +52,10 @@ public final class WaterTicks {
         synchronized (PENDING) {
             Map<BlockPos, Long> map = PENDING.computeIfAbsent(world, w -> new LinkedHashMap<BlockPos, Long>());
             map.putIfAbsent(pos.toImmutable(), world.getTotalWorldTime() + DELAY);
+        }
+        ChunkWater store = WaterStore.of(world, pos);
+        if (store != null) {
+            store.ticks.add(pos.toImmutable());
         }
     }
 
@@ -98,8 +101,9 @@ public final class WaterTicks {
     }
 
     /**
-     * A server chunk loads: its kept water with a face open to air (imported, or set without block flag 1) flows, as
-     * 26.3 post-processes a loaded chunk's fluid ticks. Water beside a neighbor chunk not loaded waits for a change.
+     * A server chunk loads: the water that was still to flow when it was saved does. Nothing else wakes, as in 26.3: a
+     * waterlogged block a structure placed with an open side keeps its water to itself until something beside it
+     * changes.
      */
     @SubscribeEvent
     public void chunkLoad(ChunkEvent.Load event) {
@@ -109,30 +113,11 @@ public final class WaterTicks {
             return;
         }
         ChunkWater store = WaterStore.of(chunk);
-        if (store == null || store.size() == 0 || world.provider.doesWaterVaporize()) {
+        if (store == null || store.ticks.isEmpty()) {
             return;
         }
-        BlockPos.MutableBlockPos next = new BlockPos.MutableBlockPos();
-        for (BlockPos pos : store.positions()) {
-            IBlockState holder = chunk.getBlockState(pos);
-            for (EnumFacing side : EnumFacing.VALUES) {
-                if (side == EnumFacing.UP) {
-                    continue;
-                }
-                next.setPos(pos.getX() + side.getXOffset(), pos.getY() + side.getYOffset(), pos.getZ() + side.getZOffset());
-                IBlockState there;
-                if ((next.getX() >> 4) == chunk.x && (next.getZ() >> 4) == chunk.z) {
-                    there = chunk.getBlockState(next);
-                } else if (world.isBlockLoaded(next)) {
-                    there = world.getBlockState(next);
-                } else {
-                    continue;
-                }
-                if (there.getMaterial() == Material.AIR && passes(world, pos, holder, side)) {
-                    schedule(world, pos);
-                    break;
-                }
-            }
+        for (BlockPos pos : new ArrayList<BlockPos>(store.ticks)) {
+            schedule(world, pos);
         }
     }
 
@@ -163,8 +148,13 @@ public final class WaterTicks {
         }
         long t0 = System.nanoTime();
         for (BlockPos pos : due) {
-            if (world.isBlockLoaded(pos) && BuiltinWater.kept(world, pos)) {
-                spread(world, pos);
+            // Not loaded: its chunk saved the tick and runs it when it is back.
+            ChunkWater store = world.isBlockLoaded(pos) ? BuiltinWater.store(world, pos) : null;
+            if (store != null) {
+                store.ticks.remove(pos);
+                if (store.has(pos)) {
+                    spread(world, pos);
+                }
             }
         }
         long spent = System.nanoTime() - t0;
