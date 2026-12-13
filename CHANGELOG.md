@@ -30,6 +30,13 @@
     now only replaces the game's own (`presentation.versions.TitleOwner`).
 *   Iron golems no longer spin in place in deep water. Mobs that cannot swim path along the water's floor (P184,
     `entity.WaterFloorPath`), and golems step up whole blocks, both as in today's game, so they walk across and out.
+*   Iron golems fight as soon as today's do (P185, `entity.GolemFight`). They hit back wherever their village is (1.12.2's
+    ignore everyone outside 0.6 of its radius, 19 blocks from a small one's middle) and also at a player a wall hides; they
+    find the next monster in some 5 ticks instead of 30 and more, and the second between their blows runs on between fights.
+*   Mobs walk through open doors (P186, `entity.DoorPath`): 1.12.2's path search took an open door's upper half for a closed
+    one, so a zombie that cannot break doors stood in front of an open house.
+*   Doors that open by hand are wooden doors to mobs, as today's (P187, `entity.HandOpenedDoor`): zombies break copper doors
+    on hard and villagers open them, once the mod that adds the door marks it. Iron doors stay shut.
 *   Placing the last armor stand or block of a stack counts in its `minecraft.used` statistic (P183); Armor Stand Arms
     never saw a stand placed from a stack of one, nor any in creative with one in hand.
 *   `/fillbiome` sends only the biomes (`mcfunction.BiomeNetwork`), as today's game does. It sent whole chunks again, and

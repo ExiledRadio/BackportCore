@@ -2,6 +2,8 @@ package com.exiledradio.backportcore.selftest;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.datapack.PackRepository;
+import com.exiledradio.backportcore.entity.DoorPath;
+import com.exiledradio.backportcore.entity.GolemFight;
 import com.exiledradio.backportcore.entity.WaterFloorPath;
 import com.exiledradio.backportcore.mcfunction.BiomeNetwork;
 import com.exiledradio.backportcore.mcfunction.Engine;
@@ -19,6 +21,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
+import net.minecraft.pathfinding.PathNodeType;
 import net.minecraft.stats.StatList;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -43,7 +46,8 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
  * What the DP Test 1 play-test reported on 2026-12-12: who hears a command run {@code as} an entity, objective names,
- * {@code /data}'s wording, biomes sent alone, the last item of a stack (P183) and golems in water (P184). With
+ * {@code /data}'s wording, biomes sent alone, the last item of a stack (P183), golems in water (P184); on
+ * 2026-12-13: when golems fight (P185) and doors as mobs see them (P186, P187). With
  * {@code BCST_ASA} naming an unpacked Armor Stand Arms pack, also that pack played by a fake player. Group
  * {@code playreport}.
  */
@@ -249,6 +253,8 @@ final class PlayReportTests {
             mobHeads(new File(heads));
         }
         golems();
+        fights();
+        doors();
         then(1, "play report: player gone", world -> {
             world.getMinecraftServer().getPlayerList().getPlayers().remove(player);
             world.playerEntities.remove(player);
@@ -447,6 +453,136 @@ final class PlayReportTests {
             }
         }
         return n;
+    }
+
+    /** Vanilla's melee task with its count to the next blow in reach. */
+    private static final class Melee extends net.minecraft.entity.ai.EntityAIAttackMelee {
+        Melee(EntityIronGolem golem) {
+            super(golem, 1.0, true);
+        }
+
+        int after(int ticks) {
+            this.attacker.ticksExisted = 100;
+            this.attackTick = 20;
+            resetTask();
+            this.attacker.ticksExisted = 100 + ticks;
+            startExecuting();
+            return this.attackTick;
+        }
+    }
+
+    /** @return whether a golem takes the player who hit it for its target within three AI ticks */
+    private static boolean fightsBack(World world, EntityPlayerMP hitter, boolean today, boolean far, boolean wall) {
+        GolemFight.on = today;
+        EntityIronGolem g = new EntityIronGolem(world);
+        g.setPosition(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+        hitter.setPosition(at.getX() + 3.5, at.getY() + 1, at.getZ() + 0.5);
+        floor(world, at.add(2, 1, -1), at.add(2, 4, 1), (wall ? Blocks.STONE : Blocks.AIR).getDefaultState());
+        if (far) {
+            g.setHomePosAndDistance(at.west(40), 19);
+        }
+        g.ticksExisted = 50;
+        g.setRevengeTarget(hitter);
+        for (int i = 0; i < 3; i++) {
+            g.getEntitySenses().clearSensingCache();
+            g.targetTasks.onUpdateTasks();
+        }
+        GolemFight.on = true;
+        floor(world, at.add(2, 1, -1), at.add(2, 4, 1), Blocks.AIR.getDefaultState());
+        return g.getAttackTarget() == hitter;
+    }
+
+    private static int searchChance(EntityIronGolem golem, Class<?> target) {
+        for (net.minecraft.entity.ai.EntityAITasks.EntityAITaskEntry e : golem.targetTasks.taskEntries) {
+            if (e.action instanceof net.minecraft.entity.ai.EntityAINearestAttackableTarget
+                    && net.minecraftforge.fml.relauncher.ReflectionHelper.getPrivateValue(net.minecraft.entity.ai.EntityAINearestAttackableTarget.class,
+                            (net.minecraft.entity.ai.EntityAINearestAttackableTarget<?>) e.action, "targetClass", "field_75307_b") == target) {
+                return net.minecraftforge.fml.relauncher.ReflectionHelper.<Integer, net.minecraft.entity.ai.EntityAINearestAttackableTarget>getPrivateValue(
+                        net.minecraft.entity.ai.EntityAINearestAttackableTarget.class, (net.minecraft.entity.ai.EntityAINearestAttackableTarget<?>) e.action,
+                        "targetChance", "field_75308_c");
+            }
+        }
+        return -1;
+    }
+
+    static void fights() {
+        then(1, "play report: golems fight back (P185)", world -> {
+            check("P185 applied", "applied".equals(Asm.state("P185")), Asm.state("P185"));
+            EntityPlayerMP hitter = PoseTests.player((WorldServer) world, "Hitter");
+            check("play report: a golem fights who hits it", fightsBack(world, hitter, true, false, false), "");
+            check("play report: also outside its village's middle, which 1.12.2's does not",
+                    fightsBack(world, hitter, true, true, false) && !fightsBack(world, hitter, false, true, false), "");
+            check("play report: also with a wall between, which 1.12.2's does not",
+                    fightsBack(world, hitter, true, false, true) && !fightsBack(world, hitter, false, false, true), "");
+            EntityIronGolem g = new EntityIronGolem(world);
+            Melee melee = new Melee(g);
+            check("play report: the second between blows goes on between fights", melee.after(15) == 5 && melee.after(40) == 0, melee.after(15));
+            GolemFight.on = false;
+            check("play report: 1.12.2's stands still between fights", melee.after(40) == 20, "");
+            GolemFight.on = true;
+
+            g.setPosition(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
+            g.targetTasks.addTask(5, new net.minecraft.entity.ai.EntityAINearestAttackableTarget<EntityCow>(g, EntityCow.class, 10, false, true, null));
+            world.spawnEntity(g);
+            check("play report: golems look for monsters as often as today's", searchChance(g, net.minecraft.entity.EntityLiving.class) == 2,
+                    searchChance(g, net.minecraft.entity.EntityLiving.class));
+            check("play report: a target task another mod gave a golem stays as it is", searchChance(g, EntityCow.class) == 10, searchChance(g, EntityCow.class));
+            g.setDead();
+        });
+    }
+
+    static void doors() {
+        then(1, "play report: open doors on a path (P186)", world -> {
+            check("P186 applied", "applied".equals(Asm.state("P186")), Asm.state("P186"));
+            BlockPos door = at.add(0, 1, 0);
+            floor(world, at.add(-1, 0, -1), at.add(1, 0, 1), Blocks.STONE.getDefaultState());
+            net.minecraft.item.ItemDoor.placeDoor(world, door, EnumFacing.EAST, Blocks.OAK_DOOR, false);
+            net.minecraft.pathfinding.WalkNodeProcessor nodes = new net.minecraft.pathfinding.WalkNodeProcessor();
+            check("play report: a closed door is closed on a path", type(nodes, world, door) == PathNodeType.DOOR_WOOD_CLOSED
+                    && type(nodes, world, door.up()) == PathNodeType.DOOR_WOOD_CLOSED, type(nodes, world, door.up()));
+            world.setBlockState(door, world.getBlockState(door).withProperty(net.minecraft.block.BlockDoor.OPEN, true), 2);
+            check("play report: both halves of an open door are open on a path", type(nodes, world, door) == PathNodeType.DOOR_OPEN
+                    && type(nodes, world, door.up()) == PathNodeType.DOOR_OPEN, type(nodes, world, door.up()));
+            DoorPath.on = false;
+            check("play report: 1.12.2 took the upper half for closed", type(nodes, world, door.up()) == PathNodeType.DOOR_WOOD_CLOSED, "");
+            DoorPath.on = true;
+            floor(world, door, door.up(), Blocks.AIR.getDefaultState());
+        });
+        then(1, "play report: doors that open by hand (P187)", world -> {
+            check("P187 applied", "applied".equals(Asm.state("P187")), Asm.state("P187"));
+            BlockPos door = at.add(0, 1, 0);
+            net.minecraft.pathfinding.WalkNodeProcessor nodes = new net.minecraft.pathfinding.WalkNodeProcessor();
+            net.minecraft.entity.monster.EntityZombie zombie = new net.minecraft.entity.monster.EntityZombie(world);
+            net.minecraft.entity.ai.EntityAIBreakDoor task = new net.minecraft.entity.ai.EntityAIBreakDoor(zombie);
+            net.minecraft.block.Block[] doors = {Blocks.OAK_DOOR, TestBlocks.handDoor, Blocks.IRON_DOOR};
+            for (int i = 0; i < 3; i++) {
+                net.minecraft.item.ItemDoor.placeDoor(world, door, EnumFacing.EAST, doors[i], false);
+                String name = String.valueOf(doors[i].getRegistryName());
+                check("play report: " + name + (i < 2 ? " is one mobs open and break" : " stays shut to mobs"), (breakable(task, door.up()) == doors[i]) == (i < 2)
+                        && type(nodes, world, door) == (i < 2 ? PathNodeType.DOOR_WOOD_CLOSED : PathNodeType.DOOR_IRON_CLOSED)
+                        && DoorPath.opensByHand(world.getBlockState(door)) == (i < 2), type(nodes, world, door));
+                if (i == 1) {
+                    DoorPath.on = false;
+                    check("play report: 1.12.2 took it for iron", breakable(task, door.up()) == null && type(nodes, world, door) == PathNodeType.DOOR_IRON_CLOSED, "");
+                    DoorPath.on = true;
+                }
+                floor(world, door, door.up(), Blocks.AIR.getDefaultState());
+            }
+        });
+    }
+
+    /** @return the door a zombie's task would break here, or null */
+    private static Object breakable(net.minecraft.entity.ai.EntityAIDoorInteract task, BlockPos at) {
+        try {
+            return net.minecraftforge.fml.relauncher.ReflectionHelper.findMethod(net.minecraft.entity.ai.EntityAIDoorInteract.class, "getBlockDoor",
+                    "func_179506_a", BlockPos.class).invoke(task, at);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static PathNodeType type(net.minecraft.pathfinding.WalkNodeProcessor nodes, World world, BlockPos at) {
+        return nodes.getPathNodeType(world, at.getX(), at.getY(), at.getZ());
     }
 
     static void golems() {

@@ -21,6 +21,7 @@ import java.util.List;
 /** Self-test only: the blocks the waterlogging tests place. Never in a release jar. */
 final class TestBlocks {
 
+    static HandDoor handDoor;
     static Post optional;
     static Post required;
     static Post dry;
@@ -264,5 +265,14 @@ final class TestBlocks {
     }
 
     public static final class BinTile extends net.minecraft.tileentity.TileEntity {
+    }
+
+    /** A door of metal that opens by hand, as a copper one. */
+    static final class HandDoor extends net.minecraft.block.BlockDoor implements com.exiledradio.backportcore.entity.HandOpenedDoor {
+        HandDoor() {
+            super(net.minecraft.block.material.Material.IRON);
+            setRegistryName("test_hand_door");
+            setTranslationKey("backportcore_selftest.test_hand_door");
+        }
     }
 }
