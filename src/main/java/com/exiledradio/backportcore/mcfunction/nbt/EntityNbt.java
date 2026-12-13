@@ -283,7 +283,7 @@ public final class EntityNbt {
             for (int i = 0; i < list.tagCount(); i++) {
                 NBTTagCompound a = list.getCompoundTagAt(i);
                 String name = com.exiledradio.backportcore.attribute.CoreAttributes.legacyName(a.getString("id"));
-                if (name == null || !a.hasKey("base", 99)) {
+                if (name == null || "minecraft:attack_knockback".equals(name) || !a.hasKey("base", 99)) { // no such attribute here
                     continue;
                 }
                 NBTTagCompound l = new NBTTagCompound();

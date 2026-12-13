@@ -302,7 +302,7 @@ public final class PlaceCommands {
             }
         }
         float integrity = has(ctx, "integrity") ? FloatArgumentType.getFloat(ctx, "integrity") : 1F;
-        ModernTemplate t = ModernTemplate.load(id);
+        ModernTemplate t = ModernTemplate.load(com.exiledradio.backportcore.structure.JigsawPools.templateId(id));
         TemplatePlacement placement = TemplatePlacement.of(rotation, mirror).integrity(integrity).seed(seed);
         if (t.place(s.world, pos, placement) == 0) {
             throw TEMPLATE_FAILED.create(id);
