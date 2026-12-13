@@ -67,6 +67,11 @@ public final class SelfTestMod {
             ClientNetherrackShots.register();
             return;
         }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientWaterPlaceTests.active()) {
+            // Core 1.9.0's water kept in the frame a player places or breaks a block, on its own.
+            ClientWaterPlaceTests.register();
+            return;
+        }
         if (FMLCommonHandler.instance().getSide().isClient() && ClientShapeShots.active()) {
             // Core 1.6.0's multi-box outlines, on their own.
             ClientShapeShots.register();

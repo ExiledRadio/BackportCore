@@ -138,14 +138,18 @@ public final class WaterTicks {
 
     @SubscribeEvent
     public void worldTick(TickEvent.WorldTickEvent event) {
+        World world = event.world;
         if (event.phase != TickEvent.Phase.END) {
+            if (!world.isRemote) {
+                WaterNetwork.tickStart(world);
+            }
             return;
         }
-        World world = event.world;
         WaterHooks.flush(world);
         if (world.isRemote) {
             return;
         }
+        WaterNetwork.tickEnd(world);
         List<BlockPos> due = new ArrayList<BlockPos>();
         synchronized (PENDING) {
             Map<BlockPos, Long> map = PENDING.get(world);
