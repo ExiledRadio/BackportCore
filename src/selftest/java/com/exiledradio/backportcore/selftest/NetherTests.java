@@ -38,6 +38,7 @@ import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureComponent;
 import net.minecraft.world.gen.structure.StructureStart;
 import net.minecraftforge.common.DimensionManager;
+import net.minecraftforge.common.ForgeModContainer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -146,7 +147,7 @@ final class NetherTests {
                 if (during != null) {
                     cascades++;
                     BackportCore.LOGGER.error("SELFTEST cascade: chunk {} loaded while populating {} in dimension {}",
-                            event.getChunk().getPos(), during, event.getWorld().provider.getDimension());
+                            event.getChunk().getPos(), during, event.getWorld().provider.getDimension(), new Throwable("loaded from"));
                 }
             } catch (IllegalAccessException ignored) {
                 // checked at init
@@ -158,6 +159,24 @@ final class NetherTests {
     private static WorldServer nether() {
         DimensionManager.keepDimensionLoaded(-1, true);
         return net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance().getWorld(-1);
+    }
+
+    /**
+     * Generates chunks for a cascade check, with Forge's fix for vanilla's own cascade on: the nether's hidden lava goes
+     * at a chunk's edge and reads the next chunk (MC-117810, {@code fixVanillaCascading}, off by default).
+     */
+    private static void generate(WorldServer nether, int minCX, int minCZ, int maxCX, int maxCZ) {
+        boolean fix = ForgeModContainer.fixVanillaCascading;
+        ForgeModContainer.fixVanillaCascading = true;
+        try {
+            for (int x = minCX; x <= maxCX; x++) {
+                for (int z = minCZ; z <= maxCZ; z++) {
+                    nether.getChunk(x, z);
+                }
+            }
+        } finally {
+            ForgeModContainer.fixVanillaCascading = fix;
+        }
     }
 
     private static List<String[]> oracle(String name) throws Exception {
@@ -668,11 +687,7 @@ final class NetherTests {
             int maxCX = (box.maxX >> 4) + 2;
             int minCZ = (box.minZ >> 4) - 2;
             int maxCZ = (box.maxZ >> 4) + 2;
-            for (int x = minCX; x <= maxCX; x++) {
-                for (int z = minCZ; z <= maxCZ; z++) {
-                    nether.getChunk(x, z);
-                }
-            }
+            generate(nether, minCX, minCZ, maxCX, maxCZ);
             StructureStart start = null;
             for (StructureStart s : TestBastion.LAID_OUT) {
                 if (s.getChunkPosX() == found.x && s.getChunkPosZ() == found.z) {
@@ -776,11 +791,7 @@ final class NetherTests {
                 return;
             }
             cascades = 0;
-            for (int x = -2; x <= 2; x++) {
-                for (int z = -2; z <= 2; z++) {
-                    nether.getChunk(fortress.x + x, fortress.z + z);
-                }
-            }
+            generate(nether, fortress.x - 2, fortress.z - 2, fortress.x + 2, fortress.z + 2);
             StructureStart saved = NetherStructureSlots.savedFortress(nether, fortress.x, fortress.z);
             int bricks = 0;
             if (saved != null) {
