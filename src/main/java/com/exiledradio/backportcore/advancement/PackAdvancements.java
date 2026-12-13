@@ -791,7 +791,8 @@ public final class PackAdvancements {
     /** Today's structure ids to 1.12.2's structure names. */
     private static String structure(String id) {
         String name = com.exiledradio.backportcore.predicate.ModernPredicates.legacyStructure(id);
-        if (name == null) {
+        // 1.12.2 knows no village type, nor which temple; Core's own trigger does.
+        if (name == null || com.exiledradio.backportcore.locate.StructureLocate.canTellInside(id)) {
             throw new Unread("structure " + id);
         }
         return name;

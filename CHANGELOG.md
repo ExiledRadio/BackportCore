@@ -44,6 +44,12 @@
 *   Data packs' spawn eggs by today's names (`minecraft:dolphin_spawn_egg`) are 1.12.2's egg with that mob in it, and
     `turtle_scute` is Update Aquatic's scute: some 50 of BlazeandCave's advancement icons were barriers. Also in loot,
     recipes and commands (`structure.ModernItems`).
+*   Data packs' location tests on structures: a structure tag (`#minecraft:village`, `#minecraft:mineshaft`) was true
+    everywhere, so advancements such as Advancements+' "They're the Villagers!" came on joining a new world. It is now
+    true only where a piece stands. The family's and packs' own structures are tested too, and village types and
+    temples are told apart (`locate.StructureLocate.inside`, `isInside`).
+*   `/place template` finds vanilla's village pieces, and structures' mobs with today's attack knockback attribute no
+    longer log a warning.
 *   A window title set by another mod stays (Custom Window Title, or any mod that names the window): Core's 1.15.2 title
     now only replaces the game's own (`presentation.versions.TitleOwner`).
 *   Data pack structures: `terrain_matching` pieces taller than one block no longer come apart. Each block of a column

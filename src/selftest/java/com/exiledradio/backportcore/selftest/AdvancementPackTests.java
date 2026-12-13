@@ -169,6 +169,25 @@ final class AdvancementPackTests {
                     jp.parse("{\"location\":{\"biomes\":[\"minecraft:the_void\",\"" + id + "\"]}}"), fake, null, f121), id);
             check("predicates: a biome elsewhere is false", !com.exiledradio.backportcore.predicate.ModernPredicates.entity(
                     jp.parse("{\"location\":{\"biomes\":\"minecraft:the_void\"}}"), fake, null, f121), id);
+            for (String s : new String[] {"#minecraft:village", "#minecraft:mineshaft", "minecraft:village_plains", "minecraft:fortress",
+                    "minecraft:igloo", "minecraft:stronghold", "#minecraft:bcst_none"}) {
+                // High above anything that generates: no structure has a piece here.
+                fake.setPosition(0.5, 250, 0.5);
+                check("predicates: not in a structure above the ground: " + s, !com.exiledradio.backportcore.predicate.ModernPredicates.entity(
+                        jp.parse("{\"location\":{\"structures\":\"" + s + "\"}}"), fake, null, f121), s);
+            }
+            fake.setPosition(0.5, 70, 0.5);
+            net.minecraft.util.math.BlockPos probe = new net.minecraft.util.math.BlockPos(5, 60, 5);
+            com.exiledradio.backportcore.locate.StructureLocate.inside((w, p) -> p.getX() == 5 ? "bcst:hut" : "", "bcst:hut", "bcst:barn");
+            check("predicates: a structure is told from another of its kind",
+                    Boolean.TRUE.equals(com.exiledradio.backportcore.locate.StructureLocate.isInside(ws, "bcst:hut", probe))
+                            && Boolean.FALSE.equals(com.exiledradio.backportcore.locate.StructureLocate.isInside(ws, "bcst:barn", probe))
+                            && Boolean.FALSE.equals(com.exiledradio.backportcore.locate.StructureLocate.isInside(ws, "bcst:hut", probe.east()))
+                            && com.exiledradio.backportcore.locate.StructureLocate.isInside(ws, "bcst:nothing", probe) == null, "");
+            fake.setPosition(5.5, 60, 5.5);
+            check("predicates: in a structure, by its id", com.exiledradio.backportcore.predicate.ModernPredicates.entity(
+                    jp.parse("{\"location\":{\"structures\":[\"bcst:barn\",\"bcst:hut\"]}}"), fake, null, f121), "");
+            fake.setPosition(0.5, 70, 0.5);
             check("predicates: player type, flags, dimension, 1.20 condition list", com.exiledradio.backportcore.predicate.ModernPredicates.entity(
                     jp.parse("[{\"condition\":\"minecraft:entity_properties\",\"entity\":\"this\",\"predicate\":{\"type\":\"minecraft:player\","
                             + "\"flags\":{\"is_sneaking\":false},\"location\":{\"dimension\":\"minecraft:overworld\"}}}]"), fake, null, f121), "");

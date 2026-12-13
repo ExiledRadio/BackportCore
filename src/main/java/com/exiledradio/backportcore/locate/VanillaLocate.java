@@ -45,6 +45,7 @@ public final class VanillaLocate {
 
         if (StructurePlacements.isAtLeast("1.13")) {
             String[] ids = ModernTemples.ids();
+            StructureLocate.inside(ModernTemples::idInside, ids);
             for (int i = 0; i < ids.length; i++) {
                 final int kind = i;
                 final String id = ids[i];
