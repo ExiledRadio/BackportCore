@@ -19,6 +19,7 @@ import com.exiledradio.backportcore.mcfunction.arg.Ids;
 import com.exiledradio.backportcore.structure.DataStructures;
 import com.exiledradio.backportcore.structure.Jigsaw;
 import com.exiledradio.backportcore.structure.JigsawPiece;
+import com.exiledradio.backportcore.structure.DataFeatures;
 import com.exiledradio.backportcore.structure.JigsawPools;
 import com.exiledradio.backportcore.structure.ModernTemplate;
 import com.exiledradio.backportcore.structure.TemplatePlacement;
@@ -121,6 +122,12 @@ public final class PlaceCommands {
         VANILLA.put("minecraft:forest_rock", () -> new WorldGenBlockBlob(Blocks.MOSSY_COBBLESTONE, 0));
     }
 
+    /** 1.12.2's generator for one of today's feature ids (a tree), or null. */
+    @javax.annotation.Nullable
+    public static Supplier<WorldGenerator> vanillaFeature(String id) {
+        return VANILLA.get(id);
+    }
+
     private PlaceCommands() {
     }
 
@@ -179,11 +186,15 @@ public final class PlaceCommands {
         String full = id.toString();
         JigsawPools.FeaturePlacer placer = JigsawPools.placer(full);
         Supplier<WorldGenerator> gen = VANILLA.get(full);
-        if (placer == null && gen == null) {
-            throw UNKNOWN_FEATURE.create(full);
-        }
         if (placer != null) {
             placer.place(s.world, pos, s.world.rand, new JsonPrimitive(full));
+        } else if (DataFeatures.has(full)) {
+            // A pack's own feature (since 1.9.0).
+            if (!Boolean.TRUE.equals(DataFeatures.place(s.world, pos, s.world.rand, new JsonPrimitive(full)))) {
+                throw FEATURE_FAILED.create(full);
+            }
+        } else if (gen == null) {
+            throw UNKNOWN_FEATURE.create(full);
         } else if (!gen.get().generate(s.world, s.world.rand, pos)) {
             throw FEATURE_FAILED.create(full);
         }

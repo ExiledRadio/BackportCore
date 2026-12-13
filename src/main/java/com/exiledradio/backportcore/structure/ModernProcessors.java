@@ -322,7 +322,7 @@ public final class ModernProcessors {
         }
     }
 
-    private static boolean sameBlock(IBlockState state, String modernName) {
+    static boolean sameBlock(IBlockState state, String modernName) {
         switch (modernName) {
             case "minecraft:air":
             case "minecraft:cave_air":

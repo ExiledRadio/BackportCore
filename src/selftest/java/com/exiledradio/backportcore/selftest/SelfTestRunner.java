@@ -145,7 +145,7 @@ public final class SelfTestRunner {
                     case "poi": PoiLocateTests.schedule(); break;
                     case "locatebiome": BiomeLocateTests.schedule(); break;
                     case "simulation": SimulationTests.schedule(); break;
-                    case "datastructures": DataStructureTests.schedule(); break;
+                    case "datastructures": DataStructureTests.schedule(); DataFeatureTests.schedule(); break;
                     case "worldgenspawn": WorldGenSpawnTests.schedule(); break;
                     case "mechanics": MechanicsTests.schedule(); break;
                     case "tags": TagTests.schedule(); break;
@@ -197,6 +197,7 @@ public final class SelfTestRunner {
         DuplicateTests.schedule();
         StructureTests.schedule();
         DataStructureTests.schedule();
+        DataFeatureTests.schedule();
         WorldGenSpawnTests.schedule();
         TagTests.schedule();
         JigsawBlockTests.schedule();

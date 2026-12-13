@@ -3,6 +3,21 @@
 *   No air gap when a block goes into or out of water: kelp, seagrass, stairs and every other waterlogged block showed
     dry for a few frames until the server answered, when placed and when broken. A break the server refuses no longer
     leaves the block dry on that player's screen. Core's own waterlogging; Fluidlogged API handles its own.
+*   Chests and barrels in packs' structures fill when their loot table is a backport's: shipwreck, ocean ruin, village,
+    outpost and archaeology tables by today's `minecraft:` names. They were empty. Unopened ones already in a world fill too.
+*   Mobs in packs' structures: the backports' mobs (pillagers, vindicators, cod, allays) by today's names, 1.16 to 1.20's
+    attribute names, and a villager's or zombie villager's profession. They were left out, or rolled at random.
+*   Mob spawners in packs' structures spawn the mob the file gives. Today's `SpawnData` left them empty.
+*   Packs' villages find vanilla's villager, cat, iron golem, animal and decor pieces, and its street and farm processors.
+*   Enchanted books of the backports' enchantments show the mod they come from, in JEI's `@` search and mod name line
+    (P190, `enchantment.EnchantmentOwner`). Their ids stay `minecraft:`.
+*   Packs' own features are placed in jigsaw structures and by `/place feature` (`structure.DataFeatures`): block columns
+    and piles, simple blocks, overlays, sequences and random selectors, with their placement. Pillars and foundations
+    in packs' structures reach the ground.
+*   A structure's chest halves keep the file's `type`: pairs join and side-by-side singles stay apart (with Update
+    Aquatic Backport).
+*   Modern entity NBT: `attributes` and `drop_chances` carry over.
+*   Supplied leaves and the light block hold water.
 *   Packs' loot tables for the family's own mobs work: the warden, ravager, hoglin, drowned and the rest drop what
     `minecraft:entities/<mob>` says, as 1.12.2's mobs did already.
 *   Loot numbers read `storage`, `score` and 26.3's arithmetic, choices and number files. They were 0, so Mob Heads and

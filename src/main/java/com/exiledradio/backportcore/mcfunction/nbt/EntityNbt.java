@@ -130,10 +130,90 @@ public final class EntityNbt {
         e.readFromNBT(legacy);
     }
 
+    /**
+     * {@link #toLegacy} with the entity's {@code id} as this game knows it: 1.12.2's ({@code villager_golem}), a
+     * backport's mapped or own mob ({@code villagerbackport:pillager}). Structures' mobs and spawners' use it. Since 1.9.0.
+     */
+    public static NBTTagCompound toLegacyMob(NBTTagCompound modern) {
+        NBTTagCompound out = toLegacy(modern);
+        if (modern.hasKey("id", 8)) {
+            String id = modern.getString("id");
+            net.minecraft.util.ResourceLocation known = com.exiledradio.backportcore.mcfunction.cmd.EntityCommands
+                    .legacyEntity(com.exiledradio.backportcore.util.ResourceIds.of(id));
+            out.setString("id", known == null ? com.exiledradio.backportcore.structure.ModernPalette.entity(id) : known.toString());
+        }
+        return out;
+    }
+
+    /** Gives a villager its career's trades up to this level; 1.12.2 would add a level, or roll another career at one. */
+    private static void trades(net.minecraft.entity.passive.EntityVillager villager, int level) {
+        NBTTagCompound nbt = villager.writeToNBT(new NBTTagCompound());
+        net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerCareer career =
+                villager.getProfessionForge().getCareer(nbt.getInteger("Career") - 1);
+        net.minecraft.village.MerchantRecipeList list = new net.minecraft.village.MerchantRecipeList();
+        for (int i = 0; i < level; i++) {
+            java.util.List<net.minecraft.entity.passive.EntityVillager.ITradeList> tier = career.getTrades(i);
+            if (tier != null) {
+                for (net.minecraft.entity.passive.EntityVillager.ITradeList trade : tier) {
+                    trade.addMerchantRecipe(villager, list, villager.getRNG());
+                }
+            }
+        }
+        if (!list.isEmpty()) {
+            nbt.setTag("Offers", list.getRecipiesAsTags());
+            nbt.setInteger("CareerLevel", level);
+            villager.readFromNBT(nbt);
+        }
+    }
+
+    /**
+     * 1.12.2's {@code onInitialSpawn} for a mob of a structure file, as today's finalizeSpawn treats one: it keeps the
+     * profession the file gives. 1.12.2 would roll a villager (and zombie villager) a random one over it. A villager
+     * the file gives none stays unemployed with Village &amp; Pillage, which has no one else born with a job; without
+     * it 1.12.2's roll is all there is. Since 1.9.0.
+     */
+    public static void initialSpawn(net.minecraft.entity.EntityLiving mob, NBTTagCompound modern) {
+        net.minecraft.world.DifficultyInstance difficulty = mob.world.getDifficultyForLocation(new net.minecraft.util.math.BlockPos(mob));
+        String profession = modern.getCompoundTag("VillagerData").getString("profession");
+        boolean job = !profession.isEmpty() && !"none".equals(com.exiledradio.backportcore.util.ResourceIds.of(profession).getPath());
+        boolean workstations = net.minecraftforge.fml.common.Loader.isModLoaded("villagerbackport");
+        if (mob instanceof net.minecraft.entity.passive.EntityVillager && (job || !profession.isEmpty() && workstations)) {
+            // Without trades Village & Pillage takes a newcomer's job away until it finds a workstation, as today's
+            // game does below level two.
+            int level = modern.getCompoundTag("VillagerData").getInteger("level");
+            if (job && !modern.hasKey("Offers", 10) && (level >= 2 || !workstations)) {
+                trades((net.minecraft.entity.passive.EntityVillager) mob, Math.max(1, Math.min(5, level)));
+            }
+            return;
+        }
+        if (job && mob instanceof net.minecraft.entity.monster.EntityZombieVillager) {
+            net.minecraft.entity.monster.EntityZombieVillager zombie = (net.minecraft.entity.monster.EntityZombieVillager) mob;
+            net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession own = zombie.getForgeProfession();
+            mob.onInitialSpawn(difficulty, null);
+            zombie.setForgeProfession(own);
+            return;
+        }
+        mob.onInitialSpawn(difficulty, null);
+    }
+
     /** Today's entity NBT (from a pack: {@code summon}, {@code data merge}) to 1.12.2's. */
     public static NBTTagCompound toLegacy(NBTTagCompound modern) {
         NBTTagCompound out = (NBTTagCompound) legacify(modern);
         out.removeTag("UUID");
+        if (modern.hasKey("VillagerData", 10)) {
+            com.exiledradio.backportcore.structure.ModernNbt.legacyVillager(modern.getCompoundTag("VillagerData"), out);
+        }
+        if (out.hasKey("Attributes", 9)) {
+            // 1.16 to 1.20's list: 1.12.2's shape with today's names (minecraft:generic.movement_speed).
+            NBTTagList list = out.getTagList("Attributes", 10);
+            for (int i = 0; i < list.tagCount(); i++) {
+                NBTTagCompound a = list.getCompoundTagAt(i);
+                String name = a.getString("Name");
+                if (name.startsWith("minecraft:")) {
+                    a.setString("Name", com.exiledradio.backportcore.attribute.CoreAttributes.legacyName(name));
+                }
+            }
+        }
         if (modern.hasKey("data", 10)) {
             NBTTagCompound forge = out.getCompoundTag("ForgeData");
             forge.setTag(DATA, modern.getCompoundTag("data").copy());
@@ -167,17 +247,19 @@ public final class EntityNbt {
             NBTTagList riders = modern.getTagList("Passengers", 10);
             NBTTagList legacy = new NBTTagList();
             for (int i = 0; i < riders.tagCount(); i++) {
-                NBTTagCompound rider = toLegacy(riders.getCompoundTagAt(i));
-                String id = riders.getCompoundTagAt(i).getString("id");
-                net.minecraft.util.ResourceLocation known = com.exiledradio.backportcore.mcfunction.cmd.EntityCommands
-                        .legacyEntity(com.exiledradio.backportcore.util.ResourceIds.of(id));
-                rider.setString("id", known == null ? id : known.toString());
-                legacy.appendTag(rider);
+                legacy.appendTag(toLegacyMob(riders.getCompoundTagAt(i)));
             }
             out.setTag("Passengers", legacy);
         }
         if (modern.hasKey("equipment", 10)) {
-            NBTTagCompound eq = (NBTTagCompound) legacify(modern.getCompoundTag("equipment"));
+            NBTTagCompound worn = modern.getCompoundTag("equipment").copy();
+            for (String slot : worn.getKeySet()) {
+                NBTTagCompound stack = worn.getCompoundTag(slot);
+                if (stack.hasKey("id", 8) && !stack.hasKey("count") && !stack.hasKey("Count")) {
+                    stack.setInteger("count", 1); // a file may leave a count of one out
+                }
+            }
+            NBTTagCompound eq = (NBTTagCompound) legacify(worn);
             out.removeTag("equipment");
             NBTTagList armor = new NBTTagList();
             for (String slot : new String[] {"feet", "legs", "chest", "head"}) {
@@ -188,6 +270,38 @@ public final class EntityNbt {
             hands.appendTag(eq.getCompoundTag("offhand"));
             out.setTag("ArmorItems", armor);
             out.setTag("HandItems", hands);
+        }
+        if (modern.hasKey("drop_chances", 10)) {
+            NBTTagCompound chances = modern.getCompoundTag("drop_chances");
+            out.removeTag("drop_chances");
+            out.setTag("ArmorDropChances", chances(chances, "feet", "legs", "chest", "head"));
+            out.setTag("HandDropChances", chances(chances, "mainhand", "offhand"));
+        }
+        if (modern.hasKey("attributes", 9)) {
+            NBTTagList list = modern.getTagList("attributes", 10);
+            NBTTagList legacy = new NBTTagList();
+            for (int i = 0; i < list.tagCount(); i++) {
+                NBTTagCompound a = list.getCompoundTagAt(i);
+                String name = com.exiledradio.backportcore.attribute.CoreAttributes.legacyName(a.getString("id"));
+                if (name == null || !a.hasKey("base", 99)) {
+                    continue;
+                }
+                NBTTagCompound l = new NBTTagCompound();
+                l.setString("Name", name);
+                l.setDouble("Base", a.getDouble("base"));
+                legacy.appendTag(l);
+            }
+            out.removeTag("attributes");
+            out.setTag("Attributes", legacy);
+        }
+        return out;
+    }
+
+    /** Today's {@code drop_chances} by slot as 1.12.2's list; a slot it leaves out keeps 0.085. */
+    private static NBTTagList chances(NBTTagCompound modern, String... slots) {
+        NBTTagList out = new NBTTagList();
+        for (String slot : slots) {
+            out.appendTag(new net.minecraft.nbt.NBTTagFloat(modern.hasKey(slot, 99) ? modern.getFloat(slot) : 0.085F));
         }
         return out;
     }

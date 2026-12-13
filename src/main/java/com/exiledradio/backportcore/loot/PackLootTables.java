@@ -303,6 +303,41 @@ public final class PackLootTables {
     }
 
     /**
+     * Today's {@code minecraft:} table that no file here has, but a backport ships under its own name
+     * ({@code minecraft:chests/shipwreck_supply}, Update Aquatic's {@code updateaquaticbackport:chests/shipwreck_supply}):
+     * a pack's structure names the first. A mapping ({@link ModernPalette#lootTable}) wins over a table of that path.
+     */
+    private static LootTable family(LootTable table, ResourceLocation id) {
+        if (!"minecraft".equals(id.getNamespace())) {
+            return table;
+        }
+        ResourceLocation own = familyTable(id);
+        net.minecraft.world.World world = own == null ? null : net.minecraftforge.common.DimensionManager.getWorld(0);
+        if (world == null || world.getLootTableManager() == null) {
+            return table;
+        }
+        return world.getLootTableManager().getLootTableFromLocation(own);
+    }
+
+    /** @return the installed backport's table for today's {@code minecraft:} id, or null. Since 1.9.0. */
+    @Nullable
+    public static ResourceLocation familyTable(ResourceLocation id) {
+        String mapped = ModernPalette.lootTable(id.toString());
+        if (!mapped.equals(id.toString())) {
+            return new ResourceLocation(mapped);
+        }
+        List<com.exiledradio.backportcore.settings.Family.Member> members = com.exiledradio.backportcore.settings.Family.MEMBERS;
+        for (int i = members.size() - 1; i >= 0; i--) {
+            String modid = members.get(i).modid;
+            if (net.minecraftforge.fml.common.Loader.isModLoaded(modid)
+                    && PackLootTables.class.getResource("/assets/" + modid + "/loot_tables/" + id.getPath() + ".json") != null) {
+                return new ResourceLocation(modid, id.getPath());
+            }
+        }
+        return null;
+    }
+
+    /**
      * Patch P142: what 1.12.2's loot table loader returns passes through here. The empty table, for an id 1.12.2 has no
      * file for, becomes a data pack's table of that id, with the load event posted as for a file (so the backports and
      * loot modifiers reach it).
@@ -319,7 +354,7 @@ public final class PackLootTables {
             return table;
         }
         if (found == null) {
-            return table;
+            return family(table, id);
         }
         LootTable made = build(found, Collections.<String>emptyList());
         synchronized (MADE) {

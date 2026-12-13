@@ -691,7 +691,32 @@ public final class ModernTemplate {
                 te.markDirty();
             }
         }
+        pairChest(world, pos, b, placement);
         return true;
+    }
+
+    /**
+     * Today's chest halves ({@code type}: single, left, right) as Update Aquatic Backport stores them (its
+     * {@code ChestPairing}): the direction to the other half, -1 for a single chest. Without it, it would join any two
+     * chests side by side, or neither, by which was asked about first. Nothing else reads the tag.
+     */
+    private static void pairChest(World world, BlockPos pos, TemplateBlock b, TemplatePlacement placement) {
+        String type = b.props().get("type");
+        if (type == null || !"minecraft:chest".equals(b.name()) && !"minecraft:trapped_chest".equals(b.name())) {
+            return;
+        }
+        TileEntity te = world.getTileEntity(pos);
+        if (te == null || te.getClass() != net.minecraft.tileentity.TileEntityChest.class) {
+            return;
+        }
+        byte pair = -1;
+        EnumFacing facing = EnumFacing.byName(b.props().get("facing"));
+        if (!"single".equals(type) && facing != null && facing.getAxis().isHorizontal()) {
+            EnumFacing other = "left".equals(type) ? facing.rotateY() : facing.rotateYCCW();
+            pair = (byte) placement.rotation.rotate(placement.mirror.mirror(other)).getIndex();
+        }
+        te.getTileData().setByte("UpdateAquaticChestPair", pair);
+        te.markDirty();
     }
 
     private static void writeRaw(World world, BlockPos pos, IBlockState state, IBlockState was) {
@@ -725,10 +750,12 @@ public final class ModernTemplate {
             nbt.setInteger("TileY", blockPos.getY());
             nbt.setInteger("TileZ", blockPos.getZ());
         }
-        fixItems(nbt);
-        if (nbt.hasKey("id", Constants.NBT.TAG_STRING)) {
+        if (this.dataVersion >= FLATTENING || this.dataVersion <= 0) {
+            nbt = com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.toLegacyMob(nbt);
+        } else if (nbt.hasKey("id", Constants.NBT.TAG_STRING)) {
             nbt.setString("id", ModernPalette.entity(nbt.getString("id")));
         }
+        fixItems(nbt);
         Entity entity;
         try {
             entity = EntityList.createEntityFromNBT(nbt, world);
@@ -743,7 +770,7 @@ public final class ModernTemplate {
         yaw = yaw + (entity.rotationYaw - entity.getRotatedYaw(placement.rotation));
         entity.setLocationAndAngles(pos.x, pos.y, pos.z, yaw, entity.rotationPitch);
         if (placement.finalizeEntities && entity instanceof EntityLiving) {
-            ((EntityLiving) entity).onInitialSpawn(world.getDifficultyForLocation(new BlockPos(entity)), null);
+            com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.initialSpawn((EntityLiving) entity, original);
             // onInitialSpawn may turn the mob; the structure's facing wins, as today's game keeps it.
             entity.setLocationAndAngles(pos.x, pos.y, pos.z, yaw, entity.rotationPitch);
         }
