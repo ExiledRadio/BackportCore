@@ -109,6 +109,10 @@ public final class TerrainAdaptation {
         ENTRIES.add(new Entry(kind, adaptation, planner));
     }
 
+    static synchronized void mark(RegistryMark mark) {
+        mark.list(ENTRIES, e -> e.kind, TerrainAdaptation.class);
+    }
+
     /** @return every registered kind, in registration order (the order a generator sums their pieces in) */
     public static synchronized List<Entry> registered() {
         return new ArrayList<Entry>(ENTRIES);

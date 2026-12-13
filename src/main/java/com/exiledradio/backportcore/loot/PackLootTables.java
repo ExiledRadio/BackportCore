@@ -137,7 +137,7 @@ public final class PackLootTables {
     @Nullable
     private static java.io.File world() {
         try {
-            return net.minecraftforge.common.DimensionManager.getCurrentSaveRootDirectory();
+            return PackRepository.worldRoot();
         } catch (RuntimeException e) {
             return null;
         }

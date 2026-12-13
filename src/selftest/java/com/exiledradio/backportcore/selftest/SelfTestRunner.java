@@ -167,6 +167,7 @@ public final class SelfTestRunner {
                     case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); ComponentTests.schedule(); EnchantmentPackTests.schedule(); WorldPackTests.schedule(); EmulatedTests.schedule(); FunctionTests.schedule(); PlaytestAdvancementTests.schedule(); PlaytestRegistryFixTests.schedule(); PlaytestFixTests.schedule(); PlaytestChatTests.schedule(); VeinMinerTests.schedule(); PostEffectTests.schedule(); TrimMaterialTests.schedule(); break;
                     case "components": ComponentTests.schedule(); break;
                     case "enchantments": EnchantmentPackTests.schedule(); break;
+                    case "packscreen": NewWorldPacksTests.schedule(); break;
                     case "worldpacks": WorldPackTests.schedule(); break;
                     case "emulated": EmulatedTests.schedule(); break;
                     case "dump": DataPackTests.scheduleDump(); break;
@@ -256,6 +257,7 @@ public final class SelfTestRunner {
         RegistryPackTests.schedule();
         EnchantmentPackTests.schedule();
         WorldPackTests.schedule();
+        NewWorldPacksTests.schedule();
         EmulatedTests.schedule();
         FunctionTests.schedule();
         PlaytestAdvancementTests.schedule();

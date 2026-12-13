@@ -299,13 +299,23 @@ change one version made stays made when only a later backport is installed:
   world, `GameRulesScreen.inWorld(parent)` (26.3's `InWorldGameRulesScreen`, Game Drops Backport's World Options) asks
   the server on channel `backportcore_rules`, shows "Retrieving game rules...", sends the changed rules on Done (asking
   first when leaving with changes); the server answers and applies only for permission level 2, as `/gamerule` does.
+* **Data Packs** (1.16; Core 1.9.0, `datapack.client.DataPackScreen`, `NewWorldPacksClient`; only with
+  `dataPacks.enabled`): 26.4's `PackSelectionScreen` for a new world. Two lists 200 wide, 15 from the middle (closer in a window under 430 wide), rows 36
+  high, the topmost pack first and Default last; icon, name, description with "(world)" or "(all worlds)"; 1.12.2's own
+  arrows (`resource_packs.png`, today's art); the red row, its two lines and the question for a pack made for another
+  version; the search box from 1.19.4's look; Open Pack Folder and Done. Escape keeps the choice, as Done. The folder is
+  watched, a change shows a second after it is still. Not the same: no packs dropped on the window (LWJGL 2 has no such
+  event), so the gray line is "(Place pack files here)"; no arrow-key control of the rows. Core's own: yellow lines for what
+  only works from the global folder after a restart, what stays of a turned-off global pack, and files that are no pack.
+  On 1.12.2's Create World (tabs off) the button is above More World Options, beside Game Rules when that is there.
+  What the choice does: `docs/DATA_PACKS.md`.
 * **Create New World** (1.19.4, 23w05a; Core 1.4.5, `VanillaRevisions.createWorldTabs`, `presentation.client.CreateWorldTabs`):
   one screen of three tabs laid out as 26.3's `CreateWorldScreen`. Game: World Name (its box 208 wide, the save folder
   as its tooltip), Game Mode, Difficulty, Allow Commands, a column 210 wide. World: World Type and Customize (150 each,
   10 apart), the seed (308, "Leave blank for a random seed" while empty), Generate Structures and Bonus Chest (44-wide
-  ON/OFF at the right). More: Game Rules (Core's Game Rules screen), then any button another mod added. Each tab's
+  ON/OFF at the right). More: Game Rules (Core's Game Rules screen), Data Packs (1.9.0, below), then any button another mod added. Each tab's
   content sits a sixth of the way down the free height; the tab bar is up to 400 wide less 28, three even tabs; Create
-  New World and Cancel in the footer. Data Packs and Experiments are left out (no 1.12.2 counterpart).
+  New World and Cancel in the footer. Experiments is left out (no 1.12.2 counterpart).
   * 1.12.2's `GuiCreateWorld` stays the screen and its fields stay authoritative: its own buttons are moved onto the
     tabs each frame (their words rewritten as 26.3's, "Game Mode: Survival"), its own `actionPerformed` changes the
     settings and makes the world, so the settings are 1.12.2's for the same choices (Creative still turns commands on

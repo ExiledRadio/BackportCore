@@ -114,6 +114,17 @@ public final class ModernBlockScan {
                 System.currentTimeMillis() - start);
     }
 
+    /** @return the block names one structure file or processor list uses (today's names). Since 1.9.0. */
+    public static java.util.Set<String> names(String path, InputStream in) throws IOException {
+        Map<String, Integer> names = new HashMap<String, Integer>();
+        if (path.endsWith(".nbt")) {
+            template(CompressedStreamTools.readCompressed(in), names);
+        } else {
+            json(new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8)), names);
+        }
+        return names.keySet();
+    }
+
     // ---- reading
 
     private static void template(NBTTagCompound tag, Map<String, Integer> names) {

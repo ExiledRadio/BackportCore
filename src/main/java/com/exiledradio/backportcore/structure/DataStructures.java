@@ -345,8 +345,71 @@ public final class DataStructures {
         MapGenStructureIO.registerStructureComponent(Piece.class, PIECE_NAME);
     }
 
+    /** What the last load registered elsewhere, to take back; null before the first. */
+    @Nullable
+    private static RegistryMark mark;
+    /** The packs with world generation files the last load read, lowest first. */
+    private static List<String> loadedFrom = Collections.emptyList();
+
     /** Reads and registers every structure set. Load complete, after every backport registered its own structures. */
     public static synchronized void load() {
+        RegistryMark m = new RegistryMark();
+        StructureLocate.mark(m);
+        Structures.mark(m);
+        ScatteredStructure.mark(m);
+        TerrainAdaptation.mark(m);
+        mark = m;
+        loadedFrom = worldgenPacks();
+        try {
+            read();
+        } finally {
+            m.finish();
+        }
+    }
+
+    /**
+     * A world opens or closed: with other packs in force than the last load's (the world's own packs, a drop-in pack
+     * its Create New World screen switched), takes that load back and reads again. Before the world's first chunk, with
+     * no world loaded: each world makes its own instances of the structures. Since 1.9.0.
+     *
+     * @return true if it read again
+     */
+    public static synchronized boolean loadForWorld() {
+        if (mark == null || worldgenPacks().equals(loadedFrom)) {
+            return false;
+        }
+        mark.undo();
+        STRUCTURES.clear();
+        SETS.clear();
+        SKIPPED.clear();
+        REPORTED.clear();
+        ModernTemplate.clearCache();
+        load();
+        return true;
+    }
+
+    /** The packs in force that have files world generation reads, lowest first. */
+    private static List<String> worldgenPacks() {
+        List<String> out = new ArrayList<String>();
+        if (!com.exiledradio.backportcore.datapack.PackRepository.active()) {
+            return out;
+        }
+        List<com.exiledradio.backportcore.datapack.PackRepository.Pack> packs =
+                new ArrayList<com.exiledradio.backportcore.datapack.PackRepository.Pack>(
+                        com.exiledradio.backportcore.datapack.PackRepository.enabledGlobalPacks());
+        packs.addAll(DataPacks.openWorldPacks());
+        for (com.exiledradio.backportcore.datapack.PackRepository.Pack p : packs) {
+            for (String f : p.files()) {
+                if (f.contains("/worldgen/") || f.contains("/structure/") || f.contains("/structures/")) {
+                    out.add(p.file.getPath());
+                    break;
+                }
+            }
+        }
+        return out;
+    }
+
+    private static void read() {
         readVanillaSets();
         StructureOverrides.clear();
         ChunkMarks.register();
@@ -769,7 +832,11 @@ public final class DataStructures {
         for (ResourceLocation id : STRUCTURES.keySet()) {
             loaded.add(id.toString());
         }
-        for (ResourceLocation tag : DataPacks.list("tags/worldgen/structure", ".json").keySet()) {
+        Set<ResourceLocation> tags = new LinkedHashSet<ResourceLocation>(DataPacks.list("tags/worldgen/structure", ".json").keySet());
+        if (!DataPacks.openWorldPacks().isEmpty()) {
+            tags.addAll(WorldFiles.list("tags/worldgen/structure", ".json").keySet());
+        }
+        for (ResourceLocation tag : tags) {
             List<String> members = new ArrayList<String>();
             for (String m : DataTags.members("worldgen/structure", tag.toString())) {
                 if (loaded.contains(m)) {

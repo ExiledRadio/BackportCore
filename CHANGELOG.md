@@ -18,6 +18,12 @@
     they replaced waterlogged stairs in aquifer pools with water.
 *   When two drop-in packs have the same file, the later pack's is read, as in today's game. The first one's was, so a pack that overhauls
     another (Dungeons and Taverns' add-ons) had its changed pools, templates and features ignored, and jigsaw layouts came out different.
+*   Create New World has today's Data Packs button and screen (`datapack.client.DataPackScreen`): Available and Selected
+    lists, arrows, order, search and Open Pack Folder. Packs put in that folder go into the new world and work from its
+    first chunk. The packs in `config/backportcore/datapacks` are listed too and can be turned off for one world.
+    Re-Create brings the old world's packs along. Where a pack needs the config folder and a restart, the screen says so.
+*   A world's own packs add their structures when the world opens, with no restart. A world that turns a global pack off
+    loses its structures, tags and crafting and smelting recipes too; the next world has them again.
 *   No air gap when a block goes into or out of water: kelp, seagrass, stairs and every other waterlogged block showed
     dry for a few frames until the server answered, when placed and when broken. A break the server refuses no longer
     leaves the block dry on that player's screen. Core's own waterlogging; Fluidlogged API handles its own.

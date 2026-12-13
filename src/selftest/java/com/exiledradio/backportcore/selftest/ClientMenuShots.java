@@ -557,6 +557,8 @@ final class ClientMenuShots {
             net.minecraft.client.gui.GuiButton rules = CreateWorldTabs.gameRulesButton(g);
             check("create world: the More tab's Game Rules", CreateWorldTabs.tab(g) == CreateWorldTabs.MORE && rules != null && rules.visible
                     && rules.width == 210 && "Game Rules".equals(rules.displayString) && !byId(g, 5).visible);
+            net.minecraft.client.gui.GuiButton packs = CreateWorldTabs.dataPacksButton(g);
+            check("create world: the More tab's Data Packs", packs != null && packs.visible && packs.y == rules.y + 28, packs == null ? null : packs.y);
             return true;
         });
         add(null, () -> {

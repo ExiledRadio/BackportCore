@@ -2196,6 +2196,14 @@ User guide: DATA_PACKS.md.
   to clients with Core 1.9.0+ (channel `backportcore_packs`, gzip NBT) and rebuilds their recipe book;
   `register(key, Part)` adds another part (write, read, clear) for a registry that needs client sync. Patch P155
   (`ForgeHooks.sendRecipeBook`) leaves out recipes a client never heard of (`WorldRecipes.visible`).
+- `datapack.NewWorldPacks` (1.9.0): the packs chosen for a world that does not exist yet. `new NewWorldPacks()` or
+  `fromWorld(folder)`; `folder()` (temporary), `add(file)`, `rescan()`, `selected()`, `available()`, `select`, `unselect`,
+  `move(pack, by)`, `notFollowing(pack)` (what needs the global folder); `apply(worldFolder)` before the world loads;
+  `close()` deletes the folder. No client classes.
+- `datapack.WorldPacks.serverAboutToStart(server)` (1.9.0) puts the world's own choice of packs in force before its first chunk:
+  tags, structures (`structure.DataStructures.loadForWorld()`, undone with `structure.RegistryMark`), enchantment values
+  and registries. `PackRepository.worldChoosesGlobal()`: the open world has its own choice of global packs; `worldRoot()`: its
+  folder, known before its first chunk.
 - `structure.WorldFiles.copies(rel)` (1.9.0): every enabled world pack's copy of one file, lowest first, overlays
   after the pack's own. `structure.DataPacks.Sourced.of(json, format)`. `tag.TagFiles.setWorld(map)`: world tag files
   merged above the global ones.

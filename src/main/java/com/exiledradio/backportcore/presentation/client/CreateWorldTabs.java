@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.datapack.client.NewWorldPacksClient;
 import com.exiledradio.backportcore.gamerules.NewWorldDifficulty;
 import com.exiledradio.backportcore.gamerules.client.GameRulesClient;
 import com.exiledradio.backportcore.gamerules.client.GameRulesScreen;
@@ -51,10 +52,11 @@ import java.util.WeakHashMap;
  * the {@code GuiCreateWorld} they expect. Core only moves its controls onto the tabs each frame, draws the screen in
  * place of {@code drawScreen} (whose 1.12.2 labels and pages are gone), and adds what 1.12.2 lacks: the tabs, the
  * Difficulty button (1.12.2 takes a new world's difficulty from the Difficulty option, so that is where it starts;
- * {@link NewWorldDifficulty}) and the More tab's Game Rules button (Core's 26.1 Game Rules screen). The Game tab is
+ * {@link NewWorldDifficulty}), the More tab's Game Rules button (Core's 26.1 Game Rules screen) and, since 1.9.0, its
+ * Data Packs button ({@link NewWorldPacksClient}; while Core reads data packs). The Game tab is
  * 1.12.2's main page (its text box is the name box), the World and More tabs its More World Options page (the seed
- * box). Buttons other mods add are on the More tab, under Game Rules. Data Packs and Experiments have no 1.12.2
- * counterpart and are left out. Since Core 1.4.5.
+ * box). Buttons other mods add are on the More tab, under those. Experiments has no 1.12.2 counterpart and
+ * is left out. Since Core 1.4.5.
  */
 @SideOnly(Side.CLIENT)
 public final class CreateWorldTabs {
@@ -109,6 +111,8 @@ public final class CreateWorldTabs {
         DifficultyButton difficultyButton;
         @Nullable
         GuiButton gameRules;
+        @Nullable
+        GuiButton dataPacks;
         /** Other mods' buttons Core hid off the More tab, with the visibility they had. */
         final Map<GuiButton, Boolean> hidden = new IdentityHashMap<GuiButton, Boolean>();
         // Where this frame's layout put the labels and boxes.
@@ -159,6 +163,13 @@ public final class CreateWorldTabs {
         return st == null ? null : st.gameRules;
     }
 
+    /** For the self-test: the More tab's Data Packs button, or null. */
+    @Nullable
+    public static GuiButton dataPacksButton(GuiScreen gui) {
+        State st = STATES.get(gui);
+        return st == null ? null : st.dataPacks;
+    }
+
     /** Selects a tab of this screen, as clicking it would. */
     public static void select(GuiScreen gui, int tab) {
         State st = STATES.get(gui);
@@ -195,6 +206,11 @@ public final class CreateWorldTabs {
         if (GameRulesScreen.available()) {
             st.gameRules = new OptionWidgets.Action(0, 0, 210, I18n.format("selectWorld.gameRules"), () -> GameRulesClient.open(gui));
             list.add(st.gameRules);
+        }
+        st.dataPacks = null;
+        if (NewWorldPacksClient.available()) {
+            st.dataPacks = new OptionWidgets.Action(0, 0, 210, I18n.format("selectWorld.dataPacks"), () -> NewWorldPacksClient.open(gui));
+            list.add(st.dataPacks);
         }
         layout(gui, st);
     }
@@ -370,16 +386,16 @@ public final class CreateWorldTabs {
         place(bonus, wx + 310 - 44, st.switchY + 24, 44, world);
         bonus.enabled = !isHardcore && !debug;
 
-        // More: Game Rules, then any other mod's buttons.
+        // More: Game Rules, Data Packs, then any other mod's buttons.
         boolean more = st.tab == MORE;
         List<GuiButton> others = new ArrayList<GuiButton>();
         for (GuiButton b : list) {
             if (b != create && b != cancel && b != mode && b != features && b != bonus && b != type && b != cheats && b != customize
-                    && b != moreOptions && !(b instanceof TabButton) && b != st.difficultyButton && b != st.gameRules) {
+                    && b != moreOptions && !(b instanceof TabButton) && b != st.difficultyButton && b != st.gameRules && b != st.dataPacks) {
                 others.add(b);
             }
         }
-        int height = st.gameRules != null ? 20 : -8;
+        int height = -8 + (st.gameRules != null ? 28 : 0) + (st.dataPacks != null ? 28 : 0);
         for (GuiButton b : others) {
             height += 8 + b.height;
         }
@@ -387,6 +403,10 @@ public final class CreateWorldTabs {
         int y = top + (int) (TAB_ALIGN_Y * (area - height));
         if (st.gameRules != null) {
             place(st.gameRules, mx, y, 210, more);
+            y += 28;
+        }
+        if (st.dataPacks != null) {
+            place(st.dataPacks, mx, y, 210, more);
             y += 28;
         }
         for (GuiButton b : others) {

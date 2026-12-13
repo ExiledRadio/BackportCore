@@ -75,6 +75,9 @@ import java.util.Set;
  * Blasting, smoking, campfire, stonecutting and smithing recipes still need a global pack
  * ({@code config/backportcore/datapacks/}): world packs' are skipped with that reason.
  *
+ * <p>In a world that has its own choice of drop-in packs, what startup did for a pack that is off there is taken back
+ * while the world is open, and the recipes of one that is on only there go in ({@link #worldChoice}).
+ *
  * @since 1.9.0
  */
 public final class WorldRecipes {
@@ -127,6 +130,7 @@ public final class WorldRecipes {
     public static synchronized void load(@Nullable MinecraftServer server) {
         Map<EntityPlayerMP, List<ResourceLocation>> unlocked = lockAll(server);
         unloadServer();
+        worldChoice();
         Map<ResourceLocation, PackRecipes.Pending> files = read();
         for (ResourceLocation id : removals()) {
             IRecipe old = registry().getValue(id);
@@ -187,6 +191,90 @@ public final class WorldRecipes {
             }
         }
         return out;
+    }
+
+    /** The world's own choice of drop-in packs: startup's recipes of the packs that are off here go, newest first. */
+    private static void worldChoice() {
+        if (!com.exiledradio.backportcore.datapack.PackRepository.worldChoosesGlobal()) {
+            return;
+        }
+        Map<ResourceLocation, PackRecipes.Pending> now = PackRecipes.read();
+        Map<ResourceLocation, PackRecipes.Pending> startup = PackRecipes.startup();
+        List<ResourceLocation> removals = PackRecipes.removals();
+        List<PackRecipes.Done> done = PackRecipes.done();
+        Set<ResourceLocation> startupRemovals = new HashSet<ResourceLocation>();
+        int undone = 0;
+        for (int i = done.size() - 1; i >= 0; i--) {
+            PackRecipes.Done d = done.get(i);
+            if (d.id == null) {
+                startupRemovals.add(d.oldId);
+            }
+            boolean still = d.id == null ? removals.contains(d.oldId) : sameFile(now.get(d.id), startup.get(d.id));
+            if (!still) {
+                undo(d);
+                undone++;
+            }
+        }
+        int more = 0;
+        for (ResourceLocation id : removals) {
+            if (!startupRemovals.contains(id) && registry().containsKey(id) && !gone(registry().getValue(id))) {
+                disable(id);
+                more++;
+            }
+        }
+        for (PackRecipes.Pending p : now.values()) {
+            if (!sameFile(p, startup.get(p.id))) {
+                try {
+                    apply(p);
+                    more++;
+                } catch (RuntimeException e) {
+                    skip(p.id, "does not read: " + e);
+                }
+            }
+        }
+        if (undone + more > 0) {
+            BackportCore.LOGGER.info("This world's choice of drop-in data packs: {} recipe changes taken back, {} made.", undone, more);
+        }
+    }
+
+    private static boolean sameFile(@Nullable PackRecipes.Pending a, @Nullable PackRecipes.Pending b) {
+        return a != null && b != null && a.json.equals(b.json) && java.util.Objects.equals(a.format, b.format);
+    }
+
+    /** @return true for a recipe that only holds a removed one's place */
+    private static boolean gone(@Nullable IRecipe r) {
+        return r instanceof PackRecipes.Retired || r instanceof Disabled;
+    }
+
+    /** Takes back one change startup made for a pack, as far as nothing replaced it since. */
+    private static void undo(PackRecipes.Done d) {
+        boolean back = true;
+        if (d.made != null) {
+            back = registry().getValue(d.id) == d.made;
+            if (back && !d.id.equals(d.oldId)) {
+                disable(d.id);
+            }
+        }
+        if (back && d.old != null && (d.id != null && d.id.equals(d.oldId) && d.made != null || gone(registry().getValue(d.oldId)))) {
+            put(d.old, -1, Registry.owner(d.old, d.oldId));
+            SYNCED.remove(d.oldId);
+        }
+        Map<ItemStack, ItemStack> list = FurnaceRecipes.instance().getSmeltingList();
+        boolean had = false;
+        for (ItemStack key : d.smeltAdded) {
+            // The furnace list's keys are the stacks themselves (ItemStack has no equals).
+            ItemStack result = list.remove(key);
+            if (result != null) {
+                SMELT_REMOVED.put(key, result);
+                had = true;
+            }
+        }
+        if (had) {
+            for (Map.Entry<ItemStack, ItemStack> e : d.smeltRemoved.entrySet()) {
+                list.put(e.getKey(), e.getValue());
+                SMELT_ADDED.add(e.getKey());
+            }
+        }
     }
 
     private static void apply(PackRecipes.Pending p) {
@@ -252,6 +340,10 @@ public final class WorldRecipes {
 
     /** @return the registry id it went to */
     private static int put(IRecipe recipe, int number) {
+        return put(recipe, number, BackportCore.MOD_ID);
+    }
+
+    private static int put(IRecipe recipe, int number, String owner) {
         ResourceLocation id = recipe.getRegistryName();
         IRecipe old = registry().containsKey(id) ? registry().getValue(id) : null;
         if (old != null) {
@@ -265,7 +357,7 @@ public final class WorldRecipes {
         if (ADDED.containsKey(id)) {
             ADDED.put(id, recipe);
         }
-        return Registry.add(recipe, old != null ? -1 : number);
+        return Registry.add(recipe, old != null ? -1 : number, owner);
     }
 
     private static void unloadServer() {

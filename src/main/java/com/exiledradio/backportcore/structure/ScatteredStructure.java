@@ -255,6 +255,10 @@ public abstract class ScatteredStructure extends MapGenStructure {
         }
     }
 
+    static synchronized void mark(RegistryMark mark) {
+        mark.map(FACTORIES, ScatteredStructure.class);
+    }
+
     /** @return every registered kind, in registration order */
     public static synchronized List<String> kinds() {
         return new ArrayList<String>(FACTORIES.keySet());

@@ -4,7 +4,6 @@ import com.exiledradio.backportcore.datapack.PackMeta;
 import com.exiledradio.backportcore.datapack.PackRepository;
 
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.common.DimensionManager;
 
 import javax.annotation.Nullable;
 import java.io.File;
@@ -27,7 +26,7 @@ public final class WorldFiles {
     @Nullable
     private static File root() {
         try {
-            return DimensionManager.getCurrentSaveRootDirectory();
+            return PackRepository.worldRoot();
         } catch (RuntimeException e) {
             return null;
         }

@@ -255,6 +255,11 @@ public final class PackReport {
         return phase4(rest);
     }
 
+    /** @return true for a file a drop-in pack's reader takes and a world's has none for (see {@link StartupOnly}) */
+    static boolean startupOnly(String rest) {
+        return reader(rest) != null && worldReader(rest, true) == null;
+    }
+
     /** @return the reader of Phase 4's files (advancements, predicates, item modifiers), or null */
     @javax.annotation.Nullable
     private static String phase4(String rest) {
@@ -316,11 +321,13 @@ public final class PackReport {
             // 1.9.0: a world pack changes the values of enchantments the game has; new ones load at startup only.
             return "enchantment values";
         }
-        if (rest.startsWith("worldgen/template_pool/") || rest.startsWith("worldgen/processor_list/")) {
-            return "jigsaw blocks";
+        if (rest.startsWith("worldgen/structure/") || rest.startsWith("worldgen/structure_set/")
+                || rest.startsWith("worldgen/template_pool/") || rest.startsWith("worldgen/processor_list/")) {
+            // 1.9.0: DataStructures.loadForWorld.
+            return "jigsaw structures (when the world opens)";
         }
         if ((rest.startsWith("structure/") || rest.startsWith("structures/")) && rest.endsWith(".nbt")) {
-            return "jigsaw blocks";
+            return "structure templates (when the world opens)";
         }
         return null;
     }

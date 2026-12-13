@@ -11,14 +11,40 @@ effect at the next start). Code: `datapack`, `tag`, `loot`, `recipe`, `advanceme
 |---|---|---|
 | `config/backportcore/datapacks/` | everything below | at startup |
 | `config/backportcore/structures/` | the same (its old name) | the same |
-| `<world>/datapacks/` | loot tables, advancements, predicates, item modifiers, functions, jigsaw pools and templates, damage types, villager trades, enchantment values, crafting and smelting recipes, tags, dialogs | when the world loads; advancements, damage types, trades, enchantment values, recipes and tags again on `/reload`, recipes and tags on `/datapack enable/disable` too |
+| `<world>/datapacks/` | loot tables, advancements, predicates, item modifiers, functions, jigsaw structures with their sets, pools and templates (1.9.0), damage types, villager trades, enchantment values, crafting and smelting recipes, tags, dialogs | when the world loads; advancements, damage types, trades, enchantment values, recipes and tags again on `/reload`, recipes and tags on `/datapack enable/disable` too |
 
 A pack is a folder, a `.zip` or a `.jar`, laid out as on its own version (`pack.mcmeta`, `data/<namespace>/...`). A
-zip with one top folder is read from inside it. A world's packs are read only as folders.
+zip with one top folder is read from inside it. A world's packs are read only as folders; the Data Packs screen
+unpacks zips when it makes the world.
 
 `/datapack list`, `/datapack enable <pack>`, `/datapack disable <pack>` and `/datapack report [pack]` work as on later
 versions. The report (`backportcore/datapack-report.txt`) lists every file of every pack as read, not read yet (with
 the part of the plan that will read it), hidden by a filter, or not data.
+
+### Choosing packs for a new world
+
+Create New World's Data Packs button (1.9.0) lists the global packs, on as the game has them, and whatever is put in the
+folder Open Pack Folder opens, for this world only. Create copies those into `<world>/datapacks/` and saves the choice in
+`<world>/backportcore/datapacks.json` (`Enabled`, lowest first, and `Disabled`) before the world first loads, so it holds
+for the first chunks. Global packs are named there only when the choice differs from the game's; the world then keeps its
+own choice of them whatever the game's is. World packs are always above global ones.
+
+What a pack can do for one world:
+
+| | A world's own pack | A global pack turned off for the world |
+|---|---|---|
+| Loot, advancements, predicates, modifiers, functions, tags, damage types, trades, dialogs, values of existing enchantments | works | gone |
+| Jigsaw structures, sets, pools, processors, templates | works, from the first chunk | gone |
+| Crafting and smelting recipes | works | gone, what they replaced is back |
+| Blasting, smoking, campfire, stonecutting and smithing recipes | global folder and restart | stays |
+| New enchantments | global folder and restart | stays |
+| Paintings, trims, banner patterns, animal variants, jukebox songs | global folder and restart | stays |
+| Forge loot modifiers | global folder and restart | stays |
+| Newer blocks Core supplies only because a pack's structures use them | global folder and restart (a stand-in until then) | stays |
+| Ore Dictionary names from a pack's tags | global folder and restart | stays |
+
+The screen names the packs the last rows concern in yellow, the files on hover (`datapack.StartupOnly`; Ore Dictionary
+names are not looked for).
 
 ## pack.mcmeta
 

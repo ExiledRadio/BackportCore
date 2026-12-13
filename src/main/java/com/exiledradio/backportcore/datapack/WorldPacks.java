@@ -17,7 +17,41 @@ import javax.annotation.Nullable;
  */
 public final class WorldPacks {
 
+    /** The drop-in packs were scanned for a world's own choice of them. */
+    private static boolean scannedForWorld;
+
     private WorldPacks() {
+    }
+
+    /**
+     * Before the world loads, so it reaches the first chunks (since 1.9.0): the world's own choice of drop-in packs is
+     * in force ({@link PackRepository#enterWorld}), its packs' structures join world generation, and its tags,
+     * enchantment values and registries are read. Recipes follow in {@link #serverStarting}.
+     */
+    public static void serverAboutToStart(MinecraftServer server) {
+        if (!PackRepository.active()) {
+            return;
+        }
+        // The server names its folder; Forge knows none before the first world is there.
+        java.io.File world = server.getActiveAnvilConverter().getFile(server.getFolderName(), "datapacks").getParentFile();
+        PackRepository.enterWorld(world);
+        boolean chooses = PackRepository.worldChoosesGlobal();
+        if (chooses || scannedForWorld) {
+            com.exiledradio.backportcore.tag.Tags.reload();
+        }
+        scannedForWorld = chooses;
+        java.util.List<PackRepository.Pack> packs = PackRepository.worldPacks();
+        com.exiledradio.backportcore.structure.DataPacks.worldOpened(packs);
+        if (!chooses && packs.isEmpty()) {
+            com.exiledradio.backportcore.structure.DataStructures.loadForWorld();
+            return;
+        }
+        com.exiledradio.backportcore.BackportCore.LOGGER.info("Data packs of this world: {}; drop-in packs on: {}.", packs,
+                PackRepository.enabledGlobalPacks());
+        WorldTags.load();
+        com.exiledradio.backportcore.structure.DataStructures.loadForWorld();
+        com.exiledradio.backportcore.enchantment.ModernEnchantments.load(true);
+        com.exiledradio.backportcore.datapack.registry.DataRegistries.reloadServer();
     }
 
     /** Server starting: the world's packs' tags, then recipes (recipes read tags). */
@@ -64,5 +98,16 @@ public final class WorldPacks {
         }
         WorldTags.clear();
         WorldPackSync.serverStopped();
+        try {
+            com.exiledradio.backportcore.structure.DataPacks.worldOpened(null);
+            PackRepository.enterWorld(null);
+            if (scannedForWorld) {
+                scannedForWorld = false;
+                com.exiledradio.backportcore.tag.Tags.reload();
+            }
+            com.exiledradio.backportcore.structure.DataStructures.loadForWorld();
+        } catch (RuntimeException e) {
+            com.exiledradio.backportcore.BackportCore.LOGGER.error("The closed world's data packs could not be taken out.", e);
+        }
     }
 }
