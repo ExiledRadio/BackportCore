@@ -5,8 +5,6 @@ import com.exiledradio.backportcore.terrain.WorldHeights;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockCactus;
-import net.minecraft.block.BlockHugeMushroom;
-import net.minecraft.block.BlockLog;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTTagCompound;
@@ -420,8 +418,9 @@ public final class StructureSteps {
                 continue;
             }
             Block b = state.getBlock();
-            if (!m.blocksMovement() || m == Material.LEAVES || m == Material.GOURD || b instanceof BlockLog
-                    || b instanceof BlockHugeMushroom || b instanceof BlockCactus) {
+            // Wood: logs, huge mushrooms and bamboo of any mod; no generator's terrain is made of it.
+            if (!m.blocksMovement() || m == Material.LEAVES || m == Material.GOURD || m == Material.WOOD || b instanceof BlockCactus
+                    || b.isLeaves(state, world, pos) || b.isFoliage(world, pos) || b.isWood(world, pos)) {
                 continue;
             }
             return y + 1;

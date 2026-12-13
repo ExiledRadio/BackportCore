@@ -2281,3 +2281,9 @@ once the server has started, and logs `PATCHCHECK ok <n> patched classes loaded 
   today's gravity-then-drag order (1.21.2). A block's `onEntityCollision` now sees `EntityThrowable`s; today's
   `Projectile` takes a bubble column's push without a cap, while the ender pearl takes the capped push every other
   entity gets (Update Aquatic's column does both).
+
+## Doors (`entity.HandOpenedDoor`, `entity.DoorPath`, 1.9.0)
+
+- A `BlockDoor` of another material than wood that opens by hand (copper) implements the marker `HandOpenedDoor`: mobs then
+  treat it as a wooden door, for their path, for breaking it and for opening it.
+- `DoorPath.opensByHand(state)`: whether mobs may open or break a door, today's `DoorBlock.isWoodenDoor`.

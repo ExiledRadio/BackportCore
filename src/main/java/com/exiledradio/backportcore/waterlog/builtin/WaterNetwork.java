@@ -21,7 +21,11 @@ import java.util.function.Consumer;
 
 /**
  * The built-in waterlogging's sync: a chunk's water when a player starts watching it, and each change to its
- * watchers. The client only ever takes the server's word (it never infers water from block changes).
+ * watchers. The client works out the water of what its own player places and breaks ({@link WaterHooks#beforeSet});
+ * for everything else it takes the server's word.
+ *
+ * <p>Water that came is told at once, so it is there before its block. Water that went is told after the block that
+ * replaced it, whose packet goes out with its chunk's next tick: told first, the old block stood dry for a moment.
  */
 public final class WaterNetwork {
 
@@ -109,7 +113,6 @@ public final class WaterNetwork {
         BuiltinWater.serverSaid(null);
     }
 
-    /** Tells every player watching the position's chunk that its water changed. */
     /** @return the bytes one change message takes on the wire, its discriminator included (for the benchmark) */
     public static int changeSize() {
         io.netty.buffer.ByteBuf buf = io.netty.buffer.Unpooled.buffer();
@@ -117,10 +120,77 @@ public final class WaterNetwork {
         return buf.readableBytes() + 1;
     }
 
+    /** Positions whose water went, each with whether the world's current tick must end once more before it is told. */
+    private static final java.util.Map<World, java.util.Map<BlockPos, Boolean>> GONE =
+            new java.util.WeakHashMap<World, java.util.Map<BlockPos, Boolean>>();
+    /** Worlds in the middle of a tick: a change made now may come after the chunks sent their blocks. */
+    private static final java.util.Set<World> TICKING =
+            java.util.Collections.newSetFromMap(new java.util.WeakHashMap<World, Boolean>());
+
+    /** Server world tick, start. */
+    static void tickStart(World world) {
+        synchronized (GONE) {
+            TICKING.add(world);
+        }
+    }
+
+    /** Server world tick, end: tells the water that went before this tick's block packets. */
+    static void tickEnd(World world) {
+        java.util.List<BlockPos> tell = null;
+        synchronized (GONE) {
+            TICKING.remove(world);
+            java.util.Map<BlockPos, Boolean> gone = GONE.get(world);
+            if (gone == null) {
+                return;
+            }
+            for (java.util.Iterator<java.util.Map.Entry<BlockPos, Boolean>> it = gone.entrySet().iterator(); it.hasNext(); ) {
+                java.util.Map.Entry<BlockPos, Boolean> e = it.next();
+                if (e.getValue()) {
+                    e.setValue(Boolean.FALSE);
+                } else {
+                    if (tell == null) {
+                        tell = new java.util.ArrayList<BlockPos>();
+                    }
+                    tell.add(e.getKey());
+                    it.remove();
+                }
+            }
+            if (gone.isEmpty()) {
+                GONE.remove(world);
+            }
+        }
+        if (tell != null) {
+            for (BlockPos pos : tell) {
+                ChunkWater water = WaterStore.of(world, pos);
+                if (water != null && !water.has(pos)) {
+                    send(world, pos, false);
+                }
+            }
+        }
+    }
+
+    static void unload(World world) {
+        synchronized (GONE) {
+            GONE.remove(world);
+            TICKING.remove(world);
+        }
+    }
+
+    /** Tells every player watching the position's chunk that its water changed: now if it came, after the block if it went. */
     static void sendChange(World world, BlockPos pos, boolean water) {
         if (channel == null || !(world instanceof WorldServer)) {
             return;
         }
+        if (water) {
+            send(world, pos, true);
+            return;
+        }
+        synchronized (GONE) {
+            GONE.computeIfAbsent(world, w -> new java.util.HashMap<BlockPos, Boolean>()).put(pos.toImmutable(), TICKING.contains(world));
+        }
+    }
+
+    private static void send(World world, BlockPos pos, boolean water) {
         PlayerChunkMapEntry entry = ((WorldServer) world).getPlayerChunkMap().getEntry(pos.getX() >> 4, pos.getZ() >> 4);
         if (entry == null || !entry.isSentToPlayers()) {
             return;
@@ -128,6 +198,13 @@ public final class WaterNetwork {
         Change message = new Change(pos, water);
         for (EntityPlayerMP player : entry.getWatchingPlayers()) {
             channel.sendTo(message, player);
+        }
+    }
+
+    /** Tells one player a position's water, now. */
+    static void tell(EntityPlayerMP player, BlockPos pos, boolean water) {
+        if (channel != null && player.connection != null && !(player instanceof net.minecraftforge.common.util.FakePlayer)) {
+            channel.sendTo(new Change(pos, water), player);
         }
     }
 

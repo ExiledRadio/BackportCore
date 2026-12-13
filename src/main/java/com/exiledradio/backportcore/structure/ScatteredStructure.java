@@ -297,6 +297,21 @@ public abstract class ScatteredStructure extends MapGenStructure {
         return structure == NONE ? null : structure;
     }
 
+    /** @return the id of the start that has a piece at this position, or "" for none. Since 1.9.0. */
+    public String idInside(World world, BlockPos pos) {
+        this.world = world;
+        initializeStructureData(world);
+        StructureStart start = getStructureAt(pos);
+        String id = start == null ? null : idOf(world, start);
+        return id == null ? "" : id;
+    }
+
+    /** @return a laid-out start's structure id, by the name rule its kind registered, or null */
+    @Nullable
+    protected String idOf(World world, StructureStart start) {
+        return com.exiledradio.backportcore.locate.StructureLocate.kindIdAt(this.kind, world, this, start.getChunkPosX(), start.getChunkPosZ());
+    }
+
     /** @return true if the position is inside a laid-out structure of this kind */
     public static boolean isInside(World world, String kind, BlockPos pos) {
         ScatteredStructure structure = of(world, kind);

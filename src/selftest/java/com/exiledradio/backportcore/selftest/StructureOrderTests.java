@@ -6,6 +6,8 @@ import com.exiledradio.backportcore.structure.JigsawElement;
 import com.exiledradio.backportcore.structure.JigsawPools;
 import com.exiledradio.backportcore.structure.ScatteredStructure;
 import com.exiledradio.backportcore.locate.StructureLocate;
+import com.exiledradio.backportcore.structure.TemplateBlock;
+import com.exiledradio.backportcore.structure.ModernTemplate;
 import com.exiledradio.backportcore.structure.StructureSteps;
 
 import com.google.gson.JsonParser;
@@ -173,6 +175,34 @@ final class StructureOrderTests {
                     + "'loot_table':'minecraft:chests/simple_dungeon'}"), "rigid", "", new MapTarget());
             NBTTagCompound chest = t.tiles.get(new BlockPos(2, 65, 2));
             check("structure order: append_loot fills the chest", chest != null && "minecraft:chests/simple_dungeon".equals(chest.getString("LootTable")), chest);
+
+            // Towns and Towers' streets are 1.16 files: grass_path there, dirt_path in their rules.
+            net.minecraft.nbt.NBTTagCompound street = new net.minecraft.nbt.NBTTagCompound();
+            street.setInteger("DataVersion", 2576);
+            net.minecraft.nbt.NBTTagList size = new net.minecraft.nbt.NBTTagList();
+            for (int i = 0; i < 3; i++) {
+                size.appendTag(new net.minecraft.nbt.NBTTagInt(1));
+            }
+            street.setTag("size", size);
+            net.minecraft.nbt.NBTTagCompound path = new net.minecraft.nbt.NBTTagCompound();
+            path.setString("Name", "minecraft:grass_path");
+            net.minecraft.nbt.NBTTagList palette = new net.minecraft.nbt.NBTTagList();
+            palette.appendTag(path);
+            street.setTag("palette", palette);
+            net.minecraft.nbt.NBTTagCompound only = new net.minecraft.nbt.NBTTagCompound();
+            net.minecraft.nbt.NBTTagList zero = new net.minecraft.nbt.NBTTagList();
+            for (int i = 0; i < 3; i++) {
+                zero.appendTag(new net.minecraft.nbt.NBTTagInt(0));
+            }
+            only.setTag("pos", zero);
+            only.setInteger("state", 0);
+            net.minecraft.nbt.NBTTagList blocks = new net.minecraft.nbt.NBTTagList();
+            blocks.appendTag(only);
+            street.setTag("blocks", blocks);
+            TemplateBlock old = ModernTemplate.read(new net.minecraft.util.ResourceLocation("bcst", "old_street"), street)
+                    .blockAt(BlockPos.ORIGIN, 0);
+            check("structure order: an older file's block has today's name for the rules", old != null && old.is("dirt_path")
+                    && old.state() != null && old.state().getBlock() == Blocks.GRASS_PATH, old);
 
             // A second piece over the first one's chest, in the same chunk: it must not roll the chest's loot.
             MapTarget twice = new MapTarget();

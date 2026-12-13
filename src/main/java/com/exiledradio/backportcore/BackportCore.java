@@ -153,6 +153,7 @@ public final class BackportCore {
         }
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.freeze.FreezeEvents());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.entity.GolemStep());
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.entity.GolemFight());
         com.exiledradio.backportcore.settings.SettingsNetwork.init();
         com.exiledradio.backportcore.presentation.CommandUsageNetwork.init();
         // The Game Rules screen's server side and Create World's chosen rules (gamerules/).

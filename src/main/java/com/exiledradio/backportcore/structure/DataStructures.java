@@ -683,6 +683,7 @@ public final class DataStructures {
             for (String id : ids) {
                 StructureLocate.finder(id, (world, from) -> ringsNearest(world, set, from, id));
             }
+            StructureLocate.insideKind(set.kind, ids);
         } else {
             // A vanilla set's name a backport registered stays the backport's (its kept members); ours goes beside it.
             String name = replacing && StructureLocate.hasSet(set.id.toString()) ? "backportcore:packs/" + set.id : set.id.toString();
@@ -1205,6 +1206,12 @@ public final class DataStructures {
         @Override
         protected StructureStart getStructureStart(int chunkX, int chunkZ) {
             return new Start(this, this.world, chunkX, chunkZ);
+        }
+
+        @Nullable
+        @Override
+        protected String idOf(World world, StructureStart start) {
+            return start instanceof Start ? ((Start) start).structure() : null;
         }
 
         @Override

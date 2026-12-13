@@ -99,6 +99,17 @@ public final class StructureLocate {
         String idAt(World world, ScatteredStructure structure, int chunkX, int chunkZ);
     }
 
+    /** Says which structure a position is in. Since 1.9.0. */
+    @FunctionalInterface
+    public interface Inside {
+        /**
+         * @return the id of the structure with a piece at this position, "" where there is none, or null where this
+         * world's structures are not this one's to answer for
+         */
+        @Nullable
+        String idAt(World world, BlockPos pos);
+    }
+
     /** Why a world has none of a structure, said to the player instead of "could not find". */
     public static final class Unavailable extends Exception {
         private static final long serialVersionUID = 1L;
@@ -209,6 +220,9 @@ public final class StructureLocate {
     private static final Map<String, List<String>> KIND_IDS = new LinkedHashMap<String, List<String>>();
     private static final Map<String, StartName> KIND_NAMES = new LinkedHashMap<String, StartName>();
 
+    /** id -> who can say whether a position is in one. */
+    private static final Map<String, Set<Inside>> INSIDE = new LinkedHashMap<String, Set<Inside>>();
+
     private StructureLocate() {
     }
 
@@ -270,6 +284,7 @@ public final class StructureLocate {
                 KIND_NAMES.put(kind, name);
             }
         }
+        insideKind(kind, ids);
         placement(set, world -> {
             final ScatteredStructure structure = ScatteredStructure.of(world, kind);
             if (structure == null) {
@@ -295,6 +310,29 @@ public final class StructureLocate {
      */
     public static synchronized void finder(String idOrTag, Finder finder) {
         FINDERS.put(normalize(idOrTag), finder);
+    }
+
+    /**
+     * Registers who can say whether a position is in one of these structures, for data packs' location tests
+     * ({@code "structures"}). {@link #scattered} does it for its own kind. Since 1.9.0.
+     */
+    public static synchronized void inside(Inside test, String... ids) {
+        for (String id : ids) {
+            Set<Inside> tests = INSIDE.get(normalize(id));
+            if (tests == null) {
+                tests = new LinkedHashSet<Inside>();
+                INSIDE.put(normalize(id), tests);
+            }
+            tests.add(test);
+        }
+    }
+
+    /** {@link #inside} for a {@link ScatteredStructure} kind. Since 1.9.0. */
+    public static void insideKind(final String kind, String... ids) {
+        inside((world, pos) -> {
+            ScatteredStructure structure = ScatteredStructure.of(world, kind);
+            return structure == null ? null : structure.idInside(world, pos);
+        }, ids);
     }
 
     /** Adds members to a tag ({@code "minecraft:village"} or {@code "#minecraft:village"}); a tag can be built up by several mods. */
@@ -334,6 +372,39 @@ public final class StructureLocate {
             return ids == null || ids.isEmpty() ? null : ids.get(0);
         }
         return name.idAt(world, structure, chunkX, chunkZ);
+    }
+
+    /** @return true if something registered can tell whether a position is in this structure. Since 1.9.0. */
+    public static synchronized boolean canTellInside(String id) {
+        return INSIDE.containsKey(normalize(id));
+    }
+
+    /**
+     * @return whether a piece of this structure is at the position, or null if nothing here can tell (1.12.2's own
+     * structures are then asked by their old names). Since 1.9.0.
+     */
+    @Nullable
+    public static Boolean isInside(World world, String id, BlockPos pos) {
+        String want = normalize(id);
+        List<Inside> tests;
+        synchronized (StructureLocate.class) {
+            Set<Inside> known = INSIDE.get(want);
+            if (known == null) {
+                return null;
+            }
+            tests = new ArrayList<Inside>(known);
+        }
+        Boolean answer = null;
+        for (Inside test : tests) {
+            String here = test.idAt(world, pos);
+            if (here != null) {
+                if (!here.isEmpty() && normalize(here).equals(want)) {
+                    return Boolean.TRUE;
+                }
+                answer = Boolean.FALSE;
+            }
+        }
+        return answer;
     }
 
     /** @return true if a grid set of this name is registered */

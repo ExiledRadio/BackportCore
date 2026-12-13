@@ -165,6 +165,37 @@ public final class ModernTemples extends MapGenScatteredFeature {
         return box[0];
     }
 
+    /** This generator by world, so {@link #idInside} does not search each time it is asked. */
+    private static final java.util.Map<World, java.util.Optional<ModernTemples>> KNOWN =
+            new java.util.WeakHashMap<World, java.util.Optional<ModernTemples>>();
+
+    /**
+     * @return the id of the temple with a piece at this position, "" for none, or null where the world's temples are
+     * not this generator's (1.12.2's own cannot tell a jungle temple from an igloo)
+     */
+    @Nullable
+    public static synchronized String idInside(World world, BlockPos pos) {
+        if (world.isRemote || world.provider.getDimension() != 0) {
+            return null;
+        }
+        java.util.Optional<ModernTemples> known = KNOWN.get(world);
+        if (known == null) {
+            known = java.util.Optional.ofNullable(of(world));
+            KNOWN.put(world, known);
+        }
+        ModernTemples temples = known.orElse(null);
+        if (temples == null) {
+            return null;
+        }
+        temples.initializeStructureData(world);
+        StructureStart start = temples.getStructureAt(pos);
+        if (start == null) {
+            return "";
+        }
+        int kind = temples.kindAt(world, start.getChunkPosX(), start.getChunkPosZ());
+        return kind < 0 ? null : IDS[kind];
+    }
+
     /** {@code /locate Temple}: the nearest start of any of the four kinds. */
     @Override
     public BlockPos getNearestStructurePos(World world, BlockPos pos, boolean findUnexplored) {

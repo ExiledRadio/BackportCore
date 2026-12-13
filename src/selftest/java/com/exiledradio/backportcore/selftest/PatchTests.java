@@ -213,7 +213,9 @@ final class PatchTests {
             Waterlogging.setWater(world, feet, true, 2);
             check("the feet block holds water (kelp, seagrass, waterlogged)", Waterlogging.hasWater(world, feet), world.getBlockState(feet));
             check("water held at the feet: no ground spawn (1.13's fluid check)", !WorldEntitySpawner.canCreatureTypeSpawnBody(ground, world, feet), "");
-            world.setBlockState(feet, Blocks.AIR.getDefaultState(), 2);
+            // Dry: air alone leaves the block's water behind, and water at the feet would refuse the spawn by itself.
+            world.setBlockState(feet, Blocks.AIR.getDefaultState(), 2 | Waterlogging.REMOVE_WATER);
+            check("control: the feet are air again", world.isAirBlock(feet), world.getBlockState(feet));
             Waterlogging.placeWithWater(world, head, TestBlocks.optional.getDefaultState(), 2);
             Waterlogging.setWater(world, head, true, 2);
             check("water held at the head: no ground spawn", Waterlogging.hasWater(world, head)

@@ -205,9 +205,10 @@ public final class ModernLoot {
 
         /**
          * A predicate about an entity (an advancement's player, an entity test's list of loot conditions): {@code this}
-         * is the entity, the origin is where distances count from (the entity itself with none). Since 1.9.0.
+         * is the entity (null for none, with an origin), the origin is where distances count from (the entity itself
+         * with none). Since 1.9.0.
          */
-        public Context about(Entity entity, WorldServer world, @Nullable net.minecraft.util.math.Vec3d origin) {
+        public Context about(@Nullable Entity entity, WorldServer world, @Nullable net.minecraft.util.math.Vec3d origin) {
             this.self = entity;
             this.blockWorld = world;
             this.origin = origin == null ? new net.minecraft.util.math.BlockPos(entity) : new net.minecraft.util.math.BlockPos(origin);

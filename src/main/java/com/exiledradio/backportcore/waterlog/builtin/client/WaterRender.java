@@ -104,7 +104,7 @@ public final class WaterRender {
             BlockPos pos = BlockPos.fromLong(change.pos);
             Chunk chunk = world.getChunkProvider().getLoadedChunk(pos.getX() >> 4, pos.getZ() >> 4);
             ChunkWater water = chunk == null ? null : WaterStore.of(chunk);
-            if (water != null && water.set(pos, change.water)) {
+            if (water != null && water.fromServer(pos, change.water)) {
                 world.markBlockRangeForRenderUpdate(pos.add(-1, -1, -1), pos.add(1, 1, 1));
             }
         }

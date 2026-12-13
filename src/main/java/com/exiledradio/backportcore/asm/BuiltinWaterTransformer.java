@@ -32,6 +32,10 @@ import java.util.List;
  *       ItemGlassBottle.onItemRightClick} and {@code BlockSponge.absorb}, each {@code getBlockState} reads kept water
  *       as still water ({@code WaterHooks.view}).</li>
  *   <li>P107 {@code World.setBlockState}: head ({@code beforeSet}) and every return ({@code afterSet}).</li>
+ *   <li>P107b {@code WorldClient.invalidateRegionAndSetBlock}: head ({@code serverSets}), so the client tells the
+ *       server's blocks from its own player's.</li>
+ *   <li>P107c {@code ForgeHooks.onBlockBreakEvent}: the state of its first packet ({@code brokenState}) and after it
+ *       ({@code toldBroken}).</li>
  *   <li>P108 {@code Block}: heads of Forge's {@code isEntityInsideMaterial}, {@code isAABBInsideMaterial}, {@code
  *       isAABBInsideLiquid}, {@code getBlockLiquidHeight}, {@code getStateAtViewpoint} and vanilla's {@code
  *       modifyAcceleration}.</li>
@@ -105,6 +109,8 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
             case "net.minecraft.item.ItemGlassBottle":
             case "net.minecraft.block.BlockSponge":
             case "net.minecraft.world.World":
+            case "net.minecraft.client.multiplayer.WorldClient":
+            case "net.minecraftforge.common.ForgeHooks":
             case "net.minecraft.block.Block":
             case "net.minecraft.client.renderer.BlockRendererDispatcher":
             case "net.minecraft.client.renderer.chunk.RenderChunk":
@@ -335,6 +341,54 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
                 } else {
                     Asm.skipped("P117", "kept water dims light", "no getLightOpacity(world, pos) in World");
                 }
+                return Asm.write(node);
+            }
+            case "net.minecraftforge.common.ForgeHooks": {
+                String player = "Lnet/minecraft/entity/player/EntityPlayerMP;";
+                MethodNode broken = Asm.method(node, "onBlockBreakEvent", "onBlockBreakEvent",
+                        "(" + WORLD + "Lnet/minecraft/world/GameType;" + player + POS + ")I");
+                AbstractInsnNode put = null;
+                AbstractInsnNode sent = null;
+                for (AbstractInsnNode insn : broken == null ? new AbstractInsnNode[0] : broken.instructions.toArray()) {
+                    if (put == null && insn.getOpcode() == Opcodes.PUTFIELD
+                            && ((org.objectweb.asm.tree.FieldInsnNode) insn).owner.equals("net/minecraft/network/play/server/SPacketBlockChange")) {
+                        put = insn;
+                    } else if (put != null && insn instanceof MethodInsnNode
+                            && Asm.named(((MethodInsnNode) insn).name, "sendPacket", "func_147359_a")) {
+                        sent = insn;
+                        break;
+                    }
+                }
+                if (sent == null) {
+                    Asm.skipped("P107c", "a broken block leaves its water at once", "onBlockBreakEvent's first packet not found");
+                    return bytes;
+                }
+                InsnList state = new InsnList();
+                state.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                state.add(new VarInsnNode(Opcodes.ALOAD, 3));
+                state.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "brokenState", "(" + STATE + WORLD + POS + ")" + STATE, false));
+                broken.instructions.insertBefore(put, state);
+                InsnList told = new InsnList();
+                told.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                told.add(new VarInsnNode(Opcodes.ALOAD, 2));
+                told.add(new VarInsnNode(Opcodes.ALOAD, 3));
+                told.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "toldBroken", "(" + WORLD + player + POS + ")V", false));
+                broken.instructions.insert(sent, told);
+                Asm.applied("P107c", "a broken block leaves its water at once");
+                return Asm.write(node);
+            }
+            case "net.minecraft.client.multiplayer.WorldClient": {
+                MethodNode set = Asm.method(node, "invalidateRegionAndSetBlock", "func_180503_b", "(" + POS + STATE + ")Z");
+                if (set == null) {
+                    Asm.skipped("P107b", "the client's own blocks keep their water at once", "invalidateRegionAndSetBlock not found");
+                    return bytes;
+                }
+                InsnList head = new InsnList();
+                head.add(new VarInsnNode(Opcodes.ALOAD, 0));
+                head.add(new VarInsnNode(Opcodes.ALOAD, 1));
+                head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "serverSets", "(" + WORLD + POS + ")V", false));
+                set.instructions.insert(head);
+                Asm.applied("P107b", "the client's own blocks keep their water at once");
                 return Asm.write(node);
             }
             case "net.minecraft.block.Block": {

@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.catalog.Entry;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.locate.BiomeLocate;
 import com.exiledradio.backportcore.loot.ModernLoot;
+import com.exiledradio.backportcore.locate.StructureLocate;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.tag.EntityTypeTag;
 import com.exiledradio.backportcore.tag.Tags;
@@ -584,14 +585,18 @@ public final class ModernPredicates {
             }
             boolean testable = false;
             for (String m : members) {
-                if (legacyStructure(m) != null) {
+                if (legacyStructure(m) != null || StructureLocate.isInside(world, m, pos) != null) {
                     testable = true;
                     if (structure(new com.google.gson.JsonPrimitive(m), world, pos)) {
                         return true;
                     }
                 }
             }
-            return testable || unread("structure tag " + id);
+            return !testable && unread("structure tag " + id);
+        }
+        Boolean here = StructureLocate.isInside(world, id, pos);
+        if (here != null) {
+            return here;
         }
         String name = legacyStructure(id);
         if (name == null) {
@@ -663,7 +668,7 @@ public final class ModernPredicates {
         if (builtIn != null) {
             entries.addAll(java.util.Arrays.asList(builtIn));
         }
-        entries.addAll(com.exiledradio.backportcore.locate.StructureLocate.members(id));
+        entries.addAll(StructureLocate.members(id));
     }
 
     /** Today's {@code looking_at}: the entity the player's look meets first within 100 blocks, if the player can see it. */

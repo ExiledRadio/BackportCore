@@ -757,6 +757,10 @@ public final class ModernTemplate {
         String name = entry.state < this.names.get(p).length ? this.names.get(p)[entry.state] : "minecraft:air";
         Map<String, String> props = entry.state < this.props.get(p).size()
                 ? this.props.get(p).get(entry.state) : Collections.<String, String>emptyMap();
+        if (this.dataVersion >= FLATTENING) {
+            // As today's game loads an older file: its processors' rules name a 1.16 file's grass_path dirt_path.
+            name = Flattening.upgrade(ModernPalette.full(name), props, this.dataVersion);
+        }
         ModernPalette.Resolved r = entry.state < all[p].length ? all[p][entry.state] : new ModernPalette.Resolved(null, null, false);
         NBTTagCompound tile = merge(entry.nbt, r.tile);
         return new TemplateBlock(name, new LinkedHashMap<String, String>(props), r.state, tile, r.water);

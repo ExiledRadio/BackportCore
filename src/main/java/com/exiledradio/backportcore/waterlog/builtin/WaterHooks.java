@@ -185,20 +185,76 @@ public final class WaterHooks {
     private static final List<Pending> PENDING = new ArrayList<Pending>();
     private static volatile int pendingCount;
 
+    /** Client main thread: the position the server's block packet is about to set ({@link #serverSets}), or null. */
+    private static BlockPos serverSet;
+    private static World serverSetWorld;
+
+    /** P107b, head of {@code WorldClient.invalidateRegionAndSetBlock}: the next set at this position is the server's. */
+    public static void serverSets(World world, BlockPos pos) {
+        serverSet = pos;
+        serverSetWorld = world;
+    }
+
+    private static boolean takeServerSet(World world, BlockPos pos) {
+        boolean server = serverSet != null && serverSetWorld == world && serverSet.equals(pos);
+        serverSet = null;
+        serverSetWorld = null;
+        return server;
+    }
+
+    /**
+     * P107c, {@code ForgeHooks.onBlockBreakEvent}: Forge tells the breaking player the block is air before it asks
+     * whether the break is allowed. A block keeping water leaves water, so it is told as that.
+     */
+    public static IBlockState brokenState(IBlockState air, World world, BlockPos pos) {
+        return waterlogged(world, pos, world.getBlockState(pos)) ? Blocks.FLOWING_WATER.getDefaultState() : air;
+    }
+
+    /** P107c, after that packet: if the break is refused, the block comes back with its water (a break clears it again). */
+    public static void toldBroken(World world, net.minecraft.entity.player.EntityPlayerMP player, BlockPos pos) {
+        if (waterlogged(world, pos, world.getBlockState(pos))) {
+            WaterNetwork.tell(player, pos, true);
+        }
+    }
+
+    /**
+     * @return whether a block placed over {@code old} takes its water: a source, and for a block that needs water any
+     * water (kelp goes into falling water too, which becomes a source)
+     */
+    private static boolean gives(IBlockState old, IBlockState state) {
+        return BuiltinWater.isSource(old)
+                || (old.getBlock() == Blocks.WATER || old.getBlock() == Blocks.FLOWING_WATER) && Holders.required(state);
+    }
+
     /**
      * Head of {@code World.setBlockState(pos, state, flags)}: keeps or drops the position's water for the new block,
      * as 1.13 and later do. A block that can hold water keeps it, and takes the water source it is placed into; any
      * other block replaces it; air leaves it behind as a water source (flowing, so it spreads, with block flag 1).
      * Block flag 32 ({@code Waterlogging.REMOVE_WATER}) places dry. While a chunk is populated, only our own blocks and
      * ground rocks ({@link Holders#wetInWorldGen}) keep or take water, and air leaves none behind: any other block a
-     * generator places into the sea is dry, as in 26.3. A client world only lets water go here; it takes
-     * new water from the server.
+     * generator places into the sea is dry, as in 26.3.
+     *
+     * <p>A client world does the same for what its own player places and breaks, so the water is there in the frame the
+     * block is (kelp stood in an air gap until the server's word came). A block the server sends ({@link #serverSets})
+     * takes only the water the server said it has.
      *
      * @return the state to set
      */
     public static IBlockState beforeSet(World world, BlockPos pos, IBlockState state, int flags) {
         if (!BuiltinWater.active() || state == null || !ChunkWater.inRange(pos.getY())) {
             return state;
+        }
+        // A client changes water itself only for its own player's blocks, and only if the server keeps water too.
+        boolean local = false;
+        if (world.isRemote) {
+            if (takeServerSet(world, pos)) {
+                ChunkWater water = WaterStore.of(world, pos);
+                if (water != null && water.answered(pos)) {
+                    world.markBlockRangeForRenderUpdate(pos, pos);
+                }
+            } else {
+                local = BuiltinWater.activeClient();
+            }
         }
         boolean holder = Holders.holds(state.getBlock());
         if (holder && !world.isRemote && !Holders.wetInWorldGen(state.getBlock()) && Population.active()) {
@@ -235,7 +291,11 @@ public final class WaterHooks {
                 }
                 return state;
             }
-            store.set(pos, false);
+            if (local) {
+                store.predict(pos, false);
+            } else {
+                store.set(pos, false);
+            }
             pend(world, pos, false, flags);
             if (world.captureBlockSnapshots && !world.isRemote) {
                 // A placement Forge may undo: its BlockSnapshot carries no water, so remember it for the restore.
@@ -244,14 +304,25 @@ public final class WaterHooks {
                     snapshotCount = SNAPSHOT_DRY.size();
                 }
             }
-            if (!world.isRemote && (flags & BuiltinWater.DRY) == 0 && state.getMaterial() == Material.AIR
-                    && !Population.active()) {
+            if ((local || !world.isRemote && !Population.active()) && (flags & BuiltinWater.DRY) == 0
+                    && state.getMaterial() == Material.AIR) {
                 // Air set by world generation is air, as a feature's setBlock of air is (no destroyBlock leaving water).
                 return ((flags & 1) != 0 ? Blocks.FLOWING_WATER : Blocks.WATER).getDefaultState();
             }
             return state;
         }
-        if (world.isRemote || (flags & BuiltinWater.DRY) != 0 || world.provider.doesWaterVaporize()) {
+        if (world.isRemote && !local || world.provider.doesWaterVaporize()) {
+            return state;
+        }
+        if (local) {
+            if ((flags & BuiltinWater.DRY) == 0 && gives(world.getBlockState(pos), state) && Holders.canHold(state, world, pos)) {
+                store.predict(pos, true);
+                pend(world, pos, true, flags);
+            }
+            return state;
+        }
+        if ((flags & BuiltinWater.DRY) != 0) {
+            placedDry(world, pos);
             return state;
         }
         if (snapshotCount > 0 && world.restoringBlockSnapshots && takeSnapshot(world, pos) && Holders.canHold(state, world, pos)) {
@@ -265,11 +336,20 @@ public final class WaterHooks {
             return state;
         }
         IBlockState old = world.getBlockState(pos);
-        if (BuiltinWater.isSource(old) && Holders.canHold(state, world, pos)) {
+        if (gives(old, state) && Holders.canHold(state, world, pos)) {
             store.set(pos, true);
             pend(world, pos, true, flags);
+        } else {
+            placedDry(world, pos);
         }
         return state;
+    }
+
+    /** Server: a block that can hold water goes into a source dry, where the placing player's client may have kept it. */
+    private static void placedDry(World world, BlockPos pos) {
+        if (!Population.active() && BuiltinWater.isSource(world.getBlockState(pos))) {
+            WaterNetwork.sendChange(world, pos, false);
+        }
     }
 
     /**
@@ -604,6 +684,7 @@ public final class WaterHooks {
 
     /** The world unloads: nothing it carried or left pending lands anywhere. */
     static void unload(World world) {
+        WaterNetwork.unload(world);
         if (carriedCount > 0) {
             expireCarried(world, true);
         }

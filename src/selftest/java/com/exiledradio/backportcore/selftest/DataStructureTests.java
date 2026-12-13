@@ -7,6 +7,8 @@ import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.structure.DataPlacement;
 import com.exiledradio.backportcore.structure.DataStructures;
 import com.exiledradio.backportcore.structure.HeightProviders;
+import com.exiledradio.backportcore.structure.JigsawElement;
+import com.exiledradio.backportcore.structure.JigsawPiece;
 import com.exiledradio.backportcore.structure.JigsawPools;
 import com.exiledradio.backportcore.structure.ModernTemplate;
 import com.exiledradio.backportcore.structure.ScatteredPlacement;
@@ -17,11 +19,13 @@ import com.exiledradio.backportcore.structure.TerrainAdaptation;
 import com.google.gson.JsonParser;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.monster.EntityWitch;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.WorldServer;
@@ -39,6 +43,7 @@ import java.io.OutputStream;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -299,6 +304,59 @@ final class DataStructureTests {
                     new ArrayList<Biome.SpawnListEntry>(world.getBiome(outside).getSpawnableList(EnumCreatureType.MONSTER)));
             check("data structures: spawn_overrides", monsters != null && monsters.size() == 1 && monsters.get(0).entityClass == EntityWitch.class
                     && creatures != null && creatures.isEmpty() && away != null && away.size() > 1, monsters + " / " + away);
+        });
+
+        // A terrain_matching piece (a pack outpost's palisade) is as tall in the world as in its file: its blocks do not
+        // raise the ground the next ones stand on.
+        then(1, "data structures: a terrain_matching piece has no gaps", world -> {
+            BlockPos at = new BlockPos((world.getSpawnPoint().getX() >> 4 << 4) + 5, 0, (world.getSpawnPoint().getZ() >> 4 << 4) + 9);
+            int top = world.getChunk(at).getHeightValue(5, 9);
+            // A tree may stand here: the ground is under it.
+            while (!world.getBlockState(at.up(top - 1)).isFullCube() || world.getBlockState(at.up(top - 1)).getBlock().isWood(world, at.up(top - 1))
+                    || world.getBlockState(at.up(top - 1)).getBlock().isLeaves(world.getBlockState(at.up(top - 1)), world, at.up(top - 1))) {
+                top--;
+            }
+            int ground = top;
+            JigsawElement column = JigsawPools.element(json("{\"element_type\":\"minecraft:legacy_single_pool_element\",\"location\":\"" + NS
+                    + ":tiny/middle\",\"processors\":\"minecraft:empty\",\"projection\":\"terrain_matching\"}").getAsJsonObject());
+            // Laid out far from the ground: the ground at placement decides.
+            BlockPos origin = at.up(ground + 20);
+            JigsawPiece piece = new JigsawPiece(column, origin, 1, Rotation.NONE, column.box(origin, Rotation.NONE));
+            Map<BlockPos, IBlockState> was = new LinkedHashMap<BlockPos, IBlockState>();
+            for (int y = ground - 3; y < ground + 12; y++) {
+                was.put(at.up(y), world.getBlockState(at.up(y)));
+            }
+            piece.addComponentParts(world, new Random(1L), new StructureBoundingBox(at.getX(), 1, at.getZ(), at.getX(), 255, at.getZ()));
+            List<Integer> gold = new ArrayList<Integer>();
+            for (BlockPos p : was.keySet()) {
+                if (world.getBlockState(p).getBlock() == Blocks.GOLD_BLOCK) {
+                    gold.add(p.getY() - ground);
+                }
+            }
+            for (Map.Entry<BlockPos, IBlockState> e : was.entrySet()) {
+                world.setBlockState(e.getKey(), e.getValue(), 2);
+            }
+            check("data structures: a terrain_matching column has no gaps, its first block in the ground", gold.equals(Arrays.asList(-1, 0, 1)),
+                    "gold at " + gold + " from the ground");
+            // Under a jungle tree that grew first (a Towns and Towers village's paths lay on the treetops).
+            world.setBlockState(at.up(ground - 1), Blocks.GRASS.getDefaultState(), 2);
+            for (int y = 0; y < 9; y++) {
+                world.setBlockState(at.up(ground + y), y < 4 ? Blocks.LOG.getDefaultState()
+                        .withProperty(net.minecraft.block.BlockOldLog.VARIANT, net.minecraft.block.BlockPlanks.EnumType.JUNGLE)
+                        : y < 8 ? Blocks.LEAVES.getDefaultState() : Blocks.BROWN_MUSHROOM_BLOCK.getDefaultState(), 2);
+            }
+            piece.addComponentParts(world, new Random(1L), new StructureBoundingBox(at.getX(), 1, at.getZ(), at.getX(), 255, at.getZ()));
+            List<Integer> under = new ArrayList<Integer>();
+            for (BlockPos p : was.keySet()) {
+                if (world.getBlockState(p).getBlock() == Blocks.GOLD_BLOCK) {
+                    under.add(p.getY() - ground);
+                }
+            }
+            for (Map.Entry<BlockPos, IBlockState> e : was.entrySet()) {
+                world.setBlockState(e.getKey(), e.getValue(), 2);
+            }
+            check("data structures: a terrain_matching column lies under a tree, not on it", under.equals(Arrays.asList(-1, 0, 1)),
+                    "gold at " + under + " from the ground");
         });
 
         then(1, "data structures: weighted set", world -> {

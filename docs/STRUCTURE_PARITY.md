@@ -99,7 +99,8 @@ Same: matches 26.4. Fixed: was different, matches since 1.9.0. Partly / differen
 | `block_rot` with `rottable_blocks` | Rotted everything | **Fixed**, also for vanilla's own tags |
 | `protected_blocks` | One tag only | **Fixed**: any tag |
 | `gravity` with its own `heightmap` | Always the surface | **Fixed** |
-| `terrain_matching` lies on `WORLD_SURFACE_WG` | On the highest block at that moment: trees, leaves, a house beside, the same piece's own earlier blocks | **Fixed**: the ground from before anything was built or grown |
+| `terrain_matching` lies on `WORLD_SURFACE_WG` | On the highest block at that moment: trees, leaves, a house beside, the same piece's own earlier blocks | **Fixed**: the ground from before anything was built or grown. Where that isn't known (`/place structure`, a jigsaw block's Generate), the highest block that is no log, leaf, huge mushroom or plant, taken once before the piece's first block. 26.4's commands use the top of the trees there |
+| Older files are brought up to today's names before the processors see them | A rule for `dirt_path` missed a 1.16 file's `grass_path` | **Fixed** |
 | `liquid_settings: apply_waterlogging`: a water source stays in a block that can hold it, and flows into such blocks from above or beside | Only the first | **Fixed** |
 | `override_liquid_settings` on an element | Not read | **Fixed** |
 | `single_pool_element`: its air clears what is there. `legacy_single_pool_element`: it doesn't | Same | Same |
@@ -180,6 +181,22 @@ dungeon that stand in a village are left out, since the village is the family's 
 
 The same area with Multi-Core gives the same result. Time for the area: 81 s before, 84 s now, 68 s with Multi-Core.
 Blocks still missing in these packs' structures are 26.4's wool stairs and slabs, which no backport adds.
+
+### Streets in a jungle
+
+A player saw a jungle village's dirt paths on the treetops. Towns and Towers' jungle village at chunk 139, -138 of the same seed (252 pieces, 213 of them streets):
+
+| | Columns with a path | On or above logs or leaves | At vanilla's height, of those both have |
+|---|---|---|---|
+| Vanilla 26.3 | 1,869 | 11 | |
+| Before | 1,737 | 1,195 | 37 of 620 |
+| Now | 2,268 | 11 | 1,863 of 1,863 |
+
+The rule that turns a tenth of the path into grass now picks vanilla's blocks. The 400 more columns are paths under low leaves: 26.3 turns those into dirt as the
+trees grow, here they stay paths. Two jungle villages in a 1.12.2 world: 2,479 path columns, none of a street on a tree (10 are in the
+pack's own town center, which has them above its leaves, and one hangs over a hollow made after it).
+
+Village & Pillage Backport's streets have their own code, which looks past leaves, plants and wood, and no other backport has a `terrain_matching` piece.
 
 ### An ancient city in the water
 

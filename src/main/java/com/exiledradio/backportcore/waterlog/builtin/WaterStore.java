@@ -236,6 +236,7 @@ public final class WaterStore {
             if (water != null && chunk.getWorld() != null) {
                 ChunkWater before = index(chunk.getWorld()).put(ChunkPos.asLong(chunk.x, chunk.z), water);
                 if (before != null && before != water && chunk.getWorld().isRemote) {
+                    before.answeredAll();
                     water.copyFrom(before);
                 }
             }

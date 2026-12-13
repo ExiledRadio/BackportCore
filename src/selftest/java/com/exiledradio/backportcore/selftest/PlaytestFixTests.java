@@ -239,6 +239,9 @@ final class PlaytestFixTests {
                     && run("execute if predicate [{condition:\"minecraft:random_chance\",chance:1.0},{condition:\"minecraft:random_chance\",chance:0.0}]") == 0, "");
             check("ptf: inline entity_properties", runAs("execute if predicate {condition:\"minecraft:entity_properties\",entity:\"this\",predicate:{type:\"minecraft:player\"}}") == 1
                     && runAs("execute if predicate {condition:\"minecraft:entity_properties\",entity:\"this\",predicate:{type:\"minecraft:pig\"}}") == 0, "");
+            String here = "execute positioned 5 %s 5 if predicate {condition:\"minecraft:location_check\",predicate:{dimension:\"minecraft:overworld\",position:{y:{min:60,max:62}}}}";
+            check("ptf: a location test where the command runs, with no entity", run(String.format(here, "61")) == 1
+                    && run(String.format(here, "90")) == 0, "");
             check("ptf: an id still works", run("execute if predicate " + NS + ":missing") == 0, "");
         });
         then(1, "playtest fixes: slot sources", world -> {

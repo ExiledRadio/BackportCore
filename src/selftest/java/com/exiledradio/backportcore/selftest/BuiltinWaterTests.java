@@ -114,7 +114,7 @@ final class BuiltinWaterTests {
             check("builtin: no Fluidlogged API", !Loader.isModLoaded(Waterlogging.FLUIDLOGGED_API));
             check("builtin: the built-in backend is used", Waterlogging.isBuiltIn() && !Waterlogging.isFluidloggedApi());
             check("builtin: Waterlogging.isAvailable()", Waterlogging.isAvailable());
-            for (String patch : new String[] {"P106", "P107", "P108", "P113", "P114"}) {
+            for (String patch : new String[] {"P106", "P107", "P107c", "P108", "P113", "P114"}) {
                 check("builtin: " + patch + " applied", "applied".equals(Asm.state(patch)), Asm.state(patch));
             }
             for (int slot = 0; slot < 16; slot++) {

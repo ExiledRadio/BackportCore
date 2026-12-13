@@ -9,6 +9,8 @@
     (`append_loot` and the rest: chests a rule fills had no loot), `tag_match`, `all_of`, `any_of`, `not` and `height_match`, `rottable_blocks`, any
     tag in `protected_blocks`, `gravity` on its own heightmap, `override_liquid_settings`, and water flowing into a piece's blocks from beside. Paths lie on the
     ground from before anything was built or grown, not on a tree or a house. A container's loot seed comes from the world and its place.
+*   Paths of packs' villages no longer lie on treetops (Towns and Towers' jungle village), also with `/place structure`. Rules also match blocks of older
+    structure files by today's names: its streets have their grass patches again.
 *   Each structure of a set has its own `terrain_adaptation`; the first one's was used for all.
 *   Without Fluidlogged API, waterlogged blocks no longer start to leak each time their chunk loads. As in 26.4 their water waits for a change
     beside them, and water still flowing when a chunk is saved goes on when it loads. An ancient city's waterlogged sculk sensors made streams.
@@ -16,6 +18,9 @@
     they replaced waterlogged stairs in aquifer pools with water.
 *   When two drop-in packs have the same file, the later pack's is read, as in today's game. The first one's was, so a pack that overhauls
     another (Dungeons and Taverns' add-ons) had its changed pools, templates and features ignored, and jigsaw layouts came out different.
+*   No air gap when a block goes into or out of water: kelp, seagrass, stairs and every other waterlogged block showed
+    dry for a few frames until the server answered, when placed and when broken. A break the server refuses no longer
+    leaves the block dry on that player's screen. Core's own waterlogging; Fluidlogged API handles its own.
 *   Chests and barrels in packs' structures fill when their loot table is a backport's: shipwreck, ocean ruin, village,
     outpost and archaeology tables by today's `minecraft:` names. They were empty. Unopened ones already in a world fill too.
 *   Mobs in packs' structures: the backports' mobs (pillagers, vindicators, cod, allays) by today's names, 1.16 to 1.20's
@@ -57,10 +62,31 @@
 *   Data packs' spawn eggs by today's names (`minecraft:dolphin_spawn_egg`) are 1.12.2's egg with that mob in it, and
     `turtle_scute` is Update Aquatic's scute: some 50 of BlazeandCave's advancement icons were barriers. Also in loot,
     recipes and commands (`structure.ModernItems`).
+*   Data packs' location tests on structures: a structure tag (`#minecraft:village`, `#minecraft:mineshaft`) was true
+    everywhere, so advancements such as Advancements+' "They're the Villagers!" came on joining a new world. It is now
+    true only where a piece stands. The family's and packs' own structures are tested too, and village types and
+    temples are told apart (`locate.StructureLocate.inside`, `isInside`).
+*   `/execute if predicate` tests the world and place the command runs in. From the console, a command block or a
+    function with no entity, location, time and weather tests were always false. A selector's `predicate=` now tests
+    where each entity is, not where the command runs.
+*   Players' NBT has today's `warden_spawn_tracker` (from the Wild Update Backport; 0 before the first warning). Warden
+    With Loot's "1/3 Death" advancement no longer comes on joining a new world.
+*   `/place template` finds vanilla's village pieces, and structures' mobs with today's attack knockback attribute no
+    longer log a warning.
 *   A window title set by another mod stays (Custom Window Title, or any mod that names the window): Core's 1.15.2 title
     now only replaces the game's own (`presentation.versions.TitleOwner`).
+*   Data pack structures: `terrain_matching` pieces taller than one block no longer come apart. Each block of a column
+    stood on the one placed before it, with growing gaps (the palisade of Dungeons and Taverns' pillager outpost);
+    the ground's height is now read before the piece is built (`structure.JigsawPiece`).
 *   Iron golems no longer spin in place in deep water. Mobs that cannot swim path along the water's floor (P184,
     `entity.WaterFloorPath`), and golems step up whole blocks, both as in today's game, so they walk across and out.
+*   Iron golems fight as soon as today's do (P185, `entity.GolemFight`). They hit back wherever their village is (1.12.2's
+    ignore everyone outside 0.6 of its radius, 19 blocks from a small one's middle) and also at a player a wall hides; they
+    find the next monster in some 5 ticks instead of 30 and more, and the second between their blows runs on between fights.
+*   Mobs walk through open doors (P186, `entity.DoorPath`): 1.12.2's path search took an open door's upper half for a closed
+    one, so a zombie that cannot break doors stood in front of an open house.
+*   Doors that open by hand are wooden doors to mobs, as today's (P187, `entity.HandOpenedDoor`): zombies break copper doors
+    on hard and villagers open them, once the mod that adds the door marks it. Iron doors stay shut.
 *   Placing the last armor stand or block of a stack counts in its `minecraft.used` statistic (P183); Armor Stand Arms
     never saw a stand placed from a stack of one, nor any in creative with one in hand.
 *   `/fillbiome` sends only the biomes (`mcfunction.BiomeNetwork`), as today's game does. It sent whole chunks again, and

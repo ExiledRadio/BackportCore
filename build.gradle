@@ -190,6 +190,14 @@ if (project.hasProperty('selftest')) {
 			include 'com/exiledradio/backportcore/selftest/dynamictrees/**'
 		}
 	}
+	// Iron golems' fights and zombies at doors, timed on a real server with or without the family's mods: see
+	// selftest/aicheck/MobAiCheck. `gradlew mobAiCheckJar reobfMobAiCheckJar -Pselftest=all`.
+	task mobAiCheckJar(type: Jar) {
+		classifier = 'mobaicheck'
+		from(sourceSets.main.output) {
+			include 'com/exiledradio/backportcore/selftest/aicheck/**'
+		}
+	}
 	// The look gallery's shots in a real instance beside other mods: see selftest/lookshots/LookShotsMod.
 	// `gradlew lookShotsJar reobfLookShotsJar -Pselftest=all`.
 	task lookShotsJar(type: Jar) {
@@ -256,6 +264,7 @@ if (project.hasProperty('selftest')) {
 		lightScenesJar { mappingType = 'SEARGE' }
 		monumentCheckJar { mappingType = 'SEARGE' }
 		dynamicTreesCheckJar { mappingType = 'SEARGE' }
+		mobAiCheckJar { mappingType = 'SEARGE' }
 	}
 } else {
 	// Gradle's copy into build/resources keeps files a selftest run left there, so the jars leave

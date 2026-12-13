@@ -67,6 +67,11 @@ public final class SelfTestMod {
             ClientNetherrackShots.register();
             return;
         }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientWaterPlaceTests.active()) {
+            // Core 1.9.0's water kept in the frame a player places or breaks a block, on its own.
+            ClientWaterPlaceTests.register();
+            return;
+        }
         if (FMLCommonHandler.instance().getSide().isClient() && ClientShapeShots.active()) {
             // Core 1.6.0's multi-box outlines, on their own.
             ClientShapeShots.register();
@@ -138,10 +143,11 @@ public final class SelfTestMod {
         TestBlocks.doubleSlab = new TestBlocks.Slab.Double();
         TestBlocks.dryStairs = new TestBlocks.Stairs("test_dry_stairs");
         TestBlocks.waterStairs = new TestBlocks.WaterStairs();
+        TestBlocks.handDoor = new TestBlocks.HandDoor();
         TestBlocks.bin = new TestBlocks.Bin("test_bin");
         TestBlocks.lockedBin = new TestBlocks.Bin("test_locked_bin");
         event.getRegistry().registerAll(TestBlocks.optional, TestBlocks.required, TestBlocks.dry, TestBlocks.plant, TestBlocks.legacy,
-                TestBlocks.slab, TestBlocks.doubleSlab, TestBlocks.dryStairs, TestBlocks.waterStairs, TestBlocks.bin, TestBlocks.lockedBin);
+                TestBlocks.slab, TestBlocks.doubleSlab, TestBlocks.dryStairs, TestBlocks.waterStairs, TestBlocks.handDoor, TestBlocks.bin, TestBlocks.lockedBin);
         net.minecraftforge.fml.common.registry.GameRegistry.registerTileEntity(TestBlocks.BinTile.class,
                 new net.minecraft.util.ResourceLocation(MOD_ID, "test_bin"));
         com.exiledradio.backportcore.mechanics.PistonRules.allowTileEntity(TestBlocks.bin);
