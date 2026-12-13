@@ -48,6 +48,8 @@
     everywhere, so advancements such as Advancements+' "They're the Villagers!" came on joining a new world. It is now
     true only where a piece stands. The family's and packs' own structures are tested too, and village types and
     temples are told apart (`locate.StructureLocate.inside`, `isInside`).
+*   Players' NBT has today's `warden_spawn_tracker` (from the Wild Update Backport; 0 before the first warning). Warden
+    With Loot's "1/3 Death" advancement no longer comes on joining a new world.
 *   `/place template` finds vanilla's village pieces, and structures' mobs with today's attack knockback attribute no
     longer log a warning.
 *   A window title set by another mod stays (Custom Window Title, or any mod that names the window): Core's 1.15.2 title

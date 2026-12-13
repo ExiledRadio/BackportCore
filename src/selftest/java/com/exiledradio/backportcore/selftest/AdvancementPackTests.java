@@ -169,6 +169,15 @@ final class AdvancementPackTests {
                     jp.parse("{\"location\":{\"biomes\":[\"minecraft:the_void\",\"" + id + "\"]}}"), fake, null, f121), id);
             check("predicates: a biome elsewhere is false", !com.exiledradio.backportcore.predicate.ModernPredicates.entity(
                     jp.parse("{\"location\":{\"biomes\":\"minecraft:the_void\"}}"), fake, null, f121), id);
+            com.google.gson.JsonElement unwarned = jp.parse("{\"nbt\":\"{warden_spawn_tracker:{warning_level:0}}\"}");
+            fake.getEntityData().removeTag("wildupdatebackport:warden_spawn_tracker");
+            boolean none = com.exiledradio.backportcore.predicate.ModernPredicates.entity(unwarned, fake, null, f121);
+            net.minecraft.nbt.NBTTagCompound warned = new net.minecraft.nbt.NBTTagCompound();
+            warned.setInteger("warning_level", 2);
+            fake.getEntityData().setTag("wildupdatebackport:warden_spawn_tracker", warned);
+            boolean two = com.exiledradio.backportcore.predicate.ModernPredicates.entity(unwarned, fake, null, f121);
+            fake.getEntityData().removeTag("wildupdatebackport:warden_spawn_tracker");
+            check("predicates: a player's warden warning level, 0 before the first", none && !two, none + " " + two);
             for (String s : new String[] {"#minecraft:village", "#minecraft:mineshaft", "minecraft:village_plains", "minecraft:fortress",
                     "minecraft:igloo", "minecraft:stronghold", "#minecraft:bcst_none"}) {
                 // High above anything that generates: no structure has a piece here.

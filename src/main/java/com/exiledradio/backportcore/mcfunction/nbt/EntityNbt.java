@@ -34,10 +34,13 @@ public final class EntityNbt {
 
     // ---- entities
 
-    /** What {@code nbt=}, {@code /data get entity} and {@code execute if data entity} read. */
+    /** Where the Wild Update Backport keeps a player's warden warnings, under today's field names; absent before the first. */
+    private static final String WARDEN = "wildupdatebackport:warden_spawn_tracker";
+
     /** Where an entity's {@code data} is kept in 1.12.2's Forge entity data. */
     static final String DATA = "backportcore:data";
 
+    /** What {@code nbt=}, {@code /data get entity} and {@code execute if data entity} read. */
     public static NBTTagCompound read(Entity e) {
         NBTTagCompound raw = e.writeToNBT(new NBTTagCompound());
         if (e instanceof EntityPlayer) {
@@ -45,6 +48,13 @@ public final class EntityNbt {
             if (!held.isEmpty()) {
                 raw.setTag("SelectedItem", held.writeToNBT(new NBTTagCompound()));
             }
+            // Today's players always have it, so a pack can ask for "not warning level 0".
+            NBTTagCompound kept = e.getEntityData().getCompoundTag(WARDEN);
+            NBTTagCompound warden = new NBTTagCompound();
+            for (String key : new String[] {"ticks_since_last_warning", "warning_level", "cooldown_ticks"}) {
+                warden.setInteger(key, kept.getInteger(key));
+            }
+            raw.setTag("warden_spawn_tracker", warden);
         }
         return toModern(raw);
     }
