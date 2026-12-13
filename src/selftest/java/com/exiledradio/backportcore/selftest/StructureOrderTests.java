@@ -1,0 +1,297 @@
+package com.exiledradio.backportcore.selftest;
+
+import com.exiledradio.backportcore.structure.DataStructures;
+import com.exiledradio.backportcore.structure.DecorationRegion;
+import com.exiledradio.backportcore.structure.JigsawElement;
+import com.exiledradio.backportcore.structure.JigsawPools;
+import com.exiledradio.backportcore.structure.ScatteredStructure;
+import com.exiledradio.backportcore.locate.StructureLocate;
+import com.exiledradio.backportcore.structure.StructureSteps;
+
+import com.google.gson.JsonParser;
+
+import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.Rotation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraft.world.gen.structure.StructureBoundingBox;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.terraingen.DecorateBiomeEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+
+import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
+import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
+
+/**
+ * Data packs' structures in 26.4's order ({@link StructureSteps}) and their pieces as 26.4 places them
+ * (docs/STRUCTURE_PARITY.md). Each fails on what Core did before: after the trees, capped processors and loot left out.
+ */
+final class StructureOrderTests {
+
+    private static final String TOWER = "bcst_data:tiny_tower";
+
+    private StructureOrderTests() {
+    }
+
+    /** Chunks being decorated, held in maps: stone to y 63, air above, unless set. */
+    private static final class MapTarget implements DecorationRegion.Target {
+        final Map<BlockPos, IBlockState> blocks = new HashMap<BlockPos, IBlockState>();
+        final Map<BlockPos, NBTTagCompound> tiles = new HashMap<BlockPos, NBTTagCompound>();
+        final Set<BlockPos> water = new HashSet<BlockPos>();
+        final List<String> randoms = new ArrayList<String>();
+
+        @Override
+        public int minY() {
+            return 0;
+        }
+
+        @Override
+        public int maxYExclusive() {
+            return 256;
+        }
+
+        @Override
+        public boolean readable(int x, int z) {
+            return true;
+        }
+
+        @Override
+        public IBlockState get(int x, int y, int z) {
+            IBlockState s = this.blocks.get(new BlockPos(x, y, z));
+            return s != null ? s : (y < 64 ? Blocks.STONE : Blocks.AIR).getDefaultState();
+        }
+
+        @Override
+        public boolean water(int x, int y, int z) {
+            return this.water.contains(new BlockPos(x, y, z));
+        }
+
+        @Override
+        public boolean set(int x, int y, int z, IBlockState state, boolean wet, NBTTagCompound tile) {
+            BlockPos p = new BlockPos(x, y, z);
+            this.blocks.put(p, state);
+            if (wet || state == Blocks.WATER.getDefaultState()) {
+                this.water.add(p);
+            } else {
+                this.water.remove(p);
+            }
+            if (tile != null) {
+                this.tiles.put(p, tile);
+            }
+            return true;
+        }
+
+        /** The ground; under a lake, its floor; and a tree standing on it. */
+        @Override
+        public int height(String heightmap, int x, int z) {
+            return heightmap.startsWith("OCEAN_FLOOR") ? 50 : heightmap.endsWith("_WG") ? 64 : 80;
+        }
+
+        @Override
+        public Random random(int index, int step) {
+            this.randoms.add(step + ":" + index);
+            return new Random(31L * step + index);
+        }
+
+        int count(Block block) {
+            int n = 0;
+            for (IBlockState s : this.blocks.values()) {
+                if (s.getBlock() == block) {
+                    n++;
+                }
+            }
+            return n;
+        }
+    }
+
+    /** Places the parity piece at 0, 64, 0 with these processors and other fields of its element. */
+    private static MapTarget piece(WorldServer world, String processors, String projection, String more, MapTarget target) {
+        JigsawElement e = JigsawPools.element(new JsonParser().parse(("{'element_type':'minecraft:single_pool_element','location':"
+                + "'bcst_data:parity','projection':'" + projection + "'" + more + ",'processors':{'processors':[" + processors + "]}}")
+                .replace('\'', '"')).getAsJsonObject());
+        BlockPos at = new BlockPos(0, 64, 0);
+        DataStructures.Piece p = new DataStructures.Piece(e, at, 1, Rotation.NONE, e.box(at, Rotation.NONE), true);
+        DecorationRegion region = new DecorationRegion(world, target);
+        p.addComponentParts(region, new Random(1L), new StructureBoundingBox(0, 1, 0, 15, 255, 15));
+        region.flush();
+        return target;
+    }
+
+    private static String rule(String input, String location, String output, String more) {
+        return "{'processor_type':'minecraft:rule','rules':[{'input_predicate':" + input + ",'location_predicate':" + location
+                + ",'output_state':{'Name':'minecraft:" + output + "'}" + more + "}]}";
+    }
+
+    private static final String ANY = "{'predicate_type':'minecraft:always_true'}";
+
+    private static String block(String name) {
+        return "{'predicate_type':'minecraft:block_match','block':'minecraft:" + name + "'}";
+    }
+
+    static void schedule() {
+        then(1, "structure order: steps and numbers", world -> {
+            check("structure order: 26.4's eleven steps", StructureSteps.COUNT == 11 && StructureSteps.step("surface_structures") == 4
+                    && StructureSteps.step("minecraft:underground_structures") == 3 && StructureSteps.step("vegetal_decoration") == 9
+                    && "top_layer_modification".equals(StructureSteps.name(10)));
+            DataStructures.JigsawDef tower = DataStructures.structures().get(new ResourceLocation(TOWER));
+            check("structure order: a structure's step is read", tower != null && tower.step == 4);
+            // Registry order: path, then namespace; 26.4's own structures count.
+            int village = StructureSteps.index(new ResourceLocation("minecraft:village_desert"));
+            int hut = StructureSteps.index(new ResourceLocation("minecraft:swamp_hut"));
+            int tiny = StructureSteps.index(new ResourceLocation(TOWER));
+            check("structure order: registry order, 26.4's own structures counted", hut < tiny && tiny < village
+                    && StructureSteps.index(new ResourceLocation("minecraft:abandoned_camp_bamboo_jungle")) == 0, hut + " " + tiny + " " + village);
+        });
+        then(1, "structure order: processors over a piece", world -> {
+            String cap = "{'processor_type':'minecraft:capped','limit':3,'delegate':" + rule(block("stone"), ANY, "gold_block", "") + "}";
+            MapTarget t = piece(world, cap, "rigid", "", new MapTarget());
+            check("structure order: capped changes its limit", t.count(Blocks.GOLD_BLOCK) == 3 && t.count(Blocks.STONE) == 22,
+                    t.count(Blocks.GOLD_BLOCK));
+            MapTarget again = piece(world, cap, "rigid", "", new MapTarget());
+            check("structure order: capped picks the same blocks again", again.blocks.equals(t.blocks));
+
+            t = piece(world, rule(block("chest"), ANY, "chest", ",'block_entity_modifier':{'type':'minecraft:append_loot',"
+                    + "'loot_table':'minecraft:chests/simple_dungeon'}"), "rigid", "", new MapTarget());
+            NBTTagCompound chest = t.tiles.get(new BlockPos(2, 65, 2));
+            check("structure order: append_loot fills the chest", chest != null && "minecraft:chests/simple_dungeon".equals(chest.getString("LootTable")), chest);
+
+            MapTarget leaves = new MapTarget();
+            leaves.blocks.put(new BlockPos(1, 64, 1), Blocks.LEAVES.getDefaultState());
+            t = piece(world, rule(block("stone"), "{'predicate_type':'minecraft:tag_match','tag':'minecraft:leaves'}", "emerald_block", ""),
+                    "rigid", "", leaves);
+            check("structure order: tag_match reads the world", t.count(Blocks.EMERALD_BLOCK) == 1
+                    && t.get(1, 64, 1).getBlock() == Blocks.EMERALD_BLOCK, t.count(Blocks.EMERALD_BLOCK));
+
+            t = piece(world, rule("{'predicate_type':'minecraft:all_of','rules':[" + block("stone") + ",{'predicate_type':'minecraft:height_match',"
+                    + "'min_inclusive':64,'max_inclusive':64}]}", ANY, "gold_block", ""), "rigid", "", new MapTarget());
+            check("structure order: all_of and height_match", t.count(Blocks.GOLD_BLOCK) == 25, t.count(Blocks.GOLD_BLOCK));
+
+            t = piece(world, "{'processor_type':'minecraft:gravity','heightmap':'OCEAN_FLOOR_WG','offset':-1}", "rigid", "", new MapTarget());
+            check("structure order: gravity follows its own heightmap", t.get(0, 49, 0).getBlock() == Blocks.STONE
+                    && t.blocks.containsKey(new BlockPos(0, 49, 0)) && !t.blocks.containsKey(new BlockPos(0, 64, 0)));
+            t = piece(world, "", "terrain_matching", "", new MapTarget());
+            check("structure order: terrain_matching lies on the ground, not on a tree", t.blocks.containsKey(new BlockPos(0, 63, 0))
+                    && !t.blocks.containsKey(new BlockPos(0, 79, 0)));
+        });
+        then(1, "structure order: water", world -> {
+            if (!com.exiledradio.backportcore.waterlog.Waterlogging.isAvailable()) {
+                return;
+            }
+            BlockPos slab = new BlockPos(4, 65, 2);
+            MapTarget sea = new MapTarget();
+            sea.set(5, 65, 2, Blocks.WATER.getDefaultState(), true, null);
+            check("structure order: water beside a piece fills its slab", piece(world, "", "rigid", "", sea).water.contains(slab));
+            sea = new MapTarget();
+            sea.set(5, 65, 2, Blocks.WATER.getDefaultState(), true, null);
+            check("structure order: override_liquid_settings keeps it dry", !piece(world, "", "rigid",
+                    ",'override_liquid_settings':'ignore_waterlogging'", sea).water.contains(slab));
+        });
+        then(1, "structure order: before the trees", world -> {
+            boolean now = towerBeforeTrees(world, new BlockPos(4000, 64, 4000));
+            check("structure order: a structure stands before its chunk's trees grow", now);
+            StructureSteps.setEarly(false);
+            boolean old;
+            try {
+                old = towerBeforeTrees(world, new BlockPos(-4000, 64, 4000));
+            } finally {
+                StructureSteps.setEarly(true);
+            }
+            check("structure order: (the check fails on the order before 1.9.0)", !old);
+        });
+        then(1, "structure order: stamped once", world -> {
+            StructureLocate.Found f = StructureLocate.nearest(world, new BlockPos(4000, 64, -4000), TOWER);
+            DataStructures.Start start = ((DataStructures.Generator) ScatteredStructure.of(world, TOWER)).startAt(world, f.chunk.x, f.chunk.z);
+            StructureBoundingBox box = start.getBoundingBox();
+            MapTarget t = new MapTarget();
+            for (int cx = box.minX >> 4; cx <= box.maxX >> 4; cx++) {
+                for (int cz = box.minZ >> 4; cz <= box.maxZ >> 4; cz++) {
+                    for (int k = 0; k < StructureSteps.COUNT; k++) {
+                        int before = t.blocks.size();
+                        StructureSteps.stamp(world, cx, cz, k, t);
+                        if (k != 4 && t.blocks.size() != before) {
+                            check("structure order: built in its own step only", false, StructureSteps.name(k));
+                        }
+                    }
+                }
+            }
+            check("structure order: a decorating generator gets the whole tower", t.count(Blocks.LAPIS_BLOCK) == 10
+                    && t.count(Blocks.GOLD_BLOCK) == 3 && t.count(Blocks.EMERALD_BLOCK) == 1, t.count(Blocks.LAPIS_BLOCK));
+            check("structure order: its random is the step's and the structure's", t.randoms.contains("4:"
+                    + StructureSteps.index(new ResourceLocation(TOWER))), t.randoms);
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    world.getChunk(f.chunk.x + dx, f.chunk.z + dz);
+                }
+            }
+            check("structure order: and populate does not build it again", count(world, box, Blocks.LAPIS_BLOCK) == 0);
+        });
+    }
+
+    private static int count(World world, StructureBoundingBox box, Block block) {
+        int n = 0;
+        for (BlockPos p : BlockPos.getAllInBox(new BlockPos(box.minX, box.minY, box.minZ), new BlockPos(box.maxX, box.maxY, box.maxZ))) {
+            if (world.getBlockState(p).getBlock() == block) {
+                n++;
+            }
+        }
+        return n;
+    }
+
+    /** Counts the tower's blocks in a chunk's columns at the moment its biome starts to decorate. */
+    public static final class Probe {
+        final World world;
+        final StructureBoundingBox box;
+        int seen;
+
+        Probe(World world, StructureBoundingBox box) {
+            this.world = world;
+            this.box = box;
+        }
+
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        public void trees(DecorateBiomeEvent.Pre event) {
+            ChunkPos c = event.getChunkPos();
+            int x0 = (c.x << 4) + 8;
+            int z0 = (c.z << 4) + 8;
+            if (event.getWorld() == this.world && this.box.intersectsWith(x0, z0, x0 + 15, z0 + 15)) {
+                this.seen += count(this.world, new StructureBoundingBox(Math.max(x0, this.box.minX), this.box.minY, Math.max(z0, this.box.minZ),
+                        Math.min(x0 + 15, this.box.maxX), this.box.maxY, Math.min(z0 + 15, this.box.maxZ)), Blocks.LAPIS_BLOCK);
+            }
+        }
+    }
+
+    private static boolean towerBeforeTrees(WorldServer world, BlockPos near) throws Exception {
+        StructureLocate.Found f = StructureLocate.nearest(world, near, TOWER);
+        DataStructures.Start start = ((DataStructures.Generator) ScatteredStructure.of(world, TOWER)).startAt(world, f.chunk.x, f.chunk.z);
+        StructureBoundingBox box = start.getBoundingBox();
+        Probe probe = new Probe(world, box);
+        MinecraftForge.EVENT_BUS.register(probe);
+        try {
+            for (int dx = -2; dx <= 2; dx++) {
+                for (int dz = -2; dz <= 2; dz++) {
+                    world.getChunk(f.chunk.x + dx, f.chunk.z + dz);
+                }
+            }
+        } finally {
+            MinecraftForge.EVENT_BUS.unregister(probe);
+        }
+        int all = count(world, box, Blocks.LAPIS_BLOCK);
+        check("structure order: the tower is there after populate", all == 10, all);
+        return probe.seen == 10;
+    }
+}

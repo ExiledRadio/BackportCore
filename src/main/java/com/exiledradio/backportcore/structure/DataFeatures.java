@@ -704,13 +704,18 @@ public final class DataFeatures {
     }
 
     /** Today's heightmaps, read from the blocks: one above the highest block of the kind, or the world's bottom. */
-    private static int height(World world, String map, BlockPos column) {
+    static int height(World world, String map, BlockPos column) {
         int bottom = WorldHeights.minY(world);
         if (!world.isBlockLoaded(new BlockPos(column.getX(), 64, column.getZ()), false)) {
             return bottom;
         }
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int y = world.getChunk(column).getTopFilledSegment() + 15; y >= bottom; y--) {
+        Integer ground = map.endsWith("_WG") || world instanceof DecorationRegion
+                ? StructureSteps.groundAt(world, map, column.getX(), column.getZ()) : null;
+        if (ground != null) {
+            return ground;
+        }
+        for (int y = WorldHeights.topOfFilledSections(world, world.getChunk(column)); y >= bottom; y--) {
             IBlockState state = world.getBlockState(pos.setPos(column.getX(), y, column.getZ()));
             Material m = state.getMaterial();
             if (m == Material.AIR) {
@@ -783,7 +788,8 @@ public final class DataFeatures {
             case "minecraft:matching_biomes": {
                 Set<String> biomes = DataTags.biomes(o.get("biomes"));
                 return (world, pos) -> {
-                    BiomeLocate.Sampler sampler = world instanceof WorldServer ? BiomeLocate.sampler((WorldServer) world) : null;
+                    BiomeLocate.Sampler sampler = DecorationRegion.real(world) instanceof WorldServer
+                            ? BiomeLocate.sampler((WorldServer) DecorationRegion.real(world)) : null;
                     String id = sampler == null ? null : sampler.biome(pos.getX(), pos.getY(), pos.getZ());
                     return biomes.contains(id == null ? BiomeLocate.id(world.getBiome(pos)) : id);
                 };
@@ -849,7 +855,7 @@ public final class DataFeatures {
         boolean holds(IBlockState state);
     }
 
-    private static Blocky blocks(JsonElement json) {
+    static Blocky blocks(JsonElement json) {
         if (json.isJsonArray()) {
             List<Blocky> all = new ArrayList<Blocky>();
             for (JsonElement e : json.getAsJsonArray()) {

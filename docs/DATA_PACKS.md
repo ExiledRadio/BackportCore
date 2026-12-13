@@ -39,7 +39,7 @@ read as the lowest version it names writes them: in a 1.20 pack, `minecraft:gras
 | Item modifiers | `item_modifier(s)/` | Read by loot tables' `reference` function. |
 | Functions | `function(s)/*.mcfunction`, `tags/function(s)/` | Run in today's command syntax. See below. |
 | Enchantments | `enchantment/`, `tags/enchantment/` | Change 1.12.2's and the backports' enchantments, or add new ones. See below. |
-| Jigsaw structures | `worldgen/structure`, `structure_set`, `template_pool`, `processor_list`, `structure(s)/*.nbt` | New structures generate, on `random_spread` or `concentric_rings` sets. Since 1.9.0 a pack's jigsaw structure under a vanilla id replaces the vanilla one (see below). |
+| Jigsaw structures | `worldgen/structure`, `structure_set`, `template_pool`, `processor_list`, `structure(s)/*.nbt` | New structures generate, on `random_spread` or `concentric_rings` sets. Since 1.9.0 a pack's jigsaw structure under a vanilla id replaces the vanilla one (see below), and structures are built in 26.4's order, before the trees ([STRUCTURE_PARITY.md](STRUCTURE_PARITY.md)). |
 
 | Registries | `damage_type`, `trim_pattern`, `trim_material`, `painting_variant`, `wolf_variant`, `frog_variant`, `cat_variant`, `pig_variant`, `cow_variant`, `chicken_variant`, `banner_pattern`, `jukebox_song`, `villager_trade`, `trade_set` | See below. |
 

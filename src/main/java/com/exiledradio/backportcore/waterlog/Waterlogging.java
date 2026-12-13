@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.waterlog;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.structure.DecorationRegion;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.IProperty;
@@ -136,6 +137,10 @@ public final class Waterlogging {
 
     /** @return true if the position holds water: a water block, or a block with water kept beside it */
     public static boolean hasWater(IBlockAccess world, BlockPos pos) {
+        if (world instanceof DecorationRegion) {
+            return ((DecorationRegion) world).hasWaterSource(pos)
+                    || world.getBlockState(pos).getMaterial() == net.minecraft.block.material.Material.WATER;
+        }
         return backend().hasWater(world, pos);
     }
 
@@ -144,6 +149,9 @@ public final class Waterlogging {
      * waterlogged block are
      */
     public static boolean hasWaterSource(IBlockAccess world, BlockPos pos) {
+        if (world instanceof DecorationRegion) {
+            return ((DecorationRegion) world).hasWaterSource(pos);
+        }
         return backend().hasWaterSource(world, pos);
     }
 
@@ -167,6 +175,10 @@ public final class Waterlogging {
      * (removing), or the world refused the change (water vaporizes in the Nether)
      */
     public static boolean setWater(World world, BlockPos pos, boolean water, int flags) {
+        if (world instanceof DecorationRegion) {
+            IBlockState state = world.getBlockState(pos);
+            return (!water || backend().canHoldWater(state, world, pos)) && ((DecorationRegion) world).place(pos, state, water);
+        }
         return backend().setWater(world, pos, water, flags);
     }
 
@@ -178,6 +190,10 @@ public final class Waterlogging {
      * @return true if the block was placed
      */
     public static boolean placeKeepingWater(World world, BlockPos pos, IBlockState state, int flags) {
+        if (world instanceof DecorationRegion) {
+            DecorationRegion region = (DecorationRegion) world;
+            return region.place(pos, state, region.hasWaterSource(pos) && backend().canHoldWater(state, world, pos));
+        }
         return backend().placeKeepingWater(world, pos, state, flags);
     }
 
@@ -189,6 +205,10 @@ public final class Waterlogging {
      * dry because it cannot hold water here (always dry without Fluidlogged API)
      */
     public static boolean placeWithWater(World world, BlockPos pos, IBlockState state, int flags) {
+        if (world instanceof DecorationRegion) {
+            boolean holds = backend().canHoldWater(state, world, pos);
+            return ((DecorationRegion) world).place(pos, state, holds) && holds;
+        }
         return backend().placeWithWater(world, pos, state, flags);
     }
 
@@ -198,6 +218,9 @@ public final class Waterlogging {
      * @return true if the block was placed
      */
     public static boolean placeDry(World world, BlockPos pos, IBlockState state, int flags) {
+        if (world instanceof DecorationRegion) {
+            return ((DecorationRegion) world).place(pos, state, false);
+        }
         return backend().placeDry(world, pos, state, flags);
     }
 

@@ -1,5 +1,15 @@
 # 1.9.0 (in progress)
 
+*   Data packs' structures are built in 26.4's order (`structure.StructureSteps`): each in the decoration step its file names, in registry
+    order, before that step's features. Trees, plants and snow come after them, so no tree stands inside a house and no leaves are left in
+    its rooms. In Caves & Cliffs worlds they go into the chunk as its terrain is decorated (`StructureSteps.stamp`, `DecorationRegion`); in
+    other worlds they are built after 1.12.2's lakes and before its ores and trees. New chunks only. The family's own structures and worlds
+    without packs generate as before. The whole order, point by point: docs/STRUCTURE_PARITY.md.
+*   Pieces of data packs' structures are placed as 26.4 places them: `capped` processors (suspicious sand and gravel), `block_entity_modifier`
+    (`append_loot` and the rest: chests a rule fills had no loot), `tag_match`, `all_of`, `any_of`, `not` and `height_match`, `rottable_blocks`, any
+    tag in `protected_blocks`, `gravity` on its own heightmap, `override_liquid_settings`, and water flowing into a piece's blocks from beside. Paths lie on the
+    ground from before anything was built or grown, not on a tree or a house. A container's loot seed comes from the world and its place.
+*   Each structure of a set has its own `terrain_adaptation`; the first one's was used for all.
 *   Packs' own features are placed in jigsaw structures and by `/place feature` (`structure.DataFeatures`): block columns
     and piles, simple blocks, overlays, sequences and random selectors, with their placement. Pillars and foundations
     in packs' structures reach the ground.

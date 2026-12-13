@@ -33,6 +33,10 @@ public final class TemplatePlacement {
     boolean entities = true;
     boolean finalizeEntities;
     boolean keepJigsaws;
+    /** Only the entities ({@link StructureSteps#spawnEntities}). */
+    boolean noBlocks;
+    /** Containers with a loot table get their place's seed, not one rolled when opened. */
+    boolean lootSeeds;
     @Nullable
     IntBinaryOperator surface;
     int surfaceOffset;

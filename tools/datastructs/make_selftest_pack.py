@@ -195,6 +195,11 @@ def main():
     write_json(os.path.join(data, "worldgen", "structure_set", "hardcoded.json"), {
         "placement": {"type": "minecraft:random_spread", "salt": 2, "separation": 2, "spacing": 8},
         "structures": [{"structure": ns + ":hardcoded", "weight": 1}]})
+    # StructureOrderTests' piece: a stone floor, a chest, and a slab beside where the test has water
+    parity = [(x, 0, z, "minecraft:stone", {}, None) for x in range(5) for z in range(5)]
+    parity.append((2, 1, 2, "minecraft:chest", {"facing": "north", "type": "single", "waterlogged": "false"}, {"id": "minecraft:chest"}))
+    parity.append((4, 1, 2, "minecraft:oak_slab", {"type": "bottom", "waterlogged": "false"}, None))
+    write_nbt(os.path.join(data, "structure", "parity.nbt"), template((5, 3, 5), parity))
     # the drop-in packs the self-test copies into config/backportcore/structures (a folder and a zip)
     for pack, dns in (("dropin_folder", "bcst_dropin"), ("dropin_zip", "bcst_dropzip")):
         proot = os.path.join(res, "assets", "backportcore_selftest", "dropin", pack)

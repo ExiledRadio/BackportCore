@@ -320,7 +320,8 @@ public abstract class ScatteredStructure extends MapGenStructure {
             boolean any = false;
             for (String kind : kinds) {
                 ScatteredStructure structure = of(world, kind);
-                if (structure == null) {
+                if (structure == null || structure instanceof DataStructures.Generator) {
+                    // Data packs' are built in today's decoration order (StructureSteps).
                     continue;
                 }
                 try {
@@ -342,6 +343,7 @@ public abstract class ScatteredStructure extends MapGenStructure {
                     BackportCore.LOGGER.error("Could not snow over the structures at chunk {}, {}.", chunkX, chunkZ, e);
                 }
             }
+            StructureSteps.finish((WorldServer) world, chunkX, chunkZ);
         }
     }
 }
