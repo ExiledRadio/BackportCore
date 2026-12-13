@@ -72,7 +72,7 @@ public final class DecorationRegion extends World {
 
     private final WorldServer real;
     private final EmptyProvider chunks = new EmptyProvider();
-    private final Target target;
+    private Target target;
     private final Map<BlockPos, TileEntity> tiles = new HashMap<BlockPos, TileEntity>();
     /** Positions placed since the last {@link #flush}: only their tiles are handed over, the others' were looked at. */
     private final Set<BlockPos> placed = new HashSet<BlockPos>();
@@ -87,6 +87,13 @@ public final class DecorationRegion extends World {
     /** @return the world a region stands for, or the world itself */
     public static World real(World world) {
         return world instanceof DecorationRegion ? ((DecorationRegion) world).real : world;
+    }
+
+    /** Makes this region stand for other chunks of its world: making a world for every chunk costs (mods work on each one). */
+    void aim(Target target) {
+        this.target = target;
+        this.tiles.clear();
+        this.placed.clear();
     }
 
     public Target target() {

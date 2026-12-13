@@ -471,12 +471,13 @@ public final class DataPacks {
 
     /**
      * @param path from the pack's root, {@code data/<namespace>/...}
-     * @return the file: a drop-in pack's, else the class path's; null if none has it
+     * @return the file: the last drop-in pack's that has it (a later pack goes over an earlier one, as in today's game),
+     *         else the class path's; null if none has it
      */
     @Nullable
     public static InputStream open(String path) {
         List<Root> roots = dropIns();
-        for (int i = 0; i < roots.size(); i++) {
+        for (int i = roots.size() - 1; i >= 0; i--) {
             Root r = roots.get(i);
             if (hiddenAbove(roots, path, i)) {
                 continue;

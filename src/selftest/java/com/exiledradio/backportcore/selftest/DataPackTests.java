@@ -96,6 +96,7 @@ final class DataPackTests {
             write(new File(a, "data/" + NS + "/advancement/x.json"), "{\"criteria\":{}}");
             write(new File(a, "data/" + NS + "/function/f.mcfunction"), "say hi");
             write(new File(a, "data/" + NS + "/loot_table/y.json"), "{\"pools\":[]}");
+            write(new File(a, "data/" + NS + "/worldgen/template_pool/order.json"), "{\"pack\":\"a\"}");
             // B: zipped inside one top folder, 1.21.9's min/max_format, a filter hiding A's hidden_* tags.
             File b = new File(global(), "bcst_dp_b.zip");
             try (ZipOutputStream zip = new ZipOutputStream(new FileOutputStream(b))) {
@@ -104,6 +105,9 @@ final class DataPackTests {
                         + "\"filter\":{\"block\":[{\"namespace\":\"" + NS + "\",\"path\":\"tags/item/hidden.*\"}]}}").getBytes(StandardCharsets.UTF_8));
                 zip.putNextEntry(new ZipEntry("Inner/data/" + NS + "/tags/item/c.json"));
                 zip.write(tag("minecraft:glass").getBytes(StandardCharsets.UTF_8));
+                // The same file as A's: the later pack's is the one read.
+                zip.putNextEntry(new ZipEntry("Inner/data/" + NS + "/worldgen/template_pool/order.json"));
+                zip.write("{\"pack\":\"b\"}".getBytes(StandardCharsets.UTF_8));
                 zip.closeEntry();
             }
             // A pack.mcmeta that does not read, and a pack in the old folder.
@@ -175,6 +179,8 @@ final class DataPackTests {
                     Tags.item(NS + ":a").values());
             check("datapacks: filter hides a lower pack's file", !tags.containsKey(new ResourceLocation(NS, "hidden_one")), tags.keySet());
             check("datapacks: filter hides it from open() too", !DataPacks.exists("data/" + NS + "/tags/item/hidden_one.json"));
+            com.google.gson.JsonElement both = DataPacks.json("data/" + NS + "/worldgen/template_pool/order.json");
+            check("datapacks: of two packs' copies of a file the later pack's is read", both != null && "b".equals(both.getAsJsonObject().get("pack").getAsString()), both);
             check("datapacks: zipped pack's file read", tags.containsKey(new ResourceLocation(NS, "c")), tags.keySet());
             check("datapacks: structures/ still read", tags.containsKey(new ResourceLocation(NS, "alias")), tags.keySet());
             net.minecraft.block.Block tall = net.minecraft.init.Blocks.TALLGRASS;

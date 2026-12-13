@@ -74,6 +74,7 @@ Same: matches 26.4. Fixed: was different, matches since 1.9.0. Partly / differen
 | 26.4 | Core | |
 |---|---|---|
 | Spacing, separation, salt, spread type, frequency and its four methods, rings, locate offset | The same draws | Same |
+| Two packs with the same file: the later pack's counts | The first pack's did, for pools, templates, processors and features | **Fixed** (`DataPacks.open`) |
 | Exclusion zones | Between packs' sets and the vanilla sets Core knows | Partly: against a vanilla set the family doesn't move to its modern grid, the zone uses today's grid, not where 1.12.2 built it |
 | Weighted draw, without replacement | The same draws | Same |
 | Biome check at the start point, with height | In C&C worlds by its 3D biomes; elsewhere by 1.12.2's column biome | Same / partly |
@@ -148,6 +149,27 @@ Chunks may be made and populated on another thread while the server ticks. What 
 *   A structure being decorated looks only at the chunks its generator holds (C&C: two around) and loads none. In a populate it stays in the 2 x 2
     chunks 1.12.2 populates.
 *   Mobs and item frames are not spawned from the decoration, only in the populate.
+
+## Checked against a vanilla server
+
+Seed 2026121103, x -1024 to -1, z 256 to 1279 (4,096 chunks), the same 16 packs (Dungeons and Taverns and its overhauls,
+Towns and Towers, Explorify, Hopo's two, Enchantments Encore) on a vanilla 26.3 server and on Forge with all the backports in a
+Caves & Cliffs world. Leaves and logs inside the boxes of the packs' structures (472 pieces; a treehouse and a surface
+dungeon that stand in a village are left out, since the village is the family's own):
+
+| | Leaves | Logs | Leaves vanilla doesn't have there | Logs vanilla doesn't have there |
+|---|---|---|---|---|
+| Vanilla 26.3 | 1,645 | 1,059 | | |
+| Before | 4,087 | 1,328 | 3,207 | 443 |
+| Now | 1,602 | 1,046 | 2 | 0 |
+
+45 of the 56 starts have vanilla's pieces, each in vanilla's place. The other 11:
+
+- 5 stand in lush caves in 26.3 that 26.4 makes ice caves, which the packs' biome lists don't have. Core follows 26.4.
+- 6 are the family's own structures (a village, three ruined portals, two ocean ruins), laid out as before.
+
+The same area with Multi-Core gives the same result. Time for the area: 81 s before, 84 s now, 68 s with Multi-Core.
+Blocks still missing in these packs' structures are 26.4's wool stairs and slabs, which no backport adds.
 
 ## For other mods' generators
 

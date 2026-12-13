@@ -10,6 +10,8 @@
     tag in `protected_blocks`, `gravity` on its own heightmap, `override_liquid_settings`, and water flowing into a piece's blocks from beside. Paths lie on the
     ground from before anything was built or grown, not on a tree or a house. A container's loot seed comes from the world and its place.
 *   Each structure of a set has its own `terrain_adaptation`; the first one's was used for all.
+*   When two drop-in packs have the same file, the later pack's is read, as in today's game. The first one's was, so a pack that overhauls
+    another (Dungeons and Taverns' add-ons) had its changed pools, templates and features ignored, and jigsaw layouts came out different.
 *   Packs' own features are placed in jigsaw structures and by `/place feature` (`structure.DataFeatures`): block columns
     and piles, simple blocks, overlays, sequences and random selectors, with their placement. Pillars and foundations
     in packs' structures reach the ground.

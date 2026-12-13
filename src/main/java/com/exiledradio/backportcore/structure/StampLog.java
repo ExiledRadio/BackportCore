@@ -15,8 +15,11 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.util.Collections;
+import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentLinkedQueue;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The chunks of a world whose structures went in as they were decorated ({@link StructureSteps#stamp}): they must not
@@ -31,6 +34,9 @@ final class StampLog {
     @Nullable
     private FileOutputStream out;
     private boolean failed;
+    /** Regions no thread is using: each decorating thread takes one for a chunk and puts it back. */
+    private final Queue<DecorationRegion> regions = new ConcurrentLinkedQueue<DecorationRegion>();
+    private final AtomicInteger made = new AtomicInteger();
 
     StampLog(WorldServer world) {
         this(new File(new File(world.getChunkSaveLocation(), "data"), "backportcore_structure_chunks.dat"));
@@ -49,6 +55,25 @@ final class StampLog {
                 BackportCore.LOGGER.error("Could not read {}; structures at the edge of the explored land may be built twice.", file, e);
             }
         }
+    }
+
+    DecorationRegion region(WorldServer world, DecorationRegion.Target target) {
+        DecorationRegion region = this.regions.poll();
+        if (region == null) {
+            this.made.incrementAndGet();
+            return new DecorationRegion(world, target);
+        }
+        region.aim(target);
+        return region;
+    }
+
+    void giveBack(DecorationRegion region) {
+        region.aim(null);
+        this.regions.add(region);
+    }
+
+    int regionsMade() {
+        return this.made.get();
     }
 
     boolean contains(int cx, int cz) {
@@ -88,6 +113,7 @@ final class StampLog {
     }
 
     synchronized void close() {
+        this.regions.clear();
         if (this.out != null) {
             try {
                 this.out.close();

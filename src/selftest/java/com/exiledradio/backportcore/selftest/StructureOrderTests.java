@@ -231,6 +231,12 @@ final class StructureOrderTests {
             }
             check("structure order: a decorating generator gets the whole tower", t.count(Blocks.LAPIS_BLOCK) == 10
                     && t.count(Blocks.GOLD_BLOCK) == 3 && t.count(Blocks.EMERALD_BLOCK) == 1, t.count(Blocks.LAPIS_BLOCK));
+            for (int cx = box.minX >> 4; cx <= box.maxX >> 4; cx++) {
+                for (int k = 0; k < StructureSteps.COUNT; k++) {
+                    StructureSteps.stamp(world, cx, box.minZ >> 4, k, new MapTarget());
+                }
+            }
+            check("structure order: one region serves every chunk", StructureSteps.regionsMade(world) == 1, StructureSteps.regionsMade(world));
             check("structure order: its random is the step's and the structure's", t.randoms.contains("4:"
                     + StructureSteps.index(new ResourceLocation(TOWER))), t.randoms);
             for (int dx = -2; dx <= 2; dx++) {

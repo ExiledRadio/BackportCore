@@ -277,7 +277,7 @@ public final class StructureSteps {
                 continue;
             }
             if (plan.region == null) {
-                plan.region = new DecorationRegion(world, plan.target);
+                plan.region = log(world).region(world, plan.target);
             }
             any = true;
             if (random == null || of != e.index) {
@@ -290,8 +290,16 @@ public final class StructureSteps {
             plan.region.flush();
         }
         if (step == COUNT - 1) {
+            if (plan.region != null) {
+                log(world).giveBack(plan.region);
+            }
             PLAN.remove();
         }
+    }
+
+    /** @return how many {@link DecorationRegion}s the world has needed: one for each thread that decorates at a time */
+    public static int regionsMade(WorldServer world) {
+        return log(world).regionsMade();
     }
 
     /** @return true if the chunk's structures went in as it was decorated ({@link #stamp}) */
