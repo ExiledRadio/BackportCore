@@ -70,7 +70,18 @@ public final class JigsawPools {
         void place(World world, BlockPos pos, Random random, JsonElement feature);
     }
 
+    /**
+     * Assets with today's own small village pieces (villagers, cats, golem, animals, decor), their pools and the
+     * village processor lists, which data packs' structures name and no backport has under those names. Read last.
+     */
+    private static final String VANILLA = "backportcore_vanilla";
+
     private JigsawPools() {
+    }
+
+    @Nullable
+    private static JsonObject readVanilla(String folder, ResourceLocation id) {
+        return "minecraft".equals(id.getNamespace()) ? read(folder, new ResourceLocation(VANILLA, id.getPath()), ".json") : null;
     }
 
     /** Lists a mod whose assets hold Mojang's files under their {@code minecraft:} names. Pre-init or init. */
@@ -212,6 +223,9 @@ public final class JigsawPools {
                 // A world data pack's pool, for a jigsaw block's Generate (since 1.4.5).
                 json = readWorld("worldgen/template_pool", id, ".json");
             }
+            if (json == null) {
+                json = readVanilla("worldgen/template_pool", id);
+            }
             pool = json == null ? null : parsePool(id, json);
         }
         synchronized (JigsawPools.class) {
@@ -300,6 +314,9 @@ public final class JigsawPools {
                 json = readWorld("worldgen/processor_list", id, ".json");
             }
             if (json == null) {
+                json = readVanilla("worldgen/processor_list", id);
+            }
+            if (json == null) {
                 BackportCore.LOGGER.error("Processor list {} is missing; its elements place without processors.", id);
                 list = ModernProcessors.EMPTY;
             } else {
@@ -337,6 +354,10 @@ public final class JigsawPools {
                     found = new ResourceLocation(source, location.getPath());
                     break;
                 }
+            }
+            if (found == location && "minecraft".equals(location.getNamespace()) && WorldFiles.template(location) == null
+                    && exists(VANILLA, "structure", location.getPath(), ".nbt")) {
+                found = new ResourceLocation(VANILLA, location.getPath());
             }
         }
         synchronized (JigsawPools.class) {
