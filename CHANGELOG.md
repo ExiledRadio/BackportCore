@@ -12,6 +12,14 @@
 *   Each structure of a set has its own `terrain_adaptation`; the first one's was used for all.
 *   When two drop-in packs have the same file, the later pack's is read, as in today's game. The first one's was, so a pack that overhauls
     another (Dungeons and Taverns' add-ons) had its changed pools, templates and features ignored, and jigsaw layouts came out different.
+*   Chests and barrels in packs' structures fill when their loot table is a backport's: shipwreck, ocean ruin, village,
+    outpost and archaeology tables by today's `minecraft:` names. They were empty. Unopened ones already in a world fill too.
+*   Mobs in packs' structures: the backports' mobs (pillagers, vindicators, cod, allays) by today's names, 1.16 to 1.20's
+    attribute names, and a villager's or zombie villager's profession. They were left out, or rolled at random.
+*   Mob spawners in packs' structures spawn the mob the file gives. Today's `SpawnData` left them empty.
+*   Packs' villages find vanilla's villager, cat, iron golem, animal and decor pieces, and its street and farm processors.
+*   Enchanted books of the backports' enchantments show the mod they come from, in JEI's `@` search and mod name line
+    (P190, `enchantment.EnchantmentOwner`). Their ids stay `minecraft:`.
 *   Packs' own features are placed in jigsaw structures and by `/place feature` (`structure.DataFeatures`): block columns
     and piles, simple blocks, overlays, sequences and random selectors, with their placement. Pillars and foundations
     in packs' structures reach the ground.

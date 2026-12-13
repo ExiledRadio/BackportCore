@@ -918,10 +918,12 @@ public final class ModernTemplate {
             nbt.setInteger("TileY", blockPos.getY());
             nbt.setInteger("TileZ", blockPos.getZ());
         }
-        fixItems(nbt);
-        if (nbt.hasKey("id", Constants.NBT.TAG_STRING)) {
+        if (this.dataVersion >= FLATTENING || this.dataVersion <= 0) {
+            nbt = com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.toLegacyMob(nbt);
+        } else if (nbt.hasKey("id", Constants.NBT.TAG_STRING)) {
             nbt.setString("id", ModernPalette.entity(nbt.getString("id")));
         }
+        fixItems(nbt);
         Entity entity;
         try {
             entity = EntityList.createEntityFromNBT(nbt, world);
@@ -936,7 +938,7 @@ public final class ModernTemplate {
         yaw = yaw + (entity.rotationYaw - entity.getRotatedYaw(placement.rotation));
         entity.setLocationAndAngles(pos.x, pos.y, pos.z, yaw, entity.rotationPitch);
         if (placement.finalizeEntities && entity instanceof EntityLiving) {
-            ((EntityLiving) entity).onInitialSpawn(world.getDifficultyForLocation(new BlockPos(entity)), null);
+            com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.initialSpawn((EntityLiving) entity, original);
             // onInitialSpawn may turn the mob; the structure's facing wins, as today's game keeps it.
             entity.setLocationAndAngles(pos.x, pos.y, pos.z, yaw, entity.rotationPitch);
         }

@@ -817,6 +817,39 @@ public final class ModernNbt {
         return data;
     }
 
+    /**
+     * {@link #villagerData} read backwards: today's {@code VillagerData} as 1.12.2's profession, career and level, and
+     * Village &amp; Pillage's type, written into {@code out}. A mason is no 1.12.2 villager, nor are data packs' own
+     * professions: they, and {@code none}, are a farmer with no career. Since 1.9.0.
+     */
+    public static void legacyVillager(NBTTagCompound data, NBTTagCompound out) {
+        String name = com.exiledradio.backportcore.util.ResourceIds.of(data.getString("profession")).getPath();
+        int profession = 0;
+        int career = 0;
+        for (int p = 0; p < VILLAGERS.length; p++) {
+            for (int c = 0; c < VILLAGERS[p].length; c++) {
+                if (VILLAGERS[p][c].equals(name)) {
+                    profession = p;
+                    career = c + 1;
+                }
+            }
+        }
+        out.removeTag("VillagerData");
+        out.setInteger("Profession", profession);
+        out.setString("ProfessionName", new String[] {"minecraft:farmer", "minecraft:librarian", "minecraft:priest",
+                "minecraft:smith", "minecraft:butcher", "minecraft:nitwit"}[profession]);
+        out.setInteger("Career", career);
+        out.setInteger("CareerLevel", career == 0 ? 0 : Math.max(1, Math.min(5, data.getInteger("level"))));
+        String type = com.exiledradio.backportcore.util.ResourceIds.of(data.getString("type")).getPath();
+        if (!type.isEmpty()) {
+            NBTTagCompound forge = out.getCompoundTag("ForgeData");
+            NBTTagCompound own = forge.getCompoundTag("villagerbackport");
+            own.setString("Type", type);
+            forge.setTag("villagerbackport", own);
+            out.setTag("ForgeData", forge);
+        }
+    }
+
     /** 1.14's VillagerData from 1.12.2's profession and career; trades' stacks converted. */
     private static void villager(NBTTagCompound t, ModernExport.Notes notes) {
         t.setTag("VillagerData", villagerData(t));

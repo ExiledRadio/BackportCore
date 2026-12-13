@@ -55,6 +55,7 @@ final class DataFeatureTests {
     }
 
     static void schedule() {
+        structureContent();
         then(1, "data features", w -> {
             BlockPos spawn = w.getSpawnPoint();
             BlockPos floor = new BlockPos(spawn.getX(), 200, spawn.getZ());
@@ -143,6 +144,81 @@ final class DataFeatureTests {
                     && z.getEntityAttribute(net.minecraft.entity.SharedMonsterAttributes.ATTACK_DAMAGE).getBaseValue() == 7.0D, legacy);
             check("entity NBT: equipment, drop chances and tags", ok && z.getItemStackFromSlot(EntityEquipmentSlot.MAINHAND).getItem() == Items.STICK
                     && z.writeToNBT(new NBTTagCompound()).getTagList("HandDropChances", 5).getFloatAt(0) == 0.0F && z.getTags().contains("boss"), legacy);
+        });
+    }
+
+    /** Structures' mobs, spawners, loot tables and villager pools by today's names. */
+    static void structureContent() {
+        then(1, "structures' mobs, spawners, loot and pools", w -> {
+            NBTTagCompound golem = EntityNbt.toLegacyMob(JsonToNBT.getTagFromJson("{id:\"minecraft:iron_golem\",Health:100.0f,"
+                    + "Attributes:[{Name:\"minecraft:generic.movement_speed\",Base:0.3d}]}"));
+            check("structure mob: today's id and old attribute names", "minecraft:villager_golem".equals(golem.getString("id"))
+                    && "generic.movementSpeed".equals(golem.getTagList("Attributes", 10).getCompoundTagAt(0).getString("Name")), golem);
+            NBTTagCompound smith = JsonToNBT.getTagFromJson("{id:\"minecraft:villager\",VillagerData:{profession:\"minecraft:weaponsmith\",level:3,type:\"minecraft:snow\"}}");
+            Entity v = EntityList.createEntityFromNBT(EntityNbt.toLegacyMob(smith), w);
+            boolean villager = v instanceof net.minecraft.entity.passive.EntityVillager;
+            if (villager) {
+                EntityNbt.initialSpawn((net.minecraft.entity.EntityLiving) v, smith);
+            }
+            NBTTagCompound saved = villager ? v.writeToNBT(new NBTTagCompound()) : new NBTTagCompound();
+            check("structure villager: keeps the file's profession", villager && "minecraft:smith".equals(saved.getString("ProfessionName"))
+                    && saved.getInteger("Career") == 2 && saved.getInteger("CareerLevel") == 3
+                    && !saved.getCompoundTag("Offers").getTagList("Recipes", 10).isEmpty()
+                    && "snow".equals(saved.getCompoundTag("ForgeData").getCompoundTag("villagerbackport").getString("Type")), saved);
+
+            NBTTagCompound tile = JsonToNBT.getTagFromJson("{SpawnData:{entity:{id:\"minecraft:cave_spider\"}},SpawnPotentials:[{weight:3,data:{entity:{id:\"minecraft:husk\"}}}]}");
+            com.exiledradio.backportcore.supply.tile.ModernTileData.upgrade(tile, null, 4440);
+            BlockPos at = new BlockPos(40, 120, 40);
+            w.setBlockState(at, Blocks.MOB_SPAWNER.getDefaultState());
+            TileEntity te = w.getTileEntity(at);
+            NBTTagCompound full = te.writeToNBT(new NBTTagCompound());
+            full.removeTag("SpawnPotentials");
+            full.merge(tile);
+            te.readFromNBT(full);
+            NBTTagCompound back = te.writeToNBT(new NBTTagCompound());
+            check("structure spawner: today's SpawnData and SpawnPotentials", "minecraft:cave_spider".equals(back.getCompoundTag("SpawnData").getString("id"))
+                    && back.getTagList("SpawnPotentials", 10).getCompoundTagAt(0).getInteger("Weight") == 3
+                    && "minecraft:husk".equals(back.getTagList("SpawnPotentials", 10).getCompoundTagAt(0).getCompoundTag("Entity").getString("id")), back);
+            w.setBlockToAir(at);
+
+            ResourceLocation named = new ResourceLocation("chests/backportcore_test");
+            com.exiledradio.backportcore.structure.ModernPalette.lootTable(named.toString(), net.minecraft.world.storage.loot.LootTableList.ENTITIES_SQUID);
+            check("loot table a backport has under its own name", w.getLootTableManager().getLootTableFromLocation(named)
+                    == w.getLootTableManager().getLootTableFromLocation(net.minecraft.world.storage.loot.LootTableList.ENTITIES_SQUID), "");
+            if (net.minecraftforge.fml.common.Loader.isModLoaded("updateaquaticbackport")) {
+                check("shipwreck loot by today's name", w.getLootTableManager().getLootTableFromLocation(new ResourceLocation("chests/shipwreck_supply"))
+                        != net.minecraft.world.storage.loot.LootTable.EMPTY_LOOT_TABLE, "");
+            }
+
+            for (String pool : new String[] {"plains/villagers", "taiga/villagers", "snowy/villagers", "common/cats", "common/iron_golem", "common/animals", "plains/decor"}) {
+                com.exiledradio.backportcore.structure.JigsawPools.Pool p = com.exiledradio.backportcore.structure.JigsawPools.pool(new ResourceLocation("village/" + pool));
+                check("vanilla's village pool " + pool, p != null && p.size() > 0, p);
+            }
+            ResourceLocation piece = com.exiledradio.backportcore.structure.JigsawPools.templateId(new ResourceLocation("village/plains/villagers/unemployed"));
+            BlockPos ground = new BlockPos(48, 120, 48);
+            ModernTemplate.load(piece).place(w, ground, TemplatePlacement.of(Rotation.NONE, net.minecraft.util.Mirror.NONE).finalizeEntities(true));
+            java.util.List<net.minecraft.entity.passive.EntityVillager> found = w.getEntitiesWithinAABB(net.minecraft.entity.passive.EntityVillager.class,
+                    new net.minecraft.util.math.AxisAlignedBB(ground).grow(3));
+            check("vanilla's village villager piece spawns its villager", found.size() == 1, piece + " " + found);
+            for (Entity e : found) {
+                e.setDead();
+            }
+
+            boolean books = true;
+            for (net.minecraft.enchantment.Enchantment e : net.minecraftforge.fml.common.registry.ForgeRegistries.ENCHANTMENTS) {
+                net.minecraft.item.ItemStack book = net.minecraft.item.ItemEnchantedBook.getEnchantedItemStack(new net.minecraft.enchantment.EnchantmentData(e, 1));
+                String owner = book.getItem().getCreatorModId(book);
+                String path = e.getClass().getName();
+                if (!"minecraft".equals(e.getRegistryName().getNamespace())) {
+                    continue; // a data pack's own: its namespace
+                }
+                boolean right = path.startsWith("net.minecraft.") ? "minecraft".equals(owner) : !path.startsWith("com.exiledradio.") || path.contains("." + owner + ".");
+                if (!right) {
+                    check("book of " + e.getRegistryName(), false, owner);
+                    books = false;
+                }
+            }
+            check("enchanted books show the mod they come from", books, "");
         });
     }
 

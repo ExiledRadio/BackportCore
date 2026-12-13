@@ -55,6 +55,39 @@ public final class ModernTileData {
         }
         bees(tile);
         sherds(tile);
+        spawner(tile);
+    }
+
+    /**
+     * 1.18's spawner data ({@code SpawnData: {entity: {...}}}, {@code SpawnPotentials: [{weight, data: {entity}}]}) and
+     * 1.13's flat one as 1.12.2's, with the mobs' ids and NBT as this game has them. 1.12.2 reads neither new shape,
+     * and left such a spawner with no mob. Custom spawn rules and equipment tables have no 1.12.2 place.
+     */
+    public static void spawner(NBTTagCompound tile) {
+        if (tile.hasKey("SpawnData", Constants.NBT.TAG_COMPOUND)) {
+            tile.setTag("SpawnData", spawned(tile.getCompoundTag("SpawnData")));
+        }
+        if (tile.hasKey("SpawnPotentials", Constants.NBT.TAG_LIST)) {
+            NBTTagList in = tile.getTagList("SpawnPotentials", Constants.NBT.TAG_COMPOUND);
+            NBTTagList out = new NBTTagList();
+            for (int i = 0; i < in.tagCount(); i++) {
+                NBTTagCompound entry = in.getCompoundTagAt(i);
+                NBTTagCompound o = new NBTTagCompound();
+                o.setInteger("Weight", Math.max(1, entry.getInteger(entry.hasKey("weight") ? "weight" : "Weight")));
+                o.setTag("Entity", spawned(entry.getCompoundTag(entry.hasKey("data") ? "data" : "Entity")));
+                out.appendTag(o);
+            }
+            if (out.tagCount() > 0) {
+                tile.setTag("SpawnPotentials", out);
+            } else {
+                tile.removeTag("SpawnPotentials");
+            }
+        }
+    }
+
+    private static NBTTagCompound spawned(NBTTagCompound data) {
+        return com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.toLegacyMob(
+                data.hasKey("entity", Constants.NBT.TAG_COMPOUND) ? data.getCompoundTag("entity") : data);
     }
 
     /** A decorated pot's faces as items this game has: today's sherd names to Trails &amp; Tales' sherds when it has them. */
