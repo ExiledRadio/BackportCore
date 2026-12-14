@@ -824,6 +824,25 @@ public final class DataPacks {
         return new ArrayList<Found>(out.values());
     }
 
+    /** {@link #everyFile}'s files of the drop-in packs that are on and the open world's packs, topmost copies. Since 1.9.0. */
+    public static List<Found> packFiles() {
+        Map<String, Found> out = new LinkedHashMap<String, Found>();
+        List<Root> roots = dropIns();
+        roots.addAll(worldRoots);
+        for (Root r : roots) {
+            try {
+                for (String path : r.list("data")) {
+                    if (wanted(path)) {
+                        out.put(path, new Found(path, r.name, r));
+                    }
+                }
+            } catch (IOException | RuntimeException e) {
+                BackportCore.LOGGER.error("Could not look through structure pack {}.", r, e);
+            }
+        }
+        return new ArrayList<Found>(out.values());
+    }
+
     private static boolean wanted(String path) {
         if (isAssetStructure(path)) {
             return true;

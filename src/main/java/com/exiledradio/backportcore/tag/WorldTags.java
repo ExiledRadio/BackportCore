@@ -28,8 +28,8 @@ import java.util.Map;
  * Tags from a world's own data packs ({@code <world>/datapacks/<pack>/data/<ns>/tags/...}), as today's game reads them
  * when the world loads and on {@code /reload}: merged on top of the jars' and the global packs' copies
  * ({@link TagFiles#setWorld}). A server reads them from the world; a client with Core 1.9.0 or later gets the same
- * files from the server ({@code datapack.WorldPackSync}), so both sides agree on what each tag holds. Not bridged to the
- * Ore Dictionary ({@code tags.packTagsToOreDictionary} reads global packs at startup only).
+ * files from the server ({@code datapack.WorldPackSync}), so both sides agree on what each tag holds. Item tags reach the
+ * Ore Dictionary too ({@link PackTagOres}).
  *
  * @since 1.9.0
  */

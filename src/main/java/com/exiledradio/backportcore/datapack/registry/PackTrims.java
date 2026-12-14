@@ -92,10 +92,36 @@ public final class PackTrims {
     // ---- applying
 
     /**
-     * Registers or overrides every pack pattern and material. Idempotent (a second run finds its own patterns and
-     * overrides them with the same values); runs at load complete, before the client builds its trim atlas.
+     * Registers or overrides every pack pattern and material, after taking back what the packs in force before did. Runs
+     * at load complete, before the client builds its trim atlas, and when a world opens or closes or a client takes a
+     * server's packs (a palette the atlas then lacks is drawn by tint).
      */
     private static synchronized void apply() {
+        if (appliedPatterns == PATTERNS.generation() && appliedMaterials == MATERIALS.generation()) {
+            return;
+        }
+        appliedPatterns = PATTERNS.generation();
+        appliedMaterials = MATERIALS.generation();
+        // The smithing table asks in this order too (SmithingTemplates, then ArmorTrims): no trim is drawn or made from
+        // half-changed lists, and neither thread waits for the other.
+        synchronized (com.exiledradio.backportcore.smithing.SmithingTemplates.class) {
+            synchronized (ArmorTrims.class) {
+                ArmorTrims.beginPacks();
+                try {
+                    applyAll();
+                } finally {
+                    ArmorTrims.endPacks();
+                }
+            }
+        }
+        // The recipe viewer's trim pages read their materials' items again.
+        com.exiledradio.backportcore.smithing.TrimRecipes.forget();
+    }
+
+    private static int appliedPatterns = -1;
+    private static int appliedMaterials = -1;
+
+    private static void applyAll() {
         for (Map.Entry<String, JsonObject> e : PATTERNS.entries().entrySet()) {
             ResourceLocation id = com.exiledradio.backportcore.util.ResourceIds.of(e.getKey());
             JsonObject json = e.getValue();
@@ -128,8 +154,6 @@ public final class PackTrims {
             }
             darker(m, json);
         }
-        // The recipe viewer's trim pages read their materials' items again.
-        com.exiledradio.backportcore.smithing.TrimRecipes.forget();
     }
 
     /** 1.20's {@code override_armor_materials} ({@code "iron": "iron_darker"}), 1.21.4's {@code override_armor_assets}. */
@@ -204,6 +228,23 @@ public final class PackTrims {
         return out;
     }
 
+    /** In a synced pattern: the template's 1.12.2 name, which its recipe gives and a client does not have. */
+    private static final String TEMPLATE = "backportcore:template";
+
+    /** @return the pattern's file as a client can read it: with its template named */
+    static JsonObject withTemplate(ResourceLocation id, JsonObject json) {
+        Item template = template(id, json);
+        if (template == null || json.has(TEMPLATE)) {
+            return json;
+        }
+        JsonObject out = new JsonObject();
+        for (Map.Entry<String, JsonElement> e : json.entrySet()) {
+            out.add(e.getKey(), e.getValue());
+        }
+        out.addProperty(TEMPLATE, String.valueOf(template.getRegistryName()));
+        return out;
+    }
+
     // ---- lookups
 
     /** @return the registered pattern this id names: the same id, or vanilla's id over a backport's of that path */
@@ -238,6 +279,9 @@ public final class PackTrims {
     /** @return the pattern's template: its {@code template_item}, else a pack's {@code smithing_trim} recipe naming it */
     @Nullable
     private static Item template(ResourceLocation id, JsonObject json) {
+        if (json.has(TEMPLATE)) {
+            return Item.getByNameOrId(json.get(TEMPLATE).getAsString());
+        }
         if (json.has("template_item")) {
             ItemStack s = Tags.modernStack(json.get("template_item").getAsString());
             return s.isEmpty() ? null : s.getItem();

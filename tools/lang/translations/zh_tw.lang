@@ -299,6 +299,5 @@ config.backportcore.movement.tooltip=玩家的移動方式與後續版本相同�
 backportcore.general.movement.swimming=游泳
 backportcore.general.movement.swimming.tooltip=1.13 的游泳：頭部在水下時跑步即可游泳。你會以 0.6 格高的姿態平躺，移動更快，朝視線方向前進，並能穿過一格高的空隙。安裝了 Update Aquatic Backport 時，改由它的 swimming.enabled 決定。在伺服器上以伺服器的設定為準。
 backportcore.datapacks.needs_global=%s：部分內容只有放入 config/backportcore/datapacks 並重新啟動遊戲後才有效
-backportcore.datapacks.stays=%s：部分內容會留在這個世界，因為遊戲在啟動時就載入了它們
 backportcore.datapacks.not_packs=不是資料包：%s
 backportcore.datapacks.all_worlds=所有世界

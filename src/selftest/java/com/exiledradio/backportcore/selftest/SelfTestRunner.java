@@ -168,6 +168,7 @@ public final class SelfTestRunner {
                     case "components": ComponentTests.schedule(); break;
                     case "enchantments": EnchantmentPackTests.schedule(); break;
                     case "packscreen": NewWorldPacksTests.schedule(); break;
+                    case "hold": break; // packscreen's: waits for a client
                     case "worldpacks": WorldPackTests.schedule(); break;
                     case "emulated": EmulatedTests.schedule(); break;
                     case "dump": DataPackTests.scheduleDump(); break;

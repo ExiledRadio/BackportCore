@@ -140,6 +140,33 @@ public final class NewWorldPacks {
         return this.temp;
     }
 
+    /**
+     * Files dropped on the screen: copies the packs among them to the new world's folder.
+     *
+     * @return those that are no pack, which stay where they are
+     * @throws IOException if one could not be copied, or a pack of its name is there already
+     */
+    public List<File> add(List<File> files) throws IOException {
+        List<File> wrong = new ArrayList<File>();
+        for (File f : files) {
+            if (PackRepository.openPack(f, PackRepository.Source.WORLD) == null) {
+                wrong.add(f);
+                continue;
+            }
+            File to = new File(folder(), f.getName());
+            if (to.exists()) {
+                throw new IOException(f.getName() + " is there already");
+            }
+            try {
+                copy(f, to);
+            } catch (IOException e) {
+                delete(to);
+                throw e;
+            }
+        }
+        return wrong;
+    }
+
     /** Deletes the temporary folder: the world was made, or Create World was left. */
     public synchronized void close() {
         if (this.temp != null) {
@@ -300,8 +327,7 @@ public final class NewWorldPacks {
 
     /**
      * What the choice cannot do for a pack, or null while its files are being read: {@link StartupOnly} content of a
-     * world's pack that is on (it needs the drop-in folder and a restart), or of a drop-in pack the world turns off
-     * (it stays in the game).
+     * world's pack that is on (it needs the drop-in folder and a restart).
      */
     @Nullable
     public List<String> notFollowing(final PackRepository.Pack p) {
@@ -326,7 +352,7 @@ public final class NewWorldPacks {
 
     /** @return true where {@link #notFollowing} says something the player should know: see there */
     public boolean concerns(PackRepository.Pack p) {
-        return world(p) ? this.selected.contains(p) : this.available.contains(p) && this.globalDefault.contains(p.id);
+        return world(p) && this.selected.contains(p);
     }
 
     // ---- the new world

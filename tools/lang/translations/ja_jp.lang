@@ -299,6 +299,5 @@ config.backportcore.movement.tooltip=プレイヤーの移動を後のバージ�
 backportcore.general.movement.swimming=水泳
 backportcore.general.movement.swimming.tooltip=1.13の水泳：頭が水中にある状態でダッシュすると泳ぎます。高さ0.6ブロックの姿勢で横になり、速く移動し、視線の方向へ進み、1ブロックの隙間を通れます。Update Aquatic Backportが入っている場合は、そのswimming.enabledが優先されます。サーバーではサーバーの設定が優先されます。
 backportcore.datapacks.needs_global=%s: 一部の内容は config/backportcore/datapacks に入れてゲームを再起動しないと使えません
-backportcore.datapacks.stays=%s: 一部の内容はゲームの起動時に読み込まれるため、このワールドにも残ります
 backportcore.datapacks.not_packs=データパックではありません: %s
 backportcore.datapacks.all_worlds=すべてのワールド

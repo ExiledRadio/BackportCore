@@ -103,8 +103,7 @@ public final class ArmorTrims {
         public ResourceLocation palette;
         /** The tooltip color, 0xRRGGBB. */
         public int color;
-        private final List<Predicate<ItemStack>> darkerOn = new ArrayList<Predicate<ItemStack>>();
-        private final List<ResourceLocation> darkerPalettes = new ArrayList<ResourceLocation>();
+        private volatile List<Darker> darker = Collections.emptyList();
 
         Material(ResourceLocation id, @Nullable Predicate<ItemStack> ingredient, @Nullable Supplier<List<ItemStack>> examples,
                  ResourceLocation palette, int color) {
@@ -121,8 +120,10 @@ public final class ArmorTrims {
          */
         public Material darkerOn(Predicate<ItemStack> armor, ResourceLocation palette) {
             synchronized (ArmorTrims.class) {
-                this.darkerOn.add(armor);
-                this.darkerPalettes.add(palette);
+                keep(this);
+                List<Darker> next = new ArrayList<Darker>(this.darker);
+                next.add(new Darker(armor, palette));
+                this.darker = next;
                 PALETTES.put(palette.toString(), palette);
             }
             return this;
@@ -143,12 +144,23 @@ public final class ArmorTrims {
 
         /** @return the palette for a trim of this material on that armor */
         public ResourceLocation paletteFor(ItemStack armor) {
-            for (int i = 0; i < this.darkerOn.size(); i++) {
-                if (this.darkerOn.get(i).test(armor)) {
-                    return this.darkerPalettes.get(i);
+            for (Darker d : this.darker) {
+                if (d.armor.test(armor)) {
+                    return d.palette;
                 }
             }
             return this.palette;
+        }
+    }
+
+    /** Armor a material is drawn darker on ({@link Material#darkerOn}). */
+    private static final class Darker {
+        final Predicate<ItemStack> armor;
+        final ResourceLocation palette;
+
+        Darker(Predicate<ItemStack> armor, ResourceLocation palette) {
+            this.armor = armor;
+            this.palette = palette;
         }
     }
 
@@ -175,6 +187,64 @@ public final class ArmorTrims {
     }
 
     // ---------------------------------------------------------------------------------------------
+    // Data packs
+    // ---------------------------------------------------------------------------------------------
+
+    /** What packs changed, to put back when the packs in force change: each object's own values, and what they added. */
+    private static final Map<Pattern, Object[]> PATTERNS_BEFORE = new java.util.IdentityHashMap<Pattern, Object[]>();
+    private static final Map<Material, Object[]> MATERIALS_BEFORE = new java.util.IdentityHashMap<Material, Object[]>();
+    private static final List<Pattern> PACK_PATTERNS = new ArrayList<Pattern>();
+    private static final List<Material> PACK_MATERIALS = new ArrayList<Material>();
+    private static boolean packs;
+
+    /** Takes back every data pack's change; until {@link #endPacks}, what is registered or overridden is a pack's. Since 1.9.0. */
+    @SuppressWarnings("unchecked")
+    public static synchronized void beginPacks() {
+        for (Pattern p : PACK_PATTERNS) {
+            if (PATTERNS.get(p.id.toString()) == p) {
+                PATTERNS.remove(p.id.toString());
+            }
+            p.removed = true;
+            SmithingTemplates.removeTrims(t -> t instanceof TemplateIngredient && ((TemplateIngredient) t).pattern == p);
+        }
+        PACK_PATTERNS.clear();
+        for (Material m : PACK_MATERIALS) {
+            if (MATERIALS.get(m.id.toString()) == m) {
+                MATERIALS.remove(m.id.toString());
+            }
+        }
+        PACK_MATERIALS.clear();
+        for (Map.Entry<Pattern, Object[]> e : PATTERNS_BEFORE.entrySet()) {
+            Pattern p = e.getKey();
+            p.assetId = (ResourceLocation) e.getValue()[0];
+            p.decal = (Boolean) e.getValue()[1];
+            p.template = (Supplier<Item>) e.getValue()[2];
+        }
+        PATTERNS_BEFORE.clear();
+        for (Map.Entry<Material, Object[]> e : MATERIALS_BEFORE.entrySet()) {
+            Material m = e.getKey();
+            m.palette = (ResourceLocation) e.getValue()[0];
+            m.color = (Integer) e.getValue()[1];
+            m.ingredient = (Predicate<ItemStack>) e.getValue()[2];
+            m.examples = (Supplier<List<ItemStack>>) e.getValue()[3];
+            m.darker = (List<Darker>) e.getValue()[4];
+        }
+        MATERIALS_BEFORE.clear();
+        packs = true;
+    }
+
+    /** See {@link #beginPacks}. Since 1.9.0. */
+    public static synchronized void endPacks() {
+        packs = false;
+    }
+
+    private static void keep(Material m) {
+        if (packs && !PACK_MATERIALS.contains(m) && !MATERIALS_BEFORE.containsKey(m)) {
+            MATERIALS_BEFORE.put(m, new Object[] {m.palette, m.color, m.ingredient, m.examples, m.darker});
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------------
     // Registration
     // ---------------------------------------------------------------------------------------------
 
@@ -188,6 +258,9 @@ public final class ArmorTrims {
                                                        ResourceLocation assetId, boolean decal) {
         Pattern pattern = new Pattern(id, template, assetId, decal);
         PATTERNS.put(id.toString(), pattern);
+        if (packs) {
+            PACK_PATTERNS.add(pattern);
+        }
         tweaksFrom(id.getNamespace());
         SmithingTemplates.addTrim(new TemplateIngredient(pattern), ArmorTrims::isTrimmable,
                 (Predicate<ItemStack>) s -> material(s) != null, ArmorTrims::applyFromTable, id.getNamespace());
@@ -208,6 +281,9 @@ public final class ArmorTrims {
                                                          int color) {
         Material material = new Material(id, ingredient, examples, palette, color);
         MATERIALS.put(id.toString(), material);
+        if (packs) {
+            PACK_MATERIALS.add(material);
+        }
         PALETTES.put(palette.toString(), palette);
         tweaksFrom(id.getNamespace());
         return material;
@@ -215,7 +291,7 @@ public final class ArmorTrims {
 
     /**
      * A data pack's {@code trim_pattern} file over a registered pattern: its id (saved in armor's NBT) stays; what the
-     * file gives replaces the rest. Before load complete only (the client's trim atlas is built then).
+     * file gives replaces the rest.
      *
      * @param template null keeps the pattern's template
      * @since 1.9.0
@@ -225,6 +301,9 @@ public final class ArmorTrims {
         Pattern p = PATTERNS.get(id.toString());
         if (p == null) {
             throw new IllegalArgumentException("no trim pattern " + id);
+        }
+        if (packs && !PACK_PATTERNS.contains(p) && !PATTERNS_BEFORE.containsKey(p)) {
+            PATTERNS_BEFORE.put(p, new Object[] {p.assetId, p.decal, p.template});
         }
         p.assetId = assetId;
         p.decal = decal;
@@ -247,6 +326,7 @@ public final class ArmorTrims {
         if (m == null) {
             throw new IllegalArgumentException("no trim material " + id);
         }
+        keep(m);
         m.palette = palette;
         m.color = color;
         PALETTES.put(palette.toString(), palette);

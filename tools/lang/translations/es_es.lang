@@ -301,6 +301,5 @@ config.backportcore.movement.tooltip=Cómo se mueven los jugadores, como en vers
 backportcore.general.movement.swimming=Nadar
 backportcore.general.movement.swimming.tooltip=El nado de la 1.13: corre con la cabeza bajo el agua para nadar. Te tumbas en una forma de 0.6 bloques de alto, vas más rápido, sigues hacia donde miras y cabes por huecos de un bloque. Con Update Aquatic Backport instalado, decide su swimming.enabled. En un servidor cuenta el ajuste del servidor.
 backportcore.datapacks.needs_global=%s: una parte solo funciona desde config/backportcore/datapacks, tras reiniciar el juego
-backportcore.datapacks.stays=%s: una parte sigue en este mundo, porque el juego la carga al iniciarse
 backportcore.datapacks.not_packs=No es un paquete de datos: %s
 backportcore.datapacks.all_worlds=todos los mundos

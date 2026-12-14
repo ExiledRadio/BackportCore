@@ -62,6 +62,14 @@ public final class SuppliedBlocks {
     /** For the self-test and the log. */
     public static volatile int remapped;
 
+    /** Made for some world this game, by path: the same objects when a world needs them again. */
+    private static final Map<String, Block> MADE = new LinkedHashMap<String, Block>();
+    private static final Map<String, Item> MADE_ITEMS = new LinkedHashMap<String, Item>();
+    /** In {@link #BLOCKS} for the open world (or the server this client is on) only. */
+    private static final Set<String> FOR_WORLD = new LinkedHashSet<String>();
+    /** The client took them from a server. */
+    private static boolean remote;
+
     private SuppliedBlocks() {
     }
 
@@ -109,12 +117,12 @@ public final class SuppliedBlocks {
         BLOCKS.clear();
         // Since 1.6.0: every supplied tile's id, in every game (supply/tile/SuppliedTiles).
         com.exiledradio.backportcore.supply.tile.SuppliedTiles.registerTiles();
-        Set<String> listed = readList();
-        Map<String, ModernBlockScan.Use> used = ModernBlockScan.uses();
+        Set<String> listed = readList(listFile());
+        Set<String> used = ModernBlockScan.uses().keySet();
         Set<String> kept = new LinkedHashSet<String>(listed);
         int owned = 0;
         for (SuppliedTable.Row row : SuppliedTable.rows().values()) {
-            boolean wanted = listed.contains(row.name) || used.containsKey("minecraft:" + row.name) || wantedWith(row, listed, used);
+            boolean wanted = listed.contains(row.name) || used.contains("minecraft:" + row.name) || wantedWith(row, listed, used);
             if (!wanted) {
                 continue;
             }
@@ -130,20 +138,14 @@ public final class SuppliedBlocks {
             if (!listed.contains(row.name) && providedElsewhere(row)) {
                 continue;
             }
-            Block block = SuppliedShapes.create(row);
-            name(block, row.name);
-            event.getRegistry().register(block);
-            BLOCKS.put(row.name, block);
-            if (block instanceof SuppliedShapes.Slab) {
-                Block full = SuppliedShapes.doubleSlab(row, (SuppliedShapes.Slab) block);
-                name(full, row.doubleSlab());
-                event.getRegistry().register(full);
-                BLOCKS.put(row.doubleSlab(), full);
+            for (Map.Entry<String, Block> e : create(row).entrySet()) {
+                event.getRegistry().register(e.getValue());
+                BLOCKS.put(e.getKey(), e.getValue());
             }
             kept.add(row.name);
         }
         if (!kept.equals(listed)) {
-            writeList(kept);
+            writeList(listFile(), kept, "in this instance", "worlds that hold them keep them");
         }
         if (!BLOCKS.isEmpty() || owned > 0) {
             BackportCore.LOGGER.info("Supplied blocks: {} registered, {} left to their installed backports ({} ms).", BLOCKS.size(), owned,
@@ -156,7 +158,7 @@ public final class SuppliedBlocks {
      * floor sign's) and the other way round; a torch with today's wall torch of the same kind, which is the torch with
      * its facing.
      */
-    private static boolean wantedWith(SuppliedTable.Row row, Set<String> listed, Map<String, ModernBlockScan.Use> used) {
+    private static boolean wantedWith(SuppliedTable.Row row, Set<String> listed, Set<String> used) {
         String other;
         switch (row.shape) {
             case "sign":
@@ -175,13 +177,162 @@ public final class SuppliedBlocks {
             default:
                 return false;
         }
-        return listed.contains(other) || used.containsKey("minecraft:" + other);
+        return listed.contains(other) || used.contains("minecraft:" + other);
+    }
+
+    /** A row's block (a slab's double too), by path, named and not registered. */
+    private static Map<String, Block> create(SuppliedTable.Row row) {
+        Map<String, Block> out = new LinkedHashMap<String, Block>();
+        Block block = SuppliedShapes.create(row);
+        name(block, row.name);
+        out.put(row.name, block);
+        if (block instanceof SuppliedShapes.Slab) {
+            Block full = SuppliedShapes.doubleSlab(row, (SuppliedShapes.Slab) block);
+            name(full, row.doubleSlab());
+            out.put(row.doubleSlab(), full);
+        }
+        return out;
     }
 
     @SubscribeEvent
     public static synchronized void registerItems(RegistryEvent.Register<Item> event) {
+        makeItems(BLOCKS, event.getRegistry()::register);
+    }
+
+    // ---- one world's (since 1.9.0)
+
+    /**
+     * Server, before the world loads: registers the blocks the structures of its packs use and this game lacks, and
+     * those this world had before ({@code <world>/backportcore/supplied_blocks.txt}), until it closes.
+     *
+     * @param packs false to register only the ones it had (data packs are off)
+     */
+    public static synchronized void worldOpened(File world, boolean packs) {
+        File file = new File(world, "backportcore/supplied_blocks.txt");
+        Set<String> listed = readList(file);
+        Set<String> used = packs ? ModernBlockScan.packNames() : Collections.<String>emptySet();
+        if (listed.isEmpty() && used.isEmpty()) {
+            return;
+        }
+        Set<String> kept = new LinkedHashSet<String>(listed);
+        Set<String> made = new LinkedHashSet<String>();
+        for (SuppliedTable.Row row : SuppliedTable.rows().values()) {
+            boolean wanted = listed.contains(row.name) || used.contains("minecraft:" + row.name) || wantedWith(row, listed, used);
+            if (wanted && !BLOCKS.containsKey(row.name) && !com.exiledradio.backportcore.shared.SharedBlocks.registers(row.name) && !ownerHas(row)
+                    && (listed.contains(row.name) || !providedElsewhere(row))) {
+                made.add(row.name);
+                kept.add(row.name);
+            }
+        }
+        if (made.isEmpty()) {
+            return;
+        }
+        remote = false;
+        prepare(made);
+        for (String path : FOR_WORLD) {
+            com.exiledradio.backportcore.datapack.WorldEntries.add(ForgeRegistries.BLOCKS, BLOCKS.get(path));
+        }
+        for (String path : FOR_WORLD) {
+            if (MADE_ITEMS.containsKey(path)) {
+                com.exiledradio.backportcore.datapack.WorldEntries.add(ForgeRegistries.ITEMS, MADE_ITEMS.get(path));
+            }
+        }
+        // 1.12.2 makes its mined, used and crafted statistics at startup (and again, as here, when a save is read).
+        net.minecraft.stats.StatList.reinit();
+        if (!kept.equals(listed)) {
+            writeList(file, kept, "to this world for its data packs", "the world keeps them");
+        }
+        BackportCore.LOGGER.info("Supplied blocks: {} registered for this world's data packs.", FOR_WORLD.size());
+        if (net.minecraftforge.fml.common.FMLCommonHandler.instance().getSide().isClient()) {
+            com.exiledradio.backportcore.supply.client.SuppliedBlocksClient.bakeLater();
+        }
+    }
+
+    /** Makes (or takes again) the blocks and items of these rows and has {@link #blocks} answer them. */
+    private static void prepare(Set<String> rows) {
+        Map<String, Block> fresh = new LinkedHashMap<String, Block>();
+        for (String name : rows) {
+            SuppliedTable.Row row = SuppliedTable.rows().get(name);
+            if (row == null || BLOCKS.containsKey(name)) {
+                continue;
+            }
+            if (!MADE.containsKey(name)) {
+                fresh.putAll(create(row));
+                MADE.putAll(fresh);
+            }
+            FOR_WORLD.add(name);
+            BLOCKS.put(name, MADE.get(name));
+            if ("slab".equals(row.shape)) {
+                FOR_WORLD.add(row.doubleSlab());
+                BLOCKS.put(row.doubleSlab(), MADE.get(row.doubleSlab()));
+            }
+        }
+        makeItems(fresh, item -> MADE_ITEMS.put(item.getRegistryName().getPath(), item));
+    }
+
+    /** @return the paths of the blocks that are here for the open world (or the server this client is on) only */
+    public static synchronized Set<String> forWorld() {
+        return new LinkedHashSet<String>(FOR_WORLD);
+    }
+
+    /** The world closed, or the client left the server. */
+    public static synchronized void worldClosed() {
+        for (String path : FOR_WORLD) {
+            BLOCKS.remove(path);
+        }
+        if (!FOR_WORLD.isEmpty()) {
+            com.exiledradio.backportcore.structure.ModernTemplate.clearCache();
+        }
+        FOR_WORLD.clear();
+        remote = false;
+    }
+
+    /** Server: the open world's blocks and their items, with their numbers, for clients. */
+    public static synchronized net.minecraft.nbt.NBTTagCompound write() {
+        net.minecraft.nbt.NBTTagCompound out = new net.minecraft.nbt.NBTTagCompound();
+        for (String path : FOR_WORLD) {
+            net.minecraft.nbt.NBTTagCompound n = new net.minecraft.nbt.NBTTagCompound();
+            ResourceLocation id = new ResourceLocation(BackportCore.MOD_ID, path);
+            n.setInteger("block", ((net.minecraftforge.registries.ForgeRegistry<Block>) ForgeRegistries.BLOCKS).getID(id));
+            if (MADE_ITEMS.containsKey(path)) {
+                n.setInteger("item", ((net.minecraftforge.registries.ForgeRegistry<Item>) ForgeRegistries.ITEMS).getID(id));
+            }
+            out.setTag(path, n);
+        }
+        return out;
+    }
+
+    /** Client, before the server's first chunk: its world's blocks at its numbers. */
+    public static synchronized void read(net.minecraft.nbt.NBTTagCompound tag) {
+        if (tag.getKeySet().isEmpty()) {
+            return;
+        }
+        Set<String> rows = new LinkedHashSet<String>(tag.getKeySet());
+        rows.retainAll(SuppliedTable.rows().keySet());
+        prepare(rows);
+        remote = true;
+        for (String path : FOR_WORLD) {
+            com.exiledradio.backportcore.datapack.WorldEntries.addRemote(ForgeRegistries.BLOCKS, BLOCKS.get(path), tag.getCompoundTag(path).getInteger("block"));
+        }
+        for (String path : FOR_WORLD) {
+            if (MADE_ITEMS.containsKey(path)) {
+                com.exiledradio.backportcore.datapack.WorldEntries.addRemote(ForgeRegistries.ITEMS, MADE_ITEMS.get(path), tag.getCompoundTag(path).getInteger("item"));
+            }
+        }
+        net.minecraft.stats.StatList.reinit();
+        com.exiledradio.backportcore.supply.client.SuppliedBlocksClient.bakeLater();
+    }
+
+    /** Client: left the server. */
+    public static synchronized void clearRemote() {
+        if (remote) {
+            worldClosed();
+        }
+    }
+
+    private static void makeItems(Map<String, Block> blocks, java.util.function.Consumer<Item> register) {
         java.util.List<Block[]> walls = new java.util.ArrayList<Block[]>();
-        for (Map.Entry<String, Block> e : BLOCKS.entrySet()) {
+        for (Map.Entry<String, Block> e : blocks.entrySet()) {
             Block block = e.getValue();
             Item item;
             SuppliedTable.Row tileRow = row(block);
@@ -211,7 +362,7 @@ public final class SuppliedBlocks {
                 item = new ItemBlock(block);
             }
             item.setRegistryName(block.getRegistryName());
-            event.getRegistry().register(item);
+            register.accept(item);
             ITEMS.put(block, item);
         }
         for (Block[] wall : walls) {
@@ -349,9 +500,8 @@ public final class SuppliedBlocks {
 
     // ---- supplied_blocks.txt
 
-    private static Set<String> readList() {
+    private static Set<String> readList(File f) {
         Set<String> out = new LinkedHashSet<String>();
-        File f = listFile();
         if (f.isFile()) {
             try {
                 for (String line : Files.readAllLines(f.toPath(), StandardCharsets.UTF_8)) {
@@ -367,12 +517,11 @@ public final class SuppliedBlocks {
         return out;
     }
 
-    private static void writeList(Set<String> names) {
-        File f = listFile();
+    private static void writeList(File f, Set<String> names, String where, String why) {
         f.getParentFile().mkdirs();
         try (PrintWriter w = new PrintWriter(f, "UTF-8")) {
-            w.println("# Modern blocks Backport Core has supplied in this instance (backportcore:<name>). Core keeps registering");
-            w.println("# each of them, so worlds that hold them keep them. Removing a line can remove that block from your worlds.");
+            w.println("# Modern blocks Backport Core has supplied " + where + " (backportcore:<name>). Core keeps registering");
+            w.println("# each of them, so " + why + ". Removing a line can remove that block from your worlds.");
             for (String n : names) {
                 w.println(n);
             }
@@ -387,6 +536,10 @@ public final class SuppliedBlocks {
     @SubscribeEvent
     public static void missingBlocks(RegistryEvent.MissingMappings<Block> event) {
         for (RegistryEvent.MissingMappings.Mapping<Block> m : event.getAllMappings()) {
+            if (serverWorlds(m.key)) {
+                m.ignore();
+                continue;
+            }
             ResourceLocation to = target(m.key);
             Block block = to == null ? null : registered(to);
             if (block != null) {
@@ -399,6 +552,10 @@ public final class SuppliedBlocks {
     @SubscribeEvent
     public static void missingItems(RegistryEvent.MissingMappings<Item> event) {
         for (RegistryEvent.MissingMappings.Mapping<Item> m : event.getAllMappings()) {
+            if (serverWorlds(m.key)) {
+                m.ignore();
+                continue;
+            }
             ResourceLocation to = target(m.key);
             Item item = to == null || !ForgeRegistries.ITEMS.containsKey(to) ? null : ForgeRegistries.ITEMS.getValue(to);
             if (item != null) {
@@ -406,6 +563,15 @@ public final class SuppliedBlocks {
                 log(m.key, to);
             }
         }
+    }
+
+    /**
+     * @return true for a block of ours a server has and this client lacks: its world's data packs need it, and the server
+     *         names it before its first chunk ({@link com.exiledradio.backportcore.datapack.WorldPackSync})
+     */
+    private static boolean serverWorlds(ResourceLocation id) {
+        return net.minecraftforge.fml.common.FMLCommonHandler.instance().getEffectiveSide().isClient() && BackportCore.MOD_ID.equals(id.getNamespace())
+                && (SuppliedTable.rows().containsKey(id.getPath()) || id.getPath().endsWith("_double_slab"));
     }
 
     /** @return the name a missing one becomes: Core's to the owner's, the owner's to Core's; null for anything else */

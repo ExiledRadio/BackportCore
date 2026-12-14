@@ -301,6 +301,5 @@ config.backportcore.movement.tooltip=Come si muovono i giocatori, come nelle ver
 backportcore.general.movement.swimming=Nuoto
 backportcore.general.movement.swimming.tooltip=Il nuoto della 1.13: corri con la testa sott'acqua per nuotare. Ti distendi in una forma alta 0.6 blocchi, vai più veloce, segui la direzione dello sguardo e passi per aperture di un blocco. Con Update Aquatic Backport installato decide il suo swimming.enabled. Su un server vale l'impostazione del server.
 backportcore.datapacks.needs_global=%s: una parte funziona solo da config/backportcore/datapacks, dopo un riavvio
-backportcore.datapacks.stays=%s: una parte resta in questo mondo, perché il gioco la carica all'avvio
 backportcore.datapacks.not_packs=Non è un pacchetto di dati: %s
 backportcore.datapacks.all_worlds=tutti i mondi

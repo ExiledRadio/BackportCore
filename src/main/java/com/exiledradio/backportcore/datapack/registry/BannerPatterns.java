@@ -35,6 +35,36 @@ public final class BannerPatterns {
 
     private static final String FILE_FIELD = "field_191014_N";
 
+    /** The picture each changed pattern had before packs (not an EnumMap: packs add constants). */
+    private static final Map<BannerPattern, String> FILES = new java.util.IdentityHashMap<BannerPattern, String>();
+    private static int appliedAt = -1;
+    private static boolean loomSettled;
+    /** The patterns added after the loom made its list. */
+    private static final java.util.Set<String> LATE = new java.util.HashSet<String>();
+
+    /** @return true for a pattern Village &amp; Pillage's loom numbers: there since startup */
+    public static synchronized boolean sinceStartup(String id) {
+        return legacy(id) != null && !LATE.contains(DataRegistry.normalize(id));
+    }
+
+    /**
+     * Village &amp; Pillage's loom numbers the patterns once, when it is first used. At startup a pack's patterns are in
+     * before that on both sides; one that comes with a world must come after it on both, or the client's and the
+     * server's numbers differ.
+     */
+    private static void settleLoom() {
+        if (!loomSettled && net.minecraftforge.fml.common.Loader.instance().hasReachedState(net.minecraftforge.fml.common.LoaderState.AVAILABLE)) {
+            loomSettled = true;
+            if (net.minecraftforge.fml.common.Loader.isModLoaded("villagerbackport")) {
+                try {
+                    Class.forName("com.exiledradio.villagerbackport.block.BannerPatterns");
+                } catch (ClassNotFoundException | LinkageError e) {
+                    BackportCore.LOGGER.debug("Village & Pillage's loom patterns not found: {}", e.toString());
+                }
+            }
+        }
+    }
+
     static {
         DataRegistries.afterLoad(BannerPatterns::apply);
     }
@@ -63,15 +93,35 @@ public final class BannerPatterns {
 
     /** Adds or changes every pack pattern. Idempotent: a second run finds the constants it added. */
     private static synchronized void apply() {
+        if (appliedAt == REGISTRY.generation()) {
+            return;
+        }
+        appliedAt = REGISTRY.generation();
+        boolean changed = false;
+        // A world's pack that changed a picture is gone or changed: 1.12.2's and the owners' own first.
+        for (Map.Entry<BannerPattern, String> f : FILES.entrySet()) {
+            if (!f.getValue().equals(fileName(f.getKey()))) {
+                ObfuscationReflectionHelper.setPrivateValue(BannerPattern.class, f.getKey(), f.getValue(), FILE_FIELD);
+                changed = true;
+            }
+        }
         for (Map.Entry<String, JsonObject> e : REGISTRY.entries().entrySet()) {
             String id = e.getKey();
             String file = new ResourceLocation(e.getValue().get("asset_id").getAsString()).getPath();
             BannerPattern own = legacy(id);
             if (own != null) {
                 if (!file.equals(fileName(own))) {
+                    if (!FILES.containsKey(own)) {
+                        FILES.put(own, fileName(own));
+                    }
+                    changed = true;
                     ObfuscationReflectionHelper.setPrivateValue(BannerPattern.class, own, file, FILE_FIELD);
                 }
                 continue;
+            }
+            settleLoom();
+            if (loomSettled) {
+                LATE.add(id);
             }
             String constant = "BACKPORTCORE_" + id.replaceAll("[^A-Za-z0-9]", "_").toUpperCase(Locale.ROOT);
             try {
@@ -80,9 +130,15 @@ public final class BannerPatterns {
                 BackportCore.LOGGER.error("Data packs: banner pattern {} could not be added.", id, ex);
             }
         }
+        if (changed && net.minecraftforge.fml.common.FMLCommonHandler.instance().getSide().isClient()) {
+            com.exiledradio.backportcore.datapack.client.WorldPackSyncClient.bannerPicturesChanged();
+        }
     }
 
     /**
+     * A pattern stays in 1.12.2's list once added (Java cannot take an enum constant back), so one whose world closed
+     * still has its constant; only {@link #REGISTRY} says whether it is in this game now.
+     *
      * @param id {@code minecraft:globe}, or a pack's {@code mypack:sun}
      * @return the 1.12.2 constant that is this pattern, or null
      */
@@ -123,7 +179,7 @@ public final class BannerPatterns {
     /** @return the patterns {@code #minecraft:pattern_item/<name>} lists (what a banner pattern item gives at a loom) */
     public static java.util.List<BannerPattern> tag(String tag) {
         java.util.List<BannerPattern> out = new java.util.ArrayList<BannerPattern>();
-        for (String id : RegistryTags.members("banner_pattern", tag, false)) {
+        for (String id : RegistryTags.members("banner_pattern", tag, true)) {
             BannerPattern p = legacy(id);
             if (p != null) {
                 out.add(p);

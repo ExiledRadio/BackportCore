@@ -80,7 +80,16 @@ public final class ModernEnchantments {
             "block_experience", "mob_experience", "item_damage", "armor_effectiveness", "knockback", "repair_with_xp"));
 
     private static Map<String, JsonObject> builtin;
-    private static final List<DataEnchantment> DATA = new ArrayList<DataEnchantment>();
+    private static final List<DataEnchantment> DATA = new java.util.concurrent.CopyOnWriteArrayList<DataEnchantment>();
+    /** Made for some world this game, by id: the same objects when a world has them again. */
+    private static final Map<String, DataEnchantment> MADE = new LinkedHashMap<String, DataEnchantment>();
+    /** In {@link #DATA} for the open world (or the server this client is on) only. */
+    private static final Set<DataEnchantment> FOR_WORLD = new LinkedHashSet<DataEnchantment>();
+    /** Client, on a server: the server's packs' files by id, in place of this client's; else null. */
+    @Nullable
+    private static volatile Map<ResourceLocation, Copy> remote;
+    /** Client: took enchantments from a server. */
+    private static boolean joined;
     private static volatile State state = new State();
 
     private ModernEnchantments() {
@@ -255,6 +264,7 @@ public final class ModernEnchantments {
     public static void preInit() {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Registrar());
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new EnchantmentEvents());
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Missing());
     }
 
     /** Registered on the mod event bus in pre-init; runs after every mod has registered its enchantments. */
@@ -265,8 +275,25 @@ public final class ModernEnchantments {
         }
     }
 
+    /**
+     * Joining a server whose packs add enchantments this client lacks: Forge would refuse the connection. The server
+     * names them before its first chunk ({@link #readNumbers}); one it does not name shows no line on items.
+     */
+    public static final class Missing {
+        @SubscribeEvent
+        public void missing(RegistryEvent.MissingMappings<Enchantment> event) {
+            if (!net.minecraftforge.fml.common.FMLCommonHandler.instance().getEffectiveSide().isClient()) {
+                return;
+            }
+            for (RegistryEvent.MissingMappings.Mapping<Enchantment> m : event.getAllMappings()) {
+                BackportCore.LOGGER.info("The server has the enchantment {}, which this client lacks: its data packs name it.", m.key);
+                m.ignore();
+            }
+        }
+    }
+
     static void register(RegistryEvent.Register<Enchantment> event) {
-        Map<String, Integer> seen = readSeen();
+        Map<String, Integer> seen = readSeen(seenFile());
         Set<String> registered = new HashSet<String>();
         if (enabled()) {
             for (ResourceLocation id : DataPacks.list(FOLDER, ".json").keySet()) {
@@ -300,7 +327,7 @@ public final class ModernEnchantments {
             event.getRegistry().register(e);
             DATA.add(e);
         }
-        writeSeen(seen);
+        writeSeen(seenFile(), seen);
         if (!DATA.isEmpty()) {
             int placeholders = 0;
             for (DataEnchantment e : DATA) {
@@ -315,9 +342,173 @@ public final class ModernEnchantments {
         return new File(net.minecraftforge.fml.common.Loader.instance().getConfigDir(), SEEN_FILE);
     }
 
-    private static Map<String, Integer> readSeen() {
+    // ---- one world's (since 1.9.0)
+
+    /**
+     * Server, before the world loads: registers the new enchantments of the world's packs, as today's game does when a
+     * world opens, until it closes. {@code <world>/backportcore/data_enchantments.txt} keeps every one it ever had
+     * registered (as a placeholder once its pack is gone), so its enchanted items keep their numbers. The values
+     * follow in {@link #load}.
+     */
+    public static synchronized void worldOpened(File world) {
+        File file = new File(world, SEEN_FILE);
+        Map<String, Integer> seen = readSeen(file);
+        Set<String> before = new HashSet<String>(seen.keySet());
+        if (enabled()) {
+            Set<ResourceLocation> ids = new LinkedHashSet<ResourceLocation>(DataPacks.list(FOLDER, ".json").keySet());
+            ids.addAll(WorldFiles.list(FOLDER, ".json").keySet());
+            for (ResourceLocation id : ids) {
+                if (here(id.toString())) {
+                    continue;
+                }
+                Copy top = top(id, true);
+                if (top == null || !top.pack()) {
+                    continue;
+                }
+                try {
+                    seen.put(id.toString(), new EnchantmentDef(id, top.json.getAsJsonObject(), top.format, top.source).maxLevel);
+                } catch (RuntimeException ex) {
+                    BackportCore.LOGGER.error("Data pack enchantment {} ({}) cannot be read: {}", id, top.source, ex.toString());
+                }
+            }
+        }
+        for (Map.Entry<String, Integer> s : seen.entrySet()) {
+            if (!here(s.getKey())) {
+                DataEnchantment e = made(s.getKey(), s.getValue());
+                com.exiledradio.backportcore.datapack.WorldEntries.add(ForgeRegistries.ENCHANTMENTS, e);
+                join(e);
+            }
+        }
+        if (!seen.keySet().equals(before)) {
+            writeSeen(file, seen);
+        }
+        if (!FOR_WORLD.isEmpty()) {
+            BackportCore.LOGGER.info("Data pack enchantments: {} registered for this world.", FOR_WORLD.size());
+        }
+    }
+
+    /** @return true for an enchantment of the game; one a closed world left in the registry is not */
+    private static boolean here(String id) {
+        Enchantment e = resolve(id);
+        return e != null && (e != MADE.get(id) || DATA.contains(e));
+    }
+
+    private static DataEnchantment made(String id, int level) {
+        DataEnchantment e = MADE.get(id);
+        if (e == null) {
+            e = new DataEnchantment(com.exiledradio.backportcore.util.ResourceIds.of(id), null);
+            MADE.put(id, e);
+        }
+        e.placeholderLevel = Math.max(1, level);
+        return e;
+    }
+
+    private static void join(DataEnchantment e) {
+        if (FOR_WORLD.add(e)) {
+            DATA.add(e);
+        }
+    }
+
+    /** The world closed, or the client left the server. The caller loads the values again. */
+    public static synchronized void worldClosed() {
+        DATA.removeAll(FOR_WORLD);
+        FOR_WORLD.clear();
+    }
+
+    /** @return the enchantments that are here for the open world (or the server this client is on) only */
+    public static synchronized List<DataEnchantment> forWorld() {
+        return new ArrayList<DataEnchantment>(FOR_WORLD);
+    }
+
+    /** Server: the numbers of every enchantment packs added, for clients (a client may lack the global packs too). */
+    public static synchronized net.minecraft.nbt.NBTTagCompound writeNumbers() {
+        net.minecraft.nbt.NBTTagCompound out = new net.minecraft.nbt.NBTTagCompound();
+        for (DataEnchantment e : DATA) {
+            out.setIntArray(String.valueOf(e.getRegistryName()), new int[] {Enchantment.getEnchantmentID(e), e.getMaxLevel()});
+        }
+        return out;
+    }
+
+    /** Client, before the server's first chunk: its packs' enchantments this client lacks, at its numbers. */
+    public static synchronized void readNumbers(net.minecraft.nbt.NBTTagCompound tag) {
+        for (String id : tag.getKeySet()) {
+            int[] n = tag.getIntArray(id);
+            if (n.length == 2 && resolve(id) == null) {
+                DataEnchantment e = made(id, n[1]);
+                com.exiledradio.backportcore.datapack.WorldEntries.addRemote(ForgeRegistries.ENCHANTMENTS, e, n[0]);
+                joined = true;
+                join(e);
+            }
+        }
+    }
+
+    /** Core's pre-init: clients get the server's packs' enchantment files, for names, levels, costs and tooltips. */
+    public static void initSync() {
+        com.exiledradio.backportcore.datapack.WorldPackSync.register("enchantments", new com.exiledradio.backportcore.datapack.WorldPackSync.Part() {
+            @Override
+            public net.minecraft.nbt.NBTTagCompound write() {
+                return writeFiles();
+            }
+
+            @Override
+            public void read(net.minecraft.nbt.NBTTagCompound tag) {
+                readFiles(tag);
+            }
+
+            @Override
+            public void clear() {
+                if (remote != null || joined) {
+                    remote = null;
+                    joined = false;
+                    worldClosed();
+                    load(false);
+                }
+            }
+        });
+    }
+
+    /** @return the server's packs' enchantment files as clients get them */
+    public static net.minecraft.nbt.NBTTagCompound writeFiles() {
+        net.minecraft.nbt.NBTTagCompound out = new net.minecraft.nbt.NBTTagCompound();
+        if (!enabled()) {
+            return out;
+        }
+        Set<ResourceLocation> ids = new LinkedHashSet<ResourceLocation>(DataPacks.list(FOLDER, ".json").keySet());
+        ids.addAll(WorldFiles.list(FOLDER, ".json").keySet());
+        for (ResourceLocation id : ids) {
+            Copy top = top(id, true);
+            if (top == null || !top.pack()) {
+                continue;
+            }
+            net.minecraft.nbt.NBTTagCompound f = new net.minecraft.nbt.NBTTagCompound();
+            f.setString("json", top.json.toString());
+            if (top.format != null) {
+                f.setInteger("major", top.format.major);
+                f.setInteger("minor", top.format.minor);
+            }
+            out.setTag(id.toString(), f);
+        }
+        return out;
+    }
+
+    /** Client: the server's files in place of its own packs', until it leaves. */
+    public static void readFiles(net.minecraft.nbt.NBTTagCompound tag) {
+        Map<ResourceLocation, Copy> files = new LinkedHashMap<ResourceLocation, Copy>();
+        for (String id : tag.getKeySet()) {
+            net.minecraft.nbt.NBTTagCompound f = tag.getCompoundTag(id);
+            try {
+                files.put(com.exiledradio.backportcore.util.ResourceIds.of(id), new Copy(new JsonParser().parse(f.getString("json")).getAsJsonObject(),
+                        f.hasKey("major") ? new PackFormat(f.getInteger("major"), f.getInteger("minor")) : null, "the server's " + id, true));
+            } catch (RuntimeException e) {
+                BackportCore.LOGGER.warn("Data pack enchantment {} from the server does not read here: {}", id, e.toString());
+            }
+        }
+        remote = files;
+        load(false);
+    }
+
+    private static Map<String, Integer> readSeen(File f) {
         Map<String, Integer> out = new TreeMap<String, Integer>();
-        File f = seenFile();
         if (!f.isFile()) {
             return out;
         }
@@ -340,11 +531,10 @@ public final class ModernEnchantments {
         return out;
     }
 
-    private static void writeSeen(Map<String, Integer> seen) {
+    private static void writeSeen(File f, Map<String, Integer> seen) {
         if (seen.isEmpty()) {
             return;
         }
-        File f = seenFile();
         StringBuilder sb = new StringBuilder();
         sb.append("# Enchantments data packs have added, with their max level. Backport Core keeps each one registered\n");
         sb.append("# (a placeholder once its pack is gone), so worlds' enchanted items keep their numeric ids.\n");
@@ -386,6 +576,10 @@ public final class ModernEnchantments {
     /** @return the topmost copy of an enchantment file: the world's packs, then the global packs, then mod jars */
     @Nullable
     static Copy top(ResourceLocation id, boolean withWorld) {
+        Map<ResourceLocation, Copy> server = remote;
+        if (server != null && server.containsKey(id)) {
+            return server.get(id);
+        }
         if (withWorld) {
             WorldFiles.Sourced w = WorldFiles.dataSourced(FOLDER, id, ".json");
             if (w != null) {
@@ -398,7 +592,7 @@ public final class ModernEnchantments {
         List<DataPacks.Sourced> copies = DataPacks.jsonAllSourced(path(id));
         for (int i = copies.size() - 1; i >= 0; i--) {
             DataPacks.Sourced c = copies.get(i);
-            if (c.json.isJsonObject()) {
+            if (c.json.isJsonObject() && (server == null || c.format == null)) {
                 return new Copy(c.json, c.format, path(id) + (c.format == null ? " (a mod jar)" : " (a data pack)"), false);
             }
         }
@@ -451,7 +645,7 @@ public final class ModernEnchantments {
                 build(s, withWorld);
             } catch (RuntimeException e) {
                 BackportCore.LOGGER.error("Data pack enchantments could not be read; 1.12.2's values stay.", e);
-                s = new State();
+                return;
             }
         }
         state = s;
@@ -483,14 +677,16 @@ public final class ModernEnchantments {
         if (withWorld) {
             ids.addAll(WorldFiles.list(FOLDER, ".json").keySet());
         }
+        if (remote != null) {
+            ids.addAll(remote.keySet());
+        }
         for (ResourceLocation id : ids) {
             Enchantment e = resolve(id.toString());
             Copy top = top(id, withWorld);
             JsonObject base = base(id);
             if (e == null) {
                 if (top != null && top.pack()) {
-                    s.notes.add(id + ": not in this game; a new enchantment loads at startup from config/backportcore/datapacks"
-                            + (top.world ? " (this one is in a world's pack)" : ""));
+                    s.notes.add(id + ": not in this game yet; a new enchantment is registered as its world opens, so close and open the world");
                 }
                 continue;
             }

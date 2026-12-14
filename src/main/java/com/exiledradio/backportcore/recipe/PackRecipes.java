@@ -159,6 +159,13 @@ public final class PackRecipes {
                 skip(p.id, "does not read: " + e);
             }
         }
+        List<Pending> forMachines = new ArrayList<Pending>();
+        for (Pending p : STARTUP.values()) {
+            if (MachineRecipes.reads(ModernLoot.name(ModernLoot.string(p.json, "type", "")))) {
+                forMachines.add(p);
+            }
+        }
+        machines = MachineRecipes.startup(forMachines);
         if (added + replaced + removed + machines > 0) {
             BackportCore.LOGGER.info("Data pack recipes: {} added, {} replaced, {} removed, {} machine, {} skipped.", added, replaced, removed, machines,
                     SKIPPED.size());
@@ -254,11 +261,9 @@ public final class PackRecipes {
             case "smoking":
             case "campfire_cooking":
             case "stonecutting":
-                machine(type, p);
-                return;
             case "smithing":
             case "smithing_transform":
-                smithing(type, p);
+                // MachineRecipes puts them in together.
                 return;
             case "smithing_trim":
                 // Core's armor trims take every registered pattern's template already.
@@ -491,7 +496,7 @@ public final class PackRecipes {
         return out;
     }
 
-    private static boolean overlap(Ingredient a, Ingredient b) {
+    static boolean overlap(Ingredient a, Ingredient b) {
         boolean emptyA = a == Ingredient.EMPTY || a.getMatchingStacks().length == 0;
         boolean emptyB = b == Ingredient.EMPTY || b.getMatchingStacks().length == 0;
         if (emptyA || emptyB) {
@@ -556,68 +561,6 @@ public final class PackRecipes {
     }
 
     // ---- machines
-
-    /**
-     * Blasting, smoking and campfire cooking (one result per input: the pack's replaces the machine's) and
-     * stonecutting (many per input: the pack's replaces the same input's cut to the same item), into the pack layer of
-     * Core's machine lists, so scripts can still change them.
-     */
-    private static void machine(String type, Pending p) {
-        if (off(p.json)) {
-            return;
-        }
-        ItemStack result = result(p.json.get("result"), p.json, p.format);
-        Ingredient input = ingredient(p.json.get("ingredient"), p.format);
-        if (result.isEmpty() || input == null) {
-            skip(p.id, "names an item this game does not have");
-            return;
-        }
-        float xp = p.json.has("experience") ? p.json.get("experience").getAsFloat() : 0.0F;
-        com.exiledradio.backportcore.tweak.TweakList<com.exiledradio.backportcore.tweak.TweakRecipe> list;
-        switch (type) {
-            case "blasting":
-                list = com.exiledradio.backportcore.tweak.RecipeTweaks.BLAST_FURNACE_RECIPES;
-                break;
-            case "smoking":
-                list = com.exiledradio.backportcore.tweak.RecipeTweaks.SMOKER_RECIPES;
-                break;
-            case "campfire_cooking":
-                list = com.exiledradio.backportcore.tweak.RecipeTweaks.CAMPFIRE_RECIPES;
-                break;
-            default:
-                list = com.exiledradio.backportcore.tweak.RecipeTweaks.STONECUTTER_RECIPES;
-                break;
-        }
-        boolean cutter = "stonecutting".equals(type);
-        list.packRemove(r -> overlap(r.input, input) && (!cutter || r.output.getItem() == result.getItem() && r.output.getMetadata() == result.getMetadata()));
-        list.packAdd(new com.exiledradio.backportcore.tweak.TweakRecipe(input, result, null, xp));
-        machines++;
-    }
-
-    // ---- smithing
-
-    /** 1.16-1.19's {@code smithing} (base + addition) and 1.20's {@code smithing_transform} (template too). */
-    private static void smithing(String type, Pending p) {
-        if (off(p.json)) {
-            return;
-        }
-        ItemStack result = result(p.json.get("result"), p.json, p.format);
-        Ingredient base = ingredient(p.json.get("base"), p.format);
-        Ingredient addition = ingredient(p.json.get("addition"), p.format);
-        Ingredient template = "smithing".equals(type) ? null : ingredient(p.json.get("template"), p.format);
-        if (result.isEmpty() || base == null || addition == null || !"smithing".equals(type) && template == null) {
-            skip(p.id, "names an item this game does not have");
-            return;
-        }
-        if (template != null) {
-            com.exiledradio.backportcore.smithing.SmithingTemplates.addTransform(template, base, addition, result, "datapack");
-        } else {
-            for (ItemStack b : base.getMatchingStacks()) {
-                com.exiledradio.backportcore.smithing.SmithingUpgrades.add(b.getItem(), addition, result, "datapack");
-            }
-        }
-        machines++;
-    }
 
     // ---- smelting
 
@@ -930,7 +873,7 @@ public final class PackRecipes {
         }
     }
 
-    private static void skip(ResourceLocation id, String why) {
+    static void skip(ResourceLocation id, String why) {
         SKIPPED.add(id + ": " + why);
         BackportCore.LOGGER.info("Data pack recipe {} skipped: {}", id, why);
     }

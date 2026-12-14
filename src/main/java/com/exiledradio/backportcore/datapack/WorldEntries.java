@@ -1,0 +1,149 @@
+package com.exiledradio.backportcore.datapack;
+
+import com.exiledradio.backportcore.BackportCore;
+
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.ModContainer;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.registries.ForgeRegistry;
+import net.minecraftforge.registries.IForgeRegistry;
+import net.minecraftforge.registries.IForgeRegistryEntry;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.List;
+
+/**
+ * Registry entries one world's data packs need (enchantments, and the newer blocks its structures use), added while that
+ * world is open: what today's game does with its dynamic registries when a world opens.
+ *
+ * <p>They go in before the world loads. Forge then gives every name in the world's save its saved number, so a number
+ * never changes; a name the save does not know yet Forge takes from its frozen copy of startup, which lacks these, so
+ * {@link #settle} puts those in again as the overworld loads, before its chunks, at the next free number (saved from
+ * then on). When a local world closes, and when a client leaves a server, Forge puts every registry back to startup's
+ * by itself.
+ *
+ * @since 1.9.0
+ */
+public final class WorldEntries {
+
+    private static final class Entry<V extends IForgeRegistryEntry<V>> {
+        final IForgeRegistry<V> registry;
+        final V value;
+
+        Entry(IForgeRegistry<V> registry, V value) {
+            this.registry = registry;
+            this.value = value;
+        }
+
+        void settle() {
+            if (!this.registry.containsKey(this.value.getRegistryName())) {
+                put(this.registry, this.value, -1);
+            }
+        }
+    }
+
+    private static final List<Entry<?>> ADDED = new ArrayList<Entry<?>>();
+    private static Method add;
+    private static Field availability;
+
+    private WorldEntries() {
+    }
+
+    /** Core's pre-init. */
+    public static void init() {
+        MinecraftForge.EVENT_BUS.register(new Events());
+    }
+
+    /**
+     * Server, before the world loads: adds an entry for as long as the world is open.
+     *
+     * @param value named, and not in the registry
+     */
+    public static synchronized <V extends IForgeRegistryEntry<V>> void add(IForgeRegistry<V> registry, V value) {
+        put(registry, value, -1);
+        ADDED.add(new Entry<V>(registry, value));
+    }
+
+    /**
+     * Client: adds a server's entry at the server's number.
+     *
+     * @return the number it got
+     */
+    public static synchronized <V extends IForgeRegistryEntry<V>> int addRemote(IForgeRegistry<V> registry, V value, int number) {
+        return put(registry, value, number);
+    }
+
+    /** The save's numbers are in: every entry Forge dropped, as the save did not know it, goes in again. */
+    static synchronized void settle() {
+        for (Entry<?> e : ADDED) {
+            e.settle();
+        }
+    }
+
+    /** The world closed: Forge has put (or, on a dedicated server, need not put) the registries back. */
+    static synchronized void closed() {
+        ADDED.clear();
+    }
+
+    /** @return how many entries the open world added */
+    public static synchronized int count() {
+        return ADDED.size();
+    }
+
+    private static <V extends IForgeRegistryEntry<V>> int put(IForgeRegistry<V> registry, V value, int number) {
+        ForgeRegistry<V> reg = (ForgeRegistry<V>) registry;
+        ResourceLocation id = value.getRegistryName();
+        if (reg.containsKey(id)) {
+            return reg.getID(id);
+        }
+        boolean locked = reg.isLocked();
+        ModContainer before = Loader.instance().activeModContainer();
+        try {
+            if (locked) {
+                reg.unfreeze();
+            }
+            if (number >= 0 && reg.getRaw(number) == null) {
+                // Forge marks the number of a name this side lacked as taken.
+                bits(reg).clear(number);
+            }
+            Loader.instance().setActiveModContainer(Loader.instance().getIndexedModList().get(BackportCore.MOD_ID));
+            if (add == null) {
+                add = ForgeRegistry.class.getDeclaredMethod("add", int.class, IForgeRegistryEntry.class, String.class);
+                add.setAccessible(true);
+            }
+            return (Integer) add.invoke(reg, number, value, BackportCore.MOD_ID);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("cannot add " + id + " to its registry", e);
+        } finally {
+            Loader.instance().setActiveModContainer(before);
+            if (locked) {
+                reg.freeze();
+            }
+        }
+    }
+
+    private static BitSet bits(ForgeRegistry<?> reg) throws ReflectiveOperationException {
+        if (availability == null) {
+            availability = ForgeRegistry.class.getDeclaredField("availabilityMap");
+            availability.setAccessible(true);
+        }
+        return (BitSet) availability.get(reg);
+    }
+
+    /** The overworld's load: after the save's numbers, before its first chunk is asked for. */
+    public static final class Events {
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public void onLoad(WorldEvent.Load event) {
+            if (!event.getWorld().isRemote && event.getWorld().provider.getDimension() == 0) {
+                settle();
+            }
+        }
+    }
+}

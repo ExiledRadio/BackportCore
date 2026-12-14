@@ -193,6 +193,10 @@ public final class SmithingUpgrades {
     /** Upgrades other mods registered through {@link #add}, kept in the order they came. */
     private static final List<Upgrade> ADDED = new ArrayList<Upgrade>();
 
+    private static final String CRAFTING = "crafting recipes";
+    /** Upgrades whose crafting recipes {@link #build} took out of the game. */
+    private static final List<Upgrade> REMOVED_CRAFTING = new ArrayList<Upgrade>();
+
     private static BooleanSupplier enabled = () -> true;
     private static BooleanSupplier nameMatching = () -> true;
     private static BooleanSupplier removeCraftingUpgrades = () -> false;
@@ -228,6 +232,13 @@ public final class SmithingUpgrades {
     public static synchronized void add(Item base, @Nullable Ingredient addition, ItemStack result, String source) {
         ADDED.add(new Upgrade(base, addition, result.copy(), source, true));
         upgrades = null;
+    }
+
+    /** Takes out every upgrade {@link #add} got from one source (a data pack's, when the packs in force change). Since 1.9.0. */
+    public static synchronized void remove(String source) {
+        if (ADDED.removeIf(u -> u.source.equals(source))) {
+            upgrades = null;
+        }
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -389,6 +400,9 @@ public final class SmithingUpgrades {
         }
 
         fromSpartanNetherite(map);
+        for (Upgrade u : REMOVED_CRAFTING) {
+            put(map, u.base, u.addition, u.result, u.source, false);
+        }
         List<ResourceLocation> craftingUpgrades = fromCraftingRecipes(map);
         fromTable(map);
         if (nameMatching.getAsBoolean()) {
@@ -402,6 +416,14 @@ public final class SmithingUpgrades {
             }
             BackportCore.LOGGER.info("Removed {} crafting-grid netherite upgrades; the smithing table does them.",
                     craftingUpgrades.size());
+            // A later build (a world's packs changed the list) no longer finds them in the registry.
+            for (List<Upgrade> options : map.values()) {
+                for (Upgrade u : options) {
+                    if (CRAFTING.equals(u.source) && !REMOVED_CRAFTING.contains(u)) {
+                        REMOVED_CRAFTING.add(u);
+                    }
+                }
+            }
         }
 
         log(map);
@@ -636,7 +658,7 @@ public final class SmithingUpgrades {
             boolean any = false;
             for (ItemStack stack : base.getMatchingStacks()) {
                 if (stack.getItem() != output.getItem()) {
-                    put(map, stack.getItem(), ingot, output, "crafting recipes");
+                    put(map, stack.getItem(), ingot, output, CRAFTING);
                     any = true;
                 }
             }

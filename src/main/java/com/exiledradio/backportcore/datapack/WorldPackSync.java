@@ -91,6 +91,7 @@ public final class WorldPackSync {
         channel = NetworkRegistry.INSTANCE.newSimpleChannel(CHANNEL);
         channel.registerMessage(SyncHandler.class, Sync.class, 0, Side.CLIENT);
         channel.registerMessage(AnswerHandler.class, Answer.class, 1, Side.SERVER);
+        channel.registerMessage(EntriesHandler.class, Entries.class, 2, Side.CLIENT);
         MinecraftForge.EVENT_BUS.register(new Events());
     }
 
@@ -213,6 +214,7 @@ public final class WorldPackSync {
                 }
             }
         }
+        com.exiledradio.backportcore.supply.SuppliedBlocks.clearRemote();
         WorldTags.clear();
         WorldRecipes.leftServer();
     }
@@ -248,7 +250,7 @@ public final class WorldPackSync {
     // ---- messages
 
     /** Server to client: the world's packs' data. */
-    public static final class Sync implements IMessage {
+    public static class Sync implements IMessage {
         public NBTTagCompound root = new NBTTagCompound();
         private byte[] bytes;
 
@@ -296,6 +298,38 @@ public final class WorldPackSync {
         }
     }
 
+    /** Server to client, as it joins and before its first chunk: the registry entries of the world's packs. */
+    public static final class Entries extends Sync {
+        public Entries() {
+        }
+
+        Entries(NBTTagCompound root) {
+            super(root);
+        }
+    }
+
+    public static final class EntriesHandler implements IMessageHandler<Entries, IMessage> {
+        @Override
+        public IMessage onMessage(Entries message, MessageContext ctx) {
+            com.exiledradio.backportcore.datapack.client.WorldPackSyncClient.receiveEntries(message.root);
+            return null;
+        }
+    }
+
+    /** Server: what {@link Entries} holds now. */
+    public static NBTTagCompound buildEntries() {
+        NBTTagCompound root = new NBTTagCompound();
+        root.setTag("enchantments", com.exiledradio.backportcore.enchantment.ModernEnchantments.writeNumbers());
+        root.setTag("blocks", com.exiledradio.backportcore.supply.SuppliedBlocks.write());
+        return root;
+    }
+
+    /** Client, on the client thread. */
+    public static void applyEntries(NBTTagCompound root) {
+        com.exiledradio.backportcore.enchantment.ModernEnchantments.readNumbers(root.getCompoundTag("enchantments"));
+        com.exiledradio.backportcore.supply.SuppliedBlocks.read(root.getCompoundTag("blocks"));
+    }
+
     /** Client to server: the sync of this load is in. */
     public static final class Answer implements IMessage {
         int gen;
@@ -340,6 +374,21 @@ public final class WorldPackSync {
 
     /** Joins and leaves. */
     public static final class Events {
+        /** The connections that have the entries: a player joins a world again when it respawns or changes dimension. */
+        private final Set<NetworkManager> told = Collections.newSetFromMap(new java.util.WeakHashMap<NetworkManager, Boolean>());
+
+        /** A joining player is put in its world, then gets its chunks, then is logged in: this is before the chunks. */
+        @SubscribeEvent
+        public void onJoin(net.minecraftforge.event.entity.EntityJoinWorldEvent event) {
+            if (event.getWorld().isRemote || !(event.getEntity() instanceof EntityPlayerMP)) {
+                return;
+            }
+            EntityPlayerMP player = (EntityPlayerMP) event.getEntity();
+            if (readsSync(player) && this.told.add(player.connection.getNetworkManager())) {
+                channel.sendTo(new Entries(buildEntries()), player);
+            }
+        }
+
         @SubscribeEvent
         public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
             if (!(event.player instanceof EntityPlayerMP)) {

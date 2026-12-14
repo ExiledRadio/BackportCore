@@ -12,6 +12,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import net.minecraft.block.Block;
 import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
@@ -72,6 +73,7 @@ final class NewWorldPacksTests {
     private static final ResourceLocation WORLD_SET = new ResourceLocation(NS, "towers");
 
     private static boolean applied;
+    private static boolean reopened;
     private static IRecipe packLadder;
 
     private NewWorldPacksTests() {
@@ -146,7 +148,9 @@ final class NewWorldPacksTests {
             try (InputStream raw = NewWorldPacksTests.class.getResourceAsStream(res + f)) {
                 boolean nbt = f.endsWith(".nbt");
                 byte[] b = bytes(nbt ? new GZIPInputStream(raw) : raw);
-                b = new String(b, StandardCharsets.ISO_8859_1).replace("bcst_dropin", NS).getBytes(StandardCharsets.ISO_8859_1);
+                b = new String(b, StandardCharsets.ISO_8859_1).replace("bcst_dropin", NS)
+                        // A block of 1.21 in the structure: as long a name.
+                        .replace("minecraft:emerald_block", "minecraft:polished_tuff").getBytes(StandardCharsets.ISO_8859_1);
                 if (nbt) {
                     ByteArrayOutputStream packed = new ByteArrayOutputStream();
                     try (OutputStream gz = new GZIPOutputStream(packed)) {
@@ -173,6 +177,7 @@ final class NewWorldPacksTests {
         text.put("data/minecraft/tags/function/load.json", "{\"values\":[\"bcst_ps:load\"]}");
         text.put("data/bcst_ps/function/load.mcfunction", "scoreboard objectives add bcst_ps dummy\nscoreboard players set #loaded bcst_ps 1\n");
         text.put("data/bcst_ps/advancement/root.json", "{\"criteria\":{\"never\":{\"trigger\":\"minecraft:impossible\"}}}");
+        WorldContentTests.files(text);
         for (Map.Entry<String, String> e : text.entrySet()) {
             files.put(e.getKey(), e.getValue().getBytes(StandardCharsets.UTF_8));
         }
@@ -193,7 +198,13 @@ final class NewWorldPacksTests {
         if (!wanted() || !net.minecraftforge.fml.common.FMLCommonHandler.instance().getSide().isServer()) {
             return;
         }
+        WorldContentTests.before();
         File world = new File("world");
+        if (numbers().isFile()) {
+            // The same world in a new game (a second run that keeps eclipse/world).
+            reopened = true;
+            return;
+        }
         if (!check("packscreen: the test server's world is new", !world.exists(), world.getAbsolutePath())) {
             return;
         }
@@ -261,6 +272,10 @@ final class NewWorldPacksTests {
         });
         if (wanted()) {
             then(1, "packscreen: the world made with it", NewWorldPacksTests::made);
+            if (System.getProperty("backportcore.selftest.only", "").endsWith(",hold")) {
+                then(1, "packscreen: a client joins", NewWorldPacksTests::hold);
+                return;
+            }
             then(1, "packscreen: closing the world", NewWorldPacksTests::closed);
         }
     }
@@ -323,6 +338,24 @@ final class NewWorldPacksTests {
 
         // Re-Create World.
         File temp = packs.folder();
+
+        // Dropped on the screen.
+        NewWorldPacks drop = new NewWorldPacks();
+        File text = new File(scratch, "readme.txt");
+        write(text, "words");
+        List<File> wrong = drop.add(Arrays.asList(a, text));
+        drop.rescan();
+        check("packscreen: dropped files: the pack is copied, the other is given back", wrong.equals(Arrays.asList(text)) && drop.find("file/a") != null
+                && a.isDirectory() && drop.notPacks().isEmpty(), wrong);
+        boolean twice = false;
+        try {
+            drop.add(Arrays.asList(a));
+        } catch (IOException e) {
+            twice = true;
+        }
+        check("packscreen: a second pack of one name does not replace the first", twice && new File(drop.folder(), "a/pack.mcmeta").isFile());
+        drop.close();
+
         NewWorldPacks again = NewWorldPacks.fromWorld(world);
         check("packscreen: Re-Create has the old world's packs and choice", ids(again.selected(), "file/").equals(Arrays.asList("file/b", "file/a"))
                 && again.find("file/old") != null && again.available().contains(again.find(global.id)), again.selected() + " / " + again.available());
@@ -376,7 +409,25 @@ final class NewWorldPacksTests {
         return n;
     }
 
+    private static File numbers() {
+        return new File("world/bcst_ps_numbers.txt");
+    }
+
     private static void made(WorldServer world) {
+        Block tuff = com.exiledradio.backportcore.supply.SuppliedBlocks.block("polished_tuff");
+        String now = WorldContentTests.enchantmentNumber() + " " + WorldContentTests.blockNumber();
+        if (reopened) {
+            check("world content: a restart later: all of it is in the game", WorldContentTests.wrong(true).isEmpty(), WorldContentTests.state());
+            try {
+                String then = new String(Files.readAllBytes(numbers().toPath()), StandardCharsets.UTF_8);
+                check("world content: a restart later: with the same numbers", now.equals(then), now + ", was " + then);
+            } catch (IOException e) {
+                SelfTestRunner.fail("world content: the numbers file", e);
+            }
+            int built = tuff == null ? 0 : near(world, tuff);
+            check("world content: a restart later: its blocks stand", built > 0, built);
+            return;
+        }
         if (!check("packscreen: applied before the world loaded", applied)) {
             return;
         }
@@ -415,7 +466,15 @@ final class NewWorldPacksTests {
         check("packscreen: its load function ran", Integer.valueOf(1).equals(FunctionPackTests.score(world.getScoreboard(), "#loaded", "bcst_ps")));
         check("packscreen: its advancement", world.getMinecraftServer().getAdvancementManager().getAdvancement(new ResourceLocation("bcst_ps", "root")) != null);
 
-        // What it cannot do is listed, not passed over.
+        WorldContentTests.made(world, tuff == null ? 0 : near(world, tuff));
+
+        try {
+            write(numbers(), now);
+        } catch (IOException e) {
+            SelfTestRunner.fail("world content: the numbers file", e);
+        }
+
+        // Nothing of it needs the folder for every world any more.
         NewWorldPacks packs = new NewWorldPacks();
         try {
             packs.add(own.file);
@@ -427,13 +486,35 @@ final class NewWorldPacksTests {
                 Thread.sleep(25);
                 list = packs.notFollowing(p);
             }
-            check("packscreen: only the stonecutting recipe needs the global folder", packs.concerns(p) && list != null && list.size() == 1
-                    && list.get(0).contains("world_cut"), list);
+            check("packscreen: nothing needs the global folder", packs.concerns(p) && list != null && list.isEmpty(), list);
         } catch (Exception e) {
             SelfTestRunner.fail("packscreen: what a world pack cannot do", e);
         } finally {
             packs.close();
         }
+    }
+
+    private static int held;
+    private static boolean joined;
+
+    /** Keeps the server up until a client ({@link ClientPackScreenShots}' other mode) joined and left, ten minutes at most. */
+    private static void hold(WorldServer world) {
+        List<net.minecraft.entity.player.EntityPlayerMP> players = world.getMinecraftServer().getPlayerList().getPlayers();
+        if (held == 0) {
+            com.exiledradio.backportcore.BackportCore.LOGGER.info("SELFTEST HOLD waiting for a client");
+        }
+        if (!joined && !players.isEmpty()) {
+            joined = true;
+            ItemStack pick = new ItemStack(Items.IRON_PICKAXE);
+            pick.addEnchantment(net.minecraftforge.fml.common.registry.ForgeRegistries.ENCHANTMENTS.getValue(WorldContentTests.ZAP), 2);
+            players.get(0).setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, pick);
+        }
+        if (joined ? !players.isEmpty() : ++held < 12000) {
+            held = Math.max(1, held);
+            SelfTestRunner.again();
+            return;
+        }
+        check("packscreen: a client joined, and left", joined, held);
     }
 
     /** What happens between two worlds of one game: the startup state is back; then this world's again. */
@@ -451,10 +532,12 @@ final class NewWorldPacksTests {
                 && CraftingManager.getRecipe(WORLD_NEW) == null, ladder + " " + offNew);
         check("packscreen: closed: and its smelting recipe", FurnaceRecipes.instance().getSmeltingResult(new ItemStack(Blocks.SOUL_SAND)).getItem() == Items.EMERALD);
         check("packscreen: closed: and its tag", !Tags.item("bcst_ps:off").stacks().isEmpty() && Tags.item("bcst_ps:world").stacks().isEmpty());
+        WorldContentTests.closed();
         WorldPacks.serverAboutToStart(world.getMinecraftServer());
         WorldPacks.serverStarting(world.getMinecraftServer());
         check("packscreen: opened again: this world's choice holds", DataStructures.sets().containsKey(WORLD_SET)
                 && !DataStructures.sets().containsKey(DROPIN_SET) && CraftingManager.getRecipe(WORLD_NEW) != null
                 && CraftingManager.getRecipe(LADDER) != packLadder, DataStructures.sets().keySet());
+        WorldContentTests.again();
     }
 }

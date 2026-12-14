@@ -299,6 +299,5 @@ config.backportcore.movement.tooltip=Hoe spelers bewegen, zoals in latere versie
 backportcore.general.movement.swimming=Zwemmen
 backportcore.general.movement.swimming.tooltip=Zwemmen uit 1.13: ren met je hoofd onder water om te zwemmen. Je ligt plat in een vorm van 0.6 blok hoog, gaat sneller, zwemt waar je naartoe kijkt en past door openingen van één blok. Met Update Aquatic Backport geïnstalleerd beslist diens swimming.enabled. Op een server telt de instelling van de server.
 backportcore.datapacks.needs_global=%s: een deel werkt alleen vanuit config/backportcore/datapacks, na een herstart
-backportcore.datapacks.stays=%s: een deel blijft in deze wereld, omdat het spel het bij het opstarten laadt
 backportcore.datapacks.not_packs=Geen gegevenspakket: %s
 backportcore.datapacks.all_worlds=alle werelden

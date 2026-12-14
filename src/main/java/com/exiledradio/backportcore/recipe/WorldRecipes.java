@@ -72,8 +72,7 @@ import java.util.Set;
  * <p>A world recipe with an existing id replaces that recipe in place (same registry id, so nothing changes for a
  * client without Core but its recipe book's picture). One that is off ({@code neoforge:false}) or makes nothing, or a
  * {@code backportcore/removed_recipes.json} entry, puts a recipe that matches nothing in place of the old one.
- * Blasting, smoking, campfire, stonecutting and smithing recipes still need a global pack
- * ({@code config/backportcore/datapacks/}): world packs' are skipped with that reason.
+ * Blasting, smoking, campfire, stonecutting and smithing recipes are {@link MachineRecipes}'.
  *
  * <p>In a world that has its own choice of drop-in packs, what startup did for a pack that is off there is taken back
  * while the world is open, and the recipes of one that is on only there go in ({@link #worldChoice}).
@@ -87,6 +86,8 @@ public final class WorldRecipes {
     public static volatile int replaced;
     public static volatile int removed;
     public static volatile int smelting;
+    /** The world's own packs' blasting, smoking, campfire, stonecutting and smithing recipes. */
+    public static volatile int machines;
     public static final List<String> SKIPPED = Collections.synchronizedList(new ArrayList<String>());
 
     /** Ids this load added (not in the registry before), in registry order. */
@@ -131,6 +132,7 @@ public final class WorldRecipes {
         Map<EntityPlayerMP, List<ResourceLocation>> unlocked = lockAll(server);
         unloadServer();
         worldChoice();
+        supplied();
         Map<ResourceLocation, PackRecipes.Pending> files = read();
         for (ResourceLocation id : removals()) {
             IRecipe old = registry().getValue(id);
@@ -146,11 +148,12 @@ public final class WorldRecipes {
                 skip(p.id, "does not read: " + e);
             }
         }
+        machines = MachineRecipes.world(files.values(), WorldRecipes::skip);
         publish();
         relock(unlocked);
-        if (added + replaced + removed + smelting > 0 || !SKIPPED.isEmpty()) {
-            BackportCore.LOGGER.info("World data pack recipes: {} added, {} replaced, {} removed, {} smelting, {} skipped.", added, replaced,
-                    removed, smelting, SKIPPED.size());
+        if (added + replaced + removed + smelting + machines > 0 || !SKIPPED.isEmpty()) {
+            BackportCore.LOGGER.info("World data pack recipes: {} added, {} replaced, {} removed, {} smelting, {} machine, {} skipped.", added,
+                    replaced, removed, smelting, machines, SKIPPED.size());
         }
     }
 
@@ -158,8 +161,31 @@ public final class WorldRecipes {
     public static synchronized void unload(@Nullable MinecraftServer server) {
         relock(lockAll(server));
         unloadServer();
+        MachineRecipes.restore();
         publish();
     }
+
+    /** Vanilla's recipes for the blocks Core registered for this world alone (supply/SuppliedRecipes). */
+    private static void supplied() {
+        com.exiledradio.backportcore.supply.SuppliedRecipes.makeForWorld(new com.exiledradio.backportcore.supply.SuppliedRecipes.Sink() {
+            @Override
+            public void craft(ResourceLocation id, IRecipe recipe, JsonObject json) {
+                PackRecipes.name(recipe, id);
+                int number = put(recipe, -1);
+                json.addProperty(SUPPLIED, true);
+                SYNCED.put(id, new Synced(number, json.toString(), null));
+            }
+
+            @Override
+            public void smelt(ItemStack in, ItemStack out, float xp) {
+                FurnaceRecipes.instance().addSmeltingRecipe(in, out.copy(), xp);
+                SMELT_ADDED.add(in);
+            }
+        });
+    }
+
+    /** In a synced recipe: its names are the supplied table's. */
+    private static final String SUPPLIED = "backportcore:supplied";
 
     /** The world's recipe files, the topmost world pack's copy of each id ({@code recipe/} over {@code recipes/}). */
     private static Map<ResourceLocation, PackRecipes.Pending> read() {
@@ -294,7 +320,7 @@ public final class WorldRecipes {
             case "stonecutting":
             case "smithing":
             case "smithing_transform":
-                skip(p.id, type + " in a world pack is not read yet; put the pack in config/backportcore/datapacks/");
+                // MachineRecipes, below in load.
                 return;
             default:
                 if (!type.startsWith("crafting_special") && !"crafting_decorated_pot".equals(type) && !"crafting_dye".equals(type)
@@ -374,7 +400,7 @@ public final class WorldRecipes {
         list.putAll(SMELT_REMOVED);
         SMELT_ADDED.clear();
         SMELT_REMOVED.clear();
-        added = replaced = removed = smelting = 0;
+        added = replaced = removed = smelting = machines = 0;
         SKIPPED.clear();
     }
 
@@ -596,7 +622,8 @@ public final class WorldRecipes {
                 try {
                     JsonObject json = new JsonParser().parse(r.getString("json")).getAsJsonObject();
                     PackFormat format = r.hasKey("major") ? new PackFormat(r.getInteger("major"), r.getInteger("minor")) : null;
-                    made = PackRecipes.build(ModernLoot.name(ModernLoot.string(json, "type", "")), json, format);
+                    made = json.has(SUPPLIED) ? com.exiledradio.backportcore.supply.SuppliedRecipes.read(json)
+                            : PackRecipes.build(ModernLoot.name(ModernLoot.string(json, "type", "")), json, format);
                 } catch (RuntimeException e) {
                     BackportCore.LOGGER.warn("World data pack recipe {} from the server does not read here: {}", id, e.toString());
                 }

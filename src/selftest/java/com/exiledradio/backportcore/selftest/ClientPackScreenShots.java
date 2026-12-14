@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.datapack.NewWorldPacks;
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.datapack.client.DataPackScreen;
+import com.exiledradio.backportcore.datapack.client.FileDrops;
 import com.exiledradio.backportcore.datapack.client.NewWorldPacksClient;
 import com.exiledradio.backportcore.gamerules.client.GameRulesClient;
 import com.exiledradio.backportcore.presentation.Presentation;
@@ -32,6 +33,7 @@ import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.apache.commons.io.FileUtils;
+import org.lwjgl.input.Keyboard;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -74,10 +76,79 @@ final class ClientPackScreenShots {
     private int pass;
     private int fail;
     private int waited;
+    private volatile boolean slowLogout;
+    private int zap;
+    private int tuff;
     private GuiCreateWorld create;
     private File temp;
 
+    /**
+     * {@code BACKPORTCORE_PACKSCREEN=<address>:<port>}: joins the test server ({@code -PselftestOnly=packscreen,hold})
+     * instead, whose world's pack this game does not have.
+     */
+    private void join(final String address) {
+        add(null, () -> {
+            check("none of the pack is here", WorldContentTests.wrong(false).isEmpty(), WorldContentTests.state());
+            int colon = address.indexOf(':');
+            net.minecraftforge.fml.client.FMLClientHandler.instance().setupServerList();
+            net.minecraftforge.fml.client.FMLClientHandler.instance().connectToServer(new GuiMainMenu(),
+                    new net.minecraft.client.multiplayer.ServerData("test", address, false));
+            return colon > 0;
+        });
+        add(null, () -> this.mc.world != null && this.mc.player != null && ++this.waited > 10 || joinFailed());
+        add("joined", () -> {
+            if (this.mc.world == null) {
+                check("joined the server", false, this.mc.currentScreen);
+                return true;
+            }
+            check("joined: the world's pack came from the server", WorldContentTests.wrong(true).isEmpty(), WorldContentTests.state());
+            net.minecraft.block.Block tuff = com.exiledradio.backportcore.supply.SuppliedBlocks.block("polished_tuff");
+            int seen = 0;
+            net.minecraft.util.math.BlockPos at = new net.minecraft.util.math.BlockPos(this.mc.player);
+            for (int x = -80; x <= 80; x++) {
+                for (int z = -80; z <= 80; z++) {
+                    for (int y = -30; y <= 30; y++) {
+                        seen += this.mc.world.getBlockState(at.add(x, y, z)).getBlock() == tuff ? 1 : 0;
+                    }
+                }
+            }
+            check("joined: its block stands in the chunks", seen > 0, seen);
+            check("joined: with a model", tuff != null && !this.mc.getBlockRendererDispatcher().getModelForState(tuff.getDefaultState())
+                    .getParticleTexture().getIconName().contains("missingno"), "");
+            String held = this.mc.player.getHeldItemMainhand().getEnchantmentTagList().toString();
+            check("joined: an item with its enchantment says so", net.minecraft.enchantment.EnchantmentHelper.getEnchantments(
+                    this.mc.player.getHeldItemMainhand()).containsKey(net.minecraftforge.fml.common.registry.ForgeRegistries.ENCHANTMENTS.getValue(WorldContentTests.ZAP))
+                    && this.mc.player.getHeldItemMainhand().getTooltip(this.mc.player, net.minecraft.client.util.ITooltipFlag.TooltipFlags.NORMAL)
+                    .toString().contains("World Zap"), held + " " + this.mc.player.getHeldItemMainhand().getTooltip(this.mc.player,
+                    net.minecraft.client.util.ITooltipFlag.TooltipFlags.NORMAL));
+            return true;
+        });
+        add(null, () -> {
+            if (this.mc.world != null) {
+                this.mc.world.sendQuittingDisconnectingPacket();
+                this.mc.loadWorld(null);
+            }
+            this.mc.displayGuiScreen(new GuiMainMenu());
+            this.waited = 0;
+            return true;
+        });
+        add(null, () -> ++this.waited > 3);
+        add(null, () -> {
+            check("left: none of it is here", WorldContentTests.wrong(false).isEmpty(), WorldContentTests.state());
+            return true;
+        });
+    }
+
+    private boolean joinFailed() {
+        return this.mc.currentScreen instanceof net.minecraft.client.gui.GuiDisconnected;
+    }
+
     private ClientPackScreenShots() {
+        String mode = System.getenv("BACKPORTCORE_PACKSCREEN");
+        if (mode.indexOf(':') > 0) {
+            join(mode);
+            return;
+        }
         add(null, () -> {
             try {
                 FileUtils.deleteDirectory(new File(this.mc.gameDir, "saves/" + WORLD));
@@ -129,6 +200,96 @@ final class ClientPackScreenShots {
             check("a file that is no pack is said", s.notes().contains("Not a data pack: notes.txt"), s.notes());
             return true;
         });
+        add("keyboard", () -> {
+            DataPackScreen s = screen();
+            check("the keyboard starts in the search box", s.focusedPack() == null, s.focusedPack());
+            s.key(Keyboard.KEY_TAB, false);
+            String first = s.available.entries.get(0).pack.id;
+            check("Tab goes to the first available pack", first.equals(s.focusedPack()), s.focusedPack());
+            s.key(Keyboard.KEY_DOWN, false);
+            check("down to the next row", s.available.entries.get(1).pack.id.equals(s.focusedPack()), s.focusedPack());
+            s.key(Keyboard.KEY_UP, false);
+            s.key(Keyboard.KEY_UP, false);
+            check("up from the first row is the search box", s.focusedPack() == null, s.focusedPack());
+            while (!"file/Some Structures".equals(s.focusedPack())) {
+                s.key(Keyboard.KEY_DOWN, false);
+            }
+            s.key(Keyboard.KEY_SPACE, false);
+            check("the space bar selects, and the keyboard goes to the other list", on("file/Some Structures")
+                    && "file/Some Structures".equals(s.focusedPack()) && "file/Some Structures".equals(s.selected.entries.get(0).pack.id), s.focusedPack());
+            s.key(Keyboard.KEY_LEFT, false);
+            while (!ZIP.equals(s.focusedPack())) {
+                s.key(Keyboard.KEY_DOWN, false);
+            }
+            s.key(Keyboard.KEY_RETURN, false);
+            check("Enter too", on(ZIP) && ZIP.equals(s.selected.entries.get(0).pack.id) && ZIP.equals(s.focusedPack()), s.focusedPack());
+            s.key(Keyboard.KEY_DOWN, true);
+            check("Shift and down moves the pack down, the keyboard with it", ZIP.equals(s.selected.entries.get(1).pack.id) && ZIP.equals(s.focusedPack()),
+                    s.packs.selected());
+            s.key(Keyboard.KEY_DOWN, true);
+            check("but not under the packs for every world", ZIP.equals(s.selected.entries.get(1).pack.id), s.packs.selected());
+            s.key(Keyboard.KEY_UP, true);
+            check("Shift and up moves it up", ZIP.equals(s.selected.entries.get(0).pack.id), s.packs.selected());
+            return true;
+        });
+        add(null, () -> {
+            DataPackScreen s = screen();
+            s.key(Keyboard.KEY_SPACE, false);
+            check("the space bar takes it out again", !on(ZIP), s.packs.selected());
+            s.key(Keyboard.KEY_RIGHT, false);
+            while (!"file/Some Structures".equals(s.focusedPack())) {
+                s.key(Keyboard.KEY_DOWN, false);
+            }
+            s.key(Keyboard.KEY_SPACE, false);
+            s.key(Keyboard.KEY_TAB, false);
+            while (s.focusedPack() != null) {
+                s.key(Keyboard.KEY_TAB, false);
+            }
+            check("both are out, and Tab came round to the search box", !on("file/Some Structures"));
+            // Files dropped on the window, by the window library's own way.
+            try {
+                File drop = new File("packscreen_drop");
+                FileUtils.deleteDirectory(drop);
+                File pack = NewWorldPacksTests.pack(drop, "Dropped \u00e9", "{\"pack\":{\"pack_format\":61,\"description\":\"dropped\"}}");
+                File text = new File(drop, "words.txt");
+                FileUtils.write(text, "no pack", StandardCharsets.UTF_8);
+                FileDropTest.drop(pack.getAbsoluteFile(), text.getAbsoluteFile());
+            } catch (Throwable t) {
+                failed("files dropped on the window (" + FileDrops.state + ")", t);
+            }
+            this.waited = 0;
+            return true;
+        });
+        add(null, () -> this.mc.currentScreen instanceof GuiYesNo || ++this.waited > 10);
+        add("drop-confirm", () -> {
+            check("dropped files are asked about (" + FileDrops.state + ")", this.mc.currentScreen instanceof GuiYesNo, this.mc.currentScreen);
+            return true;
+        });
+        add(null, () -> {
+            if (this.mc.currentScreen instanceof GuiYesNo) {
+                click(byId(this.mc.currentScreen, 0));
+            }
+            return true;
+        });
+        add("drop-rejected", () -> {
+            check("what is no pack is named", this.mc.currentScreen instanceof DataPackScreen.Rejected, this.mc.currentScreen);
+            return true;
+        });
+        add(null, () -> {
+            if (this.mc.currentScreen instanceof DataPackScreen.Rejected) {
+                click(byId(this.mc.currentScreen, 0));
+            }
+            PackRepository.Pack p = screen().packs.find("file/Dropped \u00e9");
+            check("the dropped pack is in the list", p != null && screen().packs.available().contains(p), screen().packs.available());
+            try {
+                FileUtils.deleteDirectory(new File("packscreen_drop"));
+                FileUtils.deleteDirectory(new File(this.temp, "Dropped \u00e9"));
+            } catch (IOException e) {
+                failed("delete the dropped pack", e);
+            }
+            screen().reload();
+            return true;
+        });
         add("hover-arrow", () -> hover(screen().available, ZIP, 8));
         add(null, () -> {
             click(screen().available, ZIP, 8);
@@ -149,8 +310,8 @@ final class ClientPackScreenShots {
         add("notes", () -> {
             this.mouseX = screen().width / 2;
             this.mouseY = 20;
-            check("what only works from the global folder is said", screen().notes().size() >= 2
-                    && screen().notes().get(0).startsWith("bcst_ps_world.zip: some of it only works from"), screen().notes());
+            check("nothing of the pack needs the folder for every world", screen().notes().size() == 1
+                    && screen().notes().get(0).startsWith("Not a data pack"), screen().notes());
             return true;
         });
         add("hover-incompatible", () -> hover(screen().available, "file/Old Pack", 100));
@@ -223,6 +384,78 @@ final class ClientPackScreenShots {
             check("their recipes too", CraftingManager.getRecipe(new ResourceLocation("bcst_ps", "world_new")) != null
                     && (off == null || off.getRecipeOutput().isEmpty()), off);
             check("its structure is in the game", DataStructures.sets().containsKey(new ResourceLocation("bcst_worldp", "towers")));
+            check("and what used to need a restart", WorldContentTests.wrong(true).isEmpty(), WorldContentTests.state());
+            this.zap = WorldContentTests.enchantmentNumber();
+            this.tuff = WorldContentTests.blockNumber();
+            net.minecraft.block.Block tuff = com.exiledradio.backportcore.supply.SuppliedBlocks.block("polished_tuff");
+            if (tuff != null) {
+                net.minecraft.client.renderer.block.model.IBakedModel missing = this.mc.getRenderItem().getItemModelMesher().getModelManager().getMissingModel();
+                net.minecraft.client.renderer.block.model.IBakedModel model = this.mc.getBlockRendererDispatcher().getModelForState(tuff.getDefaultState());
+                net.minecraft.client.renderer.block.model.IBakedModel item = this.mc.getRenderItem().getItemModelWithOverrides(
+                        new net.minecraft.item.ItemStack(tuff), null, null);
+                check("the structure's newer block has its model and picture", model != missing && item != missing
+                        && !model.getParticleTexture().getIconName().contains("missingno"), model.getParticleTexture().getIconName());
+                final net.minecraft.server.integrated.IntegratedServer server = this.mc.getIntegratedServer();
+                server.addScheduledTask(() -> {
+                    net.minecraft.entity.player.EntityPlayerMP player = server.getPlayerList().getPlayers().get(0);
+                    net.minecraft.util.math.BlockPos at = new net.minecraft.util.math.BlockPos(player.posX, 200, player.posZ);
+                    for (int x = -2; x <= 2; x++) {
+                        for (int y = 0; y < 3; y++) {
+                            player.world.setBlockState(at.add(x, y, 3), tuff.getDefaultState());
+                        }
+                        player.world.setBlockState(at.add(x, -1, 0), tuff.getDefaultState());
+                    }
+                    player.connection.setPlayerLocation(at.getX() + 0.5D, 200, at.getZ() + 0.5D, 0.0F, 10.0F);
+                    player.setHeldItem(net.minecraft.util.EnumHand.MAIN_HAND, new net.minecraft.item.ItemStack(tuff));
+                });
+            }
+            return true;
+        });
+        add(null, () -> ++this.waited > 14);
+        add("block-in-world", () -> {
+            this.mc.player.rotationYaw = 0.0F;
+            this.mc.player.rotationPitch = 10.0F;
+            net.minecraft.block.Block tuff = com.exiledradio.backportcore.supply.SuppliedBlocks.block("polished_tuff");
+            net.minecraft.util.math.BlockPos at = new net.minecraft.util.math.BlockPos(this.mc.player.posX, 201, this.mc.player.posZ).south(3);
+            check("the client's world holds the block", this.mc.world.getBlockState(at).getBlock() == tuff, this.mc.world.getBlockState(at));
+            return true;
+        });
+        add(null, () -> {
+            // The server's last tick takes long enough that the client asks for its task in it: a freeze without QuitHang.
+            this.slowLogout = true;
+            int late = com.exiledradio.backportcore.mechanics.QuitHang.late;
+            this.mc.world.sendQuittingDisconnectingPacket();
+            try {
+                Thread.sleep(400L);
+            } catch (InterruptedException e) {
+                failed("wait for the server's tick", e);
+            }
+            this.mc.loadWorld(null);
+            this.slowLogout = false;
+            check("quitting in the server's last tick does not freeze the game", com.exiledradio.backportcore.mechanics.QuitHang.late > late,
+                    com.exiledradio.backportcore.mechanics.QuitHang.late);
+            this.mc.displayGuiScreen(new GuiMainMenu());
+            return true;
+        });
+        add(null, () -> {
+            if (this.mc.getIntegratedServer() != null && !this.mc.getIntegratedServer().isServerStopped()) {
+                return false;
+            }
+            check("back at the title, nothing of the world's pack is left", WorldContentTests.wrong(false).isEmpty(), WorldContentTests.state());
+            check("back at the title, the game's own choice holds", PackRepository.find("global/bcst_ps_off").enabled()
+                    && !DataStructures.sets().containsKey(new ResourceLocation("bcst_worldp", "towers")));
+            IRecipe off = CraftingManager.getRecipe(new ResourceLocation("bcst_ps", "off_new"));
+            check("and its recipes", off != null && !off.getRecipeOutput().isEmpty() && CraftingManager.getRecipe(new ResourceLocation("bcst_ps", "world_new")) == null,
+                    off);
+            this.mc.launchIntegratedServer(WORLD, WORLD, null);
+            this.waited = 0;
+            return true;
+        });
+        add(null, () -> this.mc.world != null && this.mc.player != null && ++this.waited > 4);
+        add("reopened", () -> {
+            check("opened again: all of it is back", WorldContentTests.wrong(true).isEmpty(), WorldContentTests.state());
+            check("opened again: with the same numbers", WorldContentTests.enchantmentNumber() == this.zap && WorldContentTests.blockNumber() == this.tuff,
+                    WorldContentTests.enchantmentNumber() + " " + WorldContentTests.blockNumber());
             return true;
         });
         add(null, () -> {
@@ -235,11 +468,7 @@ final class ClientPackScreenShots {
             if (this.mc.getIntegratedServer() != null && !this.mc.getIntegratedServer().isServerStopped()) {
                 return false;
             }
-            check("back at the title, the game's own choice holds", PackRepository.find("global/bcst_ps_off").enabled()
-                    && !DataStructures.sets().containsKey(new ResourceLocation("bcst_worldp", "towers")));
-            IRecipe off = CraftingManager.getRecipe(new ResourceLocation("bcst_ps", "off_new"));
-            check("and its recipes", off != null && !off.getRecipeOutput().isEmpty() && CraftingManager.getRecipe(new ResourceLocation("bcst_ps", "world_new")) == null,
-                    off);
+            check("closed again: nothing is left", WorldContentTests.wrong(false).isEmpty(), WorldContentTests.state());
             this.mc.displayGuiScreen(new GuiWorldSelection(new GuiMainMenu()));
             return true;
         });
@@ -397,6 +626,14 @@ final class ClientPackScreenShots {
     private void failed(String what, Throwable t) {
         this.fail++;
         BackportCore.LOGGER.error("PACK SCREEN FAIL {}", what, t);
+    }
+
+    /** On the server's thread, from its network tick, before it decides to stop. */
+    @SubscribeEvent
+    public void onLogout(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedOutEvent event) throws InterruptedException {
+        if (this.slowLogout) {
+            Thread.sleep(1000L);
+        }
     }
 
     @SubscribeEvent

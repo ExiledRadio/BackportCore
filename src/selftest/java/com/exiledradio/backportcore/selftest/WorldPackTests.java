@@ -152,7 +152,9 @@ final class WorldPackTests {
             check("worldpacks: the old shape no longer does", craft(world, new ItemStack(Items.IRON_INGOT), new ItemStack(Items.FLINT)).isEmpty());
             check("worldpacks: a recipe switched off", jukeboxGrid(world).isEmpty(), jukeboxGrid(world));
             check("worldpacks: smelting", smelt(new ItemStack(Items.CLAY_BALL)).getItem() == Items.EMERALD, smelt(new ItemStack(Items.CLAY_BALL)));
-            check("worldpacks: a machine recipe is skipped with a reason", WorldRecipes.SKIPPED.toString().contains("stone_cut"), WorldRecipes.SKIPPED);
+            check("worldpacks: a machine recipe is read too", !WorldRecipes.SKIPPED.toString().contains("stone_cut")
+                    && com.exiledradio.backportcore.recipe.MachineRecipes.ids().contains(new ResourceLocation("bcst", "stone_cut")),
+                    WorldRecipes.SKIPPED + " " + com.exiledradio.backportcore.recipe.MachineRecipes.ids());
             check("worldpacks: counts", WorldRecipes.added == 1 && WorldRecipes.replaced == 1 && WorldRecipes.removed == 1 && WorldRecipes.smelting == 1,
                     WorldRecipes.added + "/" + WorldRecipes.replaced + "/" + WorldRecipes.removed + "/" + WorldRecipes.smelting);
             serverIds = WorldRecipes.ids();
