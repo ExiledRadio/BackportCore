@@ -67,6 +67,11 @@ public final class SelfTestMod {
             ClientNetherrackShots.register();
             return;
         }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientRedstoneShots.active()) {
+            // Repeaters, comparators and redstone torches, on their own.
+            ClientRedstoneShots.register();
+            return;
+        }
         if (FMLCommonHandler.instance().getSide().isClient() && ClientWaterPlaceTests.active()) {
             // Core 1.9.0's water kept in the frame a player places or breaks a block, on its own.
             ClientWaterPlaceTests.register();
