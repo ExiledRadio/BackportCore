@@ -87,7 +87,9 @@ final class PackWorldTests {
             }
             SelfTestRunner.check("packworlds: " + d.id + " heights", WorldHeights.minY(world) <= Math.max(0, d.minY), WorldHeights.minY(world) + ".."
                     + WorldHeights.maxYExclusive(world) + " for " + d.minY + ".." + (d.minY + d.height));
-            String wrong = PackWorldCheck.compare(g, 60, -40, 3);
+            // Elsewhere in a world that is kept for a second run: what reaches into a chunk is spent when it is taken.
+            int from = 60 + 8 * (int) (world.getTotalWorldTime() / 20L % 10000L);
+            String wrong = PackWorldCheck.compare(g, from, -40, 3);
             SelfTestRunner.check("packworlds: " + d.id + " chunks hold the engine's blocks", wrong == null, wrong);
             DimensionManager.keepDimensionLoaded(d.number, true);
             try {
