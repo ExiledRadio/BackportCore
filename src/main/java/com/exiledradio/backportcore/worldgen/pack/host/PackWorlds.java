@@ -304,8 +304,8 @@ public final class PackWorlds {
             if (!packs) {
                 return;
             }
-            if (made(folder)) {
-                BackportCore.LOGGER.info("Data packs change how {} is made, but this world's has chunks already: it stays as it was.", name);
+            if (made(folder) && !CoreConfig.dataPacks.existingWorlds) {
+                BackportCore.LOGGER.info("Data packs change how {} is made, but this world's has chunks already: it stays as it was (dataPacks.existingWorlds).", name);
                 return;
             }
             BackportCore.LOGGER.info("Data packs make this world's {} ({}).", name, reach.pack == null ? "its own file" : reach.pack);

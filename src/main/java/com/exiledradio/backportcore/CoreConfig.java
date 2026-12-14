@@ -463,6 +463,15 @@ public final class CoreConfig {
         })
         @Setting.Server
         public boolean worldGeneration = true;
+
+        @Config.Comment({
+                "true: packs also make new chunks of an overworld, nether or end that has chunks already, as today's game does.",
+                "Old chunks stay, so a border shows where they meet. false: such a dimension goes on as it was made.",
+                "",
+                "Takes effect the next time a world loads."
+        })
+        @Setting.Server
+        public boolean existingWorlds = false;
     }
 
     public static final class Movement {
