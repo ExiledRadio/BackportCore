@@ -49,8 +49,30 @@ the world's `level.dat`. `<world>/backportcore/data_enchantments.txt` and `suppl
 registered in that world when the pack is gone or data packs are off. `variant_ids.json` keeps the numbers of animal variants.
 
 On a server, players with Core 1.9.0 or later need none of its packs: Core sends the enchantments, blocks, registries,
-recipes and tags as they join. Players without Core cannot join a world whose packs add enchantments or blocks (Forge
-refuses them), as with a mod.
+recipes and tags as they join.
+
+### Players without Core
+
+They can join too: with an unmodded 1.12.2 client, with Forge or Cleanroom and no Core, or with a Core before 1.9.0. Core
+fits each packet to what their game knows (`join.ClientViews`, `PacketView`), for that player only:
+
+| On the server | What they see |
+|---|---|
+| A pack's enchantment | a gray line with its name and level on the item, and the glint. Vanilla's own enchantments on it stay |
+| A block or item vanilla lacks | the nearest vanilla one by shape, wood, color and what one can walk through, with the real name on the item |
+| Display entities, interaction, mobs vanilla lacks | falling blocks, armor stands, name lines, the nearest mob. A click on one is a click on the real entity |
+| Sounds, particles, effects, paintings | the nearest one, or none |
+| Names only a newer game has words for | the server's English text |
+| Recipes, advancements | theirs to use; recipe book entries their game lacks are left out |
+
+The server keeps the real thing. A stack that comes back (a click, the creative inventory, an anvil) is the one it was, with its
+enchantments. Breaking a block takes the time the real block takes.
+
+What cannot be done for them: in creative mode, pick block on a pack's block gives the vanilla one they see; a block too different
+from any vanilla one (a bell, a lectern) only looks roughly right; pack recipes work but are not in their recipe book.
+
+When a mod on the server does need the client (another backport with blocks of its own, say), the player is refused, and the
+message lists the mods to install with their versions.
 
 What 1.12.2 cannot do for one world:
 

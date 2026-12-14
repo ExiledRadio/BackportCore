@@ -97,6 +97,21 @@ public final class WorldEntries {
         return ADDED.size();
     }
 
+    /** @return the names the open world's packs added, by registry ({@code join/ClientView}) */
+    public static synchronized java.util.Map<ResourceLocation, java.util.Set<ResourceLocation>> names() {
+        java.util.Map<ResourceLocation, java.util.Set<ResourceLocation>> out = new java.util.HashMap<ResourceLocation, java.util.Set<ResourceLocation>>();
+        for (Entry<?> e : ADDED) {
+            ResourceLocation registry = net.minecraftforge.registries.RegistryManager.ACTIVE.getName(e.registry);
+            java.util.Set<ResourceLocation> names = out.get(registry);
+            if (names == null) {
+                names = new java.util.HashSet<ResourceLocation>();
+                out.put(registry, names);
+            }
+            names.add(e.value.getRegistryName());
+        }
+        return out;
+    }
+
     private static <V extends IForgeRegistryEntry<V>> int put(IForgeRegistry<V> registry, V value, int number) {
         ForgeRegistry<V> reg = (ForgeRegistry<V>) registry;
         ResourceLocation id = value.getRegistryName();

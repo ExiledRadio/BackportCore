@@ -1,5 +1,10 @@
 # 1.9.0 (in progress)
 
+*   Players without Backport Core can join a server whose packs add enchantments, blocks or anything else: unmodded 1.12.2 clients, Forge and
+    Cleanroom clients, and older Cores (`join.ClientViews`, P200-P203). They see the nearest vanilla blocks, items, mobs, sounds and pictures, and
+    pack enchantments as lines on the item with its glint. What they hold, move, trade, enchant or rename stays the real thing on the server,
+    in creative mode too. Nothing changes for players with the same Core. When another mod does need the client, the refusal lists the mods to
+    install with their versions.
 *   Data packs' structures are built in 26.4's order (`structure.StructureSteps`): each in the decoration step its file names, in registry
     order, before that step's features. Trees, plants and snow come after them, so no tree stands inside a house and no leaves are left in
     its rooms. In Caves & Cliffs worlds they go into the chunk as its terrain is decorated (`StructureSteps.stamp`, `DecorationRegion`); in
