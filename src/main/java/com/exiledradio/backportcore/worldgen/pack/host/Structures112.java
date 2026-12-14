@@ -38,8 +38,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 
 /**
- * The game's own structures in the overworld, the nether and the end when a pack makes their terrain: 1.12.2's, or a
- * backport's in their place, on the pack's ground.
+ * The game's own structures in the dimensions packs make: 1.12.2's, or a backport's in their place, on the pack's ground.
  */
 final class Structures112 {
     private final WorldServer world;
@@ -64,29 +63,38 @@ final class Structures112 {
         Level level = generator.level();
         this.starts = new Starts(world, level, workers);
         long seed = world.getSeed();
-        switch (generator.dimension.number) {
-            case 0:
-                this.all.put("Mineshaft", (MapGenStructure) modded(new Own.Mineshaft(this.starts, level), EventType.MINESHAFT));
-                Own.Village houses = new Own.Village(this.starts, level);
-                this.all.put("Village", StructureGenerators.replace(world, Structures.VILLAGE, (MapGenStructure) modded(houses, EventType.VILLAGE)));
-                this.village = this.all.get("Village") == houses ? houses : null;
-                Own.Stronghold halls = new Own.Stronghold(this.starts, level);
-                this.all.put("Stronghold", (MapGenStructure) modded(halls, EventType.STRONGHOLD));
-                this.stronghold = this.all.get("Stronghold") == halls ? halls : null;
-                this.temples = (MapGenScatteredFeature) modded(new Own.Temple(this.starts, level), EventType.SCATTERED_FEATURE);
-                this.all.put("Temple", this.temples);
-                this.monuments = (StructureOceanMonument) modded(new Own.Monument(this.starts), EventType.OCEAN_MONUMENT);
-                this.all.put("Monument", this.monuments);
-                this.all.put("Mansion", (MapGenStructure) modded(new Own.Mansion(this.starts, new Ground(world, seed, level)), EventType.WOODLAND_MANSION));
-                break;
-            case -1:
-                this.fortresses = (MapGenNetherBridge) modded(new Own.Fortress(this.starts), EventType.NETHER_BRIDGE);
-                this.all.put("Fortress", this.fortresses);
-                break;
-            case 1:
-                this.all.put("EndCity", (MapGenStructure) modded(new Own.EndCity(this.starts, new Islands(world, seed, level)), EventType.END_CITY));
-                break;
-            default:
+        // Each wherever one of its biomes is, in whatever dimension, as today; looked for in its own also where none is.
+        int number = generator.dimension.number;
+        if (number == 0 || this.starts.any("mineshaft", "mineshaft_mesa")) {
+            this.all.put("Mineshaft", (MapGenStructure) modded(new Own.Mineshaft(this.starts, level), EventType.MINESHAFT));
+        }
+        if (number == 0 || this.starts.any("village_plains", "village_desert", "village_savanna", "village_snowy", "village_taiga")) {
+            Own.Village houses = new Own.Village(this.starts, level);
+            this.all.put("Village", StructureGenerators.replace(world, Structures.VILLAGE, (MapGenStructure) modded(houses, EventType.VILLAGE)));
+            this.village = this.all.get("Village") == houses ? houses : null;
+        }
+        if (number == 0 || this.starts.any("stronghold")) {
+            Own.Stronghold halls = new Own.Stronghold(this.starts, level);
+            this.all.put("Stronghold", (MapGenStructure) modded(halls, EventType.STRONGHOLD));
+            this.stronghold = this.all.get("Stronghold") == halls ? halls : null;
+        }
+        if (number == 0 || this.starts.any("desert_pyramid", "jungle_pyramid", "swamp_hut", "igloo")) {
+            this.temples = (MapGenScatteredFeature) modded(new Own.Temple(this.starts, level), EventType.SCATTERED_FEATURE);
+            this.all.put("Temple", this.temples);
+        }
+        if (number == 0 || this.starts.any("monument")) {
+            this.monuments = (StructureOceanMonument) modded(new Own.Monument(this.starts), EventType.OCEAN_MONUMENT);
+            this.all.put("Monument", this.monuments);
+        }
+        if (number == 0 || this.starts.any("mansion")) {
+            this.all.put("Mansion", (MapGenStructure) modded(new Own.Mansion(this.starts, new Ground(world, seed, level)), EventType.WOODLAND_MANSION));
+        }
+        if (number == -1 || this.starts.any("fortress")) {
+            this.fortresses = (MapGenNetherBridge) modded(new Own.Fortress(this.starts), EventType.NETHER_BRIDGE);
+            this.all.put("Fortress", this.fortresses);
+        }
+        if (number == 1 || this.starts.any("end_city")) {
+            this.all.put("EndCity", (MapGenStructure) modded(new Own.EndCity(this.starts, new Islands(world, seed, level)), EventType.END_CITY));
         }
     }
 
@@ -182,7 +190,7 @@ final class Structures112 {
         ChunkPos at = new ChunkPos(x, z);
         for (Map.Entry<String, MapGenStructure> e : this.all.entrySet()) {
             boolean built = e.getValue().generateStructure(this.world, random, at);
-            if (built && this.world.provider.getDimension() == 0 && !e.getKey().equals("Mineshaft")) {
+            if (built && !e.getKey().equals("Mineshaft") && !e.getKey().equals("Fortress") && !e.getKey().equals("EndCity")) {
                 // The snow came with the features, before these.
                 FreezeTopLayer.afterBuilding(this.world, e.getValue(), x, z);
             }

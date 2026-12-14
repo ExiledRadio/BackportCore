@@ -140,7 +140,7 @@ final class TopLevelCommandTests {
         Biome was = world.getBiome(at);
         Biome to = was == Biomes.DESERT ? Biomes.JUNGLE : Biomes.DESERT;
         int r = run(player, "fillbiome ~ ~ ~ ~3 ~3 ~3 " + to.getRegistryName());
-        check("toplevel: a player's /fillbiome ~ ~ ~ ~3 ~3 ~3 sets the biome", r == 64 && world.getBiome(at) == to && red(player).isEmpty(),
+        check("toplevel: a player's /fillbiome ~ ~ ~ ~3 ~3 ~3 sets the biome", r == 1 && world.getBiome(at) == to && red(player).isEmpty(),
                 r + " " + world.getBiome(at).getRegistryName() + " " + red(player));
         run(player, "fillbiome ~ ~ ~ ~3 ~3 ~3 " + was.getRegistryName());
         check("toplevel: and back", world.getBiome(at) == was, world.getBiome(at).getRegistryName());

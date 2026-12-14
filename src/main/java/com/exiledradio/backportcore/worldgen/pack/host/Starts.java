@@ -275,6 +275,24 @@ final class Starts {
         return k;
     }
 
+    /** @return whether one of the game's structures can start here: a set the dimension has, and a biome */
+    boolean any(String... ids) {
+        List<String> full = new ArrayList<String>();
+        for (String id : ids) {
+            full.add("minecraft:" + id);
+        }
+        for (Group g : this.of(full)) {
+            for (Member m : g.members) {
+                for (String b : full.contains(m.id) ? m.biomes : java.util.Collections.<String>emptySet()) {
+                    if (this.possible.contains(b)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
     /** The game's structures this class's world builds itself, wherever no backport registered them. */
     Set<String> built() {
         return this.built;

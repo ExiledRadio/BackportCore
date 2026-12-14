@@ -220,6 +220,10 @@ final class PackWorldTests {
             int high = WorldHeights.maxYExclusive(world);
             BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
             int populated = 0;
+            // A chunk populates once its neighbors are there: all of them first, then the count.
+            for (int i = 0; i < SIDE * SIDE; i++) {
+                world.getChunkProvider().provideChunk(i / SIDE, i % SIDE);
+            }
             for (int cx = 0; cx < SIDE; cx++) {
                 for (int cz = 0; cz < SIDE; cz++) {
                     Chunk c = world.getChunkProvider().provideChunk(cx, cz);
