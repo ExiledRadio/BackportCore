@@ -290,10 +290,15 @@ public final class ClientView {
     // ---- dimensions
 
     /**
-     * @return the dimension a client without Forge is told: one of vanilla's, with sky light where this one has it
-     *         (its chunks hold sky light only then)
+     * @return the dimension the client is told: without Forge one of vanilla's, for data packs' to every client; with sky
+     *         light where this one has it (its chunks hold sky light only then)
      */
     public int dimension(int dim) {
+        if (com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.dimension(dim) != null) {
+            WorldServer world = DimensionManager.getWorld(dim);
+            boolean sky = world == null ? dim != -1 && dim != 1 : world.provider.hasSkyLight();
+            return dim >= -1 && dim <= 1 && sky == (dim == 0) ? dim : sky ? 0 : -1;
+        }
         if (this.kind != Kind.VANILLA || dim == 0 || dim == -1 || dim == 1) {
             return dim;
         }

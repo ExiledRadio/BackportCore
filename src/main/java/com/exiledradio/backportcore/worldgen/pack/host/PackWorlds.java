@@ -722,17 +722,6 @@ public final class PackWorlds {
             }
         }
 
-        /** A client without Core would lose its connection in a dimension it has no word of. */
-        @SubscribeEvent
-        public void onTravel(net.minecraftforge.event.entity.EntityTravelToDimensionEvent event) {
-            if (event.getDimension() >= FIRST_NUMBER && event.getEntity() instanceof net.minecraft.entity.player.EntityPlayerMP && dimension(event.getDimension()) != null
-                    && !com.exiledradio.backportcore.datapack.WorldPackSync.readsWorlds((net.minecraft.entity.player.EntityPlayerMP) event.getEntity())) {
-                event.setCanceled(true);
-                ((net.minecraft.entity.player.EntityPlayerMP) event.getEntity()).sendStatusMessage(new net.minecraft.util.text.TextComponentString(
-                        dimension(event.getDimension()).id + " needs Backport Core " + com.exiledradio.backportcore.datapack.WorldPackSync.WORLDS_SINCE), true);
-            }
-        }
-
         /**
          * Joining a server whose packs have biomes this client lacks, where Forge would refuse the connection: the server
          * tells of them right after ({@link #read}). A save's, whose packs are gone, are no loss either.

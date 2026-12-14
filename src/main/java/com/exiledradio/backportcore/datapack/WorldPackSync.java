@@ -168,12 +168,6 @@ public final class WorldPackSync {
         return readsSince(player, SINCE);
     }
 
-    /** Whether a player's game knows packs' dimensions and biomes: the server's own player's does. */
-    public static boolean readsWorlds(EntityPlayerMP player) {
-        NetworkManager manager = player.connection == null ? null : player.connection.getNetworkManager();
-        return manager == null || manager.channel() == null || manager.isLocalChannel() || readsSince(player, WORLDS_SINCE);
-    }
-
     private static boolean readsSince(EntityPlayerMP player, String since) {
         NetworkManager manager = player.connection == null ? null : player.connection.getNetworkManager();
         if (manager == null || manager.channel() == null || manager.isLocalChannel()) {
