@@ -131,9 +131,12 @@ final class WorldPackTests {
                 }
             });
             write(late, "{}");
+            File other = new File(DimensionManager.getCurrentSaveRootDirectory(), "bcst_other.json");
+            write(other, "{}");
             check("worldpacks: read ahead: one reading for all", !com.exiledradio.backportcore.datapack.PackFolders.isFile(late));
             check("worldpacks: read ahead: other folders are the disk's",
-                    com.exiledradio.backportcore.datapack.PackFolders.isFile(new File(DimensionManager.getCurrentSaveRootDirectory(), "level.dat")));
+                    com.exiledradio.backportcore.datapack.PackFolders.isFile(other));
+            delete(other);
         });
         check("worldpacks: read ahead: the disk's files, in its order", ahead.equals(disk) && disk.get(0).contains("bcst:dirt_diamond_block"), ahead + " / " + disk);
         check("worldpacks: read ahead: and the disk again after", com.exiledradio.backportcore.datapack.PackFolders.isFile(late));
