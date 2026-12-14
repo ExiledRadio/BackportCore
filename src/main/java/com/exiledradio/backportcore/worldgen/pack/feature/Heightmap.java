@@ -101,6 +101,10 @@ public final class Heightmap {
 
     private int find(int type, int x, int z, int from) {
         for (int y = from; y >= this.blocks.minY; y--) {
+            if (this.blocks.empty(y)) {
+                y -= y - this.blocks.minY & 15;
+                continue;
+            }
             State state = this.blocks.get(x, y, z);
             if (state != State.AIR && this.counts(type, state)) {
                 return y + 1;

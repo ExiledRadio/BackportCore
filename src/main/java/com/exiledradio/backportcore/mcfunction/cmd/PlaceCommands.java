@@ -178,6 +178,20 @@ public final class PlaceCommands {
         return p.getX() + ", " + p.getY() + ", " + p.getZ();
     }
 
+    /**
+     * Today's rule for all of {@code /place}: nothing is placed where a chunk isn't loaded. Packs count on it: the
+     * Backrooms' level 237 ends in a marker that places the next one, which only the edge of the loaded chunks stops.
+     */
+    private static void loaded(WorldServer w, int minX, int minZ, int maxX, int maxZ) throws CommandSyntaxException {
+        for (int x = minX >> 4; x <= maxX >> 4; x++) {
+            for (int z = minZ >> 4; z <= maxZ >> 4; z++) {
+                if (w.getChunkProvider().getLoadedChunk(x, z) == null) {
+                    throw Errors.POS_UNLOADED.create();
+                }
+            }
+        }
+    }
+
     // ---- feature
 
     private static int feature(CommandContext<Source> ctx, ResourceLocation id, BlockPos pos) throws CommandSyntaxException {
@@ -185,6 +199,7 @@ public final class PlaceCommands {
         String full = id.toString();
         JigsawPools.FeaturePlacer placer = JigsawPools.placer(full);
         Supplier<WorldGenerator> gen = VANILLA.get(full);
+        loaded(s.world, pos.getX() - 16, pos.getZ() - 16, pos.getX() + 16, pos.getZ() + 16);
         if (placer != null) {
             placer.place(s.world, pos, s.world.rand, new JsonPrimitive(full));
         } else if (DataFeatures.has(full)) {
@@ -230,6 +245,7 @@ public final class PlaceCommands {
         if (JigsawPools.pool(pool) == null) {
             throw UNKNOWN_POOL.create(pool);
         }
+        loaded(s.world, pos.getX(), pos.getZ(), pos.getX(), pos.getZ());
         Random random = new Random(s.world.rand.nextLong());
         List<JigsawPiece> pieces = Jigsaw.of(pool).target(Ids.id(ctx, "target").toString())
                 .maxDepth(IntegerArgumentType.getInteger(ctx, "max_depth")).assemble(s.world, pos, random);
@@ -256,6 +272,11 @@ public final class PlaceCommands {
         if (pieces.isEmpty()) {
             throw STRUCTURE_FAILED.create(id);
         }
+        StructureBoundingBox box = StructureBoundingBox.getNewBoundingBox();
+        for (StructureComponent p : pieces) {
+            box.expandTo(p.getBoundingBox());
+        }
+        loaded(s.world, box.minX, box.minZ, box.maxX, box.maxZ);
         build(s.world, pieces, new Random(s.world.getSeed() ^ ((long) pos.getX() << 32) ^ pos.getZ()));
         s.success(msg("Generated %s at %s", id, at(c.position)), true);
         return 1;
@@ -302,6 +323,8 @@ public final class PlaceCommands {
         }
         float integrity = has(ctx, "integrity") ? FloatArgumentType.getFloat(ctx, "integrity") : 1F;
         ModernTemplate t = ModernTemplate.load(com.exiledradio.backportcore.structure.JigsawPools.templateId(id));
+        // Today's game asks for the template as it lies unturned, whatever the rotation.
+        loaded(s.world, pos.getX(), pos.getZ(), pos.getX() + t.size().getX(), pos.getZ() + t.size().getZ());
         TemplatePlacement placement = TemplatePlacement.of(rotation, mirror).integrity(integrity).seed(seed);
         if (t.place(s.world, pos, placement) == 0) {
             throw TEMPLATE_FAILED.create(id);

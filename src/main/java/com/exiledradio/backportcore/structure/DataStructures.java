@@ -303,6 +303,16 @@ public final class DataStructures {
         return in(set.dimensions, world) && com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.hasSet(world, set.id.toString());
     }
 
+    /** Whether a world has a biome any structure of the set starts in: a pack may have hundreds of sets, each for one of its dozens of dimensions. */
+    private static boolean canStart(SetDef set, World world) {
+        for (JigsawDef d : set.structures) {
+            if (com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.canHave(world, d.biomes)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private static boolean in(Set<Integer> dimensions, World world) {
         int number = world.provider.getDimension();
         return dimensions.contains(number) || com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.generator(world) != null;
@@ -772,7 +782,7 @@ public final class DataStructures {
                 com.exiledradio.backportcore.worldgen.FlatWorlds.packSet(def.id.toString(), set.id.toString());
             }
         }
-        ScatteredStructure.register(set.kind, world -> in(set, world) ? new Generator(set) : null);
+        ScatteredStructure.register(set.kind, world -> in(set, world) && canStart(set, world) ? new Generator(set) : null);
         String[] ids = new String[set.structures.size()];
         boolean replacing = false;
         for (int i = 0; i < ids.length; i++) {
@@ -1250,8 +1260,6 @@ public final class DataStructures {
             }
         };
         private boolean building;
-        /** Whether this world has no biome any structure of the set starts in; null until first asked. */
-        private Boolean never;
 
         Generator(SetDef set) {
             super(set.saveName, set.placement.grid());
@@ -1390,15 +1398,6 @@ public final class DataStructures {
 
         /** Core's terrain adaptation planner. Loads no chunks. */
         synchronized void startsNear(World world, int cx, int cz, Consumer<StructureStart> out) {
-            if (this.never == null) {
-                this.never = true;
-                for (JigsawDef d : this.set.structures) {
-                    this.never &= !com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.canHave(world, d.biomes);
-                }
-            }
-            if (this.never) {
-                return;
-            }
             this.world = world;
             initializeStructureData(world);
             int reach = this.range;

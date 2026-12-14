@@ -493,8 +493,8 @@ public final class StandardComponents {
                     String id = data.getString("id");
                     data.removeTag("id");
                     if (!id.isEmpty()) {
-                        String legacy = ModernPalette.entity(id);
-                        s.getOrCreateSubCompound("EntityTag").setString("id", legacy == null ? Components.full(id) : legacy);
+                        net.minecraftforge.fml.common.registry.EntityEntry legacy = com.exiledradio.backportcore.tag.EntityTypeTag.legacy(id);
+                        s.getOrCreateSubCompound("EntityTag").setString("id", legacy == null ? Components.full(id) : legacy.getRegistryName().toString());
                     }
                 }
                 s.getOrCreateSubCompound("EntityTag").merge(data);

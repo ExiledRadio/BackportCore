@@ -233,6 +233,16 @@ public final class Pipeline {
         }
     }
 
+    /** About what the waiting chunks take in memory. */
+    public long bytes() {
+        long n = 0L;
+        for (Future<Proto> f : this.held.values()) {
+            Proto p = done(f);
+            n += p == null ? 50000L : p.bytes();
+        }
+        return n;
+    }
+
     public int waiting() {
         return this.held.size();
     }

@@ -87,6 +87,8 @@ public abstract class ScatteredStructure extends MapGenStructure {
     protected ScatteredStructure(String saveName, ScatteredPlacement placement) {
         this.saveName = saveName;
         this.placement = placement;
+        // 1.12.2 makes room for a thousand starts, 24 KB; with a pack's structures there are thousands of these.
+        this.structureMap = new it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap<StructureStart>();
     }
 
     @Override

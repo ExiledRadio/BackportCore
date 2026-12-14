@@ -135,21 +135,23 @@ public final class ModernTileData {
         return !s.isEmpty() && s.getItem().getRegistryName() != null ? s.getItem().getRegistryName().toString() : id;
     }
 
-    /** A hive's bees' entity ids through {@code ModernPalette.entity} (today's {@code minecraft:bee} to Buzzy Bees'). */
+    /** A hive's bees' entity ids (today's {@code minecraft:bee} to Buzzy Bees'). */
     public static void beeIds(NBTTagCompound tile) {
         NBTTagList bees = tile.getTagList("Bees", Constants.NBT.TAG_COMPOUND);
         for (int i = 0; i < bees.tagCount(); i++) {
             NBTTagCompound e = bees.getCompoundTagAt(i).getCompoundTag("EntityData");
             if (e.hasKey("id", Constants.NBT.TAG_STRING)) {
-                e.setString("id", com.exiledradio.backportcore.structure.ModernPalette.entity(e.getString("id")));
+                net.minecraftforge.fml.common.registry.EntityEntry bee = com.exiledradio.backportcore.tag.EntityTypeTag.legacy(e.getString("id"));
+                if (bee != null) {
+                    e.setString("id", bee.getRegistryName().toString());
+                }
             }
         }
     }
 
     /**
      * 1.20.5's {@code bees} (entity_data, ticks_in_hive, min_ticks_in_hive) and {@code flower_pos} to 1.15's
-     * {@code Bees} and {@code FlowerPos}, which Buzzy Bees' hives and Core's supplied ones read; the bee's entity id
-     * through {@code ModernPalette.entity}.
+     * {@code Bees} and {@code FlowerPos}, which Buzzy Bees' hives and Core's supplied ones read.
      */
     private static void bees(NBTTagCompound tile) {
         if (tile.hasKey("bees", Constants.NBT.TAG_LIST) && !tile.hasKey("Bees")) {
@@ -158,11 +160,7 @@ public final class ModernTileData {
             for (int i = 0; i < in.tagCount(); i++) {
                 NBTTagCompound b = in.getCompoundTagAt(i);
                 NBTTagCompound o = new NBTTagCompound();
-                NBTTagCompound entity = b.getCompoundTag("entity_data").copy();
-                if (entity.hasKey("id", Constants.NBT.TAG_STRING)) {
-                    entity.setString("id", com.exiledradio.backportcore.structure.ModernPalette.entity(entity.getString("id")));
-                }
-                o.setTag("EntityData", entity);
+                o.setTag("EntityData", com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.toLegacyMob(b.getCompoundTag("entity_data")));
                 o.setInteger("TicksInHive", b.getInteger("ticks_in_hive"));
                 o.setInteger("MinOccupationTicks", b.getInteger("min_ticks_in_hive"));
                 out.appendTag(o);
