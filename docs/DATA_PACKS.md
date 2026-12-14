@@ -158,10 +158,12 @@ A pack's dimensions, biomes and terrain generate as in 26.4, from the same seed.
 - How dark the dark is goes by `visual/ambient_light_color`, as in 26.4, which does not look at `ambient_light` for it: a type with
   `ambient_light: 1` and `#0a0a0a` is nearly black under a roof. A type from before 1.21.11 gets the gray of its `ambient_light`.
 - A pack's new biomes are biomes of the game: their colors, fog, sounds, music, particles, rain and mobs are the pack's.
-- 1.12.2 has room for 255 biomes in all, every mod's together. When a world's packs have more, the save's own come first, then
-  the overworld's, the nether's, the end's and those of each dimension that fits whole. Each of the rest is placed as the most
-  similar biome the game has: the terrain, trees and structures stay the pack's, and the colors, weather and mobs are that
-  biome's. The log names them, and a player is told once. Roughly Enough IDs or Just Enough IDs makes room for all of them.
+- Biomes: 1.12.2 has room for 255 in all, as a chunk has one byte a column. A pack's new biomes get numbers from 256 up, 65,000 in all.
+  The chunk keeps them in a tag of its own (`backportcore_biomes`), and the most similar biome of a low number in the byte. `World.getBiome`
+  and `Chunk.getBiome` answer the pack's. What reads `Chunk.getBiomeArray` sees the similar one, and so do players without Core, and
+  everyone when Core is removed. When a mod writes another biome in the byte, that one counts. Worlds without such biomes save as ever.
+- With Roughly Enough IDs or Just Enough IDs, those store the biomes. A world keeps them when you add or remove one of these two
+  mods; its blocks too, but for those with numbers past 4095.
 - Features, carvers, biomes and tags that a later version renamed or dropped are found by packs made before it, and mean what they
   meant in the version the pack is for. A feature that can't be read is left out with a line in the log.
 - The templates and pools of 26.4's villages and pillager outposts, and 1.12.2's own templates under their later names, are

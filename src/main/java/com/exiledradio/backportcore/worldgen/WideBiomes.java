@@ -112,6 +112,17 @@ public final class WideBiomes {
         ((Holder) (Object) chunk).backportcore$wide(wide);
     }
 
+    /** @return what a chunk keeps beside its bytes, or null */
+    @Nullable
+    public static int[] kept(Chunk chunk) {
+        return ((Holder) (Object) chunk).backportcore$wide();
+    }
+
+    /** Puts {@link #kept(Chunk)} in a chunk with the same bytes. */
+    public static void put(Chunk chunk, int[] kept) {
+        ((Holder) (Object) chunk).backportcore$wide(kept);
+    }
+
     /** What was kept beside a saved chunk's bytes as plain numbers, or null where nothing of it counts any more. */
     @Nullable
     static int[] kept(int[] wide, byte[] bytes) {
