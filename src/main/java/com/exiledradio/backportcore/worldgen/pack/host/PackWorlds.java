@@ -68,8 +68,6 @@ public final class PackWorlds {
 
     private static final Map<Integer, PackDimension> DIMENSIONS = new LinkedHashMap<Integer, PackDimension>();
     private static final Set<Integer> REGISTERED = new HashSet<Integer>();
-    /** Today's names of the blocks the open world's generators lay down. */
-    private static Set<String> blocks = Collections.emptySet();
     @Nullable
     private static Layers data;
     /** Whether these are a server's, told to this client. */
@@ -119,11 +117,6 @@ public final class PackWorlds {
         synchronized (DIMENSIONS) {
             return new ArrayList<PackDimension>(DIMENSIONS.values());
         }
-    }
-
-    /** @return the blocks the open world's generators lay down, by today's names */
-    public static Set<String> blocks() {
-        return blocks;
     }
 
     /** @return the generator of a world its packs make, or null */
@@ -204,7 +197,6 @@ public final class PackWorlds {
         } else if (on && preset != null && stems.entrySet().isEmpty()) {
             BackportCore.LOGGER.error("No data pack has the world preset \"{}\"; the world is made without it.", preset);
         }
-        Set<String> used = new LinkedHashSet<String>();
         Map<String, JsonObject> biomes = new LinkedHashMap<String, JsonObject>();
         Set<Integer> taken = new HashSet<Integer>();
         for (Map.Entry<String, JsonElement> e : had.entrySet()) {
@@ -212,7 +204,7 @@ public final class PackWorlds {
         }
         for (String name : names) {
             try {
-                one(name, layers, folders.isEmpty(), had, now, world, stems, packed, preset == null, used, biomes, taken);
+                one(name, layers, folders.isEmpty(), had, now, world, stems, packed, preset == null, biomes, taken);
             } catch (RuntimeException e) {
                 BackportCore.LOGGER.error("The data packs' dimension {} can't be made: {}", name, e.toString(), e);
                 if (had.has(name)) {
@@ -230,7 +222,6 @@ public final class PackWorlds {
         if (!now.entrySet().isEmpty() || saved != null) {
             PackBiomes.open(biomes, new HashSet<String>(layers.packed("worldgen/biome")));
         }
-        blocks = used;
         data = layers;
         if (now.entrySet().isEmpty() && saved == null && named == null) {
             return;
@@ -263,7 +254,7 @@ public final class PackWorlds {
         return in != null && in.has(key) ? in.getAsJsonObject(key) : new JsonObject();
     }
 
-    private static void one(String name, Layers layers, boolean none, JsonObject had, JsonObject now, File world, JsonObject stems, boolean packed, boolean none112, Set<String> used,
+    private static void one(String name, Layers layers, boolean none, JsonObject had, JsonObject now, File world, JsonObject stems, boolean packed, boolean none112,
                             Map<String, JsonObject> biomes, Set<Integer> taken) {
         int vanilla = java.util.Arrays.asList(VANILLA).indexOf(name);
         JsonObject before = had.has(name) ? had.getAsJsonObject(name) : null;
@@ -321,7 +312,6 @@ public final class PackWorlds {
         entry.addProperty("number", number);
         entry.add("type", type);
         now.add(name, entry);
-        used.addAll(reach.blocks);
         for (PackBiome b : possible) {
             biomes.put(b.id, b.json);
         }
@@ -439,7 +429,6 @@ public final class PackWorlds {
         PackBiomes.closed();
         WorldBiome.forgetMobs();
         States.clear();
-        blocks = Collections.emptySet();
         data = null;
     }
 
