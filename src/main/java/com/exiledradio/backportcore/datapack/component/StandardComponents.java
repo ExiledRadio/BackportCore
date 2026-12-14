@@ -1825,7 +1825,10 @@ public final class StandardComponents {
     static boolean wornByDefault(String id, ItemStack s) {
         return "minecraft:glider".equals(id) && s.getItem() == net.minecraft.init.Items.ELYTRA
                 || com.exiledradio.backportcore.worn.Equippables.ID.equals(id)
-                        && net.minecraft.entity.EntityLiving.getSlotForItemStack(s) != net.minecraft.inventory.EntityEquipmentSlot.MAINHAND;
+                        && (net.minecraft.entity.EntityLiving.getSlotForItemStack(s) != net.minecraft.inventory.EntityEquipmentSlot.MAINHAND
+                        || s.getItem() == net.minecraft.init.Items.SADDLE
+                        || s.getItem() == net.minecraft.item.Item.getItemFromBlock(net.minecraft.init.Blocks.CARPET)
+                        || net.minecraft.entity.passive.HorseArmorType.getByItemStack(s) != net.minecraft.entity.passive.HorseArmorType.NONE);
     }
 
     /** @return today's id of a registered pattern or material: a family copy of a vanilla one under {@code minecraft:} */
