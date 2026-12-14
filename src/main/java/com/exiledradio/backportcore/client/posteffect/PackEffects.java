@@ -48,8 +48,11 @@ public final class PackEffects {
         return new ResourceLocation(r.getNamespace(), "post_effect/" + r.getPath() + ".json");
     }
 
-    private static ResourceLocation vanilla(String id) {
-        return new ResourceLocation("backportcore", "post_effect/" + id.substring("minecraft:".length()) + ".json");
+    /** @return 26.4's own effect {@code id}, if it is here; fetched only for a pack that changes such an effect */
+    @Nullable
+    private static String vanilla(String id) {
+        return id.startsWith("minecraft:") ? VanillaShaders.text(ChainFile.Era.V264, "post_effect/" + id.substring("minecraft:".length()) + ".json",
+                VanillaShaders.wanted()) : null;
     }
 
     private static boolean there(ResourceLocation file) {
@@ -71,7 +74,7 @@ public final class PackEffects {
     }
 
     public static boolean exists(String id) {
-        return inPack(id) || CHAINS.containsKey(id) || id.startsWith("minecraft:") && there(vanilla(id));
+        return inPack(id) || CHAINS.containsKey(id) || vanilla(id) != null;
     }
 
     /** @return the post effects of the picked packs, and vanilla's ({@code getAvailablePostEffects}) */
@@ -92,10 +95,15 @@ public final class PackEffects {
         Chain chain = null;
         int program = ShaderProgram.current();
         try {
-            ResourceLocation file = inPack(id) ? file(id) : vanilla(id);
             ChainFile json;
             ShaderFiles files = new ShaderFiles(Minecraft.getMinecraft().getResourceManager());
-            try (IResource r = ModernPacks.shaderFile(Minecraft.getMinecraft().getResourceManager(), file)) {
+            if (!inPack(id)) {
+                String s = vanilla(id);
+                if (s == null) {
+                    throw new IOException("no pack has it");
+                }
+                json = ChainFile.read(new JsonParser().parse(s).getAsJsonObject(), -1, files);
+            } else try (IResource r = ModernPacks.shaderFile(Minecraft.getMinecraft().getResourceManager(), file(id))) {
                 ModernPack view = ModernPacks.viewNamed(r.getResourcePackName());
                 json = ChainFile.read(new JsonParser().parse(IOUtils.toString(r.getInputStream(), StandardCharsets.UTF_8)).getAsJsonObject(),
                         view == null ? -1 : view.newestFormat(), files);
@@ -110,7 +118,9 @@ public final class PackEffects {
                 BackportCore.LOGGER.info("Post effect {}: {} passes{}", id, json.passes.size(), ShaderProgram.direct() ? "" : ", in GLSL 1.20");
             }
         } catch (IOException | RuntimeException e) {
-            BackportCore.LOGGER.warn("Failed to load post effect {}: {}", id, e.toString());
+            if (!VanillaShaders.away()) { // else it is tried again when they are here
+                BackportCore.LOGGER.warn("Failed to load post effect {}: {}", id, e.toString());
+            }
         }
         GL20.glUseProgram(program);
         CHAINS.put(id, chain);

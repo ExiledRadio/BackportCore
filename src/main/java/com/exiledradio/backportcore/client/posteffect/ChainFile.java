@@ -24,7 +24,7 @@ import java.util.Set;
  */
 final class ChainFile {
 
-    /** The shaders of a version that packs of it lean on ({@code assets/backportcore/shaders/vanilla/<folder>}). */
+    /** The versions whose own shaders packs lean on ({@link VanillaShaders}). */
     enum Era {
         V1201("1.20.1", 0), V1211("1.21.1", 16), V1214("1.21.4", 35), V1215("1.21.5", 47), V1218("1.21.8", 56), V12110("1.21.10", 65), V12111("1.21.11", 70),
         V261("26.1", 76), V262("26.2", 85), V263("26.3", 89), V264("26.4", 98);

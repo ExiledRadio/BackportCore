@@ -44,6 +44,8 @@
 *   **Core shaders**: resource packs' `shaders/core` files for 1.17 to 26.4 run around 1.12.2's own drawing: blocks, mobs, items, particles,
     text, GUI, sky, clouds, lightmap, outlines and the rest (`client.posteffect.CoreShaders`, P194). Off with an OptiFine shader pack.
     Shaders the driver refuses are logged once and left out; without GLSL 1.50 they are translated to 1.20.
+*   The shaders vanilla has of its own are not in Core's jar: the first time a pack needs them, the version it is for is downloaded from Mojang's
+    server and checked (`client.posteffect.VanillaShaders`; off with `downloadVanillaShaders`).
 *   **Items of data packs look like themselves**: item models picked by `item_model` and `custom_model_data`, from 1.14's `overrides` to
     1.21.4's `items/` definitions (all node types, properties and tints), in hand, menus, frames, on the ground and on heads
     (`client.modernpacks.PackItems`, P195). They showed as the paper or stick they are made of.

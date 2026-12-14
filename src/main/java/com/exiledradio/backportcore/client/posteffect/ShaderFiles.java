@@ -18,8 +18,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Shader files as a pack of some version sees them: the resource packs' own, else vanilla's of that version, which Core
- * brings ({@code assets/backportcore/shaders/vanilla/}).
+ * Shader files as a pack of some version sees them: the resource packs' own, else vanilla's of that version
+ * ({@link VanillaShaders}).
  */
 final class ShaderFiles implements ChainFile.Json {
 
@@ -43,10 +43,16 @@ final class ShaderFiles implements ChainFile.Json {
     /** @return the file: a resource pack's, else the version's */
     @Nullable
     private String find(ResourceLocation file, ChainFile.Era era) {
+        return find(file, era, true);
+    }
+
+    /** @param needed false for a version only tried in case: its files are used if they are here already */
+    @Nullable
+    private String find(ResourceLocation file, ChainFile.Era era, boolean needed) {
         String s = text(file);
         this.ownInclude |= s != null && file.getPath().startsWith("shaders/include/");
         if (s == null && "minecraft".equals(file.getNamespace()) && file.getPath().startsWith("shaders/")) {
-            s = text(new ResourceLocation("backportcore", "shaders/vanilla/" + era.folder + "/" + file.getPath().substring("shaders/".length())));
+            s = VanillaShaders.text(era, file.getPath(), needed);
         }
         return s;
     }
@@ -89,9 +95,20 @@ final class ShaderFiles implements ChainFile.Json {
             }
         }
         List<String> tried = new ArrayList<String>();
+        List<String> lacking = new ArrayList<String>();
+        boolean asked = false;
         for (ChainFile.Era e : order) {
             List<String> why = new ArrayList<String>();
-            GlslSource.Files files = f -> find(f, e);
+            // another version's files are fetched only when the pack's own version has no such file and that one has
+            boolean needed = e == era || !lacking.isEmpty() && !asked && VanillaShaders.hasAll(e, lacking);
+            asked |= e != era && needed;
+            GlslSource.Files files = f -> {
+                String s = find(f, e, needed);
+                if (s == null && e == era && "minecraft".equals(f.getNamespace()) && !VanillaShaders.has(e, f.getPath())) {
+                    lacking.add(f.getPath());
+                }
+                return s;
+            };
             GlslSource v = GlslSource.load(new ResourceLocation(vertex.getNamespace(), "shaders/" + vertex.getPath() + ".vsh"), files, why);
             GlslSource f = v == null ? null : GlslSource.load(new ResourceLocation(fragment.getNamespace(), "shaders/" + fragment.getPath() + ".fsh"), files, why);
             if (f != null) {

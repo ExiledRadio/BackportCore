@@ -218,6 +218,9 @@ Resource packs' `post_effect/*.json` (1.21.2 to 26.4) and the shaders they name 
 - The shaders' own language (GLSL 1.50 and later) is used where the driver has it; otherwise they are translated to 1.12.2's
   (1.20). A shader the driver refuses is logged once and left out.
 - With an OptiFine shader pack on, core shaders are off and effects still show.
+- Vanilla's own shader files are not in Core. When a picked pack needs one it does not bring, Core downloads the Minecraft version the pack is
+  for, once, from Mojang's server (23 to 43 MB), checks its SHA-1, keeps the shader files in `backportcore/vanilla-shaders/` in the game
+  folder and deletes the rest. Until they are here, offline, or with `textures.downloadVanillaShaders` off, 1.12.2 draws what needs them.
 - Not drawn: `transparency` (1.12.2 has no Fabulous graphics). Clouds of 1.21.6 and later packs need a driver with GLSL 1.50.
   Clouds of 1.21.2 to 1.21.5 packs fade by the render distance, as those versions drew them.
 - F3 lists the effects that show ("Post Effects", off until turned on in Debug Options).
