@@ -341,7 +341,7 @@ public abstract class JigsawElement {
             if (!clip.isVecInside(pos) || StructureSteps.entitiesOnly()) {
                 return;
             }
-            JigsawPools.placeFeature(world, pos, random, this.feature);
+            TreePaths.during(world, pos, () -> JigsawPools.placeFeature(world, pos, random, this.feature));
         }
     }
 

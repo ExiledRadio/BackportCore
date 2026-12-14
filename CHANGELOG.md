@@ -11,6 +11,7 @@
     ground from before anything was built or grown, not on a tree or a house. A container's loot seed comes from the world and its place.
 *   Paths of packs' villages no longer lie on treetops (Towns and Towers' jungle village), also with `/place structure`. Rules also match blocks of older
     structure files by today's names: its streets have their grass patches again.
+*   A structure's dirt path right under a tree that grew after it becomes dirt, as in 26.4. New chunks only.
 *   Each structure of a set has its own `terrain_adaptation`; the first one's was used for all.
 *   Without Fluidlogged API, waterlogged blocks no longer start to leak each time their chunk loads. As in 26.4 their water waits for a change
     beside them, and water still flowing when a chunk is saved goes on when it loads. An ancient city's waterlogged sculk sensors made streams.

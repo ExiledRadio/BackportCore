@@ -565,6 +565,7 @@ public final class StructureSteps {
         public void dungeons(PopulateChunkEvent.Populate event) {
             if (event.getType() == PopulateChunkEvent.Populate.EventType.DUNGEON) {
                 upTo(event.getWorld(), event.getChunkX(), event.getChunkZ(), VEGETAL_DECORATION);
+                TreePaths.before(event.getWorld(), event.getChunkX(), event.getChunkZ());
             }
         }
 
@@ -573,11 +574,19 @@ public final class StructureSteps {
         public void decorate(DecorateBiomeEvent.Pre event) {
             ChunkPos c = event.getChunkPos();
             upTo(event.getWorld(), c.x, c.z, VEGETAL_DECORATION);
+            TreePaths.before(event.getWorld(), c.x, c.z);
+        }
+
+        /** The chunk's trees stand: the paths they cover become dirt. */
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        public void grown(PopulateChunkEvent.Post event) {
+            TreePaths.after(event.getWorld(), event.getChunkX(), event.getChunkZ());
         }
 
         @SubscribeEvent
         public void unload(WorldEvent.Unload event) {
             POPULATING.remove(event.getWorld());
+            TreePaths.unload(event.getWorld());
             StampLog log = LOGS.remove(event.getWorld());
             if (log != null) {
                 log.close();

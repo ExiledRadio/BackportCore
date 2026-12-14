@@ -66,6 +66,14 @@ public final class DecorationRegion extends World {
         /** @return one above the column's top block of a heightmap type (today's names, {@code WORLD_SURFACE_WG}) */
         int height(String heightmap, int x, int z);
 
+        /**
+         * A tree grew right over a dirt path, which becomes dirt: today in the tick it schedules, once the chunk's
+         * decoration is over (a later tree does not root in it). A target that can't wait makes it dirt at once.
+         */
+        default void treeOverPath(int x, int y, int z) {
+            set(x, y, z, net.minecraft.init.Blocks.DIRT.getDefaultState(), false, null);
+        }
+
         /** @return the decoration random, set as {@code setFeatureSeed(decorationSeed, index, step)} sets it */
         Random random(int index, int step);
     }
