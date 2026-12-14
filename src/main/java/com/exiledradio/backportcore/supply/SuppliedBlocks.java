@@ -50,6 +50,10 @@ import java.util.Set;
  * become the owner's ({@code backportcore:deepslate} to {@code cavesandcliffsbackport:deepslate}); when the owner is
  * removed, its names become Core's copies, for every block Core registers. Items follow their blocks.
  *
+ * <h2>An owner with the feature switched off</h2>
+ * It registers nothing, so Core's copies stand in for it in structures and in worlds that hold them. They are in no
+ * creative tab (so not in JEI) and have no recipes ({@link #switchedOff}), as the setting says the feature is gone.
+ *
  * @since 1.5.0
  */
 @Mod.EventBusSubscriber(modid = BackportCore.MOD_ID)
@@ -190,6 +194,11 @@ public final class SuppliedBlocks {
             Block full = SuppliedShapes.doubleSlab(row, (SuppliedShapes.Slab) block);
             name(full, row.doubleSlab());
             out.put(row.doubleSlab(), full);
+        }
+        if (switchedOff(row)) {
+            for (Block b : out.values()) {
+                b.setCreativeTab(null);
+            }
         }
         return out;
     }
@@ -355,8 +364,7 @@ public final class SuppliedBlocks {
                 SuppliedTable.Row row = ((SuppliedShapes.Slab) block).row;
                 item = new ItemSlab(block, (SuppliedShapes.Slab) block, (SuppliedShapes.Slab) BLOCKS.get(row.doubleSlab()));
             } else if (block instanceof SuppliedShapes.Door) {
-                item = new net.minecraft.item.ItemDoor(block);
-                item.setTranslationKey(block.getTranslationKey().substring("tile.".length()));
+                item = new SuppliedShapes.DoorItem(block);
                 item.setCreativeTab(block.getCreativeTab());
             } else {
                 item = new ItemBlock(block);
@@ -477,6 +485,15 @@ public final class SuppliedBlocks {
     /** @return true when the row's owner is installed and registered its block */
     static boolean ownerHas(SuppliedTable.Row row) {
         return row.owner != null && Loader.isModLoaded(row.owner) && registered(new ResourceLocation(row.owner, row.ownerName)) != null;
+    }
+
+    /**
+     * @return true when the row's owner is installed and did not register its block: the player switched that feature
+     *         off. Structures and worlds still get the copy, but no creative tab (nor JEI) lists it and nothing crafts it.
+     * @since 1.9.0
+     */
+    static boolean switchedOff(SuppliedTable.Row row) {
+        return row.owner != null && Loader.isModLoaded(row.owner) && !ownerHas(row);
     }
 
     /** @return true if a structure would get this block from another source today */

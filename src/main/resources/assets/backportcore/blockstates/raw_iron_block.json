@@ -2,9 +2,6 @@
  "variants": {
   "normal": {
    "model": "backportcore:modern/raw_iron_block"
-  },
-  "inventory": {
-   "model": "backportcore:modern/raw_iron_block"
   }
  }
 }

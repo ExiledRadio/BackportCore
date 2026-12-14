@@ -2,9 +2,6 @@
  "variants": {
   "normal": {
    "model": "backportcore:modern/oxidized_copper_chest"
-  },
-  "inventory": {
-   "model": "backportcore:modern/oxidized_copper_chest"
   }
  }
 }

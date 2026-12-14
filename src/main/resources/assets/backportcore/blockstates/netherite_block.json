@@ -2,9 +2,6 @@
  "variants": {
   "normal": {
    "model": "backportcore:modern/netherite_block"
-  },
-  "inventory": {
-   "model": "backportcore:modern/netherite_block"
   }
  }
 }

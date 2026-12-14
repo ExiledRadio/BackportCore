@@ -547,6 +547,26 @@ public final class SuppliedShapes {
         }
     }
 
+    /** A door's item, named as its block is ({@code tile.backportcore.<name>}, as every supplied block's). */
+    static final class DoorItem extends net.minecraft.item.ItemDoor {
+        private final Block door;
+
+        DoorItem(Block door) {
+            super(door);
+            this.door = door;
+        }
+
+        @Override
+        public String getTranslationKey() {
+            return this.door.getTranslationKey();
+        }
+
+        @Override
+        public String getTranslationKey(net.minecraft.item.ItemStack stack) {
+            return this.door.getTranslationKey();
+        }
+    }
+
     /** A door. Its item is an ItemDoor ({@link SuppliedBlocks#itemOf}); the top half drops nothing. */
     public static class Door extends net.minecraft.block.BlockDoor {
         final SuppliedTable.Row row;
@@ -555,6 +575,12 @@ public final class SuppliedShapes {
             super(material(row.material));
             this.row = row;
             setSoundType(sound(row));
+        }
+
+        /** 1.12.2's doors take their item's name; these have their own, as every supplied block. */
+        @Override
+        public String getLocalizedName() {
+            return net.minecraft.util.text.translation.I18n.translateToLocal(getTranslationKey() + ".name");
         }
 
         @Override
