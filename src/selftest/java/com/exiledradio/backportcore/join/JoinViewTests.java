@@ -184,6 +184,7 @@ public final class JoinViewTests {
             int id = Block.getIdFromBlock(b);
             same += vanilla.block(id) && vanilla.state(id << 4) == id << 4 ? 1 : 0;
         }
+        check("a recipe added later is one the client lacks", !vanilla.recipe(30000) && !forge.recipe(30000) && vanilla.recipe(1), "");
         check("vanilla's blocks stay", same == RegistryManager.VANILLA.getRegistry(Block.class).getKeys().size(), same);
         int hiddenInForge = 0;
         for (Block b : SuppliedBlocks.blocks().values()) {

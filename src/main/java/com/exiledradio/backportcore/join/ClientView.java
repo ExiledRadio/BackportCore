@@ -67,7 +67,8 @@ public final class ClientView {
     private final BitSet hiddenItems = new BitSet();
     final BitSet hiddenEnchantments = new BitSet();
     private final BitSet hiddenPotions = new BitSet();
-    private final BitSet hiddenRecipes = new BitSet();
+    /** Those the client has: {@code /reload} can add more later, which it lacks too. */
+    private final BitSet knownRecipes = new BitSet();
     private final BitSet hiddenEntities = new BitSet();
     private final BitSet hiddenSerializers = new BitSet();
     /** By number; only unknown sounds are in it, -1 for none near enough. */
@@ -85,7 +86,15 @@ public final class ClientView {
         hide(GameData.ITEMS, this.hiddenItems);
         hide(GameData.ENCHANTMENTS, this.hiddenEnchantments);
         hide(GameData.POTIONS, this.hiddenPotions);
-        hide(GameData.RECIPES, this.hiddenRecipes);
+        BitSet hiddenRecipes = new BitSet();
+        hide(GameData.RECIPES, hiddenRecipes);
+        ForgeRegistry<?> recipes = RegistryManager.ACTIVE.getRegistry(GameData.RECIPES);
+        for (ResourceLocation id : recipes.getKeys()) {
+            int number = recipes.getID(id);
+            if (number >= 0 && !hiddenRecipes.get(number)) {
+                this.knownRecipes.set(number);
+            }
+        }
         hide(GameData.ENTITIES, this.hiddenEntities);
         hide(GameData.SERIALIZERS, this.hiddenSerializers);
         states();
@@ -138,7 +147,7 @@ public final class ClientView {
     }
 
     public boolean recipe(int number) {
-        return number >= 0 && !this.hiddenRecipes.get(number);
+        return number >= 0 && this.knownRecipes.get(number);
     }
 
     public boolean entity(int number) {
