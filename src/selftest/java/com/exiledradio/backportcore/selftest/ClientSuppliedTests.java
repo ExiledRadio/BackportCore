@@ -59,6 +59,11 @@ final class ClientSuppliedTests {
                 IBakedModel model = mc.getRenderItem().getItemModelMesher().getItemModel(new ItemStack(item));
                 check("supplied client: item model for " + block.getRegistryName(), model != missing
                         && model.getParticleTexture() != missingSprite, model.getParticleTexture().getIconName());
+                // The tile renderer's items (chests, the pot) and the flat ones: no model without anything to draw.
+                boolean tile = item.getTileEntityItemStackRenderer() != net.minecraft.client.renderer.tileentity.TileEntityItemStackRenderer.instance;
+                check("supplied client: " + block.getRegistryName() + "'s item is drawn", tile ? model.isBuiltInRenderer()
+                        : !model.getQuads(null, null, 0L).isEmpty() || !model.getQuads(null, net.minecraft.util.EnumFacing.UP, 0L).isEmpty(),
+                        "tile=" + tile + " builtin=" + model.isBuiltInRenderer());
             }
         }
         check("supplied client: blocks are registered", SuppliedBlocks.blocks().size() >= 30, SuppliedBlocks.blocks().size() + " blocks, " + states + " states");

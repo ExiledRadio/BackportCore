@@ -2,9 +2,6 @@
  "variants": {
   "normal": {
    "model": "backportcore:modern/resin_bricks"
-  },
-  "inventory": {
-   "model": "backportcore:modern/resin_bricks"
   }
  }
 }

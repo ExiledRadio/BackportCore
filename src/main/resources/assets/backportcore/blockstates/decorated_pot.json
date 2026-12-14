@@ -2,9 +2,6 @@
  "variants": {
   "normal": {
    "model": "backportcore:modern/decorated_pot"
-  },
-  "inventory": {
-   "model": "backportcore:modern/decorated_pot"
   }
  }
 }

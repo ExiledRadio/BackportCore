@@ -55,7 +55,8 @@ import java.util.TreeMap;
  * today's crafting and smelting recipes of every table row, written by {@code tools/supplied-blocks/recipes.py}.
  *
  * <p>A recipe is added only for a copy Core registered in this game (a row whose owner is installed has the owner's
- * block and the owner's recipe), and only when every ingredient is in the game. An ingredient is today's item name,
+ * block and the owner's recipe; one whose owner has the feature switched off gets none), and only when every
+ * ingredient is in the game. An ingredient is today's item name,
  * resolved as:
  * <ol>
  * <li>another supplied row: Core's copy, or its owner's block when the owner has it;</li>
@@ -171,7 +172,7 @@ public final class SuppliedRecipes {
         for (String[] r : recipes) {
             String result = r[2];
             Block copy = copies.get(result);
-            if (copy == null || SuppliedBlocks.row(copy) == null) {
+            if (copy == null || SuppliedBlocks.row(copy) == null || SuppliedBlocks.switchedOff(SuppliedBlocks.row(copy))) {
                 continue;
             }
             wanted.add(result);
