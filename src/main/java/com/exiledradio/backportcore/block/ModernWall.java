@@ -98,6 +98,24 @@ public class ModernWall extends Block implements Waterloggable {
         return 0;
     }
 
+    @Override
+    public IBlockState withRotation(IBlockState state, net.minecraft.util.Rotation rotation) {
+        IBlockState out = state;
+        for (EnumFacing f : EnumFacing.HORIZONTALS) {
+            out = out.withProperty(side(rotation.rotate(f)), state.getValue(side(f)));
+        }
+        return out;
+    }
+
+    @Override
+    public IBlockState withMirror(IBlockState state, net.minecraft.util.Mirror mirror) {
+        IBlockState out = state;
+        for (EnumFacing f : EnumFacing.HORIZONTALS) {
+            out = out.withProperty(side(mirror.mirror(f)), state.getValue(side(f)));
+        }
+        return out;
+    }
+
     public static PropertyEnum<Side> side(EnumFacing f) {
         switch (f) {
             case NORTH:
