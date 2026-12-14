@@ -213,6 +213,29 @@ public final class PackWorlds {
         }).orElse(null);
     }
 
+    /** Whether data packs make this world's terrain: it has 26.4's caves, ores, biomes and ground under its structures already. Since 1.9.0. */
+    public static boolean makes(net.minecraft.world.World world) {
+        return generator(world) != null;
+    }
+
+    /** A column of the bare ground of a world its packs make, from {@link #columnBottom} up: 0 air, 1 a fluid, 2 the ground. Since 1.9.0. */
+    public static byte[] column(net.minecraft.world.World world, int x, int z) {
+        return generator(world).level().whole(x, z);
+    }
+
+    /** The lowest y of {@link #column}. Since 1.9.0. */
+    public static int columnBottom(net.minecraft.world.World world) {
+        return generator(world).level().minY;
+    }
+
+    /** Where 26.4 lays the nether fossil of a chunk of a world its packs make, or null. Since 1.9.0. */
+    @Nullable
+    public static net.minecraft.util.math.BlockPos fossil(net.minecraft.world.World world, int chunkX, int chunkZ) {
+        PackGenerator g = generator(world);
+        Starts s = g == null ? null : g.starts();
+        return s == null ? null : s.fossil(chunkX, chunkZ);
+    }
+
     /** The game's structures a world its packs make builds itself; empty in any other world. */
     public static Set<String> built(net.minecraft.world.World world) {
         PackGenerator g = generator(world);

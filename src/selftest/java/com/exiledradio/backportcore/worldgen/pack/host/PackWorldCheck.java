@@ -88,6 +88,17 @@ public final class PackWorldCheck {
                 }
             }
         }
+        // The backports' own, by the rules Core gives them; those above are the same where both know one.
+        for (String kind : new String[] {"trial_chambers", "ancient_city", "trail_ruins", "nether_fossil", "abandoned_camp"}) {
+            com.exiledradio.backportcore.structure.ScatteredStructure own = com.exiledradio.backportcore.structure.ScatteredStructure.of(world, kind);
+            for (int x = -radius; own != null && x <= radius; x++) {
+                for (int z = -radius; z <= radius; z++) {
+                    if (own.startsAt(world, x, z)) {
+                        out.add("built:" + own.ruledStart(world, x, z) + " " + x + " " + z);
+                    }
+                }
+            }
+        }
         java.util.Collections.sort(out);
         java.nio.file.Files.write(to.toPath(), out, java.nio.charset.StandardCharsets.UTF_8);
         return out.size();

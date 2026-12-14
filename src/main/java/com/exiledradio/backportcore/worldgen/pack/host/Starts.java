@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.locate.StructureLocate;
 import com.exiledradio.backportcore.structure.ConcentricRings;
 import com.exiledradio.backportcore.structure.DataPlacement;
 import com.exiledradio.backportcore.structure.DataStructures;
+import com.exiledradio.backportcore.structure.HeightProviders;
 import com.exiledradio.backportcore.structure.ScatteredPlacement;
 import com.exiledradio.backportcore.structure.StartRule;
 import com.exiledradio.backportcore.structure.StructureRandoms;
@@ -420,6 +421,24 @@ final class Starts {
             case Structures.VILLAGE:
                 k = new Kind("village_plains", "village_desert", "village_savanna", "village_snowy", "village_taiga");
                 break;
+            case Structures.TRIAL_CHAMBERS:
+            case Structures.ANCIENT_CITY:
+            case Structures.TRAIL_RUINS:
+            case Structures.NETHER_FOSSIL:
+                k = new Kind(kind);
+                break;
+            case "abandoned_camp": {
+                List<String> camps = new ArrayList<String>();
+                for (Group g : this.groups.values()) {
+                    for (Member m : g.members) {
+                        if (m.id.startsWith("minecraft:abandoned_camp")) {
+                            camps.add(m.id.substring(10));
+                        }
+                    }
+                }
+                k = new Kind(camps.toArray(new String[0]));
+                break;
+            }
             default:
                 return null;
         }
@@ -516,6 +535,8 @@ final class Starts {
                 return this.portal(m, chunkX, chunkZ);
             case "jigsaw":
                 return this.jigsaw(m, chunkX, chunkZ);
+            case "nether_fossil":
+                return this.fossil(m, chunkX, chunkZ) != null;
             default:
                 return false;
         }
@@ -540,6 +561,44 @@ final class Starts {
         return true;
     }
 
+    /** The floor a fossil lies on: the first under a random height of a random column, above the lava sea. */
+    @Nullable
+    private BlockPos fossil(Member m, int chunkX, int chunkZ) {
+        Random random = StructureRandoms.start(this.seed, chunkX, chunkZ);
+        int x = (chunkX << 4) + random.nextInt(16);
+        int z = (chunkZ << 4) + random.nextInt(16);
+        int sea = this.level.seaLevel();
+        int y = HeightProviders.read(m.json.get("height")).sample(random, new HeightProviders.Context(this.level.minY, this.level.height, sea));
+        byte[] column = this.level.whole(x, z);
+        while (y > sea) {
+            boolean air = this.block(column, y) == 0;
+            y--;
+            if (air && this.block(column, y) == 2) {
+                break;
+            }
+        }
+        return y > sea && this.in(m, x, y, z) ? new BlockPos(x, y, z) : null;
+    }
+
+    private int block(byte[] column, int y) {
+        int i = y - this.level.minY;
+        return i >= 0 && i < column.length ? column[i] : 0;
+    }
+
+    /** Where the fossil of a chunk one starts in lies, or null. */
+    @Nullable
+    BlockPos fossil(int chunkX, int chunkZ) {
+        for (Group g : this.of(Collections.singletonList("minecraft:nether_fossil"))) {
+            String id = g.at(chunkX, chunkZ);
+            for (Member m : g.members) {
+                if (m.id.equals(id) && m.type.equals("nether_fossil")) {
+                    return this.fossil(m, chunkX, chunkZ);
+                }
+            }
+        }
+        return null;
+    }
+
     private boolean jigsaw(Member m, int chunkX, int chunkZ) {
         DataStructures.JigsawDef def = DataStructures.structure(new ResourceLocation(m.id));
         if (def != null) {
@@ -547,11 +606,12 @@ final class Starts {
         }
         String pool = m.json.has("start_pool") && m.json.get("start_pool").isJsonPrimitive() ? full(m.json.get("start_pool").getAsString()) : "";
         JsonElement known = pool.startsWith("minecraft:") ? Vanilla.get().json("minecraft", "starts", pool.substring(10)) : null;
-        if (known == null || m.json.has("start_jigsaw_name")) {
+        if (known == null || m.json.has("start_jigsaw_name") && known.getAsJsonArray().get(0).getAsJsonArray().size() < 7) {
             return false;
         }
         Random random = StructureRandoms.start(this.seed, chunkX, chunkZ);
-        int y = m.json.has("start_height") && m.json.getAsJsonObject("start_height").has("absolute") ? m.json.getAsJsonObject("start_height").get("absolute").getAsInt() : 0;
+        int y = !m.json.has("start_height") ? 0 : HeightProviders.read(m.json.get("start_height")).sample(random,
+                new HeightProviders.Context(this.level.minY, this.level.height, this.level.seaLevel()));
         int rotation = random.nextInt(4);
         int total = 0;
         for (JsonElement e : known.getAsJsonArray()) {
@@ -571,8 +631,16 @@ final class Starts {
         int dx = rotation == 0 ? w : rotation == 1 ? -d : rotation == 2 ? -w : d;
         int dz = rotation == 0 ? d : rotation == 1 ? w : rotation == 2 ? -d : -w;
         // The middle of a box, rounded as today.
-        int x = ((chunkX << 4) * 2 + dx) / 2;
-        int z = ((chunkZ << 4) * 2 + dz) / 2;
+        int x = chunkX << 4;
+        int z = chunkZ << 4;
+        if (m.json.has("start_jigsaw_name")) {
+            // The jigsaw of that name lies at the chunk's corner, not the piece's own.
+            int[] a = turn(of.get(4).getAsInt(), of.get(6).getAsInt(), rotation, 0, 0);
+            x -= a[0];
+            z -= a[1];
+        }
+        x = (x * 2 + dx) / 2;
+        z = (z * 2 + dz) / 2;
         if (m.json.has("project_start_to_heightmap")) {
             if (!this.column(m, x, z)) {
                 return false;
