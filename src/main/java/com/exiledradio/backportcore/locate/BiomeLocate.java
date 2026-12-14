@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.locate;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.terrain.WorldHeights;
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -236,6 +237,7 @@ public final class BiomeLocate {
         for (Biome biome : ForgeRegistries.BIOMES) {
             all.add(id(biome));
         }
+        all.addAll(PackWorlds.ids("worldgen/biome"));
         return new ArrayList<String>(all);
     }
 
@@ -243,6 +245,9 @@ public final class BiomeLocate {
     public static synchronized List<String> tags() {
         Set<String> known = new HashSet<String>(ids());
         Set<String> all = new TreeSet<String>();
+        for (String id : PackWorlds.ids("tags/worldgen/biome")) {
+            all.add("#" + id);
+        }
         for (Map.Entry<String, Set<String>> e : TAGS.entrySet()) {
             for (String member : e.getValue()) {
                 if (known.contains(member)) {
@@ -256,15 +261,20 @@ public final class BiomeLocate {
 
     /** @return a tag's members (without '#'), empty for an unknown tag */
     public static synchronized Set<String> members(String tag) {
-        Set<String> set = TAGS.get(StructureLocate.normalize(tag.startsWith("#") ? tag.substring(1) : tag));
-        return set == null ? Collections.<String>emptySet() : new LinkedHashSet<String>(set);
+        String id = StructureLocate.normalize(tag.startsWith("#") ? tag.substring(1) : tag);
+        Set<String> out = new LinkedHashSet<String>(PackWorlds.tag("worldgen/biome", id));
+        Set<String> set = TAGS.get(id);
+        if (set != null) {
+            out.addAll(set);
+        }
+        return out;
     }
 
     /** @return true if this id names a biome, or this tag is registered */
     public static synchronized boolean known(String idOrTag) {
         String key = StructureLocate.normalize(idOrTag);
         if (key.startsWith("#")) {
-            return TAGS.containsKey(key.substring(1));
+            return TAGS.containsKey(key.substring(1)) || PackWorlds.knows("tags/worldgen/biome", key.substring(1));
         }
         return ids().contains(key);
     }

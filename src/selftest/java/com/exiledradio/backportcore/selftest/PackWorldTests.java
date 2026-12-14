@@ -51,6 +51,9 @@ final class PackWorldTests {
         try {
             CommandTests.Recorder r = new CommandTests.Recorder(FMLCommonHandler.instance().getMinecraftServerInstance(), 4, null);
             List<String> out = new ArrayList<String>();
+            for (String dim : new String[] {"overworld", "the_nether", "the_end"}) {
+                r.run("execute in minecraft:" + dim + " run forceload add 0 0 170 170");
+            }
             long t = System.nanoTime();
             for (String command : java.nio.file.Files.readAllLines(file.toPath())) {
                 out.add("CMD " + command);
@@ -140,6 +143,7 @@ final class PackWorldTests {
                 }
                 try {
                     BackportCore.LOGGER.info("SELFTEST packworlds {} against 26.4: {}", d.id, PackWorldCheck.real(world, regions, 0, 0, SIDE));
+                    BackportCore.LOGGER.info("SELFTEST packworlds {} biomes against 26.4: {}", d.id, PackWorldCheck.biomes(world, regions.get(0), 0, 0, SIDE));
                 } catch (Exception e) {
                     SelfTestRunner.check("packworlds: " + d.id + " against 26.4", false, e);
                 }

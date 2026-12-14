@@ -88,6 +88,17 @@ public final class PackWorldCheck {
                 }
             }
         }
+        // The backports' own, by the rules Core gives them; those above are the same where both know one.
+        for (String kind : new String[] {"trial_chambers", "ancient_city", "trail_ruins", "nether_fossil", "abandoned_camp"}) {
+            com.exiledradio.backportcore.structure.ScatteredStructure own = com.exiledradio.backportcore.structure.ScatteredStructure.of(world, kind);
+            for (int x = -radius; own != null && x <= radius; x++) {
+                for (int z = -radius; z <= radius; z++) {
+                    if (own.startsAt(world, x, z)) {
+                        out.add("built:" + own.ruledStart(world, x, z) + " " + x + " " + z);
+                    }
+                }
+            }
+        }
         java.util.Collections.sort(out);
         java.nio.file.Files.write(to.toPath(), out, java.nio.charset.StandardCharsets.UTF_8);
         return out.size();
@@ -144,6 +155,58 @@ public final class PackWorldCheck {
             out.put((int) section.getByte("Y"), all);
         }
         return out;
+    }
+
+    /**
+     * The biomes of a real world's blocks against this one's. 26.4's are the seed's alone, so there is one to compare with.
+     */
+    public static String biomes(World world, java.io.File region, int x0, int z0, int side) throws Exception {
+        java.util.Map<String, Integer> pairs = new java.util.HashMap<String, Integer>();
+        java.util.Map<java.io.File, net.minecraft.world.chunk.storage.RegionFile> files = new java.util.HashMap<java.io.File, net.minecraft.world.chunk.storage.RegionFile>();
+        java.util.Set<String> seen = new java.util.TreeSet<String>();
+        net.minecraft.util.math.BlockPos.MutableBlockPos pos = new net.minecraft.util.math.BlockPos.MutableBlockPos();
+        int low = WorldHeights.minY(world);
+        int high = WorldHeights.maxYExclusive(world);
+        long all = 0;
+        long wrong = 0;
+        for (int cx = x0; cx < x0 + side; cx++) {
+            for (int cz = z0; cz < z0 + side; cz++) {
+                java.io.File file = new java.io.File(region, "r." + (cx >> 5) + "." + (cz >> 5) + ".mca");
+                net.minecraft.world.chunk.storage.RegionFile rf = files.get(file);
+                if (rf == null) {
+                    files.put(file, rf = new net.minecraft.world.chunk.storage.RegionFile(file));
+                }
+                java.io.DataInputStream in = rf.getChunkDataInputStream(cx & 31, cz & 31);
+                if (in == null) {
+                    continue;
+                }
+                net.minecraft.nbt.NBTTagList sections = net.minecraft.nbt.CompressedStreamTools.read(in).getTagList("sections", 10);
+                for (int n = 0; n < sections.tagCount(); n++) {
+                    net.minecraft.nbt.NBTTagCompound section = sections.getCompoundTagAt(n);
+                    int sy = section.getByte("Y") << 4;
+                    if (!section.hasKey("biomes") || sy < low || sy >= high) {
+                        continue;
+                    }
+                    net.minecraft.nbt.NBTTagCompound b = section.getCompoundTag("biomes");
+                    net.minecraft.nbt.NBTTagList palette = b.getTagList("palette", 8);
+                    long[] data = b.hasKey("data") ? (long[]) LONGS.get(b.getTag("data")) : null;
+                    int bits = Math.max(1, 32 - Integer.numberOfLeadingZeros(palette.tagCount() - 1));
+                    int per = 64 / bits;
+                    for (int i = 0; i < 4096; i++) {
+                        String theirs = palette.getStringTagAt(data == null ? 0 : (int) (data[i / per] >>> i % per * bits & (1L << bits) - 1L));
+                        theirs = theirs.indexOf(':') < 0 ? "minecraft:" + theirs : theirs;
+                        String ours = com.exiledradio.backportcore.advancement.AdventuringTime.standingIn(world, pos.setPos(cx << 4 | i & 15, sy + (i >> 8), cz << 4 | i >> 4 & 15));
+                        all++;
+                        seen.add(theirs);
+                        if (!theirs.equals(ours)) {
+                            wrong++;
+                            pairs.merge(theirs + " -> " + ours, 1, Integer::sum);
+                        }
+                    }
+                }
+            }
+        }
+        return wrong + " of " + all + " blocks have another biome; 26.4 has " + seen + (pairs.isEmpty() ? "" : "; " + pairs);
     }
 
     private static boolean same(State theirs, IBlockState is) {

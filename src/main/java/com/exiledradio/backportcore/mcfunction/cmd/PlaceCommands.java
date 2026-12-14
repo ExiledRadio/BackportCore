@@ -91,7 +91,6 @@ public final class PlaceCommands {
     static final DynamicCommandExceptionType UNKNOWN_STRUCTURE = Errors.dynamic("There is no structure with type \"%s\"");
     static final DynamicCommandExceptionType UNKNOWN_POOL = Errors.dynamic("There is no template pool with type \"%s\"");
     static final DynamicCommandExceptionType UNKNOWN_BIOME = Errors.dynamic("There is no biome with type \"%s\"");
-    static final SimpleCommandExceptionType TOO_BIG = Errors.simple("Too many blocks in the specified area (maximum 32768)");
 
     /** 1.12.2's generators for today's configured features. */
     private static final Map<String, Supplier<WorldGenerator>> VANILLA = new HashMap<String, Supplier<WorldGenerator>>();
@@ -350,19 +349,19 @@ public final class PlaceCommands {
         int minX = Math.min(a.getX(), b.getX()), maxX = Math.max(a.getX(), b.getX());
         int minY = Math.min(a.getY(), b.getY()), maxY = Math.max(a.getY(), b.getY());
         int minZ = Math.min(a.getZ(), b.getZ()), maxZ = Math.max(a.getZ(), b.getZ());
-        // today's cells are 4x4x4; the limit counts them
-        long cells = (long) ((maxX >> 2) - (minX >> 2) + 1) * ((maxY >> 2) - (minY >> 2) + 1) * ((maxZ >> 2) - (minZ >> 2) + 1);
-        if (cells > 32768) {
-            throw TOO_BIG.create();
+        // 26.4 has a biome for every block
+        long volume = (long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1);
+        if (volume > WorldCommands.limit(s)) {
+            throw Errors.dynamic2("Too many blocks in the specified volume (maximum %s, but specified %s)").create(WorldCommands.limit(s), volume);
         }
         if (com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.generator(s.world) != null) {
             int filled = com.exiledradio.backportcore.worldgen.pack.host.PackFill.fill(s.world, new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ),
                     biome, filter == null ? null : was -> matches(filter, was));
-            s.success(msg("%s biome entries set between %s, %s, %s and %s, %s, %s", filled, minX, minY, minZ, maxX, maxY, maxZ), true);
+            s.success(msg("%s biome entry/entries set between %s, %s, %s and %s, %s, %s", filled, minX, minY, minZ, maxX, maxY, maxZ), true);
             return filled;
         }
         byte to = (byte) (Biome.getIdForBiome(biome) & 255);
-        // today's count is every cell the filter lets through, already that biome or not
+        // today's count is every block the filter lets through, already that biome or not
         int matched = 0;
         List<Chunk> touched = new ArrayList<Chunk>();
         for (int x = minX; x <= maxX; x++) {
@@ -387,10 +386,9 @@ public final class PlaceCommands {
             c.markDirty();
             com.exiledradio.backportcore.mcfunction.BiomeNetwork.send(s.world, c);
         }
-        // 1.12.2's biomes are columns: every block of a matched column counts, as the 4x4x4 cells it covers would
-        int height = maxY - minY + 1;
-        int count = matched == 0 ? 0 : Math.max(1, matched * height / 64);
-        s.success(msg("%s biome entries set between %s, %s, %s and %s, %s, %s", count, minX, minY, minZ, maxX, maxY, maxZ), true);
+        // 1.12.2's biomes are columns: every block of a matched column counts
+        int count = matched * (maxY - minY + 1);
+        s.success(msg("%s biome entry/entries set between %s, %s, %s and %s, %s, %s", count, minX, minY, minZ, maxX, maxY, maxZ), true);
         return count;
     }
 

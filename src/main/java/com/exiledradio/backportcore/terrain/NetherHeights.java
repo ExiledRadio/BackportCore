@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.terrain;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -69,6 +70,10 @@ public final class NetherHeights {
     @Nullable
     private TerrainHeights terrain;
 
+    /** Where data packs make the terrain: one column of its bare ground from {@link #packBottom} up, by x and z. */
+    private final Map<Long, byte[]> packs = new HashMap<Long, byte[]>();
+    private int packBottom;
+
     private NetherHeights(World world, boolean base, @Nullable IChunkGenerator copy) {
         this.world = world;
         this.base = base;
@@ -100,6 +105,7 @@ public final class NetherHeights {
             known.put(world, heights);
         }
         heights.chunks.clear();
+        heights.packs.clear();
         heights.terrain = world.provider.getDimension() == 0 ? TerrainHeights.forWorld(world) : null;
         return heights;
     }
@@ -130,12 +136,12 @@ public final class NetherHeights {
 
     /** @return true if columns of chunks that do not exist yet are known */
     public boolean predicts() {
-        return this.copy != null;
+        return this.copy != null || PackWorlds.makes(this.world);
     }
 
     /** @return true if this column can be read now */
     public boolean known(int x, int z) {
-        return column(x >> 4, z >> 4) != null;
+        return pack(x, z) != null || column(x >> 4, z >> 4) != null;
     }
 
     /**
@@ -190,6 +196,10 @@ public final class NetherHeights {
         if (this.terrain != null) {
             return this.terrain.floor(x, z);
         }
+        byte[] pack = pack(x, z);
+        if (pack != null) {
+            return top(pack, LIQUID);
+        }
         byte[] c = column(x >> 4, z >> 4);
         if (c == null) {
             return UNKNOWN;
@@ -211,6 +221,10 @@ public final class NetherHeights {
     public int height(int x, int z) {
         if (this.terrain != null) {
             return this.terrain.height(x, z);
+        }
+        byte[] pack = pack(x, z);
+        if (pack != null) {
+            return top(pack, AIR);
         }
         byte[] c = column(x >> 4, z >> 4);
         if (c == null) {
@@ -240,7 +254,32 @@ public final class NetherHeights {
         return kind(x, y, z) == AIR;
     }
 
+    @Nullable
+    private byte[] pack(int x, int z) {
+        if (!PackWorlds.makes(this.world)) {
+            return null;
+        }
+        return this.packs.computeIfAbsent((long) x << 32 ^ (z & 0xFFFFFFFFL), key -> {
+            this.packBottom = PackWorlds.columnBottom(this.world);
+            return PackWorlds.column(this.world, x, z);
+        });
+    }
+
+    /** One above the highest block of a higher kind. */
+    private int top(byte[] pack, byte kind) {
+        int i = pack.length - 1;
+        while (i >= 0 && pack[i] <= kind) {
+            i--;
+        }
+        return this.packBottom + i + 1;
+    }
+
     private byte kind(int x, int y, int z) {
+        byte[] pack = pack(x, z);
+        if (pack != null) {
+            int i = y - this.packBottom;
+            return i >= 0 && i < pack.length ? pack[i] : AIR;
+        }
         if (y >= this.height) {
             return AIR;
         }
@@ -280,6 +319,20 @@ public final class NetherHeights {
             return known;
         }
         byte[] out = null;
+        if (PackWorlds.makes(this.world)) {
+            out = new byte[256 * this.height];
+            for (int x = 0; x < 16; x++) {
+                for (int z = 0; z < 16; z++) {
+                    byte[] pack = pack(chunkX << 4 | x, chunkZ << 4 | z);
+                    for (int y = 0; y < this.height; y++) {
+                        int i = y - this.packBottom;
+                        out[(z << 4 | x) * this.height + y] = i >= 0 && i < pack.length ? pack[i] : AIR;
+                    }
+                }
+            }
+            this.chunks.put(key, out);
+            return out;
+        }
         Chunk loaded = this.copy == null ? this.world.getChunkProvider().getLoadedChunk(chunkX, chunkZ) : null;
         if (this.copy != null) {
             out = sample(chunkX, chunkZ);

@@ -4,6 +4,7 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.structure.ScatteredPlacement;
 import com.exiledradio.backportcore.structure.ScatteredStructure;
 import com.exiledradio.backportcore.worldgen.FlatWorlds;
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -186,7 +187,7 @@ public final class StructureLocate {
             this(pos, id, null);
         }
 
-        Found(BlockPos pos, String id, @Nullable ChunkPos chunk) {
+        public Found(BlockPos pos, String id, @Nullable ChunkPos chunk) {
             this.pos = pos;
             this.id = id;
             this.chunk = chunk;
@@ -439,7 +440,17 @@ public final class StructureLocate {
                 all.add(key);
             }
         }
+        all.addAll(built());
         return new ArrayList<String>(all);
+    }
+
+    /** The game's structures data packs' dimensions build themselves. */
+    private static Set<String> built() {
+        Set<String> out = new LinkedHashSet<String>();
+        for (WorldServer world : net.minecraftforge.common.DimensionManager.getWorlds()) {
+            out.addAll(PackWorlds.built(world));
+        }
+        return out;
     }
 
     /** @return every tag with at least one member, as {@code #namespace:path}, sorted */
@@ -450,13 +461,21 @@ public final class StructureLocate {
                 all.add("#" + e.getKey());
             }
         }
+        for (String id : PackWorlds.ids("tags/worldgen/structure")) {
+            all.add("#" + id);
+        }
         return new ArrayList<String>(all);
     }
 
     /** @return a tag's members (without '#'), empty for an unknown tag */
     public static synchronized Set<String> members(String tag) {
-        Set<String> set = TAGS.get(normalize(tag.startsWith("#") ? tag.substring(1) : tag));
-        return set == null ? Collections.<String>emptySet() : new LinkedHashSet<String>(set);
+        String id = normalize(tag.startsWith("#") ? tag.substring(1) : tag);
+        Set<String> out = new LinkedHashSet<String>(PackWorlds.tag("worldgen/structure", id));
+        Set<String> set = TAGS.get(id);
+        if (set != null) {
+            out.addAll(set);
+        }
+        return out;
     }
 
     /** @return true if this id or tag names anything that can be searched for */
@@ -465,7 +484,9 @@ public final class StructureLocate {
         if (key.startsWith("#")) {
             return !members(key).isEmpty() || FINDERS.containsKey(key);
         }
-        return SET_OF.containsKey(key) || FINDERS.containsKey(key);
+        return SET_OF.containsKey(key) || FINDERS.containsKey(key) || built().contains(key)
+                // a pack's that no set starts is a structure all the same
+                || !key.startsWith("minecraft:") && PackWorlds.knows("worldgen/structure", key);
     }
 
     /**
@@ -517,6 +538,18 @@ public final class StructureLocate {
             wanted = allowed;
         }
 
+        // What a data pack's dimension builds itself is where its generator says.
+        List<Placement> placements = new ArrayList<Placement>();
+        List<Set<String>> placementIds = new ArrayList<Set<String>>();
+        Set<String> own = new LinkedHashSet<String>(wanted);
+        own.retainAll(PackWorlds.built(world));
+        Found inRings = null;
+        if (!own.isEmpty()) {
+            inRings = PackWorlds.locate(world, from, own, placements, placementIds);
+            wanted = new ArrayList<String>(wanted);
+            wanted.removeAll(own);
+        }
+
         Map<SetEntry, Set<String>> bySet = new LinkedHashMap<SetEntry, Set<String>>();
         List<String> byFinder = new ArrayList<String>();
         synchronized (StructureLocate.class) {
@@ -536,8 +569,6 @@ public final class StructureLocate {
         }
 
         Unavailable why = null;
-        List<Placement> placements = new ArrayList<Placement>();
-        List<Set<String>> placementIds = new ArrayList<Set<String>>();
         for (Map.Entry<SetEntry, Set<String>> e : bySet.entrySet()) {
             Placement p = null;
             try {
@@ -560,8 +591,8 @@ public final class StructureLocate {
             }
         }
 
-        Found best = null;
-        double bestDistance = Double.MAX_VALUE;
+        Found best = inRings;
+        double bestDistance = inRings == null ? Double.MAX_VALUE : from.distanceSq(inRings.pos);
         for (String id : byFinder) {
             BlockPos pos;
             try {
