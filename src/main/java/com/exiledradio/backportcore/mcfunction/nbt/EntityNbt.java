@@ -172,7 +172,7 @@ public final class EntityNbt {
         if (modern.getBoolean("FromBucket") && "tadpole".equals(path(e))) {
             legacy.setBoolean("PersistenceRequired", true);
         }
-        e.readFromNBT(legacy);
+        com.exiledradio.backportcore.worn.AnimalGear.reread(e, () -> e.readFromNBT(legacy));
         EntityExtras.apply(e);
     }
 

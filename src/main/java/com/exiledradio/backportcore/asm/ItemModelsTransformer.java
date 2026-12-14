@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.asm;
 
 import net.minecraft.launchwrapper.IClassTransformer;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.InsnList;
@@ -19,13 +20,17 @@ import org.objectweb.asm.tree.VarInsnNode;
  * <li>{@code RenderItem.getItemModelWithOverrides}: the stack's model, if a picked pack has one;</li>
  * <li>{@code RenderItem.renderItem(ItemStack, IBakedModel)}: draws such a model;</li>
  * <li>{@code ForgeHooksClient.shouldCauseReequipAnimation}: {@code hand_animation_on_swap};</li>
- * <li>{@code ItemRenderer.renderItemInFirstPerson}: {@code swap_animation_scale}.</li>
+ * <li>{@code ItemRenderer.renderItemInFirstPerson}: {@code swap_animation_scale};</li>
+ * <li>{@code EntityLivingBase.updateItemUse}, {@code renderBrokenItemStack} and {@code ParticleBreaking}: crumbs of the
+ *     model's particle picture.</li>
  * </ul>
  */
 public final class ItemModelsTransformer implements IClassTransformer {
 
     static final String PATCH = "P195";
     private static final String HOOKS = "com/exiledradio/backportcore/client/modernpacks/ItemModelHooks";
+    private static final String CRUMBS = "com/exiledradio/backportcore/item/Crumbs";
+    private static final String LIVING = "Lnet/minecraft/entity/EntityLivingBase;";
     private static final String STACK = "Lnet/minecraft/item/ItemStack;";
     private static final String MODEL = "Lnet/minecraft/client/renderer/block/model/IBakedModel;";
     private static final String ASKS = STACK + "Lnet/minecraft/world/World;Lnet/minecraft/entity/EntityLivingBase;";
@@ -84,6 +89,57 @@ public final class ItemModelsTransformer implements IClassTransformer {
                 m.instructions.insert(h);
                 Asm.applied(PATCH, "item models (ItemRenderer)");
                 return Asm.write(node);
+            }
+            case "net.minecraft.entity.EntityLivingBase": {
+                ClassNode node = Asm.read(basicClass);
+                MethodNode[] both = {Asm.method(node, "updateItemUse", "func_184584_a", "(" + STACK + "I)V"),
+                        Asm.method(node, "renderBrokenItemStack", "func_70669_a", "(" + STACK + ")V")};
+                for (MethodNode m : both) {
+                    if (m == null) {
+                        Asm.skipped(PATCH, "item models (EntityLivingBase)", "updateItemUse or renderBrokenItemStack not found");
+                        return basicClass;
+                    }
+                }
+                for (MethodNode m : both) {
+                    for (AbstractInsnNode i : m.instructions.toArray()) {
+                        if (i.getOpcode() == Opcodes.RETURN) {
+                            InsnList h = new InsnList();
+                            load(h, 0);
+                            h.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CRUMBS, "done", "(" + LIVING + ")V", false));
+                            m.instructions.insertBefore(i, h);
+                        }
+                    }
+                    InsnList h = new InsnList();
+                    load(h, 0, 1);
+                    h.add(new MethodInsnNode(Opcodes.INVOKESTATIC, CRUMBS, "fly", "(" + LIVING + STACK + ")V", false));
+                    m.instructions.insert(h);
+                }
+                Asm.applied(PATCH, "item models (EntityLivingBase)");
+                return Asm.write(node);
+            }
+            case "net.minecraft.client.particle.ParticleBreaking": {
+                ClassNode node = Asm.read(basicClass);
+                for (MethodNode m : node.methods) {
+                    if (m.name.equals("<init>") && m.desc.equals("(Lnet/minecraft/world/World;DDDLnet/minecraft/item/Item;I)V")) {
+                        for (AbstractInsnNode i : m.instructions.toArray()) {
+                            if (i.getOpcode() == Opcodes.RETURN) {
+                                InsnList h = new InsnList();
+                                load(h, 0, 1);
+                                for (int d = 2; d < 8; d += 2) {
+                                    h.add(new VarInsnNode(Opcodes.DLOAD, d));
+                                }
+                                load(h, 8);
+                                h.add(new VarInsnNode(Opcodes.ILOAD, 9));
+                                h.add(call("crumb", "(Lnet/minecraft/client/particle/Particle;Lnet/minecraft/world/World;DDDLnet/minecraft/item/Item;I)V"));
+                                m.instructions.insertBefore(i, h);
+                            }
+                        }
+                        Asm.applied(PATCH, "item models (ParticleBreaking)");
+                        return Asm.write(node);
+                    }
+                }
+                Asm.skipped(PATCH, "item models (ParticleBreaking)", "constructor not found");
+                return basicClass;
             }
             case "net.minecraftforge.client.ForgeHooksClient": {
                 ClassNode node = Asm.read(basicClass);

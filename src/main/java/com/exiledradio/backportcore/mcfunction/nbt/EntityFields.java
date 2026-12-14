@@ -226,12 +226,14 @@ final class EntityFields {
                 for (String key : new String[] {"ArmorItem", "DecorItem", "body_armor_item"}) {
                     out.setTag(key, body.copy());
                 }
+                com.exiledradio.backportcore.worn.AnimalGear.save(out, "body", body, chance(modern, "body"));
             }
             if (worn.hasKey("saddle", 10)) {
                 NBTTagCompound saddle = item(worn.getCompoundTag("saddle"));
                 out.setTag("SaddleItem", saddle.copy());
                 out.setTag("saddle", saddle);
                 out.setBoolean("Saddle", !saddle.isEmpty());
+                com.exiledradio.backportcore.worn.AnimalGear.save(out, "saddle", saddle, chance(modern, "saddle"));
             }
         }
         potion(modern, out);
@@ -307,6 +309,11 @@ final class EntityFields {
             }
             forge.setTag(CARRIED, carried);
         }
+    }
+
+    private static float chance(NBTTagCompound modern, String slot) {
+        NBTTagCompound chances = modern.getCompoundTag("drop_chances");
+        return chances.hasKey(slot, 99) ? chances.getFloat(slot) : 0.085F;
     }
 
     private static NBTTagCompound item(NBTTagCompound modern) {
@@ -828,6 +835,12 @@ final class EntityFields {
         for (String key : new String[] {"SaddleItem", "saddle"}) {
             if (raw.getCompoundTag(key).hasKey("id", 8) && !worn.hasKey("saddle")) {
                 worn.setTag("saddle", EntityNbt.itemToModern(raw.getCompoundTag(key)));
+            }
+        }
+        NBTTagCompound kept = com.exiledradio.backportcore.worn.AnimalGear.saved(raw);
+        for (String key : kept == null ? new String[0] : new String[] {"body", "saddle"}) {
+            if (kept.getCompoundTag(key).hasKey("id", 8) && !worn.hasKey(key) && (key.equals("body") || !raw.hasKey("Saddle", 99) || raw.getBoolean("Saddle"))) {
+                worn.setTag(key, EntityNbt.itemToModern(kept.getCompoundTag(key)));
             }
         }
         if (raw.getBoolean("Saddle") && !worn.hasKey("saddle")) {

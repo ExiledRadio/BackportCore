@@ -234,7 +234,7 @@ public final class Slots {
     }
 
     private static Slot entitySlot(Entity e, String family, int i) {
-        if (family.startsWith("weapon") || family.startsWith("armor.")) {
+        if (family.startsWith("weapon") || family.startsWith("armor.") || family.equals("saddle")) {
             if (!(e instanceof EntityLivingBase)) {
                 return null;
             }
@@ -254,7 +254,9 @@ public final class Slots {
                 case "armor.feet":
                     return equipment(l, EntityEquipmentSlot.FEET);
                 case "armor.body":
-                    return e instanceof AbstractHorse ? horseChest((AbstractHorse) e, 1) : null;
+                    return gear(l, false);
+                case "saddle":
+                    return gear(l, true);
                 default:
                     return null;
             }
@@ -318,7 +320,6 @@ public final class Slots {
             AbstractHorse h = (AbstractHorse) e;
             switch (family) {
                 case "horse.saddle":
-                case "saddle":
                     return horseChest(h, 0);
                 case "horse.armor":
                     return horseChest(h, 1);
@@ -332,6 +333,25 @@ public final class Slots {
             return inventory((IInventory) e, i);
         }
         return null;
+    }
+
+    /** {@code armor.body} and {@code saddle}, which every mob has. */
+    private static Slot gear(EntityLivingBase l, boolean saddle) {
+        if (l instanceof EntityPlayer || l instanceof net.minecraft.entity.item.EntityArmorStand) {
+            return null;
+        }
+        return new Slot() {
+            @Override
+            public ItemStack get() {
+                return com.exiledradio.backportcore.worn.AnimalGear.get(l, saddle);
+            }
+
+            @Override
+            public boolean set(ItemStack stack) {
+                com.exiledradio.backportcore.worn.AnimalGear.set(l, saddle, stack);
+                return true;
+            }
+        };
     }
 
     private static Slot horseChest(AbstractHorse h, int i) {
