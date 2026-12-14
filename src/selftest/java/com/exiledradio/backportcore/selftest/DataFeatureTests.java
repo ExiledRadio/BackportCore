@@ -54,6 +54,14 @@ final class DataFeatureTests {
         }
     }
 
+    /** An entity of a structure file that hangs in a block, at today's place: a 32nd off the side it is on. */
+    private static String hung(String id, int[] in, String more) {
+        net.minecraft.util.EnumFacing f = more.startsWith("facing") ? net.minecraft.util.EnumFacing.byHorizontalIndex(more.charAt(7) - '0')
+                : net.minecraft.util.EnumFacing.byIndex(more.charAt(7) - '0');
+        return "{blockPos:[" + in[0] + "," + in[1] + "," + in[2] + "],pos:[" + (in[0] + 0.5 - f.getXOffset() * 0.46875) + "d," + (in[1] + 0.5) + "d,"
+                + (in[2] + 0.5 - f.getZOffset() * 0.46875) + "d],nbt:{id:\"minecraft:" + id + "\",block_pos:[I;8,-58,47]," + more + "}}";
+    }
+
     static void schedule() {
         structureContent();
         then(1, "data features", w -> {
@@ -107,6 +115,101 @@ final class DataFeatureTests {
             check("data features: an unknown feature is left out", DataFeatures.place(w, floor.up(), random, json("'bcst:none'")) == null
                     && DataFeatures.place(w, floor.up(), random, json("{'type':'bcst:none'}")) == null && !DataFeatures.has("bcst:none"));
             clear(w, floor);
+        });
+
+        then(1, "frames, paintings and leaves in structures", w -> {
+            BlockPos at = new BlockPos(w.getSpawnPoint().getX(), 210, w.getSpawnPoint().getZ());
+            // Leaves with a frame on each side (two share each corner's block), as Enchants Plus' Christmas tree has them.
+            StringBuilder e = new StringBuilder();
+            // Leaves at 1 0 1, 0 0 1 and 1 0 0. The block at 2 0 0 has none south or west of it but 1 0 0.
+            int[][] cells = {{0, 0, 2}, {1, 0, 2}, {2, 0, 1}, {2, 0, 0}};
+            int[] sides = {3, 3, 5, 5};
+            for (int i = 0; i < 4; i++) {
+                e.append(i == 0 ? "" : ",").append(hung("item_frame", cells[i], "Facing:" + sides[i] + "b,Invisible:1b,Item:{id:\"minecraft:stone\",count:1}"));
+            }
+            // Two frames in the corner's block, 0 0 0: one on the leaves south of it, one on those east of it.
+            e.append(',').append(hung("item_frame", new int[] {0, 0, 0}, "Facing:2b,Item:{id:\"minecraft:stone\",count:1}"));
+            e.append(',').append(hung("item_frame", new int[] {0, 0, 0}, "Facing:4b,Item:{id:\"minecraft:stone\",count:1}"));
+            e.append(',').append(hung("painting", new int[] {2, 0, 3}, "facing:2b,variant:\"minecraft:aztec2\""));
+            NBTTagCompound nbt = JsonToNBT.getTagFromJson("{DataVersion:4671,size:[3,1,5],palette:[{Name:\"minecraft:oak_leaves\",Properties:"
+                    + "{persistent:\"true\",distance:\"7\"}},{Name:\"minecraft:oak_leaves\",Properties:{persistent:\"false\"}},{Name:\"minecraft:stone\"}],"
+                    + "blocks:[{state:0,pos:[1,0,1]},{state:0,pos:[0,0,1]},{state:1,pos:[1,0,0]},{state:2,pos:[2,0,4]}],entities:[" + e + "]}");
+            ModernTemplate t = ModernTemplate.read(new ResourceLocation(SelfTestMod.MOD_ID, "frames"), nbt);
+            for (Rotation r : Rotation.values()) {
+                for (net.minecraft.util.Mirror m : net.minecraft.util.Mirror.values()) {
+                    net.minecraft.util.math.AxisAlignedBB all = new net.minecraft.util.math.AxisAlignedBB(at).grow(8);
+                    for (net.minecraft.entity.EntityHanging h : w.getEntitiesWithinAABB(net.minecraft.entity.EntityHanging.class, all)) {
+                        h.setDead();
+                        w.removeEntityDangerously(h);
+                    }
+                    for (BlockPos p : BlockPos.getAllInBox(at.add(-6, 0, -6), at.add(6, 0, 6))) {
+                        w.setBlockToAir(p);
+                    }
+                    t.place(w, at, TemplatePlacement.of(r, m));
+                    int hung = 0;
+                    int hidden = 0;
+                    String wrong = "";
+                    for (net.minecraft.entity.EntityHanging h : w.getEntitiesWithinAABB(net.minecraft.entity.EntityHanging.class, all)) {
+                        hung++;
+                        hidden += h.isInvisible() ? 1 : 0;
+                        boolean fixed = com.exiledradio.backportcore.entity.HangingRules.isFixed(h);
+                        if (!h.onValidSurface() || !fixed && w.isAirBlock(h.getHangingPosition().offset(h.facingDirection.getOpposite()))) {
+                            wrong += h + " facing " + h.facingDirection + "; ";
+                        }
+                        if (h instanceof net.minecraft.entity.item.EntityPainting
+                                && ((net.minecraft.entity.item.EntityPainting) h).art != net.minecraft.entity.item.EntityPainting.EnumArt.AZTEC_2) {
+                            wrong += "picture " + ((net.minecraft.entity.item.EntityPainting) h).art;
+                        }
+                    }
+                    check("structure frames and paintings stay on the wall they were on: " + r + " " + m, hung == 7 && hidden == 4 && wrong.isEmpty(),
+                            hung + " hung, " + hidden + " invisible; " + wrong);
+                }
+            }
+            net.minecraft.block.state.IBlockState kept = com.exiledradio.backportcore.structure.ModernPalette
+                    .resolve("minecraft:oak_leaves[persistent=true]").state;
+            net.minecraft.block.state.IBlockState grown = com.exiledradio.backportcore.structure.ModernPalette
+                    .resolve("minecraft:oak_leaves[persistent=false]").state;
+            check("structure leaves marked persistent never decay", !kept.getValue(net.minecraft.block.BlockLeaves.DECAYABLE)
+                    && grown.getValue(net.minecraft.block.BlockLeaves.DECAYABLE), kept);
+            for (net.minecraft.entity.Entity h : w.getEntitiesWithinAABB(net.minecraft.entity.EntityHanging.class,
+                    new net.minecraft.util.math.AxisAlignedBB(at).grow(8))) {
+                h.setDead();
+            }
+            for (BlockPos p : BlockPos.getAllInBox(at.add(-6, 0, -6), at.add(6, 0, 6))) {
+                w.setBlockToAir(p);
+            }
+            net.minecraft.entity.item.EntityItemFrame f = new net.minecraft.entity.item.EntityItemFrame(w, at, net.minecraft.util.EnumFacing.NORTH);
+            NBTTagCompound data = new NBTTagCompound();
+            f.writeEntityToNBT(data);
+            data.setBoolean("Invisible", true);
+            data.setBoolean("Fixed", true);
+            f.readEntityFromNBT(data);
+            data = new NBTTagCompound();
+            f.writeEntityToNBT(data);
+            check("item frames keep Invisible and Fixed", f.isInvisible() && data.getBoolean("Invisible") && data.getBoolean("Fixed")
+                    && f.onValidSurface() && !f.attackEntityFrom(net.minecraft.util.DamageSource.GENERIC, 1), data);
+            check("a structure's bed has its tile entity, with no data of its own",
+                    com.exiledradio.backportcore.structure.StructureSteps.tile(w, at, Blocks.BED.getDefaultState()
+                            .withProperty(net.minecraft.block.BlockBed.PART, net.minecraft.block.BlockBed.EnumPartType.HEAD), null)
+                            instanceof net.minecraft.tileentity.TileEntityBed);
+        });
+
+        then(1, "leads seen from either end", w -> {
+            BlockPos at = new BlockPos(w.getSpawnPoint().getX(), 210, w.getSpawnPoint().getZ());
+            net.minecraft.entity.passive.EntityCow mob = new net.minecraft.entity.passive.EntityCow(w);
+            EntityZombie holder = new EntityZombie(w);
+            mob.setPosition(at.getX() + 4, at.getY(), at.getZ());
+            holder.setPosition(at.getX(), at.getY(), at.getZ());
+            w.spawnEntity(mob);
+            w.spawnEntity(holder);
+            boolean none = com.exiledradio.backportcore.entity.LeadSync.leads(mob).isEmpty()
+                    && com.exiledradio.backportcore.entity.LeadSync.leads(holder).isEmpty();
+            mob.setLeashHolder(holder, true);
+            check("a lead is sent with the mob on it and with its holder", none && com.exiledradio.backportcore.entity.LeadSync.leads(mob).size() == 1
+                    && com.exiledradio.backportcore.entity.LeadSync.leads(holder).size() == 1);
+            mob.clearLeashed(false, false);
+            mob.setDead();
+            holder.setDead();
         });
 
         then(1, "chest halves in structures", w -> {

@@ -98,6 +98,7 @@ final class RegistryPackTests {
                     + "\"spawn_conditions\":[{\"priority\":9,\"condition\":{\"type\":\"minecraft:biome\",\"biomes\":\"minecraft:the_void\"}}]}");
             write("data/" + NS + "/cat_variant/tux.json", "{\"asset_id\":\"" + NS + ":entity/cat/tux\",\"spawn_conditions\":[{\"priority\":0}]}");
             write("data/" + NS + "/banner_pattern/sun.json", "{\"asset_id\":\"minecraft:sun\",\"translation_key\":\"block." + NS + ".banner.sun\"}");
+            write("data/" + NS + "/banner_pattern/moon.json", "{\"asset_id\":\"" + NS + ":moon\",\"translation_key\":\"block." + NS + ".banner.moon\"}");
             write("data/minecraft/jukebox_song/13.json", "{\"sound_event\":\"minecraft:music_disc.13\",\"description\":{\"text\":\"13\"},"
                     + "\"length_in_seconds\":10.0,\"comparator_output\":15}");
             // Trades: one added to the farmer's first level; the armorer draws three; the butcher's first level is the data's.
@@ -178,6 +179,8 @@ final class RegistryPackTests {
             BannerPattern sun = BannerPatterns.legacy(NS + ":sun");
             check("registries: a pack's banner pattern", sun != null && (NS + ":sun").equals(sun.getHashname())
                     && "sun".equals(BannerPatterns.fileName(sun)) && (NS + ":sun").equals(sun.getHashname()), sun);
+            BannerPattern moon = BannerPatterns.legacy(NS + ":moon");
+            check("registries: a pattern's picture in the pack's namespace", moon != null && (NS + "/moon").equals(BannerPatterns.fileName(moon)), moon);
             check("registries: 1.12.2's patterns by today's id", BannerPatterns.legacy("minecraft:creeper") == BannerPattern.CREEPER
                     && BannerPatterns.legacy("rhombus") == BannerPattern.RHOMBUS_MIDDLE
                     && "minecraft:small_stripes".equals(BannerPatterns.id(BannerPattern.STRIPE_SMALL)), null);

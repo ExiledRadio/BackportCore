@@ -106,6 +106,7 @@ public final class BackportCore {
             com.exiledradio.backportcore.client.modernpacks.ModernPacks.install();
             com.exiledradio.backportcore.presentation.client.VanillaAssetPack.install();
             com.exiledradio.backportcore.client.modernpacks.ModernNamesPack.install();
+            com.exiledradio.backportcore.datapack.client.PackBannerPatterns.install();
             com.exiledradio.backportcore.presentation.versions.client.Look115Client.start();
             com.exiledradio.backportcore.presentation.client.HighContrastPack.install();
         }
@@ -154,6 +155,8 @@ public final class BackportCore {
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.freeze.FreezeEvents());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.entity.GolemStep());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.entity.GolemFight());
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.entity.HangingRules());
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.entity.LeadSync());
         com.exiledradio.backportcore.settings.SettingsNetwork.init();
         com.exiledradio.backportcore.presentation.CommandUsageNetwork.init();
         // The Game Rules screen's server side and Create World's chosen rules (gamerules/).

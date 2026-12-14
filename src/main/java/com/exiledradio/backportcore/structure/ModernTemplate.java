@@ -929,6 +929,18 @@ public final class ModernTemplate {
             nbt.setString("id", ModernPalette.entity(nbt.getString("id")));
         }
         fixItems(nbt);
+        boolean hanging = com.exiledradio.backportcore.entity.HangingRules.handles(ModernPalette.full(original.getString("id")));
+        if (hanging) {
+            if (!nbt.hasKey("id", Constants.NBT.TAG_STRING)) {
+                return;
+            }
+            // By the block it is in and the side it faces: its own position is on the edge of two blocks.
+            nbt.setInteger("TileX", blockPos.getX());
+            nbt.setInteger("TileY", blockPos.getY());
+            nbt.setInteger("TileZ", blockPos.getZ());
+            com.exiledradio.backportcore.entity.HangingRules.setFacing(nbt, placement.rotation.rotate(
+                    placement.mirror.mirror(com.exiledradio.backportcore.entity.HangingRules.facing(nbt))));
+        }
         Entity entity;
         try {
             entity = EntityList.createEntityFromNBT(nbt, world);
@@ -937,6 +949,10 @@ public final class ModernTemplate {
             return;
         }
         if (entity == null) {
+            return;
+        }
+        if (hanging) {
+            world.spawnEntity(entity);
             return;
         }
         float yaw = entity.getMirroredYaw(placement.mirror);

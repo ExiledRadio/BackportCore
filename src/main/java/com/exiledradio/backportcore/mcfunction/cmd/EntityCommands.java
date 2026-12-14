@@ -8,6 +8,7 @@ import com.exiledradio.backportcore.brigadier.builder.ArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.context.CommandContext;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
 import com.exiledradio.backportcore.mcfunction.Errors;
+import com.exiledradio.backportcore.entity.HangingRules;
 import com.exiledradio.backportcore.mcfunction.Source;
 import com.exiledradio.backportcore.mcfunction.arg.Coords;
 import com.exiledradio.backportcore.mcfunction.arg.EntityArg;
@@ -304,6 +305,9 @@ public final class EntityCommands {
         }
         NBTTagCompound tag = nbt == null ? new NBTTagCompound() : EntityNbt.toLegacy(nbt);
         tag.setString("id", legacy.toString());
+        if (nbt != null && HangingRules.handles(id.toString()) && !HangingRules.toLegacy(id.toString(), nbt, tag)) {
+            throw Errors.simple("Unable to summon entity").create();
+        }
         Entity e = AnvilChunkLoader.readWorldEntityPos(tag, w, pos.x, pos.y, pos.z, true);
         if (e == null) {
             throw Errors.simple("Unable to summon entity").create();

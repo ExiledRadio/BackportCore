@@ -54,9 +54,6 @@ refuses them), as with a mod.
 
 What 1.12.2 cannot do for one world:
 
-- Village & Pillage Backport's loom makes its list of banner patterns once per game. A new pattern from a world's pack is
-  not in it; banners from commands, loot and structures show it. The Data Packs screen names such a pack in yellow
-  (`datapack.StartupOnly`). From the global folder, after a restart, the loom has it.
 - A banner pattern stays in 1.12.2's list in memory until the game closes (Java cannot remove an enum constant). Nothing uses it.
 - JEI and HEI read recipes once as you join; a `/reload` may need a rejoin to show there.
 - A new song needs a disc: 1.12.2 has no item that plays any song, so a pack's song changes one of the discs in the game.
@@ -100,7 +97,7 @@ behaves exactly as before.
 | Trim patterns and materials | Core's smithing | New ones get a template (`template_item`, or the pack's `smithing_trim` recipe) and an ingredient. A 1.21.5+ material without an ingredient loads; items given the `provides_trim_material` component make it. Colors are the description's. Textures come from a resource pack (palettes at `textures/trims/color_palettes/` or 26.x's `textures/palettes/trim/`); a material with no palette texture is drawn in its color. JEI/HEI's Smithing page lists pack materials (below). |
 | Paintings (and `tags/painting_variant`) | Tricky Trials | New paintings, 1 to 16 blocks a side; `#placeable` decides which a placed painting can be. 1.12.2's 26 stay its own. |
 | Wolf, frog, cat, pig, cow and chicken variants | Trails & Tales, Wild Update, Village & Pillage, Tricky Trials | Spawn conditions (biome, structure, moon brightness) and priority as today; textures as each version names them. Pig, cow and chicken models are `normal`, `cold`, `warm`. |
-| Banner patterns (and `tags/banner_pattern`) | 1.12.2's banners | New patterns get a texture (`asset_id`, from a resource pack) and work in loot (`set_banner_pattern`), commands and NBT. Village & Pillage's loom lists those of global packs. |
+| Banner patterns (and `tags/banner_pattern`) | 1.12.2's banners | New patterns get a texture (`asset_id`, from a resource pack) and work in loot (`set_banner_pattern`), commands and NBT. Village & Pillage's loom offers them as the `no_item_required` and `pattern_item/...` tags say, a pattern item with several designs included. |
 | Jukebox songs | Core, Game Drops | Comparator output and, with Game Drops, the length a playlist waits. |
 | Villager trades and trade sets (and `tags/villager_trade`) | Core, Village & Pillage | 26.1's files. Adding to a set's tag adds trades; changing a set, removing a trade or changing one of 26.1's makes the pool the data's (trades other mods add through Core stay). `amount` sets how many a level or a wanderer pool draws. `merchant_predicate` reads the villager's biome type. |
 

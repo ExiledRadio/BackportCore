@@ -151,6 +151,11 @@ public final class EntityNbt {
             net.minecraft.util.ResourceLocation known = com.exiledradio.backportcore.mcfunction.cmd.EntityCommands
                     .legacyEntity(com.exiledradio.backportcore.util.ResourceIds.of(id));
             out.setString("id", known == null ? com.exiledradio.backportcore.structure.ModernPalette.entity(id) : known.toString());
+            String full = com.exiledradio.backportcore.util.ResourceIds.of(id).toString();
+            if (com.exiledradio.backportcore.entity.HangingRules.handles(full)
+                    && !com.exiledradio.backportcore.entity.HangingRules.toLegacy(full, modern, out)) {
+                out.removeTag("id"); // nothing here can hang there, so it is left out
+            }
         }
         return out;
     }
