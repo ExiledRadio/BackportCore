@@ -141,6 +141,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             NativeTriggersTransformer.class.getName(),
             ThrowableTransformer.class.getName(),
             HangingTransformer.class.getName(),
+            JoinTransformer.class.getName(),
     };
 
     @Override

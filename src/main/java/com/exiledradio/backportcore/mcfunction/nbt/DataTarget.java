@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.mcfunction.Errors;
 import com.exiledradio.backportcore.mcfunction.Source;
 import com.exiledradio.backportcore.mcfunction.Storage;
 import com.exiledradio.backportcore.mcfunction.arg.Selector;
+import com.exiledradio.backportcore.structure.BlockNbt;
 
 import com.google.gson.JsonObject;
 
@@ -47,18 +48,14 @@ public abstract class DataTarget {
         return new DataTarget() {
             @Override
             public NBTTagCompound get() {
-                return EntityNbt.blockToModern(te.writeToNBT(new NBTTagCompound()));
+                return BlockNbt.view(te);
             }
 
             @Override
             public void set(NBTTagCompound nbt) {
-                NBTTagCompound legacy = EntityNbt.blockToLegacy(nbt);
-                legacy.setInteger("x", pos.getX());
-                legacy.setInteger("y", pos.getY());
-                legacy.setInteger("z", pos.getZ());
-                legacy.setString("id", te.writeToNBT(new NBTTagCompound()).getString("id"));
-                te.readFromNBT(legacy);
-                te.markDirty();
+                NBTTagCompound wanted = nbt.copy();
+                BothNames.block(get(), wanted);
+                BlockNbt.load(te, wanted, null, 0, false);
                 IBlockState state = world.getBlockState(pos);
                 world.notifyBlockUpdate(pos, state, state, 3);
             }
@@ -87,7 +84,9 @@ public abstract class DataTarget {
                 if (e instanceof EntityPlayer) {
                     throw Errors.simple("Unable to modify player data").create();
                 }
-                EntityNbt.write(e, nbt);
+                NBTTagCompound wanted = nbt.copy();
+                BothNames.entity(get(), wanted);
+                EntityNbt.write(e, wanted);
             }
 
             @Override
@@ -142,7 +141,7 @@ public abstract class DataTarget {
                 BlockPos pos = new BlockPos(coord(p[0], s.pos.x), coord(p[1], s.pos.y), coord(p[2], s.pos.z));
                 TileEntity te = s.world.getTileEntity(pos);
                 if (te != null) {
-                    out.add(EntityNbt.blockToModern(te.writeToNBT(new NBTTagCompound())));
+                    out.add(BlockNbt.view(te));
                 }
             }
         }

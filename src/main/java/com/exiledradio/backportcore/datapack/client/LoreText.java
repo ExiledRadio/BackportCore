@@ -2,6 +2,8 @@ package com.exiledradio.backportcore.datapack.client;
 
 import java.util.List;
 
+import com.exiledradio.backportcore.join.LoreKey;
+
 import net.minecraft.client.resources.I18n;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -38,12 +40,9 @@ public final class LoreText {
         List<String> lines = event.getToolTip();
         for (int i = 0; i < lore.tagCount(); i++) {
             String line = lore.getStringTagAt(i);
-            int at = 0;
-            while (at + 1 < line.length() && line.charAt(at) == '§') {
-                at += 2;
-            }
-            String key = line.substring(at);
-            if (key.indexOf('.') > 0 && key.indexOf(' ') < 0 && I18n.hasKey(key)) {
+            int at = LoreKey.at(line);
+            String key = at < 0 ? "" : line.substring(at);
+            if (at >= 0 && I18n.hasKey(key)) {
                 int in = lines.indexOf(BEFORE + line);
                 if (in >= 0) {
                     lines.set(in, BEFORE + line.substring(0, at) + I18n.format(key));

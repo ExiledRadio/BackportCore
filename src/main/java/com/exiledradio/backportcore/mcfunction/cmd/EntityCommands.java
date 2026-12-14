@@ -303,7 +303,9 @@ public final class EntityCommands {
         if (legacy == null) {
             throw Errors.UNKNOWN_ENTITY.create(id);
         }
-        NBTTagCompound tag = nbt == null ? new NBTTagCompound() : EntityNbt.toLegacy(nbt);
+        NBTTagCompound named = nbt == null ? new NBTTagCompound() : nbt.copy();
+        named.setString("id", id.toString());
+        NBTTagCompound tag = EntityNbt.toLegacy(named);
         tag.setString("id", legacy.toString());
         if (nbt != null && HangingRules.handles(id.toString()) && !HangingRules.toLegacy(id.toString(), nbt, tag)) {
             throw Errors.simple("Unable to summon entity").create();
