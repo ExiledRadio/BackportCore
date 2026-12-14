@@ -110,7 +110,8 @@ final class NetherTests {
         ModernPalette.entity("minecraft:piglin", new ResourceLocation("minecraft", "zombie_pigman"));
         ModernPalette.entity("minecraft:piglin_brute", new ResourceLocation("minecraft", "zombie_pigman"));
         MapGenStructureIO.registerStructure(TestBastion.Start.class, "BCST_Bastion");
-        ScatteredStructure.register(TestBastion.KIND, world -> world.provider.getDimension() == -1 ? new TestBastion() : null);
+        ScatteredStructure.register(TestBastion.KIND, world -> world.provider.getDimension() == -1 && !com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.makes(world)
+                ? new TestBastion() : null);
         MinecraftForge.EVENT_BUS.register(new NetherTests.Cascades());
         try {
             populating = Chunk.class.getDeclaredField("populating");
