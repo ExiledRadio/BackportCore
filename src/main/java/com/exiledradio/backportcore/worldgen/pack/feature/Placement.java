@@ -141,6 +141,15 @@ public abstract class Placement {
                 }
             };
         }
+        if (type.equals("carving_mask") && o.get("step").getAsString().equals("liquid")) {
+            // Where underwater caves were carved before 1.21.5; there have been none of those since 1.18.
+            return new Repeat() {
+                @Override
+                int count(Rng random, Pos at) {
+                    return 0;
+                }
+            };
+        }
         return type.equals("count_on_every_layer") ? layers(Numbers.whole(o.get("count"))) : null;
     }
 

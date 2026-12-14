@@ -360,22 +360,23 @@ public final class PlaceCommands {
             s.success(msg("%s biome entry/entries set between %s, %s, %s and %s, %s, %s", filled, minX, minY, minZ, maxX, maxY, maxZ), true);
             return filled;
         }
-        byte to = (byte) (Biome.getIdForBiome(biome) & 255);
+        int to = Biome.getIdForBiome(biome);
         // today's count is every block the filter lets through, already that biome or not
         int matched = 0;
         List<Chunk> touched = new ArrayList<Chunk>();
         for (int x = minX; x <= maxX; x++) {
             for (int z = minZ; z <= maxZ; z++) {
                 Chunk c = s.world.getChunk(x >> 4, z >> 4);
-                byte[] array = c.getBiomeArray();
+                int[] array = com.exiledradio.backportcore.worldgen.pack.host.Chunk112.ids(c);
                 int i = (z & 15) << 4 | (x & 15);
-                Biome was = Biome.getBiome(array[i] & 255);
+                Biome was = Biome.getBiome(array[i]);
                 if (filter != null && !matches(filter, was)) {
                     continue;
                 }
                 matched++;
                 if (array[i] != to) {
                     array[i] = to;
+                    com.exiledradio.backportcore.worldgen.pack.host.Chunk112.change(c, array);
                     if (!touched.contains(c)) {
                         touched.add(c);
                     }

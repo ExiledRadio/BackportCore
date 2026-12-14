@@ -321,3 +321,4 @@ backportcore.general.movement.swimming.tooltip=1.13's swimming: sprint with your
 backportcore.datapacks.needs_global=%s: some of it only works from config/backportcore/datapacks, after a restart
 backportcore.datapacks.not_packs=Not a data pack: %s
 backportcore.datapacks.all_worlds=all worlds
+backportcore.datapacks.biomes_missed=%s of the biomes in this world's data packs did not fit: the game has room for %s in all. A similar biome is in the place of each. The mod Roughly Enough IDs (REID) or Just Enough IDs (JEID) makes room for all of them.

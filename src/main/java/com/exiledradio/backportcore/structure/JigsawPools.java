@@ -71,8 +71,8 @@ public final class JigsawPools {
     }
 
     /**
-     * Assets with today's own small village pieces (villagers, cats, golem, animals, decor), their pools and the
-     * village processor lists, which data packs' structures name and no backport has under those names. Read last.
+     * Assets with today's own village and pillager outpost pieces, their pools and their processor lists, which data
+     * packs' structures name and no backport has in today's form (Village &amp; Pillage keeps its own in another). Read last.
      */
     private static final String VANILLA = "backportcore_vanilla";
 
@@ -358,12 +358,36 @@ public final class JigsawPools {
             if (found == location && "minecraft".equals(location.getNamespace()) && WorldFiles.template(location) == null
                     && exists(VANILLA, "structure", location.getPath(), ".nbt")) {
                 found = new ResourceLocation(VANILLA, location.getPath());
+            } else if (found == location && "minecraft".equals(location.getNamespace()) && WorldFiles.template(location) == null) {
+                ResourceLocation then = new ResourceLocation("minecraft", formerPath(location.getPath()));
+                found = !then.equals(location) && exists("minecraft", "structures", then.getPath(), ".nbt") ? then : location;
             }
         }
         synchronized (JigsawPools.class) {
             TEMPLATES.put(location, found);
         }
         return found;
+    }
+
+    /** @return what 1.12.2 calls one of its own templates that 1.13 gave another name */
+    private static String formerPath(String path) {
+        if (path.startsWith("igloo/")) {
+            return "igloo/igloo_" + path.substring(6);
+        }
+        if (path.startsWith("fossil/")) {
+            // fossil/spine_1_coal was fossils/fossil_spine_01_coal.
+            return "fossils/fossil_" + path.substring(7).replace("_", "_0").replace("_0coal", "_coal");
+        }
+        if (path.startsWith("end_city/")) {
+            String name = path.substring(9);
+            return "endcity/" + (name.equals("third_floor_2") ? "third_floor_c" : name.endsWith("_floor_1") ? name.substring(0, name.length() - 2) : name);
+        }
+        if (path.startsWith("woodland_mansion/")) {
+            String name = path.substring(17);
+            boolean first = name.endsWith("_1") && (name.startsWith("carpet_") || name.startsWith("indoors_"));
+            return "mansion/" + (first ? name.substring(0, name.length() - 2) : name);
+        }
+        return path;
     }
 
     /** Where each template was found is looked up again ({@code /reload}). */

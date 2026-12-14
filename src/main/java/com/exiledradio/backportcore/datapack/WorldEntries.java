@@ -44,7 +44,15 @@ public final class WorldEntries {
 
         void settle() {
             if (!this.registry.containsKey(this.value.getRegistryName())) {
-                put(this.registry, this.value, -1);
+                try {
+                    put(this.registry, this.value, -1);
+                } catch (IllegalStateException e) {
+                    if (!(this.value instanceof net.minecraft.world.biome.Biome)) {
+                        throw e;
+                    }
+                    // Numbers the save keeps for mods that are gone count too, and only now are known.
+                    com.exiledradio.backportcore.worldgen.pack.host.PackBiomes.unfit((net.minecraft.world.biome.Biome) this.value);
+                }
             }
         }
     }
@@ -52,6 +60,7 @@ public final class WorldEntries {
     private static final List<Entry<?>> ADDED = new ArrayList<Entry<?>>();
     private static Method add;
     private static Field availability;
+    private static Field max;
 
     private WorldEntries() {
     }
@@ -141,6 +150,20 @@ public final class WorldEntries {
             if (locked) {
                 reg.freeze();
             }
+        }
+    }
+
+    /** How many more entries a registry has numbers for. */
+    public static synchronized int room(IForgeRegistry<?> registry, int highest) {
+        try {
+            if (max == null) {
+                max = ForgeRegistry.class.getDeclaredField("max");
+                max.setAccessible(true);
+            }
+            int last = Math.min(highest, max.getInt(registry));
+            return last + 1 - bits((ForgeRegistry<?>) registry).get(0, last + 1).cardinality();
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("the numbers left in a registry can't be counted", e);
         }
     }
 

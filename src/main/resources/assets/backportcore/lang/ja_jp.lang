@@ -1804,3 +1804,4 @@ gui.packSelection.search=検索…
 backportcore.datapacks.needs_global=%s: 一部の内容は config/backportcore/datapacks に入れてゲームを再起動しないと使えません
 backportcore.datapacks.not_packs=データパックではありません: %s
 backportcore.datapacks.all_worlds=すべてのワールド
+backportcore.datapacks.biomes_missed=このワールドのデータパックのバイオーム%s個が入りきりませんでした。ゲームに入るのは全部で%s個です。代わりによく似たバイオームが使われます。Mod「Roughly Enough IDs (REID)」または「Just Enough IDs (JEID)」を入れるとすべて入ります。

@@ -14,7 +14,6 @@ import net.minecraft.world.gen.structure.StructureBoundingBox;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 import java.util.function.IntBinaryOperator;
@@ -171,10 +170,6 @@ public abstract class JigsawElement {
         final ResourceLocation location;
         final ModernProcessors.ProcessorList processors;
         final boolean legacy;
-        @Nullable
-        private List<ModernTemplate.Jigsaw> sorted;
-        /** The template they are of: {@code /reload} reads it again. */
-        private java.lang.ref.WeakReference<ModernTemplate> sortedOf;
 
         Single(JsonObject json, String projection, ResourceLocation location, ModernProcessors.ProcessorList processors, boolean legacy) {
             super(json, projection);
@@ -192,6 +187,10 @@ public abstract class JigsawElement {
             return ModernTemplate.load(JigsawPools.templateId(this.location));
         }
 
+        private ModernTemplate.Frame frame() {
+            return ModernTemplate.frame(JigsawPools.templateId(this.location));
+        }
+
         /** @return the template's name as the pool file gives it */
         ResourceLocation location() {
             return this.location;
@@ -199,16 +198,7 @@ public abstract class JigsawElement {
 
         @Override
         public List<Connector> connectors(BlockPos pos, Rotation rotation) {
-            ModernTemplate template = loadTemplate();
-            List<ModernTemplate.Jigsaw> jigsaws = this.sorted;
-            if (jigsaws == null || this.sortedOf.get() != template) {
-                // Today's StructureTemplate keeps blocks with data sorted by y, then x, then z.
-                jigsaws = new ArrayList<ModernTemplate.Jigsaw>(template.jigsaws());
-                jigsaws.sort(Comparator.<ModernTemplate.Jigsaw>comparingInt(j -> j.pos.getY())
-                        .thenComparingInt(j -> j.pos.getX()).thenComparingInt(j -> j.pos.getZ()));
-                this.sorted = jigsaws;
-                this.sortedOf = new java.lang.ref.WeakReference<ModernTemplate>(template);
-            }
+            List<ModernTemplate.Jigsaw> jigsaws = frame().jigsaws;
             TemplatePlacement placement = TemplatePlacement.of(rotation, Mirror.NONE);
             List<Connector> out = new ArrayList<Connector>(jigsaws.size());
             for (ModernTemplate.Jigsaw j : jigsaws) {
@@ -220,7 +210,7 @@ public abstract class JigsawElement {
 
         @Override
         public StructureBoundingBox box(BlockPos pos, Rotation rotation) {
-            return loadTemplate().boundingBox(pos, TemplatePlacement.of(rotation, Mirror.NONE));
+            return frame().box(pos, TemplatePlacement.of(rotation, Mirror.NONE));
         }
 
         @Override

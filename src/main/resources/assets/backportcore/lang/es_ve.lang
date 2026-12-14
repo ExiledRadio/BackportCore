@@ -1804,3 +1804,4 @@ gui.packSelection.search=Buscar...
 backportcore.datapacks.needs_global=%s: una parte solo funciona desde config/backportcore/datapacks, después de reiniciar el juego
 backportcore.datapacks.not_packs=No es un paquete de datos: %s
 backportcore.datapacks.all_worlds=todos los mundos
+backportcore.datapacks.biomes_missed=%s biomas de los paquetes de datos de este mundo no cupieron: el juego tiene lugar para %s en total. En lugar de cada uno hay un bioma parecido. El mod Roughly Enough IDs (REID) o Just Enough IDs (JEID) hace lugar para todos.

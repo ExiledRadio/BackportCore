@@ -301,3 +301,4 @@ backportcore.general.movement.swimming.tooltip=1.13的游泳：头部在水下�
 backportcore.datapacks.needs_global=%s：部分内容只有放入 config/backportcore/datapacks 并重启游戏后才有效
 backportcore.datapacks.not_packs=不是数据包：%s
 backportcore.datapacks.all_worlds=所有世界
+backportcore.datapacks.biomes_missed=此世界的数据包中有%s个生物群系放不下：游戏总共只能容纳%s个。它们的位置会使用相似的生物群系。安装模组Roughly Enough IDs（REID）或Just Enough IDs（JEID）后即可全部容纳。

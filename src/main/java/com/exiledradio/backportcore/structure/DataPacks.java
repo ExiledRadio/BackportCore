@@ -86,6 +86,8 @@ public final class DataPacks {
         /** The format this root's files are written for; null for jars and structure packs (today's or 1.12.2's ids). */
         @Nullable
         PackFormat format;
+        /** The newest data pack format it says it is for, 0 when it says none. */
+        int newest;
 
         /** @return the format the file at this path is written for (the layer it comes from, for a layered pack) */
         @Nullable
@@ -352,6 +354,7 @@ public final class DataPacks {
             root.format = base.format;
             root.source = p.file;
             root.filters = p.meta.filters;
+            root.newest = p.meta.newestFormat() == null ? 0 : p.meta.newestFormat().major;
             return root;
         } catch (IOException | RuntimeException e) {
             BackportCore.LOGGER.error("Could not read data pack {}.", p.file, e);
@@ -479,6 +482,11 @@ public final class DataPacks {
                 }
             }
             return out;
+        }
+
+        @Override
+        public int format() {
+            return this.root.newest;
         }
 
         @Override

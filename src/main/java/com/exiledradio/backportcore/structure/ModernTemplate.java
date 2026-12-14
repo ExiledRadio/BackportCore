@@ -76,26 +76,13 @@ import java.util.Set;
  */
 public final class ModernTemplate {
 
-    private static final Map<ResourceLocation, Held> CACHE = new HashMap<ResourceLocation, Held>();
-    /** Templates of more blocks than this go when memory runs short, and are read again when next needed. */
-    private static final int LARGE = 4096;
-
-    /** A template read once: for good, or a large one for as long as there is room. */
-    private static final class Held {
-        @Nullable
-        private final ModernTemplate kept;
-        private final java.lang.ref.SoftReference<ModernTemplate> soft;
-
-        Held(ModernTemplate template) {
-            this.kept = template.blocks.size() > LARGE ? null : template;
-            this.soft = new java.lang.ref.SoftReference<ModernTemplate>(template);
-        }
-
-        @Nullable
-        ModernTemplate get() {
-            return this.kept != null ? this.kept : this.soft.get();
-        }
-    }
+    /** How many blocks the loaded templates may have together: about a tenth of the memory the game may use. */
+    private static final long MOST_BLOCKS = Math.max(1000000L, Runtime.getRuntime().maxMemory() / 1000L);
+    /** The loaded ones, the one asked for longest ago first; it is let go when they have too many blocks together. */
+    private static final Map<ResourceLocation, ModernTemplate> CACHE = new LinkedHashMap<ResourceLocation, ModernTemplate>(64, 0.75F, true);
+    private static long blocksLoaded;
+    /** What laying out a structure needs of each template, kept. */
+    private static final Map<ResourceLocation, Frame> FRAMES = new HashMap<ResourceLocation, Frame>();
     /** Templates read from the world's own files, or missing from every jar: read again by the next Generate. */
     private static final Set<ResourceLocation> FROM_WORLD = new LinkedHashSet<ResourceLocation>();
 
@@ -115,6 +102,48 @@ public final class ModernTemplate {
     /** Per palette, its entries resolved; filled on first placement. */
     @Nullable
     private ModernPalette.Resolved[][] resolved;
+
+    /** A template without its blocks: how large it is and where another piece may join on. */
+    static final class Frame {
+        final BlockPos size;
+        /** As today's StructureTemplate keeps blocks with data: by y, then x, then z. */
+        final List<Jigsaw> jigsaws;
+
+        Frame(ModernTemplate t) {
+            this.size = t.size;
+            List<Jigsaw> sorted = new ArrayList<Jigsaw>(t.jigsaws);
+            sorted.sort(java.util.Comparator.<Jigsaw>comparingInt(j -> j.pos.getY()).thenComparingInt(j -> j.pos.getX()).thenComparingInt(j -> j.pos.getZ()));
+            this.jigsaws = Collections.unmodifiableList(sorted);
+        }
+
+        StructureBoundingBox box(BlockPos origin, TemplatePlacement placement) {
+            return boundingBox(this.size, origin, placement);
+        }
+    }
+
+    /** @return the frame of a template, reading its file only the first time */
+    static Frame frame(ResourceLocation id) {
+        synchronized (CACHE) {
+            Frame known = FRAMES.get(id);
+            if (known != null) {
+                return known;
+            }
+        }
+        Frame out = new Frame(load(id));
+        synchronized (CACHE) {
+            FRAMES.put(id, out);
+        }
+        return out;
+    }
+
+    /** Lets go of the templates asked for longest ago, never of the last one. Call with the lock of {@link #CACHE}. */
+    private static void makeRoom() {
+        java.util.Iterator<ModernTemplate> it = CACHE.values().iterator();
+        while (blocksLoaded > MOST_BLOCKS && CACHE.size() > 1 && it.hasNext()) {
+            blocksLoaded -= it.next().blocks.size();
+            it.remove();
+        }
+    }
 
     private static final class Entry {
         final BlockPos pos;
@@ -363,8 +392,7 @@ public final class ModernTemplate {
      */
     public static ModernTemplate load(ResourceLocation id) {
         synchronized (CACHE) {
-            Held held = CACHE.get(id);
-            ModernTemplate known = held == null ? null : held.get();
+            ModernTemplate known = CACHE.get(id);
             if (known != null) {
                 return known;
             }
@@ -380,7 +408,9 @@ public final class ModernTemplate {
             template = read(id, tag);
         }
         synchronized (CACHE) {
-            CACHE.put(id, new Held(template));
+            ModernTemplate before = CACHE.put(id, template);
+            blocksLoaded += template.blocks.size() - (before == null ? 0 : before.blocks.size());
+            makeRoom();
             if (fromWorld[0]) {
                 FROM_WORLD.add(id);
             }
@@ -660,11 +690,15 @@ public final class ModernTemplate {
 
     /** @return the box this template fills in the world */
     public StructureBoundingBox boundingBox(BlockPos origin, TemplatePlacement placement) {
-        if (this.size.getX() <= 0 || this.size.getY() <= 0 || this.size.getZ() <= 0) {
+        return boundingBox(this.size, origin, placement);
+    }
+
+    private static StructureBoundingBox boundingBox(BlockPos size, BlockPos origin, TemplatePlacement placement) {
+        if (size.getX() <= 0 || size.getY() <= 0 || size.getZ() <= 0) {
             return new StructureBoundingBox(origin, origin);
         }
         BlockPos a = worldPos(origin, BlockPos.ORIGIN, placement);
-        BlockPos b = worldPos(origin, this.size.add(-1, -1, -1), placement);
+        BlockPos b = worldPos(origin, size.add(-1, -1, -1), placement);
         return new StructureBoundingBox(a, b);
     }
 
@@ -1253,6 +1287,8 @@ public final class ModernTemplate {
     public static void clearCache() {
         synchronized (CACHE) {
             CACHE.clear();
+            FRAMES.clear();
+            blocksLoaded = 0L;
             FROM_WORLD.clear();
         }
     }
@@ -1264,7 +1300,9 @@ public final class ModernTemplate {
     public static void forgetWorldTemplates() {
         synchronized (CACHE) {
             for (ResourceLocation id : FROM_WORLD) {
-                CACHE.remove(id);
+                ModernTemplate t = CACHE.remove(id);
+                blocksLoaded -= t == null ? 0 : t.blocks.size();
+                FRAMES.remove(id);
             }
             FROM_WORLD.clear();
         }

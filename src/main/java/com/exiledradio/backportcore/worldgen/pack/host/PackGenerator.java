@@ -57,8 +57,11 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Makes the chunks of a dimension as the world's data packs describe it. {@link #generateChunk} gives a chunk with its
@@ -72,7 +75,18 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
     public final PackDimension dimension;
     private final WorldServer world;
     final Level level;
+    /** The ids of the biomes this dimension can have. */
+    private final Set<String> possible = new java.util.HashSet<String>();
     private final Pipeline pipeline;
+    /** Every one whose world is open. */
+    private static final Set<PackGenerator> OPEN = new java.util.LinkedHashSet<PackGenerator>();
+    /** What the waiting chunks of every dimension take. */
+    private static final AtomicLong WAITING = new AtomicLong();
+    private final long chunkSize;
+    private volatile long counted;
+    /** When a chunk was last asked for, and the thread that asked. */
+    private volatile long asked = System.nanoTime();
+    private volatile Thread server;
     private final ExecutorService workers;
     @Nullable
     private final ChunkStore store;
@@ -99,6 +113,9 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         this.world = world;
         this.dimension = dimension;
         this.level = level;
+        for (com.exiledradio.backportcore.worldgen.pack.biome.PackBiome b : level.possible()) {
+            this.possible.add(b.id);
+        }
         this.biomes = biomes;
         this.sky = world.provider.hasSkyLight();
         this.low = Math.max(level.minY, WorldHeights.minY(world));
@@ -106,22 +123,37 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         this.store = folder == null ? null : new ChunkStore(new File(folder, "backportcore_unfinished"));
         final int threads = Math.max(1, Math.min(6, Runtime.getRuntime().availableProcessors() - 2));
         final AtomicInteger number = new AtomicInteger();
-        this.workers = Executors.newFixedThreadPool(threads, task -> {
+        ThreadPoolExecutor pool = new ThreadPoolExecutor(threads, threads, 10L, TimeUnit.SECONDS, new LinkedBlockingQueue<Runnable>(), task -> {
             Thread t = new Thread(task, "Pack terrain " + dimension.id + " #" + number.incrementAndGet());
             t.setDaemon(true);
             t.setPriority(Thread.NORM_PRIORITY - 1);
             return t;
         });
+        pool.allowCoreThreadTimeOut(true);
+        synchronized (OPEN) {
+            OPEN.add(this);
+        }
+        this.workers = pool;
         level.features.templates = new PackTemplates();
         boolean built = world.getWorldInfo().isMapFeaturesEnabled();
         // A chunk that waits takes about 4 bytes a block.
         long size = 256L * level.height * 4L + 20000L;
+        this.chunkSize = size;
         int most = (int) Math.max(256L, Math.min(1536L, Runtime.getRuntime().maxMemory() / 12L / size));
         this.building = built ? new PackStructures() : null;
         this.pipeline = new Pipeline(level, this.workers, this.building, this::failed, this.store, most);
         this.structures = built ? new Structures112(world, this, this.workers) : null;
         BackportCore.LOGGER.info("Data pack world generation: {} from its packs, y {} to {}, {} threads, at most {} chunks waiting.", dimension.id,
                 level.minY, level.minY + level.height - 1, threads, most);
+    }
+
+    boolean canHave(Set<String> biomes) {
+        for (String b : biomes) {
+            if (this.possible.contains(b)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void failed(Placed feature, RuntimeException e) {
@@ -157,6 +189,51 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         return this.pipeline;
     }
 
+    /** The world ticks. A dimension nobody has asked for a chunk in a while lets its waiting chunks go. */
+    void tick() {
+        if (this.counted > 0L && System.nanoTime() - this.asked > 30000000000L) {
+            this.rest();
+        }
+    }
+
+    private void rest() {
+        this.pipeline.rest();
+        this.count();
+    }
+
+    private void count() {
+        long now = (long) this.pipeline.waiting() * this.chunkSize;
+        WAITING.addAndGet(now - this.counted);
+        this.counted = now;
+    }
+
+    /**
+     * When the waiting chunks of all dimensions together take a quarter of the memory, the dimensions asked longest ago
+     * let theirs go: a pack may have dozens, and a server nobody is on doesn't tick them. Only those this thread serves.
+     */
+    private void makeRoom() {
+        this.count();
+        long most = Runtime.getRuntime().maxMemory() / 4L;
+        while (WAITING.get() > most) {
+            PackGenerator oldest = null;
+            synchronized (OPEN) {
+                for (PackGenerator g : OPEN) {
+                    if (g != this && g.counted > 0L && g.server == this.server && (oldest == null || g.asked - oldest.asked < 0L)) {
+                        oldest = g;
+                    }
+                }
+            }
+            long before = oldest == null ? 0L : oldest.counted;
+            if (oldest == null || this.asked - oldest.asked < 1000000000L) {
+                return;
+            }
+            oldest.rest();
+            if (oldest.counted == before) {
+                return;
+            }
+        }
+    }
+
     /** The world saves. */
     void save() {
         this.pipeline.save();
@@ -165,6 +242,11 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
     /** The world is gone. */
     void close() {
         this.workers.shutdownNow();
+        synchronized (OPEN) {
+            OPEN.remove(this);
+        }
+        WAITING.addAndGet(-this.counted);
+        this.counted = 0L;
         if (this.store != null) {
             this.store.close();
         }
@@ -198,6 +280,9 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         }
         chunk.generateSkylightMap();
         this.pipeline.ahead(x, z, AHEAD);
+        this.asked = System.nanoTime();
+        this.server = Thread.currentThread();
+        this.makeRoom();
         this.chunks++;
         this.nanos += System.nanoTime() - t;
         return chunk;
