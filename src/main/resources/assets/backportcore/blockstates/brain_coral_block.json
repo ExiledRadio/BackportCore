@@ -2,9 +2,6 @@
  "variants": {
   "normal": {
    "model": "backportcore:modern/brain_coral_block"
-  },
-  "inventory": {
-   "model": "backportcore:modern/brain_coral_block"
   }
  }
 }

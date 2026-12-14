@@ -2,9 +2,6 @@
  "variants": {
   "normal": {
    "model": "backportcore:modern/poplar_sapling"
-  },
-  "inventory": {
-   "model": "backportcore:modern/poplar_sapling"
   }
  }
 }

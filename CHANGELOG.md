@@ -198,6 +198,13 @@
     `if items`; an item carrying it is that trim material at the smithing table (`ArmorTrims.material`). 26.x trim
     materials with no ingredient now load. Palettes are read from 26.x's `textures/palettes/trim/` too; with no
     palette texture at all, the trim is drawn in the material's tooltip color.
+*   Supplied blocks (Core's copies of switched-off or missing backports' blocks) have their right icon. The generator wrote an `inventory`
+    variant into each blockstate, which Forge takes over `models/item/<name>.json`: copper chests and decorated pots had no icon,
+    saplings, flowers, fungi, roots and dry grass showed their crossed block model. Door copies have their name (it looked for `item.`, not `tile.`).
+*   A copy whose owner is installed with that feature switched off is in no creative tab and not in JEI, and has no recipes. The
+    settings say "Off, nothing is registered". Structures and worlds that use the block still have it (`SuppliedBlocks.switchedOff`).
+*   `tools/iconcheck/iconcheck.py`: a client check of every item's icon and name and every block placed and used, with every feature
+    on, every feature off, and each one off.
 
 # 1.8.1
 

@@ -2,9 +2,6 @@
  "variants": {
   "normal": {
    "model": "backportcore:modern/sulfur_bricks"
-  },
-  "inventory": {
-   "model": "backportcore:modern/sulfur_bricks"
   }
  }
 }
