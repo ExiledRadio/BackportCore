@@ -530,6 +530,11 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         }
 
         @Override
+        public boolean caveAir(int x, int y, int z) {
+            return this.region.get(x, y, z).block.equals("minecraft:cave_air");
+        }
+
+        @Override
         public boolean entity(Entity entity) {
             return Entities.hand(this.region, entity);
         }

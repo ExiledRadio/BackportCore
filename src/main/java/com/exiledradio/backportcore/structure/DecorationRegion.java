@@ -75,6 +75,11 @@ public final class DecorationRegion extends World {
             set(x, y, z, net.minecraft.init.Blocks.DIRT.getDefaultState(), false, null);
         }
 
+        /** @return whether the air here is a cave's, which today's game tells from the sky's. Since 1.9.0. */
+        default boolean caveAir(int x, int y, int z) {
+            return false;
+        }
+
         /** An entity of the game's own structures, to come into the world with its chunk. @return false where none can */
         default boolean entity(Entity entity) {
             return false;
@@ -115,6 +120,11 @@ public final class DecorationRegion extends World {
      */
     public int ground(String heightmap, int x, int z) {
         return this.target.readable(x, z) ? this.target.height(heightmap, x, z) : this.target.minY();
+    }
+
+    /** @return whether a block of air is today's {@code cave_air}. Since 1.9.0. */
+    public boolean caveAir(BlockPos pos) {
+        return !isOutsideBuildHeight(pos) && this.target.readable(pos.getX(), pos.getZ()) && this.target.caveAir(pos.getX(), pos.getY(), pos.getZ());
     }
 
     /** @param on whether water and lava read as stone, for pieces 1.12.2 does not build where they touch any */
