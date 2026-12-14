@@ -44,6 +44,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Random;
 
 import static com.exiledradio.backportcore.mcfunction.Engine.argument;
@@ -114,10 +115,12 @@ public final class WorldCommands {
                 .then(weather("thunder", 3600, 15600)));
 
         // ---- playsound
-        ArgumentBuilder<Source, ?> sound = argument("sound", Ids.id());
-        for (SoundCategory cat : SoundCategory.values()) {
-            String name = cat.getName();
-            sound.then(literal(name).then(argument("targets", EntityArg.players())
+        // Since 1.20.2 the source and whom it is for may be left out: the one who runs it hears it.
+        ArgumentBuilder<Source, ?> sound = argument("sound", Ids.id())
+                .executes(ctx -> playsound(ctx, SoundCategory.MASTER, ctx.getSource().pos, 1, 1, 0));
+        for (Map.Entry<String, SoundCategory> e : soundSources().entrySet()) {
+            SoundCategory cat = e.getValue();
+            sound.then(literal(e.getKey()).executes(ctx -> playsound(ctx, cat, ctx.getSource().pos, 1, 1, 0)).then(argument("targets", EntityArg.players())
                     .executes(ctx -> playsound(ctx, cat, ctx.getSource().pos, 1, 1, 0))
                     .then(argument("pos", Coords.vec3())
                             .executes(ctx -> playsound(ctx, cat, Coords.vec3(ctx, "pos"), 1, 1, 0))
@@ -135,8 +138,9 @@ public final class WorldCommands {
         // ---- stopsound
         ArgumentBuilder<Source, ?> stopTargets = argument("targets", EntityArg.players()).executes(ctx -> stopsound(ctx, null, null));
         stopTargets.then(literal("*").then(argument("sound", Ids.id()).executes(ctx -> stopsound(ctx, null, Ids.id(ctx, "sound")))));
-        for (SoundCategory cat : SoundCategory.values()) {
-            stopTargets.then(literal(cat.getName()).executes(ctx -> stopsound(ctx, cat, null))
+        for (Map.Entry<String, SoundCategory> e : soundSources().entrySet()) {
+            SoundCategory cat = e.getValue();
+            stopTargets.then(literal(e.getKey()).executes(ctx -> stopsound(ctx, cat, null))
                     .then(argument("sound", Ids.id()).executes(ctx -> stopsound(ctx, cat, Ids.id(ctx, "sound")))));
         }
         d.register(literal("stopsound").requires(level(2)).then(stopTargets));
@@ -451,11 +455,32 @@ public final class WorldCommands {
 
     // ---- sound
 
+    /** Today's sound sources: 1.12.2's, and {@code ui} (1.21.6), which is heard at the main volume here. */
+    private static Map<String, SoundCategory> soundSources() {
+        Map<String, SoundCategory> out = new java.util.LinkedHashMap<String, SoundCategory>();
+        for (SoundCategory cat : SoundCategory.values()) {
+            out.put(cat.getName(), cat);
+        }
+        out.put("ui", SoundCategory.MASTER);
+        return out;
+    }
+
+    /** The players a sound command names, or the one who runs it where it names none. */
+    private static Collection<EntityPlayerMP> listeners(CommandContext<Source> ctx) throws CommandSyntaxException {
+        for (com.exiledradio.backportcore.brigadier.context.ParsedCommandNode<Source> n : ctx.getNodes()) {
+            if (n.getNode().getName().equals("targets")) {
+                return EntityArg.getPlayers(ctx, "targets");
+            }
+        }
+        net.minecraft.entity.Entity self = ctx.getSource().entity;
+        return self instanceof EntityPlayerMP ? java.util.Collections.singletonList((EntityPlayerMP) self) : java.util.Collections.<EntityPlayerMP>emptyList();
+    }
+
     private static int playsound(CommandContext<Source> ctx, SoundCategory cat, Vec3d pos, float volume, float pitch, float minVolume) throws CommandSyntaxException {
         ResourceLocation sound = Ids.id(ctx, "sound");
         double range = Math.pow(volume > 1 ? volume * 16 : 16, 2);
         int n = 0;
-        for (EntityPlayerMP p : EntityArg.getPlayers(ctx, "targets")) {
+        for (EntityPlayerMP p : listeners(ctx)) {
             double dx = pos.x - p.posX;
             double dy = pos.y - p.posY;
             double dz = pos.z - p.posZ;
