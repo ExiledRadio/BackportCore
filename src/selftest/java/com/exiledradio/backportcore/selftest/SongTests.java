@@ -189,6 +189,11 @@ final class SongTests {
     }
 
     private static void hoppers(WorldServer w) {
+        // What the clicks above threw out lies at a random spot; the hopper would take it.
+        for (net.minecraft.entity.item.EntityItem e : w.getEntitiesWithinAABB(net.minecraft.entity.item.EntityItem.class,
+                new net.minecraft.util.math.AxisAlignedBB(AT).grow(6.0D))) {
+            w.removeEntityDangerously(e);
+        }
         TileEntityJukebox te = place(w, AT);
         w.setBlockState(AT.up(), Blocks.HOPPER.getDefaultState());
         TileEntityHopper top = (TileEntityHopper) w.getTileEntity(AT.up());
@@ -198,7 +203,8 @@ final class SongTests {
         top.setInventorySlotContents(1, s);
         top.update();
         check("songs: a hopper puts one in, and only a song", te.getRecord().getItem() == Items.STICK && Jukeboxes.isPlaying(te)
-                && top.getStackInSlot(0).getItem() == Items.DIAMOND && top.getStackInSlot(1).getCount() == 1, te.getRecord());
+                && top.getStackInSlot(0).getItem() == Items.DIAMOND && top.getStackInSlot(1).getCount() == 1,
+                te.getRecord() + " " + Jukeboxes.isPlaying(te) + " " + top.getStackInSlot(0) + " " + top.getStackInSlot(1));
         w.setBlockToAir(AT.up());
         BlockPos below = AT.down();
         w.setBlockState(below, Blocks.HOPPER.getDefaultState());

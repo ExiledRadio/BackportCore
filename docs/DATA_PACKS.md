@@ -142,6 +142,7 @@ Resource packs' `post_effect/*.json` (1.21.2 to 26.4) and the shaders they name 
   (1.20). A shader the driver refuses is logged once and left out.
 - With an OptiFine shader pack on, core shaders are off and effects still show.
 - Not drawn: `transparency` (1.12.2 has no Fabulous graphics). Clouds of 1.21.6 and later packs need a driver with GLSL 1.50.
+  Clouds of 1.21.2 to 1.21.5 packs fade by the render distance, as those versions drew them.
 - F3 lists the effects that show ("Post Effects", off until turned on in Debug Options).
 
 In JEI or HEI, each smithing template's trim page cycles through every trimmable armor piece in every trim material
