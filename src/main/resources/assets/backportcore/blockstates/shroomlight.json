@@ -2,9 +2,6 @@
  "variants": {
   "normal": {
    "model": "backportcore:modern/shroomlight"
-  },
-  "inventory": {
-   "model": "backportcore:modern/shroomlight"
   }
  }
 }

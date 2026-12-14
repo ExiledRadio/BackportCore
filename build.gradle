@@ -263,7 +263,16 @@ if (project.hasProperty('selftest')) {
 			include 'com/exiledradio/backportcore/selftest/holdshots/**'
 		}
 	}
+	// Icons, names and placed blocks with features switched off, in a real instance: see selftest/iconcheck/IconCheckMod.
+	// `gradlew iconCheckJar reobfIconCheckJar -Pselftest=all`.
+	task iconCheckJar(type: Jar) {
+		classifier = 'iconcheck'
+		from(sourceSets.main.output) {
+			include 'com/exiledradio/backportcore/selftest/iconcheck/**'
+		}
+	}
 	reobf {
+		iconCheckJar { mappingType = 'SEARGE' }
 		swimShotsJar { mappingType = 'SEARGE' }
 		holdShotsJar { mappingType = 'SEARGE' }
 		hudShotsJar { mappingType = 'SEARGE' }

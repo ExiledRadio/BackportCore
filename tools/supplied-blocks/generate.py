@@ -892,8 +892,7 @@ def blockstate(jar, name, out_name, shape, models, textures, half=None):
         conv = [conv_model(e) for e in entries]
         k = ','.join('%s=%s' % kv for kv in sorted(props.items())) or 'normal'
         variants[k] = conv if len(conv) > 1 else conv[0]
-    if 'normal' in variants:
-        variants['inventory'] = variants['normal']
+    # No 'inventory' variant: Forge would take it over models/item/<name>.json (a chest's renderer, a sapling's flat icon).
     write(os.path.join(RES, 'blockstates', out_name + '.json'), json.dumps({'variants': variants}, indent=1) + '\n')
 
 WALLS = {'sign': 'wall_sign', 'hanging_sign': 'wall_hanging_sign'}
