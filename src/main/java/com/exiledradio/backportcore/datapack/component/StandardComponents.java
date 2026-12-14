@@ -1901,11 +1901,11 @@ public final class StandardComponents {
         if (page.isJsonPrimitive()) {
             String s = page.getAsString();
             if ((ctx.format == null || !ctx.inlineText()) && Nbt.looksJson(s)) {
-                return s;
+                return com.exiledradio.backportcore.mcfunction.text.Texts.fallbacks(s);
             }
             return ITextComponent.Serializer.componentToJson(new TextComponentString(s));
         }
-        return page.toString();
+        return com.exiledradio.backportcore.mcfunction.text.Texts.fallbacks(page).toString();
     }
 
     static UUID uuid(JsonElement e) {

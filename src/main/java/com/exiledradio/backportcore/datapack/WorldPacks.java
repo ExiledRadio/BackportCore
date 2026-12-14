@@ -124,6 +124,7 @@ public final class WorldPacks {
             com.exiledradio.backportcore.datapack.client.WorldPackSyncClient.rebuildLater(books);
         }
         WorldPackSync.loaded(server);
+        PackResources.loaded(server);
     }
 
     /** Server stopped: the world's recipes and tags go, so the next world in this game does not see them. */
@@ -137,6 +138,7 @@ public final class WorldPacks {
         }
         WorldTags.clear();
         WorldPackSync.serverStopped();
+        PackResources.closed();
         WorldEntries.closed();
         com.exiledradio.backportcore.enchantment.ModernEnchantments.worldClosed();
         com.exiledradio.backportcore.supply.SuppliedBlocks.worldClosed();

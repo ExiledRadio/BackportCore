@@ -377,7 +377,26 @@ public final class EntityCommands {
                 yaw = faced.rot.y;
                 pitch = faced.rot.x;
             }
-            teleport(e, s.world, to.x, to.y, to.z, yaw, pitch, EnumSet.noneOf(SPacketPlayerPosLook.EnumFlags.class));
+            EnumSet<SPacketPlayerPosLook.EnumFlags> by = EnumSet.noneOf(SPacketPlayerPosLook.EnumFlags.class);
+            Coords.World at = loc instanceof Coords.World ? (Coords.World) loc : null;
+            if (at == null || at.xRelative()) {
+                by.add(SPacketPlayerPosLook.EnumFlags.X);
+            }
+            if (at == null || at.yRelative()) {
+                by.add(SPacketPlayerPosLook.EnumFlags.Y);
+            }
+            if (at == null || at.zRelative()) {
+                by.add(SPacketPlayerPosLook.EnumFlags.Z);
+            }
+            if (!has(ctx, "facingLocation") && !has(ctx, "facingEntity")) {
+                if (rot == null || ((Coords.World) rot).yRelative()) {
+                    by.add(SPacketPlayerPosLook.EnumFlags.Y_ROT);
+                }
+                if (rot == null || ((Coords.World) rot).xRelative()) {
+                    by.add(SPacketPlayerPosLook.EnumFlags.X_ROT);
+                }
+            }
+            teleport(e, s.world, to.x, to.y, to.z, yaw, pitch, by);
         }
         if (list.size() == 1) {
             s.success(msg("Teleported %s to %s, %s, %s", list.iterator().next().getName(), fmt(to.x), fmt(to.y), fmt(to.z)), true);
@@ -391,7 +410,10 @@ public final class EntityCommands {
         return String.format(java.util.Locale.ROOT, "%f", d).replaceAll("0+$", "").replaceAll("\\.$", "");
     }
 
-    /** Moves an entity, across dimensions if needed, as today's {@code /tp}. */
+    /**
+     * Moves an entity, across dimensions if needed, as today's {@code /tp}. {@code rel}: what the command gave as an
+     * offset ({@code ~}, {@code ^}); a player in the same world is sent that as one, and keeps walking through it.
+     */
     public static void teleport(Entity e, WorldServer to, double x, double y, double z, float yaw, float pitch, EnumSet<SPacketPlayerPosLook.EnumFlags> rel) {
         float wrappedYaw = MathHelper.wrapDegrees(yaw);
         float clampedPitch = MathHelper.clamp(MathHelper.wrapDegrees(pitch), -90, 90);
@@ -412,7 +434,12 @@ public final class EntityCommands {
             if (p.isPlayerSleeping()) {
                 p.wakeUpPlayer(true, true, false);
             }
-            p.connection.setPlayerLocation(x, y, z, wrappedYaw, clampedPitch, rel);
+            p.connection.setPlayerLocation(
+                    rel.contains(SPacketPlayerPosLook.EnumFlags.X) ? x - p.posX : x,
+                    rel.contains(SPacketPlayerPosLook.EnumFlags.Y) ? y - p.posY : y,
+                    rel.contains(SPacketPlayerPosLook.EnumFlags.Z) ? z - p.posZ : z,
+                    rel.contains(SPacketPlayerPosLook.EnumFlags.Y_ROT) ? MathHelper.wrapDegrees(yaw - p.rotationYaw) : wrappedYaw,
+                    rel.contains(SPacketPlayerPosLook.EnumFlags.X_ROT) ? clampedPitch - p.rotationPitch : clampedPitch, rel);
         } else {
             e.dismountRidingEntity();
             e.setLocationAndAngles(x, y, z, wrappedYaw, clampedPitch);

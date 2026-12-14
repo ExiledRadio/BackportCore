@@ -62,6 +62,10 @@ public final class SelfTestMod {
             ClientModernPackShots.register();
             return;
         }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientPackResourcesTests.active()) {
+            ClientPackResourcesTests.register();
+            return;
+        }
         if (FMLCommonHandler.instance().getSide().isClient() && ClientNetherrackShots.active()) {
             // Core 1.7.0's other mods' blocks on the modern netherrack, on their own.
             ClientNetherrackShots.register();

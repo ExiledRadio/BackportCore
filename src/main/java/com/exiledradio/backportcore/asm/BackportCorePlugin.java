@@ -106,6 +106,8 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             DistortionTransformer.class.getName(),
             LookVersionsTransformer.class.getName(),
             SilentSoundsTransformer.class.getName(),
+            RelativeTeleportTransformer.class.getName(),
+            InsideBlocksTransformer.class.getName(),
             ElytraLookUpTransformer.class.getName(),
             GameEventSourcesTransformer.class.getName(),
             PistonTransformer.class.getName(),

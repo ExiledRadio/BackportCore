@@ -880,6 +880,24 @@ public final class CoreConfig {
         })
         @Setting.Client
         public boolean downloadVanillaShaders = true;
+
+        @Config.Comment({
+                "Some data packs give their items pictures that lie in a resource pack of their own. Without it those",
+                "items are purple and black.",
+                "ASK (default): when such a resource pack is not on, a chat message names the data pack, and a click in",
+                "it gets the resource pack and turns it on: from the resourcepacks folder, from the data pack itself,",
+                "or, for packs from Modrinth, as a download from there.",
+                "ALWAYS: the same without asking. OFF: no message; the server's log still names the packs.",
+                "",
+                "Client only; a server ignores it."
+        })
+        @Setting.Client
+        public PackResourceMode dataPackResourcePacks = PackResourceMode.ASK;
+    }
+
+    /** What happens when a data pack's resource pack is not on. */
+    public enum PackResourceMode {
+        ASK, ALWAYS, OFF
     }
 
     /** Writes edits made through the in-game config screen back onto the fields. */

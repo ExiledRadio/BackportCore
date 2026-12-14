@@ -231,6 +231,11 @@ Resource packs' `post_effect/*.json` (1.21.2 to 26.4) and the shaders they name 
 - Vanilla's own shader files are not in Core. When a picked pack needs one it does not bring, Core downloads the Minecraft version the pack is
   for, once, from Mojang's server (23 to 43 MB), checks its SHA-1, keeps the shader files in `backportcore/vanilla-shaders/` in the game
   folder and deletes the rest. Until they are here, offline, or with `textures.downloadVanillaShaders` off, 1.12.2 draws what needs them.
+- Some data packs keep their items' pictures in a resource pack of their own; without it those items are purple and black, as in today's
+  game. When such a resource pack is not on, Core names the data pack in chat and in the log, and a click gets the resource pack and turns
+  it on: from `resourcepacks`, from the data pack itself when it has `assets/`, or from Modrinth, which is asked by the data pack file's
+  SHA-1 for the resource pack of that version. Nothing is asked or downloaded before the click; `textures.dataPackResourcePacks` can be
+  `ALWAYS` or `OFF`. Core sees the need in `item_model` components and `assets/`; a pack that only uses `custom_model_data` is not noticed.
 - Not drawn: `transparency` (1.12.2 has no Fabulous graphics). Clouds of 1.21.6 and later packs need a driver with GLSL 1.50.
   Clouds of 1.21.2 to 1.21.5 packs fade by the render distance, as those versions drew them.
 - F3 lists the effects that show ("Post Effects", off until turned on in Debug Options).
