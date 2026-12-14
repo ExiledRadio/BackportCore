@@ -93,7 +93,7 @@ public final class ModernClouds {
         if (failed || mc.world == null || !mc.world.provider.isSurfaceWorld() || mc.world.provider.getCloudRenderer() != null) {
             return false;
         }
-        return (VanillaRevisions.modernClouds() || CoreShaders.cloudFaces()) && !shaderPack();
+        return (VanillaRevisions.modernClouds() || CoreShaders.cloudFaces() || CoreShaders.cloudCells()) && !shaderPack();
     }
 
     /**

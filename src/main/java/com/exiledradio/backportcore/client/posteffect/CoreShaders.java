@@ -128,6 +128,7 @@ public final class CoreShaders {
     /** {@link #guiPictures} and {@link #cloudFaces}, asked once a reload. */
     private static String guiPictures;
     private static Boolean cloudFaces;
+    private static Boolean cloudCells;
 
     private static Field shaderPack;
     private static boolean shaderPackLooked;
@@ -160,6 +161,7 @@ public final class CoreShaders {
         LOGGED.clear();
         guiPictures = null;
         cloudFaces = null;
+        cloudCells = null;
         Set<String> files = new TreeSet<String>();
         for (String s : new String[] {".vsh", ".fsh", ".json"}) {
             files.addAll(ModernPacks.files("shaders/core/", s));
@@ -796,6 +798,18 @@ public final class CoreShaders {
         return cloudFaces;
     }
 
+    /** @return true when a pack has the clouds of 1.21.2 to 1.21.5: cells without a texture, so ModernClouds' */
+    public static boolean cloudCells() {
+        if (!on || optifineShaders()) {
+            return false;
+        }
+        if (cloudCells == null) {
+            ChainFile.Era e = era("rendertype_clouds");
+            cloudCells = e != null && e.compareTo(ChainFile.Era.V1214) >= 0 && e.compareTo(ChainFile.Era.V1218) < 0;
+        }
+        return cloudCells;
+    }
+
     @Nullable
     private static ShaderProgram cloudProgram() {
         return program("clouds from faces", CoreSource.Space.VIEW, "", "clouds", "rendertype_clouds");
@@ -895,8 +909,9 @@ public final class CoreShaders {
         } finally {
             t.delete();
             GL20.glUseProgram(program);
-            GL11.glPopAttrib();
+            // The framebuffer first: its draw buffer is among what is popped.
             OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, fbo);
+            GL11.glPopAttrib();
         }
         texture.updateDynamicTexture();
     }
