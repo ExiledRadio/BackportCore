@@ -431,6 +431,14 @@ public final class Snbt {
         return list;
     }
 
+    /** @return a list's entry without the {@code {"": value}} a list of mixed types keeps it in */
+    public static NBTBase unwrap(NBTBase entry) {
+        if (entry instanceof NBTTagCompound && ((NBTTagCompound) entry).getSize() == 1 && ((NBTTagCompound) entry).hasKey("")) {
+            return ((NBTTagCompound) entry).getTag("");
+        }
+        return entry;
+    }
+
     // ---- writing
 
     private static final Pattern SIMPLE = Pattern.compile("[A-Za-z0-9._+-]+");

@@ -11,6 +11,9 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.translation.I18n;
+
+import javax.annotation.Nullable;
 
 /**
  * Item stacks for a client that does not know their item or some of their enchantments, and back.
@@ -62,6 +65,9 @@ public final class JoinItems {
         ItemStack out;
         if (known) {
             inside(view, shown);
+            if (display.hasKey("LocName", 8) && JoinText.lacks(view, display.getString("LocName"))) {
+                display.setString("LocName", I18n.translateToLocal(display.getString("LocName")));
+            }
             out = new ItemStack(item, stack.getCount(), stack.getItemDamage());
         } else {
             int[] near = view.nearestItem(item, stack.getItemDamage());
@@ -78,8 +84,14 @@ public final class JoinItems {
                 display.setString("Name", name(stack));
             }
         }
+        NBTTagList own = display.getTagList("Lore", 8);
+        for (int i = 0; i < own.tagCount(); i++) {
+            String words = words(own.getStringTagAt(i));
+            if (words != null) {
+                own.set(i, new NBTTagString(words));
+            }
+        }
         if (lore.tagCount() > 0) {
-            NBTTagList own = display.getTagList("Lore", 8);
             for (int i = 0; i < own.tagCount(); i++) {
                 lore.appendTag(own.get(i).copy());
             }
@@ -107,7 +119,29 @@ public final class JoinItems {
         NBTTagCompound tag = stack.getTagCompound();
         return !view.item(Item.getIdFromItem(stack.getItem()))
                 || tag != null && (lacks(view, tag, "ench") || lacks(view, tag, "StoredEnchantments") || holds(view, tag))
+                || tag != null && tag.hasKey("display", 10) && texts(view, tag.getCompoundTag("display"))
                 || JoinLines.any(view, stack);
+    }
+
+    /** @return true for a name or a lore line that is a translation key the client shows as it stands */
+    private static boolean texts(ClientView view, NBTTagCompound display) {
+        if (display.hasKey("LocName", 8) && JoinText.lacks(view, display.getString("LocName"))) {
+            return true;
+        }
+        NBTTagList lore = display.getTagList("Lore", 8);
+        for (int i = 0; i < lore.tagCount(); i++) {
+            if (words(lore.getStringTagAt(i)) != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @return a lore line that is a translation key in the server's words, or null for any other (Core's clients read it themselves, {@code LoreText}) */
+    @Nullable
+    private static String words(String line) {
+        int at = LoreKey.at(line);
+        return at < 0 || !I18n.canTranslate(line.substring(at)) ? null : line.substring(0, at) + I18n.translateToLocal(line.substring(at));
     }
 
     /** @return true for a shulker box (or a chest picked whole) with something in it the client lacks */

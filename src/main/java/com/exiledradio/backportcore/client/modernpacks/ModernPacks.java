@@ -166,6 +166,22 @@ public final class ModernPacks implements IResourceManagerReloadListener {
         return out;
     }
 
+    /** @return whether the game has {@code location}, from any pack */
+    static boolean exists(net.minecraft.util.ResourceLocation location) {
+        try (net.minecraft.client.resources.IResource r = Minecraft.getMinecraft().getResourceManager().getResource(location)) {
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    private static volatile List<ModernPack> topDown = new ArrayList<>();
+
+    /** @return the modern views in place, the top pack first */
+    static List<ModernPack> topDown() {
+        return topDown;
+    }
+
     private static final ThreadLocal<Boolean> SHADERS = new ThreadLocal<>();
 
     static boolean readingShaders() {
@@ -247,6 +263,13 @@ public final class ModernPacks implements IResourceManagerReloadListener {
             }
         }
         current = views;
+        List<ModernPack> top = new ArrayList<>();
+        for (IResourcePack p : picked) {
+            if (views.get(p) != null) {
+                top.add(0, views.get(p));
+            }
+        }
+        topDown = top;
         if (views.isEmpty()) {
             return;
         }

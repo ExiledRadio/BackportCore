@@ -298,6 +298,22 @@ public final class JoinViewTests {
         pick.getTagCompound().setInteger("HideFlags", 1);
         check(who + ": hidden enchantments stay hidden", sent(view, pick).getSubCompound("display").getTagList("Lore", 8).tagCount() == 1, pick.getTagCompound());
 
+        // A data pack's own item: paper with a model only resource packs draw.
+        ItemStack gem = com.exiledradio.backportcore.datapack.component.Components.apply(new ItemStack(Items.PAPER, 4), new com.google.gson.JsonParser().parse(
+                "{\"item_model\":\"bcst:gem\",\"custom_model_data\":{\"floats\":[7]},\"item_name\":\"Gem\",\"lore\":[\"Shiny\"]}").getAsJsonObject(),
+                com.exiledradio.backportcore.datapack.PackFormat.of(107));
+        stack(view, who, "an item with a pack's model", gem);
+        shown = sent(view, gem);
+        check(who + ": it is paper with its name and lore", shown.getItem() == Items.PAPER && shown.getCount() == 4 && "Gem".equals(shown.getDisplayName())
+                && "Shiny".equals(shown.getSubCompound("display").getTagList("Lore", 8).getStringTagAt(0)), shown.getTagCompound());
+        String key = "commands.posteffect.list.empty";
+        gem = com.exiledradio.backportcore.datapack.component.Components.apply(gem, new com.google.gson.JsonParser().parse("{\"lore\":[{\"translate\":\"" + key
+                + "\",\"color\":\"green\"},{\"translate\":\"bcst.no.such.key\"},\"v1.2\"]}").getAsJsonObject(), com.exiledradio.backportcore.datapack.PackFormat.of(107));
+        stack(view, who, "lore that is a translation key", gem);
+        lore = sent(view, gem).getSubCompound("display").getTagList("Lore", 8);
+        check(who + ": it reads as the server's words", lore.tagCount() == 3 && lore.getStringTagAt(0).equals("§a" + net.minecraft.util.text.translation.I18n.translateToLocal(key))
+                && lore.getStringTagAt(0).contains(" ") && "bcst.no.such.key".equals(lore.getStringTagAt(1)) && "v1.2".equals(lore.getStringTagAt(2)), lore);
+
         ItemStack book = net.minecraft.item.ItemEnchantedBook.getEnchantedItemStack(new net.minecraft.enchantment.EnchantmentData(zap, 1));
         stack(view, who, "enchanted book", book);
 

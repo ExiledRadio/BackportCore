@@ -42,6 +42,15 @@
 *   **Core shaders**: resource packs' `shaders/core` files for 1.17 to 26.4 run around 1.12.2's own drawing: blocks, mobs, items, particles,
     text, GUI, sky, clouds, lightmap, outlines and the rest (`client.posteffect.CoreShaders`, P194). Off with an OptiFine shader pack.
     Shaders the driver refuses are logged once and left out; without GLSL 1.50 they are translated to 1.20.
+*   **Items of data packs look like themselves**: item models picked by `item_model` and `custom_model_data`, from 1.14's `overrides` to
+    1.21.4's `items/` definitions (all node types, properties and tints), in hand, menus, frames, on the ground and on heads
+    (`client.modernpacks.PackItems`, P195). They showed as the paper or stick they are made of.
+*   **`equippable` and `glider`**: an item with them is worn in its slot, goes on by right click, shows its equipment asset (armor, wings, dyes,
+    trims, camera overlay) and glides (`worn`, P196).
+*   Today's syntax works in chat's `/give` and `/time` with Update Aquatic Backport too. Its own versions of the two were left out.
+*   A lore line that is a translation key shows its text, in its color. Lists of plain and styled lines written in a command
+    (`[{text:"a"},"b"]`) keep the plain ones. Players without Core get such lines in the server's words.
+*   `!equippable` and `!glider` take an item's own off: such a helmet is not worn, such an elytra does not glide.
 *   `/reload` reads packs' structure templates (`.nbt`) again, as in 26.4.
 *   F3's "Post Effects" line (26.4) in place of "Shader:".
 *   Data packs' structures are built in 26.4's order (`structure.StructureSteps`): each in the decoration step its file names, in registry
@@ -265,6 +274,9 @@
     saplings, flowers, fungi, roots and dry grass showed their crossed block model. Door copies have their name (it looked for `item.`, not `tile.`).
 *   A copy whose owner is installed with that feature switched off is in no creative tab and not in JEI, and has no recipes. The
     settings say "Off, nothing is registered". Structures and worlds that use the block still have it (`SuppliedBlocks.switchedOff`).
+*   Advancements about a backport's switched-off things are left out with one log line; Forge logged an error and a stack
+    trace for each, 108 with everything off (P210, `advancement.OffAdvancements`).
+*   `CampfireContent.hasSettings()`: whether Village & Pillage or Buzzy Bees keeps the campfire's settings.
 *   `tools/iconcheck/iconcheck.py`: a client check of every item's icon and name and every block placed and used, with every feature
     on, every feature off, and each one off.
 

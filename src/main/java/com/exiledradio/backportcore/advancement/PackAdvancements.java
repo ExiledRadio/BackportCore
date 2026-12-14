@@ -89,6 +89,7 @@ public final class PackAdvancements {
         } catch (RuntimeException | LinkageError e) {
             BackportCore.LOGGER.error("Could not load data pack advancements.", e);
         }
+        OffAdvancements.finish(map);
         return map;
     }
 
