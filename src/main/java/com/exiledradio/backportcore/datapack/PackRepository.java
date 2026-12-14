@@ -453,6 +453,12 @@ public final class PackRepository {
     /** @return the pack in a folder, {@code .zip} or {@code .jar}, or null when it holds none */
     @Nullable
     static Pack openPack(File f, Source source) {
+        return openPack(f, source, true);
+    }
+
+    /** @param unpack whether a world's zip is unpacked beside its {@code datapacks}; not while there is no world yet */
+    @Nullable
+    static Pack openPack(File f, Source source, boolean unpack) {
         String lower = f.getName().toLowerCase(Locale.ROOT);
         if (!f.isDirectory() && !lower.endsWith(".zip") && !lower.endsWith(".jar")) {
             return null;
@@ -466,7 +472,7 @@ public final class PackRepository {
                 return null;
             }
             String id = source.prefix + "/" + f.getName();
-            if (source == Source.WORLD && f.isFile()) {
+            if (unpack && source == Source.WORLD && f.isFile()) {
                 f = UnpackedPacks.folder(f);
             }
             PackMeta meta = PackMeta.NONE;
