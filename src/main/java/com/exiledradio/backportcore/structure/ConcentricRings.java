@@ -104,6 +104,9 @@ public final class ConcentricRings {
         }
         List<ChunkPos> told = this == ORIGIN ? Collections.singletonList(origin(world))
                 : com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.rings(world, this);
+        if (told == null && com.exiledradio.backportcore.worldgen.FlatWorlds.modern(world)) {
+            told = generate(0L, null, BiomeLocate.id(world.getBiomeProvider().getBiome(BlockPos.ORIGIN)));
+        }
         if (told != null) {
             Positions own = new Positions(told);
             synchronized (BY_WORLD) {

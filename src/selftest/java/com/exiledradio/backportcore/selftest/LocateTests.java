@@ -206,7 +206,8 @@ final class LocateTests {
                     LocateChecks.complete(server, world, spawn, "locate structure pyramid"));
             check("a namespace completes when no path matches", LocateChecks.complete(server, world, spawn, "locate structure backportcore")
                     .equals(Arrays.asList(GRID, TEST)), LocateChecks.complete(server, world, spawn, "locate structure backportcore"));
-            check("# completes tags only", LocateChecks.complete(server, world, spawn, "locate structure #").equals(Arrays.asList(BOTH)),
+            check("# completes tags only", LocateChecks.complete(server, world, spawn, "locate structure #")
+                    .equals(Arrays.asList(BOTH, "#minecraft:mineshaft")),
                     LocateChecks.complete(server, world, spawn, "locate structure #"));
             check("a mistaken # on an id is today's invalid message", LocateChecks.run(server, world, spawn,
                     "locate structure #minecraft:stronghold").equals(Arrays.asList("There is no structure with type \"#minecraft:stronghold\"")),

@@ -347,6 +347,26 @@ public final class DataStructures {
         return VANILLA_SETS.get(set);
     }
 
+    /** @return 26.3's own placement of a vanilla set ("villages"), whatever data packs change, or null */
+    @Nullable
+    public static synchronized DataPlacement vanillaPlacement(String set) {
+        readVanillaSets();
+        return VANILLA_SETS.get(new ResourceLocation("minecraft", set));
+    }
+
+    /** @return the ids of the structures of a vanilla set, without the namespace, in order */
+    public static synchronized List<String> vanillaMembers(String set) {
+        readVanillaSets();
+        List<String> out = new ArrayList<String>();
+        List<Member> members = VANILLA_MEMBERS.get(new ResourceLocation("minecraft", set));
+        if (members != null) {
+            for (Member m : members) {
+                out.add(m.id.substring(m.id.indexOf(':') + 1));
+            }
+        }
+        return out;
+    }
+
     // ---- loading
 
     /** Registers the saved start and piece names. Init. */
@@ -744,6 +764,12 @@ public final class DataStructures {
     }
 
     private static void register(SetDef set) {
+        com.exiledradio.backportcore.worldgen.FlatWorlds.packSet(set.kind, set.id.toString());
+        for (JigsawDef def : set.structures) {
+            if (!"minecraft".equals(def.id.getNamespace())) {
+                com.exiledradio.backportcore.worldgen.FlatWorlds.packSet(def.id.toString(), set.id.toString());
+            }
+        }
         ScatteredStructure.register(set.kind, world -> in(set, world) ? new Generator(set) : null);
         String[] ids = new String[set.structures.size()];
         boolean replacing = false;
