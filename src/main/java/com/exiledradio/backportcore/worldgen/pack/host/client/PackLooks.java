@@ -13,8 +13,11 @@ import com.google.gson.JsonObject;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.EntityRenderer;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.init.MobEffects;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
@@ -23,10 +26,12 @@ import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.terraingen.BiomeEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 import javax.annotation.Nullable;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -55,6 +60,8 @@ public final class PackLooks {
         }
     }
 
+    private static final Field FOG_NOW = ReflectionHelper.findField(EntityRenderer.class, "fogColor1", "field_78539_ae");
+    private static final Field FOG_BEFORE = ReflectionHelper.findField(EntityRenderer.class, "fogColor2", "field_78535_ad");
     private static final Map<Looks, List<Air>> AIR = new IdentityHashMap<Looks, List<Air>>();
     private static final Random RANDOM = new Random();
 
@@ -234,11 +241,32 @@ public final class PackLooks {
                 // The dimension's own is in its provider's color already.
                 int under = plain(world, d);
                 times = times(world, at, "visual/fog_color", "fog_color", under, Looks.NONE);
+                if ((times != null || d != null) && !world.provider.isSurfaceWorld()) {
+                    float lit = lit(eye, (float) event.getRenderPartialTicks());
+                    times = times == null ? new float[] {lit, lit, lit} : new float[] {times[0] * lit, times[1] * lit, times[2] * lit};
+                }
             }
             if (times != null) {
                 event.setRed(Math.min(1.0F, event.getRed() * times[0]));
                 event.setGreen(Math.min(1.0F, event.getGreen() * times[1]));
                 event.setBlue(Math.min(1.0F, event.getBlue() * times[2]));
+            }
+        }
+
+        /**
+         * 1.12.2 darkens the fog by the light where the player stands, which no version with colors in its biomes' files
+         * does: what undoes that. In the overworld Improved Fog's color has none of it; Night Vision is past it too.
+         */
+        private static float lit(Entity eye, float partialTicks) {
+            if (eye instanceof EntityLivingBase && ((EntityLivingBase) eye).isPotionActive(MobEffects.NIGHT_VISION)) {
+                return 1.0F;
+            }
+            try {
+                EntityRenderer renderer = Minecraft.getMinecraft().entityRenderer;
+                float before = FOG_BEFORE.getFloat(renderer);
+                return 1.0F / Math.max(0.05F, before + (FOG_NOW.getFloat(renderer) - before) * partialTicks);
+            } catch (IllegalAccessException e) {
+                return 1.0F;
             }
         }
 
