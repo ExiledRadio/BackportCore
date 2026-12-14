@@ -305,8 +305,11 @@ public final class DataStructures {
 
     /** Whether a world has a biome any structure of the set starts in: a pack may have hundreds of sets, each for one of its dozens of dimensions. */
     private static boolean canStart(SetDef set, World world) {
+        BiomeLocate.Sampler own = world instanceof WorldServer && world.getChunkProvider() != null ? BiomeLocate.sampler((WorldServer) world) : null;
+        Set<String> possible = own == null ? null : own.possible();
         for (JigsawDef d : set.structures) {
-            if (com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.canHave(world, d.biomes)) {
+            if (com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.canHave(world, d.biomes)
+                    && (possible == null || !Collections.disjoint(d.biomes, possible))) {
                 return true;
             }
         }

@@ -176,6 +176,7 @@ public final class BiomeLocate {
     /** A generator's own sampler; asked first, the newest registration first. */
     public static synchronized void source(SamplerFactory factory) {
         SOURCES.add(0, factory);
+        registered++;
     }
 
     // ---- asking
@@ -312,12 +313,39 @@ public final class BiomeLocate {
 
     /**
      * @return the world's own biome sampler (a generator's, {@link #source}), or null where 1.12.2's biomes are the
-     * answer; for a structure's biome check
+     * answer; for a structure's biome check. The same one again for the same thread: making one takes far longer than
+     * asking it, and a pack's hundreds of structure sets each ask in every chunk.
      * @since 1.4.5
      */
     @Nullable
     public static Sampler sampler(WorldServer world) {
-        return samplerFor(world);
+        Kept kept = KEPT.get();
+        if (kept == null || kept.world.get() != world || kept.generator.get() != world.getChunkProvider().chunkGenerator || kept.registered != registered) {
+            Sampler made = samplerFor(world);
+            if (made == null) {
+                return null;
+            }
+            kept = new Kept(world, made);
+            KEPT.set(kept);
+        }
+        return kept.sampler;
+    }
+
+    private static volatile int registered;
+    private static final ThreadLocal<Kept> KEPT = new ThreadLocal<Kept>();
+
+    /** A thread's last sampler and what it was made for. */
+    private static final class Kept {
+        final java.lang.ref.WeakReference<WorldServer> world;
+        final java.lang.ref.WeakReference<Object> generator;
+        final int registered = BiomeLocate.registered;
+        final Sampler sampler;
+
+        Kept(WorldServer world, Sampler sampler) {
+            this.world = new java.lang.ref.WeakReference<WorldServer>(world);
+            this.generator = new java.lang.ref.WeakReference<Object>(world.getChunkProvider().chunkGenerator);
+            this.sampler = sampler;
+        }
     }
 
     /**
