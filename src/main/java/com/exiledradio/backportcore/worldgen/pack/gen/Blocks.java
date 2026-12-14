@@ -30,6 +30,21 @@ public final class Blocks {
         return i < 0 || i >= this.height ? State.AIR : this.states[((x & 15) << 4 | z & 15) * this.height + i];
     }
 
+    /** A block by its place in the array: the column, {@code x << 4 | z}, times the height, plus the height in it. */
+    public State at(int index) {
+        return this.states[index];
+    }
+
+    public void put(int index, State state) {
+        this.states[index] = state;
+    }
+
+    public Blocks copy() {
+        Blocks out = new Blocks(this.chunkX, this.chunkZ, this.minY, this.height);
+        System.arraycopy(this.states, 0, out.states, 0, this.states.length);
+        return out;
+    }
+
     void flow(int x, int y, int z) {
         int i = y - this.minY;
         if (i >= 0 && i < this.height) {

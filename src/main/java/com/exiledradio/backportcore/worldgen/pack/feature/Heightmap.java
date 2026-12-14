@@ -5,6 +5,10 @@ import com.exiledradio.backportcore.worldgen.pack.block.State;
 import com.exiledradio.backportcore.worldgen.pack.gen.Blocks;
 import com.exiledradio.backportcore.worldgen.pack.gen.Tags;
 
+import java.io.DataInput;
+import java.io.DataOutput;
+import java.io.IOException;
+
 /**
  * A chunk's heights: of its highest block of any kind, of its ground under water, of what stops a body, with and
  * without leaves. The two {@code _WG} ones stay what they were before any feature.
@@ -38,6 +42,39 @@ public final class Heightmap {
         }
         this.heights[WORLD_SURFACE_WG] = this.heights[WORLD_SURFACE].clone();
         this.heights[OCEAN_FLOOR_WG] = this.heights[OCEAN_FLOOR].clone();
+    }
+
+    private Heightmap(Blocks blocks, BlockSet body, BlockSet bodyNoLeaves) {
+        this.blocks = blocks;
+        this.body = body;
+        this.bodyNoLeaves = bodyNoLeaves;
+    }
+
+    /** These heights over a copy of their blocks. */
+    public Heightmap copy(Blocks blocks) {
+        Heightmap out = new Heightmap(blocks, this.body, this.bodyNoLeaves);
+        for (int i = 0; i < this.heights.length; i++) {
+            System.arraycopy(this.heights[i], 0, out.heights[i], 0, 256);
+        }
+        return out;
+    }
+
+    public void write(DataOutput out) throws IOException {
+        for (int[] map : this.heights) {
+            for (int v : map) {
+                out.writeShort(v);
+            }
+        }
+    }
+
+    public static Heightmap read(DataInput in, Blocks blocks, Tags tags) throws IOException {
+        Heightmap out = new Heightmap(blocks, tags.blocks("minecraft:blocks_motion_in_heightmap"), tags.blocks("minecraft:blocks_motion_in_heightmap_no_leaves"));
+        for (int[] map : out.heights) {
+            for (int i = 0; i < 256; i++) {
+                map[i] = in.readShort();
+            }
+        }
+        return out;
     }
 
     public static int of(String name) {

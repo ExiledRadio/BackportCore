@@ -101,6 +101,21 @@ public final class State {
         return known;
     }
 
+    /** Reads what {@link #toString} wrote. */
+    public static State parse(String text) {
+        State known = ALL.get(text);
+        int open = text.indexOf('[');
+        if (known != null || open < 0) {
+            return known != null ? known : of(text);
+        }
+        Map<String, String> props = new TreeMap<String, String>();
+        for (String part : text.substring(open + 1, text.length() - 1).split(",")) {
+            int eq = part.indexOf('=');
+            props.put(part.substring(0, eq), part.substring(eq + 1));
+        }
+        return of(text.substring(0, open), props);
+    }
+
     /** Reads {@code "stone"}, {@code {"id", "properties"}} and the older {@code {"Name", "Properties"}}. */
     public static State read(JsonElement json) {
         if (json.isJsonPrimitive()) {
