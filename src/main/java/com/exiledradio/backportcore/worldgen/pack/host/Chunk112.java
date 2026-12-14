@@ -43,6 +43,11 @@ public final class Chunk112 {
     Chunk112() {
     }
 
+    /** Whether another mod holds the numbers past 255. */
+    public static boolean others() {
+        return WIDE != null;
+    }
+
     /** The highest number of a biome a chunk can hold: 255 in its bytes says that it has none yet. */
     static int most() {
         return WIDE == null && !OWN ? 254 : 65535;

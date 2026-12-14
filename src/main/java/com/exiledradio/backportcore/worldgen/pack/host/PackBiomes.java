@@ -174,7 +174,7 @@ public final class PackBiomes {
     }
 
     /** @return the number of the biome that stands in a chunk's bytes for one whose number they can't hold */
-    static synchronized int narrow(int number) {
+    public static synchronized int narrow(int number) {
         Integer known = NARROW.get(number);
         if (known != null) {
             return known;

@@ -13,10 +13,15 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
-/** Patch P260 (docs/PATCHES.md): {@code Chunk} holds biome numbers past 255, and {@code getBiome} answers with them. */
+/**
+ * Patch P260 (docs/PATCHES.md): {@code Chunk} holds biome numbers past 255, and {@code getBiome} answers with them. Chunks a
+ * game with Roughly Enough IDs or Just Enough IDs saved are read as this game's.
+ */
 public final class WideBiomesTransformer implements IClassTransformer {
     static final String PATCH = "P260";
     private static final String WHAT = "biome numbers past 255 (Chunk.getBiome)";
+    private static final String SAVED = "chunks saved with more block and biome numbers (AnvilChunkLoader.readChunkFromNBT)";
+    private static final String TAG = "Lnet/minecraft/nbt/NBTTagCompound;";
     private static final String CHUNK = "net/minecraft/world/chunk/Chunk";
     private static final String HOOK = "com/exiledradio/backportcore/worldgen/WideBiomes";
     private static final String NAME = "backportcore$wide";
@@ -24,7 +29,8 @@ public final class WideBiomesTransformer implements IClassTransformer {
 
     @Override
     public byte[] transform(String name, String transformedName, byte[] basicClass) {
-        if (!"net.minecraft.world.chunk.Chunk".equals(transformedName) || basicClass == null) {
+        boolean loader = "net.minecraft.world.chunk.storage.AnvilChunkLoader".equals(transformedName);
+        if (!loader && !"net.minecraft.world.chunk.Chunk".equals(transformedName) || basicClass == null) {
             return basicClass;
         }
         if (Launch.classLoader != null && Launch.classLoader.findResource("org/dimdev/jeid/INewChunk.class") != null) {
@@ -32,6 +38,19 @@ public final class WideBiomesTransformer implements IClassTransformer {
             return basicClass;
         }
         ClassNode node = Asm.read(basicClass);
+        if (loader) {
+            MethodNode from = Asm.method(node, "readChunkFromNBT", "func_75823_a", "(Lnet/minecraft/world/World;" + TAG + ")L" + CHUNK + ";");
+            if (from == null) {
+                Asm.skipped(PATCH, SAVED, "method not found");
+                return basicClass;
+            }
+            InsnList call = new InsnList();
+            call.add(new VarInsnNode(Opcodes.ALOAD, 2));
+            call.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "com/exiledradio/backportcore/worldgen/IdsSections", "read", "(" + TAG + ")V", false));
+            from.instructions.insert(call);
+            Asm.applied(PATCH, SAVED);
+            return Asm.write(node);
+        }
         MethodNode get = Asm.method(node, "getBiome", "func_177411_a",
                 "(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/world/biome/BiomeProvider;)" + BIOME);
         if (get == null) {
