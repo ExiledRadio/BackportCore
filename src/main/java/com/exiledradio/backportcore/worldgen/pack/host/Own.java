@@ -284,6 +284,11 @@ final class Own {
 
                 @Override
                 public boolean add(StructureComponent c) {
+                    StructureBoundingBox b = c.getBoundingBox();
+                    if (c instanceof StructureStrongholdPieces.Corridor && Math.min(b.getXSize(), b.getZSize()) == 1) {
+                        // 1.12.2 closes a gap of one block with a corridor too, today's game leaves it.
+                        return false;
+                    }
                     return super.add(Turns.this.turned(c));
                 }
             };
