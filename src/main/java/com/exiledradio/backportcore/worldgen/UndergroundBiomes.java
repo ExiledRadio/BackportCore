@@ -56,7 +56,7 @@ public final class UndergroundBiomes {
 
     private static SimpleNetworkWrapper channel;
 
-    /** Server: per world, chunk key to its spans (4 ints each: column index z*16+x, from y, to y exclusive, biome id). */
+    /** Server: per world, chunk key to its spans (4 ints each: column index z*16+x, from y, to y exclusive, biome id), in order. */
     private static final Map<World, Map<Long, int[]>> SERVER = new WeakHashMap<World, Map<Long, int[]>>();
     /** Server: chunks whose spans changed this tick, to send again. */
     private static final Map<World, Set<Long>> CHANGED = new WeakHashMap<World, Set<Long>>();
@@ -103,6 +103,7 @@ public final class UndergroundBiomes {
                 spans[n + 1] = fromY;
                 spans[n + 2] = toYExclusive;
                 spans[n + 3] = Biome.getIdForBiome(biome);
+                spans = ordered(spans);
             }
             if (spans.length == 0) {
                 map.remove(key);
@@ -117,6 +118,22 @@ public final class UndergroundBiomes {
             changed.add(key);
         }
         chunk.markDirty();
+    }
+
+    /**
+     * Gives a chunk that is being generated all its spans, in place of any kept for it (the world does not have the chunk
+     * yet, so {@link #set} would do nothing). Server side. Since 1.9.0.
+     *
+     * @param spans four ints each: the column {@code z << 4 | x}, the lowest y, the y above the highest, the biome's number
+     */
+    public static void generated(World world, int chunkX, int chunkZ, int[] spans) {
+        synchronized (SERVER) {
+            if (spans.length == 0) {
+                server(world).remove(key(chunkX, chunkZ));
+            } else {
+                server(world).put(key(chunkX, chunkZ), ordered(spans));
+            }
+        }
     }
 
     /**
@@ -222,12 +239,40 @@ public final class UndergroundBiomes {
         }
         int column = (pos.getZ() & 15) << 4 | (pos.getX() & 15);
         int y = pos.getY();
-        for (int i = 0; i < spans.length; i += 4) {
-            if (spans[i] == column && y >= spans[i + 1] && y < spans[i + 2]) {
-                return Biome.getBiome(spans[i + 3], null);
+        // The last span that begins at or under the block: they are in order and never overlap.
+        int low = 0;
+        int high = spans.length / 4;
+        while (low < high) {
+            int i = low + high >>> 1;
+            if (spans[i * 4] < column || spans[i * 4] == column && spans[i * 4 + 1] <= y) {
+                low = i + 1;
+            } else {
+                high = i;
             }
         }
-        return null;
+        int at = (low - 1) * 4;
+        return at >= 0 && spans[at] == column && y < spans[at + 2] ? Biome.getBiome(spans[at + 3], null) : null;
+    }
+
+    /** @return the spans by column, then from the lowest up (the same array where they are already) */
+    static int[] ordered(int[] spans) {
+        boolean fine = true;
+        for (int i = 4; i < spans.length && fine; i += 4) {
+            fine = spans[i - 4] < spans[i] || spans[i - 4] == spans[i] && spans[i - 3] <= spans[i + 1];
+        }
+        if (fine) {
+            return spans;
+        }
+        Integer[] order = new Integer[spans.length / 4];
+        for (int i = 0; i < order.length; i++) {
+            order[i] = i * 4;
+        }
+        Arrays.sort(order, (a, b) -> spans[a] != spans[b] ? Integer.compare(spans[a], spans[b]) : Integer.compare(spans[a + 1], spans[b + 1]));
+        int[] out = new int[spans.length];
+        for (int i = 0; i < order.length; i++) {
+            System.arraycopy(spans, order[i], out, i * 4, 4);
+        }
+        return out;
     }
 
     /** @return the spans with the column's range [from, to) taken out (a span across it splits in two) */
@@ -280,7 +325,7 @@ public final class UndergroundBiomes {
         if (spans.length == 0) {
             CLIENT.remove(key(cx, cz));
         } else {
-            CLIENT.put(key(cx, cz), spans);
+            CLIENT.put(key(cx, cz), ordered(spans));
         }
         int lo = Integer.MAX_VALUE, hi = Integer.MIN_VALUE;
         for (int i = 0; i < spans.length; i += 4) {
@@ -371,7 +416,7 @@ public final class UndergroundBiomes {
                 return;
             }
             synchronized (SERVER) {
-                server(world).put(key(event.getChunk().x, event.getChunk().z), spans);
+                server(world).put(key(event.getChunk().x, event.getChunk().z), ordered(spans));
             }
         }
 
