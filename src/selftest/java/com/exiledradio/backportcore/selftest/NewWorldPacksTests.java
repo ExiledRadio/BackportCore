@@ -287,6 +287,9 @@ final class NewWorldPacksTests {
         File old = pack(src, "old", meta(3));
         File future = pack(src, "future", meta(9999));
         File broken = pack(src, "broken", "{nope");
+        for (String id : new String[] {"bcst_m/worldgen/biome/hills/high", "minecraft/worldgen/biome/plains", "bcst_m/worldgen/feature/x"}) {
+            write(new File(a, "data/" + id + ".json"), "{}");
+        }
         NewWorldPacks packs = new NewWorldPacks();
         check("packscreen: no folder before it is needed", packs.madeFolder() == null);
         check("packscreen: the global packs that are on are chosen", packs.selected().size() == PackRepository.enabledGlobalPacks().size()
@@ -306,6 +309,25 @@ final class NewWorldPacksTests {
         check("packscreen: what is no pack is named", packs.notPacks().equals(Arrays.asList("notes.txt")), packs.notPacks());
         PackRepository.Pack pa = packs.find("file/a");
         PackRepository.Pack pb = packs.find("file/b");
+        NewWorldPacks.Biomes biomes = NewWorldPacks.Biomes.of(pa);
+        check("packscreen: a pack's biomes, new and changed", biomes.added.equals(Arrays.asList("bcst_m:hills/high"))
+                && biomes.changed.equals(Arrays.asList("minecraft:plains")), biomes.added + " / " + biomes.changed);
+        check("packscreen: a pack without any", NewWorldPacks.Biomes.of(pb).isEmpty());
+        String[][] presets = {{"cavesandcliffs", "", "normal"}, {"cavesandcliffs", "amplified", "amplified"},
+                {"cavesandcliffs", "{\"preset\":\"large_biomes\",\"moddedShare\":5}", "large_biomes"},
+                {"cavesandcliffs", "{\"regionSize\":3}", "normal"}, {"cavesandcliffs", "{nope", "normal"}, {"default", "amplified", "normal"}};
+        for (String[] p : presets) {
+            Object is;
+            try {
+                java.lang.reflect.Method of = Class.forName("com.exiledradio.backportcore.worldgen.pack.host.Presets")
+                        .getDeclaredMethod("of", String.class, String.class);
+                of.setAccessible(true);
+                is = of.invoke(null, p[0], p[1]);
+            } catch (ReflectiveOperationException e) {
+                is = e;
+            }
+            check("packscreen: the preset of " + p[0] + " " + p[1], ("minecraft:" + p[2]).equals(is), is);
+        }
         check("packscreen: compatibility", NewWorldPacks.compatibility(pa) == NewWorldPacks.Compatibility.COMPATIBLE
                 && NewWorldPacks.compatibility(packs.find("file/old")) == NewWorldPacks.Compatibility.TOO_OLD
                 && NewWorldPacks.compatibility(packs.find("file/future")) == NewWorldPacks.Compatibility.TOO_NEW

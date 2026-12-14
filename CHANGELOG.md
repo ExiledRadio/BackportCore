@@ -26,6 +26,8 @@
 *   Packs with very large structures no longer fill the memory as their world opens (`StructureNames`): a template's blocks are counted as the
     file is read. Several threads held whole files of 14 MB, and a world with The Backrooms never finished opening with 5 GB.
     Templates kept for later take 12 bytes a block in place of 50.
+*   `NewWorldPacks.biomes` lists a pack's biomes, for Caves & Cliffs' Customize screen. A Caves & Cliffs world set to Large Biomes or Amplified
+    there keeps that choice when packs make its Overworld; it became Normal.
 *   `/locate biome` lists Village & Pillage's `bamboo_jungle_hills` as `minecraft:bamboo_jungle`, which 1.18 made it part of.
 *   Create New World copies zipped packs into a world when the game's folder is a link ("holds a file outside itself", Java 24 and later), and
     the Data Packs screen leaves no `backportcore/unpacked` folders beside the zips dropped on it.
@@ -40,6 +42,10 @@
     *   Slimes come at today's rate in slime chunks (1.12.2 took three of four away), also on the ground of Overworld, Desert and Snowy Kingdom.
     *   A preset code can list newer structures by name (`trial_chambers`) and data packs' sets by id (`somepack:towers`). Data packs' structures
         stay out of the presets that do not list them.
+*   Water in other mods' block and item models (sinks, baths, tanks) takes the biome's water color where the water texture is today's gray one
+    (`render.client.WaterTint`, P214). It was gray with Update Aquatic or a modern resource pack.
+*   Less work a tick in new land: packs' biomes are worked out once for the terrain and the server (`ChunkBiomes.Shared`), structures ask for
+    their neighbors once, and light reads block palettes without reflection calls.
 *   `/locate structure #minecraft:mineshaft`.
 *   **Songs**: a pack's `jukebox_song` is a song of its own, and any item with `jukebox_playable` plays it in a jukebox (`mechanics.Jukeboxes`),
     from `/give`, loot or a recipe: its own sound, length, comparator output and name, hoppers, several jukeboxes at once. It was only

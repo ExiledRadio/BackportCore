@@ -37,6 +37,9 @@ public final class Level {
     private int[] origin;
     /** The only structure sets it has, or null for all. */
     private final Set<String> sets;
+    /** The biomes the terrain threads worked out, which the thread that decorates needs again. */
+    private final com.exiledradio.backportcore.worldgen.pack.biome.ChunkBiomes.Shared shared =
+            new com.exiledradio.backportcore.worldgen.pack.biome.ChunkBiomes.Shared();
     /** Each thread's, with what it remembers and its scratch arrays: megabytes, so not a thread's for good. */
     private final Map<Thread, Ground> grounds = new java.util.concurrent.ConcurrentHashMap<Thread, Ground>();
 
@@ -93,7 +96,7 @@ public final class Level {
         if (this.flat != null) {
             return new FlatGround(this.flat, this.debug, this.source, this.seed, this.minY, this.height);
         }
-        return new NoiseGround(new Terrain(this.settings, this.data, this.biomes, this.source, this.seed, this.minY, this.height));
+        return new NoiseGround(new Terrain(this.settings, this.data, this.biomes, this.source, this.seed, this.minY, this.height, this.shared));
     }
 
     /** Whether it is the same at every column. */
@@ -124,7 +127,7 @@ public final class Level {
 
     /** About what the threads' grounds take in memory. */
     public long bytes() {
-        return this.grounds.size() * 2000000L;
+        return this.grounds.size() * 2000000L + this.shared.bytes();
     }
 
     /** This thread ends. */
@@ -135,6 +138,7 @@ public final class Level {
     /** Nobody asks for anything: the threads' grounds go, and are made again when one is needed. */
     public void forget() {
         this.grounds.clear();
+        this.shared.clear();
     }
 
     /** Every biome the dimension can have. */
