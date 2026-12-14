@@ -28,6 +28,7 @@ import net.minecraft.world.biome.BiomeProvider;
 import net.minecraft.world.gen.IChunkGenerator;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.living.LivingSpawnEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -82,6 +83,10 @@ public final class PackWorlds {
         Presets.init();
         for (int i = 0; i < PackProvider.TYPES.length; i++) {
             PackProvider.TYPES[i] = DimensionType.register("data_pack_" + (i + 1), "_data_pack", FIRST_NUMBER + i, PackProvider.class, false);
+        }
+        String[] names = {"nether", "overworld", "end"};
+        for (int i = 0; i < 3; i++) {
+            PackProvider.CHANGED[i] = DimensionType.register("data_pack_" + names[i], "_data_pack", FIRST_NUMBER - 3 + i, i == 2 ? PackEnd.class : PackProvider.class, false);
         }
         MinecraftForge.EVENT_BUS.register(new Events());
         MinecraftForge.EVENT_BUS.register(new Later());
@@ -308,6 +313,9 @@ public final class PackWorlds {
         int number = vanilla >= 0 ? VANILLA_NUMBERS[vanilla] : chosen ? before.get("number").getAsInt() : free(taken);
         taken.add(number);
         PackDimension d = new PackDimension(name, number, type.getAsJsonObject(), generator);
+        if (vanilla >= 0) {
+            d.against(new Layers(Collections.<Layer>emptyList()).other("dimension_type", name).getAsJsonObject());
+        }
         JsonObject entry = new JsonObject();
         entry.addProperty("number", number);
         entry.add("type", type);
@@ -337,6 +345,9 @@ public final class PackWorlds {
             }
             DIMENSIONS.put(d.number, d);
         }
+        if (d.changed) {
+            provider(d.number, d.provider());
+        }
         if (!d.vanilla()) {
             if (DimensionManager.isDimensionRegistered(d.number)) {
                 if (DimensionManager.getProviderType(d.number) != d.slot()) {
@@ -349,6 +360,14 @@ public final class PackWorlds {
             DimensionManager.keepDimensionLoaded(d.number, true);
             REGISTERED.add(d.number);
         }
+    }
+
+    /** Another provider for one of the game's own dimensions, before its world is made. */
+    private static void provider(int number, DimensionType type) {
+        if (DimensionManager.isDimensionRegistered(number)) {
+            DimensionManager.unregisterDimension(number);
+        }
+        DimensionManager.registerDimension(number, type);
     }
 
     /** Whether a dimension's folder has chunks. */
@@ -428,6 +447,11 @@ public final class PackWorlds {
     /** The world is closed, or the client left the server. */
     public static void closed() {
         remote = false;
+        for (PackDimension d : dimensions()) {
+            if (d.changed) {
+                provider(d.number, DimensionType.getById(d.number));
+            }
+        }
         synchronized (DIMENSIONS) {
             DIMENSIONS.clear();
         }
@@ -494,6 +518,24 @@ public final class PackWorlds {
             }
         }
 
+        /** The light a dimension's type lets monsters start in. Where this game's own rule wants less of it, that stays. */
+        @SubscribeEvent
+        public void onSpawn(LivingSpawnEvent.CheckSpawn event) {
+            net.minecraft.world.World world = event.getWorld();
+            PackDimension d = world.isRemote ? null : dimension(world.provider.getDimension());
+            if (d == null || d.vanilla() && !d.changed || !(event.getEntityLiving() instanceof net.minecraft.entity.monster.EntityMob)
+                    || event.getEntityLiving() instanceof net.minecraft.entity.monster.EntityBlaze) {
+                return;
+            }
+            int most = d.monsterLight(world.rand);
+            net.minecraft.util.math.BlockPos pos = new net.minecraft.util.math.BlockPos(event.getX(), event.getY(), event.getZ());
+            int block = world.getLightFor(net.minecraft.world.EnumSkyBlock.BLOCK, pos);
+            if (d.monsterBlockLight() < 15 && block > d.monsterBlockLight()
+                    || most >= 0 && Math.max(block, world.getLightFor(net.minecraft.world.EnumSkyBlock.SKY, pos) - (world.isThundering() ? 10 : world.getSkylightSubtracted())) > most) {
+                event.setResult(net.minecraftforge.fml.common.eventhandler.Event.Result.DENY);
+            }
+        }
+
         @SubscribeEvent(priority = EventPriority.LOWEST)
         public void onUnload(WorldEvent.Unload event) {
             PackGenerator g = generator(event.getWorld());
@@ -514,6 +556,7 @@ public final class PackWorlds {
             NBTTagCompound one = new NBTTagCompound();
             one.setInteger("number", d.number);
             one.setInteger("slot", d.slot);
+            one.setBoolean("changed", d.changed);
             one.setString("type", d.type.toString());
             dimensions.setTag(d.id, one);
         }
@@ -543,6 +586,7 @@ public final class PackWorlds {
             NBTTagCompound one = dimensions.getCompoundTag(id);
             PackDimension d = new PackDimension(id, one.getInteger("number"), new JsonParser().parse(one.getString("type")).getAsJsonObject(), null);
             d.slot = one.getInteger("slot");
+            d.changed = one.getBoolean("changed");
             add(d);
         }
         PackBiomes.read(root.getCompoundTag("biomes"));

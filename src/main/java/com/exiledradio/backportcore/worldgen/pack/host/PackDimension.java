@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.host;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.world.DimensionType;
 
@@ -32,6 +33,67 @@ public final class PackDimension {
         this.minY = type.has("min_y") ? type.get("min_y").getAsInt() : 0;
         this.height = type.has("height") ? type.get("height").getAsInt() : 256;
         this.looks = new Looks(type);
+    }
+
+    /** Whether a pack gives one of the game's own three another type than 26.4 does. */
+    boolean changed;
+
+    /** @param plain 26.4's own type of it */
+    void against(JsonObject plain) {
+        PackDimension p = new PackDimension(this.id, this.number, plain, null);
+        this.changed = this.fixedTime() != p.fixedTime() || this.scale() != p.scale() || this.ambientLight() != p.ambientLight()
+                || this.skylight() != p.skylight() || this.ceiling() != p.ceiling() || this.hot() != p.hot() || !this.sky().equals(p.sky())
+                || Math.min(256, this.minY + this.logicalHeight()) != Math.min(256, p.minY + p.logicalHeight())
+                || this.looks.color("visual/fog_color", "fog_color") != p.looks.color("visual/fog_color", "fog_color")
+                || this.looks.number("visual/cloud_height", 192.33F) != p.looks.number("visual/cloud_height", 192.33F)
+                || this.looks.number("visual/sky_light_factor", 1.0F) != p.looks.number("visual/sky_light_factor", 1.0F)
+                || !this.bed().equals(p.bed());
+    }
+
+    private String bed() {
+        JsonElement rule = this.looks.attribute("gameplay/bed_rule");
+        if (rule == null || !rule.isJsonObject()) {
+            return this.looks.yes(null, "bed_works", this.number == 0) ? "always always false" : "never never true";
+        }
+        JsonObject r = rule.getAsJsonObject();
+        String sleep = r.has("can_sleep") ? r.get("can_sleep").getAsString() : "";
+        return (r.has("can_set_spawn") ? r.get("can_set_spawn").getAsString() : "always") + (sleep.equals("never") ? " never " : " always ") + explodes(r);
+    }
+
+    static boolean explodes(JsonObject rule) {
+        for (String key : new String[] {"destroy_on_use", "explodes"}) {
+            if (rule.has(key) && rule.get(key).getAsBoolean()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The most light a monster may start in, sky light in it; -1 where the type doesn't say. */
+    int monsterLight(java.util.Random random) {
+        JsonElement e = this.type.get("monster_spawn_light_level");
+        if (e == null) {
+            return -1;
+        }
+        if (e.isJsonPrimitive()) {
+            return e.getAsInt();
+        }
+        JsonObject o = e.getAsJsonObject();
+        o = o.has("value") && o.get("value").isJsonObject() ? o.getAsJsonObject("value") : o;
+        if (o.has("min_inclusive") && o.has("max_inclusive")) {
+            int min = o.get("min_inclusive").getAsInt();
+            return min + random.nextInt(Math.max(1, o.get("max_inclusive").getAsInt() - min + 1));
+        }
+        return o.has("value") ? o.get("value").getAsInt() : 7;
+    }
+
+    int monsterBlockLight() {
+        return this.type.has("monster_spawn_block_light_limit") ? this.type.get("monster_spawn_block_light_limit").getAsInt() : 15;
+    }
+
+    /** The type this game makes its world's provider from. */
+    DimensionType provider() {
+        return this.changed ? PackProvider.CHANGED[this.number + 1] : this.slot();
     }
 
     /** 1.12.2's type of it, which its advancements and predicates tell dimensions apart by. */

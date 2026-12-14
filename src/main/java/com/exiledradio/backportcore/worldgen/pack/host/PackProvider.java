@@ -10,6 +10,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.DimensionType;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.biome.BiomeProviderSingle;
+import net.minecraft.world.border.WorldBorder;
 import net.minecraft.world.gen.ChunkGeneratorFlat;
 import net.minecraft.world.gen.IChunkGenerator;
 import net.minecraftforge.fml.relauncher.Side;
@@ -24,6 +25,9 @@ public final class PackProvider extends WorldProvider {
      * dimensions than these share the last.
      */
     static final DimensionType[] TYPES = new DimensionType[32];
+
+    /** The types of the nether, the overworld and the end where a pack gives them another: {@link #getDimensionType} still says the game's own. */
+    static final DimensionType[] CHANGED = new DimensionType[3];
 
     private PackDimension dimension;
 
@@ -73,7 +77,24 @@ public final class PackProvider extends WorldProvider {
     /** Today's folder of a dimension: {@code dimensions/<namespace>/<path>}. */
     @Override
     public String getSaveFolder() {
-        return folder(this.dimension.id);
+        return this.dimension.vanilla() ? super.getSaveFolder() : folder(this.dimension.id);
+    }
+
+    /** The border is as many times closer as a step here is longer. */
+    @Override
+    public WorldBorder createWorldBorder() {
+        final double scale = this.dimension.vanilla() ? this.dimension.scale() : 1.0D;
+        return scale == 1.0D ? super.createWorldBorder() : new WorldBorder() {
+            @Override
+            public double getCenterX() {
+                return super.getCenterX() / scale;
+            }
+
+            @Override
+            public double getCenterZ() {
+                return super.getCenterZ() / scale;
+            }
+        };
     }
 
     static String folder(String id) {
@@ -123,7 +144,7 @@ public final class PackProvider extends WorldProvider {
         if (rule == null) {
             return this.canRespawnHere() ? WorldSleepResult.ALLOW : WorldSleepResult.BED_EXPLODES;
         }
-        if (rule.has("destroy_on_use") && rule.get("destroy_on_use").getAsBoolean()) {
+        if (PackDimension.explodes(rule)) {
             return WorldSleepResult.BED_EXPLODES;
         }
         return rule.has("can_sleep") && rule.get("can_sleep").getAsString().equals("never") ? WorldSleepResult.DENY : WorldSleepResult.ALLOW;
@@ -131,7 +152,7 @@ public final class PackProvider extends WorldProvider {
 
     @Override
     public boolean canCoordinateBeSpawn(int x, int z) {
-        return false;
+        return this.dimension.number == 0 && super.canCoordinateBeSpawn(x, z);
     }
 
     @Nullable
@@ -176,6 +197,17 @@ public final class PackProvider extends WorldProvider {
     }
 
     // ---- its looks
+
+    /** How much of the sky's light is seen. */
+    @SideOnly(Side.CLIENT)
+    @Override
+    public float getSunBrightness(float partialTicks) {
+        float factor = this.dimension.looks.number("visual/sky_light_factor", Float.NaN);
+        if (Float.isNaN(factor)) {
+            return super.getSunBrightness(partialTicks);
+        }
+        return this.dimension.fixedTime() >= 0L ? factor : factor * super.getSunBrightness(partialTicks);
+    }
 
     @SideOnly(Side.CLIENT)
     @Override
