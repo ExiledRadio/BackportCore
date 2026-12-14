@@ -159,6 +159,9 @@ public final class Components {
                     c.remove(stack);
                 } else {
                     unbag(stack, id);
+                    if (StandardComponents.wornByDefault(id, stack)) {
+                        bag(stack, "!" + id, new JsonObject());
+                    }
                 }
                 continue;
             }
@@ -169,6 +172,7 @@ public final class Components {
                     report(id + " value " + e.getValue() + " (" + ex + ")");
                 }
             } else {
+                unbag(stack, "!" + id);
                 bag(stack, id, e.getValue());
             }
             if (stack.isEmpty()) {

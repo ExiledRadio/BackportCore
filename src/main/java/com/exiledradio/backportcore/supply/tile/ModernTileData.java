@@ -320,7 +320,7 @@ public final class ModernTileData {
             NBTTagList l = (NBTTagList) tag;
             JsonArray a = new JsonArray();
             for (int i = 0; i < l.tagCount(); i++) {
-                a.add(toJson(l.get(i)));
+                a.add(toJson(com.exiledradio.backportcore.mcfunction.nbt.Snbt.unwrap(l.get(i))));
             }
             return a;
         }

@@ -1821,6 +1821,13 @@ final class StandardComponents {
         return null;
     }
 
+    /** @return whether the item is worn or glides by itself, so that taking {@code equippable} or {@code glider} off it counts */
+    static boolean wornByDefault(String id, ItemStack s) {
+        return "minecraft:glider".equals(id) && s.getItem() == net.minecraft.init.Items.ELYTRA
+                || com.exiledradio.backportcore.worn.Equippables.ID.equals(id)
+                        && net.minecraft.entity.EntityLiving.getSlotForItemStack(s) != net.minecraft.inventory.EntityEquipmentSlot.MAINHAND;
+    }
+
     /** @return today's id of a registered pattern or material: a family copy of a vanilla one under {@code minecraft:} */
     static String vanillaTrim(String registered) {
         ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(registered);

@@ -152,6 +152,14 @@ final class ClientItemModelTests {
                 t.check(c[0] + " " + c[1], !s.isEmpty() && (c[2] == null ? got == null : c[2].equals(got)), got + " " + s + " " + s.getTagCompound());
             });
         }
+        t.then(1, mc -> {
+            player(mc, "clear @p");
+            player(mc, "give @p paper[lore=[{translate:\"item.apple.name\",color:\"dark_green\"},\"as is\"]]");
+        });
+        t.then(5, mc -> {
+            List<String> tip = mc.player.getHeldItemMainhand().getTooltip(mc.player, net.minecraft.client.util.ITooltipFlag.TooltipFlags.NORMAL);
+            t.check("lore in the player's language", tip.contains("\u00a75\u00a7o\u00a72Apple") && tip.contains("\u00a75\u00a7oas is"), tip);
+        });
         t.then(5, mc -> {
             player(mc, "clear @p");
             for (String s : SHOWN) {

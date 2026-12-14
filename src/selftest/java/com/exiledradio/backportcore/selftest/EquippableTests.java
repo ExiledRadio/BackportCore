@@ -64,6 +64,9 @@ final class EquippableTests {
                     with(Items.IRON_HELMET, "{\"equippable\":{\"slot\":\"feet\"}}")) == EntityEquipmentSlot.FEET, "");
             check("equippable: a helmet without the component is none", EntityLiving.getSlotForItemStack(
                     with(Items.IRON_HELMET, "{\"!minecraft:equippable\":{}}")) == EntityEquipmentSlot.MAINHAND, "");
+            check("equippable: the component put back", EntityLiving.getSlotForItemStack(Components.apply(with(Items.IRON_HELMET,
+                    "{\"!equippable\":{}}"), new JsonParser().parse("{\"equippable\":{\"slot\":\"legs\"}}").getAsJsonObject(), PackFormat.of(107)))
+                    == EntityEquipmentSlot.LEGS, "");
             check("equippable: 1.12.2's answer else", EntityLiving.getSlotForItemStack(new ItemStack(Items.IRON_HELMET)) == EntityEquipmentSlot.HEAD
                     && EntityLiving.getSlotForItemStack(new ItemStack(Items.STICK)) == EntityEquipmentSlot.MAINHAND, "");
             check("equippable: an animal's is nobody's slot", EntityLiving.getSlotForItemStack(
@@ -71,6 +74,8 @@ final class EquippableTests {
         });
         then(1, "equippable: right click", world -> {
             EntityPlayerMP p = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(world);
+            boolean creative = p.capabilities.isCreativeMode; // another group's player too
+            p.capabilities.isCreativeMode = false;
             p.inventory.clear();
             ItemStack hat = with(Items.STICK, "{\"equippable\":{\"slot\":\"head\"}}");
             hat.setCount(3);
@@ -97,6 +102,7 @@ final class EquippableTests {
             p.setHeldItem(EnumHand.MAIN_HAND, new ItemStack(Items.STICK));
             check("equippable: an ordinary item is left alone", !click(p).isCanceled(), "");
             p.inventory.clear();
+            p.capabilities.isCreativeMode = creative;
         });
         then(1, "equippable: glider", world -> {
             String chest = "{\"equippable\":{\"slot\":\"chest\"},\"glider\":{}}";
@@ -121,6 +127,11 @@ final class EquippableTests {
             check("item models: nothing of an ordinary stack", Components.value(new ItemStack(Items.STICK), "minecraft:custom_model_data") == null, "");
             ItemStack lore = with(Items.STICK, "{\"lore\":[{\"translate\":\"bcst.no.such.key\",\"color\":\"dark_green\"},\"plain\"]}");
             net.minecraft.nbt.NBTTagList lines = lore.getSubCompound("display").getTagList("Lore", 8);
+            net.minecraft.nbt.NBTTagCompound styled = new net.minecraft.nbt.NBTTagCompound();
+            styled.setString("text", "b");
+            String mixed = com.exiledradio.backportcore.mcfunction.text.Texts.nbtToJson(com.exiledradio.backportcore.mcfunction.nbt.Snbt.list(
+                    java.util.Arrays.asList(new net.minecraft.nbt.NBTTagString("a"), styled)), false).toString();
+            check("text: a list of plain and styled parts keeps both", "[\"a\",{\"text\":\"b\"}]".equals(mixed), mixed);
             check("lore: a translation keeps its color", "\u00a72bcst.no.such.key".equals(lines.getStringTagAt(0)) && "plain".equals(lines.getStringTagAt(1)), lines);
             check("item models: today's names of mobs", "minecraft:zombified_piglin".equals(com.exiledradio.backportcore.structure.ModernNbt.todayEntity(
                     new net.minecraft.entity.monster.EntityPigZombie(world))) && "minecraft:zombie".equals(
