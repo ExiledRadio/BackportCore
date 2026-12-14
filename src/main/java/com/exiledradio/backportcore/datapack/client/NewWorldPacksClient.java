@@ -60,11 +60,12 @@ public final class NewWorldPacksClient {
 
     /** Opens the screen over {@code createWorld}, with what was chosen before. */
     public static void open(GuiScreen createWorld) {
-        NewWorldPacks packs = CHOICES.get(createWorld);
-        if (packs == null) {
-            packs = new NewWorldPacks();
-            CHOICES.put(createWorld, packs);
-        }
+        open(createWorld, createWorld);
+    }
+
+    /** {@link #open(GuiScreen)} from a screen over Create World, which Done goes back to. */
+    public static void open(GuiScreen createWorld, GuiScreen back) {
+        NewWorldPacks packs = packs(createWorld);
         try {
             packs.folder();
         } catch (IOException e) {
@@ -72,7 +73,17 @@ public final class NewWorldPacksClient {
             return;
         }
         packs.rescan();
-        Minecraft.getMinecraft().displayGuiScreen(new DataPackScreen(createWorld, packs));
+        Minecraft.getMinecraft().displayGuiScreen(new DataPackScreen(back, packs));
+    }
+
+    /** @return the packs chosen for the world {@code createWorld} makes; the choice starts now if there is none */
+    public static NewWorldPacks packs(GuiScreen createWorld) {
+        NewWorldPacks packs = CHOICES.get(createWorld);
+        if (packs == null) {
+            packs = new NewWorldPacks();
+            CHOICES.put(createWorld, packs);
+        }
+        return packs;
     }
 
     /** For the self-test: the choice kept for a Create World screen, or null. */

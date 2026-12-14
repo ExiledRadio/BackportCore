@@ -26,6 +26,8 @@
 *   Packs with very large structures no longer fill the memory as their world opens (`StructureNames`): a template's blocks are counted as the
     file is read. Several threads held whole files of 14 MB, and a world with The Backrooms never finished opening with 5 GB.
     Templates kept for later take 12 bytes a block in place of 50.
+*   `NewWorldPacks.biomes` lists a pack's biomes, for Caves & Cliffs' Customize screen. A Caves & Cliffs world set to Large Biomes or Amplified
+    there keeps that choice when packs make its Overworld; it became Normal.
 *   `/locate biome` lists Village & Pillage's `bamboo_jungle_hills` as `minecraft:bamboo_jungle`, which 1.18 made it part of.
 *   Create New World copies zipped packs into a world when the game's folder is a link ("holds a file outside itself", Java 24 and later), and
     the Data Packs screen leaves no `backportcore/unpacked` folders beside the zips dropped on it.
