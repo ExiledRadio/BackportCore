@@ -157,10 +157,16 @@ SHEETS = {
 }
 
 # Models a texture needs from the line that changed it, {1.12.2 texture: [(1.12.2 block model, that line's model)]}.
-# Written into the same layer as the texture, under 1.12.2's model name, with the line's elements and the texture
-# variable pointed at the 1.12.2 texture. 1.21's redstone torch has a 4 by 4 head whose corners only the glow quads
-# of its own model sample: on 1.12.2's crossed 16 by 16 planes the whole block showed as a red square.
+# Written into the same layer as the texture, under 1.12.2's model name, with the line's elements and its textures under
+# their 1.12.2 names. 1.21's redstone torch has a 4 by 4 head whose corners only the glow quads
+# of its own model sample: on 1.12.2's crossed 16 by 16 planes the whole block showed as a red square. Repeaters and
+# comparators draw the same texture on such planes, so every model of theirs with a lit torch goes along (and the unlit
+# comparator, whose front torch is one pixel taller in the line's).
 MODELS = {
     'blocks/redstone_torch_on': [('lit_redstone_torch', 'template_redstone_torch'),
-                                 ('lit_redstone_torch_wall', 'template_redstone_torch_wall')],
+                                 ('lit_redstone_torch_wall', 'template_redstone_torch_wall'),
+                                 ('comparator_unlit', 'comparator'), ('comparator_unlit_subtract', 'comparator_subtract'),
+                                 ('comparator_lit', 'comparator_on'), ('comparator_lit_subtract', 'comparator_on_subtract')]
+                                + [('repeater_on_%dtick' % d, 'repeater_%dtick_on' % d) for d in (1, 2, 3, 4)]
+                                + [('repeater_on_locked_%dtick' % d, 'repeater_%dtick_on_locked' % d) for d in (1, 2, 3, 4)],
 }

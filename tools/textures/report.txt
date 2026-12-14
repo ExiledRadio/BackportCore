@@ -1,4 +1,4 @@
-# Written by build.py. Layers: 1.15: 9 textures, 1.16: 17 textures, 1.17: 117 textures, 1.18: 38 textures, 1.19: 33 textures, 1.20: 12 textures, 1.21: 22 textures, 26.1: 0 textures, 26.2: 0 textures, 26.3: 5 textures
+# Written by build.py. Layers: 1.15: 9 textures, 1.16: 17 textures, 1.17: 117 textures, 1.18: 38 textures, 1.19: 33 textures, 1.20: 12 textures, 1.21: 34 textures, 26.1: 0 textures, 26.2: 0 textures, 26.3: 5 textures
 
 ## In the layers
 1.15  gui/advancements/backgrounds/adventure           <- 1.15.2 gui/advancements/backgrounds/adventure
