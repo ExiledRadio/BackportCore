@@ -61,9 +61,19 @@ public final class ModernTileData {
     /**
      * 1.18's spawner data ({@code SpawnData: {entity: {...}}}, {@code SpawnPotentials: [{weight, data: {entity}}]}) and
      * 1.13's flat one as 1.12.2's, with the mobs' ids and NBT as this game has them. 1.12.2 reads neither new shape,
-     * and left such a spawner with no mob. Custom spawn rules and equipment tables have no 1.12.2 place.
+     * and left such a spawner with no mob. Custom spawn rules go with the mob ({@code SpawnRules}).
      */
     public static void spawner(NBTTagCompound tile) {
+        // 1.12.2 reads these in groups, and none of a group whose first is missing.
+        if (tile.hasKey("MinSpawnDelay", 99) || tile.hasKey("MaxSpawnDelay", 99) || tile.hasKey("SpawnCount", 99)) {
+            or(tile, "MinSpawnDelay", 200);
+            or(tile, "MaxSpawnDelay", 800);
+            or(tile, "SpawnCount", 4);
+        }
+        if (tile.hasKey("MaxNearbyEntities", 99) || tile.hasKey("RequiredPlayerRange", 99)) {
+            or(tile, "MaxNearbyEntities", 6);
+            or(tile, "RequiredPlayerRange", 16);
+        }
         if (tile.hasKey("SpawnData", Constants.NBT.TAG_COMPOUND)) {
             tile.setTag("SpawnData", spawned(tile.getCompoundTag("SpawnData")));
         }
@@ -85,9 +95,17 @@ public final class ModernTileData {
         }
     }
 
+    private static void or(NBTTagCompound tag, String key, int value) {
+        if (!tag.hasKey(key, 99)) {
+            tag.setShort(key, (short) value);
+        }
+    }
+
     private static NBTTagCompound spawned(NBTTagCompound data) {
-        return com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.toLegacyMob(
+        NBTTagCompound mob = com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.toLegacyMob(
                 data.hasKey("entity", Constants.NBT.TAG_COMPOUND) ? data.getCompoundTag("entity") : data);
+        com.exiledradio.backportcore.structure.SpawnRules.toLegacy(data, mob);
+        return mob;
     }
 
     /** A decorated pot's faces as items this game has: today's sherd names to Trails &amp; Tales' sherds when it has them. */
@@ -218,10 +236,11 @@ public final class ModernTileData {
      */
     private static void sign(NBTTagCompound tile, int dataVersion) {
         NBTTagCompound data = tile.getCompoundTag("ForgeData");
-        if (tile.hasKey("front_text", Constants.NBT.TAG_COMPOUND)) {
+        if (tile.hasKey("front_text", Constants.NBT.TAG_COMPOUND) || tile.hasKey("back_text", Constants.NBT.TAG_COMPOUND)
+                || tile.hasKey("is_waxed")) {
             NBTTagCompound front = tile.getCompoundTag("front_text");
             NBTTagCompound back = tile.getCompoundTag("back_text");
-            if (!tile.hasKey("Text1", Constants.NBT.TAG_STRING)) {
+            if (tile.hasKey("front_text") && !tile.hasKey("Text1", Constants.NBT.TAG_STRING)) {
                 String[] lines = messages(front, dataVersion);
                 for (int i = 0; i < 4; i++) {
                     tile.setString("Text" + (i + 1), lines[i]);

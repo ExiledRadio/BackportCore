@@ -120,6 +120,9 @@ public final class ModernNbt {
         t.removeTag("id");
         t.removeTag("ForgeData");
         t.removeTag("ForgeCaps");
+        if (t.getCompoundTag("Items").hasKey("Items", Constants.NBT.TAG_LIST)) {
+            t.setTag("Items", t.getCompoundTag("Items").getTag("Items")); // a backport's slots (chiseled bookshelf)
+        }
         convertItems(t, notes);
         if (t.hasKey("Lock", Constants.NBT.TAG_STRING)) {
             String lock = t.getString("Lock");
@@ -317,11 +320,17 @@ public final class ModernNbt {
         return out;
     }
 
+    /** A spawner's 1.12.2 data under today's names, in place. Since 1.9.0. */
+    public static void spawner(NBTTagCompound t) {
+        spawner(t, new ModernExport.Notes());
+    }
+
     static void spawner(NBTTagCompound t, ModernExport.Notes notes) {
         if (t.hasKey("SpawnData", Constants.NBT.TAG_COMPOUND)) {
             NBTTagCompound entity = spawnEntity(t.getCompoundTag("SpawnData"), notes);
             NBTTagCompound data = new NBTTagCompound();
             data.setTag("entity", entity);
+            rules(t.getCompoundTag("SpawnData"), data);
             t.setTag("SpawnData", data);
         }
         if (t.hasKey("SpawnPotentials", Constants.NBT.TAG_LIST)) {
@@ -331,12 +340,20 @@ public final class ModernNbt {
                 NBTTagCompound p = legacy.getCompoundTagAt(i);
                 NBTTagCompound data = new NBTTagCompound();
                 data.setTag("entity", spawnEntity(p.getCompoundTag("Entity"), notes));
+                rules(p.getCompoundTag("Entity"), data);
                 NBTTagCompound entry = new NBTTagCompound();
                 entry.setTag("data", data);
                 entry.setInteger("weight", Math.max(1, p.getInteger("Weight")));
                 out.appendTag(entry);
             }
             t.setTag("SpawnPotentials", out);
+        }
+    }
+
+    private static void rules(NBTTagCompound mob, NBTTagCompound data) {
+        NBTTagCompound rules = SpawnRules.of(mob);
+        if (rules != null) {
+            data.setTag("custom_spawn_rules", rules);
         }
     }
 

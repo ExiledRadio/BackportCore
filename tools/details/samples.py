@@ -66,7 +66,7 @@ SAMPLES.update(same(('2', '4'), 'Size', 'size'))
 SAMPLES.update(same(TEXT, 'CustomName', 'text', 'description', 'LastOutput'))
 SAMPLES.update(same(LISTENER, 'listener'))
 SAMPLES.update(same((STONE, OAK), 'block_state', 'BlockState', 'inBlockState', 'DisplayState', 'blockState', 'carriedBlockState'))
-SAMPLES.update(same(('"a:one"', '"a:two"'), 'name', 'target', 'pool'))
+SAMPLES.update(same(('"bcst:one"', '"bcst:two"'), 'name', 'target', 'pool'))
 SAMPLES.update(same((SIGN % ('a', 'red', '1b'), SIGN % ('z', 'blue', '0b')), 'front_text', 'back_text'))
 SAMPLES.update(same(('3b', '9b'), 'CollarColor', 'Color', 'FoodLevel'))
 SAMPLES.update(same(('1b', '4b'), 'AttachFace', 'Dir', 'Facing', 'hit_direction'))
@@ -162,8 +162,8 @@ SAMPLES.update({
     'author': ('"Ann"', '"Bob"'), 'metadata': ('"m1"', '"m2"'), 'posY': ('2', '5'), 'rotation': ('"CLOCKWISE_90"', '"CLOCKWISE_180"'),
     'mirror': ('"LEFT_RIGHT"', '"FRONT_BACK"'), 'StructureBlockEntity.mode': ('"LOAD"', '"CORNER"'), 'integrity': ('0.5f', '0.25f'),
     'mode': ('"log"', '"accept"'), 'message': ('"m1"', '"m2"'),
-    'TestInstanceBlockEntity.data': ('{test:"a:one",size:[I;1,1,1],rotation:"none",ignore_entities:0b,status:"cleared"}',
-                                     '{test:"a:two",size:[I;1,2,1],rotation:"180",ignore_entities:1b,status:"running"}'),
+    'TestInstanceBlockEntity.data': ('{test:"bcst:one",size:[I;1,1,1],rotation:"none",ignore_entities:0b,status:"cleared"}',
+                                     '{test:"bcst:two",size:[I;1,2,1],rotation:"180",ignore_entities:1b,status:"running"}'),
     'errors': ('[{pos:[I;1,64,2],text:"y"}]', '[{pos:[I;1,64,2],text:"x"}]'),
     'bees': ('[{entity_data:{id:"minecraft:bee",HasNectar:1b},ticks_in_hive:100,min_ticks_in_hive:2400}]',
              '[{entity_data:{id:"minecraft:bee"},ticks_in_hive:5,min_ticks_in_hive:600}]'),
@@ -181,3 +181,20 @@ SAMPLES.update({
 VARIANTS = {'painting': ('kebab', 'skeleton'), 'cat': ('tabby', 'siamese'), 'frog': ('temperate', 'cold'), 'zombie_nautilus': ('temperate', 'warm'),
             'wolf': ('ashen', 'black'), 'pig': ('cold', 'warm'), 'cow': ('cold', 'warm'), 'chicken': ('cold', 'warm')}
 SOUNDS = {'cat': ('classic', 'royal'), 'wolf': ('angry', 'big'), 'pig': ('classic', 'big'), 'cow': ('classic', 'moody'), 'chicken': ('classic', 'picky')}
+
+# field -> what else it needs to mean anything: a loot table for its seed, a mob for a spawner's delay. <class>.<field>
+# wins over <field> here too. Added to the data of both values.
+WITH = {}
+WITH.update(same('LootTable:"minecraft:chests/simple_dungeon"', 'LootTableSeed'))
+WITH.update(same('DeathLootTable:"minecraft:entities/zombie"', 'DeathLootTableSeed'))
+WITH.update(same('SpawnData:{entity:{id:"minecraft:zombie"}}', 'Delay', 'MinSpawnDelay', 'MaxSpawnDelay', 'SpawnCount', 'MaxNearbyEntities',
+                 'RequiredPlayerRange', 'SpawnRange'))
+WITH.update({
+    'Page': 'Book:' + SAMPLES['Book'][0], 'ItemRotation': 'Item:' + item('bread'), 'ItemDropChance': 'Item:' + item('bread'),
+    'DisplayOffset': 'DisplayState:' + STONE, 'ConversionPlayer': 'ConversionTime:200', 'home_pos': 'home_radius:8', 'home_radius': 'home_pos:[I;1,64,2]',
+    'FallHurtAmount': 'HurtEntities:1b', 'FallHurtMax': 'HurtEntities:1b', 'Temper': 'Tame:0b',
+    'anger_end_time': 'angry_at:' + U, 'AngerTime': 'angry_at:' + U, 'angry_at': 'anger_end_time:30000L',
+    'ZombieVillager.Xp': 'ConversionTime:-1', 'ZombieVillager.Gossips': 'ConversionTime:-1', 'ZombieVillager.Offers': 'ConversionTime:-1',
+    'AbstractChestedHorse.Items': 'ChestedHorse:1b', 'AbstractChestedHorse.ChestedHorse': '', 'Llama.Items': 'ChestedHorse:1b',
+})
+SAMPLES.update({'anger_end_time': ('20000L', '30000L'), 'ThrownTrident.item': (item('trident'), item('trident', 1, ',components:{"minecraft:damage":9}'))})

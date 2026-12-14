@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.structure.ModernExport;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.supply.tile.ModernTileData;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -32,7 +33,7 @@ final class EntityFields {
 
     /** Plain numbers: today's name, then every name here. */
     private static final String[][] NUMBERS = {{"fall_distance", "FallDistance"}, {"fuse", "Fuse", "TNTFuse"},
-            {"life_ticks", "LifeTicks"}, {"has_egg", "HasEgg"}};
+            {"life_ticks", "LifeTicks"}, {"has_egg", "HasEgg"}, {"size", "Size"}, {"age", "Age"}};
     /** {@code [I; x, y, z]} and the three numbers it is here. */
     private static final String[][] XYZ = {{"bound_pos", "BoundX", "BoundY", "BoundZ"}, {"anchor_pos", "AX", "AY", "AZ"},
             {"home_pos", "HomePosX", "HomePosY", "HomePosZ"}, {"block_pos", "TileX", "TileY", "TileZ"}};
@@ -48,10 +49,22 @@ final class EntityFields {
     /** Today's field and where a backport keeps it in the Forge data. */
     private static final String[][] FORGE = {{"AgeLocked", "AgeLocked"}, {"sound_variant", "gamedropsbackport:SoundVariant"},
             {"ShotAtAngle", "BuzzyBeesShotAtAngle"}, {"Count", "cavesandcliffsbackport:Count"},
-            {"Trusting", "villagerbackport:Trusting"}};
+            {"Trusting", "villagerbackport:Trusting"}, {"age_locked", "AgeLocked"},
+            {"home_radius", EntityExtras.HOME_RADIUS}, {"explosion_power", EntityExtras.POWER},
+            {"explosion_speed_factor", EntityExtras.SPEED_FACTOR}, {"invulnerable_time", EntityExtras.INVULNERABLE}};
+    /** The clocks of a zombie drowning and a skeleton freezing; -1 is not running, which the backports save as nothing. */
+    private static final String[][] CLOCKS = {{"InWaterTime", "updateaquaticbackport:InWaterTime"},
+            {"DrownedConversionTime", "updateaquaticbackport:DrownedConversionTime"}};
+    /** A villager's numbers in Village &amp; Pillage Backport's compound; a zombie villager's are in {@link #CARRIED}'s. */
+    private static final String[] TRADER = {"Xp", "RestocksToday", "FoodLevel", "LastRestock", "LastGossipDecay"};
+    /** Village &amp; Pillage Backport's record of who a zombie villager was, for its cure. */
+    private static final String CARRIED = "CarriedVillager";
+    private static final String ZOMBIE_DATA = "backportcore:VillagerData";
     /** Village &amp; Pillage Backport's compound of a raider, and its fields. */
     private static final String RAIDER = "villagerbackport";
-    private static final String[][] RAID = {{"RaidId", "RaidId"}, {"Wave", "RaidWave"}};
+    /** Nether Update Backport's anger of zombified piglins, wolves, endermen and polar bears ({@code AngerTime}, {@code AngryAt}). */
+    private static final String ANGER = "netherupdatebackport:anger";
+    private static final String[][] RAID = {{"RaidId", "RaidId"}, {"Wave", "RaidWave"}, {"PatrolLeader", "RaidLeader"}};
     private static final String[] CATS = {"tabby", "black", "red", "siamese", "british_shorthair", "calico", "persian",
             "ragdoll", "white", "jellie", "all_black"};
     private static final String BROWN = "villagerbackport:BrownMooshroom";
@@ -111,15 +124,37 @@ final class EntityFields {
                 forge.setTag(n[1], modern.getTag(n[0]).copy());
             }
         }
-        if (modern.hasKey("RaidId", 99) || modern.hasKey("Wave", 99)) {
-            NBTTagCompound raider = forge.getCompoundTag(RAIDER);
-            for (String[] n : RAID) {
-                if (modern.hasKey(n[0], 99)) {
-                    raider.setInteger(n[1], modern.getInteger(n[0]));
-                }
+        NBTTagCompound raider = forge.getCompoundTag(RAIDER);
+        for (String[] n : RAID) {
+            if (modern.hasKey(n[0], 99) && (modern.getInteger(n[0]) != 0 || raider.hasKey(n[1]))) {
+                raider.setInteger(n[1], modern.getInteger(n[0]));
             }
+        }
+        if (!raider.isEmpty()) {
             forge.setTag(RAIDER, raider);
         }
+        for (String[] n : CLOCKS) {
+            if (modern.hasKey(n[0], 99)) {
+                forge.removeTag(n[1]);
+                if (modern.getInteger(n[0]) >= 0) {
+                    forge.setInteger(n[1], modern.getInteger(n[0]));
+                }
+            }
+        }
+        if (modern.hasKey("StrayConversionTime", 99)) {
+            NBTTagCompound freeze = forge.getCompoundTag(FREEZE);
+            freeze.removeTag("Convert");
+            if (modern.getInteger("StrayConversionTime") >= 0) {
+                freeze.setInteger("Convert", modern.getInteger("StrayConversionTime"));
+            }
+            if (!freeze.isEmpty() || forge.hasKey(FREEZE)) {
+                forge.setTag(FREEZE, freeze);
+            }
+        }
+        if (modern.getIntArray("home_pos").length == 3 && modern.hasKey("home_radius", 99)) {
+            forge.setIntArray(EntityExtras.HOME, modern.getIntArray("home_pos"));
+        }
+        trader(modern, out, forge);
         if (modern.getInteger("TicksFrozen") > 0) {
             NBTTagCompound freeze = forge.getCompoundTag(FREEZE);
             freeze.setInteger("Ticks", modern.getInteger("TicksFrozen"));
@@ -157,6 +192,33 @@ final class EntityFields {
         if (modern.hasKey("anger_end_time", 99)) {
             out.setInteger("AngerTime", (int) Math.max(0, Math.min(Integer.MAX_VALUE, modern.getLong("anger_end_time") - time())));
         }
+        UUID angryAt = uuid(modern.getIntArray("angry_at"));
+        if (angryAt != null && out.getInteger("AngerTime") > 0) {
+            // A zombie pigman's and a wolf's. Angry at no one is calm today; 1.12.2's would go for anybody.
+            out.setShort("Anger", (short) Math.min(Short.MAX_VALUE, out.getInteger("AngerTime")));
+            out.setString("HurtBy", angryAt.toString());
+            out.setBoolean("Angry", true);
+        }
+        if (modern.hasKey("anger_end_time", 99) || modern.hasKey("AngerTime", 99)) {
+            NBTTagCompound caps = out.getCompoundTag("ForgeCaps");
+            NBTTagCompound anger = new NBTTagCompound();
+            anger.setInteger("AngerTime", out.getInteger("AngerTime"));
+            if (angryAt != null) {
+                anger.setUniqueId("AngryAt", angryAt);
+            }
+            caps.setTag(ANGER, anger);
+            out.setTag("ForgeCaps", caps);
+        }
+        if (modern.getBoolean("FromBucket") && ResourceIds.of(modern.getString("id")).getPath().equals("tadpole")) {
+            out.setBoolean("PersistenceRequired", true); // all it does to one
+        }
+        if (modern.hasKey("ChestedHorse", 99) && modern.hasKey("Items", 9)) {
+            // Today's slots start at the chest; 1.12.2's after the saddle and armor.
+            NBTTagList items = out.getTagList("Items", 10);
+            for (int i = 0; i < items.tagCount(); i++) {
+                items.getCompoundTagAt(i).setByte("Slot", (byte) (items.getCompoundTagAt(i).getByte("Slot") + 2));
+            }
+        }
         if (modern.hasKey("equipment", 10)) {
             NBTTagCompound worn = modern.getCompoundTag("equipment");
             if (worn.hasKey("body", 10)) {
@@ -173,6 +235,10 @@ final class EntityFields {
             }
         }
         potion(modern, out);
+        if (modern.hasKey("item", 10) && "minecraft:trident".equals(
+                ResourceIds.of(modern.getCompoundTag("item").getString("id")).toString())) {
+            out.setTag("Trident", item(modern.getCompoundTag("item"))); // Update Aquatic Backport's, thrown
+        }
         if (modern.hasKey("LastOutput")) {
             out.setString("LastOutput", Texts.toJson(Texts.ofNbt(modern.getTag("LastOutput"))));
         }
@@ -186,6 +252,60 @@ final class EntityFields {
         }
         if (!forge.isEmpty()) {
             out.setTag("ForgeData", forge);
+        }
+    }
+
+    /** A villager's experience, restocks, food and gossip, and the villager inside a zombie villager. */
+    private static void trader(NBTTagCompound modern, NBTTagCompound out, NBTTagCompound forge) {
+        boolean zombie = modern.hasKey("ConversionTime", 99) || modern.getString("id").endsWith("zombie_villager");
+        NBTTagCompound carried = zombie ? forge.getCompoundTag(CARRIED) : null;
+        NBTTagCompound own = (zombie ? carried : forge).getCompoundTag(RAIDER);
+        for (String key : TRADER) {
+            if (modern.hasKey(key, 99) && (modern.getLong(key) != 0 || own.hasKey(key))) {
+                if (key.startsWith("Last")) {
+                    own.setLong(key, modern.getLong(key));
+                } else {
+                    own.setInteger(key, modern.getInteger(key));
+                }
+            }
+        }
+        if (modern.hasKey("Gossips", 9)) {
+            NBTTagCompound gossip = new NBTTagCompound();
+            NBTTagList in = modern.getTagList("Gossips", 10);
+            for (int i = 0; i < in.tagCount(); i++) {
+                UUID about = uuid(in.getCompoundTagAt(i).getIntArray("Target"));
+                if (about != null) {
+                    NBTTagCompound said = gossip.getCompoundTag(about.toString());
+                    said.setInteger(in.getCompoundTagAt(i).getString("Type"), in.getCompoundTagAt(i).getInteger("Value"));
+                    gossip.setTag(about.toString(), said);
+                }
+            }
+            own.removeTag("Gossip");
+            if (!gossip.isEmpty()) {
+                own.setTag("Gossip", gossip);
+            }
+        }
+        if (!zombie) {
+            if (!own.isEmpty()) {
+                forge.setTag(RAIDER, own);
+            }
+            return;
+        }
+        if (modern.hasKey("VillagerData", 10)) {
+            forge.setTag(ZOMBIE_DATA, modern.getCompoundTag("VillagerData").copy());
+        }
+        if (modern.getCompoundTag("Offers").hasKey("Recipes", 9)) {
+            carried.setTag("Offers", out.getCompoundTag("Offers").copy());
+        }
+        if (!own.isEmpty() || carried.hasKey("Offers")) {
+            if (!own.isEmpty()) {
+                carried.setTag(RAIDER, own);
+            }
+            if (out.hasKey("Career", 99)) {
+                carried.setInteger("CareerId", Math.max(1, out.getInteger("Career")));
+                carried.setInteger("CareerLevel", Math.max(1, out.getInteger("CareerLevel")));
+            }
+            forge.setTag(CARRIED, carried);
         }
     }
 
@@ -367,6 +487,48 @@ final class EntityFields {
                 out.setTag(n[0], forge.getTag(n[1]).copy());
             }
         }
+        if (!raw.hasKey("AX")) {
+            out.removeTag("size"); // a phantom's; a slime's is Size today too
+        }
+        if (!raw.hasKey("ForcedAge")) {
+            out.removeTag("age");
+        }
+        for (String[] n : CLOCKS) {
+            if (forge.hasKey(n[1], 99)) {
+                out.setInteger(n[0], forge.getInteger(n[1]));
+            } else if (raw.hasKey("CanBreakDoors") && !raw.hasKey(n[0])) {
+                out.setInteger(n[0], -1);
+            }
+        }
+        if (forge.getCompoundTag(FREEZE).hasKey("Convert", 99)) {
+            out.setInteger("StrayConversionTime", forge.getCompoundTag(FREEZE).getInteger("Convert"));
+        }
+        if (forge.hasKey(EntityExtras.HOME_RADIUS) && forge.hasKey(EntityExtras.HOME, 11)) {
+            out.setTag("home_pos", forge.getTag(EntityExtras.HOME).copy());
+        }
+        traderView(raw, forge, out);
+        if (raw.hasKey("ChestedHorse", 99) && raw.hasKey("Items", 9)) {
+            NBTTagList items = out.getTagList("Items", 10);
+            for (int i = 0; i < items.tagCount(); i++) {
+                items.getCompoundTagAt(i).setByte("Slot", (byte) (items.getCompoundTagAt(i).getByte("Slot") - 2));
+            }
+        }
+        if (raw.hasKey("Trident", 10)) {
+            out.setTag("item", EntityNbt.itemToModern(raw.getCompoundTag("Trident")));
+        }
+        if (raw.hasKey("SpawnData", 10) || raw.hasKey("SpawnPotentials", 9)) {
+            NBTTagCompound spawner = new NBTTagCompound();
+            for (String key : new String[] {"SpawnData", "SpawnPotentials"}) {
+                if (raw.hasKey(key)) {
+                    spawner.setTag(key, raw.getTag(key).copy());
+                }
+            }
+            com.exiledradio.backportcore.structure.ModernNbt.spawner(spawner);
+            out.merge(spawner);
+            if (spawner.hasKey("SpawnData")) {
+                out.setTag("SpawnData", spawner.getTag("SpawnData"));
+            }
+        }
         if (forge.hasKey(RAIDER, 10)) {
             for (String[] n : RAID) {
                 if (forge.getCompoundTag(RAIDER).hasKey(n[1], 99)) {
@@ -377,8 +539,28 @@ final class EntityFields {
         if (forge.hasKey(FREEZE, 10)) {
             out.setInteger("TicksFrozen", forge.getCompoundTag(FREEZE).getInteger("Ticks"));
         }
-        if (raw.getBoolean("Leashed") && raw.hasKey("Leash", 10)) {
-            NBTTagCompound leash = raw.getCompoundTag("Leash");
+        NBTTagCompound anger = raw.getCompoundTag("ForgeCaps").getCompoundTag(ANGER);
+        if (anger.hasKey("AngerTime", 99)) {
+            int left = anger.getInteger("AngerTime");
+            out.setInteger("AngerTime", left);
+            out.setLong("anger_end_time", left <= 0 ? -1L : time() + left);
+            if (anger.hasUniqueId("AngryAt")) {
+                out.setTag("angry_at", Snbt.uuidTag(anger.getUniqueId("AngryAt")));
+            }
+        } else if (raw.hasKey("Anger", 99)) {
+            out.setInteger("AngerTime", raw.getInteger("Anger"));
+            out.setLong("anger_end_time", raw.getInteger("Anger") <= 0 ? -1L : time() + raw.getInteger("Anger"));
+            if (!raw.getString("HurtBy").isEmpty()) {
+                try {
+                    out.setTag("angry_at", Snbt.uuidTag(UUID.fromString(raw.getString("HurtBy"))));
+                } catch (IllegalArgumentException none) {
+                    // angry at no one
+                }
+            }
+        }
+        boolean tied = forge.hasKey(EntityExtras.LEASH, 10) && !raw.hasKey("Leash");
+        if (raw.getBoolean("Leashed") && raw.hasKey("Leash", 10) || tied) {
+            NBTTagCompound leash = tied ? forge.getCompoundTag(EntityExtras.LEASH) : raw.getCompoundTag("Leash");
             if (leash.hasUniqueId("UUID")) {
                 NBTTagCompound holder = new NBTTagCompound();
                 holder.setTag("UUID", Snbt.uuidTag(leash.getUniqueId("UUID")));
@@ -434,6 +616,56 @@ final class EntityFields {
         cloud(raw, out);
         if (raw.hasKey("LastOutput", 8)) {
             out.setTag("LastOutput", Texts.ofLegacy(Texts.parse(raw.getString("LastOutput")).getFormattedText().replaceAll("§r$", "")));
+        }
+    }
+
+    private static void traderView(NBTTagCompound raw, NBTTagCompound forge, NBTTagCompound out) {
+        boolean villager = raw.hasKey("Riches", 99);
+        boolean zombie = raw.hasKey("ConversionTime", 99) && raw.hasKey("ProfessionName");
+        if (!villager && !zombie) {
+            return;
+        }
+        NBTTagCompound own = (zombie ? forge.getCompoundTag(CARRIED) : forge).getCompoundTag(RAIDER);
+        for (String key : TRADER) {
+            if (zombie && !"Xp".equals(key)) {
+                continue;
+            }
+            if (key.startsWith("Last")) {
+                out.setLong(key, Math.max(0, own.getLong(key)));
+            } else {
+                out.setInteger(key, own.getInteger(key));
+            }
+        }
+        NBTTagList gossips = new NBTTagList();
+        NBTTagCompound gossip = own.getCompoundTag("Gossip");
+        for (String about : gossip.getKeySet()) {
+            for (String type : gossip.getCompoundTag(about).getKeySet()) {
+                NBTTagCompound g = new NBTTagCompound();
+                g.setString("Type", type);
+                g.setInteger("Value", gossip.getCompoundTag(about).getInteger(type));
+                try {
+                    g.setTag("Target", Snbt.uuidTag(UUID.fromString(about)));
+                } catch (IllegalArgumentException odd) {
+                    continue;
+                }
+                gossips.appendTag(g);
+            }
+        }
+        out.setTag("Gossips", gossips);
+        if (!zombie) {
+            return;
+        }
+        if (forge.hasKey(ZOMBIE_DATA, 10)) {
+            out.setTag("VillagerData", forge.getCompoundTag(ZOMBIE_DATA).copy());
+        } else {
+            NBTTagCompound as = raw.copy();
+            NBTTagCompound carried = forge.getCompoundTag(CARRIED);
+            as.setInteger("Career", carried.getInteger("CareerId"));
+            as.setInteger("CareerLevel", carried.getInteger("CareerLevel"));
+            out.setTag("VillagerData", com.exiledradio.backportcore.structure.ModernNbt.villagerData(as));
+        }
+        if (forge.getCompoundTag(CARRIED).hasKey("Offers", 10)) {
+            out.setTag("Offers", EntityNbt.blockToModern(forge.getCompoundTag(CARRIED).getCompoundTag("Offers")));
         }
     }
 

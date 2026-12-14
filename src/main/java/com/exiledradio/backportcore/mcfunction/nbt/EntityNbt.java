@@ -56,7 +56,30 @@ public final class EntityNbt {
             }
             raw.setTag("warden_spawn_tracker", warden);
         }
-        return toModern(raw);
+        NBTTagCompound out = toModern(raw);
+        out.setInteger("invulnerable_time", e.hurtResistantTime);
+        String path = path(e);
+        if ("tadpole".equals(path)) {
+            out.setBoolean("FromBucket", raw.getBoolean("PersistenceRequired"));
+        }
+        if (e instanceof net.minecraft.entity.EntityLeashKnot || "cushion".equals(path)) {
+            net.minecraft.util.math.BlockPos at = new net.minecraft.util.math.BlockPos(e);
+            out.setIntArray("block_pos", new int[] {at.getX(), at.getY(), at.getZ()});
+        }
+        if (e instanceof net.minecraft.entity.item.EntityItemFrame && ((net.minecraft.entity.EntityHanging) e).facingDirection != null) {
+            out.setByte("Facing", (byte) ((net.minecraft.entity.EntityHanging) e).facingDirection.getIndex());
+        } else if (e instanceof net.minecraft.entity.item.EntityPainting) {
+            out.setTag("facing", raw.getTag("Facing").copy());
+            if (!raw.hasKey("variant", 8)) {
+                out.setString("variant", com.exiledradio.backportcore.entity.HangingRules.variant(raw.getString("Motive")));
+            }
+        }
+        return out;
+    }
+
+    private static String path(Entity e) {
+        net.minecraft.util.ResourceLocation id = net.minecraft.entity.EntityList.getKey(e);
+        return id == null ? "" : id.getPath();
     }
 
     /** 1.12.2 entity NBT to today's view. */
@@ -143,7 +166,14 @@ public final class EntityNbt {
             MobAttributes.fit(legacy, MobAttributes.names((net.minecraft.entity.EntityLivingBase) e));
         }
         sameModifiers(now.getTagList("Attributes", 10), legacy.getTagList("Attributes", 10));
+        if (e instanceof net.minecraft.entity.EntityHanging) {
+            com.exiledradio.backportcore.entity.HangingRules.write(e, modern, now, legacy);
+        }
+        if (modern.getBoolean("FromBucket") && "tadpole".equals(path(e))) {
+            legacy.setBoolean("PersistenceRequired", true);
+        }
         e.readFromNBT(legacy);
+        EntityExtras.apply(e);
     }
 
     /** A modifier the entity has keeps its UUID: under another it would be added again, and stay when a sword is put away. */

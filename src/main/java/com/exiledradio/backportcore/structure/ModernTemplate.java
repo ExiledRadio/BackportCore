@@ -866,7 +866,9 @@ public final class ModernTemplate {
                 te.markDirty();
             }
         }
-        pairChest(world, pos, b, placement);
+        if (b.props().containsKey("type")) {
+            pairChest(world, pos, b.name(), b.props(), placement.mirror, placement.rotation);
+        }
         return true;
     }
 
@@ -875,20 +877,20 @@ public final class ModernTemplate {
      * {@code ChestPairing}): the direction to the other half, -1 for a single chest. Without it, it would join any two
      * chests side by side, or neither, by which was asked about first. Nothing else reads the tag.
      */
-    private static void pairChest(World world, BlockPos pos, TemplateBlock b, TemplatePlacement placement) {
-        String type = b.props().get("type");
-        if (type == null || !"minecraft:chest".equals(b.name()) && !"minecraft:trapped_chest".equals(b.name())) {
+    public static void pairChest(World world, BlockPos pos, String name, java.util.Map<String, String> props, Mirror mirror, Rotation rotation) {
+        if (!"minecraft:chest".equals(name) && !"minecraft:trapped_chest".equals(name)) {
             return;
         }
+        String type = props.containsKey("type") ? props.get("type") : "single";
         TileEntity te = world.getTileEntity(pos);
         if (te == null || te.getClass() != net.minecraft.tileentity.TileEntityChest.class) {
             return;
         }
         byte pair = -1;
-        EnumFacing facing = EnumFacing.byName(b.props().get("facing"));
+        EnumFacing facing = EnumFacing.byName(props.containsKey("facing") ? props.get("facing") : "north");
         if (!"single".equals(type) && facing != null && facing.getAxis().isHorizontal()) {
             EnumFacing other = "left".equals(type) ? facing.rotateY() : facing.rotateYCCW();
-            pair = (byte) placement.rotation.rotate(placement.mirror.mirror(other)).getIndex();
+            pair = (byte) rotation.rotate(mirror.mirror(other)).getIndex();
         }
         te.getTileData().setByte("UpdateAquaticChestPair", pair);
         te.markDirty();

@@ -300,15 +300,23 @@ public final class ModernPalette {
                 return r;
             }
         }
+        if (vanilla && "piglin_wall_head".equals(path) && depth < 8) {
+            // Trails & Tales Backport's head is one block on the floor and on walls, as 1.12.2's is.
+            Map<String, String> wall = new LinkedHashMap<String, String>(props);
+            if (!wall.containsKey("facing")) {
+                wall.put("facing", "north");
+            }
+            return resolve("minecraft:piglin_head", wall, water, depth + 1);
+        }
         if (vanilla) {
             Block owned = BlockOwnership.block(path);
             if (owned != null) {
-                return new Resolved(family(owned, props), null, water, "owner");
+                return new Resolved(family(owned, props), tileFromProps(path, props), water, "owner");
             }
             for (String source : sources) {
                 Block block = registered(source + ":" + path);
                 if (block != null) {
-                    return new Resolved(family(block, props), null, water, "family");
+                    return new Resolved(family(block, props), tileFromProps(path, props), water, "family");
                 }
             }
             Resolved legacy = LegacyTiles.resolve(path, props, water);
@@ -383,7 +391,8 @@ public final class ModernPalette {
             for (Map.Entry<String, String> want : entry.modern.entrySet()) {
                 String have = props.get(want.getKey());
                 if (have != null) {
-                    score += similarity(want.getKey(), want.getValue(), have);
+                    // Each half of a 1.12.2 door holds only some of the properties; the half itself comes before any.
+                    score += similarity(want.getKey(), want.getValue(), have) * ("half".equals(want.getKey()) ? 16 : 1);
                 }
             }
             if (score > bestScore) {
@@ -457,6 +466,14 @@ public final class ModernPalette {
      */
     private static IBlockState family(Block block, Map<String, String> props) {
         String type = props.get("type");
+        boolean up = "true".equals(props.get("up"));
+        boolean down = "true".equals(props.get("down"));
+        ResourceLocation name = block.getRegistryName();
+        if ((up || down) && name != null && !BlockStates.has(block.getDefaultState(), "up")) {
+            // Glow lichen and resin clumps: the top and bottom faces are in the name ({@code glow_lichen_up_down}).
+            Block faces = registered(name + (up ? "_up" : "") + (down ? "_down" : ""));
+            block = faces == null ? block : faces;
+        }
         IBlockState state = block.getDefaultState();
         if (type == null || !state.getPropertyKeys().contains(BlockSlab.HALF)) {
             return finish(state, props);
@@ -499,7 +516,26 @@ public final class ModernPalette {
                 out = next;
             }
         }
+        String face = props.get("face");
+        if (("floor".equals(face) || "ceiling".equals(face)) && !BlockStates.has(out, "face")) {
+            // A 1.12.2 button faces away from what it is on, up and down included.
+            out = BlockStates.withOrSame(out, "facing", "floor".equals(face) ? "up" : "down");
+        }
+        if (props.containsKey("half") && !BlockStates.has(out, "half")) {
+            out = BlockStates.withOrSame(out, "upper", String.valueOf("upper".equals(props.get("half")))); // small dripleaf
+        }
         return out;
+    }
+
+    /** A backport's block that keeps a property of today's in its tile entity: the piglin head's rotation. */
+    @Nullable
+    private static NBTTagCompound tileFromProps(String path, Map<String, String> props) {
+        if (!"piglin_head".equals(path) || !props.containsKey("rotation")) {
+            return null;
+        }
+        NBTTagCompound tile = new NBTTagCompound();
+        tile.setByte("Rot", (byte) LegacyTiles.parse(props.get("rotation")));
+        return tile;
     }
 
     /** Leaves today's files call persistent are 1.12.2's not decayable ones. */

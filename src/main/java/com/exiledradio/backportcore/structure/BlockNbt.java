@@ -30,7 +30,9 @@ import net.minecraft.tileentity.TileEntitySkull;
 import net.minecraftforge.common.util.Constants;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -51,7 +53,7 @@ public final class BlockNbt {
 
     private static final String[] KEEPABLE = {"components", "lock", "speed_multiplier", "RecipesUsed", "total_brew_time",
             "total_fuel", "allow_op_features", "back_text", "is_waxed", "note_block_sound", "strict", "creaking",
-            "lit_total_time", "patterns", "custom_spawn_rules", "listener", "last_vibration_frequency", "cursors",
+            "lit_total_time", "patterns", "errors", "CustomName", "LootTable", "LootTableSeed", "last_vibration_frequency", "cursors",
             "warning_level", "hit_direction", "Target", "UpdateLastExecution", "LastExecution"};
 
     /** Vaults' and trial spawners' own data, which their tiles read in today's form. */
@@ -84,6 +86,20 @@ public final class BlockNbt {
         NBTTagCompound out = toLegacy(modern, te, version);
         if (legacy != null) {
             out.merge(legacy);
+        }
+        if (now.hasKey("Items", Constants.NBT.TAG_COMPOUND) && out.hasKey("Items", Constants.NBT.TAG_LIST)) {
+            // A backport's tile with Forge's slots (the chiseled bookshelf): {Size, Items}.
+            NBTTagCompound slots = new NBTTagCompound();
+            slots.setInteger("Size", now.getCompoundTag("Items").getInteger("Size"));
+            slots.setTag("Items", out.getTag("Items"));
+            out.setTag("Items", slots);
+        }
+        if (now.hasKey("disabled_slots", Constants.NBT.TAG_INT) && modern.hasKey("disabled_slots", Constants.NBT.TAG_INT_ARRAY)) {
+            int mask = 0; // the crafter's, one bit a slot here
+            for (int slot : modern.getIntArray("disabled_slots")) {
+                mask |= 1 << slot;
+            }
+            out.setInteger("disabled_slots", mask);
         }
         if (merge) {
             NBTTagCompound all = now.copy();
@@ -411,6 +427,35 @@ public final class BlockNbt {
             test.setTag("components", components);
             out.setTag("lock", test);
         }
+        if (out.getCompoundTag("Items").hasKey("Items", Constants.NBT.TAG_LIST)) {
+            out.setTag("Items", out.getCompoundTag("Items").getTag("Items"));
+        }
+        if (raw.hasKey("disabled_slots", Constants.NBT.TAG_INT)) {
+            List<Integer> off = new ArrayList<Integer>();
+            for (int slot = 0; slot < 9; slot++) {
+                if ((raw.getInteger("disabled_slots") & 1 << slot) != 0) {
+                    off.add(slot);
+                }
+            }
+            int[] slots = new int[off.size()];
+            for (int i = 0; i < slots.length; i++) {
+                slots[i] = off.get(i);
+            }
+            out.setTag("disabled_slots", new NBTTagIntArray(slots));
+        }
+        if (raw.hasKey("sherds", Constants.NBT.TAG_LIST)) {
+            NBTTagList sherds = new NBTTagList();
+            NBTTagList in = raw.getTagList("sherds", Constants.NBT.TAG_STRING);
+            for (int i = 0; i < in.tagCount(); i++) {
+                sherds.appendTag(new NBTTagString(today(in.getStringTagAt(i), 0)));
+            }
+            out.setTag("sherds", sherds);
+        }
+        for (String key : AS_IS) {
+            if (out.hasKey(key, Constants.NBT.TAG_COMPOUND)) {
+                todayNames(out.getCompoundTag(key));
+            }
+        }
         if (raw.hasKey("LootTable", Constants.NBT.TAG_STRING)) {
             out.setString("LootTable", ModernPalette.modernLootTable(raw.getString("LootTable")));
         }
@@ -487,6 +532,37 @@ public final class BlockNbt {
             out.setTag("LastOutput", ModernNbt.text(raw.getString("LastOutput")));
         }
         return out;
+    }
+
+    private static String today(String id, int meta) {
+        net.minecraft.item.Item item = net.minecraft.item.Item.getByNameOrId(id);
+        return item == null ? id : ModernPalette.full(ModernItems.todayName(item, meta));
+    }
+
+    /** The items and mobs in a vault's or trial spawner's data under today's names. */
+    private static void todayNames(NBTTagCompound tag) {
+        for (String key : new java.util.ArrayList<String>(tag.getKeySet())) {
+            NBTBase value = tag.getTag(key);
+            if (value instanceof NBTTagCompound) {
+                todayNames((NBTTagCompound) value);
+                NBTTagCompound c = (NBTTagCompound) value;
+                if ("entity".equals(key) && c.hasKey("id", Constants.NBT.TAG_STRING)) {
+                    c.setString("id", ModernNbt.entityId(c.getString("id")));
+                } else if (c.hasKey("id", Constants.NBT.TAG_STRING) && c.hasKey("count")) {
+                    c.setString("id", today(c.getString("id"), c.getInteger("Damage")));
+                }
+            } else if (value instanceof NBTTagList) {
+                for (NBTBase e : (NBTTagList) value) {
+                    if (e instanceof NBTTagCompound) {
+                        todayNames((NBTTagCompound) e);
+                        NBTTagCompound c = (NBTTagCompound) e;
+                        if (c.hasKey("id", Constants.NBT.TAG_STRING) && c.hasKey("count")) {
+                            c.setString("id", today(c.getString("id"), c.getInteger("Damage")));
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private static NBTTagIntArray position(NBTTagCompound pos) {

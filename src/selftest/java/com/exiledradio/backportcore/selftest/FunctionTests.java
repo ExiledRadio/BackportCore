@@ -545,6 +545,70 @@ final class FunctionTests {
             check("data: and by today's", z != null && z.getHeldItemMainhand().getItem() == net.minecraft.init.Items.IRON_SWORD, z == null ? "" : z.getHeldItemMainhand());
             run("kill @e[tag=bcst_fn_d]");
         });
+        then(1, "functions: today's details of blocks and mobs", world -> {
+            String halves = "";
+            for (String half : new String[] {"lower", "upper"}) {
+                for (String facing : new String[] {"north", "south", "east", "west"}) {
+                    for (String rest : new String[] {"open=true,hinge=left,powered=false", "open=false,hinge=right,powered=true", "open=true,hinge=right,powered=true"}) {
+                        IBlockState s = com.exiledradio.backportcore.structure.ModernPalette.resolve("minecraft:iron_door[half=" + half + ",facing=" + facing + "," + rest + "]").state;
+                        if (!half.equals(String.valueOf(s.getValue(net.minecraft.block.BlockDoor.HALF)))) {
+                            halves += " " + half + "/" + facing + "/" + rest;
+                        }
+                    }
+                }
+            }
+            check("details: both halves of every door", halves.isEmpty(), halves);
+
+            BlockPos b = at.up(14);
+            run("setblock " + xyz(b) + " minecraft:chest[facing=north,type=left]");
+            run("setblock " + xyz(b.west()) + " minecraft:chest");
+            check("details: a chest half by command", world.getTileEntity(b).getTileData().getByte("UpdateAquaticChestPair")
+                    == net.minecraft.util.EnumFacing.EAST.getIndex(), world.getTileEntity(b).getTileData());
+            check("details: a single chest by command", world.getTileEntity(b.west()).getTileData().getByte("UpdateAquaticChestPair") == -1,
+                    world.getTileEntity(b.west()).getTileData());
+            run("setblock " + xyz(b) + " minecraft:air");
+            run("setblock " + xyz(b.west()) + " minecraft:air");
+
+            run("summon minecraft:tnt " + xyz(b.up(40)) + " {Tags:[bcst_fn_t],explosion_power:9.0f,fuse:500}");
+            List<Entity> tnt = tagged((WorldServer) world, "bcst_fn_t");
+            Entity lit = tnt.isEmpty() ? null : tnt.get(0);
+            float size = 0.0F;
+            if (lit != null) {
+                net.minecraft.world.Explosion boom = new net.minecraft.world.Explosion(world, lit, lit.posX, lit.posY, lit.posZ, 4.0F, false, false);
+                net.minecraftforge.event.ForgeEventFactory.onExplosionStart(world, boom);
+                size = net.minecraftforge.fml.relauncher.ReflectionHelper.<Float, net.minecraft.world.Explosion>getPrivateValue(
+                        net.minecraft.world.Explosion.class, boom, "size", "field_77280_f");
+            }
+            check("details: TNT's explosion power", size == 9.0F, size);
+            run("kill @e[tag=bcst_fn_t]");
+
+            run("setblock " + xyz(b) + " minecraft:spawner{SpawnData:{entity:{id:\"minecraft:zombie\"},"
+                    + "custom_spawn_rules:{block_light_limit:[I;0,15],sky_light_limit:[I;0,15]}}}");
+            check("details: a spawner's rules are shown", run("execute if data block " + xyz(b)
+                    + " SpawnData.custom_spawn_rules.sky_light_limit") > 0, "");
+            for (int[] limit : new int[][] {{0, 15}, {16, 16}}) {
+                net.minecraft.nbt.NBTTagCompound mob = new net.minecraft.nbt.NBTTagCompound();
+                mob.setString("id", "minecraft:zombie");
+                net.minecraft.nbt.NBTTagCompound rules = new net.minecraft.nbt.NBTTagCompound();
+                rules.setIntArray("sky_light_limit", limit);
+                net.minecraft.nbt.NBTTagCompound spawn = new net.minecraft.nbt.NBTTagCompound();
+                spawn.setTag("custom_spawn_rules", rules);
+                com.exiledradio.backportcore.structure.SpawnRules.toLegacy(spawn, mob);
+                Entity e = net.minecraft.entity.EntityList.createEntityFromNBT(mob, world);
+                e.setPosition(b.getX() + 0.5D, b.getY() + 40, b.getZ() + 0.5D);
+                boolean may = net.minecraftforge.event.ForgeEventFactory.canEntitySpawnSpawner((net.minecraft.entity.EntityLiving) e, world,
+                        (float) e.posX, (float) e.posY, (float) e.posZ, null);
+                check("details: a spawner's light " + limit[0] + " to " + limit[1], may == (limit[0] == 0), may);
+            }
+            run("setblock " + xyz(b) + " minecraft:air");
+
+            run("summon minecraft:cow " + xyz(b.up(2)) + " {Tags:[bcst_fn_h],NoAI:1b,home_pos:[I;5,6,7],home_radius:8}");
+            List<Entity> cows = tagged((WorldServer) world, "bcst_fn_h");
+            net.minecraft.entity.EntityCreature cow = cows.isEmpty() ? null : (net.minecraft.entity.EntityCreature) cows.get(0);
+            check("details: a mob's home", cow != null && new BlockPos(5, 6, 7).equals(cow.getHomePosition()) && cow.getMaximumHomeDistance() == 8.0F,
+                    cow == null ? "" : cow.getHomePosition());
+            run("kill @e[tag=bcst_fn_h]");
+        });
         then(1, "functions: 7f item, loot, place, fillbiome", world -> {
             BlockPos box = at.up(9);
             run("setblock " + xyz(box) + " minecraft:chest");

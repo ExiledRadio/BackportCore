@@ -27,10 +27,11 @@ final class BothNames {
             {"flower_pos", "FlowerPos"}, {"patrol_target", "PatrolTarget"}, {"wander_target", "WanderTarget"},
             {"Owner", "OwnerUUID", "OwnerUUIDMost", "OwnerUUIDLeast", "OwnerMost", "OwnerLeast"},
             {"LoveCause", "LoveCauseMost", "LoveCauseLeast"}, {"ConversionPlayer", "ConversionPlayerMost", "ConversionPlayerLeast"},
-            {"angry_at", "AngryAtMost", "AngryAtLeast"}, {"anger_end_time", "AngerTime"}, {"BlockState", "Block", "Data"},
+            {"angry_at", "AngryAtMost", "AngryAtLeast", "HurtBy"}, {"anger_end_time", "AngerTime", "Anger"}, {"BlockState", "Block", "Data"},
             {"DisplayState", "DisplayTile", "DisplayData"}, {"carriedBlockState", "carried", "carriedData"},
             {"inBlockState", "inTile", "inData"}, {"leash", "Leash"}, {"variant", "CatType"}, {"Trusted", "TrustedUUIDs"},
-            {"potion_contents", "Potion", "Color", "Effects"}, {"custom_particle", "Particle"}};
+            {"potion_contents", "Potion", "Color", "Effects"}, {"custom_particle", "Particle"}, {"size", "Size"},
+            {"age", "Age"}, {"age_locked", "AgeLocked"}};
 
     private BothNames() {
     }

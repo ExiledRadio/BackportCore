@@ -335,6 +335,8 @@ public final class Things {
                     com.exiledradio.backportcore.structure.BlockNbt.load(te, nbt == null ? new NBTTagCompound() : nbt, r.tile, 0, true);
                 }
             }
+            com.exiledradio.backportcore.structure.ModernTemplate.pairChest(w, pos, name.indexOf(':') < 0 ? "minecraft:" + name : name, props,
+                    net.minecraft.util.Mirror.NONE, net.minecraft.util.Rotation.NONE);
             return true;
         }
 

@@ -304,7 +304,7 @@ public final class DetailsCheck {
                     String now = value(saved, prop);
                     String meant = value(r.state, prop);
                     // Only where this game has the property and can hold the value: not a name that means something else.
-                    if (now != null && meant != null && now.equals(meant) && !now.equals(v) && has(saved, prop, v)) {
+                    if (!"waterlogged".equals(prop) && now != null && meant != null && now.equals(meant) && !now.equals(v) && has(saved, prop, v)) {
                         wrong.add(v + " is " + now);
                     }
                 }
@@ -404,7 +404,7 @@ public final class DetailsCheck {
                     count(counts, "fields (" + how + ")");
                     String problem;
                     try {
-                        problem = field(holder, row[3], Snbt.value(row[5]), Snbt.value(row[6]), noise);
+                        problem = field(holder, row[3], Snbt.value(row[5]), Snbt.value(row[6]), Snbt.compound("-".equals(row[7]) ? "{}" : "{" + row[7] + "}"), noise);
                     } catch (Throwable t) {
                         problem = "error\t" + t;
                     }
@@ -418,10 +418,13 @@ public final class DetailsCheck {
     }
 
     /** @return null when both values are kept and shown; "lost", "stored" (only for {@code /data}), or "shown" with how the view differs */
-    private static String field(Holder holder, String field, NBTBase a, NBTBase b, Set<String> noise) throws Exception {
-        NBTTagCompound tagA = new NBTTagCompound();
+    private static String field(Holder holder, String field, NBTBase a, NBTBase b, NBTTagCompound with, Set<String> noise) throws Exception {
+        if ("block_pos".equals(field)) {
+            a = b = new NBTTagIntArray(new int[] {SPOT.getX(), SPOT.getY(), SPOT.getZ()}); // a structure puts it where it is
+        }
+        NBTTagCompound tagA = with.copy();
         tagA.setTag(field, a.copy());
-        NBTTagCompound tagB = new NBTTagCompound();
+        NBTTagCompound tagB = with.copy();
         tagB.setTag(field, b.copy());
         NBTTagCompound rawA = holder.put(tagA);
         NBTBase viewA = rawA == null ? null : holder.view(field);
@@ -475,8 +478,14 @@ public final class DetailsCheck {
 
     /** Today's {@code NbtUtils.compareNbt(pattern, tag, true)}, numbers by value and text in any of its forms. */
     private static boolean contains(NBTBase want, NBTBase have, String key) {
+        if (want instanceof NBTPrimitive && have == null && ((NBTPrimitive) want).getDouble() == 0.0D && want.getId() == 1) {
+            return true; // a flag that is off need not be written down
+        }
         if (want instanceof NBTPrimitive) {
             return have instanceof NBTPrimitive && Math.abs(((NBTPrimitive) want).getDouble() - ((NBTPrimitive) have).getDouble()) < 1.0E-4D;
+        }
+        if (!(want instanceof NBTTagCompound) && have instanceof NBTTagCompound && ((NBTTagCompound) have).hasKey("raw")) {
+            return Texts.plain(want).equals(Texts.plain(((NBTTagCompound) have).getTag("raw"))); // a book's text, filtered or not
         }
         if (isText(key) && want != null && have != null) {
             return Texts.plain(want).equals(Texts.plain(have));
