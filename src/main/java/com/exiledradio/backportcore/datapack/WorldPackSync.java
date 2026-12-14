@@ -54,6 +54,8 @@ public final class WorldPackSync {
     public static final String CHANNEL = "backportcore_packs";
     /** The first Core whose client reads this channel. */
     public static final String SINCE = "1.9.0";
+    /** The first Core whose client knows packs' dimensions and biomes. */
+    public static final String WORLDS_SINCE = "1.10.0";
     /** The largest packet a client accepts (compressed), 16 MiB. */
     static final int MAX_BYTES = 16 << 20;
 
@@ -92,6 +94,7 @@ public final class WorldPackSync {
         channel.registerMessage(SyncHandler.class, Sync.class, 0, Side.CLIENT);
         channel.registerMessage(AnswerHandler.class, Answer.class, 1, Side.SERVER);
         channel.registerMessage(EntriesHandler.class, Entries.class, 2, Side.CLIENT);
+        channel.registerMessage(WorldsHandler.class, Worlds.class, 3, Side.CLIENT);
         MinecraftForge.EVENT_BUS.register(new Events());
     }
 
@@ -161,24 +164,32 @@ public final class WorldPackSync {
 
     /** @return true if this player's client reads the sync packet (Core 1.9.0 or later, not the local game's own) */
     public static boolean readsSync(EntityPlayerMP player) {
+        return readsSince(player, SINCE);
+    }
+
+    private static boolean readsSince(EntityPlayerMP player, String since) {
         NetworkManager manager = player.connection == null ? null : player.connection.getNetworkManager();
         if (manager == null || manager.channel() == null || manager.isLocalChannel()) {
             return false;
         }
         NetworkDispatcher dispatcher = NetworkDispatcher.get(manager);
         Map<String, String> mods = dispatcher == null ? null : dispatcher.getModList();
-        return readsSince(mods == null ? null : mods.get(BackportCore.MOD_ID));
+        return readsSince(mods == null ? null : mods.get(BackportCore.MOD_ID), since);
     }
 
     /** @return true for a Core version that reads the packet: 1.9.0 or later, or a dev build (not a number) */
     public static boolean readsSince(@Nullable String version) {
+        return readsSince(version, SINCE);
+    }
+
+    private static boolean readsSince(@Nullable String version, String since) {
         if (version == null || version.isEmpty()) {
             return false;
         }
         if (!Character.isDigit(version.charAt(0))) {
             return true;
         }
-        return new DefaultArtifactVersion(version).compareTo(new DefaultArtifactVersion(SINCE)) >= 0;
+        return new DefaultArtifactVersion(version).compareTo(new DefaultArtifactVersion(since)) >= 0;
     }
 
     /** Server: a client answered the sync of load {@code gen}. */
@@ -215,6 +226,7 @@ public final class WorldPackSync {
             }
         }
         com.exiledradio.backportcore.supply.SuppliedBlocks.clearRemote();
+        com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.clearRemote();
         WorldTags.clear();
         WorldRecipes.leftServer();
     }
@@ -316,6 +328,24 @@ public final class WorldPackSync {
         }
     }
 
+    /** Server to client, before it joins: the dimensions and biomes of the world's packs. Since 1.10.0. */
+    public static final class Worlds extends Sync {
+        public Worlds() {
+        }
+
+        Worlds(NBTTagCompound root) {
+            super(root);
+        }
+    }
+
+    public static final class WorldsHandler implements IMessageHandler<Worlds, IMessage> {
+        @Override
+        public IMessage onMessage(Worlds message, MessageContext ctx) {
+            com.exiledradio.backportcore.datapack.client.WorldPackSyncClient.receiveWorlds(message.root);
+            return null;
+        }
+    }
+
     /** Server: what {@link Entries} holds now. */
     public static NBTTagCompound buildEntries() {
         NBTTagCompound root = new NBTTagCompound();
@@ -374,6 +404,18 @@ public final class WorldPackSync {
 
     /** Joins and leaves. */
     public static final class Events {
+        /** Before the join packet, which may name a pack's dimension: the client makes its world by this. */
+        @SubscribeEvent
+        public void onConnection(net.minecraftforge.fml.common.network.FMLNetworkEvent.ServerConnectionFromClientEvent event) {
+            if (!(event.getHandler() instanceof net.minecraft.network.NetHandlerPlayServer)) {
+                return;
+            }
+            EntityPlayerMP player = ((net.minecraft.network.NetHandlerPlayServer) event.getHandler()).player;
+            if (player != null && readsSince(player, WORLDS_SINCE) && com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.told()) {
+                channel.sendTo(new Worlds(com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.write()), player);
+            }
+        }
+
         /** The connections that have the entries: a player joins a world again when it respawns or changes dimension. */
         private final Set<NetworkManager> told = Collections.newSetFromMap(new java.util.WeakHashMap<NetworkManager, Boolean>());
 

@@ -17,6 +17,16 @@ public final class State {
     private static final Map<String, Integer> BLOCKS = new HashMap<String, Integer>();
     private static final Map<String, State> ALL = new ConcurrentHashMap<String, State>();
 
+    /** The namespace of blocks of the game this runs in that today's has no name for. */
+    public static final String FOREIGN = "1.12.2:";
+
+    /** Says how a {@link #foreign} block behaves, as {@code block_facts.txt} writes it. */
+    public interface Foreign {
+        long facts(String text);
+    }
+
+    private static volatile Foreign foreign;
+
     public static final State AIR = of("minecraft:air");
     public static final State WATER = of("minecraft:water");
     public static final State LAVA = of("minecraft:lava");
@@ -47,7 +57,7 @@ public final class State {
         this.air = block.equals("minecraft:air") || block.equals("minecraft:cave_air") || block.equals("minecraft:void_air");
         this.water = block.equals("minecraft:water");
         this.lava = block.equals("minecraft:lava");
-        this.facts = BlockFacts.of(block, props);
+        this.facts = block.startsWith(FOREIGN) ? foreignFacts(text) : BlockFacts.of(block, props);
         this.ground = BlockFacts.ground(block);
         if (this.water || this.lava) {
             int level = Integer.parseInt(props.get("level"));
@@ -101,9 +111,34 @@ public final class State {
         return known;
     }
 
+    public static void foreigners(Foreign who) {
+        foreign = who;
+    }
+
+    private static long foreignFacts(String text) {
+        Foreign who = foreign;
+        return who == null ? BlockFacts.of(text, Collections.<String, String>emptyMap()) : who.facts(text);
+    }
+
+    /** @param text {@link #FOREIGN} and whatever tells the block from others */
+    public static State foreign(String text) {
+        State known = ALL.get(text);
+        if (known == null) {
+            State made = new State(text, Collections.<String, String>emptyMap(), text);
+            known = ALL.putIfAbsent(text, made);
+            if (known == null) {
+                known = made;
+            }
+        }
+        return known;
+    }
+
     /** Reads what {@link #toString} wrote. */
     public static State parse(String text) {
         State known = ALL.get(text);
+        if (known == null && text.startsWith(FOREIGN)) {
+            return foreign(text);
+        }
         int open = text.indexOf('[');
         if (known != null || open < 0) {
             return known != null ? known : of(text);

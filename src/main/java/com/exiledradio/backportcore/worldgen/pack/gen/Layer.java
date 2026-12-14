@@ -12,4 +12,9 @@ public interface Layer {
 
     /** The ids of every file in a folder, of all namespaces. */
     List<String> ids(String folder);
+
+    /** Whether the pack hides the file of every pack under it: {@code pack.mcmeta}'s {@code filter}. */
+    default boolean hides(String namespace, String path) {
+        return false;
+    }
 }

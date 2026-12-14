@@ -83,6 +83,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             ModListLogoTransformer.class.getName(),
             SimulationTransformer.class.getName(),
             TickListGuardTransformer.class.getName(),
+            PackWorldsTransformer.class.getName(),
             PackLootTablesTransformer.class.getName(),
             CreatorModTransformer.class.getName(),
             PackAdvancementsTransformer.class.getName(),

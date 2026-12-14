@@ -64,6 +64,12 @@ public final class WorldPacks {
     private static void enterEntries(java.io.File world) {
         WorldEntries.closed();
         try {
+            com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.worldOpened(world,
+                    net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance());
+        } catch (RuntimeException e) {
+            com.exiledradio.backportcore.BackportCore.LOGGER.error("This world's data packs' dimensions could not be read; it is generated without them.", e);
+        }
+        try {
             com.exiledradio.backportcore.enchantment.ModernEnchantments.worldOpened(world);
             com.exiledradio.backportcore.supply.SuppliedBlocks.worldOpened(world, PackRepository.active());
         } catch (RuntimeException e) {
@@ -121,6 +127,7 @@ public final class WorldPacks {
         WorldEntries.closed();
         com.exiledradio.backportcore.enchantment.ModernEnchantments.worldClosed();
         com.exiledradio.backportcore.supply.SuppliedBlocks.worldClosed();
+        com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.closed();
         try {
             com.exiledradio.backportcore.structure.DataPacks.worldOpened(null);
             PackRepository.enterWorld(null);

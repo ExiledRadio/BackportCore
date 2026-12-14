@@ -389,6 +389,79 @@ public final class DataPacks {
         return out;
     }
 
+    /**
+     * Every data pack in force, lowest first, for world generation: the drop-in data packs, then the open world's.
+     * Since 1.10.0.
+     */
+    public static List<com.exiledradio.backportcore.worldgen.pack.gen.Layer> layers() {
+        List<com.exiledradio.backportcore.worldgen.pack.gen.Layer> out = new ArrayList<com.exiledradio.backportcore.worldgen.pack.gen.Layer>();
+        for (Root r : dropIns()) {
+            if (r.format != null) {
+                out.add(new PackLayer(r));
+            }
+        }
+        for (PackRepository.Pack p : PackRepository.worldPacks()) {
+            Root r = p.enabled() ? dataPackRoot(p) : null;
+            if (r != null) {
+                out.add(new PackLayer(r));
+            }
+        }
+        return out;
+    }
+
+    private static final class PackLayer implements com.exiledradio.backportcore.worldgen.pack.gen.Layer {
+        private final Root root;
+        private final Set<String> paths;
+
+        PackLayer(Root root) {
+            this.root = root;
+            Set<String> all = new java.util.LinkedHashSet<String>();
+            try {
+                all.addAll(root.list("data"));
+            } catch (IOException e) {
+                BackportCore.LOGGER.error("Could not look through data pack {}.", root, e);
+            }
+            this.paths = all;
+        }
+
+        @Nullable
+        @Override
+        public JsonElement json(String namespace, String folder, String path) {
+            String full = "data/" + namespace + "/" + folder + "/" + path + ".json";
+            if (!this.paths.contains(full)) {
+                return null;
+            }
+            try (InputStream in = this.root.open(full)) {
+                return in == null ? null : new com.google.gson.JsonParser().parse(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            } catch (IOException | RuntimeException e) {
+                BackportCore.LOGGER.error("Could not read {} of data pack {}.", full, this.root, e);
+                return null;
+            }
+        }
+
+        @Override
+        public List<String> ids(String folder) {
+            List<String> out = new ArrayList<String>();
+            for (String p : this.paths) {
+                int slash = p.indexOf('/', 5);
+                if (slash > 0 && p.startsWith(folder + "/", slash + 1) && p.endsWith(".json")) {
+                    out.add(p.substring(5, slash) + ":" + p.substring(slash + folder.length() + 2, p.length() - 5));
+                }
+            }
+            return out;
+        }
+
+        @Override
+        public boolean hides(String namespace, String path) {
+            for (PackMeta.Filter f : this.root.filters) {
+                if (f.matches(namespace, path)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+    }
+
     /** @return true for {@code data/<ns>/worldgen/}, {@code structure/} and {@code structures/} */
     private static boolean worldgen(String path) {
         int slash = path.startsWith("data/") ? path.indexOf('/', 5) : -1;

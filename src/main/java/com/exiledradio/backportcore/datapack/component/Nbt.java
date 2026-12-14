@@ -29,7 +29,7 @@ import javax.annotation.Nullable;
  * JSON and NBT, both ways, and text components as 1.12.2 item names keep them. Components come as either: JSON in data
  * files, NBT in structure files and SNBT.
  */
-final class Nbt {
+public final class Nbt {
 
     private Nbt() {
     }
@@ -192,7 +192,7 @@ final class Nbt {
 
     /** @return a compound from SNBT (a string) or a JSON object; null when it is neither */
     @Nullable
-    static NBTTagCompound compound(JsonElement e) {
+    public static NBTTagCompound compound(JsonElement e) {
         if (e.isJsonPrimitive()) {
             return Components.snbt(e.getAsString());
         }

@@ -72,6 +72,21 @@ public final class Level {
         return this.ground().biomes().at(x, y, z);
     }
 
+    /** The biome of a step of four blocks, read from the source and not kept. */
+    public PackBiome coarse(int x, int y, int z) {
+        return this.ground().biomes().spot(x, y, z);
+    }
+
+    /** About how high the ground is before any chunk is there. */
+    public int surface(int x, int z) {
+        return this.ground().surface(x, z);
+    }
+
+    /** One above a column's highest block before anything is laid on it, and one above its highest that is not a fluid. */
+    public int[] bare(int x, int z) {
+        return this.ground().bare(x, z);
+    }
+
     public int seaLevel() {
         return this.settings.seaLevel;
     }

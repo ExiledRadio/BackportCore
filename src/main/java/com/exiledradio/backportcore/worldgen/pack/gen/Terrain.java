@@ -36,6 +36,7 @@ public final class Terrain {
     private final Sampler density;
     private final Aquifer aquifer;
     private final Surface surface;
+    private Sampler about;
     private final Rules.Rule rule;
     private final Carvers carvers;
     private final Set<String> uncarvable;
@@ -98,6 +99,55 @@ public final class Terrain {
         } finally {
             this.ctx.clear();
             this.ctx.beard = null;
+        }
+        return out;
+    }
+
+    /** About how high the ground is, as surface rules and structures read it. */
+    public int surface(int x, int z) {
+        try {
+            return (int) Math.floor((double) this.level(x, z));
+        } finally {
+            this.ctx.clear();
+        }
+    }
+
+    private float level(int x, int z) {
+        if (this.about == null) {
+            this.about = this.seeds.sampler(this.settings.surfaceLevel);
+        }
+        return this.about.at(this.ctx, x, 0, z);
+    }
+
+    /**
+     * A column before surface rules, carvers and features.
+     *
+     * @return one above its highest block, and one above its highest block that is not a fluid
+     */
+    public int[] bare(int x, int z) {
+        int[] out = {this.level.minY, this.level.minY};
+        if (this.height <= 0) {
+            return out;
+        }
+        Volume v = new Volume(1, this.height, 1, x, this.minY, z);
+        try {
+            this.aquifer.begin(this.ctx, v);
+            this.density.fill(this.ctx, this.values, v);
+            for (int y = this.height - 1; y >= 0; y--) {
+                State s = this.aquifer.get(x, this.minY + y, z, (double) this.values[y]);
+                if (s == State.AIR) {
+                    continue;
+                }
+                if (out[0] == this.level.minY) {
+                    out[0] = this.minY + y + 1;
+                }
+                if (s == null) {
+                    out[1] = this.minY + y + 1;
+                    break;
+                }
+            }
+        } finally {
+            this.ctx.clear();
         }
         return out;
     }

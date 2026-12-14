@@ -966,6 +966,13 @@ public final class ModernTemplate {
         world.spawnEntity(entity);
     }
 
+    /** Gives a new block entity today's data: its items, signs, bees and mobs put as this game reads them. Since 1.10.0. */
+    public static void fill(TileEntity te, NBTTagCompound tag, int dataVersion) {
+        fixItems(tag);
+        com.exiledradio.backportcore.supply.tile.ModernTileData.upgrade(tag, te, dataVersion);
+        te.readFromNBT(tag);
+    }
+
     /**
      * Item stacks in tile and entity data: 1.20.5 renamed {@code Count} to {@code count}, and its stacks
      * ({@code id}, {@code count}, {@code components}) are read as 1.12.2's ({@link ModernNbt#toLegacyStack}, since

@@ -114,6 +114,11 @@ public final class Proto {
         }
     }
 
+    /** One above the highest block a heightmap counts; x and z from 0 to 15. */
+    public int top(int type, int x, int z) {
+        return this.heights.get(type, x, z);
+    }
+
     /** @return null where the world's heights are no longer those it was made with */
     static Proto read(DataInputStream in, int chunkX, int chunkZ, int minY, int height, Tags tags) throws IOException {
         int applied = in.readShort();

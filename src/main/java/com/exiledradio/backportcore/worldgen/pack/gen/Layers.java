@@ -46,6 +46,9 @@ public final class Layers implements PackData {
         JsonElement out = null;
         for (int i = this.layers.size() - 1; i >= 0 && out == null; i--) {
             out = in(this.layers.get(i), folder, full);
+            if (out == null && hides(this.layers.get(i), folder, full)) {
+                break;
+            }
         }
         this.known.put(key, out);
         return out;
@@ -62,10 +65,23 @@ public final class Layers implements PackData {
         return null;
     }
 
+    private static boolean hides(Layer layer, String folder, String id) {
+        int colon = id.indexOf(':');
+        for (String name : names(folder)) {
+            if (layer.hides(id.substring(0, colon), name + "/" + id.substring(colon + 1) + ".json")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     @Override
     public List<JsonElement> tags(String kind, String id) {
         List<JsonElement> out = new ArrayList<JsonElement>();
         for (Layer layer : this.layers) {
+            if (hides(layer, "tags/" + kind, Fns.id(id))) {
+                out.clear();
+            }
             JsonElement file = in(layer, "tags/" + kind, Fns.id(id));
             if (file != null) {
                 out.add(file);
@@ -92,6 +108,7 @@ public final class Layers implements PackData {
     private List<String> all(String folder, int from) {
         Set<String> out = new LinkedHashSet<String>();
         for (Layer layer : this.layers.subList(from, this.layers.size())) {
+            out.removeIf(id -> hides(layer, folder, id));
             for (String name : names(folder)) {
                 out.addAll(layer.ids(name));
             }

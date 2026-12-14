@@ -1,0 +1,73 @@
+package com.exiledradio.backportcore.worldgen.pack.host;
+
+import com.exiledradio.backportcore.BackportCore;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraftforge.event.world.ChunkEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+
+import java.lang.reflect.Method;
+import java.util.Collections;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+/** A new chunk's biomes: this game's bytes, or the numbers past 255 of Roughly Enough IDs and Just Enough IDs. */
+public final class Chunk112 {
+    private static final Method WIDE;
+    /** What was put in, to be put in again once the chunk is in the world: those mods fill it from the bytes then. */
+    private static final Map<Chunk, int[]> MADE = Collections.synchronizedMap(new WeakHashMap<Chunk, int[]>());
+
+    static {
+        Method wide = null;
+        try {
+            Class<?> c = Class.forName("org.dimdev.jeid.INewChunk", false, Chunk112.class.getClassLoader());
+            if (c.isAssignableFrom(Chunk.class)) {
+                wide = c.getMethod("setIntBiomeArray", int[].class);
+            }
+        } catch (ClassNotFoundException e) {
+            wide = null;
+        } catch (ReflectiveOperationException | LinkageError e) {
+            BackportCore.LOGGER.warn("Data pack worlds: biome numbers past 255 can't be stored ({}).", e.toString());
+        }
+        WIDE = wide;
+    }
+
+    Chunk112() {
+    }
+
+    /** How many biomes a chunk can tell apart. */
+    static int most() {
+        return WIDE == null ? 255 : 65535;
+    }
+
+    /** @param ids {@code z << 4 | x} */
+    static void biomes(Chunk chunk, int[] ids) {
+        if (WIDE == null) {
+            byte[] out = chunk.getBiomeArray();
+            for (int i = 0; i < 256; i++) {
+                out[i] = (byte) ids[i];
+            }
+            return;
+        }
+        set(chunk, ids);
+        MADE.put(chunk, ids);
+    }
+
+    private static void set(Chunk chunk, int[] ids) {
+        try {
+            WIDE.invoke(chunk, (Object) ids.clone());
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public void onLoad(ChunkEvent.Load event) {
+        if (!event.getWorld().isRemote && !MADE.isEmpty()) {
+            int[] ids = MADE.remove(event.getChunk());
+            if (ids != null) {
+                set(event.getChunk(), ids);
+            }
+        }
+    }
+}

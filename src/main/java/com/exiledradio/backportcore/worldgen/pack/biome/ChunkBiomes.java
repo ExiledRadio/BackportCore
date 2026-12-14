@@ -71,6 +71,11 @@ public final class ChunkBiomes {
         return chunk[((x & 3) * 4 + (z & 3)) * this.quarts + PackBiome.clampQuart(y, this.minQuartY, this.quarts)];
     }
 
+    /** The biome of a step of four blocks straight from the source. */
+    public PackBiome spot(int x, int y, int z) {
+        return this.source.at(this.climate, this.scratch, x, PackBiome.clampQuart(y, this.minQuartY, this.quarts) + this.minQuartY, z);
+    }
+
     /** The biome a carver starting in a chunk goes by: at y 0, whatever the world's heights. */
     public PackBiome carver(int chunkX, int chunkZ) {
         return this.source.at(this.climate, this.scratch, chunkX << 2, 0, chunkZ << 2);

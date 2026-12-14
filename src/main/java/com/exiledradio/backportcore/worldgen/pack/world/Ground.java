@@ -19,4 +19,10 @@ interface Ground {
 
     /** The random numbers of the region around a chunk. */
     Rng region(int chunkX, int chunkZ);
+
+    /** About how high the ground is at a column, without making its chunk. */
+    int surface(int x, int z);
+
+    /** One above a column's highest block before anything is laid on it, and one above its highest that is not a fluid. */
+    int[] bare(int x, int z);
 }

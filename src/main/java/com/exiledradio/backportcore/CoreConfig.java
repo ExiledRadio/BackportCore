@@ -451,6 +451,18 @@ public final class CoreConfig {
         })
         @Setting.Server
         public boolean functions = true;
+
+        @Config.Comment({
+                "Make the world as its data packs describe it: new dimensions (dimension/), today's biomes and their",
+                "features, and the overworld, the nether or the end where a pack changes how they are made. Those",
+                "are then generated as in today's game from top to bottom, not only the pack's part. One that has",
+                "chunks already keeps the generator it was made with.",
+                "Off: packs' structures, functions and the rest still work, and no world is generated differently.",
+                "",
+                "Takes effect the next time a world loads."
+        })
+        @Setting.Server
+        public boolean worldGeneration = true;
     }
 
     public static final class Movement {

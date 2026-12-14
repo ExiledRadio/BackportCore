@@ -69,6 +69,22 @@ public final class WorldPackSyncClient {
         });
     }
 
+    /** From the network thread, before the join packet, which waits for the client thread behind this. */
+    public static void receiveWorlds(final NBTTagCompound root) {
+        final Minecraft mc = Minecraft.getMinecraft();
+        listen();
+        mc.addScheduledTask(() -> {
+            if (mc.isIntegratedServerRunning()) {
+                return;
+            }
+            try {
+                com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.read(root);
+            } catch (RuntimeException e) {
+                BackportCore.LOGGER.error("The server's data packs' dimensions and biomes could not be registered here.", e);
+            }
+        });
+    }
+
     /** A local game's server changed the recipes: the recipe book table again, on the client thread. */
     public static void rebuildLater(final Map<UUID, RecipeBook> books) {
         final Minecraft mc = Minecraft.getMinecraft();
