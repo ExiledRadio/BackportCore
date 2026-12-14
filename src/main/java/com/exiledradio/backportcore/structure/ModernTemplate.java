@@ -854,11 +854,13 @@ public final class ModernTemplate {
                         tile.setLong("LootTableSeed", StructureSteps.lootSeed(world, pos));
                     }
                 }
-                // Today's stacks with components first (ModernNbt), then counts, names, signs (both sides), bees
-                // and sherds as the tile reads them (ModernTileData, which also reads front_text).
-                fixItems(tile);
-                com.exiledradio.backportcore.supply.tile.ModernTileData.upgrade(tile, te, this.dataVersion);
-                te.readFromNBT(tile);
+                if (this.dataVersion >= FLATTENING || this.dataVersion <= 0) {
+                    BlockNbt.load(te, tile, null, this.dataVersion, false);
+                } else {
+                    fixItems(tile);
+                    com.exiledradio.backportcore.supply.tile.ModernTileData.upgrade(tile, te, this.dataVersion);
+                    te.readFromNBT(tile);
+                }
                 te.mirror(placement.mirror);
                 te.rotate(placement.rotation);
                 te.markDirty();
@@ -918,7 +920,7 @@ public final class ModernTemplate {
         nbt.removeTag("UUIDMost");
         nbt.removeTag("UUIDLeast");
         nbt.removeTag("UUID");
-        if (nbt.hasKey("TileX")) {
+        if (nbt.hasKey("TileX") || nbt.hasKey("block_pos")) {
             nbt.setInteger("TileX", blockPos.getX());
             nbt.setInteger("TileY", blockPos.getY());
             nbt.setInteger("TileZ", blockPos.getZ());
@@ -951,7 +953,8 @@ public final class ModernTemplate {
         if (entity == null) {
             return;
         }
-        if (hanging) {
+        if (hanging || entity instanceof net.minecraft.entity.EntityHanging) {
+            // A leash knot hangs too, and faces nowhere: 1.12.2 cannot turn it.
             world.spawnEntity(entity);
             return;
         }

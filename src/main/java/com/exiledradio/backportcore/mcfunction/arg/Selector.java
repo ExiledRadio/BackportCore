@@ -348,7 +348,8 @@ public final class Selector {
             case "name": {
                 boolean not = negated(r);
                 String name = r.readString();
-                tests.add(e -> e.getName().equals(name) != not);
+                tests.add(e -> (e.getName().equals(name)
+                        || name.equals(net.minecraft.util.text.TextFormatting.getTextWithoutFormattingCodes(e.getName()))) != not);
                 break;
             }
             case "distance": {

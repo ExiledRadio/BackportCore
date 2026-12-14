@@ -486,6 +486,65 @@ final class FunctionTests {
             run("execute store result score #rand " + OBJ + " run random value 4..5");
             check("random: value", score(world, "#rand") == 4 || score(world, "#rand") == 5, score(world, "#rand"));
         });
+        then(1, "functions: block and entity data under today's and older names", world -> {
+            BlockPos b = at.up(14);
+            run("setblock " + xyz(b) + " minecraft:oak_slab[waterlogged=true]");
+            check("functions: setblock waterlogged", com.exiledradio.backportcore.waterlog.Waterlogging.hasWaterSource(world, b)
+                    && run("execute if block " + xyz(b) + " minecraft:oak_slab[waterlogged=true]") > 0
+                    && run("execute if block " + xyz(b) + " minecraft:oak_slab[waterlogged=false]") == 0, world.getBlockState(b));
+            check("functions: the same again changes nothing", run("setblock " + xyz(b) + " minecraft:oak_slab[waterlogged=true]") == 0, "");
+            check("functions: setblock dries it", run("setblock " + xyz(b) + " minecraft:oak_slab[waterlogged=false]") == 1
+                    && !com.exiledradio.backportcore.waterlog.Waterlogging.hasWaterSource(world, b), world.getBlockState(b));
+            check("functions: fill waterlogged", run("fill " + xyz(b) + " " + xyz(b.east(2)) + " minecraft:oak_slab[waterlogged=true]") == 3
+                    && com.exiledradio.backportcore.waterlog.Waterlogging.hasWaterSource(world, b.east(2)), "");
+            run("fill " + xyz(b) + " " + xyz(b.east(2)) + " minecraft:air");
+            check("functions: fill air takes the water", !com.exiledradio.backportcore.waterlog.Waterlogging.hasWaterSource(world, b), "");
+
+            run("setblock " + xyz(b) + " minecraft:furnace{lit_time_remaining:100}");
+            net.minecraft.tileentity.TileEntityFurnace f = (net.minecraft.tileentity.TileEntityFurnace) world.getTileEntity(b);
+            check("data: a furnace's today's name", f.getField(0) == 100, f.getField(0));
+            run("data merge block " + xyz(b) + " {lit_time_remaining:200}");
+            check("data: merge today's name", f.getField(0) == 200, f.getField(0));
+            run("data merge block " + xyz(b) + " {BurnTime:300s}");
+            check("data: merge the older name", f.getField(0) == 300, f.getField(0));
+            run("data merge block " + xyz(b) + " {Items:[{Slot:0b,id:\"minecraft:sand\",count:4}]}");
+            run("data modify block " + xyz(b) + " Items[0].Count set value 9b");
+            check("data: an item's older count", f.getStackInSlot(0).getCount() == 9, f.getStackInSlot(0));
+            run("data modify block " + xyz(b) + " Items[0].count set value 12");
+            check("data: an item's today's count", f.getStackInSlot(0).getCount() == 12, f.getStackInSlot(0));
+            run("data modify block " + xyz(b) + " components set value {\"minecraft:custom_data\":{mine:1b}}");
+            check("data: a block's own components are kept", run("execute if data block " + xyz(b) + " components.\"minecraft:custom_data\".mine") > 0
+                    && f.getField(0) == 300, "");
+            run("data remove block " + xyz(b) + " components");
+            check("data: and go", run("execute if data block " + xyz(b) + " components") == 0, "");
+            run("setblock " + xyz(b) + " minecraft:air");
+
+            run("setblock " + xyz(b) + " minecraft:oak_sign{front_text:{messages:[\"one\",\"\",\"\",\"\"]}}");
+            net.minecraft.tileentity.TileEntitySign sign = (net.minecraft.tileentity.TileEntitySign) world.getTileEntity(b);
+            check("data: setblock a sign's text", "one".equals(sign.signText[0].getUnformattedText()), sign.signText[0]);
+            run("data modify block " + xyz(b) + " front_text.messages[1] set value \"two\"");
+            check("data: a sign's line", "one".equals(sign.signText[0].getUnformattedText()) && "two".equals(sign.signText[1].getUnformattedText()), sign.signText[1]);
+            run("data merge block " + xyz(b) + " {Text1:'{\"text\":\"old\"}'}");
+            check("data: a sign's line by the older name", "old".equals(sign.signText[0].getUnformattedText())
+                    && "two".equals(sign.signText[1].getUnformattedText()), sign.signText[0]);
+            run("setblock " + xyz(b) + " minecraft:air");
+
+            run("summon minecraft:zombie " + xyz(b) + " {Tags:[bcst_fn_d],NoAI:1b,attributes:[{id:\"minecraft:max_health\",base:40.0d,"
+                    + "modifiers:[{id:\"bcst:more\",amount:10.0d,operation:\"add_value\"}]}]}");
+            List<Entity> zombies = tagged((WorldServer) world, "bcst_fn_d");
+            net.minecraft.entity.EntityLivingBase z = zombies.isEmpty() ? null : (net.minecraft.entity.EntityLivingBase) zombies.get(0);
+            check("data: a mob's attribute modifiers", z != null && z.getMaxHealth() == 50.0F, z == null ? "" : z.getMaxHealth());
+            run("data merge entity @e[tag=bcst_fn_d,limit=1] {CustomName:{text:\"Zed\",color:\"red\"}}");
+            check("data: merging something else adds no modifier twice", z != null && z.getMaxHealth() == 50.0F, z == null ? "" : z.getMaxHealth());
+            run("data modify entity @e[tag=bcst_fn_d,limit=1] attributes[{id:\"minecraft:max_health\"}].base set value 30.0d");
+            check("data: nor does changing the attribute", z != null && z.getMaxHealth() == 40.0F, z == null ? "" : z.getMaxHealth());
+            check("data: a colored name is found by its text", run("execute if entity @e[name=Zed]") > 0, z == null ? "" : z.getCustomNameTag());
+            run("data merge entity @e[tag=bcst_fn_d,limit=1] {HandItems:[{id:\"minecraft:stone_sword\",Count:1b},{}]}");
+            check("data: gear by the older name", z != null && z.getHeldItemMainhand().getItem() == net.minecraft.init.Items.STONE_SWORD, z == null ? "" : z.getHeldItemMainhand());
+            run("data merge entity @e[tag=bcst_fn_d,limit=1] {equipment:{mainhand:{id:\"minecraft:iron_sword\",count:1}}}");
+            check("data: and by today's", z != null && z.getHeldItemMainhand().getItem() == net.minecraft.init.Items.IRON_SWORD, z == null ? "" : z.getHeldItemMainhand());
+            run("kill @e[tag=bcst_fn_d]");
+        });
         then(1, "functions: 7f item, loot, place, fillbiome", world -> {
             BlockPos box = at.up(9);
             run("setblock " + xyz(box) + " minecraft:chest");

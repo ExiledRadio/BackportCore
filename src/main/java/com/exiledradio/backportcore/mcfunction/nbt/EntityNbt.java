@@ -88,7 +88,8 @@ public final class EntityNbt {
             if (name.isEmpty()) {
                 out.removeTag("CustomName");
             } else {
-                out.setString("CustomName", Texts.toJson(new net.minecraft.util.text.TextComponentString(name)));
+                out.setString("CustomName", name.indexOf('\u00a7') < 0 ? Texts.toJson(new net.minecraft.util.text.TextComponentString(name))
+                        : Texts.toJson(Texts.ofNbt(Texts.ofLegacy(name))));
             }
         }
         if (raw.hasKey("ActiveEffects", 9)) {
@@ -103,7 +104,7 @@ public final class EntityNbt {
                 NBTTagCompound m = new NBTTagCompound();
                 m.setString("id", p.getRegistryName().toString());
                 m.setByte("amplifier", fx.getByte("Amplifier"));
-                m.setInteger("duration", fx.getInteger("Duration"));
+                m.setInteger("duration", fx.getInteger("Duration") >= com.exiledradio.backportcore.command.InfiniteEffects.INFINITE ? -1 : fx.getInteger("Duration"));
                 m.setBoolean("ambient", fx.getBoolean("Ambient"));
                 m.setBoolean("show_particles", fx.getBoolean("ShowParticles"));
                 modern.appendTag(m);
@@ -128,6 +129,7 @@ public final class EntityNbt {
             }
             out.setTag("equipment", eq);
         }
+        EntityFields.toModern(raw, out);
         return out;
     }
 
@@ -137,7 +139,34 @@ public final class EntityNbt {
         NBTTagCompound now = e.writeToNBT(new NBTTagCompound());
         legacy.setLong("UUIDMost", now.getLong("UUIDMost"));
         legacy.setLong("UUIDLeast", now.getLong("UUIDLeast"));
+        if (e instanceof net.minecraft.entity.EntityLivingBase) {
+            MobAttributes.fit(legacy, MobAttributes.names((net.minecraft.entity.EntityLivingBase) e));
+        }
+        sameModifiers(now.getTagList("Attributes", 10), legacy.getTagList("Attributes", 10));
         e.readFromNBT(legacy);
+    }
+
+    /** A modifier the entity has keeps its UUID: under another it would be added again, and stay when a sword is put away. */
+    private static void sameModifiers(NBTTagList now, NBTTagList wanted) {
+        for (int i = 0; i < wanted.tagCount(); i++) {
+            NBTTagCompound w = wanted.getCompoundTagAt(i);
+            for (int j = 0; j < now.tagCount(); j++) {
+                NBTTagCompound n = now.getCompoundTagAt(j);
+                if (!n.getString("Name").equals(w.getString("Name"))) {
+                    continue;
+                }
+                NBTTagList ws = w.getTagList("Modifiers", 10);
+                NBTTagList ns = n.getTagList("Modifiers", 10);
+                for (int k = 0; k < ws.tagCount(); k++) {
+                    for (int m = 0; m < ns.tagCount(); m++) {
+                        if (EntityFields.modifierId(ns.getCompoundTagAt(m).getString("Name"))
+                                .equals(EntityFields.modifierId(ws.getCompoundTagAt(k).getString("Name")))) {
+                            ws.getCompoundTagAt(k).setUniqueId("UUID", ns.getCompoundTagAt(m).getUniqueId("UUID"));
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -157,6 +186,7 @@ public final class EntityNbt {
                 out.removeTag("id"); // nothing here can hang there, so it is left out
             }
         }
+        MobAttributes.fit(out);
         return out;
     }
 
@@ -224,7 +254,7 @@ public final class EntityNbt {
             for (int i = 0; i < list.tagCount(); i++) {
                 NBTTagCompound a = list.getCompoundTagAt(i);
                 String name = a.getString("Name");
-                if (name.startsWith("minecraft:")) {
+                if (com.exiledradio.backportcore.attribute.CoreAttributes.isModern(name)) {
                     a.setString("Name", com.exiledradio.backportcore.attribute.CoreAttributes.legacyName(name));
                 }
             }
@@ -236,7 +266,7 @@ public final class EntityNbt {
         }
         if (modern.hasKey("CustomName")) {
             NBTBase n = modern.getTag("CustomName");
-            out.setString("CustomName", Texts.plain(n));
+            out.setString("CustomName", Texts.legacyText(n)); // its colors kept, as 1.12.2 shows them in a name
         }
         if (modern.hasKey("active_effects", 9)) {
             NBTTagList effects = modern.getTagList("active_effects", 10);
@@ -250,7 +280,8 @@ public final class EntityNbt {
                 NBTTagCompound l = new NBTTagCompound();
                 l.setByte("Id", (byte) Potion.getIdFromPotion(p));
                 l.setByte("Amplifier", fx.getByte("amplifier"));
-                l.setInteger("Duration", fx.hasKey("duration") ? fx.getInteger("duration") : 1);
+                int ticks = fx.hasKey("duration") ? fx.getInteger("duration") : 1;
+                l.setInteger("Duration", ticks < 0 ? com.exiledradio.backportcore.command.InfiniteEffects.INFINITE : ticks);
                 l.setBoolean("Ambient", fx.getBoolean("ambient"));
                 l.setBoolean("ShowParticles", !fx.hasKey("show_particles") || fx.getBoolean("show_particles"));
                 legacy.appendTag(l);
@@ -298,17 +329,21 @@ public final class EntityNbt {
             for (int i = 0; i < list.tagCount(); i++) {
                 NBTTagCompound a = list.getCompoundTagAt(i);
                 String name = com.exiledradio.backportcore.attribute.CoreAttributes.legacyName(a.getString("id"));
-                if (name == null || "minecraft:attack_knockback".equals(name) || !a.hasKey("base", 99)) { // no such attribute here
+                if (name.isEmpty() || !a.hasKey("base", 99)) {
                     continue;
                 }
                 NBTTagCompound l = new NBTTagCompound();
                 l.setString("Name", name);
                 l.setDouble("Base", a.getDouble("base"));
+                if (a.hasKey("modifiers", 9)) {
+                    l.setTag("Modifiers", EntityFields.modifiers(a.getTagList("modifiers", 10)));
+                }
                 legacy.appendTag(l);
             }
             out.removeTag("attributes");
             out.setTag("Attributes", legacy);
         }
+        EntityFields.toLegacy(modern, out);
         return out;
     }
 

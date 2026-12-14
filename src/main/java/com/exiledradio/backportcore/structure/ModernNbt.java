@@ -276,7 +276,7 @@ public final class ModernNbt {
 
     /** 1.12.2's {@code Owner} (or {@code SkullOwner}) to today's {@code profile}: a bare name, or name, id and properties. */
     @Nullable
-    private static NBTBase profile(@Nullable NBTTagCompound owner, String extraType) {
+    static NBTBase profile(@Nullable NBTTagCompound owner, String extraType) {
         if (owner == null) {
             return extraType.isEmpty() ? null : new NBTTagString(extraType);
         }
@@ -317,7 +317,7 @@ public final class ModernNbt {
         return out;
     }
 
-    private static void spawner(NBTTagCompound t, ModernExport.Notes notes) {
+    static void spawner(NBTTagCompound t, ModernExport.Notes notes) {
         if (t.hasKey("SpawnData", Constants.NBT.TAG_COMPOUND)) {
             NBTTagCompound entity = spawnEntity(t.getCompoundTag("SpawnData"), notes);
             NBTTagCompound data = new NBTTagCompound();
@@ -351,11 +351,17 @@ public final class ModernNbt {
     }
 
     private static void effect(NBTTagCompound t, String from, String to) {
+        effect(t, from, to, false);
+    }
+
+    static void effect(NBTTagCompound t, String from, String to, boolean keep) {
         if (!t.hasKey(from)) {
             return;
         }
         Potion p = Potion.getPotionById(t.getInteger(from));
-        t.removeTag(from);
+        if (!keep) {
+            t.removeTag(from);
+        }
         if (p != null && p.getRegistryName() != null) {
             t.setString(to, p.getRegistryName().toString());
         }
@@ -673,6 +679,12 @@ public final class ModernNbt {
     }
 
     // ---- entities
+
+    /** @return today's id of a 1.12.2 entity id ({@code villager_golem} is {@code iron_golem}) */
+    static String entityId(String legacy) {
+        String id = ModernPalette.full(legacy);
+        return ENTITY_RENAMES.containsKey(id) ? ENTITY_RENAMES.get(id) : id;
+    }
 
     /** @return today's entity NBT, or null for an entity today's game does not have (logged) */
     @Nullable

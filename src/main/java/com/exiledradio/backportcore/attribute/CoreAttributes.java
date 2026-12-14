@@ -227,6 +227,22 @@ public final class CoreAttributes {
         return vanilla != null ? vanilla : "minecraft:" + path;
     }
 
+    /**
+     * @return whether a saved attribute's name is today's ({@code minecraft:max_health}) or 1.16's
+     *         ({@code generic.max_health}), not one of 1.12.2's or another mod's ({@code generic.maxHealth}). Since 1.9.0.
+     */
+    public static boolean isModern(String name) {
+        if (!name.equals(name.toLowerCase(Locale.ROOT))) {
+            return false;
+        }
+        for (String prefix : new String[] {"minecraft:", "generic.", "player.", "zombie.", "horse."}) {
+            if (name.startsWith(prefix)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** @return today's id for an attribute ({@code minecraft:max_health} for 1.12.2's {@code generic.maxHealth}) */
     public static String modernId(IAttribute attribute) {
         String name = attribute.getName();

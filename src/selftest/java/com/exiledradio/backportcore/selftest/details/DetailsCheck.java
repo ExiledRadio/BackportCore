@@ -383,7 +383,13 @@ public final class DetailsCheck {
             String id = entity ? first[1] : first[1] + "@" + first[2].substring(first[2].indexOf(':') + 1);
             for (String how : new String[] {"structure", "command"}) {
                 Holder holder = entity ? new EntityHolder(world, first[1], how) : new BlockHolder(world, first[1], first[2], how);
-                NBTTagCompound one = holder.put(new NBTTagCompound());
+                NBTTagCompound one;
+                try {
+                    one = holder.put(new NBTTagCompound());
+                } catch (Throwable t) {
+                    losses.add(new Loss(first[0], id, "-", how + " error", t + " at " + t.getStackTrace()[0]));
+                    continue;
+                }
                 if (one == null) {
                     count(counts, first[0] + " types missing (" + how + ")");
                     continue;
@@ -411,7 +417,7 @@ public final class DetailsCheck {
         }
     }
 
-    /** @return null when both values are kept and shown; "lost", or "shown" with how the view differs */
+    /** @return null when both values are kept and shown; "lost", "stored" (only for {@code /data}), or "shown" with how the view differs */
     private static String field(Holder holder, String field, NBTBase a, NBTBase b, Set<String> noise) throws Exception {
         NBTTagCompound tagA = new NBTTagCompound();
         tagA.setTag(field, a.copy());
@@ -431,7 +437,8 @@ public final class DetailsCheck {
             shown = text(b) + " shows " + text(viewB);
         }
         if (shown == null) {
-            return null;
+            // Put by for /data to read, with nothing here that acts on it.
+            return rawA.getCompoundTag("ForgeData").getCompoundTag("backportcore:kept").hasKey(field) ? "stored\t" + text(a) : null;
         }
         Set<String> changed = different(rawA, rawB);
         changed.removeAll(noise);
@@ -642,6 +649,17 @@ public final class DetailsCheck {
         }
     }
 
+    /** What {@code /data get block} shows, also of a Core from before {@code BlockNbt}, for a list to compare with. */
+    private static NBTTagCompound blockView(TileEntity te) {
+        try {
+            return (NBTTagCompound) Class.forName("com.exiledradio.backportcore.structure.BlockNbt").getMethod("view", TileEntity.class).invoke(null, te);
+        } catch (ClassNotFoundException before) {
+            return EntityNbt.blockToModern(te.writeToNBT(new NBTTagCompound()));
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e.getCause() == null ? e : e.getCause());
+        }
+    }
+
     private static final class BlockHolder implements Holder {
         private final WorldServer world;
         private final String type;
@@ -683,7 +701,7 @@ public final class DetailsCheck {
 
         @Override
         public NBTBase view(String field) {
-            return EntityNbt.blockToModern(this.last.writeToNBT(new NBTTagCompound())).getTag(field);
+            return blockView(this.last).getTag(field);
         }
     }
 }

@@ -14,7 +14,10 @@ import com.exiledradio.backportcore.structure.ModernExport;
 import com.exiledradio.backportcore.structure.ModernItems;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.tag.Tags;
+import com.exiledradio.backportcore.waterlog.Waterloggable;
+import com.exiledradio.backportcore.waterlog.Waterlogging;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -323,32 +326,36 @@ public final class Things {
         /** Places it, with its NBT (and the tile data 1.13 moved into names). */
         public boolean place(World w, BlockPos pos, int flags) throws CommandSyntaxException {
             ModernPalette.Resolved r = resolve();
-            if (!w.setBlockState(pos, r.state, flags)) {
+            if (!put(w, pos, r, flags)) {
                 return false;
             }
-            NBTTagCompound tile = null;
-            if (r.tile != null) {
-                tile = r.tile.copy();
-            }
-            if (nbt != null) {
-                if (tile == null) {
-                    tile = new NBTTagCompound();
-                }
-                tile.merge(EntityNbt.blockToLegacy(nbt));
-            }
-            if (tile != null) {
+            if (r.tile != null || nbt != null) {
                 TileEntity te = w.getTileEntity(pos);
                 if (te != null) {
-                    NBTTagCompound now = te.writeToNBT(new NBTTagCompound());
-                    now.merge(tile);
-                    now.setInteger("x", pos.getX());
-                    now.setInteger("y", pos.getY());
-                    now.setInteger("z", pos.getZ());
-                    te.readFromNBT(now);
-                    te.markDirty();
+                    com.exiledradio.backportcore.structure.BlockNbt.load(te, nbt == null ? new NBTTagCompound() : nbt, r.tile, 0, true);
                 }
             }
             return true;
+        }
+
+        /** The block with its water ({@code waterlogged=true}, or a block that is always in water), or dry. */
+        private static boolean put(World w, BlockPos pos, ModernPalette.Resolved r, int flags) {
+            Block kind = r.state.getBlock();
+            boolean wet = r.water || kind instanceof Waterloggable
+                    && ((Waterloggable) kind).waterNeed(r.state) == Waterloggable.Need.REQUIRED;
+            if (r.state.getMaterial().isLiquid() || !wet) {
+                return !Waterlogging.hasWaterSource(w, pos) || kind instanceof net.minecraft.block.BlockLiquid
+                        ? w.setBlockState(pos, r.state, flags) : Waterlogging.placeDry(w, pos, r.state, flags);
+            }
+            return Waterlogging.placeWithWater(w, pos, r.state, flags) || w.getBlockState(pos) == r.state;
+        }
+
+        /** True when the position already holds this block, wet or dry as asked. */
+        public boolean isThere(World w, BlockPos pos) throws CommandSyntaxException {
+            ModernPalette.Resolved r = resolve();
+            return w.getBlockState(pos) == r.state && (r.state.getMaterial().isLiquid()
+                    || Waterlogging.hasWaterSource(w, pos) == r.water
+                    || r.water && !Waterlogging.canHoldWater(r.state, w, pos));
         }
 
         @Nullable
@@ -487,6 +494,13 @@ public final class Things {
             Map<String, String> have = new LinkedHashMap<String, String>();
             stateProps(ModernExport.modernStateText(state, actual), have);
             for (Map.Entry<String, String> p : in.props.entrySet()) {
+                if ("waterlogged".equals(p.getKey())) {
+                    boolean wet = !state.getMaterial().isLiquid() && Waterlogging.hasWaterSource(w, pos);
+                    if (wet != "true".equals(p.getValue())) {
+                        return false;
+                    }
+                    continue;
+                }
                 String v = have.get(p.getKey());
                 if (v != null && !v.equals(p.getValue())) {
                     return false;
@@ -498,7 +512,7 @@ public final class Things {
         }
         if (in.nbt != null) {
             TileEntity te = w.getTileEntity(pos);
-            if (te == null || !NbtPath.matches(in.nbt, EntityNbt.blockToModern(te.writeToNBT(new NBTTagCompound())))) {
+            if (te == null || !NbtPath.matches(in.nbt, com.exiledradio.backportcore.structure.BlockNbt.view(te))) {
                 return false;
             }
         }

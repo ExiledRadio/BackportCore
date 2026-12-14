@@ -279,7 +279,7 @@ public final class ModernTileData {
     static String json(NBTBase message, int dataVersion) {
         if (message instanceof NBTTagString) {
             String s = ((NBTTagString) message).getString();
-            if (dataVersion > 0 && dataVersion < COMPONENTS_AS_NBT) {
+            if (dataVersion < COMPONENTS_AS_NBT) { // a command's, 0, may be either
                 return readable(s) ? s : ITextComponent.Serializer.componentToJson(new TextComponentString(s));
             }
             return ITextComponent.Serializer.componentToJson(new TextComponentString(s));
