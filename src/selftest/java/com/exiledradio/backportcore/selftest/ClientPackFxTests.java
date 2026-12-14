@@ -142,6 +142,9 @@ public final class ClientPackFxTests {
                     if (GL11.glGetString(GL11.GL_VERSION) != null) {
                         BackportCore.LOGGER.info("PACKFX GL {} on {}", GL11.glGetString(GL11.GL_VERSION), GL11.glGetString(GL11.GL_RENDERER));
                     }
+                    if (System.getenv("BACKPORTCORE_PACKFX_DEBUG") != null) {
+                        GlErrors.watch();
+                    }
                     FileUtils.deleteDirectory(new File(mc.gameDir, "saves/" + WORLD));
                     mc.gameSettings.tutorialStep = net.minecraft.client.tutorial.TutorialSteps.NONE;
                     mc.gameSettings.pauseOnLostFocus = false;
@@ -168,6 +171,9 @@ public final class ClientPackFxTests {
                     }
                     if (what.contains("effects")) {
                         effects(mc);
+                    }
+                    if (what.contains("reload")) {
+                        reload();
                     }
                     if (what.contains("core")) {
                         core();
@@ -338,6 +344,56 @@ public final class ClientPackFxTests {
             });
             then(10, mc -> check("and takes it out", !has(mc, BOX), ""));
         }
+    }
+
+    // ---- /reload
+
+    private static void packFile(Minecraft mc, String path, String text) throws Exception {
+        FileUtils.write(new File(mc.gameDir, "saves/" + WORLD + "/datapacks/bcfx/" + path), text, "UTF-8");
+    }
+
+    private static boolean stoneAt(Minecraft mc, int x, int z) {
+        return mc.world.getBlockState(new BlockPos(x, 6, z)).getBlock() == Blocks.STONE;
+    }
+
+    /** A pack put into an open world, changed, and the world opened again: what comes when. */
+    private void reload() {
+        then(1, mc -> {
+            packFile(mc, "pack.mcmeta", "{\"pack\":{\"pack_format\":107,\"min_format\":107,\"max_format\":107,\"description\":\"reload\"}}");
+            packFile(mc, "data/bcfx/function/hi.mcfunction", "setblock 0 8 9 minecraft:gold_block");
+            packFile(mc, "data/bcfx/loot_table/gift.json", "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"item\",\"name\":\"minecraft:apple\"}]}]}");
+            packFile(mc, "data/bcfx/jukebox_song/late.json", "{\"sound_event\":\"minecraft:music_disc.cat\",\"description\":\"Late\","
+                    + "\"length_in_seconds\":5.0,\"comparator_output\":3}");
+            WorldPackTests.template(new File(mc.gameDir, "saves/" + WORLD + "/datapacks/bcfx/data/bcfx/structure/row.nbt"), 2);
+            command(mc, "clear @p");
+            command(mc, "reload");
+            command(mc, "function bcfx:hi");
+            command(mc, "loot give @p loot bcfx:gift");
+            command(mc, "place template bcfx:row -2 6 9");
+        });
+        then(20, mc -> {
+            check("reload: a new pack's function", mc.world.getBlockState(new BlockPos(0, 8, 9)).getBlock() == Blocks.GOLD_BLOCK, "");
+            check("reload: its loot table", mc.player.inventory.hasItemStack(new ItemStack(net.minecraft.init.Items.APPLE)), "");
+            check("reload: its template", stoneAt(mc, -2, 9) && stoneAt(mc, -1, 9) && !stoneAt(mc, 0, 9), "");
+            check("reload: its song waits for the world to open", JukeboxSongs.REGISTRY.get("bcfx:late") == null, "");
+            WorldPackTests.template(new File(mc.gameDir, "saves/" + WORLD + "/datapacks/bcfx/data/bcfx/structure/row.nbt"), 4);
+            packFile(mc, "data/bcfx/function/hi.mcfunction", "setblock 1 8 9 minecraft:diamond_block");
+            command(mc, "reload");
+            command(mc, "function bcfx:hi");
+            command(mc, "place template bcfx:row -2 6 10");
+        });
+        then(20, mc -> {
+            check("reload: the changed function", mc.world.getBlockState(new BlockPos(1, 8, 9)).getBlock() == Blocks.DIAMOND_BLOCK, "");
+            check("reload: the changed template", stoneAt(mc, 1, 10) && !stoneAt(mc, 2, 10), "");
+        });
+        shoot("reload");
+        then(5, mc -> {
+            mc.world.sendQuittingDisconnectingPacket();
+            mc.loadWorld(null);
+            mc.displayGuiScreen(new GuiMainMenu());
+        });
+        then(60, mc -> mc.launchIntegratedServer(WORLD, WORLD, null));
+        then(160, mc -> check("reload: the song is there once the world opens again", JukeboxSongs.REGISTRY.get("bcfx:late") != null, ""));
     }
 
     // ---- effects

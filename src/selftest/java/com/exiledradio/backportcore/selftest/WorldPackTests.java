@@ -280,6 +280,10 @@ final class WorldPackTests {
 
     /** A row of that many stone blocks. */
     private static void template(int width) throws IOException {
+        template(new File(pack(), "data/bcst/structure/reload_piece.nbt"), width);
+    }
+
+    static void template(File f, int width) throws IOException {
         NBTTagCompound t = new NBTTagCompound();
         t.setInteger("DataVersion", 3955);
         NBTTagList size = new NBTTagList();
@@ -305,7 +309,6 @@ final class WorldPackTests {
         }
         t.setTag("blocks", blocks);
         t.setTag("entities", new NBTTagList());
-        File f = new File(pack(), "data/bcst/structure/reload_piece.nbt");
         f.getParentFile().mkdirs();
         try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
             net.minecraft.nbt.CompressedStreamTools.writeCompressed(t, out);
