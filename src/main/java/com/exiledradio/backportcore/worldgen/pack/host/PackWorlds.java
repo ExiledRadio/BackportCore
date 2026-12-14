@@ -73,6 +73,8 @@ public final class PackWorlds {
     private static volatile Layers data;
     /** The same, only while packs make a dimension. */
     private static volatile Layers active;
+    private static final Map<String, java.util.Optional<com.exiledradio.backportcore.structure.DataPlacement>> PLACEMENTS =
+            new java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<com.exiledradio.backportcore.structure.DataPlacement>>();
     private static volatile java.util.Map<String, com.exiledradio.backportcore.worldgen.pack.gen.Tags> tags = Collections.emptyMap();
     /** Whether these are a server's, told to this client. */
     private static boolean remote;
@@ -191,6 +193,26 @@ public final class PackWorlds {
         return t == null ? Collections.<String>emptySet() : t.get(id);
     }
 
+    /** The placement of a structure set as the open world's packs have it; null where no packs make a dimension. */
+    @Nullable
+    public static com.exiledradio.backportcore.structure.DataPlacement placement(String set) {
+        Layers l = active;
+        if (l == null) {
+            return null;
+        }
+        return PLACEMENTS.computeIfAbsent(set, id -> {
+            JsonElement e = l.other("worldgen/structure_set", id);
+            if (e == null) {
+                return java.util.Optional.empty();
+            }
+            try {
+                return java.util.Optional.of(com.exiledradio.backportcore.structure.DataPlacement.readAny(e.getAsJsonObject().getAsJsonObject("placement")));
+            } catch (RuntimeException bad) {
+                return java.util.Optional.empty();
+            }
+        }).orElse(null);
+    }
+
     /** The game's structures a world its packs make builds itself; empty in any other world. */
     public static Set<String> built(net.minecraft.world.World world) {
         PackGenerator g = generator(world);
@@ -274,6 +296,7 @@ public final class PackWorlds {
                 kinds.put(kind, new com.exiledradio.backportcore.worldgen.pack.gen.Tags(layers, kind));
             }
             tags = kinds;
+            PLACEMENTS.clear();
             active = layers;
             com.exiledradio.backportcore.structure.DataTags.clear();
         }

@@ -344,7 +344,9 @@ public final class DataStructures {
         if (def != null) {
             return def.placement;
         }
-        return VANILLA_SETS.get(set);
+        // Where packs make the worlds, their version of a set of the game's own structures counts.
+        DataPlacement packs = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.placement(set.toString());
+        return packs != null ? packs : VANILLA_SETS.get(set);
     }
 
     /** @return 26.3's own placement of a vanilla set ("villages"), whatever data packs change, or null */

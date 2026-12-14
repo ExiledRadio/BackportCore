@@ -64,6 +64,32 @@ public final class PackLooks {
     public static void preInit() {
         MinecraftForge.EVENT_BUS.register(new Events());
         MinecraftForge.EVENT_BUS.register(new PackSounds());
+        com.exiledradio.backportcore.presentation.client.FogPipeline.add("1.16", "the sky of the game's biomes a data pack changed",
+                new com.exiledradio.backportcore.presentation.client.FogPipeline.Step() {
+            @Override
+            public void sky(com.exiledradio.backportcore.presentation.client.FogPipeline.Sky sky) {
+                changedSky(sky);
+            }
+        });
+    }
+
+    /** A pack's own biomes say their sky themselves; the game's say 1.12.2's, so it is carried over to the file's. */
+    private static void changedSky(com.exiledradio.backportcore.presentation.client.FogPipeline.Sky sky) {
+        if (!PackBiomes.looked()) {
+            return;
+        }
+        BlockPos at = new BlockPos(sky.entity.posX, sky.entity.posY, sky.entity.posZ);
+        Biome biome = sky.world.getBiome(at);
+        Looks l = Events.changed(biome);
+        int color = l == null ? Looks.NONE : l.color("visual/sky_color", "sky_color");
+        PackDimension d = PackWorlds.dimension(sky.world.provider.getDimension());
+        if (color == Looks.NONE || d != null && d.timeline.has("visual/sky_color")) {
+            return;
+        }
+        int old = biome.getSkyColorByTemp(biome.getTemperature(at));
+        sky.red *= (color >> 16 & 255) / Math.max(1.0D, old >> 16 & 255);
+        sky.green *= (color >> 8 & 255) / Math.max(1.0D, old >> 8 & 255);
+        sky.blue *= (color & 255) / Math.max(1.0D, old & 255);
     }
 
     /** How the place looks by its biome's file, or null where no pack has one. */
