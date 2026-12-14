@@ -339,8 +339,8 @@ public abstract class ScatteredStructure extends MapGenStructure {
             boolean any = false;
             for (String kind : kinds) {
                 ScatteredStructure structure = of(world, kind);
-                if (structure == null || structure instanceof DataStructures.Generator) {
-                    // Data packs' are built in today's decoration order (StructureSteps).
+                if (structure == null || structure instanceof DataStructures.Generator || StructureSteps.placesAll(world)) {
+                    // Data packs' are built in today's decoration order (StructureSteps), and all in a world they make.
                     continue;
                 }
                 try {

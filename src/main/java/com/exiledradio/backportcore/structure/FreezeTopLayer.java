@@ -226,7 +226,7 @@ public final class FreezeTopLayer {
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<Long, StructureStart> starts(MapGenStructure structure) {
+    static Map<Long, StructureStart> starts(MapGenStructure structure) {
         return (Map<Long, StructureStart>) ObfuscationReflectionHelper.getPrivateValue(MapGenStructure.class, structure,
                 "structureMap", "field_75053_d");
     }

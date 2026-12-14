@@ -132,6 +132,7 @@ public final class PackWorlds {
     /** @return the generator of a world its packs make, or null */
     @Nullable
     public static PackGenerator generator(net.minecraft.world.World world) {
+        world = com.exiledradio.backportcore.structure.DecorationRegion.real(world);
         if (!(world instanceof WorldServer) || ((WorldServer) world).getChunkProvider() == null) {
             return null;
         }

@@ -184,8 +184,47 @@ final class Structures112 {
         }
     }
 
+    private static final Map<String, String[]> IDS = new java.util.HashMap<String, String[]>();
+
+    static {
+        IDS.put("Mineshaft", new String[] {"mineshaft", "mineshaft_mesa"});
+        IDS.put("Village", new String[] {"village_plains", "village_desert", "village_savanna", "village_snowy", "village_taiga"});
+        IDS.put("Stronghold", new String[] {"stronghold"});
+        IDS.put("Temple", new String[] {"desert_pyramid", "jungle_pyramid", "swamp_hut", "igloo"});
+        IDS.put("Monument", new String[] {"monument"});
+        IDS.put("Mansion", new String[] {"mansion"});
+        IDS.put("Fortress", new String[] {"fortress"});
+        IDS.put("EndCity", new String[] {"end_city"});
+    }
+
+    @Nullable
+    private Map<MapGenStructure, java.util.function.Function<StructureStart, String>> named;
+
+    /** Each with what names a start of its. */
+    Map<MapGenStructure, java.util.function.Function<StructureStart, String>> named() {
+        if (this.named == null) {
+            Map<MapGenStructure, java.util.function.Function<StructureStart, String>> out =
+                    new LinkedHashMap<MapGenStructure, java.util.function.Function<StructureStart, String>>();
+            for (Map.Entry<String, MapGenStructure> e : this.all.entrySet()) {
+                Starts.Kind kind = this.starts.kind(IDS.get(e.getKey()));
+                String first = IDS.get(e.getKey())[0];
+                out.put(e.getValue(), start -> {
+                    String id = kind.at(start.getChunkPosX(), start.getChunkPosZ());
+                    return id == null ? first : id;
+                });
+            }
+            this.named = out;
+        }
+        return this.named;
+    }
+
     /** @return whether a village is here */
     boolean build(Random random, int x, int z) {
+        if (com.exiledradio.backportcore.structure.StructureSteps.placesAll(this.world)) {
+            // Built as the chunk was decorated.
+            MapGenStructure village = this.all.get("Village");
+            return village != null && village.isInsideStructure(new BlockPos((x << 4) + 16, 64, (z << 4) + 16));
+        }
         boolean village = false;
         ChunkPos at = new ChunkPos(x, z);
         for (Map.Entry<String, MapGenStructure> e : this.all.entrySet()) {

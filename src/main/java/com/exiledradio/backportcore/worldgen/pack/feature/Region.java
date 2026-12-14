@@ -66,6 +66,13 @@ public abstract class Region {
     protected void entity(String id, double x, double y, double z, float yaw, JsonObject tag) {
     }
 
+    /** An entity the host made itself, handed to the chunk it stands in. */
+    public final void bring(String id, double x, double y, double z, float yaw, JsonObject tag) {
+        if (this.canWrite((int) Math.floor(x), (int) Math.floor(z))) {
+            this.entity(id, x, y, z, yaw, tag);
+        }
+    }
+
     /** A block to look over again once every chunk around is done: water to flow, shapes to join. */
     protected abstract void again(int x, int y, int z);
 

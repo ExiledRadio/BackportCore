@@ -252,6 +252,9 @@ public final class WorldHeights {
 
     /** @return the top of the highest section with anything in it, or {@link #minY} if the column is empty */
     public static int topOfFilledSections(World world, Chunk chunk) {
+        if (world instanceof DecorationRegion) {
+            return maxYExclusive(world) - 1;
+        }
         ExtendedBlockStorage[] storage = chunk.getBlockStorageArray();
         int bottom = minY(world);
         for (int y = maxYExclusive(world) - 16; y >= bottom; y -= 16) {

@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 import com.exiledradio.backportcore.terrain.WorldHeights;
 
 import net.minecraft.block.Block;
@@ -15,6 +16,7 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.gen.structure.MapGenStructure;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureComponent;
 import net.minecraft.world.gen.structure.StructureStart;
@@ -173,16 +175,99 @@ public final class StructureSteps {
 
     /** A start and when it is built. */
     private static final class Entry {
-        final DataStructures.Start start;
+        final StructureStart start;
+        /** The generator it is of where the game or a backport lays it out, null for a data pack's. */
+        @Nullable
+        final MapGenStructure owner;
         final int step;
         final int index;
 
         Entry(DataStructures.Start start) {
             this.start = start;
+            this.owner = null;
             ResourceLocation id = new ResourceLocation(start.structure());
             DataStructures.JigsawDef def = DataStructures.structure(id);
             this.step = def == null ? SURFACE_STRUCTURES : def.step;
             this.index = index(id);
+        }
+
+        Entry(StructureStart start, MapGenStructure owner, String id) {
+            this.start = start;
+            this.owner = owner;
+            this.step = UNDERGROUND.contains(id) ? UNDERGROUND_STRUCTURES : DECORATION.contains(id) ? UNDERGROUND_DECORATION : SURFACE_STRUCTURES;
+            this.index = index(new ResourceLocation("minecraft", id));
+        }
+    }
+
+    // ---- the game's own structures and the backports', in a world data packs make
+
+    /** For a generator that does something more once a start of its has been built in a chunk. Since 1.9.0. */
+    public interface Finisher {
+        /** @param region stands for the chunk being decorated and the ones beside it */
+        void built(World region, StructureStart start, StructureBoundingBox box);
+    }
+
+    /** Generators neither {@link ScatteredStructure} nor the world's chunk generator has. */
+    private static final Map<String, java.util.function.Function<World, ? extends MapGenStructure>> OTHERS =
+            new java.util.LinkedHashMap<String, java.util.function.Function<World, ? extends MapGenStructure>>();
+
+    /**
+     * Has a structure a mod drives itself built in its step where {@link #placesAll}; the mod then builds none there.
+     *
+     * @param id today's, without its namespace
+     * @param generator a world's, or null where it has none
+     * @since 1.9.0
+     */
+    public static void register(String id, java.util.function.Function<World, ? extends MapGenStructure> generator) {
+        synchronized (OTHERS) {
+            OTHERS.put(id, generator);
+        }
+    }
+
+    /** @return whether the world is one data packs make: every structure is built as its chunk is decorated, none when it is populated. Since 1.9.0. */
+    public static boolean placesAll(World world) {
+        return early && PackWorlds.makes(world);
+    }
+
+    /** The starts that reach a chunk, laid out if they are not yet. */
+    private static void own(WorldServer world, int cx, int cz, List<Entry> out) {
+        for (String kind : ScatteredStructure.kinds()) {
+            ScatteredStructure s = ScatteredStructure.of(world, kind);
+            if (s != null && !(s instanceof DataStructures.Generator)) {
+                reach(world, cx, cz, s, start -> {
+                    String id = s.ruledStart(world, start.getChunkPosX(), start.getChunkPosZ());
+                    return id == null ? kind : id;
+                }, out);
+            }
+        }
+        synchronized (OTHERS) {
+            for (Map.Entry<String, java.util.function.Function<World, ? extends MapGenStructure>> e : OTHERS.entrySet()) {
+                MapGenStructure s = e.getValue().apply(world);
+                if (s != null) {
+                    reach(world, cx, cz, s, start -> e.getKey(), out);
+                }
+            }
+        }
+        for (Map.Entry<MapGenStructure, java.util.function.Function<StructureStart, String>> e : PackWorlds.generator(world).structures().entrySet()) {
+            reach(world, cx, cz, e.getKey(), e.getValue(), out);
+        }
+    }
+
+    private static void reach(WorldServer world, int cx, int cz, MapGenStructure s, java.util.function.Function<StructureStart, String> id, List<Entry> out) {
+        int x0 = cx << 4;
+        int z0 = cz << 4;
+        try {
+            s.generate(world, cx, cz, null);
+            for (StructureStart start : new ArrayList<StructureStart>(FreezeTopLayer.starts(s).values())) {
+                if (start.isSizeableStructure() && start.getBoundingBox().intersectsWith(x0, z0, x0 + 15, z0 + 15)) {
+                    String name = id.apply(start);
+                    if (name != null) {
+                        out.add(new Entry(start, s, name.startsWith("minecraft:") ? name.substring(10) : name));
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            BackportCore.LOGGER.error("Could not lay out the {} near chunk {}, {}.", s.getStructureName(), cx, cz, e);
         }
     }
 
@@ -191,20 +276,40 @@ public final class StructureSteps {
         for (DataStructures.Start s : starts) {
             out.add(new Entry(s));
         }
-        out.sort(Comparator.<Entry>comparingInt(e -> e.step).thenComparingInt(e -> e.index));
+        sort(out);
         return out;
+    }
+
+    private static void sort(List<Entry> entries) {
+        entries.sort(Comparator.<Entry>comparingInt(e -> e.step).thenComparingInt(e -> e.index));
     }
 
     /** Today's {@code StructureStart.placeInChunk}. */
     private static void place(World world, Entry e, StructureBoundingBox box, Random random) {
-        for (StructureComponent c : e.start.pieces()) {
+        if (e.owner != null) {
+            DecorationRegion region = (DecorationRegion) world;
+            region.building(true);
+            try {
+                e.start.generateStructure(world, random, box);
+                if (e.owner instanceof Finisher) {
+                    ((Finisher) e.owner).built(world, e.start, box);
+                }
+            } catch (RuntimeException ex) {
+                BackportCore.LOGGER.error("Could not build the {} at {}, {}.", e.owner.getStructureName(), box.minX, box.minZ, ex);
+            } finally {
+                region.building(false);
+            }
+            return;
+        }
+        DataStructures.Start data = (DataStructures.Start) e.start;
+        for (StructureComponent c : data.pieces()) {
             if (!c.getBoundingBox().intersectsWith(box)) {
                 continue;
             }
             try {
                 c.addComponentParts(world, random, box);
             } catch (RuntimeException ex) {
-                BackportCore.LOGGER.error("Could not build a piece of {} at {}, {}: {}", e.start.structure(), box.minX, box.minZ, c, ex);
+                BackportCore.LOGGER.error("Could not build a piece of {} at {}, {}: {}", data.structure(), box.minX, box.minZ, c, ex);
             }
         }
     }
@@ -259,6 +364,11 @@ public final class StructureSteps {
         Plan plan = PLAN.get();
         if (step == 0 || plan == null || plan.world != world || plan.cx != cx || plan.cz != cz) {
             List<Entry> entries = early ? ordered(startsIn(world, cx, cz)) : Collections.<Entry>emptyList();
+            if (placesAll(world)) {
+                entries = new ArrayList<Entry>(entries);
+                own(world, cx, cz, entries);
+                sort(entries);
+            }
             plan = new Plan(world, cx, cz, entries, target);
             PLAN.set(plan);
             if (!entries.isEmpty()) {

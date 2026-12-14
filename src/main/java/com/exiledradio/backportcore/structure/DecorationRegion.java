@@ -10,6 +10,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -74,6 +75,11 @@ public final class DecorationRegion extends World {
             set(x, y, z, net.minecraft.init.Blocks.DIRT.getDefaultState(), false, null);
         }
 
+        /** An entity of the game's own structures, to come into the world with its chunk. @return false where none can */
+        default boolean entity(Entity entity) {
+            return false;
+        }
+
         /** @return the decoration random, set as {@code setFeatureSeed(decorationSeed, index, step)} sets it */
         Random random(int index, int step);
     }
@@ -84,6 +90,9 @@ public final class DecorationRegion extends World {
     private final Map<BlockPos, TileEntity> tiles = new HashMap<BlockPos, TileEntity>();
     /** Positions placed since the last {@link #flush}: only their tiles are handed over, the others' were looked at. */
     private final Set<BlockPos> placed = new HashSet<BlockPos>();
+    /** True while a structure written for 1.12.2's populate builds here: it asks for chunks, light and mobs. */
+    private boolean building;
+    private final Map<Long, Chunk> views = new HashMap<Long, Chunk>();
 
     public DecorationRegion(WorldServer real, Target target) {
         super(real.getSaveHandler(), real.getWorldInfo(), real.provider, real.profiler, false);
@@ -97,9 +106,25 @@ public final class DecorationRegion extends World {
         return world instanceof DecorationRegion ? ((DecorationRegion) world).real : world;
     }
 
+    /**
+     * The ground before anything was built or grown on it, as today's structures ask for it.
+     *
+     * @param heightmap {@code WORLD_SURFACE_WG} or {@code OCEAN_FLOOR_WG}
+     * @return one above the highest block, the world's lowest y where this region does not reach. Since 1.9.0.
+     */
+    public int ground(String heightmap, int x, int z) {
+        return this.target.readable(x, z) ? this.target.height(heightmap, x, z) : this.target.minY();
+    }
+
+    void building(boolean on) {
+        this.building = on;
+    }
+
     /** Makes this region stand for other chunks of its world: making a world for every chunk costs (mods work on each one). */
     void aim(Target target) {
         this.target = target;
+        this.building = false;
+        this.views.clear();
         this.tiles.clear();
         this.placed.clear();
     }
@@ -296,6 +321,10 @@ public final class DecorationRegion extends World {
 
     @Override
     public int getLightFor(EnumSkyBlock type, BlockPos pos) {
+        if (this.building && type == EnumSkyBlock.SKY) {
+            // 1.12.2's pieces ask whether they are inside by it; today's by the ground's height.
+            return pos.getY() >= ground("OCEAN_FLOOR_WG", pos.getX(), pos.getZ()) ? 15 : 0;
+        }
         return type == EnumSkyBlock.SKY ? 15 : 0;
     }
 
@@ -355,7 +384,7 @@ public final class DecorationRegion extends World {
 
     @Override
     public boolean spawnEntity(Entity entity) {
-        return false;
+        return this.building && this.target.entity(entity);
     }
 
     @Nullable
@@ -384,6 +413,14 @@ public final class DecorationRegion extends World {
 
         @Override
         public Chunk provideChunk(int x, int z) {
+            if (DecorationRegion.this.building) {
+                Chunk view = DecorationRegion.this.views.get(ChunkPos.asLong(x, z));
+                if (view == null) {
+                    view = new View(x, z);
+                    DecorationRegion.this.views.put(ChunkPos.asLong(x, z), view);
+                }
+                return view;
+            }
             return new Chunk(DecorationRegion.this, new ChunkPrimer(), x, z);
         }
 
@@ -400,6 +437,56 @@ public final class DecorationRegion extends World {
         @Override
         public boolean isChunkGeneratedAt(int x, int z) {
             return false;
+        }
+    }
+
+    /** A chunk of this region, for the pieces that read and write blocks through one. */
+    private final class View extends Chunk {
+        View(int x, int z) {
+            super(DecorationRegion.this, x, z);
+        }
+
+        @Override
+        public IBlockState getBlockState(int x, int y, int z) {
+            return DecorationRegion.this.getBlockState(new BlockPos(this.x << 4 | x & 15, y, this.z << 4 | z & 15));
+        }
+
+        @Nullable
+        @Override
+        public IBlockState setBlockState(BlockPos pos, IBlockState state) {
+            IBlockState was = DecorationRegion.this.getBlockState(pos);
+            return DecorationRegion.this.place(pos, state, false) ? was : null;
+        }
+
+        @Nullable
+        @Override
+        public TileEntity getTileEntity(BlockPos pos, EnumCreateEntityType mode) {
+            return DecorationRegion.this.getTileEntity(pos);
+        }
+
+        @Override
+        public int getHeightValue(int x, int z) {
+            return DecorationRegion.this.getHeight(this.x << 4 | x & 15, this.z << 4 | z & 15);
+        }
+
+        @Override
+        public BlockPos getPrecipitationHeight(BlockPos pos) {
+            return DecorationRegion.this.getPrecipitationHeight(pos);
+        }
+
+        @Override
+        public int getTopFilledSegment() {
+            return DecorationRegion.this.target.maxYExclusive() - 16;
+        }
+
+        @Override
+        public int getLightFor(EnumSkyBlock type, BlockPos pos) {
+            return DecorationRegion.this.getLightFor(type, pos);
+        }
+
+        @Override
+        public Biome getBiome(BlockPos pos, net.minecraft.world.biome.BiomeProvider provider) {
+            return DecorationRegion.this.getBiome(pos);
         }
     }
 }

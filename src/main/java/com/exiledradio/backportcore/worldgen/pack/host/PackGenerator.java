@@ -142,6 +142,11 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         return this.level;
     }
 
+    /** The game's own structures here, each with what names a start of its. Since 1.9.0. */
+    public java.util.Map<net.minecraft.world.gen.structure.MapGenStructure, java.util.function.Function<net.minecraft.world.gen.structure.StructureStart, String>> structures() {
+        return this.structures == null ? java.util.Collections.emptyMap() : this.structures.named();
+    }
+
     /** Null in a world without structures. */
     @Nullable
     Starts starts() {
@@ -522,6 +527,11 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
                 this.region.data(new Pos(x, y, z), Tiles.raw(tile));
             }
             return true;
+        }
+
+        @Override
+        public boolean entity(Entity entity) {
+            return Entities.hand(this.region, entity);
         }
 
         @Override
