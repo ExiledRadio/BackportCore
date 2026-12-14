@@ -143,7 +143,7 @@ final class PackWorldTests {
                 }
                 try {
                     BackportCore.LOGGER.info("SELFTEST packworlds {} against 26.4: {}", d.id, PackWorldCheck.real(world, regions, 0, 0, SIDE));
-                    String biomes = PackWorldCheck.biomes(world, regions.get(0), 0, 0, SIDE);
+                    String biomes = PackWorldCheck.biomes(world, regions.get(regions.size() - 1), 0, 0, SIDE);
                     SelfTestRunner.check("packworlds: every block of " + d.id + " has 26.4's biome", biomes.startsWith("0 of "), biomes);
                 } catch (Exception e) {
                     SelfTestRunner.check("packworlds: " + d.id + " against 26.4", false, e);

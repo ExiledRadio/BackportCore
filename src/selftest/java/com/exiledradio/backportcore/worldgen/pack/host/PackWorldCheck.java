@@ -196,6 +196,10 @@ public final class PackWorldCheck {
                         String theirs = palette.getStringTagAt(data == null ? 0 : (int) (data[i / per] >>> i % per * bits & (1L << bits) - 1L));
                         theirs = theirs.indexOf(':') < 0 ? "minecraft:" + theirs : theirs;
                         String ours = com.exiledradio.backportcore.advancement.AdventuringTime.standingIn(world, pos.setPos(cx << 4 | i & 15, sy + (i >> 8), cz << 4 | i >> 4 & 15));
+                        if (!PackWorlds.generator(world).generates(theirs)) {
+                            // put there by a command of the comparison
+                            continue;
+                        }
                         all++;
                         seen.add(theirs);
                         if (!theirs.equals(ours)) {
