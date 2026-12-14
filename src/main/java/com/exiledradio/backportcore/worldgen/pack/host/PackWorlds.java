@@ -494,6 +494,7 @@ public final class PackWorlds {
                 BackportCore.LOGGER.warn("{} runs from y {} to {} in its data pack and from {} to {} here: what is outside is cut off.", d.id, d.minY,
                         d.minY + d.height - 1, WorldHeights.minY(world), WorldHeights.maxYExclusive(world) - 1);
             }
+            Steps.aside();
             Level level = new Level(d.id, d.generator, data, world.getSeed(), minY, top - minY);
             PackBiomeProvider biomes = new PackBiomeProvider(level);
             BIOMES.set(provider, biomes);
