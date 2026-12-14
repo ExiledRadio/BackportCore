@@ -178,8 +178,16 @@ public final class PackProvider extends WorldProvider {
         return e != null && e.isJsonObject() ? e.getAsJsonObject() : null;
     }
 
+    /**
+     * Always no: with a yes, the game brings a player who died here back here, bed or not, and never asks
+     * {@link #getRespawnDimension}. Whether a bed works here is {@link #canSleepAt}'s answer.
+     */
     @Override
     public boolean canRespawnHere() {
+        return false;
+    }
+
+    private boolean bedSetsSpawn() {
         JsonObject rule = this.bedRule();
         if (rule != null) {
             return !rule.has("can_set_spawn") || !rule.get("can_set_spawn").getAsString().equals("never");
@@ -190,14 +198,19 @@ public final class PackProvider extends WorldProvider {
     @Override
     public int getRespawnDimension(EntityPlayerMP player) {
         // Where a bed holds a spawn, the player comes back to it; the game asks with the dimension they died in.
-        return this.canRespawnHere() && player.getBedLocation(this.getDimension()) != null ? this.getDimension() : 0;
+        return this.respawn(player, this.world, this.getDimension());
+    }
+
+    int respawn(EntityPlayerMP player, net.minecraft.world.World world, int here) {
+        BlockPos bed = this.bedSetsSpawn() ? player.getBedLocation(here) : null;
+        return bed != null && EntityPlayer.getBedSpawnLocation(world, bed, player.isSpawnForced(here)) != null ? here : 0;
     }
 
     @Override
     public WorldSleepResult canSleepAt(EntityPlayer player, BlockPos pos) {
         JsonObject rule = this.bedRule();
         if (rule == null) {
-            return this.canRespawnHere() ? WorldSleepResult.ALLOW : WorldSleepResult.BED_EXPLODES;
+            return this.bedSetsSpawn() ? WorldSleepResult.ALLOW : WorldSleepResult.BED_EXPLODES;
         }
         if (PackDimension.explodes(rule)) {
             return WorldSleepResult.BED_EXPLODES;

@@ -79,6 +79,11 @@ public final class PackEnd extends WorldProviderEnd {
     }
 
     @Override
+    public int getRespawnDimension(net.minecraft.entity.player.EntityPlayerMP player) {
+        return this.as.respawn(player, this.world, this.getDimension());
+    }
+
+    @Override
     public WorldSleepResult canSleepAt(EntityPlayer player, BlockPos pos) {
         return this.as.canSleepAt(player, pos);
     }
