@@ -10,6 +10,7 @@ import com.google.gson.JsonParseException;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementManager;
 import net.minecraft.advancements.CriteriaTriggers;
+import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.crafting.CraftingHelper;
 import net.minecraftforge.common.crafting.JsonContext;
@@ -73,16 +74,21 @@ public final class OffAdvancements {
     /** @return the first name of a backport's thing in here that is not in the game, or null */
     @Nullable
     public static String missing(JsonElement json) {
+        return missing("", json);
+    }
+
+    @Nullable
+    private static String missing(String key, JsonElement json) {
         if (json.isJsonObject()) {
             for (Map.Entry<String, JsonElement> e : json.getAsJsonObject().entrySet()) {
-                String missing = SKIP.contains(e.getKey()) ? null : missing(e.getValue());
+                String missing = SKIP.contains(e.getKey()) ? null : missing(e.getKey(), e.getValue());
                 if (missing != null) {
                     return missing;
                 }
             }
         } else if (json.isJsonArray()) {
             for (JsonElement e : json.getAsJsonArray()) {
-                String missing = missing(e);
+                String missing = missing(key, e);
                 if (missing != null) {
                     return missing;
                 }
@@ -91,14 +97,28 @@ public final class OffAdvancements {
             String name = json.getAsString();
             int colon = name.indexOf(':');
             if (colon > 0 && Family.get(name.substring(0, colon)) != null
-                    && !inGame(new ResourceLocation(name.substring(0, colon), name.substring(colon + 1)))) {
+                    && !inGame(key, new ResourceLocation(name.substring(0, colon), name.substring(colon + 1)))) {
                 return name;
             }
         }
         return null;
     }
 
-    private static boolean inGame(ResourceLocation id) {
+    /**
+     * Each key's own registry: a world opened after its blocks were switched off keeps a stand-in block of Forge's under
+     * every old name, with no item.
+     */
+    private static boolean inGame(String key, ResourceLocation id) {
+        switch (key) {
+            case "item":
+                return Item.REGISTRY.getObject(id) != null;
+            case "recipe":
+                return ForgeRegistries.RECIPES.containsKey(id);
+            case "trigger":
+                return CriteriaTriggers.get(id) != null;
+            default:
+                break;
+        }
         return ForgeRegistries.ITEMS.containsKey(id) || ForgeRegistries.BLOCKS.containsKey(id) || ForgeRegistries.ENTITIES.containsKey(id)
                 || ForgeRegistries.RECIPES.containsKey(id) || CriteriaTriggers.get(id) != null || ForgeRegistries.BIOMES.containsKey(id)
                 || ForgeRegistries.POTIONS.containsKey(id) || ForgeRegistries.POTION_TYPES.containsKey(id)

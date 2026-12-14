@@ -94,10 +94,19 @@ final class AdvancementPackTests {
         check("advancements: a missing trigger counts", !loads(trigger, "wildupdatebackport"), "");
         check("advancements: and a missing recipe", !loads("{\"criteria\":{\"t\":{\"trigger\":\"minecraft:recipe_unlocked\",\"conditions\":"
                 + "{\"recipe\":\"trickytrialsbackport:no_such_recipe\"}}}}", "trickytrialsbackport"), "");
-        // This load's count is the three above; then none.
+        // A block with no item, as Forge's stand-in for a block an old world lost: the item is what counts.
+        ResourceLocation noItem = null;
+        for (ResourceLocation id : net.minecraftforge.fml.common.registry.ForgeRegistries.BLOCKS.getKeys()) {
+            if ("backportcore".equals(id.getNamespace()) && Item.REGISTRY.getObject(id) == null) {
+                noItem = id;
+            }
+        }
+        check("advancements: a block with no item does not stand for the item", noItem != null
+                && !loads(off.replace("netherupdatebackport:no_such_thing", noItem.toString()), "netherupdatebackport"), noItem);
+        // This load's count is the four above; then none.
         AdvancementManager manager = FMLCommonHandler.instance().getMinecraftServerInstance().getAdvancementManager();
         manager.reload();
-        check("advancements: what is left out is counted", com.exiledradio.backportcore.advancement.OffAdvancements.lastLoad == 3,
+        check("advancements: what is left out is counted", com.exiledradio.backportcore.advancement.OffAdvancements.lastLoad == 4,
                 com.exiledradio.backportcore.advancement.OffAdvancements.lastLoad);
         manager.reload();
         check("advancements: nothing is left out of Core's own", com.exiledradio.backportcore.advancement.OffAdvancements.lastLoad == 0,
