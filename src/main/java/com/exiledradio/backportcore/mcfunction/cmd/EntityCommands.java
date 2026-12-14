@@ -307,6 +307,7 @@ public final class EntityCommands {
         named.setString("id", id.toString());
         NBTTagCompound tag = EntityNbt.toLegacy(named);
         tag.setString("id", legacy.toString());
+        EntityNbt.fitAttributes(tag);
         if (nbt != null && HangingRules.handles(id.toString()) && !HangingRules.toLegacy(id.toString(), nbt, tag)) {
             throw Errors.simple("Unable to summon entity").create();
         }

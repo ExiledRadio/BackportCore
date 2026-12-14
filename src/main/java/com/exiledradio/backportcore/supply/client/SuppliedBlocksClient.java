@@ -54,7 +54,8 @@ import java.util.Map;
 
 /**
  * The supplied blocks' models and colors. Walls, fences and bars use one multipart model for all their states; fence
- * gates and doors leave {@code powered} out of their model names, as today's files do. Mangrove leaves and bushes
+ * gates and doors leave {@code powered} out of their model names, as today's files do, and so do leaves, saplings, the
+ * target and deepslate redstone ore with the state only commands and structures see. Mangrove leaves and bushes
  * are tinted as today's game tints them. Since 1.5.0.
  */
 @SideOnly(Side.CLIENT)
@@ -89,6 +90,18 @@ public final class SuppliedBlocksClient {
         }
         if (block instanceof BlockFenceGate) {
             return new StateMap.Builder().ignore(BlockFenceGate.POWERED).build();
+        }
+        if (block instanceof SuppliedShapes.Leaves) {
+            return new StateMap.Builder().ignore(net.minecraft.block.BlockLeaves.DECAYABLE).build();
+        }
+        if (block instanceof SuppliedShapes.Sapling) {
+            return new StateMap.Builder().ignore(net.minecraft.block.BlockSapling.STAGE).build();
+        }
+        if (block instanceof SuppliedShapes.Target) {
+            return new StateMap.Builder().ignore(SuppliedShapes.Target.POWER).build();
+        }
+        if (block instanceof SuppliedShapes.RedstoneOre) {
+            return new StateMap.Builder().ignore(SuppliedShapes.RedstoneOre.LIT).build();
         }
         return block instanceof BlockDoor ? new StateMap.Builder().ignore(BlockDoor.POWERED).build() : null;
     }

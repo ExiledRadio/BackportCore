@@ -306,6 +306,27 @@ final class SuppliedTests {
         Block leaves = SuppliedBlocks.block("cherry_leaves");
         if (leaves != null) {
             check("supplied: leaves are stored as not decaying", leaves.getMetaFromState(leaves.getDefaultState()) == 4);
+            BlockPos far = new BlockPos(world.getSpawnPoint().getX(), 220, world.getSpawnPoint().getZ());
+            for (String persistent : new String[] {"true", "false"}) {
+                IBlockState s = ModernPalette.resolve("minecraft:cherry_leaves[distance=7,persistent=" + persistent + ",waterlogged=false]").state;
+                check("supplied: leaves keep persistent=" + persistent, s != null && leaves.getMetaFromState(s) == ("true".equals(persistent) ? 4 : 0), s);
+                world.setBlockState(far, s, 2);
+                for (int i = 0; i < 50; i++) {
+                    leaves.beginLeavesDecay(s, world, far);
+                    leaves.randomTick(world, far, world.getBlockState(far), world.rand);
+                }
+                check("supplied: and do not decay", world.getBlockState(far) == s, world.getBlockState(far));
+                world.setBlockToAir(far);
+            }
+        }
+        Block ore = SuppliedBlocks.block("deepslate_redstone_ore");
+        if (ore != null) {
+            IBlockState lit = ModernPalette.resolve("minecraft:deepslate_redstone_ore[lit=true]").state;
+            check("supplied: redstone ore glows only when lit", lit != null && lit.getLightValue() == 9 && ore.getDefaultState().getLightValue() == 0, lit);
+        }
+        Block core = SuppliedBlocks.block("heavy_core");
+        if (core != null) {
+            check("supplied: a heavy core is no full block", !core.getDefaultState().isOpaqueCube() && !core.getDefaultState().isFullCube());
         }
         Block door = SuppliedBlocks.block("crimson_door");
         if (door != null) {
