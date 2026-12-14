@@ -618,7 +618,7 @@ public final class ModernProcessors {
                 String text = stateText(state(p.get("block_state")));
                 float chance = p.has("probability") ? p.get("probability").getAsFloat() : 2.0F;
                 return (s, pos, r) -> {
-                    IBlockState want = ModernPalette.resolve(text).state;
+                    IBlockState want = ModernPalette.state(text);
                     return want != null && s == want && (chance > 1.0F || r.nextFloat() < chance);
                 };
             }
@@ -639,7 +639,7 @@ public final class ModernProcessors {
             case "minecraft:lava":
                 return state.getMaterial() == Material.LAVA && state.getBlock() instanceof net.minecraft.block.BlockLiquid;
             default:
-                IBlockState want = ModernPalette.resolve(modernName).state;
+                IBlockState want = ModernPalette.state(modernName);
                 return want != null && want.getBlock() == state.getBlock();
         }
     }

@@ -16,6 +16,7 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.gen.ChunkGeneratorEnd;
 import net.minecraft.world.gen.ChunkGeneratorOverworld;
 import net.minecraft.world.gen.structure.MapGenEndCity;
+import com.exiledradio.backportcore.terrain.WorldHeights;
 import net.minecraft.world.gen.structure.MapGenMineshaft;
 import net.minecraft.world.gen.structure.MapGenNetherBridge;
 import net.minecraft.world.gen.structure.MapGenScatteredFeature;
@@ -88,12 +89,12 @@ final class Own {
     }
 
     /** Puts a finished layout ten blocks or more under the sea, down to the world's floor: 1.12.2 stops at y 0. */
-    private static void under(StructureStart start, Level level, int sea, Steps random) {
+    private static void under(StructureStart start, Level level, int minY, int sea, Steps random) {
         StructureBoundingBox b = start.getBoundingBox();
         if (b.getYSize() + 1 < sea - 10) {
             random.state = random.before;
         }
-        int top = b.getYSize() + level.minY + 1;
+        int top = b.getYSize() + minY + 1;
         int most = level.seaLevel() - 10;
         if (top < most) {
             top += random.nextInt(most - top);
@@ -273,7 +274,7 @@ final class Own {
                 Steps random = new Steps(this.world.getSeed() + i, x, z);
                 StructureStart start = new MapGenStronghold.Start(this.world, random, x, z);
                 if (!start.getComponents().isEmpty() && ((StructureStrongholdPieces.Stairs2) start.getComponents().get(0)).strongholdPortalRoom != null) {
-                    under(start, this.level, this.world.getSeaLevel(), random);
+                    under(start, this.level, Math.max(this.level.minY, WorldHeights.minY(this.world)), this.world.getSeaLevel(), random);
                     return start;
                 }
             }
@@ -321,13 +322,26 @@ final class Own {
 
         @Override
         protected StructureStart getStructureStart(int x, int z) {
-            boolean mesa = "mineshaft_mesa".equals(this.kind.at(x, z));
-            Steps random = new Steps(this.world.getSeed(), x, z);
+            return lay(this.world, this.level, Math.max(this.level.minY, WorldHeights.minY(this.world)), "mineshaft_mesa".equals(this.kind.at(x, z)), x, z);
+        }
+
+        /** The shafts of a chunk, at today's height; the first piece is the room, which begins at y 50. */
+        static StructureStart lay(World world, Level level, int minY, boolean mesa, int x, int z) {
+            Steps random = new Steps(world.getSeed(), x, z);
             random.nextDouble();
-            StructureStart start = new StructureMineshaftStart(this.world, random, x, z, mesa ? Type.MESA : Type.NORMAL);
-            if (!mesa && !start.getComponents().isEmpty()) {
-                under(start, this.level, this.world.getSeaLevel(), random);
+            StructureStart start = new StructureMineshaftStart(world, random, x, z, mesa ? Type.MESA : Type.NORMAL);
+            if (start.getComponents().isEmpty()) {
+                return start;
             }
+            if (!mesa) {
+                under(start, level, minY, world.getSeaLevel(), random);
+                return start;
+            }
+            StructureBoundingBox b = start.getBoundingBox();
+            int top = level.bare(b.minX + (b.maxX - b.minX + 1) / 2, b.minZ + (b.maxZ - b.minZ + 1) / 2)[0];
+            int sea = level.seaLevel();
+            int middle = top <= sea ? sea : sea + random.nextInt(top - sea + 1);
+            shift(start, middle - (b.minY + (b.maxY - b.minY + 1) / 2));
             return start;
         }
 

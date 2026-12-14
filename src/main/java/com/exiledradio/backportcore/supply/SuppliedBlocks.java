@@ -259,6 +259,7 @@ public final class SuppliedBlocks {
 
     /** Makes (or takes again) the blocks and items of these rows and has {@link #blocks} answer them. */
     private static void prepare(Set<String> rows) {
+        com.exiledradio.backportcore.structure.ModernPalette.forget();
         Map<String, Block> fresh = new LinkedHashMap<String, Block>();
         for (String name : rows) {
             SuppliedTable.Row row = SuppliedTable.rows().get(name);

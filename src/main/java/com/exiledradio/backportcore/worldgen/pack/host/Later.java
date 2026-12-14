@@ -38,13 +38,18 @@ public final class Later {
     private static final Map<Chunk, int[]> WAITING = Collections.synchronizedMap(new WeakHashMap<Chunk, int[]>());
     private static final Set<Chunk> LOOK = Collections.synchronizedSet(Collections.newSetFromMap(new WeakHashMap<Chunk, Boolean>()));
 
-    static void put(Chunk chunk, List<Pos> places) {
+    static void put(Chunk chunk, List<Pos> places, int low, int high) {
         if (places.isEmpty()) {
             return;
         }
         Set<Integer> out = new LinkedHashSet<Integer>();
         for (Pos p : places) {
-            out.add((p.y + 2048) << 8 | (p.x & 15) << 4 | p.z & 15);
+            if (p.y >= low && p.y < high) {
+                out.add((p.y + 2048) << 8 | (p.x & 15) << 4 | p.z & 15);
+            }
+        }
+        if (out.isEmpty()) {
+            return;
         }
         int[] packed = new int[out.size()];
         int n = 0;

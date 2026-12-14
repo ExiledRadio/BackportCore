@@ -77,13 +77,17 @@ final class PackWorldTests {
             }
             long chunks = g.chunks;
             long nanos = g.nanos;
+            Samples server = new Samples("Server thread");
+            Samples workers = new Samples("Pack terrain");
             long t = System.nanoTime();
             for (int x = 0; x < SIDE; x++) {
                 for (int z = 0; z < SIDE; z++) {
-                    world.getChunkProvider().provideChunk(x, z);
+                    world.getChunkProvider().provideChunk(x + 100, z + 100);
                 }
             }
             double ms = (System.nanoTime() - t) / 1.0E6D;
+            BackportCore.LOGGER.info("SELFTEST packworlds {} server thread: {}", d.id, server.stop());
+            BackportCore.LOGGER.info("SELFTEST packworlds {} workers: {}", d.id, workers.stop());
             BackportCore.LOGGER.info("SELFTEST packworlds {}: {} chunks loaded in {} ms, {} ms each on the server thread for the generator's {}", d.id, SIDE * SIDE,
                     Math.round(ms), Math.round((g.nanos - nanos) / 1.0E5D / Math.max(1L, g.chunks - chunks)) / 10.0D, g.chunks - chunks);
         });

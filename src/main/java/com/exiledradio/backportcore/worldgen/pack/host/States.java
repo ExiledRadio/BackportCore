@@ -135,6 +135,7 @@ final class States {
 
     /** Another world: other packs may supply other blocks. */
     static void clear() {
+        com.exiledradio.backportcore.structure.ModernPalette.forget();
         TO.clear();
         FROM.clear();
         synchronized (MISSING) {

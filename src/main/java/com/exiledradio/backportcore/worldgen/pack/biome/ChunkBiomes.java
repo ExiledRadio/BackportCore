@@ -96,6 +96,38 @@ public final class ChunkBiomes {
         }
     }
 
+    /** What {@link #at} says of a column's blocks, from {@code y} up. */
+    public void column(int x, int z, int y, PackBiome[] out) {
+        int px = x - 2 >> 2;
+        int pz = z - 2 >> 2;
+        PackBiome[][] chunks = new PackBiome[4][];
+        int[] from = new int[4];
+        for (int i = 0; i < 4; i++) {
+            int qx = px + (i >> 1);
+            int qz = pz + (i & 1);
+            chunks[i] = this.chunk(qx >> 2, qz >> 2);
+            from[i] = ((qx & 3) * 4 + (qz & 3)) * this.quarts;
+        }
+        int known = Integer.MIN_VALUE;
+        PackBiome same = null;
+        for (int i = 0; i < out.length; i++) {
+            int at = M.clamp(y + i, this.minQuartY << 2, (this.minQuartY + this.quarts << 2) - 1);
+            int py = at - 2 >> 2;
+            if (py != known) {
+                known = py;
+                int a = PackBiome.clampQuart(py, this.minQuartY, this.quarts);
+                int b = PackBiome.clampQuart(py + 1, this.minQuartY, this.quarts);
+                same = chunks[0][from[0] + a];
+                for (int c = 0; c < 4 && same != null; c++) {
+                    if (chunks[c][from[c] + a] != same || chunks[c][from[c] + b] != same) {
+                        same = null;
+                    }
+                }
+            }
+            out[i] = same != null ? same : this.at(x, at, z);
+        }
+    }
+
     public PackBiome at(int x, int y, int z) {
         y = M.clamp(y, this.minQuartY << 2, (this.minQuartY + this.quarts << 2) - 1);
         int ax = x - 2;

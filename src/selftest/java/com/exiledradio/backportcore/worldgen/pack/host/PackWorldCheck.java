@@ -35,6 +35,9 @@ public final class PackWorldCheck {
                         int column = i / p.blocks.height;
                         int y = p.blocks.minY + i % p.blocks.height;
                         State s = p.blocks.at(i);
+                        if (y < WorldHeights.minY(c.getWorld()) + (WorldHeights.minY(c.getWorld()) > p.blocks.minY ? 5 : 0) || y >= WorldHeights.maxYExclusive(c.getWorld())) {
+                            continue;
+                        }
                         ExtendedBlockStorage slot = slots[WorldHeights.storageIndex(world, y)];
                         IBlockState is = slot == null ? net.minecraft.init.Blocks.AIR.getDefaultState() : slot.get(column >> 4, y & 15, column & 15);
                         IBlockState want = States.to(s).state;
@@ -61,6 +64,24 @@ public final class PackWorldCheck {
                     String id = group.at(x, z);
                     if (id != null) {
                         out.add(id + " " + x + " " + z);
+                    }
+                }
+            }
+        }
+        World world = g.world();
+        for (com.exiledradio.backportcore.structure.DataStructures.SetDef set : com.exiledradio.backportcore.structure.DataStructures.sets().values()) {
+            if (!PackWorlds.hasSet(world, set.id.toString()) || s.groups.containsKey(set.id.toString())) {
+                continue;
+            }
+            for (int x = -radius; x <= radius; x++) {
+                for (int z = -radius; z <= radius; z++) {
+                    if (set.placement.rings() == null && !set.placement.grid().isCandidate(world.getSeed(), x, z)) {
+                        continue;
+                    }
+                    com.exiledradio.backportcore.structure.DataStructures.Choice c = set.placement.rings() != null ? null
+                            : com.exiledradio.backportcore.structure.DataStructures.choose(set, world, x, z);
+                    if (c != null) {
+                        out.add(c.def.id + " " + x + " " + z);
                     }
                 }
             }
@@ -137,7 +158,7 @@ public final class PackWorldCheck {
                         IBlockState is = chunk.getBlockState(pos.setPos(cx << 4 | i & 15, sy + (i >> 8), cz << 4 | i >> 4 & 15));
                         all++;
                         solid += theirs[p].air ? 0 : 1;
-                        if (is != wanted[p]) {
+                        if (is != wanted[p] && net.minecraft.block.Block.getStateId(is) != net.minecraft.block.Block.getStateId(wanted[p])) {
                             wrong++;
                             columns.add((cx - x0 << 4 | i & 15) << 16 | (cz - z0 << 4 | i >> 4 & 15));
                             String pair = theirs[p] + " -> " + is;

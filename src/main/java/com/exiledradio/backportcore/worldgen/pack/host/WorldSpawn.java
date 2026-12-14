@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.worldgen.pack.host;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.terrain.WorldHeights;
 import com.exiledradio.backportcore.worldgen.pack.world.Level;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -66,7 +67,7 @@ public final class WorldSpawn {
         int midX = (origin[0] << 4) + 8;
         int midZ = (origin[1] << 4) + 8;
         int y = level.spawnHeight();
-        if (y < level.minY) {
+        if (y < lowest(world, level)) {
             y = top(world.getChunk(origin[0], origin[1]), level, midX, midZ, 0);
         }
         return new BlockPos(midX, y, midZ);
@@ -88,7 +89,7 @@ public final class WorldSpawn {
     @Nullable
     private static BlockPos inColumn(WorldServer world, Level level, boolean ceiling, Chunk chunk, int x, int z) {
         int from = ceiling ? level.spawnHeight() : top(chunk, level, x, z, 1);
-        if (from < level.minY) {
+        if (from < lowest(world, level)) {
             return null;
         }
         int surface = top(chunk, level, x, z, 0);
@@ -96,7 +97,7 @@ public final class WorldSpawn {
             return null;
         }
         BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
-        for (int y = from + 1; y >= level.minY; y--) {
+        for (int y = from + 1; y >= lowest(world, level); y--) {
             IBlockState state = world.getBlockState(pos.setPos(x, y, z));
             if (state.getMaterial().isLiquid()) {
                 return null;
@@ -109,14 +110,19 @@ public final class WorldSpawn {
         return null;
     }
 
+    /** The lowest block of the dimension this world has. */
+    private static int lowest(net.minecraft.world.World world, Level level) {
+        return Math.max(level.minY, WorldHeights.minY(world));
+    }
+
     /** One above the highest block (0) of any kind, (1) that stops a body or flows, (2) that stops a body. */
     private static int top(Chunk chunk, Level level, int x, int z, int kind) {
-        for (int y = level.minY + level.height - 1; y >= level.minY; y--) {
+        for (int y = Math.min(level.minY + level.height, WorldHeights.maxYExclusive(chunk.getWorld())) - 1; y >= lowest(chunk.getWorld(), level); y--) {
             Material m = chunk.getBlockState(x, y, z).getMaterial();
             if (m != Material.AIR && (kind == 0 || m.blocksMovement() || kind == 1 && m.isLiquid())) {
                 return y + 1;
             }
         }
-        return level.minY;
+        return lowest(chunk.getWorld(), level);
     }
 }

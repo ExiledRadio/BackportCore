@@ -467,8 +467,10 @@ final class Starts {
                 return y >= 60 && this.in(m, x + 7, y, z + 7);
             }
             case "mineshaft":
-                // Today's height comes from the finished shafts: under a mountain's foot for most of them.
-                return this.in(m, x + 8, m.json.has("mineshaft_type") && m.json.get("mineshaft_type").getAsString().equals("mesa") ? 50 : 20, z);
+                // Today's height comes from the finished shafts.
+                return this.column(m, x + 8, z) && this.in(m, x + 8, Own.Mineshaft.lay(this.world, this.level, this.level.minY,
+                        m.json.has("mineshaft_type") && m.json.get("mineshaft_type").getAsString().equals("mesa"), chunkX, chunkZ).getComponents().get(0)
+                        .getBoundingBox().minY, z);
             case "stronghold":
                 return this.in(m, x, 0, z);
             case "fortress":

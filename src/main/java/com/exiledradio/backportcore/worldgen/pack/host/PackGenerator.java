@@ -78,6 +78,9 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
     private final PackBiomeProvider biomes;
     private final Sections sections = new Sections();
     private final boolean sky;
+    /** The heights of the world, which may be fewer than the dimension's. */
+    private final int low;
+    private final int high;
     private final Structures112 structures;
     /** What the pipeline is told of structures, or null without any. */
     final Pipeline.Structures building;
@@ -97,6 +100,8 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         this.level = level;
         this.biomes = biomes;
         this.sky = world.provider.hasSkyLight();
+        this.low = Math.max(level.minY, WorldHeights.minY(world));
+        this.high = Math.min(level.minY + level.height, WorldHeights.maxYExclusive(world));
         this.store = folder == null ? null : new ChunkStore(new File(folder, "backportcore_unfinished"));
         final int threads = Math.max(1, Math.min(6, Runtime.getRuntime().availableProcessors() - 2));
         final AtomicInteger number = new AtomicInteger();
@@ -126,6 +131,10 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         if (this.failed.add(feature + "|" + t.getClass())) {
             BackportCore.LOGGER.error("Data pack feature {} in {} stopped: {}", feature, this.dimension.id, String.valueOf(t), e);
         }
+    }
+
+    WorldServer world() {
+        return this.world;
     }
 
     public Level level() {
@@ -163,7 +172,10 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         Proto p = this.pipeline.finish(x, z);
         Chunk chunk = new Chunk(this.world, x, z);
         ExtendedBlockStorage[] slots = chunk.getBlockStorageArray();
-        for (int base = p.blocks.minY; base < p.blocks.minY + p.blocks.height; base += 16) {
+        if (this.low > p.blocks.minY) {
+            floor(p.blocks, this.low);
+        }
+        for (int base = Math.max(this.low, p.blocks.minY); base < Math.min(this.high, p.blocks.minY + p.blocks.height); base += 16) {
             int slot = WorldHeights.storageIndex(this.world, base);
             if (slot >= 0 && slot < slots.length) {
                 slots[slot] = this.sections.write(p.blocks, base, this.sky);
@@ -174,7 +186,7 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
             this.entity(chunk, e);
         }
         this.biomes(chunk, p);
-        Later.put(chunk, p.again);
+        Later.put(chunk, p.again, this.low, this.high);
         if (this.structures != null) {
             this.structures.begin(x, z);
         }
@@ -183,6 +195,20 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         this.chunks++;
         this.nanos += System.nanoTime() - t;
         return chunk;
+    }
+
+    /** The lowest five layers again at the world's own lowest, where those are bedrock: what is under it is cut off. */
+    private static void floor(Blocks blocks, int low) {
+        for (int x = 0; x < 16; x++) {
+            for (int z = 0; z < 16; z++) {
+                int at = (x << 4 | z) * blocks.height;
+                for (int y = 0; y < 5; y++) {
+                    if (blocks.at(at + y).is("minecraft:bedrock")) {
+                        blocks.set(x, low + y, z, blocks.at(at + y));
+                    }
+                }
+            }
+        }
     }
 
     /** Block entities, and water in blocks. */
@@ -197,12 +223,13 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
                 last = s;
                 special = !s.air && States.to(s).special;
             }
-            if (!special) {
+            int height = blocks.minY + i % blocks.height;
+            if (!special || height < this.low || height >= this.high) {
                 continue;
             }
             States.Entry e = States.to(s);
             int column = i / blocks.height;
-            BlockPos pos = new BlockPos((chunk.x << 4) + (column >> 4), blocks.minY + i % blocks.height, (chunk.z << 4) + (column & 15));
+            BlockPos pos = new BlockPos((chunk.x << 4) + (column >> 4), height, (chunk.z << 4) + (column & 15));
             if (e.water) {
                 if (wet == null) {
                     wet = new ArrayList<BlockPos>();
@@ -239,7 +266,7 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
     private void entity(Chunk chunk, JsonObject e) {
         try {
             Entity entity = Entities.make(this.world, e);
-            if (entity != null) {
+            if (entity != null && entity.posY >= (double) this.low && entity.posY < (double) this.high) {
                 chunk.addEntity(entity);
             }
         } catch (RuntimeException ex) {
@@ -273,26 +300,28 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         int[] ids = new int[256];
         int x0 = chunk.x << 4;
         int z0 = chunk.z << 4;
-        int minY = this.level.minY;
-        int maxY = minY + this.level.height;
+        int minY = this.low;
+        int maxY = this.high;
+        PackBiome[] column = new PackBiome[maxY - minY];
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 int top = Math.min(maxY - 1, Math.max(minY, p.top(Heightmap.WORLD_SURFACE, x, z) - 1));
-                PackBiome surface = this.level.biome(x0 + x, top, z0 + z);
+                this.level.column(x0 + x, z0 + z, minY, column);
+                PackBiome surface = column[top - minY];
                 Biome of = this.biomes.of(surface);
                 ids[z << 4 | x] = Biome.getIdForBiome(of);
-                this.under(x0 + x, z0 + z, minY, maxY, surface);
+                this.under(x0 + x, z0 + z, minY, maxY, surface, column);
             }
         }
         Chunk112.biomes(chunk, ids);
     }
 
-    private void under(int x, int z, int minY, int maxY, PackBiome surface) {
+    private void under(int x, int z, int minY, int maxY, PackBiome surface, PackBiome[] column) {
         int from = minY;
         PackBiome is = null;
         for (int y = minY; y <= maxY; y++) {
             // A block's biome is one of its eight neighbors' of four blocks: it can change at any height.
-            PackBiome b = y == maxY ? null : this.level.biome(x, y, z);
+            PackBiome b = y == maxY ? null : column[y - minY];
             if (b != is) {
                 if (is != null && is != surface) {
                     UndergroundBiomes.set(this.world, x, z, from, y, this.biomes.of(is));

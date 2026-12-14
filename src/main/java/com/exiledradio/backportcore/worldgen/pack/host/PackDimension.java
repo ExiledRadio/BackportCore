@@ -44,6 +44,11 @@ public final class PackDimension {
         return this.number >= -1 && this.number <= 1;
     }
 
+    /** Whether its generator lays the same blocks in every column. */
+    boolean flat() {
+        return this.generator != null && this.generator.has("type") && !this.generator.get("type").getAsString().endsWith("noise");
+    }
+
     public int logicalHeight() {
         return this.type.has("logical_height") ? this.type.get("logical_height").getAsInt() : this.height;
     }

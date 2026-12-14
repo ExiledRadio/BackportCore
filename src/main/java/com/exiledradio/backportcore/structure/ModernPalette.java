@@ -241,6 +241,28 @@ public final class ModernPalette {
         return resolve(name, props, Integer.MAX_VALUE);
     }
 
+    private static final Map<String, java.util.Optional<IBlockState>> STATES = new java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<IBlockState>>();
+
+    /**
+     * {@link #resolve(String)}'s state, remembered while the world's blocks stay the same: for rules asked of every block.
+     *
+     * @return null where nothing installed has it. Since 1.10.0.
+     */
+    @Nullable
+    static IBlockState state(String stateText) {
+        java.util.Optional<IBlockState> known = STATES.get(stateText);
+        if (known == null) {
+            known = java.util.Optional.ofNullable(resolve(stateText).state);
+            STATES.put(stateText, known);
+        }
+        return known.orElse(null);
+    }
+
+    /** Other blocks are there now: a world opens or closes. Since 1.10.0. */
+    public static void forget() {
+        STATES.clear();
+    }
+
     /** A name already brought up to date ({@code minecraft:iron_chain}), default properties, nothing logged. Since 1.5.0. */
     public static Resolved resolveUpToDate(String modern, Map<String, String> props) {
         return resolve(modern, new LinkedHashMap<String, String>(props), false, 0);

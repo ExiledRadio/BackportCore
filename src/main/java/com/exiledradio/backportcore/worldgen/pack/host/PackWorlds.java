@@ -413,6 +413,18 @@ public final class PackWorlds {
         }
     }
 
+    private static final Set<Integer> KEPT = new HashSet<Integer>();
+
+    /**
+     * A command or function works in a dimension: it stays open until the server stops, as every dimension of today's
+     * game does. 1.12.2 closes one without players at once, so a pack's every tick would open it anew.
+     */
+    public static void keep(int number) {
+        if (number != 0 && KEPT.add(number)) {
+            DimensionManager.keepDimensionLoaded(number, true);
+        }
+    }
+
     /** The world is closed, or the client left the server. */
     public static void closed() {
         remote = false;
@@ -426,6 +438,10 @@ public final class PackWorlds {
             }
         }
         REGISTERED.clear();
+        for (int number : KEPT) {
+            DimensionManager.keepDimensionLoaded(number, false);
+        }
+        KEPT.clear();
         PackBiomes.closed();
         WorldBiome.forgetMobs();
         States.clear();
@@ -443,11 +459,16 @@ public final class PackWorlds {
             return provider.createChunkGenerator();
         }
         try {
-            int minY = Math.max(d.minY, WorldHeights.minY(world));
-            int top = Math.min(d.minY + d.height, WorldHeights.maxYExclusive(world));
-            if (minY > d.minY || top < d.minY + d.height) {
+            int minY = d.minY;
+            int top = d.minY + d.height;
+            if (d.flat()) {
+                // Layers from the lowest block up: the world's own lowest, or they would be cut off.
+                minY = Math.max(minY, WorldHeights.minY(world));
+                top = Math.max(minY + 16, Math.min(top, WorldHeights.maxYExclusive(world)));
+            }
+            if (WorldHeights.minY(world) > minY || WorldHeights.maxYExclusive(world) < top) {
                 BackportCore.LOGGER.warn("{} runs from y {} to {} in its data pack and from {} to {} here: what is outside is cut off.", d.id, d.minY,
-                        d.minY + d.height - 1, minY, top - 1);
+                        d.minY + d.height - 1, WorldHeights.minY(world), WorldHeights.maxYExclusive(world) - 1);
             }
             Level level = new Level(d.id, d.generator, data, world.getSeed(), minY, top - minY);
             PackBiomeProvider biomes = new PackBiomeProvider(level);

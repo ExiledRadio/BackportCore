@@ -40,6 +40,7 @@ public final class Dimensions {
     public static WorldServer find(Source s, ResourceLocation id) {
         com.exiledradio.backportcore.worldgen.pack.host.PackDimension pack = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.dimension(id.toString());
         if (pack != null) {
+            com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.keep(pack.number);
             return s.server.getWorld(pack.number);
         }
         for (WorldServer w : s.server.worlds) {

@@ -129,6 +129,11 @@ public final class Level {
         return this.ground().biomes().at(x, y, z);
     }
 
+    /** The biomes of a column's blocks, from {@code y} up. */
+    public void column(int x, int z, int y, PackBiome[] out) {
+        this.ground().biomes().column(x, z, y, out);
+    }
+
     /** The biome of a step of four blocks, read from the source and not kept. */
     public PackBiome coarse(int x, int y, int z) {
         return this.ground().biomes().spot(x, y, z);
