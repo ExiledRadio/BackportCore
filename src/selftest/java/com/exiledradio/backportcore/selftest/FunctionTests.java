@@ -529,21 +529,21 @@ final class FunctionTests {
                     && "two".equals(sign.signText[1].getUnformattedText()), sign.signText[0]);
             run("setblock " + xyz(b) + " minecraft:air");
 
-            run("summon minecraft:zombie " + xyz(b) + " {Tags:[bcst_fn_d],NoAI:1b,attributes:[{id:\"minecraft:max_health\",base:40.0d,"
+            run("summon minecraft:zombie " + xyz(b) + " {Tags:[bcst_fn_both],NoAI:1b,attributes:[{id:\"minecraft:max_health\",base:40.0d,"
                     + "modifiers:[{id:\"bcst:more\",amount:10.0d,operation:\"add_value\"}]}]}");
-            List<Entity> zombies = tagged((WorldServer) world, "bcst_fn_d");
+            List<Entity> zombies = tagged((WorldServer) world, "bcst_fn_both");
             net.minecraft.entity.EntityLivingBase z = zombies.isEmpty() ? null : (net.minecraft.entity.EntityLivingBase) zombies.get(0);
             check("data: a mob's attribute modifiers", z != null && z.getMaxHealth() == 50.0F, z == null ? "" : z.getMaxHealth());
-            run("data merge entity @e[tag=bcst_fn_d,limit=1] {CustomName:{text:\"Zed\",color:\"red\"}}");
+            run("data merge entity @e[tag=bcst_fn_both,limit=1] {CustomName:{text:\"Zed\",color:\"red\"}}");
             check("data: merging something else adds no modifier twice", z != null && z.getMaxHealth() == 50.0F, z == null ? "" : z.getMaxHealth());
-            run("data modify entity @e[tag=bcst_fn_d,limit=1] attributes[{id:\"minecraft:max_health\"}].base set value 30.0d");
+            run("data modify entity @e[tag=bcst_fn_both,limit=1] attributes[{id:\"minecraft:max_health\"}].base set value 30.0d");
             check("data: nor does changing the attribute", z != null && z.getMaxHealth() == 40.0F, z == null ? "" : z.getMaxHealth());
             check("data: a colored name is found by its text", run("execute if entity @e[name=Zed]") > 0, z == null ? "" : z.getCustomNameTag());
-            run("data merge entity @e[tag=bcst_fn_d,limit=1] {HandItems:[{id:\"minecraft:stone_sword\",Count:1b},{}]}");
+            run("data merge entity @e[tag=bcst_fn_both,limit=1] {HandItems:[{id:\"minecraft:stone_sword\",Count:1b},{}]}");
             check("data: gear by the older name", z != null && z.getHeldItemMainhand().getItem() == net.minecraft.init.Items.STONE_SWORD, z == null ? "" : z.getHeldItemMainhand());
-            run("data merge entity @e[tag=bcst_fn_d,limit=1] {equipment:{mainhand:{id:\"minecraft:iron_sword\",count:1}}}");
+            run("data merge entity @e[tag=bcst_fn_both,limit=1] {equipment:{mainhand:{id:\"minecraft:iron_sword\",count:1}}}");
             check("data: and by today's", z != null && z.getHeldItemMainhand().getItem() == net.minecraft.init.Items.IRON_SWORD, z == null ? "" : z.getHeldItemMainhand());
-            run("kill @e[tag=bcst_fn_d]");
+            run("kill @e[tag=bcst_fn_both]");
         });
         then(1, "functions: today's details of blocks and mobs", world -> {
             String halves = "";

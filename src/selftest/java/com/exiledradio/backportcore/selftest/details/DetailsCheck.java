@@ -129,8 +129,11 @@ public final class DetailsCheck {
         FMLCommonHandler.instance().getMinecraftServerInstance().initiateShutdown();
     }
 
+    private static final List<String> MISSING = new ArrayList<String>();
+
     /** @return what is lost and not accounted for, and accepted lines nothing needs */
     public static List<String> run(WorldServer world) throws Exception {
+        MISSING.clear();
         List<Loss> losses = new ArrayList<Loss>();
         Map<String, Integer> counts = new TreeMap<String, Integer>();
         boolean restoring = world.restoringBlockSnapshots;
@@ -168,8 +171,11 @@ public final class DetailsCheck {
                     problems.add(l.toString().replace('\t', ' '));
                 }
             }
+            for (String m : MISSING) {
+                out.println("MISSING\t" + m); // not in this setup: nothing to lose
+            }
             for (String[] a : accepted) {
-                if (!used.contains(a)) {
+                if ("family".equals(setup) && !used.contains(a)) {
                     out.println("UNUSED\t" + String.join("\t", a));
                 }
             }
@@ -218,10 +224,12 @@ public final class DetailsCheck {
             ModernPalette.Resolved base = ModernPalette.resolve(block, defaults, Integer.MAX_VALUE);
             if (base.state == null) {
                 count(counts, "blocks missing");
+                MISSING.add("block\t" + block);
                 continue;
             }
             if (base.via != null && base.via.startsWith("stand-in")) {
                 count(counts, "blocks with a stand-in");
+                MISSING.add("block\t" + block + "\t" + base.via);
                 continue;
             }
             count(counts, "blocks");
@@ -402,6 +410,7 @@ public final class DetailsCheck {
                 }
                 if (one == null) {
                     count(counts, first[0] + " types missing (" + how + ")");
+                    MISSING.add(first[0] + "\t" + id + "\t" + how);
                     continue;
                 }
                 count(counts, first[0] + " types (" + how + ")");
