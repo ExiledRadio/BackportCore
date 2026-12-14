@@ -92,6 +92,7 @@ public final class DecorationRegion extends World {
     private final Set<BlockPos> placed = new HashSet<BlockPos>();
     /** True while a structure written for 1.12.2's populate builds here: it asks for chunks, light and mobs. */
     private boolean building;
+    private boolean dry;
     private final Map<Long, Chunk> views = new HashMap<Long, Chunk>();
 
     public DecorationRegion(WorldServer real, Target target) {
@@ -114,6 +115,11 @@ public final class DecorationRegion extends World {
      */
     public int ground(String heightmap, int x, int z) {
         return this.target.readable(x, z) ? this.target.height(heightmap, x, z) : this.target.minY();
+    }
+
+    /** @param on whether water and lava read as stone, for pieces 1.12.2 does not build where they touch any */
+    void dry(boolean on) {
+        this.dry = on;
     }
 
     void building(boolean on) {
@@ -197,7 +203,8 @@ public final class DecorationRegion extends World {
         if (isOutsideBuildHeight(pos) || !this.target.readable(pos.getX(), pos.getZ())) {
             return Blocks.AIR.getDefaultState();
         }
-        return this.target.get(pos.getX(), pos.getY(), pos.getZ());
+        IBlockState state = this.target.get(pos.getX(), pos.getY(), pos.getZ());
+        return this.dry && state.getMaterial().isLiquid() ? Blocks.STONE.getDefaultState() : state;
     }
 
     @Override

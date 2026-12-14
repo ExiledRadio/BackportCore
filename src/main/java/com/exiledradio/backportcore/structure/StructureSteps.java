@@ -289,14 +289,24 @@ public final class StructureSteps {
         if (e.owner != null) {
             DecorationRegion region = (DecorationRegion) world;
             region.building(true);
+            // Today no water keeps a stronghold's rooms out.
+            region.dry(e.start instanceof net.minecraft.world.gen.structure.MapGenStronghold.Start);
+            List<StructureComponent> pieces = e.start.getComponents();
+            List<StructureComponent> all = new ArrayList<StructureComponent>(pieces);
             try {
                 e.start.generateStructure(world, random, box);
+                if (pieces.size() < all.size()) {
+                    // 1.12.2 gives a piece up for good where water keeps it out of one chunk, today's game only there.
+                    pieces.clear();
+                    pieces.addAll(all);
+                }
                 if (e.owner instanceof Finisher) {
                     ((Finisher) e.owner).built(world, e.start, box);
                 }
             } catch (RuntimeException ex) {
                 BackportCore.LOGGER.error("Could not build the {} at {}, {}.", e.owner.getStructureName(), box.minX, box.minZ, ex);
             } finally {
+                region.dry(false);
                 region.building(false);
             }
             return;

@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.worldgen.pack.gen.Beard;
 import com.exiledradio.backportcore.worldgen.pack.world.Level;
 
 import net.minecraft.init.Biomes;
+import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.EnumFacing;
@@ -33,11 +34,15 @@ import net.minecraft.world.gen.structure.StructureStart;
 import net.minecraft.world.gen.structure.StructureStrongholdPieces;
 import net.minecraft.world.gen.structure.StructureVillagePieces;
 import net.minecraft.world.gen.structure.WoodlandMansion;
+import net.minecraft.world.gen.structure.WoodlandMansionPieces;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
@@ -53,6 +58,7 @@ final class Own {
     static void register() {
         MapGenStructureIO.registerStructure(MonumentStart.class, "BackportCoreMonument");
         MapGenStructureIO.registerStructure(EndStart.class, "BackportCoreEndCity");
+        MapGenStructureIO.registerStructure(MansionStart.class, "BackportCoreMansion");
     }
 
     /** Today's numbers, and what they were before the last draw below a bound: 1.12.2 places a finished layout with it. */
@@ -94,6 +100,11 @@ final class Own {
         if (b.getYSize() + 1 < sea - 10) {
             random.state = random.before;
         }
+        below(start, level, minY, random);
+    }
+
+    private static void below(StructureStart start, Level level, int minY, Random random) {
+        StructureBoundingBox b = start.getBoundingBox();
         int top = b.getYSize() + minY + 1;
         int most = level.seaLevel() - 10;
         if (top < most) {
@@ -254,6 +265,63 @@ final class Own {
 
     // ---- strongholds and mineshafts
 
+    /** 1.12.2 builds every right turn of a stronghold as a left one, and the rest goes another way than today's: turns them back. */
+    private static final class Turns {
+        private static Field kind;
+        private final World world;
+        private final StructureStrongholdPieces.Stairs2 first;
+        private StructureComponent was;
+        private StructureComponent is;
+
+        Turns(World world, StructureStrongholdPieces.Stairs2 first) {
+            this.world = world;
+            this.first = first;
+        }
+
+        List<StructureComponent> list() {
+            return new ArrayList<StructureComponent>() {
+                private static final long serialVersionUID = 1L;
+
+                @Override
+                public boolean add(StructureComponent c) {
+                    return super.add(Turns.this.turned(c));
+                }
+            };
+        }
+
+        private StructureComponent turned(StructureComponent c) {
+            if (c.getClass() != StructureStrongholdPieces.LeftTurn.class || picked() != StructureStrongholdPieces.RightTurn.class) {
+                return c;
+            }
+            if (c != this.was) {
+                this.was = c;
+                this.is = new StructureStrongholdPieces.RightTurn();
+                this.is.readStructureBaseNBT(this.world, c.createStructureBaseNBT());
+            }
+            return this.is;
+        }
+
+        /** What was drawn for the last piece. */
+        private Object picked() {
+            Object weight = this.first.lastPlaced;
+            try {
+                if (kind == null && weight != null) {
+                    for (Class<?> c = weight.getClass(); kind == null && c != Object.class; c = c.getSuperclass()) {
+                        for (Field f : c.getDeclaredFields()) {
+                            if (f.getType() == Class.class) {
+                                f.setAccessible(true);
+                                kind = f;
+                            }
+                        }
+                    }
+                }
+                return weight == null ? null : kind.get(weight);
+            } catch (IllegalAccessException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+    }
+
     static final class Stronghold extends MapGenStronghold implements Layouts {
         private final Starts.Kind kind;
         private final Level level;
@@ -271,12 +339,37 @@ final class Own {
         @Override
         protected StructureStart getStructureStart(int x, int z) {
             for (int i = 0; ; i++) {
-                Steps random = new Steps(this.world.getSeed() + i, x, z);
-                StructureStart start = new MapGenStronghold.Start(this.world, random, x, z);
-                if (!start.getComponents().isEmpty() && ((StructureStrongholdPieces.Stairs2) start.getComponents().get(0)).strongholdPortalRoom != null) {
-                    under(start, this.level, Math.max(this.level.minY, WorldHeights.minY(this.world)), this.level.seaLevel(), random);
-                    return start;
+                Random random = StructureRandoms.start(this.world.getSeed() + i, x, z);
+                StructureStrongholdPieces.prepareStructurePieces();
+                StructureStrongholdPieces.Stairs2 first = new StructureStrongholdPieces.Stairs2(0, random, (x << 4) + 2, (z << 4) + 2);
+                Turns turns = new Turns(this.world, first);
+                List<StructureComponent> all = turns.list();
+                first.pendingChildren = turns.list();
+                all.add(first);
+                first.buildComponent(first, all, random);
+                while (!first.pendingChildren.isEmpty()) {
+                    first.pendingChildren.remove(random.nextInt(first.pendingChildren.size())).buildComponent(first, all, random);
                 }
+                if (first.strongholdPortalRoom == null) {
+                    continue;
+                }
+                // 1.12.2's own layout only gives the start its class and place.
+                StructureStart start = new MapGenStronghold.Start(this.world, new Random(0L), x, z);
+                start.getComponents().clear();
+                start.getComponents().addAll(all);
+                StructureBoundingBox box = start.getBoundingBox();
+                StructureBoundingBox b = StructureBoundingBox.getNewBoundingBox();
+                for (StructureComponent c : all) {
+                    b.expandTo(c.getBoundingBox());
+                }
+                box.minX = b.minX;
+                box.minY = b.minY;
+                box.minZ = b.minZ;
+                box.maxX = b.maxX;
+                box.maxY = b.maxY;
+                box.maxZ = b.maxZ;
+                below(start, this.level, Math.max(this.level.minY, WorldHeights.minY(this.world)), random);
+                return start;
             }
         }
 
@@ -322,7 +415,13 @@ final class Own {
 
         @Override
         protected StructureStart getStructureStart(int x, int z) {
-            return lay(this.world, this.level, Math.max(this.level.minY, WorldHeights.minY(this.world)), "mineshaft_mesa".equals(this.kind.at(x, z)), x, z);
+            StructureStart start = lay(this.world, this.level, Math.max(this.level.minY, WorldHeights.minY(this.world)), "mineshaft_mesa".equals(this.kind.at(x, z)), x, z);
+            if (start.getComponents().isEmpty()) {
+                return start;
+            }
+            // Read back from their names, the pieces are Caves & Cliffs Backport's where it is installed: today's supports and floors.
+            StructureStart read = MapGenStructureIO.getStructureStart(start.writeStructureComponentsToNBT(x, z), this.world);
+            return read != null && read.getComponents().size() == start.getComponents().size() ? read : start;
         }
 
         /** The shafts of a chunk, at today's height; the first piece is the room, which begins at y 50. */
@@ -488,13 +587,13 @@ final class Own {
     // ---- mansions, fortresses, end cities
 
     static final class Mansion extends WoodlandMansion {
+        private final Starts starts;
         private final Starts.Kind kind;
-        private final ChunkGeneratorOverworld ground;
 
         Mansion(Starts starts, ChunkGeneratorOverworld ground) {
             super(ground);
+            this.starts = starts;
             this.kind = starts.kind("mansion");
-            this.ground = ground;
         }
 
         @Override
@@ -504,13 +603,73 @@ final class Own {
 
         @Override
         protected StructureStart getStructureStart(int x, int z) {
-            return new WoodlandMansion.Start(this.world, this.ground, StructureRandoms.start(this.world.getSeed(), x, z), x, z);
+            return new MansionStart(this.world, this.starts, x, z);
         }
 
         @Override
         public BlockPos getNearestStructurePos(World world, BlockPos pos, boolean unexplored) {
             this.world = world;
             return this.kind.nearest(pos, unexplored);
+        }
+    }
+
+    /** A mansion where today's stands: 1.12.2's is a block further east, south and up. */
+    public static final class MansionStart extends StructureStart {
+
+        public MansionStart() {
+        }
+
+        MansionStart(World world, Starts starts, int x, int z) {
+            super(x, z);
+            Random random = StructureRandoms.start(world.getSeed(), x, z);
+            int facing = random.nextInt(4);
+            int bx = (x << 4) + 7;
+            int bz = (z << 4) + 7;
+            int y = starts.five(facing, bx, bz);
+            if (y >= 60) {
+                List<WoodlandMansionPieces.MansionTemplate> rooms = new LinkedList<WoodlandMansionPieces.MansionTemplate>();
+                WoodlandMansionPieces.generateMansion(world.getSaveHandler().getStructureTemplateManager(), new BlockPos(bx, y, bz),
+                        Rotation.values()[facing], rooms, random);
+                this.components.addAll(rooms);
+                this.updateBoundingBox();
+            }
+        }
+
+        /** The rooms, then cobblestone from the lowest floor down to the ground. */
+        @Override
+        public void generateStructure(World world, Random random, StructureBoundingBox area) {
+            super.generateStructure(world, random, area);
+            int bottom = WorldHeights.minY(world);
+            BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+            for (int x = area.minX; x <= area.maxX; x++) {
+                for (int z = area.minZ; z <= area.maxZ; z++) {
+                    p.setPos(x, this.boundingBox.minY, z);
+                    if (world.isAirBlock(p) || !this.boundingBox.isVecInside(p) || !this.room(p)) {
+                        continue;
+                    }
+                    for (int y = this.boundingBox.minY - 1; y > bottom; y--) {
+                        p.setPos(x, y, z);
+                        if (!world.isAirBlock(p) && !world.getBlockState(p).getMaterial().isLiquid()) {
+                            break;
+                        }
+                        world.setBlockState(p.toImmutable(), Blocks.COBBLESTONE.getDefaultState(), 2);
+                    }
+                }
+            }
+        }
+
+        private boolean room(BlockPos p) {
+            for (StructureComponent c : this.components) {
+                if (c.getBoundingBox().isVecInside(p)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public boolean isSizeableStructure() {
+            return !this.components.isEmpty();
         }
     }
 

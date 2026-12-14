@@ -439,6 +439,7 @@ final class Starts {
             case Structures.VILLAGE:
                 k = new Kind("village_plains", "village_desert", "village_savanna", "village_snowy", "village_taiga");
                 break;
+            case Structures.BASTION_REMNANT:
             case Structures.TRIAL_CHAMBERS:
             case Structures.ANCIENT_CITY:
             case Structures.TRAIL_RUINS:
