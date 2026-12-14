@@ -1,11 +1,15 @@
-# 1.10.0 (in progress)
-
-*   Data packs' world generation: dimensions, dimension types, biomes, noise settings, density functions, surface rules, carvers, features and
-    presets, read in every form from 1.18.2 to 26.4 and generated as 26.4 generates them from the same seed (`worldgen.pack`). Worlds no pack
-    changes generate as before. `dataPacks.worldGeneration` turns it off. See docs/DATA_PACKS.md.
-
 # 1.9.0 (in progress)
 
+*   **Data packs' world generation**: dimensions, dimension types, biomes, noise settings, density functions, surface rules, carvers, features and
+    presets, in the forms of 1.18.2 to 26.4 (biomes and features of 1.16 and 1.17 too), generated as 26.4 does from the same seed
+    (`worldgen.pack`, P192). Worlds no pack changes generate as before. docs/DATA_PACKS.md lists what is not as in 26.4.
+    *   Packs' dimensions are reached with `/execute in`, functions and portals, and have their own height, light, sky, fog, clouds, sounds, rules
+        and timelines. Packs' biomes are known to `/locate biome`, `/fillbiome`, `/execute if biome`, predicates, loot and advancements.
+    *   Packs' `world_preset` and `flat_level_generator_preset` are offered on Create New World, and to servers as `level-type`.
+    *   Players with Core are told the dimensions and biomes of the server's packs as they join.
+    *   No block is added for it: the nearest installed one stands in for a block 1.12.2 and the installed backports lack.
+    *   `dataPacks.worldGeneration` turns it off. `dataPacks.existingWorlds` lets a pack change the Overworld, the Nether or the End of a world that
+        has chunks of it already.
 *   Superflat worlds follow 26.4 (`worldgen.FlatWorlds.modern`, `FlatPresets`). New worlds only: a superflat world made before keeps its preset
     code and everything it had.
     *   The nine presets and the default list today's structures: strongholds in the default world; pillager outposts, ruined portals, mineshafts

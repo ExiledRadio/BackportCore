@@ -334,7 +334,7 @@ public final class WorldPackSync {
         }
     }
 
-    /** Server to client, before it joins: the dimensions and biomes of the world's packs. Since 1.10.0. */
+    /** Server to client, before it joins: the dimensions and biomes of the world's packs. Since 1.9.0. */
     public static final class Worlds extends Sync {
         public Worlds() {
         }

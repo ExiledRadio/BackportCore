@@ -514,7 +514,7 @@ public final class WorldCommands {
         }
     }
 
-    /** A particle as a data pack's file has it ({@code {"type": ...}}), or null where it does not read. Since 1.10.0. */
+    /** A particle as a data pack's file has it ({@code {"type": ...}}), or null where it does not read. Since 1.9.0. */
     @Nullable
     public static Particle particle(com.google.gson.JsonObject json) {
         com.google.gson.JsonObject options = new com.google.gson.JsonObject();

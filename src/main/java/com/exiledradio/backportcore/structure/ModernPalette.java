@@ -246,7 +246,7 @@ public final class ModernPalette {
     /**
      * {@link #resolve(String)}'s state, remembered while the world's blocks stay the same: for rules asked of every block.
      *
-     * @return null where nothing installed has it. Since 1.10.0.
+     * @return null where nothing installed has it. Since 1.9.0.
      */
     @Nullable
     static IBlockState state(String stateText) {
@@ -258,7 +258,7 @@ public final class ModernPalette {
         return known.orElse(null);
     }
 
-    /** Other blocks are there now: a world opens or closes. Since 1.10.0. */
+    /** Other blocks are there now: a world opens or closes. Since 1.9.0. */
     public static void forget() {
         STATES.clear();
     }

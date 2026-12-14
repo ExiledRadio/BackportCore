@@ -265,7 +265,7 @@ public final class PackReport {
             "material_condition", "carver", "configured_carver", "feature", "configured_feature", "placed_feature", "block_state_provider",
             "multi_noise_biome_source_parameter_list", "world_preset", "flat_level_generator_preset");
 
-    /** @return the reader of dimensions, biomes, terrain and features (1.10.0), or null */
+    /** @return the reader of dimensions, biomes, terrain and features (1.9.0), or null */
     @javax.annotation.Nullable
     private static String worlds(String rest) {
         if (!com.exiledradio.backportcore.CoreConfig.dataPacks.worldGeneration) {

@@ -398,7 +398,7 @@ public final class DataPacks {
 
     /**
      * Every data pack in force, lowest first, for world generation: the drop-in data packs, then the open world's.
-     * Since 1.10.0.
+     * Since 1.9.0.
      */
     public static List<com.exiledradio.backportcore.worldgen.pack.gen.Layer> layers() {
         List<com.exiledradio.backportcore.worldgen.pack.gen.Layer> out = new ArrayList<com.exiledradio.backportcore.worldgen.pack.gen.Layer>();

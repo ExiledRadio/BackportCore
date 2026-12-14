@@ -337,7 +337,7 @@ public final class ModernTemplate {
 
     /**
      * A template's file as JSON with today's block names, for the packs' features. An entity's tag is its SNBT
-     * ({@code snbt}) with the file's {@code DataVersion}. Since 1.10.0.
+     * ({@code snbt}) with the file's {@code DataVersion}. Since 1.9.0.
      *
      * @return null for a missing file
      */
@@ -1016,7 +1016,7 @@ public final class ModernTemplate {
     }
 
     /**
-     * A template's entity in its place, not in the world yet. Since 1.10.0.
+     * A template's entity in its place, not in the world yet. Since 1.9.0.
      *
      * @param from where it is from, for the log
      * @return null for one this game doesn't have
@@ -1071,7 +1071,7 @@ public final class ModernTemplate {
         return entity;
     }
 
-    /** Gives a new block entity today's data: its items, signs, bees and mobs put as this game reads them. Since 1.10.0. */
+    /** Gives a new block entity today's data: its items, signs, bees and mobs put as this game reads them. Since 1.9.0. */
     public static void fill(TileEntity te, NBTTagCompound tag, int dataVersion) {
         fixItems(tag);
         com.exiledradio.backportcore.supply.tile.ModernTileData.upgrade(tag, te, dataVersion);

@@ -95,7 +95,7 @@ read as the lowest version it names writes them: in a 1.20 pack, `minecraft:gras
 
 | Registries | `damage_type`, `trim_pattern`, `trim_material`, `painting_variant`, `wolf_variant`, `frog_variant`, `cat_variant`, `pig_variant`, `cow_variant`, `chicken_variant`, `banner_pattern`, `jukebox_song`, `villager_trade`, `trade_set` | See below. |
 
-| World generation | `dimension/`, `dimension_type/`, `worldgen/biome`, `noise_settings`, `noise`, `density_function`, `material_rule`, `material_condition`, `configured_carver`, `configured_feature`, `placed_feature`, `block_state_provider`, `multi_noise_biome_source_parameter_list`, `world_preset`, `flat_level_generator_preset` | Since 1.10.0. See [World generation](#world-generation). |
+| World generation | `dimension/`, `dimension_type/`, `worldgen/biome`, `noise_settings`, `noise`, `density_function`, `material_rule`, `material_condition`, `configured_carver`, `configured_feature`, `placed_feature`, `block_state_provider`, `multi_noise_biome_source_parameter_list`, `world_preset`, `flat_level_generator_preset` | Since 1.9.0. See [World generation](#world-generation). |
 
 In a world no pack generates, a pack's settings for a hardcoded structure type (a ruined portal's setups, a set that
 moves shipwrecks) are not read.

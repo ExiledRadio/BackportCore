@@ -52,7 +52,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The open world's data packs' dimensions, biomes and terrain (since 1.10.0). As a world opens, before it loads, this
+ * The open world's data packs' dimensions, biomes and terrain (since 1.9.0). As a world opens, before it loads, this
  * reads which dimensions its packs describe: new ones ({@code dimension/<name>.json}), and which of the game's three
  * their files change. Those are made by a {@link PackGenerator}.
  *
