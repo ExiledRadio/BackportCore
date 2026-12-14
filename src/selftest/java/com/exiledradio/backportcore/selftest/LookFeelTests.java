@@ -167,6 +167,18 @@ final class LookFeelTests {
         check("lightmap: every cell within 1/255 of lightmap.fsh (9 cases, 256 cells)", worst <= 1, worst + " " + where);
         check("lightmap: opaque", opaque);
 
+        // New in Town has 0.3 and #4d4d4d side by side.
+        LightmapColors.Inputs old = new LightmapColors.Inputs();
+        LightmapColors.overworld(old, 18000F, 0F, 0F, false);
+        LightmapColors.ambient(old, 0.3F);
+        int[] dark = new int[256];
+        LightmapColors.compute(old, null, dark);
+        check("lightmap: an old type's ambient_light is the gray in the dark", (dark[0] & 0xFFFFFF) == 0x4D4D4D);
+        LightmapColors.overworld(old, 18000F, 0F, 0F, false);
+        LightmapColors.ambient(old, 0.0F);
+        LightmapColors.compute(old, null, dark);
+        check("lightmap: without it the dark stays as it was", (dark[0] & 0xFFFFFF) == LightmapColors.OVERWORLD_AMBIENT);
+
         // By hand, from 26.3's attribute values.
         LightmapColors.Inputs in = new LightmapColors.Inputs();
         LightmapColors.overworld(in, 18000F, 0F, 0F, false);

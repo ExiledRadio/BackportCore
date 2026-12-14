@@ -182,6 +182,17 @@ public final class LightmapColors {
         in.skyFactor = 0.0F;
     }
 
+    /**
+     * A dimension type from before 1.21.11, when {@code ambient_light} itself kept the dark from being black: the gray
+     * that packs and the game's own files have had in {@code visual/ambient_light_color} since, 0.3 as {@code #4D4D4D}.
+     * Since then {@code ambient_light} says nothing about how the world looks.
+     */
+    public static void ambient(Inputs in, float ambientLight) {
+        for (int k = 0; k < 3; k++) {
+            in.ambientColor[k] = Math.max(in.ambientColor[k], clamp(ambientLight));
+        }
+    }
+
     /** @return how far the day timeline is toward night at this time of day: 0 by day, 1 at night, linear between */
     public static float dayAlpha(float dayTime) {
         float t = dayTime % DAY_TICKS;
