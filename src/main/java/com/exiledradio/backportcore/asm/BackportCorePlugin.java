@@ -146,6 +146,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             HangingTransformer.class.getName(),
             OffAdvancementsTransformer.class.getName(),
             JoinTransformer.class.getName(),
+            SoundLevelsTransformer.class.getName(),
     };
 
     @Override

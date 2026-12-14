@@ -150,7 +150,7 @@ if (project.hasProperty('withMods')) {
 }
 
 // What a selftest run leaves in build/ that no shipped jar may hold.
-ext.selftestLeftovers = ['assets/backportcore_selftest/**', 'data/bcst_data/**', 'data/bcst_tags/**', 'data/bcst_ench/**', 'data/forge/tags/item/seeds/bcst_jar.json',
+ext.selftestLeftovers = ['assets/backportcore_selftest/**', 'assets/backportcore_soundcheck/**', 'data/bcst_data/**', 'data/bcst_tags/**', 'data/bcst_ench/**', 'data/forge/tags/item/seeds/bcst_jar.json',
 		'com/exiledradio/backportcore/selftest/**', 'com/exiledradio/backportcore/waterlog/MigrationAccess*', 'com/exiledradio/backportcore/join/JoinViewTests*']
 // The self-test's own copies of Core's water tags: left out only while src/main has no file of that name, so a real
 // one would ship.
@@ -289,6 +289,16 @@ if (project.hasProperty('selftest')) {
 			include 'com/exiledradio/backportcore/selftest/holdshots/**'
 		}
 	}
+	// Vanilla's sounds as the installed backports change them, on a server or client: see selftest/soundcheck/SoundCheckMod.
+	// `gradlew soundCheckJar reobfSoundCheckJar -Pselftest=all`.
+	task soundCheckJar(type: Jar) {
+		classifier = 'soundcheck'
+		from(sourceSets.main.output) {
+			include 'com/exiledradio/backportcore/selftest/soundcheck/**'
+			include 'assets/backportcore_selftest/soundcheck/**'
+			include 'assets/backportcore_soundcheck/**'
+		}
+	}
 	// Icons, names and placed blocks with features switched off, in a real instance: see selftest/iconcheck/IconCheckMod.
 	// `gradlew iconCheckJar reobfIconCheckJar -Pselftest=all`.
 	task iconCheckJar(type: Jar) {
@@ -299,6 +309,7 @@ if (project.hasProperty('selftest')) {
 	}
 	reobf {
 		iconCheckJar { mappingType = 'SEARGE' }
+		soundCheckJar { mappingType = 'SEARGE' }
 		swimShotsJar { mappingType = 'SEARGE' }
 		holdShotsJar { mappingType = 'SEARGE' }
 		hudShotsJar { mappingType = 'SEARGE' }

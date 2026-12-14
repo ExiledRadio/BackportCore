@@ -117,7 +117,9 @@ public final class SoundDistances {
     @Nullable
     public static Integer distance(ResourceLocation event, ResourceLocation file) {
         Map<ResourceLocation, Integer> m = distances.get(event);
-        return m == null ? null : m.get(file);
+        Integer d = m == null ? null : m.get(file);
+        // A resource pack's own distance first, then the installed versions' (sound/ModernSounds).
+        return d != null ? d : com.exiledradio.backportcore.sound.client.SoundLevels.distance(event, file);
     }
 
     private static void apply(SoundEvent.SoundSourceEvent event) {

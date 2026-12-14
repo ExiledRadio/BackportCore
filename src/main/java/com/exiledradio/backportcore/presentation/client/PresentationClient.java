@@ -99,6 +99,7 @@ public final class PresentationClient {
     public static void loadComplete() {
         Minecraft mc = Minecraft.getMinecraft();
         VanillaAssetPack.afterLoading(mc);
+        com.exiledradio.backportcore.sound.client.SoundLevels.refresh();
         com.exiledradio.backportcore.client.ModernTextures.afterLoading(mc);
         if (HighContrastPack.active()) {
             HighContrastPack.reloadTextures();
@@ -128,6 +129,7 @@ public final class PresentationClient {
         VideoOptions.applyForced(Minecraft.getMinecraft());
         SoundChannels.initLate(Minecraft.getMinecraft());
         SoundDistances.register(Minecraft.getMinecraft());
+        com.exiledradio.backportcore.sound.client.SoundLevels.register(Minecraft.getMinecraft());
     }
 
     /** Forge event handlers; public for the event bus. */
