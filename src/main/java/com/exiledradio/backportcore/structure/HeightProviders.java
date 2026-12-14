@@ -33,16 +33,23 @@ public final class HeightProviders {
         public final int minY;
         public final int height;
         public final int seaLevel;
+        /** Whether heights are as written: where a data pack makes the terrain, nothing is moved. */
+        private final boolean exact;
 
         public Context(int minY, int height, int seaLevel) {
+            this(minY, height, seaLevel, false);
+        }
+
+        public Context(int minY, int height, int seaLevel, boolean exact) {
             this.minY = minY;
             this.height = height;
             this.seaLevel = seaLevel;
+            this.exact = exact;
         }
 
         /** An {@code absolute} y in this world: itself, or, below the world's bottom, moved up proportionally. */
         public int absolute(int y) {
-            if (y >= this.minY || this.minY <= -64) {
+            if (this.exact || y >= this.minY || this.minY <= -64) {
                 return y;
             }
             return this.minY + Math.floorDiv((y + 64) * this.height, 384);

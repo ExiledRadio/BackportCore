@@ -997,19 +997,21 @@ public final class DataStructures {
     static HeightProviders.Context context(World world) {
         int min = WorldHeights.minY(world);
         int max = WorldHeights.maxYExclusive(world);
+        boolean exact = false;
         if (com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.makes(world)) {
             // Those the pack's dimension has, also where this world has fewer: what starts there is the same.
             int[] h = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.heights(world.provider.getDimension());
             min = h[0];
             max = h[1];
+            exact = true;
         }
-        return new HeightProviders.Context(min, max - min, world.getSeaLevel());
+        return new HeightProviders.Context(min, max - min, world.getSeaLevel(), exact);
     }
 
     /** The heights a start or a feature counts from: where data packs make the world, its terrain's and not the dimension's. */
     static HeightProviders.Context terrain(World world) {
         int[] h = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.terrain(world);
-        return h == null ? context(world) : new HeightProviders.Context(h[0], h[1], h[2]);
+        return h == null ? context(world) : new HeightProviders.Context(h[0], h[1], h[2], true);
     }
 
     /**

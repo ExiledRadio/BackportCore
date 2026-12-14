@@ -600,7 +600,7 @@ final class Starts {
 
     private HeightProviders.Context heights() {
         com.exiledradio.backportcore.worldgen.pack.gen.Numbers.Heights h = this.level.heights();
-        return new HeightProviders.Context(h.minY, h.height, h.seaLevel);
+        return new HeightProviders.Context(h.minY, h.height, h.seaLevel, true);
     }
 
     private int block(byte[] column, int y) {

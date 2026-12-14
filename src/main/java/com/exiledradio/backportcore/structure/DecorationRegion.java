@@ -182,6 +182,10 @@ public final class DecorationRegion extends World {
 
     @Override
     public boolean isOutsideBuildHeight(BlockPos pos) {
+        if (this.target == null) {
+            // World's constructor is still running, and a mod in it asks (Caves & Cliffs Backport's extended height).
+            return super.isOutsideBuildHeight(pos);
+        }
         return pos.getY() < this.target.minY() || pos.getY() >= this.target.maxYExclusive();
     }
 
