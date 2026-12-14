@@ -218,6 +218,9 @@ final class AdvancementPackTests {
             boolean two = com.exiledradio.backportcore.predicate.ModernPredicates.entity(unwarned, fake, null, f121);
             fake.getEntityData().removeTag("wildupdatebackport:warden_spawn_tracker");
             check("predicates: a player's warden warning level, 0 before the first", none && !two, none + " " + two);
+            check("predicates: a player's Dimension is its name", com.exiledradio.backportcore.predicate.ModernPredicates.entity(
+                    jp.parse("{\"nbt\":\"{Dimension:'minecraft:overworld'}\"}"), fake, null, f121), "");
+            fluids(fake, jp, f121);
             for (String s : new String[] {"#minecraft:village", "#minecraft:mineshaft", "minecraft:village_plains", "minecraft:fortress",
                     "minecraft:igloo", "minecraft:stronghold", "#minecraft:bcst_none"}) {
                 // High above anything that generates: no structure has a piece here.
@@ -491,5 +494,32 @@ final class AdvancementPackTests {
             }
         }
         f.delete();
+    }
+
+    /** New in Town's portals are flowing water: {@code source} false. Every level is checked against 26.4's. */
+    private static void fluids(net.minecraft.entity.player.EntityPlayer fake, JsonParser jp, PackFormat format) {
+        net.minecraft.util.math.BlockPos at = new net.minecraft.util.math.BlockPos(fake);
+        net.minecraft.block.state.IBlockState was = fake.world.getBlockState(at);
+        StringBuilder wrong = new StringBuilder();
+        for (int i = 0; i < 16; i++) {
+            fake.world.setBlockState(at, net.minecraft.init.Blocks.WATER.getDefaultState().withProperty(net.minecraft.block.BlockLiquid.LEVEL, i), 2);
+            int today = i == 0 || i > 7 ? 8 : 8 - i;
+            String[] yes = {"\"source\":\"" + (i == 0) + "\"", "\"falling\":\"" + (i > 7) + "\"", "\"level\":\"" + today + "\"",
+                    "\"level\":{\"min\":\"" + today + "\"},\"source\":\"" + (i == 0) + "\""};
+            String[] no = {"\"source\":\"" + (i != 0) + "\"", "\"level\":\"" + (today % 8 + 1) + "\"", "\"lit\":\"true\""};
+            for (String s : yes) {
+                wrong.append(fluid(fake, jp, s, format) ? "" : i + " not " + s + "; ");
+            }
+            for (String s : no) {
+                wrong.append(fluid(fake, jp, s, format) ? i + " is " + s + "; " : "");
+            }
+        }
+        fake.world.setBlockState(at, was, 2);
+        check("predicates: the state of the fluid where the player is", wrong.length() == 0 && !fluid(fake, jp, "\"source\":\"true\"", format), wrong);
+    }
+
+    private static boolean fluid(net.minecraft.entity.player.EntityPlayer fake, JsonParser jp, String state, PackFormat format) {
+        return com.exiledradio.backportcore.predicate.ModernPredicates.entity(
+                jp.parse("{\"location\":{\"fluid\":{\"fluids\":\"#minecraft:water\",\"state\":{" + state + "}}}}"), fake, null, format);
     }
 }

@@ -176,7 +176,21 @@ public final class Engine {
         return m;
     }
 
+    /** 1.12.2 writes what an operator's command did to the log; today's functions say nothing, whoever they run as. */
+    private void hushFunctions() {
+        if (!(server.getCommandManager() instanceof net.minecraft.command.ICommandListener)) {
+            return;
+        }
+        net.minecraft.command.ICommandListener game = (net.minecraft.command.ICommandListener) server.getCommandManager();
+        net.minecraft.command.CommandBase.setCommandListener((sender, command, flags, key, args) -> {
+            if (!(sender instanceof LegacySender) || !((LegacySender) sender).s.silent) {
+                game.notifyListener(sender, command, flags, key, args);
+            }
+        });
+    }
+
     private void offerLegacyCommands() {
+        hushFunctions();
         Map<String, ICommand> commands = new TreeMap<String, ICommand>(server.getCommandManager().getCommands());
         Map<String, ICommand> core = coreModern();
         for (Map.Entry<String, ICommand> e : core.entrySet()) {

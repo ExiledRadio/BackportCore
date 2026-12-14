@@ -618,13 +618,15 @@ public final class PackWorlds {
     @Nullable
     private static String preset(File world, MinecraftServer server) {
         String type = null;
+        String options = null;
         File level = new File(world, "level.dat");
         if (level.isFile()) {
             try (FileInputStream in = new FileInputStream(level)) {
                 NBTTagCompound tag = CompressedStreamTools.readCompressed(in).getCompoundTag("Data");
                 type = tag.getString("generatorName");
+                options = tag.getString("generatorOptions");
                 if (type.equals(Presets.TYPE.getName())) {
-                    return tag.getString("generatorOptions");
+                    return options;
                 }
             } catch (IOException e) {
                 BackportCore.LOGGER.warn("level.dat can't be read: {}", e.toString());
@@ -632,11 +634,12 @@ public final class PackWorlds {
         }
         if ((type == null || type.isEmpty()) && server.isDedicatedServer()) {
             type = ((net.minecraft.server.dedicated.DedicatedServer) server).getStringProperty("level-type", "DEFAULT");
+            options = ((net.minecraft.server.dedicated.DedicatedServer) server).getStringProperty("generator-settings", "");
             if (type.equalsIgnoreCase(Presets.TYPE.getName())) {
-                return ((net.minecraft.server.dedicated.DedicatedServer) server).getStringProperty("generator-settings", "");
+                return options;
             }
         }
-        return Presets.of(type == null ? "default" : type);
+        return Presets.of(type == null ? "default" : type, options);
     }
 
     // ---- files

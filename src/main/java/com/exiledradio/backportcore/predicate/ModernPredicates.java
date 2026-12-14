@@ -24,7 +24,6 @@ import net.minecraft.entity.monster.EntitySlime;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.EntityEquipmentSlot;
-import net.minecraft.nbt.JsonToNBT;
 import net.minecraft.nbt.NBTException;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTUtil;
@@ -138,8 +137,8 @@ public final class ModernPredicates {
                 return effects(v.getAsJsonObject(), entity);
             case "nbt":
                 // 1.12.2's own NBT, else today's view of it (int-array UUIDs, components, any entity's "data")
-                return nbt(v.getAsString(), CommandBase.entityToNBT(entity))
-                        || nbt(v.getAsString(), com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.read(entity));
+                return nbt(v, CommandBase.entityToNBT(entity))
+                        || nbt(v, com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.read(entity));
             case "flags":
                 return flags(v.getAsJsonObject(), entity);
             case "equipment":
@@ -519,7 +518,7 @@ public final class ModernPredicates {
                     }
                     break;
                 case "fluid":
-                    if (!fluid(v.getAsJsonObject(), world.getBlockState(pos))) {
+                    if (!fluid(v.getAsJsonObject(), world, pos)) {
                         return false;
                     }
                     break;
@@ -886,7 +885,8 @@ public final class ModernPredicates {
         return false;
     }
 
-    private static boolean fluid(JsonObject p, IBlockState state) {
+    private static boolean fluid(JsonObject p, net.minecraft.world.World world, BlockPos pos) {
+        IBlockState state = com.exiledradio.backportcore.waterlog.Waterlogging.fluidOrReal(world, pos);
         Material m = state.getMaterial();
         String have = m == Material.WATER ? "water" : m == Material.LAVA ? "lava" : "";
         for (Map.Entry<String, JsonElement> e : p.entrySet()) {
@@ -898,7 +898,7 @@ public final class ModernPredicates {
                     boolean any = false;
                     for (JsonElement f : v.isJsonArray() ? v.getAsJsonArray() : single(v)) {
                         String n = ModernLoot.name(f.getAsString().replace("#", ""));
-                        any |= !have.isEmpty() && (n.equals(have) || n.equals("flowing_" + have));
+                        any |= !have.isEmpty() && (n.equals(have) || n.equals("flowing_" + have) && level(state) > 0);
                     }
                     if (!any) {
                         return false;
@@ -906,12 +906,33 @@ public final class ModernPredicates {
                     break;
                 }
                 case "state":
-                    if (!v.getAsJsonObject().entrySet().isEmpty()) {
-                        return unread("fluid state test");
+                    if (have.isEmpty() || !fluidState(v.getAsJsonObject(), level(state))) {
+                        return false;
                     }
                     break;
                 default:
                     return unread("fluid test " + e.getKey());
+            }
+        }
+        return true;
+    }
+
+    /** @return 1.12.2's level: 0 a source, 1 to 7 ever lower, 8 and up falling */
+    private static int level(IBlockState state) {
+        return state.getPropertyKeys().contains(net.minecraft.block.BlockLiquid.LEVEL) ? state.getValue(net.minecraft.block.BlockLiquid.LEVEL) : 0;
+    }
+
+    /** 26.4's {@code source} and {@code level} (8 a source or falling, 1 the lowest); {@code falling} is 26.3's and before. */
+    private static boolean fluidState(JsonObject props, int level) {
+        for (Map.Entry<String, JsonElement> e : props.entrySet()) {
+            JsonElement want = e.getValue();
+            if (e.getKey().equals("level")) {
+                if (!within(want.isJsonPrimitive() ? new com.google.gson.JsonPrimitive(want.getAsInt()) : want, level == 0 || level > 7 ? 8 : 8 - level)) {
+                    return false;
+                }
+            } else if (!e.getKey().equals("source") && !e.getKey().equals("falling") || !want.isJsonPrimitive()
+                    || want.getAsBoolean() != (e.getKey().equals("source") ? level == 0 : level > 7)) {
+                return false;
             }
         }
         return true;
@@ -958,10 +979,10 @@ public final class ModernPredicates {
         return (!o.has("min") || value >= o.get("min").getAsFloat()) && (!o.has("max") || value <= o.get("max").getAsFloat());
     }
 
-    private static boolean nbt(String snbt, NBTTagCompound have) {
+    /** @param test today's text, or the same as JSON */
+    private static boolean nbt(JsonElement test, NBTTagCompound have) {
         try {
-            NBTTagCompound want = JsonToNBT.getTagFromJson(snbt);
-            return NBTUtil.areNBTEquals(want, have, true);
+            return NBTUtil.areNBTEquals(com.exiledradio.backportcore.mcfunction.nbt.Snbt.ofPack(test.isJsonPrimitive() ? test.getAsString() : test.toString()), have, true);
         } catch (NBTException e) {
             return unread("nbt that does not read");
         }

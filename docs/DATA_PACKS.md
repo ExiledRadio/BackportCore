@@ -155,6 +155,8 @@ A pack's dimensions, biomes and terrain generate as in 26.4, from the same seed.
 - Heights: without Caves & Cliffs Backport a dimension has y 0 to 255, and what the pack puts outside is cut off. With
   it, y -64 to 319.
 - A block 1.12.2 and the installed backports lack is replaced by the nearest one.
+- How dark the dark is goes by `visual/ambient_light_color`, as in 26.4, which does not look at `ambient_light` for it: a type with
+  `ambient_light: 1` and `#0a0a0a` is nearly black under a roof. A type from before 1.21.11 gets the gray of its `ambient_light`.
 - A pack's new biomes are biomes of the game: their colors, fog, sounds, music, particles, rain and mobs are the pack's.
 - 1.12.2 has room for 255 biomes in all, every mod's together. When a world's packs have more, the save's own come first, then
   the overworld's, the nether's, the end's and those of each dimension that fits whole. Each of the rest is placed as the most

@@ -5,11 +5,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
-import net.minecraft.nbt.CompressedStreamTools;
-import net.minecraft.nbt.NBTBase;
-import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagList;
-import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fml.common.Loader;
 
 import java.io.File;
@@ -81,7 +76,7 @@ public final class ModernBlockScan {
             }
             Map<String, Integer> names = new HashMap<String, Integer>();
             if (f.path.endsWith(".nbt")) {
-                template(CompressedStreamTools.readCompressed(in), names);
+                template(new StructureNames(in), names);
             } else {
                 json(new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8)), names);
             }
@@ -239,7 +234,7 @@ public final class ModernBlockScan {
     public static java.util.Set<String> names(String path, InputStream in) throws IOException {
         Map<String, Integer> names = new HashMap<String, Integer>();
         if (path.endsWith(".nbt")) {
-            template(CompressedStreamTools.readCompressed(in), names);
+            template(new StructureNames(in), names);
         } else {
             json(new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8)), names);
         }
@@ -248,54 +243,22 @@ public final class ModernBlockScan {
 
     // ---- reading
 
-    private static void template(NBTTagCompound tag, Map<String, Integer> names) {
-        int dataVersion = tag.getInteger("DataVersion");
-        List<String[]> palettes = new ArrayList<String[]>();
-        if (tag.hasKey("palettes", Constants.NBT.TAG_LIST)) {
-            NBTTagList list = tag.getTagList("palettes", Constants.NBT.TAG_LIST);
-            for (int i = 0; i < list.tagCount(); i++) {
-                NBTBase p = list.get(i);
-                if (p instanceof NBTTagList) {
-                    palettes.add(palette((NBTTagList) p, dataVersion));
-                }
-            }
-        } else {
-            palettes.add(palette(tag.getTagList("palette", Constants.NBT.TAG_COMPOUND), dataVersion));
-        }
-        NBTTagList blocks = tag.getTagList("blocks", Constants.NBT.TAG_COMPOUND);
-        for (int i = 0; i < blocks.tagCount(); i++) {
-            NBTTagCompound b = blocks.getCompoundTagAt(i);
-            int state = b.getInteger("state");
-            for (String[] palette : palettes) {
-                if (state >= 0 && state < palette.length) {
-                    add(names, palette[state], 1);
-                }
-            }
-            if (b.hasKey("nbt", Constants.NBT.TAG_COMPOUND)) {
-                String finalState = b.getCompoundTag("nbt").getString("final_state");
-                if (!finalState.isEmpty()) {
-                    Map<String, String> props = new LinkedHashMap<String, String>();
-                    String name = Flattening.parse(finalState.trim(), props);
-                    add(names, Flattening.upgrade(ModernPalette.full(name), props, dataVersion), 1);
+    private static void template(StructureNames file, Map<String, Integer> names) {
+        for (List<StructureNames.Entry> palette : file.palettes) {
+            for (int i = 0; i < palette.size() && i < file.placed.length; i++) {
+                if (file.placed[i] > 0) {
+                    StructureNames.Entry e = palette.get(i);
+                    add(names, Flattening.upgrade(ModernPalette.full(e.name), e.props, file.dataVersion), file.placed[i]);
                 }
             }
         }
-    }
-
-    private static String[] palette(NBTTagList list, int dataVersion) {
-        String[] out = new String[list.tagCount()];
-        for (int i = 0; i < out.length; i++) {
-            NBTTagCompound s = list.getCompoundTagAt(i);
-            Map<String, String> props = new LinkedHashMap<String, String>();
-            // Some tools write lower-case keys (ModernTemplate reads both).
-            NBTTagCompound p = s.hasKey("Properties") ? s.getCompoundTag("Properties") : s.getCompoundTag("properties");
-            for (String k : p.getKeySet()) {
-                props.put(k, p.getString(k));
+        for (String finalState : file.finalStates) {
+            if (!finalState.isEmpty()) {
+                Map<String, String> props = new LinkedHashMap<String, String>();
+                String name = Flattening.parse(finalState.trim(), props);
+                add(names, Flattening.upgrade(ModernPalette.full(name), props, file.dataVersion), 1);
             }
-            String name = s.hasKey("Name") ? s.getString("Name") : s.getString("id");
-            out[i] = Flattening.upgrade(ModernPalette.full(name), props, dataVersion);
         }
-        return out;
     }
 
     /** Every {@code output_state} in a processor list, or a pool's inline processors. */

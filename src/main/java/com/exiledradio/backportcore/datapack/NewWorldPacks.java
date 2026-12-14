@@ -69,6 +69,7 @@ public final class NewWorldPacks {
     private final List<PackRepository.Pack> selected = new ArrayList<PackRepository.Pack>();
     private final List<PackRepository.Pack> available = new ArrayList<PackRepository.Pack>();
     private final Map<String, Future<List<String>>> startupOnly = new HashMap<String, Future<List<String>>>();
+    private final Map<String, Future<Biomes>> biomes = new HashMap<String, Future<Biomes>>();
     private final Set<String> globalDefault = new LinkedHashSet<String>();
     private List<String> notPacks = Collections.emptyList();
     /** A world made from another keeps that world's own choice, changed or not. */
@@ -149,7 +150,7 @@ public final class NewWorldPacks {
     public List<File> add(List<File> files) throws IOException {
         List<File> wrong = new ArrayList<File>();
         for (File f : files) {
-            if (PackRepository.openPack(f, PackRepository.Source.WORLD) == null) {
+            if (PackRepository.openPack(f, PackRepository.Source.WORLD, false) == null) {
                 wrong.add(f);
                 continue;
             }
@@ -188,7 +189,7 @@ public final class NewWorldPacks {
         if (files != null) {
             java.util.Arrays.sort(files);
             for (File f : files) {
-                PackRepository.Pack p = PackRepository.openPack(f, PackRepository.Source.WORLD);
+                PackRepository.Pack p = PackRepository.openPack(f, PackRepository.Source.WORLD, false);
                 if (p != null) {
                     now.add(p);
                 } else if (!f.isHidden()) {
@@ -206,6 +207,9 @@ public final class NewWorldPacks {
         this.available.addAll(byId.values());
         synchronized (this.startupOnly) {
             this.startupOnly.clear();
+        }
+        synchronized (this.biomes) {
+            this.biomes.clear();
         }
     }
 
@@ -350,6 +354,72 @@ public final class NewWorldPacks {
         }
     }
 
+    /** The biomes a pack has files of. */
+    public static final class Biomes {
+        /** Those today's game does not have, sorted. */
+        public final List<String> added;
+        /** Today's own that the pack changes, sorted. */
+        public final List<String> changed;
+
+        private Biomes(Set<String> added, Set<String> changed) {
+            this.added = Collections.unmodifiableList(new ArrayList<String>(added));
+            this.changed = Collections.unmodifiableList(new ArrayList<String>(changed));
+        }
+
+        public boolean isEmpty() {
+            return this.added.isEmpty() && this.changed.isEmpty();
+        }
+
+        /** Lists the pack's files (a big pack takes a while: not on the client thread). */
+        public static Biomes of(PackRepository.Pack pack) {
+            Set<String> today = new HashSet<String>(new com.exiledradio.backportcore.worldgen.pack.gen.Layers(
+                    Collections.<com.exiledradio.backportcore.worldgen.pack.gen.Layer>emptyList()).ids("biome"));
+            List<String> dirs = new ArrayList<String>();
+            dirs.add("data/");
+            for (PackMeta.Overlay o : pack.overlays()) {
+                dirs.add(o.directory + "/data/");
+            }
+            Set<String> added = new java.util.TreeSet<String>();
+            Set<String> changed = new java.util.TreeSet<String>();
+            for (String file : pack.files()) {
+                for (String dir : dirs) {
+                    if (!file.startsWith(dir) || !file.endsWith(".json")) {
+                        continue;
+                    }
+                    String path = file.substring(dir.length(), file.length() - 5);
+                    int slash = path.indexOf('/');
+                    if (slash > 0 && path.startsWith("worldgen/biome/", slash + 1)) {
+                        String id = path.substring(0, slash) + ":" + path.substring(slash + 16);
+                        (today.contains(id) ? changed : added).add(id);
+                    }
+                }
+            }
+            return new Biomes(added, changed);
+        }
+    }
+
+    /** @return the biomes a pack has, or null while its files are being read */
+    @Nullable
+    public Biomes biomes(final PackRepository.Pack p) {
+        Future<Biomes> f;
+        synchronized (this.biomes) {
+            f = this.biomes.get(p.id);
+            if (f == null) {
+                f = READER.submit(() -> Biomes.of(p));
+                this.biomes.put(p.id, f);
+            }
+        }
+        if (!f.isDone()) {
+            return null;
+        }
+        try {
+            return f.get();
+        } catch (Exception e) {
+            BackportCore.LOGGER.error("The biomes of data pack {} could not be listed.", p.id, e);
+            return new Biomes(Collections.<String>emptySet(), Collections.<String>emptySet());
+        }
+    }
+
     /** @return true where {@link #notFollowing} says something the player should know: see there */
     public boolean concerns(PackRepository.Pack p) {
         return world(p) && this.selected.contains(p);
@@ -475,14 +545,16 @@ public final class NewWorldPacks {
         if (!to.isDirectory() && !to.mkdirs()) {
             throw new IOException("could not make " + to);
         }
-        String root = to.getCanonicalPath() + File.separator;
+        // By the names alone: a canonical path follows links, and newer Javas do so only for what exists already. A game
+        // folder that is a link (or a Windows junction) then seemed to lie outside itself.
+        java.nio.file.Path root = to.toPath().toAbsolutePath().normalize();
         byte[] buf = new byte[8192];
         try (ZipFile zip = new ZipFile(archive)) {
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry e = entries.nextElement();
                 File f = new File(to, e.getName().replace('\\', '/'));
-                if (!(f.getCanonicalPath() + File.separator).startsWith(root)) {
+                if (!f.toPath().toAbsolutePath().normalize().startsWith(root)) {
                     throw new IOException(archive.getName() + " holds a file outside itself: " + e.getName());
                 }
                 if (e.isDirectory() || e.getName().endsWith("\\")) {

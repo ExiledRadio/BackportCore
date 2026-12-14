@@ -36,7 +36,7 @@ public final class PackWorldCheck {
                     for (int i = 0; i < 256 * p.blocks.height; i++) {
                         int column = i / p.blocks.height;
                         int y = p.blocks.minY + i % p.blocks.height;
-                        State s = p.blocks.at(i);
+                        State s = p.blocks.at(column, i % p.blocks.height);
                         if (y < WorldHeights.minY(c.getWorld()) + (WorldHeights.minY(c.getWorld()) > p.blocks.minY ? 5 : 0) || y >= WorldHeights.maxYExclusive(c.getWorld())) {
                             continue;
                         }

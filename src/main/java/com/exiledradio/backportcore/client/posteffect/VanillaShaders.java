@@ -243,8 +243,11 @@ final class VanillaShaders {
                     out.write(b, 0, r);
                 }
             }
+            if (n < size) {
+                throw new IOException("it ended after " + n + " of " + size + " bytes");
+            }
             String is = org.apache.commons.codec.binary.Hex.encodeHexString(d.digest());
-            if (n != size || !is.equals(sha1)) {
+            if (!is.equals(sha1)) {
                 throw new IOException("its checksum is " + is + ", not " + sha1);
             }
             try (ZipFile z = new ZipFile(jar); ZipOutputStream out = new ZipOutputStream(Files.newOutputStream(zip.toPath()))) {

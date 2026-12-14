@@ -52,6 +52,30 @@ public final class Presets {
         }
     }
 
+    /**
+     * {@link #of(String)} with the world type's own options: Caves &amp; Cliffs' one world type makes Large Biomes and
+     * Amplified worlds too, named alone or as the {@code preset} of its JSON options.
+     */
+    @Nullable
+    static String of(String type, @Nullable String options) {
+        if ("cavesandcliffs".equalsIgnoreCase(type) && options != null) {
+            String preset = options.trim();
+            if (preset.startsWith("{")) {
+                try {
+                    JsonElement e = new com.google.gson.JsonParser().parse(preset).getAsJsonObject().get("preset");
+                    preset = e != null && e.isJsonPrimitive() ? e.getAsString() : "";
+                } catch (RuntimeException e) {
+                    preset = "";
+                }
+            }
+            preset = preset.toLowerCase(Locale.ROOT);
+            if (preset.equals("large_biomes") || preset.equals("amplified")) {
+                return "minecraft:" + preset;
+            }
+        }
+        return of(type);
+    }
+
     /** The options of a world made from a superflat preset. */
     public static String flat(String id) {
         return FLAT + id;

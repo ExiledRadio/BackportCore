@@ -15,6 +15,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import java.util.Map;
 import java.util.Set;
 
 /** One dimension as the world's packs describe it: what its chunks are made from. */
@@ -36,12 +37,11 @@ public final class Level {
     private int[] origin;
     /** The only structure sets it has, or null for all. */
     private final Set<String> sets;
-    private final ThreadLocal<Ground> ground = new ThreadLocal<Ground>() {
-        @Override
-        protected Ground initialValue() {
-            return Level.this.make();
-        }
-    };
+    /** The biomes the terrain threads worked out, which the thread that decorates needs again. */
+    private final com.exiledradio.backportcore.worldgen.pack.biome.ChunkBiomes.Shared shared =
+            new com.exiledradio.backportcore.worldgen.pack.biome.ChunkBiomes.Shared();
+    /** Each thread's, with what it remembers and its scratch arrays: megabytes, so not a thread's for good. */
+    private final Map<Thread, Ground> grounds = new java.util.concurrent.ConcurrentHashMap<Thread, Ground>();
 
     /**
      * @param generator the {@code generator} of the dimension's file
@@ -96,7 +96,7 @@ public final class Level {
         if (this.flat != null) {
             return new FlatGround(this.flat, this.debug, this.source, this.seed, this.minY, this.height);
         }
-        return new NoiseGround(new Terrain(this.settings, this.data, this.biomes, this.source, this.seed, this.minY, this.height));
+        return new NoiseGround(new Terrain(this.settings, this.data, this.biomes, this.source, this.seed, this.minY, this.height, this.shared));
     }
 
     /** Whether it is the same at every column. */
@@ -116,7 +116,29 @@ public final class Level {
 
     /** This thread's. */
     Ground ground() {
-        return this.ground.get();
+        Thread t = Thread.currentThread();
+        Ground g = this.grounds.get(t);
+        if (g == null) {
+            g = this.make();
+            this.grounds.put(t, g);
+        }
+        return g;
+    }
+
+    /** About what the threads' grounds take in memory. */
+    public long bytes() {
+        return this.grounds.size() * 2000000L + this.shared.bytes();
+    }
+
+    /** This thread ends. */
+    public void leave() {
+        this.grounds.remove(Thread.currentThread());
+    }
+
+    /** Nobody asks for anything: the threads' grounds go, and are made again when one is needed. */
+    public void forget() {
+        this.grounds.clear();
+        this.shared.clear();
     }
 
     /** Every biome the dimension can have. */

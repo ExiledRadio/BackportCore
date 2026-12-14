@@ -168,6 +168,9 @@ public final class PackLooks {
         Looks l = at(world, new BlockPos(eye.posX, eye.posY + eye.getEyeHeight(), eye.posZ));
         double time = world.getWorldTime() + (double) partialTicks;
         boolean day = d.day();
+        if (!d.vanilla() && !d.looks.modern()) {
+            com.exiledradio.backportcore.presentation.LightmapColors.ambient(in, d.ambientLight());
+        }
         light(d, l, "visual/ambient_light_color", in.ambientColor, time, !d.vanilla() && d.looks.modern() ? 0x000000 : Looks.NONE);
         light(d, l, "visual/block_light_tint", in.blockLightTint, time, Looks.NONE);
         light(d, l, "visual/night_vision_color", in.nightVisionColor, time, Looks.NONE);
@@ -212,7 +215,34 @@ public final class PackLooks {
         return world != null && (PackBiomes.looked() || PackWorlds.dimension(world.provider.getDimension()) != null);
     }
 
+    private static Field skyKept;
+
+    /**
+     * Forge mixes the sky from the biomes around and keeps it until the player is in another column: after a change of
+     * dimension, or while chunks still arrive, that is the sky of somewhere else. Twice a second it looks again.
+     */
+    static void freshSky() {
+        try {
+            if (skyKept == null) {
+                skyKept = ReflectionHelper.findField(net.minecraftforge.client.ForgeHooksClient.class, "skyInit");
+            }
+            skyKept.setBoolean(null, false);
+        } catch (IllegalAccessException | RuntimeException e) {
+            com.exiledradio.backportcore.BackportCore.LOGGER.debug("The sky's color is kept as Forge keeps it: {}", e.toString());
+        }
+    }
+
     public static final class Events {
+        private int ticks;
+
+        @SubscribeEvent
+        public void onSky(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent event) {
+            if (event.phase == net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END && ++this.ticks % 10 == 0
+                    && on(Minecraft.getMinecraft().world)) {
+                freshSky();
+            }
+        }
+
         /** After {@link com.exiledradio.backportcore.presentation.client.FogPipeline}'s versions. */
         @SubscribeEvent
         public void onColors(EntityViewRenderEvent.FogColors event) {
@@ -235,7 +265,8 @@ public final class PackLooks {
                     c = d.timeline.at("visual/water_fog_color", c, world.getWorldTime() + event.getRenderPartialTicks());
                     times = new float[] {c[0] * 51.0F, c[1] * 51.0F, c[2] * 5.0F};
                 }
-            } else if (d != null && d.timeline.has("visual/fog_color")) {
+            } else if (d != null && d.timeline.has("visual/fog_color")
+                    || com.exiledradio.backportcore.presentation.versions.client.Look264Client.improved(eye, event.getState())) {
                 return;
             } else {
                 // The dimension's own is in its provider's color already.

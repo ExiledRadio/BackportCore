@@ -53,6 +53,11 @@ public final class Proto {
         return 1 << (dx + 1) * 3 + dz + 1;
     }
 
+    /** About what it takes in memory, its block entities left out. */
+    long bytes() {
+        return this.blocks.bytes() + 6500L;
+    }
+
     /** The same blocks, for a decoration that may read but not change them. */
     Proto copy() {
         Blocks b = this.blocks.copy();
@@ -68,7 +73,7 @@ public final class Proto {
         State last = null;
         int count = 0;
         for (int i = 0; i <= 256 * b.height; i++) {
-            State s = i == 256 * b.height ? null : b.at(i);
+            State s = i == 256 * b.height ? null : b.at(i / b.height, i % b.height);
             if (s == last) {
                 count++;
                 continue;
@@ -136,7 +141,7 @@ public final class Proto {
             State s = palette[var(in)];
             int count = var(in);
             for (int end = at + count; at < end; at++) {
-                b.put(at, s);
+                b.put(at / height, at % height, s);
             }
         }
         Proto out = new Proto(b, Heightmap.read(in, b, tags));

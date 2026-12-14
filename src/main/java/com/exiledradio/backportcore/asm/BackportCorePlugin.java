@@ -122,6 +122,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             SpawnEggAliasTransformer.class.getName(),
             ItemMyHoldTransformer.class.getName(),
             TextureEdgeTransformer.class.getName(),
+            WaterTintTransformer.class.getName(),
             AtlasPaddingTransformer.class.getName(),
             SubscriberOrderTransformer.class.getName(),
             ItemBlockTransformer.class.getName(),
