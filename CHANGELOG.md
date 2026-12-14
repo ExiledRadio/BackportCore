@@ -5,6 +5,10 @@
     pack enchantments as lines on the item with its glint. What they hold, move, trade, enchant or rename stays the real thing on the server,
     in creative mode too. Nothing changes for players with the same Core. When another mod does need the client, the refusal lists the mods to
     install with their versions.
+    Pick block in creative mode gives them the pack's block, clicks reach what is behind a display, pack songs are heard by name, and trims,
+    songs and pack banner patterns are lines on the item.
+*   Pack files that functions and advancements ask for many times a tick (predicates, item modifiers, structure tags, number providers) are read
+    once until `/reload` (`PackFiles`). Each ask went to the disk: with 23 packs the server fell seconds behind.
 *   **Songs**: a pack's `jukebox_song` is a song of its own, and any item with `jukebox_playable` plays it in a jukebox (`mechanics.Jukeboxes`),
     from `/give`, loot or a recipe: its own sound, length, comparator output and name, hoppers, several jukeboxes at once. It was only
     possible to change a disc already in the game.

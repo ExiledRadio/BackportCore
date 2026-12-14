@@ -74,16 +74,25 @@ fits each packet to what their game knows (`join.ClientViews`, `PacketView`), fo
 |---|---|
 | A pack's enchantment | a gray line with its name and level on the item, and the glint. Vanilla's own enchantments on it stay |
 | A block or item vanilla lacks | the nearest vanilla one by shape, wood, color and what one can walk through, with the real name on the item |
-| Display entities, interaction, mobs vanilla lacks | falling blocks, armor stands, name lines, the nearest mob. A click on one is a click on the real entity |
+| Display entities, interaction, mobs vanilla lacks | falling blocks, armor stands, name lines, the nearest mob. A click on one is a click on the real entity; a click on a block, item or text display goes to what is behind it |
 | Sounds, particles, effects, paintings | the nearest one, or none |
+| A pack's jukebox songs | played by name, so heard with the server's or their own resource pack; the song's name shows over the hotbar |
+| Armor trims, pack banner patterns, songs on items | gray lines on the item, not drawn on the armor or banner |
 | Names only a newer game has words for | the server's English text |
 | Recipes, advancements | theirs to use; recipe book entries their game lacks are left out |
 
 The server keeps the real thing. A stack that comes back (a click, the creative inventory, an anvil) is the one it was, with its
-enchantments. Breaking a block takes the time the real block takes.
+enchantments. Pick block in creative mode gives the pack's block. Breaking a block takes the time the real block takes. When clicks in a
+window stop, the window is sent again, as the client may have guessed wrong where a stand-in goes.
 
-What cannot be done for them: in creative mode, pick block on a pack's block gives the vanilla one they see; a block too different
-from any vanilla one (a bell, a lectern) only looks roughly right; pack recipes work but are not in their recipe book.
+What cannot be done for them, as it happens in their game and never reaches the server:
+
+- Pick block in survival mode does not find a pack's block in the inventory.
+- In creative mode, a vanilla block taken from the creative screen into the held slot, while looking at a pack's block that is shown as that
+  same vanilla block, becomes the pack's block: both send the same packet.
+- A block behind a display can be used through it, and broken in creative mode, but not dug in survival.
+- A block too unlike any vanilla one (a bell, a lectern) only looks roughly right, and their game moves them around the shape they see.
+- Pack recipes work but are not in their recipe book.
 
 When a mod on the server does need the client (another backport with blocks of its own, say), the player is refused, and the
 message lists the mods to install with their versions.

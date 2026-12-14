@@ -304,6 +304,21 @@ public final class JoinViewTests {
         check(who + ": two alike still stack, and only alike", ItemStack.areItemStackTagsEqual(again, JoinItems.out(view, pick.copy()))
                 && !ItemStack.areItemStackTagsEqual(again, JoinItems.out(view, book)), "");
 
+        com.exiledradio.backportcore.smithing.ArmorTrims.Pattern pattern = com.exiledradio.backportcore.smithing.ArmorTrims.patterns().isEmpty() ? null
+                : com.exiledradio.backportcore.smithing.ArmorTrims.patterns().iterator().next();
+        if (pattern != null && !com.exiledradio.backportcore.smithing.ArmorTrims.materials().isEmpty()) {
+            ItemStack trimmed = com.exiledradio.backportcore.smithing.ArmorTrims.apply(new ItemStack(Items.IRON_CHESTPLATE), pattern,
+                    com.exiledradio.backportcore.smithing.ArmorTrims.materials().iterator().next());
+            stack(view, who, "trimmed armor", trimmed);
+            NBTTagList lines = sent(view, trimmed).getOrCreateSubCompound("display").getTagList("Lore", 8);
+            check(who + ": its trim in the tooltip", lines.tagCount() == (view.kind == ClientView.Kind.OLD_CORE ? 0 : 3), lines);
+        }
+        String song = com.exiledradio.backportcore.datapack.registry.JukeboxSongs.REGISTRY.contains("minecraft:cat") ? "minecraft:cat" : null;
+        if (song != null) {
+            ItemStack disc = new ItemStack(Items.RECORD_13);
+            disc.setTagCompound(JsonToNBT.getTagFromJson("{BCComponents:{\"minecraft:jukebox_playable\":\"" + song + "\"}}"));
+            stack(view, who, "a disc with another song", disc);
+        }
         for (Block b : SuppliedBlocks.blocks().values()) {
             Item item = Item.getItemFromBlock(b);
             if (item == Items.AIR) {

@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.BackportCore;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.item.EnumRarity;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemRecord;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -38,7 +39,7 @@ public final class JoinItems {
         Item item = stack.getItem();
         boolean known = view.item(Item.getIdFromItem(item));
         NBTTagCompound tag = stack.getTagCompound();
-        if (known && (tag == null || !lacks(view, tag, "ench") && !lacks(view, tag, "StoredEnchantments") && !holds(view, tag))) {
+        if (known && !changes(view, stack)) {
             return stack;
         }
         // What a client with everything would be sent: its share tag.
@@ -48,6 +49,13 @@ public final class JoinItems {
         NBTTagCompound display = shown.getCompoundTag("display");
         NBTTagList lore = new NBTTagList();
         int hide = shown.getInteger("HideFlags");
+        for (String line : JoinLines.of(view, stack)) {
+            lore.appendTag(new NBTTagString(line));
+        }
+        if (item instanceof ItemRecord && JoinLines.song(stack)) {
+            // Not the name of the disc's old song as well.
+            shown.setInteger("HideFlags", hide | 32);
+        }
         enchantments(view, shown, "ench", lore, (hide & 1) == 0);
         enchantments(view, shown, "StoredEnchantments", lore, (hide & 32) == 0);
 
@@ -98,7 +106,8 @@ public final class JoinItems {
         }
         NBTTagCompound tag = stack.getTagCompound();
         return !view.item(Item.getIdFromItem(stack.getItem()))
-                || tag != null && (lacks(view, tag, "ench") || lacks(view, tag, "StoredEnchantments") || holds(view, tag));
+                || tag != null && (lacks(view, tag, "ench") || lacks(view, tag, "StoredEnchantments") || holds(view, tag))
+                || JoinLines.any(view, stack);
     }
 
     /** @return true for a shulker box (or a chest picked whole) with something in it the client lacks */

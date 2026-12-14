@@ -492,12 +492,8 @@ final class JoinConnection extends ChannelDuplexHandler {
     /** @return the real item of the stand-in looked at, when picking that would give {@code shown}; else nothing */
     private ItemStack lookedAt(EntityPlayerMP player, ItemStack shown) {
         RayTraceResult hit = look(player);
-        if (hit == null) {
+        if (hit == null || hit.entityHit != null) {
             return ItemStack.EMPTY;
-        }
-        if (hit.entityHit != null) {
-            return shown.getItem() instanceof ItemMonsterPlacer && !view().entity(EntityList.getID(hit.entityHit.getClass()))
-                    ? hit.entityHit.getPickedResult(hit) : ItemStack.EMPTY;
         }
         BlockPos pos = hit.getBlockPos();
         IBlockState real = player.world.getBlockState(pos);
