@@ -144,6 +144,8 @@ A pack's dimensions, biomes and terrain generate as in 26.4, from the same seed.
   as they do without packs.
 - Biomes are 26.4's block by block, caves included: 1.12.2's one biome per column is the surface's, and F3, `/locate`, `/fillbiome`,
   colors and mobs go by the block's own.
+- Every structure there, 1.12.2's own and the backports' included, stands where 26.4 puts it and is built in its own step,
+  before the chunk's ores and trees.
 - A dimension type's light, ceiling, scale, fixed time, sky, bed rule, monster light and attributes apply (raids and patrols with
   Villager Backport, respawn anchors, piglins and hoglins with Nether Update Backport), and its timelines change
   them with the time (sun, moon phase, stars, sky, fog, clouds, light, sounds, beds, burning). A type of 1.21.11 or later that doesn't

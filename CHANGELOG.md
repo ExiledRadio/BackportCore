@@ -57,7 +57,7 @@
     order, before that step's features. Trees, plants and snow come after them, so no tree stands inside a house and no leaves are left in
     its rooms. In Caves & Cliffs worlds they go into the chunk as its terrain is decorated (`StructureSteps.stamp`, `DecorationRegion`); in
     other worlds they are built after 1.12.2's lakes and before its ores and trees. New chunks only. The family's own structures and worlds
-    without packs generate as before. The whole order, point by point: docs/STRUCTURE_PARITY.md.
+    without packs generate as before; in a dimension a pack generates they are built in their step too. The whole order, point by point: docs/STRUCTURE_PARITY.md.
 *   Pieces of data packs' structures are placed as 26.4 places them: `capped` processors (suspicious sand and gravel), `block_entity_modifier`
     (`append_loot` and the rest: chests a rule fills had no loot), `tag_match`, `all_of`, `any_of`, `not` and `height_match`, `rottable_blocks`, any
     tag in `protected_blocks`, `gravity` on its own heightmap, `override_liquid_settings`, and water flowing into a piece's blocks from beside. Paths lie on the
