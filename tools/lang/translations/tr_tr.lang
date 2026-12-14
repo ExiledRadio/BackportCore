@@ -301,3 +301,4 @@ backportcore.general.movement.swimming.tooltip=1.13 yüzmesi: yüzmek için baş
 backportcore.datapacks.needs_global=%s: bir kısmı yalnızca config/backportcore/datapacks içinden, oyun yeniden başlatılınca çalışır
 backportcore.datapacks.not_packs=Veri paketi değil: %s
 backportcore.datapacks.all_worlds=tüm dünyalar
+backportcore.datapacks.biomes_missed=Bu dünyanın veri paketlerindeki %s biyom sığmadı: oyunda toplam %s biyomluk yer var. Her birinin yerinde benzer bir biyom bulunuyor. Roughly Enough IDs (REID) veya Just Enough IDs (JEID) modu hepsine yer açar.

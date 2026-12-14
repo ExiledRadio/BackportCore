@@ -301,3 +301,4 @@ backportcore.general.movement.swimming.tooltip=Zwemmen uit 1.13: ren met je hoof
 backportcore.datapacks.needs_global=%s: een deel werkt alleen vanuit config/backportcore/datapacks, na een herstart
 backportcore.datapacks.not_packs=Geen gegevenspakket: %s
 backportcore.datapacks.all_worlds=alle werelden
+backportcore.datapacks.biomes_missed=%s biomen uit de datapacks van deze wereld pasten er niet in: het spel heeft in totaal plaats voor %s. Op de plek van elk staat een vergelijkbaar bioom. De mod Roughly Enough IDs (REID) of Just Enough IDs (JEID) maakt plaats voor allemaal.

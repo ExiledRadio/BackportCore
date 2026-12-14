@@ -39,9 +39,9 @@ public final class Chunk112 {
     Chunk112() {
     }
 
-    /** How many biomes a chunk can tell apart. */
+    /** The highest number of a biome a chunk can hold: 255 in its bytes says that it has none yet. */
     static int most() {
-        return WIDE == null ? 255 : 65535;
+        return WIDE == null ? 254 : 65535;
     }
 
     /** @param ids {@code z << 4 | x} */

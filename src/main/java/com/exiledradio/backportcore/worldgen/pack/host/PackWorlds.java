@@ -323,13 +323,14 @@ public final class PackWorlds {
             BackportCore.LOGGER.error("No data pack has the world preset \"{}\"; the world is made without it.", preset);
         }
         Map<String, JsonObject> biomes = new LinkedHashMap<String, JsonObject>();
+        List<List<String>> each = new java.util.ArrayList<List<String>>();
         Set<Integer> taken = new HashSet<Integer>();
         for (Map.Entry<String, JsonElement> e : had.entrySet()) {
             taken.add(e.getValue().getAsJsonObject().get("number").getAsInt());
         }
         for (String name : names) {
             try {
-                one(name, layers, folders.isEmpty(), had, now, world, stems, packed, preset == null, biomes, taken);
+                one(name, layers, folders.isEmpty(), had, now, world, stems, packed, preset == null, biomes, each, taken);
             } catch (RuntimeException e) {
                 BackportCore.LOGGER.error("The data packs' dimension {} can't be made: {}", name, e.toString(), e);
                 if (had.has(name)) {
@@ -345,7 +346,15 @@ public final class PackWorlds {
             }
         }
         if (!now.entrySet().isEmpty() || saved != null) {
-            PackBiomes.open(biomes, new HashSet<String>(layers.packed("worldgen/biome")));
+            Map<String, JsonObject> own = new LinkedHashMap<String, JsonObject>();
+            for (String id : com.exiledradio.backportcore.worldgen.pack.gen.Vanilla.get().ids("worldgen/biome")) {
+                own.put(id, layers.json("biome", id).getAsJsonObject());
+            }
+            List<String> had112 = new java.util.ArrayList<String>();
+            for (Map.Entry<String, JsonElement> e : known.entrySet()) {
+                had112.add(e.getKey());
+            }
+            PackBiomes.open(biomes, new HashSet<String>(layers.packed("worldgen/biome")), had112, each, own);
         }
         data = layers;
         if (!now.entrySet().isEmpty()) {
@@ -367,8 +376,15 @@ public final class PackWorlds {
         }
         out.add("dimensions", now);
         JsonObject kept = new JsonObject();
+        Map<String, String> missed = PackBiomes.missed();
+        if (!missed.isEmpty()) {
+            BackportCore.LOGGER.warn("{} of the {} biomes of this world's data packs did not fit into this game's {} biome numbers; a similar biome is in each"
+                    + " one's place. Roughly Enough IDs (REID) or Just Enough IDs (JEID) adds room: {}", missed.size(), biomes.size(), Chunk112.most() + 1, missed);
+        }
+        int made = 0;
+        out.addProperty("missed", told(saved));
         for (Map.Entry<String, JsonObject> e : biomes.entrySet()) {
-            if (PackBiomes.biome(e.getKey()) instanceof WorldBiome) {
+            if (!missed.containsKey(e.getKey()) && PackBiomes.biome(e.getKey()) instanceof WorldBiome) {
                 // What a world without the pack needs to go on showing it.
                 JsonObject few = new JsonObject();
                 for (String key : new String[] {"temperature", "downfall", "has_precipitation", "precipitation", "effects"}) {
@@ -377,12 +393,29 @@ public final class PackWorlds {
                     }
                 }
                 kept.add(e.getKey(), few);
+                made++;
             }
+        }
+        if (made > 0) {
+            BackportCore.LOGGER.info("Data pack biomes: {} with a number of their own, {} that this game has; {} of {} numbers are left.", made,
+                    biomes.size() - made - missed.size(), com.exiledradio.backportcore.datapack.WorldEntries.room(
+                            net.minecraftforge.fml.common.registry.ForgeRegistries.BIOMES, Chunk112.most()), Chunk112.most() + 1);
         }
         out.add("biomes", kept);
         if (!out.equals(saved)) {
             write(file, out);
         }
+        state = out;
+        stateFile = file;
+    }
+
+    /** What worldgen.json says of the open world, and where that file is. */
+    private static JsonObject state;
+    private static File stateFile;
+
+    /** Of how many biomes that did not fit someone has been told. */
+    private static int told(@Nullable JsonObject saved) {
+        return saved != null && saved.has("missed") ? saved.get("missed").getAsInt() : 0;
     }
 
     private static JsonObject object(@Nullable JsonObject in, String key) {
@@ -390,7 +423,7 @@ public final class PackWorlds {
     }
 
     private static void one(String name, Layers layers, boolean none, JsonObject had, JsonObject now, File world, JsonObject stems, boolean packed, boolean none112,
-                            Map<String, JsonObject> biomes, Set<Integer> taken) {
+                            Map<String, JsonObject> biomes, List<List<String>> each, Set<Integer> taken) {
         int vanilla = java.util.Arrays.asList(VANILLA).indexOf(name);
         JsonObject before = had.has(name) ? had.getAsJsonObject(name) : null;
         JsonElement file = layers.other("dimension", name);
@@ -452,9 +485,12 @@ public final class PackWorlds {
         entry.addProperty("number", number);
         entry.add("type", type);
         now.add(name, entry);
+        List<String> ids = new java.util.ArrayList<String>();
         for (PackBiome b : possible) {
             biomes.put(b.id, b.json);
+            ids.add(b.id);
         }
+        each.add(ids);
         add(d);
     }
 
@@ -632,6 +668,7 @@ public final class PackWorlds {
 
     /** The world is closed, or the client left the server. */
     public static void closed() {
+        state = null;
         remote = false;
         for (PackDimension d : dimensions()) {
             if (d.changed) {
@@ -703,6 +740,23 @@ public final class PackWorlds {
 
     /** Saves and closes generators with their worlds. */
     private static final class Events {
+        /** Once a world, and again if it becomes another number: whoever can install a mod. */
+        @SubscribeEvent
+        public void onLogin(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent event) {
+            int missed = PackBiomes.missed().size();
+            MinecraftServer server = event.player.getServer();
+            if (state == null || missed == told(state) || server == null
+                    || !server.isSinglePlayer() && !server.getPlayerList().canSendCommands(event.player.getGameProfile())) {
+                return;
+            }
+            if (missed > 0) {
+                event.player.sendMessage(new net.minecraft.util.text.TextComponentTranslation("backportcore.datapacks.biomes_missed", missed, Chunk112.most() + 1)
+                        .setStyle(new net.minecraft.util.text.Style().setColor(net.minecraft.util.text.TextFormatting.YELLOW)));
+            }
+            state.addProperty("missed", missed);
+            write(stateFile, state);
+        }
+
         @SubscribeEvent
         public void onSave(WorldEvent.Save event) {
             PackGenerator g = generator(event.getWorld());

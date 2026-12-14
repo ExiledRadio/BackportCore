@@ -301,3 +301,4 @@ backportcore.general.movement.swimming.tooltip=1.13의 수영: 머리가 물속�
 backportcore.datapacks.needs_global=%s: 일부 내용은 config/backportcore/datapacks에 넣고 게임을 다시 시작해야 작동합니다
 backportcore.datapacks.not_packs=데이터 팩이 아님: %s
 backportcore.datapacks.all_worlds=모든 세계
+backportcore.datapacks.biomes_missed=이 세계의 데이터 팩에 있는 생물 군계 %s개가 들어가지 못했습니다. 게임에는 모두 %s개까지 들어갑니다. 대신 비슷한 생물 군계가 쓰입니다. Roughly Enough IDs(REID) 또는 Just Enough IDs(JEID) 모드를 설치하면 모두 들어갑니다.

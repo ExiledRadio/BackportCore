@@ -301,3 +301,4 @@ backportcore.general.movement.swimming.tooltip=1.13 的游泳：頭部在水下�
 backportcore.datapacks.needs_global=%s：部分內容只有放入 config/backportcore/datapacks 並重新啟動遊戲後才有效
 backportcore.datapacks.not_packs=不是資料包：%s
 backportcore.datapacks.all_worlds=所有世界
+backportcore.datapacks.biomes_missed=此世界的資料包中有%s個生態域放不下：遊戲總共只能容納%s個。它們的位置會使用相似的生態域。安裝模組Roughly Enough IDs（REID）或Just Enough IDs（JEID）後即可全部容納。

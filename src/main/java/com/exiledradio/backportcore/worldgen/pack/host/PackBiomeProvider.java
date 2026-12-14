@@ -18,6 +18,7 @@ import java.util.Set;
 final class PackBiomeProvider extends BiomeProvider {
     private final Level level;
     private final Biome[] known;
+    private int changes = PackBiomes.changes;
     private Set<String> ids;
     /** The last answers: other mods ask about the same places again and again. Safe without a lock. */
     private final Spot[] spots = new Spot[1 << 14];
@@ -40,6 +41,11 @@ final class PackBiomeProvider extends BiomeProvider {
     }
 
     Biome of(PackBiome b) {
+        if (this.changes != PackBiomes.changes) {
+            this.changes = PackBiomes.changes;
+            java.util.Arrays.fill(this.known, null);
+            java.util.Arrays.fill(this.spots, null);
+        }
         if (b.index >= this.known.length) {
             return PackBiomes.biome(b.id);
         }

@@ -15,11 +15,15 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Today's biomes as this game's. One the game or a backport has is that one, with the pack's climate and colors on it
@@ -40,6 +44,11 @@ public final class PackBiomes {
     private static final Map<String, WorldBiome> MADE = new HashMap<String, WorldBiome>();
     /** What clients are told: each biome with a file of its own, and the file's part they need. */
     private static final Map<String, JsonObject> TOLD = new LinkedHashMap<String, JsonObject>();
+    /** The biomes this game had no number left for, and what is there instead ({@link LikeBiome}). */
+    private static final Map<String, String> MISSED = new LinkedHashMap<String, String>();
+    private static Map<String, JsonObject> choices = new HashMap<String, JsonObject>();
+    /** Goes up when a biome's answer changes after the world's generators may have asked. */
+    static volatile int changes;
     private static final Map<Biome, Object[]> WAS = new IdentityHashMap<Biome, Object[]>();
 
     private PackBiomes() {
@@ -64,6 +73,8 @@ public final class PackBiomes {
         IDS.clear();
         LOOKS.clear();
         TOLD.clear();
+        MISSED.clear();
+        choices = new HashMap<String, JsonObject>();
     }
 
     /**
@@ -71,11 +82,33 @@ public final class PackBiomes {
      *
      * @param files the biomes the world's dimensions can have, and those its save knows, with their files
      * @param changed whether a pack has the file
+     * @param known the biomes the save knows: they have their numbers first
+     * @param dimensions the biomes of each dimension: the overworld's, the nether's, the End's, then the others'
+     * @param own 26.4's own biomes' files
      */
-    static synchronized void open(Map<String, JsonObject> files, Collection<String> changed) {
+    static synchronized void open(Map<String, JsonObject> files, Collection<String> changed, Collection<String> known,
+                                  List<? extends Collection<String>> dimensions, Map<String, JsonObject> own) {
+        Map<String, Biome> there = new HashMap<String, Biome>();
+        for (String id : files.keySet()) {
+            Biome b = counterpart(id);
+            if (b != null) {
+                there.put(id, b);
+            }
+        }
+        int room = WorldEntries.room(ForgeRegistries.BIOMES, Chunk112.most());
+        for (String id : files.keySet()) {
+            WorldBiome before = there.containsKey(id) ? null : MADE.get(id);
+            // A server that starts again in the same game.
+            room += before != null && ForgeRegistries.BIOMES.getValue(before.getRegistryName()) == before ? 1 : 0;
+        }
+        Set<String> in = fit(room, there.keySet(), known, dimensions);
         for (Map.Entry<String, JsonObject> e : files.entrySet()) {
             String id = e.getKey();
-            Biome here = counterpart(id);
+            Biome here = there.get(id);
+            if (here == null && !in.contains(id)) {
+                MISSED.put(id, "");
+                continue;
+            }
             if (here == null) {
                 WorldBiome made = made(id, e.getValue());
                 if (ForgeRegistries.BIOMES.getValue(made.getRegistryName()) != made) {
@@ -89,6 +122,82 @@ public final class PackBiomes {
             }
             join(id, here, TOLD.containsKey(id) ? e.getValue() : null);
         }
+        for (Map.Entry<String, JsonObject> e : own.entrySet()) {
+            if (counterpart(e.getKey()) != null) {
+                choices.put(e.getKey(), e.getValue());
+            }
+        }
+        for (Map.Entry<String, JsonObject> e : files.entrySet()) {
+            choices.put(e.getKey(), e.getValue());
+        }
+        for (String id : new ArrayList<String>(MISSED.keySet())) {
+            replace(id);
+        }
+    }
+
+    /**
+     * Which new biomes get a number: the save's, then all of every dimension that fits whole, then of the others as many
+     * as there is room for. The same again for the same packs, as the save's go first.
+     */
+    static Set<String> fit(int room, Collection<String> there, Collection<String> known, List<? extends Collection<String>> dimensions) {
+        Set<String> in = new LinkedHashSet<String>();
+        some(in, room, there, known);
+        List<Collection<String>> large = new ArrayList<Collection<String>>();
+        for (Collection<String> d : dimensions) {
+            Set<String> more = new LinkedHashSet<String>(d);
+            more.removeAll(there);
+            more.removeAll(in);
+            if (in.size() + more.size() <= room) {
+                in.addAll(more);
+            } else {
+                large.add(d);
+            }
+        }
+        for (Collection<String> d : large) {
+            some(in, room, there, d);
+        }
+        return in;
+    }
+
+    private static void some(Set<String> in, int room, Collection<String> there, Collection<String> ids) {
+        for (String id : ids) {
+            if (in.size() < room && !there.contains(id)) {
+                in.add(id);
+            }
+        }
+    }
+
+    private static void replace(String id) {
+        JsonObject file = choices.get(id);
+        Map<String, JsonObject> from = new HashMap<String, JsonObject>(choices);
+        from.keySet().removeAll(MISSED.keySet());
+        String like = file == null ? null : LikeBiome.find(file, from);
+        Biome b = like == null ? null : BY_ID.get(like);
+        b = b == null && like != null ? counterpart(like) : b;
+        MISSED.put(id, like == null ? "minecraft:plains" : like);
+        BY_ID.put(id, b == null ? Biomes.PLAINS : b);
+    }
+
+    /** A biome that had a number until the save's own came in. */
+    public static synchronized void unfit(Biome biome) {
+        String id = IDS.remove(biome);
+        if (id == null) {
+            return;
+        }
+        LOOKS.remove(biome);
+        TOLD.remove(id);
+        MISSED.put(id, "");
+        for (Map.Entry<String, String> e : new ArrayList<Map.Entry<String, String>>(MISSED.entrySet())) {
+            if (e.getValue().isEmpty() || e.getValue().equals(id)) {
+                replace(e.getKey());
+            }
+        }
+        changes++;
+    }
+
+    /** The biomes there was no number for, and today's id of what is there instead. */
+    static synchronized Map<String, String> missed() {
+        return new LinkedHashMap<String, String>(MISSED);
     }
 
     private static void join(String id, Biome biome, @Nullable JsonObject file) {

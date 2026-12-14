@@ -301,3 +301,4 @@ backportcore.general.movement.swimming.tooltip=Плавання з 1.13: біж�
 backportcore.datapacks.needs_global=%s: частина вмісту працює лише з config/backportcore/datapacks після перезапуску гри
 backportcore.datapacks.not_packs=Не набір даних: %s
 backportcore.datapacks.all_worlds=усі світи
+backportcore.datapacks.biomes_missed=Не вмістилося біомів із наборів даних цього світу: %s. Усього в грі є місце для %s. Замість кожного з них використовується схожий біом. Мод Roughly Enough IDs (REID) або Just Enough IDs (JEID) дає місце для всіх.
