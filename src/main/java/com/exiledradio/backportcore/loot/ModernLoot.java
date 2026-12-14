@@ -20,7 +20,6 @@ import net.minecraft.init.Items;
 import net.minecraft.item.ItemEnchantedBook;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.FurnaceRecipes;
-import net.minecraft.nbt.JsonToNBT;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTException;
 import net.minecraft.nbt.NBTTagCompound;
@@ -1592,7 +1591,7 @@ public final class ModernLoot {
             return stack;
         }
         try {
-            NBTTagCompound nbt = JsonToNBT.getTagFromJson(tag.isJsonPrimitive() ? tag.getAsString() : tag.toString());
+            NBTTagCompound nbt = com.exiledradio.backportcore.mcfunction.nbt.Snbt.ofPack(tag.isJsonPrimitive() ? tag.getAsString() : tag.toString());
             NBTTagCompound mine = stack.hasTagCompound() ? stack.getTagCompound() : new NBTTagCompound();
             mine.merge(nbt);
             stack.setTagCompound(mine);

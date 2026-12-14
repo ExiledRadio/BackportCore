@@ -10,7 +10,6 @@ import com.google.gson.JsonObject;
 
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.nbt.JsonToNBT;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -455,7 +454,7 @@ public final class ModernProcessors {
                     tile = tile == null ? new NBTTagCompound() : tile;
                     JsonElement data = this.modifier.get("data");
                     try {
-                        tile.merge(JsonToNBT.getTagFromJson(data.isJsonPrimitive() ? data.getAsString() : data.toString()));
+                        tile.merge(com.exiledradio.backportcore.mcfunction.nbt.Snbt.ofPack(data.isJsonPrimitive() ? data.getAsString() : data.toString()));
                     } catch (net.minecraft.nbt.NBTException e) {
                         if (REPORTED.add(data.toString())) {
                             BackportCore.LOGGER.warn("A rule processor's block_entity_modifier could not be read: {}", data, e);
@@ -481,7 +480,7 @@ public final class ModernProcessors {
             if (r.has("output_nbt")) {
                 try {
                     JsonElement n = r.get("output_nbt");
-                    nbt = JsonToNBT.getTagFromJson(n.isJsonPrimitive() ? n.getAsString() : n.toString());
+                    nbt = com.exiledradio.backportcore.mcfunction.nbt.Snbt.ofPack(n.isJsonPrimitive() ? n.getAsString() : n.toString());
                 } catch (Exception ex) {
                     BackportCore.LOGGER.warn("A rule processor's output_nbt could not be read: {}", r.get("output_nbt"), ex);
                 }

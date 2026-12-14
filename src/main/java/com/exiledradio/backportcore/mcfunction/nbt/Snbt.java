@@ -52,6 +52,19 @@ public final class Snbt {
     private static final Pattern SHORT = Pattern.compile("[-+]?(?:0|[1-9][0-9]*)s", Pattern.CASE_INSENSITIVE);
     private static final Pattern INT = Pattern.compile("[-+]?(?:0|[1-9][0-9]*)");
 
+    /** The NBT a pack's file holds as text: as 1.12.2 reads it, else as today's game does (single quotes). Since 1.9.0. */
+    public static NBTTagCompound ofPack(String text) throws net.minecraft.nbt.NBTException {
+        try {
+            return net.minecraft.nbt.JsonToNBT.getTagFromJson(text);
+        } catch (net.minecraft.nbt.NBTException old) {
+            try {
+                return compound(text);
+            } catch (CommandSyntaxException e) {
+                throw old;
+            }
+        }
+    }
+
     /** Reads a whole string as one compound. */
     public static NBTTagCompound compound(String text) throws CommandSyntaxException {
         StringReader r = new StringReader(text);

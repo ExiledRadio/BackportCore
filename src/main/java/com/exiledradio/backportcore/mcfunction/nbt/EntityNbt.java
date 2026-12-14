@@ -55,6 +55,10 @@ public final class EntityNbt {
                 warden.setInteger(key, kept.getInteger(key));
             }
             raw.setTag("warden_spawn_tracker", warden);
+            // Its name, not its number: packs ask for nbt={Dimension:"minecraft:overworld"}.
+            if (e.world instanceof net.minecraft.world.WorldServer) {
+                raw.setString("Dimension", com.exiledradio.backportcore.mcfunction.arg.Dimensions.name((net.minecraft.world.WorldServer) e.world));
+            }
         }
         NBTTagCompound out = toModern(raw);
         out.setInteger("invulnerable_time", e.hurtResistantTime);
