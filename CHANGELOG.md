@@ -11,6 +11,13 @@
     Shaders the driver refuses are logged once and left out; without GLSL 1.50 they are translated to 1.20.
 *   The shaders vanilla has of its own are not in Core's jar: the first time a pack needs them, the version it is for is downloaded from Mojang's
     server and checked (`client.posteffect.VanillaShaders`; off with `downloadVanillaShaders`).
+*   **Items of data packs look like themselves**: item models picked by `item_model` and `custom_model_data`, from 1.14's `overrides` to
+    1.21.4's `items/` definitions (all node types, properties and tints), in hand, menus, frames, on the ground and on heads
+    (`client.modernpacks.PackItems`, P195). They showed as the paper or stick they are made of.
+*   **`equippable` and `glider`**: an item with them is worn in its slot, goes on by right click, shows its equipment asset (armor, wings, dyes,
+    trims, camera overlay) and glides (`worn`, P196).
+*   Today's syntax works in chat's `/give` and `/time` with Update Aquatic Backport too. Its own versions of the two were left out.
+*   A lore line that is a translation key shows its text, in its color.
 *   `/reload` reads packs' structure templates (`.nbt`) again, as in 26.4.
 *   F3's "Post Effects" line (26.4) in place of "Shader:".
 *   Data packs' structures are built in 26.4's order (`structure.StructureSteps`): each in the decoration step its file names, in registry

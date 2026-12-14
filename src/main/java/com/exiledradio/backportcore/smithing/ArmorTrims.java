@@ -614,8 +614,15 @@ public final class ArmorTrims {
     /** @return the stack's trim, or null when it has none or either part is not registered in this game */
     @Nullable
     public static Trim get(ItemStack stack) {
+        Trim trim = carried(stack);
+        return trim == null || !isTrimmable(stack) ? null : trim;
+    }
+
+    /** @return the trim the stack carries, whatever the item: one worn by {@code equippable} shows it too. Since 1.9.0. */
+    @Nullable
+    public static Trim carried(ItemStack stack) {
         NBTTagCompound tag = stack.isEmpty() ? null : stack.getTagCompound();
-        if (tag == null || !tag.hasKey(TAG, Constants.NBT.TAG_COMPOUND) || !isTrimmable(stack)) {
+        if (tag == null || !tag.hasKey(TAG, Constants.NBT.TAG_COMPOUND)) {
             return null;
         }
         NBTTagCompound trim = tag.getCompoundTag(TAG);

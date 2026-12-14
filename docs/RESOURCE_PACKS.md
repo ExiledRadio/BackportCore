@@ -43,12 +43,18 @@ Since Core 1.8.0, resource packs made for 1.13 through 26.x work on 1.12.2. Sett
   translated: parents and textures renamed, rotations snapped to 1.12.2's 22.5° steps. Models and block states the
   pack lacks come from vanilla's newest (`modernpacks/vanilla/`, `tools/textures/pack_models.py`).
   (`client.modernpacks.ModernBlockModels`)
-- **Item models.** A vanilla item the pack draws its own way (its 1.21.4 `items/` definition, or a model the definition
-  reaches, so older packs' `models/item/` too) gets a 1.12.2 item model: the definition's default model as parent, and
-  as overrides what 1.12.2 can tell apart: a bow's pulling and pull, a clock's time, a compass's angle, a fishing rod's
-  cast, a broken elytra, damage. Selections (display context, armor trim, components, `custom_model_data`) take their
-  fallback; 1.12.2 has no item components. Special models (chests, shields, banners, heads, beds) stay 1.12.2's, and
-  so do tints: 1.12.2's item colors draw them. (`client.modernpacks.ModernItemModels`)
+- **Item models.** Since Core 1.9.0 an item is drawn as today's game draws it, from what the stack carries: its `item_model`
+  component, else its id, picks a definition in `assets/<ns>/items/` (1.21.4 to 26.4), or a model and its `overrides` (1.14 to
+  1.21.3). All node types are read (`model`, `composite`, `condition`, `select`, `range_dispatch`, `special`, the bundle's
+  parts, `empty`), every property and every tint, `custom_model_data` as a number (1.14 to 1.21.3) or as floats, flags, strings
+  and colors. In hands, menus, frames, on the ground, on heads and on displays; for vanilla's items, the backports' and Core's.
+  `hand_animation_on_swap`, `swap_animation_scale` and `oversized_in_gui` too. (`client.modernpacks.PackItems`, P195)
+  What no pack defines stays 1.12.2's or the backport's, and a definition that leans on a vanilla model the pack lacks gets it
+  from 26.4's (`modernpacks/vanilla/`, `more_items.json`, or the look of the item it belongs to).
+  `client.modernpacks.ModernItemModels` still turns what it can into 1.12.2's own item models, for other mods that ask for them.
+- **Worn equipment.** The `equippable` component's look (`assets/<ns>/equipment/`, 1.21.2's `models/equipment/`): `humanoid`,
+  `humanoid_leggings` and `wings` layers with dyes, trims and glint, `camera_overlay`, and the item itself on the head when there is no
+  asset. A pack's equipment file for a vanilla material changes ordinary armor as well. (`worn.client.WornEquipment`, P196)
 - **Water.** The pack's gray water is served and tinted by today's biome water colors (water and cauldrons), unless
   another mod colors water itself (Update Aquatic Backport). (`client.modernpacks.ModernWater`)
 - **Fonts.** The pack's bitmap providers (its `font/default.json`, else vanilla's newest) rebuild 1.12.2's
@@ -72,6 +78,9 @@ Since Core 1.8.0, resource packs made for 1.13 through 26.x work on 1.12.2. Sett
   `sounds.json`, `font/glyph_sizes.bin` and the block states and models above.
 - The stream indicator; 1.12.2 has no use for `entity/arrow.png` (arrows draw `entity/projectiles/arrow`).
 - Villagers and zombie villagers.
+- Of worn equipment: animals' layers (`horse_body`, `wolf_body`, saddles, harnesses), babies' own layers and a material's trim palette override.
+- The crumbs of an eaten or broken item stay the base item's. A definition file with
+  an error leaves the item as it was; today's game draws the purple and black model.
 
 ## Tables
 
