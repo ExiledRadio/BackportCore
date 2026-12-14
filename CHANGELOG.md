@@ -9,6 +9,8 @@
 *   **Core shaders**: resource packs' `shaders/core` files for 1.17 to 26.4 run around 1.12.2's own drawing: blocks, mobs, items, particles,
     text, GUI, sky, clouds, lightmap, outlines and the rest (`client.posteffect.CoreShaders`, P194). Off with an OptiFine shader pack.
     Shaders the driver refuses are logged once and left out; without GLSL 1.50 they are translated to 1.20.
+*   The shaders vanilla has of its own are not in Core's jar: the first time a pack needs them, the version it is for is downloaded from Mojang's
+    server and checked (`client.posteffect.VanillaShaders`; off with `downloadVanillaShaders`).
 *   `/reload` reads packs' structure templates (`.nbt`) again, as in 26.4.
 *   F3's "Post Effects" line (26.4) in place of "Shader:".
 *   Data packs' structures are built in 26.4's order (`structure.StructureSteps`): each in the decoration step its file names, in registry

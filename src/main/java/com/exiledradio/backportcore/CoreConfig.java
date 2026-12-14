@@ -848,6 +848,17 @@ public final class CoreConfig {
         @Setting.Client
         @Config.RequiresMcRestart
         public boolean modernResourcePacks = true;
+
+        @Config.Comment({
+                "When a resource pack's shaders or screen effects lean on vanilla's own shader files of the version",
+                "the pack is for, download that version once from Mojang's server (23 to 43 MB), check it, and keep",
+                "its shader files in backportcore/vanilla-shaders. Off, or while they are missing, 1.12.2 draws",
+                "what needs them. Nothing is downloaded for packs that bring all their files.",
+                "",
+                "Client only; a server ignores it."
+        })
+        @Setting.Client
+        public boolean downloadVanillaShaders = true;
     }
 
     /** Writes edits made through the in-game config screen back onto the fields. */

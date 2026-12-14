@@ -231,7 +231,7 @@ public final class CoreShaders {
 
     private static boolean inVanilla(ChainFile.Era era, String name) {
         for (String s : new String[] {".fsh", ".vsh", ".json"}) {
-            if (era(new ResourceLocation("backportcore", "shaders/vanilla/" + era.folder + "/core/" + name + s)) != null) {
+            if (VanillaShaders.has(era, "shaders/core/" + name + s)) {
                 return true;
             }
         }
@@ -268,7 +268,7 @@ public final class CoreShaders {
                     PROGRAMS.put(key, p);
                     return p;
                 }
-                if (!errors.isEmpty() && LOGGED.add(name)) {
+                if (!errors.isEmpty() && !VanillaShaders.away() && LOGGED.add(name)) {
                     BackportCore.LOGGER.warn("Core shader {} of a resource pack does not work here, so 1.12.2 draws {}: {}", name, key, errors);
                 }
             }

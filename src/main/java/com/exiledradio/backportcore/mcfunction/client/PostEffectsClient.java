@@ -88,15 +88,18 @@ public final class PostEffectsClient {
         };
         if (Minecraft.getMinecraft().getResourceManager() instanceof IReloadableResourceManager) {
             ((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager())
-                    .registerReloadListener((IResourceManagerReloadListener) manager -> {
-                        FAILED.clear();
-                        PackEffects.clear();
-                        CoreShaders.reload();
-                        groups();
-                        spectated = null;
-                        sent = Collections.emptyList();
-                    });
+                    .registerReloadListener((IResourceManagerReloadListener) manager -> reload());
         }
+    }
+
+    /** Shaders and effects are read again: resources changed, or vanilla's shader files came. */
+    public static void reload() {
+        FAILED.clear();
+        PackEffects.clear();
+        CoreShaders.reload();
+        groups();
+        spectated = null;
+        sent = Collections.emptyList();
     }
 
     private static void groups() {
