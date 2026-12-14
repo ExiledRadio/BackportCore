@@ -106,7 +106,7 @@ public final class DebugEntries {
     public static final String ENTITY_SPAWN_COUNTS = "entity_spawn_counts";
     /** 26.1: "Speed: n blocks/tick" in the position group. */
     public static final String PLAYER_SPEED = "player_speed";
-    public static final String POST_EFFECT = "post_effect";
+    public static final String POST_EFFECT = "post_effects";
     public static final String ENTITY_HITBOXES = "entity_hitboxes";
     public static final String CHUNK_BORDERS = "chunk_borders";
     public static final String THREE_DIMENSIONAL_CROSSHAIR = "3d_crosshair";
@@ -366,7 +366,7 @@ public final class DebugEntries {
         if (s.startsWith("Speed: ")) {
             return PLAYER_SPEED;
         }
-        if (s.startsWith("Shader:")) {
+        if (s.startsWith("Shader:") || s.startsWith("Post Effects: ")) {
             return POST_EFFECT;
         }
         if (s.startsWith("Integrated server @ ") || s.startsWith("\"") && s.contains("\" server")) {

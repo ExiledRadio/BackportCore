@@ -237,6 +237,7 @@ public final class BackportCore {
         com.exiledradio.backportcore.waterlog.Waterlogging.init();
         // The overworld rules 1.13 and later share, applied by the newest installed backport (worldgen/).
         com.exiledradio.backportcore.worldgen.ModernWorldgen.init();
+        com.exiledradio.backportcore.worldgen.FlatGenerators.init();
         // Blocks another installed mod adds under its own names that the backports add too (duplicate/).
         com.exiledradio.backportcore.duplicate.QuarkPairs.preInit();
         com.exiledradio.backportcore.compat.DynamicTrees.preInit();
@@ -249,6 +250,8 @@ public final class BackportCore {
         com.exiledradio.backportcore.boat.BoatNetwork.init();
         // 1.15's copy_to_clipboard click action, so tellraw keeps it (presentation/CopyToClipboard).
         com.exiledradio.backportcore.presentation.CopyToClipboard.init();
+        // Jukeboxes that play data packs' songs from any item (mechanics/Jukeboxes).
+        com.exiledradio.backportcore.mechanics.Jukeboxes.init();
         com.exiledradio.backportcore.gameevent.GameEventEmitters.addEntityPlacer(
                 stack -> stack.getItem() instanceof com.exiledradio.backportcore.boat.ItemWoodBoat);
         if (event.getSide().isClient()) {
@@ -271,6 +274,7 @@ public final class BackportCore {
             com.exiledradio.backportcore.map.client.MapIconRenderer.init();
             com.exiledradio.backportcore.presentation.client.PresentationClient.init();
             com.exiledradio.backportcore.worldgen.client.UndergroundBiomesClient.init();
+            com.exiledradio.backportcore.worldgen.client.FlatPresetsClient.init();
             com.exiledradio.backportcore.settings.client.SettingsClient.init();
             com.exiledradio.backportcore.recipe.book.client.ClientBooks.init();
             com.exiledradio.backportcore.gameevent.client.VibrationClient.init();
@@ -284,6 +288,7 @@ public final class BackportCore {
             com.exiledradio.backportcore.command.swing.client.ClientSwings.init();
             // 26.3's /posteffect, drawn with 1.12.2's shader group (mcfunction/client/PostEffectsClient).
             com.exiledradio.backportcore.mcfunction.client.PostEffectsClient.init();
+            com.exiledradio.backportcore.mechanics.client.JukeboxClient.init();
             // 1.19.3's pick block on a spawner (creative/client/SpawnerPick).
             com.exiledradio.backportcore.creative.client.SpawnerPick.init();
         }

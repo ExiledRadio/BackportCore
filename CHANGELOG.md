@@ -1,5 +1,28 @@
 # 1.9.0 (in progress)
 
+*   Superflat worlds follow 26.4 (`worldgen.FlatWorlds.modern`, `FlatPresets`). New worlds only: a superflat world made before keeps its preset
+    code and everything it had.
+    *   The nine presets and the default list today's structures: strongholds in the default world; pillager outposts, ruined portals, mineshafts
+        and lava lakes in Overworld; shipwrecks and ocean ruins in Water World. The preset list and the customize screen give the new codes.
+    *   Villages, outposts, strongholds, temples, igloos, monuments, mineshafts, shipwrecks, ocean ruins and ruined portals stand where 26.4 puts
+        them for the seed, and `/locate` gives its coordinates. Villages of the same seed are 26.4's, house for house.
+    *   The world spawns at 0, 0 (it was up to a thousand blocks away), and in The Void on the platform.
+    *   No desert wells, fossils or dungeons, and snow lies on cold presets with decoration, as today.
+    *   Slimes come at today's rate in slime chunks (1.12.2 took three of four away), also on the ground of Overworld, Desert and Snowy Kingdom.
+    *   A preset code can list newer structures by name (`trial_chambers`) and data packs' sets by id (`somepack:towers`). Data packs' structures
+        stay out of the presets that do not list them.
+*   `/locate structure #minecraft:mineshaft`.
+*   **Songs**: a pack's `jukebox_song` is a song of its own, and any item with `jukebox_playable` plays it in a jukebox (`mechanics.Jukeboxes`),
+    from `/give`, loot or a recipe: its own sound, length, comparator output and name, hoppers, several jukeboxes at once. It was only
+    possible to change a disc already in the game.
+*   **Screen effects**: resource packs' `post_effect` files and their shaders (1.21.2 to 26.4) run, and all of a player's effects show at once, in
+    order, with `minecraft:end_of_frame` first. One showed at a time, and only with 1.12.2's shaders. Packs can replace `creeper`, `spider`,
+    `invert`, `entity_outline` and `blur` (`client.posteffect`, P193).
+*   **Core shaders**: resource packs' `shaders/core` files for 1.17 to 26.4 run around 1.12.2's own drawing: blocks, mobs, items, particles,
+    text, GUI, sky, clouds, lightmap, outlines and the rest (`client.posteffect.CoreShaders`, P194). Off with an OptiFine shader pack.
+    Shaders the driver refuses are logged once and left out; without GLSL 1.50 they are translated to 1.20.
+*   `/reload` reads packs' structure templates (`.nbt`) again, as in 26.4.
+*   F3's "Post Effects" line (26.4) in place of "Shader:".
 *   Data packs' structures are built in 26.4's order (`structure.StructureSteps`): each in the decoration step its file names, in registry
     order, before that step's features. Trees, plants and snow come after them, so no tree stands inside a house and no leaves are left in
     its rooms. In Caves & Cliffs worlds they go into the chunk as its terrain is decorated (`StructureSteps.stamp`, `DecorationRegion`); in
@@ -182,16 +205,9 @@
     `mcfunction.client.PostEffectsClient`): `add|remove <targets> <posteffect>`, `clear <targets>`, `list <target>`,
     level 2, in pack functions and typed in chat, with 26.3's messages and errors. The list is per player, in order of
     adding, kept through relog, death and dimension changes, and sent to the client on its own channel
-    (`backportcore_pfx`). Enchantments Encore's eight vision functions now load. 1.12.2 draws one post shader at a
-    time, so the client shows the most recently added effect that loads; 1.12.2's own spectator shader (creeper,
-    spider, enderman) or another mod's wins while it is up. Modern ids map to 1.12.2 shaders: `minecraft:invert`,
-    `creeper`, `spider` to the same shaders; `minecraft:blur` to Core's six-pass `menu_blur`;
-    `enchantencore:blur` to the same with a 2-pixel step; `achromatopsia`, `protanopia`, `deuteranopia`,
-    `tritanopia` to a color matrix with the pack's values; `nightvision` to the pack's own shader in GLSL 1.20;
-    `mirror_h` to a left-right mirror; `void_warp` to `deconverge`'s radial color split plus a purple tint
-    (no static). Each falls back to the nearest stock shader (`desaturate`, `green`, `flip`, `deconverge`, `blur`).
-    Any other id loads `ns:shaders/post/path.json` from a resource pack if there is one; otherwise it is skipped
-    with 26.3's warning, as 26.3 skips a missing post effect.
+    (`backportcore_pfx`). Enchantments Encore's eight vision functions now load. Packs' effects run as they are (see
+    Screen effects above). Ids no pack has but Core knows use 1.12.2 shaders: `minecraft:invert`, `creeper`, `spider`,
+    `blur`, and Enchantments Encore's. Any other id is skipped with 26.3's warning, as 26.3 skips a missing post effect.
 *   Commands run by a function (tick and load tags, `/function`, `/schedule`, advancement rewards) send no feedback
     and no admin broadcast, as today's game does; BlazeandCave's tick functions flooded chat. `say`, `tellraw`, `msg`
     and `title` still reach chat, and `/function` still answers "Running function ...".
