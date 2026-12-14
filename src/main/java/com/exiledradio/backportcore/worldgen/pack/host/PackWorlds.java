@@ -70,7 +70,10 @@ public final class PackWorlds {
     private static final Map<Integer, PackDimension> DIMENSIONS = new LinkedHashMap<Integer, PackDimension>();
     private static final Set<Integer> REGISTERED = new HashSet<Integer>();
     @Nullable
-    private static Layers data;
+    private static volatile Layers data;
+    /** The same, only while packs make a dimension. */
+    private static volatile Layers active;
+    private static volatile java.util.Map<String, com.exiledradio.backportcore.worldgen.pack.gen.Tags> tags = Collections.emptyMap();
     /** Whether these are a server's, told to this client. */
     private static boolean remote;
 
@@ -165,6 +168,43 @@ public final class PackWorlds {
         return g == null || g.level.hasSet(set);
     }
 
+    /**
+     * Whether the open world's packs, or 26.4 under them, have such a file; false where no packs make a dimension.
+     *
+     * @param folder {@code worldgen/biome}, {@code tags/worldgen/biome}
+     * @param id with its namespace
+     */
+    public static boolean knows(String folder, String id) {
+        Layers l = active;
+        return l != null && id.indexOf(':') > 0 && l.other(folder, id) != null;
+    }
+
+    /** The ids of every such file, none where no packs make a dimension. */
+    public static List<String> ids(String folder) {
+        Layers l = active;
+        return l == null ? Collections.<String>emptyList() : l.all(folder);
+    }
+
+    /** What a tag of {@code worldgen/biome} or {@code worldgen/structure} holds in 26.4 and the packs; empty where no packs make a dimension. */
+    public static Set<String> tag(String kind, String id) {
+        com.exiledradio.backportcore.worldgen.pack.gen.Tags t = tags.get(kind);
+        return t == null ? Collections.<String>emptySet() : t.get(id);
+    }
+
+    /** The game's structures a world its packs make builds itself; empty in any other world. */
+    public static Set<String> built(net.minecraft.world.World world) {
+        PackGenerator g = generator(world);
+        Starts s = g == null ? null : g.starts();
+        return s == null ? Collections.<String>emptySet() : s.built();
+    }
+
+    /** {@link Starts#locate}, of a world with {@link #built} structures. */
+    @Nullable
+    public static com.exiledradio.backportcore.locate.StructureLocate.Found locate(WorldServer world, net.minecraft.util.math.BlockPos from, Set<String> wanted,
+                            List<com.exiledradio.backportcore.locate.StructureLocate.Placement> grids, List<Set<String>> ids) {
+        return generator(world).starts().locate(from, wanted, grids, ids);
+    }
+
     // ---- a world opens
 
     /** Before the world loads, its packs in force. */
@@ -228,6 +268,15 @@ public final class PackWorlds {
             PackBiomes.open(biomes, new HashSet<String>(layers.packed("worldgen/biome")));
         }
         data = layers;
+        if (!now.entrySet().isEmpty()) {
+            Map<String, com.exiledradio.backportcore.worldgen.pack.gen.Tags> kinds = new java.util.HashMap<String, com.exiledradio.backportcore.worldgen.pack.gen.Tags>();
+            for (String kind : new String[] {"worldgen/biome", "worldgen/structure"}) {
+                kinds.put(kind, new com.exiledradio.backportcore.worldgen.pack.gen.Tags(layers, kind));
+            }
+            tags = kinds;
+            active = layers;
+            com.exiledradio.backportcore.structure.DataTags.clear();
+        }
         if (now.entrySet().isEmpty() && saved == null && named == null) {
             return;
         }
@@ -526,6 +575,11 @@ public final class PackWorlds {
         WorldBiome.forgetMobs();
         States.clear();
         data = null;
+        if (active != null) {
+            active = null;
+            tags = Collections.emptyMap();
+            com.exiledradio.backportcore.structure.DataTags.clear();
+        }
     }
 
     // ---- the generator

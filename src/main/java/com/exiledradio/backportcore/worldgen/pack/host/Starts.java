@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.worldgen.pack.host;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.locate.StructureLocate;
 import com.exiledradio.backportcore.structure.ConcentricRings;
 import com.exiledradio.backportcore.structure.DataPlacement;
 import com.exiledradio.backportcore.structure.DataStructures;
@@ -156,6 +157,7 @@ final class Starts {
     final Map<String, Group> groups = new LinkedHashMap<String, Group>();
     private final Map<String, DataPlacement> placements = new HashMap<String, DataPlacement>();
     private final Set<String> monument;
+    private final Set<String> built = new HashSet<String>();
 
     Starts(WorldServer world, Level level, ExecutorService workers) {
         this.world = world;
@@ -267,7 +269,42 @@ final class Starts {
     }
 
     Kind kind(String... ids) {
-        return new Kind(ids);
+        Kind k = new Kind(ids);
+        this.built.addAll(k.ids);
+        return k;
+    }
+
+    /** The game's structures this class's world builds itself, wherever no backport registered them. */
+    Set<String> built() {
+        return this.built;
+    }
+
+    /**
+     * Where {@code /locate} looks for some of {@link #built}, as today: grids it walks, and first the nearest of the sets
+     * that lie in rings.
+     *
+     * @return that one, or null
+     */
+    @Nullable
+    StructureLocate.Found locate(BlockPos from, Set<String> wanted, List<StructureLocate.Placement> grids, List<Set<String>> ids) {
+        StructureLocate.Found best = null;
+        double bestAway = Double.MAX_VALUE;
+        for (final Group g : this.of(wanted)) {
+            if (g.placement.rings() == null) {
+                grids.add(new StructureLocate.Grid(g.placement.grid(), g::at, g.placement.offsetX(), g.placement.offsetY(), g.placement.offsetZ()));
+                ids.add(wanted);
+                continue;
+            }
+            for (ChunkPos c : g.rings()) {
+                double away = from.distanceSq((c.x << 4) + 8, 32, (c.z << 4) + 8);
+                String id = away < bestAway ? g.at(c.x, c.z) : null;
+                if (id != null && wanted.contains(id)) {
+                    best = new StructureLocate.Found(new BlockPos((c.x << 4) + g.placement.offsetX(), g.placement.offsetY(), (c.z << 4) + g.placement.offsetZ()), id, c);
+                    bestAway = away;
+                }
+            }
+        }
+        return best;
     }
 
     /** Some of the game's structures, wherever they start. */
