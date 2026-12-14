@@ -171,6 +171,9 @@ Not as in 26.4:
 - `infiniburn`, `fast_lava` apart from `water_evaporates`, and snow golems go by 1.12.2's own rules for the dimension.
   The moon stands opposite the sun.
 - A timeline's clock is the world time, whichever clock it names.
+- A pack that gives ruined portals other setups (heights, air pockets, moss) has them where 26.4 puts them, built with the game's own setups.
+- Where two chunks' trees, plants, ores or sculk meet, the chunk made first wins. 26.4 decorates on several threads, so its own worlds of one
+  seed differ there from each other as well.
 
 ### Registries
 
