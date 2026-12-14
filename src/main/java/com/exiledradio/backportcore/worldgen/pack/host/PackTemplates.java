@@ -18,6 +18,8 @@ import java.util.Map;
  */
 final class PackTemplates implements Templates {
     private static final String WELL = "minecraft:desert_well/well";
+    /** What is buried under the well, its loot given by the feature: one block. */
+    private static final String WELL_SAND = "minecraft:desert_well/suspicious_sand";
     /** The well from the bottom up, each layer north to south. */
     private static final String[][] WELL_LAYERS = {
             {"#####", "#####", "#####", "#####", "#####"},
@@ -50,6 +52,9 @@ final class PackTemplates implements Templates {
             if (file == null && id.equals(WELL)) {
                 file = well();
             }
+            if (file == null && id.equals(WELL_SAND)) {
+                file = wellSand();
+            }
             if (file != null) {
                 return Template.read(file);
             }
@@ -58,6 +63,26 @@ final class PackTemplates implements Templates {
             BackportCore.LOGGER.error("Data pack world generation: structure template {} can't be read.", id, e);
         }
         return null;
+    }
+
+    private static JsonObject wellSand() {
+        JsonObject state = new JsonObject();
+        state.addProperty("id", "minecraft:suspicious_sand");
+        JsonArray palette = new JsonArray();
+        palette.add(state);
+        JsonObject inside = new JsonObject();
+        inside.addProperty("id", "minecraft:brushable_block");
+        JsonObject block = new JsonObject();
+        block.add("pos", ModernTemplate.list(0, 0, 0));
+        block.addProperty("state", 0);
+        block.add("nbt", inside);
+        JsonArray blocks = new JsonArray();
+        blocks.add(block);
+        JsonObject out = new JsonObject();
+        out.add("size", ModernTemplate.list(1, 1, 1));
+        out.add("palette", palette);
+        out.add("blocks", blocks);
+        return out;
     }
 
     private static JsonObject well() {
