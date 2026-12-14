@@ -300,6 +300,16 @@ public final class DetailsCheck {
                     IBlockState saved = b.getStateFromMeta(b.getMetaFromState(r.state));
                     boolean water = r.water && (Waterlogging.canHoldWater(r.state, world, SPOT) || r.state.getMaterial() == net.minecraft.block.material.Material.WATER);
                     kept = b.getRegistryName() + "/" + b.getMetaFromState(r.state) + "/" + r.tile + "/" + water;
+                    if (b instanceof net.minecraft.block.BlockChest) {
+                        // Which half a chest is goes into its tile entity as it is placed.
+                        world.setBlockToAir(SPOT);
+                        world.setBlockState(SPOT, r.state, 2);
+                        com.exiledradio.backportcore.structure.ModernTemplate.pairChest(world, SPOT, block, p,
+                                net.minecraft.util.Mirror.NONE, net.minecraft.util.Rotation.NONE);
+                        net.minecraft.tileentity.TileEntity te = world.getTileEntity(SPOT);
+                        kept += te == null ? "" : "/" + te.getTileData();
+                        world.setBlockToAir(SPOT);
+                    }
                     full.add(r.state + "/" + r.tile + "/" + water);
                     String now = value(saved, prop);
                     String meant = value(r.state, prop);
