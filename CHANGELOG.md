@@ -213,6 +213,9 @@
     saplings, flowers, fungi, roots and dry grass showed their crossed block model. Door copies have their name (it looked for `item.`, not `tile.`).
 *   A copy whose owner is installed with that feature switched off is in no creative tab and not in JEI, and has no recipes. The
     settings say "Off, nothing is registered". Structures and worlds that use the block still have it (`SuppliedBlocks.switchedOff`).
+*   Advancements about a backport's switched-off things are left out with one log line; Forge logged an error and a stack
+    trace for each, 108 with everything off (P210, `advancement.OffAdvancements`).
+*   `CampfireContent.hasSettings()`: whether Village & Pillage or Buzzy Bees keeps the campfire's settings.
 *   `tools/iconcheck/iconcheck.py`: a client check of every item's icon and name and every block placed and used, with every feature
     on, every feature off, and each one off.
 

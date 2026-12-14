@@ -10,7 +10,7 @@ and returns when it closes. Its config folder is wiped for every run. Profiles:
     supplied    as off, with every block Core can supply registered (supplied_blocks.txt)
     reopen      a world made with everything on, holding every block, opened again with every feature's switch off
     each        each on/off setting that takes a restart off on its own: one of every mod per run
-Run "on" first: it writes the settings the other profiles switch off. Never runs beside another game (javaw.exe).
+A backport's advancement Forge cannot load also fails a run. Run "on" first: it writes the settings the other profiles switch off. Never runs beside another game (javaw.exe).
 """
 import os
 import re
@@ -104,6 +104,13 @@ def run(label, off, world=False, supplied=False, reopen=False):
     print('%s (%d s)' % (lines[0], time.time() - start), flush=True)
     for line in [l for l in lines if l.startswith('FAIL ')][:60]:
         print('   ' + line[:300], flush=True)
+    with open(os.path.join(GAME, 'client.log'), encoding='utf-8', errors='replace') as f:
+        log = f.read()
+    bad = re.findall(r'Parsing error loading built-in advancement \S+|Couldn\'t load advancement \S+|Could not read the campfire.*', log)
+    if label in ('on', 'before'):  # everything on: nothing to leave out
+        bad += re.findall(r'\]: \d+ advancements of switched-off features.*', log)
+    for line in bad[:20]:
+        print('   FAIL log: ' + line[:200], flush=True)
     if off is None:
         shutil.rmtree(CLEAN, ignore_errors=True)
         shutil.copytree(CONFIG, CLEAN)
@@ -111,7 +118,7 @@ def run(label, off, world=False, supplied=False, reopen=False):
             path = os.path.join(CLEAN, 'backportcore', name)
             if os.path.exists(path):
                 os.remove(path)
-    return ' fail=0' in lines[0]
+    return ' fail=0' in lines[0] and not bad
 
 
 def main():

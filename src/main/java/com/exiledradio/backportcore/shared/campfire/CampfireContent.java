@@ -108,6 +108,14 @@ public final class CampfireContent {
         return SETTINGS.isEmpty() ? null : SETTINGS.values().iterator().next();
     }
 
+    /**
+     * @return true if a mod keeps the campfire's settings (Village &amp; Pillage or Buzzy Bees); false: 1.14's defaults
+     * @since 1.9.0
+     */
+    public static boolean hasSettings() {
+        return current() != null;
+    }
+
     /** @return ticks food takes to cook (1.14: 600) */
     public static int cookTime() {
         Settings s = current();
