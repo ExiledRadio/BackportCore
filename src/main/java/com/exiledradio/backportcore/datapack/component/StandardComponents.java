@@ -49,7 +49,7 @@ import java.util.UUID;
  * Core's mappings of the components 1.12.2 (or a family mod) has a place for. Each writes what 1.12.2 reads for the
  * same thing, and reads it back in today's shape (26.x).
  */
-final class StandardComponents {
+public final class StandardComponents {
 
     static final String BLOCK_ENTITY_TAG = "BlockEntityTag";
     static final String HIDE_FLAGS = "HideFlags";
@@ -1405,7 +1405,7 @@ final class StandardComponents {
         }
     }
 
-    static String modernAttribute(String legacy) {
+    public static String modernAttribute(String legacy) {
         net.minecraft.entity.ai.attributes.IAttribute known = null;
         for (net.minecraft.entity.ai.attributes.IAttribute a : new net.minecraft.entity.ai.attributes.IAttribute[] {
                 net.minecraft.entity.SharedMonsterAttributes.MAX_HEALTH, net.minecraft.entity.SharedMonsterAttributes.FOLLOW_RANGE,
@@ -1726,7 +1726,7 @@ final class StandardComponents {
 
     /** @return 1.12.2's hash name of today's banner pattern id ({@code minecraft:stripe_bottom} is {@code bs}), or null */
     @Nullable
-    static String bannerHash(String id) {
+    public static String bannerHash(String id) {
         String path = ModernLoot.name(id);
         for (BannerPattern p : BannerPattern.values()) {
             String file = ObfuscationReflectionHelper.getPrivateValue(BannerPattern.class, p, "field_191014_N");
@@ -1739,7 +1739,7 @@ final class StandardComponents {
 
     /** @return the file name (today's id path) of a 1.12.2 pattern hash name, or null */
     @Nullable
-    static String bannerFile(String hash) {
+    public static String bannerFile(String hash) {
         for (BannerPattern p : BannerPattern.values()) {
             if (p.getHashname().equals(hash)) {
                 return ObfuscationReflectionHelper.getPrivateValue(BannerPattern.class, p, "field_191014_N");
@@ -1750,7 +1750,7 @@ final class StandardComponents {
 
     /** @return the dye of today's color name ({@code light_gray} is 1.12.2's {@code silver}), or null */
     @Nullable
-    static EnumDyeColor dye(String name) {
+    public static EnumDyeColor dye(String name) {
         String n = ModernLoot.name(name);
         if ("light_gray".equals(n)) {
             return EnumDyeColor.SILVER;

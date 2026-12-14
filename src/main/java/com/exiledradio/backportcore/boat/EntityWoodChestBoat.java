@@ -11,13 +11,17 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.NonNullList;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
+import net.minecraft.world.storage.loot.LootContext;
 import net.minecraftforge.common.util.ITeleporter;
 
 import javax.annotation.Nullable;
+import java.util.Random;
 
 /**
  * {@code backportcore:chest_boat}: 1.19's boat with chest (Wild Update's mechanic), of any {@link BoatWood}.
@@ -41,6 +45,10 @@ public class EntityWoodChestBoat extends EntityWoodBoat implements IInventory {
 
     private NonNullList<ItemStack> items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
     private boolean dropContentsWhenDead = true;
+    /** A structure's or command's loot, rolled when someone first looks inside, as a chest minecart's. */
+    @Nullable
+    private ResourceLocation lootTable;
+    private long lootTableSeed;
 
     public EntityWoodChestBoat(World world) {
         super(world);
@@ -76,6 +84,7 @@ public class EntityWoodChestBoat extends EntityWoodBoat implements IInventory {
             return super.processInitialInteract(player, hand);
         }
         if (!this.world.isRemote) {
+            unpackLoot(player);
             player.displayGUIChest(this);
         }
         return true;
@@ -107,6 +116,13 @@ public class EntityWoodChestBoat extends EntityWoodBoat implements IInventory {
     @Override
     protected void writeEntityToNBT(NBTTagCompound compound) {
         super.writeEntityToNBT(compound);
+        if (this.lootTable != null) {
+            compound.setString("LootTable", this.lootTable.toString());
+            if (this.lootTableSeed != 0L) {
+                compound.setLong("LootTableSeed", this.lootTableSeed);
+            }
+            return;
+        }
         ItemStackHelper.saveAllItems(compound, this.items);
     }
 
@@ -114,7 +130,25 @@ public class EntityWoodChestBoat extends EntityWoodBoat implements IInventory {
     protected void readEntityFromNBT(NBTTagCompound compound) {
         super.readEntityFromNBT(compound);
         this.items = NonNullList.withSize(SIZE, ItemStack.EMPTY);
-        ItemStackHelper.loadAllItems(compound, this.items);
+        this.lootTable = compound.getString("LootTable").isEmpty() ? null : new ResourceLocation(compound.getString("LootTable"));
+        this.lootTableSeed = compound.getLong("LootTableSeed");
+        if (this.lootTable == null) {
+            ItemStackHelper.loadAllItems(compound, this.items);
+        }
+    }
+
+    private void unpackLoot(@Nullable EntityPlayer player) {
+        if (this.lootTable == null || !(this.world instanceof WorldServer)) {
+            return;
+        }
+        ResourceLocation table = this.lootTable;
+        this.lootTable = null;
+        LootContext.Builder context = new LootContext.Builder((WorldServer) this.world).withLootedEntity(this);
+        if (player != null) {
+            context.withLuck(player.getLuck()).withPlayer(player);
+        }
+        this.world.getLootTableManager().getLootTableFromLocation(table).fillInventory(this,
+                this.lootTableSeed == 0L ? new Random() : new Random(this.lootTableSeed), context.build());
     }
 
     // --- the chest ------------------------------------------------------------------------------
@@ -135,6 +169,7 @@ public class EntityWoodChestBoat extends EntityWoodBoat implements IInventory {
 
     @Override
     public boolean isEmpty() {
+        unpackLoot(null);
         for (ItemStack s : this.items) {
             if (!s.isEmpty()) {
                 return false;
@@ -145,21 +180,25 @@ public class EntityWoodChestBoat extends EntityWoodBoat implements IInventory {
 
     @Override
     public ItemStack getStackInSlot(int index) {
+        unpackLoot(null);
         return this.items.get(index);
     }
 
     @Override
     public ItemStack decrStackSize(int index, int count) {
+        unpackLoot(null);
         return ItemStackHelper.getAndSplit(this.items, index, count);
     }
 
     @Override
     public ItemStack removeStackFromSlot(int index) {
+        unpackLoot(null);
         return ItemStackHelper.getAndRemove(this.items, index);
     }
 
     @Override
     public void setInventorySlotContents(int index, ItemStack stack) {
+        unpackLoot(null);
         this.items.set(index, stack);
         if (!stack.isEmpty() && stack.getCount() > getInventoryStackLimit()) {
             stack.setCount(getInventoryStackLimit());
@@ -209,6 +248,7 @@ public class EntityWoodChestBoat extends EntityWoodBoat implements IInventory {
 
     @Override
     public void clear() {
+        unpackLoot(null);
         this.items.clear();
     }
 }

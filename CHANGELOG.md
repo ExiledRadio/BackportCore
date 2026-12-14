@@ -60,6 +60,21 @@
 *   Fixed: item frames and paintings of data packs' structures faced the wrong way and fell off, and every painting was Kebab. `/summon` reads
     today's `Facing`, `block_pos` and `variant` too. Two frames can share the block in a corner, `Invisible` frames show only their
     item, and `Fixed` ones cannot be broken (P191). Frames on floors and ceilings need Update Aquatic Backport.
+*   Blocks of data packs' structures, `/setblock` and `/fill` keep more of 26.4's block states: the upper half of doors (an open door with its
+    hinge on the right could become two lower halves), piglin heads on walls, double chest halves, glow lichen and resin clumps on ceilings,
+    buttons on floors and ceilings.
+*   Block entities keep all of 26.4's data: `custom_spawn_rules` and lone delays and counts of spawners, chiseled bookshelves' books, crafters'
+    disabled slots, pots' sherds, sign backs and wax. What 1.12.2 cannot use is kept and shown by `/data`. Family items go by their `minecraft:`
+    names there (`minecraft:trident`).
+*   `/summon`, `/data` and packs' structures read 26.4's names for mobs' data: villagers' experience, gossip and restocks, zombie villagers'
+    trades, drowned and stray conversion, anger and its target, raid captains, homes (`home_pos`, `home_radius`), leads on mobs of new chunks,
+    donkeys' and llamas' chests, TNT's `explosion_power`, thrown tridents, phantoms' `size`, `invulnerable_time`.
+*   `/summon`, structures and selectors know every boat of 26.4 by its id (`minecraft:cherry_boat`, `minecraft:spruce_chest_boat`); all six old
+    woods were oak and the others unknown. Boats with chests take a `LootTable`, leads on boats are read.
+*   Fixed: fireballs, wither skulls and splash potions made by `/summon` vanished at once. Items keep their `Owner` and `Thrower`.
+*   Structures' mobs no longer log "Ignoring unknown attribute".
+*   Self-test group `details`: every block state, block entity field and entity field of 26.4 placed by a structure and by a command, read back
+    and compared. `details/accepted.tsv` lists what 1.12.2 cannot hold, with the reason.
 *   Fixed: leaves that structures and commands mark `persistent` decayed. New chunks only.
 *   Fixed: red beds, empty chests and other such blocks of data packs' structures were invisible in Caves & Cliffs worlds until used. New chunks only.
 *   Fixed: the F3 screen said "Outside of world..." below y 0 and above y 255 in Caves & Cliffs worlds, and left out the biome, light and difficulty.
