@@ -10,6 +10,15 @@
     *   No block is added for it: the nearest installed one stands in for a block 1.12.2 and the installed backports lack.
     *   `dataPacks.worldGeneration` turns it off. `dataPacks.existingWorlds` lets a pack change the Overworld, the Nether or the End of a world that
         has chunks of it already.
+*   Players without Backport Core can join a server whose packs add enchantments, blocks or anything else: unmodded 1.12.2 clients, Forge and
+    Cleanroom clients, and older Cores (`join.ClientViews`, P200-P203). They see the nearest vanilla blocks, items, mobs, sounds and pictures, and
+    pack enchantments as lines on the item with its glint. What they hold, move, trade, enchant or rename stays the real thing on the server,
+    in creative mode too. Nothing changes for players with the same Core. When another mod does need the client, the refusal lists the mods to
+    install with their versions.
+    Pick block in creative mode gives them the pack's block, clicks reach what is behind a display, pack songs are heard by name, and trims,
+    songs and pack banner patterns are lines on the item.
+*   Pack files that functions and advancements ask for many times a tick (predicates, item modifiers, structure tags, number providers) are read
+    once until `/reload` (`PackFiles`). Each ask went to the disk: with 23 packs the server fell seconds behind.
 *   Superflat worlds follow 26.4 (`worldgen.FlatWorlds.modern`, `FlatPresets`). New worlds only: a superflat world made before keeps its preset
     code and everything it had.
     *   The nine presets and the default list today's structures: strongholds in the default world; pillager outposts, ruined portals, mineshafts

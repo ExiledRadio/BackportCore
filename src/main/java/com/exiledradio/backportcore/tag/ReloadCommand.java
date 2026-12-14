@@ -15,6 +15,7 @@ public final class ReloadCommand extends CommandReload {
 
     @Override
     public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+        com.exiledradio.backportcore.datapack.PackFiles.forget();
         super.execute(server, sender, args);
         Tags.reload();
         com.exiledradio.backportcore.datapack.registry.DataRegistries.reloadServer();

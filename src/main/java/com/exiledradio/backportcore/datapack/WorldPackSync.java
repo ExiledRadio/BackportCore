@@ -116,6 +116,7 @@ public final class WorldPackSync {
     /** Server: the world's packs were (re)read; every client with Core gets them again. */
     public static void loaded(@Nullable MinecraftServer server) {
         generation++;
+        com.exiledradio.backportcore.join.ClientViews.clear();
         if (server == null) {
             return;
         }
@@ -167,12 +168,6 @@ public final class WorldPackSync {
         return readsSince(player, SINCE);
     }
 
-    /** Whether a player's game knows packs' dimensions and biomes: the server's own player's does. */
-    public static boolean readsWorlds(EntityPlayerMP player) {
-        NetworkManager manager = player.connection == null ? null : player.connection.getNetworkManager();
-        return manager == null || manager.channel() == null || manager.isLocalChannel() || readsSince(player, WORLDS_SINCE);
-    }
-
     private static boolean readsSince(EntityPlayerMP player, String since) {
         NetworkManager manager = player.connection == null ? null : player.connection.getNetworkManager();
         if (manager == null || manager.channel() == null || manager.isLocalChannel()) {
@@ -213,6 +208,7 @@ public final class WorldPackSync {
 
     /** Server stopped: forget every player. */
     public static void serverStopped() {
+        com.exiledradio.backportcore.join.ClientViews.clear();
         synchronized (KNOWN) {
             KNOWN.clear();
         }

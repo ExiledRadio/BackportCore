@@ -167,6 +167,8 @@ public final class BackportCore {
         com.exiledradio.backportcore.datapack.WorldPackSync.init();
         com.exiledradio.backportcore.datapack.WorldEntries.init();
         com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.init();
+        // Players without Core, or with an older one, in a world whose packs add entries (join/, since 1.9.0).
+        com.exiledradio.backportcore.join.ClientViews.init();
         com.exiledradio.backportcore.enchantment.ModernEnchantments.initSync();
         com.exiledradio.backportcore.datapack.registry.RegistrySync.init();
         com.exiledradio.backportcore.tag.PackTagOres.init();
