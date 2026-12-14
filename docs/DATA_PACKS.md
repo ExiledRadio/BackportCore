@@ -292,12 +292,17 @@ saved twice:
 | `written_book_content`, `writable_book_content`, `fireworks`, `firework_explosion`, `recipes` | `title`/`author`/`pages`..., `Fireworks`, `Explosion`, `Recipes` |
 | `trim`, `instrument` | Core's `Trim` (on a registered pattern and material), Wild Update's `instrument` |
 | `provides_trim_material` | `BCComponents`, read by Core's smithing (the material it names, over the item's own) |
+| `item_model`, `custom_model_data` with more than a number | `BCComponents`; what the resource pack draws (docs/RESOURCE_PACKS.md) |
+| `equippable`, `glider` | `BCComponents`: the slot, right click to swap it on (`swappable`, the sound), its look worn; gliding in the chest slot |
 | `can_break`, `can_place_on` | `CanDestroy`, `CanPlaceOn` (block ids and tags) |
 | `tooltip_display`, `hide_tooltip`, `hide_additional_tooltip`, `show_in_tooltip: false` | `HideFlags` |
 
 Any other component (`food`, `rarity`, `max_stack_size`, ...) is kept as it is in the item tag's `BCComponents`
 compound, so it survives and reads back, but nothing acts on it yet. Every shape since 1.20.5 reads: 1.20.5's
 `{levels: ...}` enchantments and JSON-string names, 1.21.5's plain maps and inline text, patches with `!component`.
+
+Of `equippable`, `dispensable`, `equip_on_interact`, shearing and `damage_on_hurt` do nothing, and `allowed_entities` counts only for
+the right click (a tag is taken to have players in it).
 
 Item tests read `components` (exact: the item's value equals the test's once both are 1.12.2 NBT; tooltip-only
 components such as `rarity` are left out) and 1.20.5's `predicates`: `damage`, `enchantments`,

@@ -379,6 +379,49 @@ public final class Components {
         return true;
     }
 
+    // ---- one component, for what draws a stack by its components. Since 1.9.0.
+
+    /** @return today's id of the stack's item ({@code minecraft:diamond_sword}) */
+    public static String modernId(ItemStack stack) {
+        return StandardComponents.modernId(stack);
+    }
+
+    /** @return the stack's own value of component {@code id} in today's shape, or null when it sets none */
+    @Nullable
+    public static JsonElement value(ItemStack stack, String id) {
+        if (stack.isEmpty()) {
+            return null;
+        }
+        String full = full(id);
+        Component c = get(full);
+        JsonElement v = c == null ? null : c.read(stack);
+        if (v == null) {
+            NBTTagCompound bag = bagOf(stack);
+            v = bag != null && bag.hasKey(full) ? Nbt.toJson(bag.getTag(full)) : null;
+        }
+        return v;
+    }
+
+    /** @return whether the stack's patch takes component {@code id} off its item ({@code "!id"}) */
+    public static boolean removed(ItemStack stack, String id) {
+        NBTTagCompound bag = bagOf(stack);
+        return bag != null && bag.hasKey("!" + full(id));
+    }
+
+    /** @return the kept component {@code id} as it lies in the {@link #BAG} (one tag lookup), or null */
+    @Nullable
+    public static net.minecraft.nbt.NBTBase kept(ItemStack stack, String id) {
+        NBTTagCompound bag = bagOf(stack);
+        return bag == null ? null : bag.getTag(id);
+    }
+
+    /** @return the stack's value of component {@code id}, else its item's own where Core knows it, or null */
+    @Nullable
+    public static JsonElement valueOrDefault(ItemStack stack, String id) {
+        JsonElement v = value(stack, id);
+        return v != null || stack.isEmpty() || removed(stack, id) ? v : StandardComponents.prototype(full(id), stack);
+    }
+
     // ---- the bag
 
     static void bag(ItemStack stack, String id, JsonElement value) {

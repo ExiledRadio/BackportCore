@@ -44,7 +44,7 @@ import java.util.TreeSet;
  * <li>each command of today's engine that 1.12.2 lacks ({@code /fillbiome}, {@code /damage}, {@code /item} ...) becomes
  * a top-level command ({@link Modern}), unless the name is taken (another mod's command keeps it; logged once);</li>
  * <li>each command both have, where the registered one is still vanilla's or Forge's own class, is wrapped
- * ({@link Fallback}): 1.12.2's runs first, exactly as before, and only when it rejects the line is today's tried.</li>
+ * or a backport's variant of it ({@link Fallback}): 1.12.2's runs first, exactly as before, and only when it rejects the line is today's tried.</li>
  * </ul>
  *
  * @since 1.9.0
@@ -134,9 +134,16 @@ public final class TopLevelCommands {
         return n.startsWith("com.exiledradio.backportcore.") && !n.startsWith("com.exiledradio.backportcore.selftest.");
     }
 
+    /** A backport's own version of a 1.12.2 command (Update Aquatic Backport's /give and /time): 1.12.2's syntax, so today's is added to it. */
+    private static boolean familyOwn(ICommand c) {
+        return c.getClass().getName().startsWith("com.exiledradio.") && !c.getClass().getName().startsWith("com.exiledradio.backportcore.")
+                && c.getClass().getSuperclass().getName().matches("net\\.minecraft\\.command\\.(server\\.)?Command\\w+")
+                && c.getClass().getSuperclass() != net.minecraft.command.CommandBase.class;
+    }
+
     static boolean vanillaOrForge(ICommand c) {
         String n = c.getClass().getName();
-        return n.startsWith("net.minecraft.") || n.startsWith("net.minecraftforge.");
+        return n.startsWith("net.minecraft.") || n.startsWith("net.minecraftforge.") || familyOwn(c);
     }
 
     // ---- running and completing a line in today's engine

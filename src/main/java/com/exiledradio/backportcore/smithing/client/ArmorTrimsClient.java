@@ -185,6 +185,16 @@ public final class ArmorTrimsClient {
     }
 
     /** The texture for a trim on this piece, built on first use ({@link PalettedTexture}). */
+    /** Draws the trim of a worn item that is no armor of its own ({@code equippable}), on the posed model of its slot. */
+    public static void drawWorn(net.minecraft.client.renderer.entity.RenderLivingBase<?> renderer, net.minecraft.entity.EntityLivingBase entity,
+                                ItemStack stack, net.minecraft.inventory.EntityEquipmentSlot slot, net.minecraft.client.model.ModelBase model,
+                                float limbSwing, float limbSwingAmount, float age, float yaw, float pitch, float scale) {
+        ArmorTrims.Trim trim = ArmorTrims.carried(stack);
+        if (trim != null) {
+            TrimLayer.draw(renderer, entity, stack, slot, trim, model, limbSwing, limbSwingAmount, age, yaw, pitch, scale);
+        }
+    }
+
     static ResourceLocation armorTexture(ArmorTrims.Trim trim, ItemStack armor, boolean leggings) {
         ResourceLocation palette = trim.material.paletteFor(armor);
         ResourceLocation pattern = trim.pattern.assetId;

@@ -163,4 +163,27 @@ final class BackportTextures {
         out.add(folder + rest);
         return out;
     }
+
+    /** @return where a backport may keep its copy of vanilla's texture {@code name} (today's): the way back of {@link #vanillaNames} */
+    static List<net.minecraft.util.ResourceLocation> backportNames(String name) {
+        List<net.minecraft.util.ResourceLocation> out = new ArrayList<>();
+        for (Map.Entry<String, String> e : (name.startsWith("entity/") ? ENTITY_ALIASES : ALIASES).entrySet()) {
+            if (e.getValue().equals(name)) {
+                for (String ns : namespaces()) {
+                    out.add(new net.minecraft.util.ResourceLocation(ns, "textures/" + e.getKey() + ".png"));
+                }
+            }
+        }
+        int slash = name.indexOf('/');
+        String rest = name.substring(slash + 1);
+        String[] folders = name.startsWith("block/") ? new String[] {"block/", "blocks/", "blocks/modern/", "blocks/shared/"}
+                : name.startsWith("item/") ? new String[] {"item/", "items/"}
+                : name.startsWith("entity/") ? new String[] {"entity/"} : new String[0];
+        for (String ns : namespaces()) {
+            for (String folder : folders) {
+                out.add(new net.minecraft.util.ResourceLocation(ns, "textures/" + folder + rest + ".png"));
+            }
+        }
+        return out;
+    }
 }

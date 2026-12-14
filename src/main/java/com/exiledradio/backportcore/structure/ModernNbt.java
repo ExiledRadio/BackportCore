@@ -95,6 +95,23 @@ public final class ModernNbt {
     private ModernNbt() {
     }
 
+    /** @return today's type of an entity ({@code minecraft:player}); a backport's mob goes by vanilla's name. Since 1.9.0. */
+    public static String todayEntity(net.minecraft.entity.Entity entity) {
+        if (entity instanceof net.minecraft.entity.player.EntityPlayer) {
+            return "minecraft:player";
+        }
+        net.minecraft.util.ResourceLocation id = net.minecraft.entity.EntityList.getKey(entity);
+        if (id == null) {
+            return "minecraft:pig";
+        }
+        String today = ENTITY_RENAMES.get(id.toString());
+        if (today != null) {
+            return today;
+        }
+        String back = ModernPalette.entity("minecraft:" + id.getPath());
+        return id.toString().equals(back) ? "minecraft:" + id.getPath() : id.toString();
+    }
+
     /** Today's color name: {@code silver} is {@code light_gray}. */
     static String color(EnumDyeColor color) {
         return color == EnumDyeColor.SILVER ? "light_gray" : color.getName();

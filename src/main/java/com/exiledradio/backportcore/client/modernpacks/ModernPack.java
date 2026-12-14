@@ -696,7 +696,7 @@ public final class ModernPack extends net.minecraft.client.resources.AbstractRes
 
     /** @return the texture a model's texture reference ({@code #name} or a name) comes to, or null */
     @Nullable
-    private static String resolve(JsonObject textures, String t) {
+    static String resolve(JsonObject textures, String t) {
         for (int i = 0; i < 16 && t != null && t.startsWith("#"); i++) {
             JsonElement v = textures.get(t.substring(1));
             t = v == null ? null : v.isJsonObject() && v.getAsJsonObject().has("sprite") ? v.getAsJsonObject().get("sprite").getAsString()
@@ -798,7 +798,7 @@ public final class ModernPack extends net.minecraft.client.resources.AbstractRes
     }
 
     /** A face's UVs: its own, else 1.12.2's default from the element's bounds (BlockPart's). */
-    private static float[] uv(JsonObject face, JsonObject el, String side) {
+    static float[] uv(JsonObject face, JsonObject el, String side) {
         if (face.has("uv") && face.get("uv").isJsonArray() && face.getAsJsonArray("uv").size() == 4) {
             JsonArray a = face.getAsJsonArray("uv");
             return new float[] {a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat(), a.get(3).getAsFloat()};
@@ -821,7 +821,7 @@ public final class ModernPack extends net.minecraft.client.resources.AbstractRes
         }
     }
 
-    private static float[] vec(JsonObject el, String key) {
+    static float[] vec(JsonObject el, String key) {
         JsonArray a = el.has(key) && el.get(key).isJsonArray() ? el.getAsJsonArray(key) : null;
         return a == null || a.size() != 3 ? new float[3] : new float[] {a.get(0).getAsFloat(), a.get(1).getAsFloat(), a.get(2).getAsFloat()};
     }
@@ -1071,7 +1071,8 @@ public final class ModernPack extends net.minecraft.client.resources.AbstractRes
 
     JsonElement json(String file) throws IOException {
         try (InputStream in = files.open(file)) {
-            return new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8));
+            // Through a JsonReader, as today's game: what follows the value in its file does not matter.
+            return new JsonParser().parse(new com.google.gson.stream.JsonReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
         }
     }
 
