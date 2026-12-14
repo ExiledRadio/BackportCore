@@ -7,6 +7,7 @@ import com.exiledradio.backportcore.structure.JigsawPools;
 import com.exiledradio.backportcore.structure.ScatteredStructure;
 import com.exiledradio.backportcore.locate.StructureLocate;
 import com.exiledradio.backportcore.structure.TemplateBlock;
+import com.exiledradio.backportcore.structure.TreePaths;
 import com.exiledradio.backportcore.structure.ModernTemplate;
 import com.exiledradio.backportcore.structure.StructureSteps;
 
@@ -25,6 +26,7 @@ import net.minecraft.world.WorldServer;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.terraingen.DecorateBiomeEvent;
+import net.minecraftforge.event.terraingen.PopulateChunkEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
@@ -249,6 +251,37 @@ final class StructureOrderTests {
             check("structure order: terrain_matching lies on the ground, not on a tree", t.blocks.containsKey(new BlockPos(0, 63, 0))
                     && !t.blocks.containsKey(new BlockPos(0, 79, 0)));
         });
+        then(1, "structure order: paths under trees", world -> {
+            MapTarget t = new MapTarget();
+            DecorationRegion region = new DecorationRegion(world, t);
+            for (int x = 0; x < 3; x++) {
+                t.set(x, 63, 0, Blocks.GRASS_PATH.getDefaultState(), false, null);
+            }
+            t.set(0, 64, 0, Blocks.LEAVES.getDefaultState(), false, null);
+            TreePaths.during(region, new BlockPos(1, 64, 0), () -> t.set(1, 64, 0, Blocks.LEAVES.getDefaultState(), false, null));
+            check("structure order: a village tree makes the path under it dirt", t.get(0, 63, 0).getBlock() == Blocks.GRASS_PATH
+                    && t.get(1, 63, 0).getBlock() == Blocks.DIRT && t.get(2, 63, 0).getBlock() == Blocks.GRASS_PATH);
+            Paths paths = new Paths(world, 520, 520);
+            MinecraftForge.EVENT_BUS.register(paths);
+            MinecraftForge.TERRAIN_GEN_BUS.register(paths);
+            try {
+                for (int dx = 0; dx < 3; dx++) {
+                    for (int dz = 0; dz < 3; dz++) {
+                        world.getChunk(520 + dx, 520 + dz);
+                    }
+                }
+            } finally {
+                MinecraftForge.EVENT_BUS.unregister(paths);
+                MinecraftForge.TERRAIN_GEN_BUS.unregister(paths);
+            }
+            StringBuilder got = new StringBuilder();
+            for (int x = 0; paths.at != null && x < 5; x++) {
+                got.append(world.getBlockState(paths.at.add(x, 0, 0)).getBlock() == Blocks.DIRT ? 'd'
+                        : world.getBlockState(paths.at.add(x, 0, 0)).getBlock() == Blocks.GRASS_PATH ? 'p' : '?');
+            }
+            // Leaves before the path's chunk grew its trees; new leaves; a new log; a huge mushroom; nothing.
+            check("structure order: a chunk's new trees make the paths under them dirt", "pddpp".contentEquals(got), got);
+        });
         then(1, "structure order: a spawner's tile", world -> {
             BlockPos far = new BlockPos(-9000, 40, 9000);
             NBTTagCompound pig = new NBTTagCompound();
@@ -332,6 +365,52 @@ final class StructureOrderTests {
     }
 
     /** Counts the tower's blocks in a chunk's columns at the moment its biome starts to decorate. */
+    public static final class Paths {
+        final World world;
+        final int cx;
+        final int cz;
+        BlockPos at;
+
+        Paths(World world, int cx, int cz) {
+            this.world = world;
+            this.cx = cx;
+            this.cz = cz;
+        }
+
+        private boolean here(World w, int x, int z) {
+            return w == this.world && x == this.cx && z == this.cz;
+        }
+
+        private void put(int dx, int dy, Block block) {
+            this.world.setBlockState(this.at.add(dx, dy, 0), block.getDefaultState(), 2 | 16);
+        }
+
+        /** The structure: five paths, above any tree of the chunk. */
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
+        public void build(PopulateChunkEvent.Populate event) {
+            if (this.at == null && event.getType() == PopulateChunkEvent.Populate.EventType.DUNGEON
+                    && here(event.getWorld(), event.getChunkX(), event.getChunkZ())) {
+                BlockPos column = new BlockPos((this.cx << 4) + 12, 0, (this.cz << 4) + 12);
+                this.at = new BlockPos(column.getX(), this.world.getHeight(column).getY() + 60, column.getZ());
+                for (int x = 0; x < 5; x++) {
+                    put(x, 0, Blocks.GRASS_PATH);
+                }
+                put(0, 1, Blocks.LEAVES);
+                TreePaths.placed(this.world, this.at.getX() >> 4, this.at.getZ() >> 4);
+            }
+        }
+
+        /** The trees. */
+        @SubscribeEvent(priority = EventPriority.LOWEST)
+        public void grow(DecorateBiomeEvent.Pre event) {
+            if (this.at != null && here(event.getWorld(), event.getChunkPos().x, event.getChunkPos().z)) {
+                put(1, 1, Blocks.LEAVES);
+                put(2, 1, Blocks.LOG);
+                put(3, 1, Blocks.BROWN_MUSHROOM_BLOCK);
+            }
+        }
+    }
+
     public static final class Probe {
         final World world;
         final StructureBoundingBox box;

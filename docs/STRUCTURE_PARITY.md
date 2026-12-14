@@ -192,11 +192,28 @@ A player saw a jungle village's dirt paths on the treetops. Towns and Towers' ju
 | Before | 1,737 | 1,195 | 37 of 620 |
 | Now | 2,268 | 11 | 1,863 of 1,863 |
 
-The rule that turns a tenth of the path into grass now picks vanilla's blocks. The 400 more columns are paths under low leaves: 26.3 turns those into dirt as the
-trees grow, here they stay paths. Two jungle villages in a 1.12.2 world: 2,479 path columns, none of a street on a tree (10 are in the
+The rule that turns a tenth of the path into grass now picks vanilla's blocks. The 400 more columns were paths under low leaves, see below. Two jungle villages in a 1.12.2 world: 2,479 path columns, none of a street on a tree (10 are in the
 pack's own town center, which has them above its leaves, and one hangs over a hollow made after it).
 
 Village & Pillage Backport's streets have their own code, which looks past leaves, plants and wood, and no other backport has a `terrain_matching` piece.
+
+### Paths under trees
+
+In 26.3 a grown tree gives the blocks around it their shape (`TreeFeature.place`, `StructureTemplate.updateShapeAtEdge`). A dirt path right under one of its leaves
+or logs then schedules a tick (`PathBlock.updateShape`), which makes it dirt once the chunk is in the world. Leaves that were there before the path, a building and a
+huge mushroom do nothing. Core does the same (`TreePaths`): Caves & Cliffs worlds mark the path as the tree grows and turn it after the chunk's decoration; in
+1.12.2 worlds the paths are looked at before and after the chunk's trees. The same jungle village, vanilla generated twice:
+
+| | Path blocks | Right under a tree | Path here, dirt in the first vanilla run | Dirt here, path in it |
+|---|---|---|---|---|
+| Vanilla 26.3 | 1,915 | 21 | | |
+| Vanilla 26.3 again | 1,899 | 33 | 275 | 291 |
+| Before | not counted | not counted | 416 | not counted |
+| Now | 1,914 | 31 | 191 | 192 |
+
+Vanilla doesn't repeat itself here: chunks next to each other grow their trees in any order, and in a jungle that changes which bushes fit.
+
+Village & Pillage Backport's villages do it too, with their own trees and the chunk's.
 
 ### An ancient city in the water
 
