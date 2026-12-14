@@ -10,11 +10,19 @@ import com.exiledradio.backportcore.worldgen.pack.gen.Tags;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 import com.google.gson.JsonObject;
 
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+
 /**
  * The piece of a world features are put into: the chunk being decorated and the eight around it. Everything outside is
  * air and can't be changed, as in today's game.
  */
 public abstract class Region {
+    /** Blocks whose data is of another sort than that of others with the same last word. */
+    private static final Set<String> ALONE = new HashSet<String>(Arrays.asList("trapped_chest", "ender_chest", "blast_furnace",
+            "trial_spawner", "calibrated_sculk_sensor", "structure_block", "test_block", "test_instance_block"));
+
     /** What is above and below the world: air, but not the same block. */
     private static final State VOID = State.of("minecraft:void_air");
     /** The heights the dimension's generator counts from. */
@@ -119,9 +127,22 @@ public abstract class Region {
         return true;
     }
 
-    /** The last word of a block's name: a chest that becomes another keeps what is in it. */
+    /** What sort of data a block keeps: one that becomes another of the same sort keeps what is in it. */
     private static String kind(State s) {
-        return s.block.substring(Math.max(s.block.lastIndexOf('_'), s.block.indexOf(':')) + 1);
+        String id = s.block.substring(s.block.indexOf(':') + 1);
+        if (id.endsWith("hanging_sign")) {
+            return "hanging_sign";
+        }
+        if (id.endsWith("_skull") || id.endsWith("_head")) {
+            return "skull";
+        }
+        if (id.startsWith("suspicious_")) {
+            return "brushable";
+        }
+        if (id.equals("bee_nest")) {
+            return "beehive";
+        }
+        return ALONE.contains(id) ? id : id.substring(id.lastIndexOf('_') + 1);
     }
 
     /** Whether the 16 blocks high cube of its chunk a height is in has nothing but air; plain air doesn't replace cave air there. */

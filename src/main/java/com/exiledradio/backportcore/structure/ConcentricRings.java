@@ -62,6 +62,15 @@ public final class ConcentricRings {
         this.key = distance + "," + spread + "," + count + "," + this.preferredBiomes.hashCode();
     }
 
+    /** Not rings: today's {@code dimension_origin} placement, one start in the chunk the world's middle is in. */
+    public static final ConcentricRings ORIGIN = new ConcentricRings(0, 0, 1, Collections.<String>emptySet());
+
+    /** Where a data pack's world has its middle, as today's: what its noise settings' spawn target finds; else the spawn. */
+    public static ChunkPos origin(World world) {
+        ChunkPos own = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.origin(world);
+        return own != null ? own : world.provider.getDimension() == 0 && world.getWorldInfo().isInitialized() ? new ChunkPos(world.getSpawnPoint()) : new ChunkPos(0, 0);
+    }
+
     static ConcentricRings read(JsonObject p) {
         return new ConcentricRings(p.get("distance").getAsInt(), p.get("spread").getAsInt(), p.get("count").getAsInt(),
                 p.has("preferred_biomes") ? DataTags.biomes(p.get("preferred_biomes")) : Collections.<String>emptySet());
@@ -92,6 +101,20 @@ public final class ConcentricRings {
             if (p != null) {
                 return p;
             }
+        }
+        List<ChunkPos> told = this == ORIGIN ? Collections.singletonList(origin(world))
+                : com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.rings(world, this);
+        if (told != null) {
+            Positions own = new Positions(told);
+            synchronized (BY_WORLD) {
+                Map<String, Positions> known = BY_WORLD.get(world);
+                if (known == null) {
+                    known = new HashMap<String, Positions>();
+                    BY_WORLD.put(world, known);
+                }
+                known.put(this.key, own);
+            }
+            return own;
         }
         Saved saved = world instanceof WorldServer ? Saved.of(world) : null;
         String savedKey = this.key + "@" + world.getSeed();
@@ -162,6 +185,14 @@ public final class ConcentricRings {
 
     /** 26.3's {@code generateRingPositions}, with the biome search done on the caller's thread in order. */
     public List<ChunkPos> generate(long seed, QuartBiomes biomes) {
+        return generate(seed, biomes, null);
+    }
+
+    /**
+     * @param fixed the one biome of a world that has no other ({@code FixedBiomeSource}; today's superflat, whose rings
+     *              always use seed 0: {@code ChunkGeneratorStructureState.createForFlat}), or null to ask {@code biomes}
+     */
+    public List<ChunkPos> generate(long seed, @Nullable QuartBiomes biomes, @Nullable String fixed) {
         List<ChunkPos> out = new ArrayList<ChunkPos>(this.count);
         Random random = new Random(seed);
         double angle = random.nextDouble() * Math.PI * 2.0;
@@ -173,7 +204,16 @@ public final class ConcentricRings {
             int initialX = (int) Math.round(Math.cos(angle) * dist);
             int initialZ = (int) Math.round(Math.sin(angle) * dist);
             Random search = new Random(random.nextLong());
-            ChunkPos found = findBiomeHorizontal((initialX << 4) + 8, (initialZ << 4) + 8, search, biomes);
+            ChunkPos found;
+            if (fixed == null) {
+                found = findBiomeHorizontal((initialX << 4) + 8, (initialZ << 4) + 8, search, biomes);
+            } else if (this.preferredBiomes.contains(fixed)) {
+                // FixedBiomeSource.findBiomeHorizontal: any block of the square.
+                int x = (initialX << 4) + 8 - 112 + search.nextInt(2 * 112 + 1);
+                found = new ChunkPos(x >> 4, (initialZ << 4) + 8 - 112 + search.nextInt(2 * 112 + 1) >> 4);
+            } else {
+                found = null;
+            }
             out.add(found != null ? found : new ChunkPos(initialX, initialZ));
             angle += Math.PI * 2 / spread;
             if (++positionInCircle == spread) {

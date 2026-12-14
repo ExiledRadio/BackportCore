@@ -3,11 +3,13 @@ package com.exiledradio.backportcore.worldgen.pack.host;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.datapack.PackRepository;
+import com.exiledradio.backportcore.structure.ConcentricRings;
 import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.terrain.WorldHeights;
 import com.exiledradio.backportcore.worldgen.pack.biome.BiomeSet;
 import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
 import com.exiledradio.backportcore.worldgen.pack.biome.Source;
+import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.gen.Layer;
 import com.exiledradio.backportcore.worldgen.pack.gen.Layers;
 import com.exiledradio.backportcore.worldgen.pack.world.Level;
@@ -18,6 +20,7 @@ import com.google.gson.JsonParser;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.DimensionType;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.WorldServer;
@@ -78,11 +81,13 @@ public final class PackWorlds {
     /** Core's pre-init. */
     public static void init() {
         Own.register();
+        Presets.init();
         for (int i = 0; i < PackProvider.TYPES.length; i++) {
             PackProvider.TYPES[i] = DimensionType.register("data_pack_" + (i + 1), "_data_pack", FIRST_NUMBER + i, PackProvider.class, false);
         }
         MinecraftForge.EVENT_BUS.register(new Events());
         MinecraftForge.EVENT_BUS.register(new Later());
+        MinecraftForge.EVENT_BUS.register(new WorldSpawn());
         MinecraftForge.EVENT_BUS.register(new Chunk112());
         PackBiomeProvider.locate();
     }
@@ -142,6 +147,26 @@ public final class PackWorlds {
         return d == null ? null : new int[] {d.minY, d.minY + d.height};
     }
 
+    /** @return the chunk a world its packs make has its middle in, or null in any other world */
+    @Nullable
+    public static ChunkPos origin(net.minecraft.world.World world) {
+        PackGenerator g = generator(world);
+        return g == null ? null : new ChunkPos(g.level.origin()[0], g.level.origin()[1]);
+    }
+
+    /** @return the rings' chunks in a world its packs make with one biome, or null in any other world */
+    @Nullable
+    public static List<ChunkPos> rings(net.minecraft.world.World world, ConcentricRings rings) {
+        PackGenerator g = generator(world);
+        return g == null || g.level.fixed() == null ? null : rings.generate(g.level.flat() ? 0L : world.getSeed(), null, g.level.fixed());
+    }
+
+    /** @return false in a flat world its packs make whose settings name other structure sets than this one */
+    public static boolean hasSet(net.minecraft.world.World world, String set) {
+        PackGenerator g = generator(world);
+        return g == null || g.level.hasSet(set);
+    }
+
     // ---- a world opens
 
     /** Before the world loads, its packs in force. */
@@ -163,16 +188,31 @@ public final class PackWorlds {
         for (Map.Entry<String, JsonElement> e : had.entrySet()) {
             names.add(e.getKey());
         }
+        String named = saved != null && saved.has("preset") ? saved.get("preset").getAsString() : null;
+        String preset = named != null ? named : preset(world, server);
+        JsonObject stems = Presets.dimensions(layers, preset);
+        boolean packed = Presets.packed(layers, preset);
+        if (named == null && packed && !new File(world, "level.dat").isFile()) {
+            // level.dat has no place for a server's level-type that is a preset's id.
+            named = preset;
+        }
+        if (packed) {
+            BackportCore.LOGGER.info("This world is made from the data packs' preset {}.", preset);
+            for (Map.Entry<String, JsonElement> e : stems.entrySet()) {
+                names.add(Fns.id(e.getKey()));
+            }
+        } else if (on && preset != null && stems.entrySet().isEmpty()) {
+            BackportCore.LOGGER.error("No data pack has the world preset \"{}\"; the world is made without it.", preset);
+        }
         Set<String> used = new LinkedHashSet<String>();
         Map<String, JsonObject> biomes = new LinkedHashMap<String, JsonObject>();
-        String preset = preset(world, server);
         Set<Integer> taken = new HashSet<Integer>();
         for (Map.Entry<String, JsonElement> e : had.entrySet()) {
             taken.add(e.getValue().getAsJsonObject().get("number").getAsInt());
         }
         for (String name : names) {
             try {
-                one(name, layers, folders.isEmpty(), had, now, world, preset, used, biomes, taken);
+                one(name, layers, folders.isEmpty(), had, now, world, stems, packed, preset == null, used, biomes, taken);
             } catch (RuntimeException e) {
                 BackportCore.LOGGER.error("The data packs' dimension {} can't be made: {}", name, e.toString(), e);
                 if (had.has(name)) {
@@ -192,10 +232,13 @@ public final class PackWorlds {
         }
         blocks = used;
         data = layers;
-        if (now.entrySet().isEmpty() && saved == null) {
+        if (now.entrySet().isEmpty() && saved == null && named == null) {
             return;
         }
         JsonObject out = new JsonObject();
+        if (named != null) {
+            out.addProperty("preset", named);
+        }
         out.add("dimensions", now);
         JsonObject kept = new JsonObject();
         for (Map.Entry<String, JsonObject> e : biomes.entrySet()) {
@@ -220,13 +263,19 @@ public final class PackWorlds {
         return in != null && in.has(key) ? in.getAsJsonObject(key) : new JsonObject();
     }
 
-    private static void one(String name, Layers layers, boolean none, JsonObject had, JsonObject now, File world, @Nullable String preset, Set<String> used,
+    private static void one(String name, Layers layers, boolean none, JsonObject had, JsonObject now, File world, JsonObject stems, boolean packed, boolean none112, Set<String> used,
                             Map<String, JsonObject> biomes, Set<Integer> taken) {
         int vanilla = java.util.Arrays.asList(VANILLA).indexOf(name);
         JsonObject before = had.has(name) ? had.getAsJsonObject(name) : null;
         JsonElement file = layers.other("dimension", name);
-        if (file == null && vanilla >= 0 && !none) {
-            file = stem(layers, vanilla == 0 ? preset : "minecraft:normal", name);
+        boolean ofPreset = false;
+        if (file == null && !none && (vanilla >= 0 || packed)) {
+            file = stems.get(name);
+            ofPreset = packed && file != null && !file.equals(Presets.own(name));
+            if (file == null && vanilla > 0 && none112) {
+                // A world type no preset is like has the usual nether and end.
+                file = Presets.dimensions(layers, "minecraft:normal").get(name);
+            }
         }
         if (file == null || !file.isJsonObject() || !file.getAsJsonObject().has("generator")) {
             if (before != null) {
@@ -247,18 +296,15 @@ public final class PackWorlds {
         }
         BiomeSet set = new BiomeSet(layers);
         Reach reach = new Reach(layers).from(generator);
-        Collection<PackBiome> possible = Collections.emptyList();
-        if (generator.has("biome_source")) {
-            possible = Source.read(generator.getAsJsonObject("biome_source"), set, layers).biomes;
-            for (PackBiome b : possible) {
-                reach.file("worldgen/biome", b.id);
-            }
+        Collection<PackBiome> possible = Source.read(com.exiledradio.backportcore.worldgen.pack.world.Level.biomes(generator), set, layers).biomes;
+        for (PackBiome b : possible) {
+            reach.file("worldgen/biome", b.id);
         }
         boolean chosen = before != null;
         if (vanilla >= 0 && !chosen) {
             File folder = vanilla == 0 ? world : new File(world, "DIM" + VANILLA_NUMBERS[vanilla]);
-            boolean packs = reach.pack != null || layers.packed("dimension").contains(name)
-                    || t != null && t.isJsonPrimitive() && layers.packed("dimension_type").contains(com.exiledradio.backportcore.worldgen.pack.density.Fns.id(t.getAsString()));
+            boolean packs = ofPreset || reach.pack != null || layers.packed("dimension").contains(name)
+                    || t != null && t.isJsonPrimitive() && layers.packed("dimension_type").contains(Fns.id(t.getAsString()));
             if (!packs) {
                 return;
             }
@@ -280,14 +326,6 @@ public final class PackWorlds {
             biomes.put(b.id, b.json);
         }
         add(d);
-    }
-
-    /** The world type's dimension as a preset of today's has it. */
-    @Nullable
-    private static JsonElement stem(Layers layers, @Nullable String preset, String name) {
-        JsonElement p = preset == null ? null : layers.json("world_preset", preset);
-        JsonObject dimensions = p == null ? new JsonObject() : object(p.getAsJsonObject(), "dimensions");
-        return dimensions.get(name);
     }
 
     private static int free(Set<Integer> taken) {
@@ -345,12 +383,18 @@ public final class PackWorlds {
             try (FileInputStream in = new FileInputStream(level)) {
                 NBTTagCompound tag = CompressedStreamTools.readCompressed(in).getCompoundTag("Data");
                 type = tag.getString("generatorName");
+                if (type.equals(Presets.TYPE.getName())) {
+                    return tag.getString("generatorOptions");
+                }
             } catch (IOException e) {
                 BackportCore.LOGGER.warn("level.dat can't be read: {}", e.toString());
             }
         }
         if ((type == null || type.isEmpty()) && server.isDedicatedServer()) {
             type = ((net.minecraft.server.dedicated.DedicatedServer) server).getStringProperty("level-type", "DEFAULT");
+            if (type.equalsIgnoreCase(Presets.TYPE.getName())) {
+                return ((net.minecraft.server.dedicated.DedicatedServer) server).getStringProperty("generator-settings", "");
+            }
         }
         return Presets.of(type == null ? "default" : type);
     }

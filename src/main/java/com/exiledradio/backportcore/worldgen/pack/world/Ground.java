@@ -20,6 +20,12 @@ interface Ground {
     /** The random numbers of the region around a chunk. */
     Rng region(int chunkX, int chunkZ);
 
+    /** The chunk the world's middle is taken to be in, where its first spawn is looked for. */
+    int[] origin();
+
+    /** The height a player starts at where no ground is found, if the world reaches it. */
+    int spawnHeight();
+
     /** About how high the ground is at a column, without making its chunk. */
     int surface(int x, int z);
 

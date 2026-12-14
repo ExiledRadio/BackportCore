@@ -7,6 +7,7 @@ import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
 import com.exiledradio.backportcore.worldgen.pack.biome.Source;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
 import com.exiledradio.backportcore.worldgen.pack.density.Ctx;
+import com.exiledradio.backportcore.worldgen.pack.density.Fn;
 import com.exiledradio.backportcore.worldgen.pack.density.Sampler;
 import com.exiledradio.backportcore.worldgen.pack.density.Volume;
 import com.exiledradio.backportcore.worldgen.pack.material.Rules;
@@ -15,8 +16,10 @@ import com.exiledradio.backportcore.worldgen.pack.noise.M;
 import com.exiledradio.backportcore.worldgen.pack.noise.Noise;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -110,6 +113,70 @@ public final class Terrain {
         } finally {
             this.ctx.clear();
         }
+    }
+
+    /** The chunk of the spot nearest the middle that is most like what the settings want around the world's spawn. */
+    public int[] origin() {
+        if (this.settings.spawn.isEmpty()) {
+            return new int[2];
+        }
+        List<Sampler[]> samplers = new ArrayList<Sampler[]>();
+        List<float[][]> ranges = new ArrayList<float[][]>();
+        for (Map<Fn, float[]> point : this.settings.spawn) {
+            Sampler[] s = new Sampler[point.size()];
+            int i = 0;
+            for (Fn fn : point.keySet()) {
+                s[i++] = this.seeds.sampler(fn);
+            }
+            samplers.add(s);
+            ranges.add(point.values().toArray(new float[0][]));
+        }
+        try {
+            long[] best = {0L, 0L, this.unlike(samplers, ranges, 0, 0)};
+            this.around(samplers, ranges, best, 2048.0F, 512.0F);
+            this.around(samplers, ranges, best, 512.0F, 32.0F);
+            return new int[] {(int) best[0] >> 4, (int) best[1] >> 4};
+        } finally {
+            this.ctx.clear();
+        }
+    }
+
+    /** Looks at spots on ever wider circles around the best one so far. */
+    private void around(List<Sampler[]> samplers, List<float[][]> ranges, long[] best, float most, float step) {
+        int middleX = (int) best[0];
+        int middleZ = (int) best[1];
+        float angle = 0.0F;
+        float radius = step;
+        while (radius <= most) {
+            int x = middleX + (int) (Math.sin((double) angle) * (double) radius);
+            int z = middleZ + (int) (Math.cos((double) angle) * (double) radius);
+            long unlike = this.unlike(samplers, ranges, x, z);
+            if (unlike < best[2]) {
+                best[0] = x;
+                best[1] = z;
+                best[2] = unlike;
+            }
+            angle += step / radius;
+            if ((double) angle > Math.PI * 2.0D) {
+                angle = 0.0F;
+                radius += step;
+            }
+        }
+    }
+
+    private long unlike(List<Sampler[]> samplers, List<float[][]> ranges, int x, int z) {
+        long least = Long.MAX_VALUE;
+        for (int i = 0; i < samplers.size(); i++) {
+            long sum = 0L;
+            for (int k = 0; k < samplers.get(i).length; k++) {
+                long value = (long) (samplers.get(i)[k].at(this.ctx, x & -4, 0, z & -4) * 10000.0F);
+                long above = value - (long) (ranges.get(i)[k][1] * 10000.0F);
+                long away = above > 0L ? above : Math.max((long) (ranges.get(i)[k][0] * 10000.0F) - value, 0L);
+                sum += away * away;
+            }
+            least = Math.min(least, sum);
+        }
+        return least * 2048L * 2048L + (long) x * x + (long) z * z;
     }
 
     private float level(int x, int z) {

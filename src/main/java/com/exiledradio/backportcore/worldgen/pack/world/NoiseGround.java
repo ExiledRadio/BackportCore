@@ -41,6 +41,16 @@ final class NoiseGround implements Ground {
     }
 
     @Override
+    public int[] origin() {
+        return this.terrain.origin();
+    }
+
+    @Override
+    public int spawnHeight() {
+        return 64;
+    }
+
+    @Override
     public Numbers.Heights heights() {
         return this.terrain.seeds.heights;
     }

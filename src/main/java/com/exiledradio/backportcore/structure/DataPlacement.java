@@ -134,6 +134,11 @@ public final class DataPlacement {
      */
     public static DataPlacement readAny(JsonObject p) {
         String type = ModernPalette.full(p.get("type").getAsString());
+        if ("minecraft:dimension_origin".equals(type)) {
+            DataPlacement middle = new DataPlacement(new ScatteredPlacement(64, 32, 0), 1.0F, FrequencyReduction.DEFAULT, 0, 0, 0, null, 0);
+            middle.rings = ConcentricRings.ORIGIN;
+            return middle;
+        }
         if (!"minecraft:concentric_rings".equals(type)) {
             return read(p);
         }

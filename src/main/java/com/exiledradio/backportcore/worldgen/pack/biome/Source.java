@@ -50,6 +50,11 @@ public abstract class Source {
         return out;
     }
 
+    /** The only biome, where the source is made for one; else null. */
+    public PackBiome fixed() {
+        return null;
+    }
+
     static final class Noisy extends Source {
         private final ClimateTree<PackBiome> tree;
 
@@ -100,6 +105,11 @@ public abstract class Source {
         Fixed(PackBiome biome) {
             this.biome = biome;
             this.biomes.add(biome);
+        }
+
+        @Override
+        public PackBiome fixed() {
+            return this.biome;
         }
 
         @Override

@@ -409,6 +409,18 @@ public final class DataPacks {
         return out;
     }
 
+    /** The same of any packs, lowest first, whether a world has them or not. */
+    public static List<com.exiledradio.backportcore.worldgen.pack.gen.Layer> layers(List<PackRepository.Pack> packs) {
+        List<com.exiledradio.backportcore.worldgen.pack.gen.Layer> out = new ArrayList<com.exiledradio.backportcore.worldgen.pack.gen.Layer>();
+        for (PackRepository.Pack p : packs) {
+            Root r = dataPackRoot(p);
+            if (r != null) {
+                out.add(new PackLayer(r));
+            }
+        }
+        return out;
+    }
+
     private static final class PackLayer implements com.exiledradio.backportcore.worldgen.pack.gen.Layer {
         private final Root root;
         private final Set<String> paths;

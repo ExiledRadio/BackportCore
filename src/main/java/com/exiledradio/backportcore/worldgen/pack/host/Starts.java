@@ -28,6 +28,7 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -181,7 +182,11 @@ final class Starts {
                 g.rings = workers.submit(new Callable<List<ChunkPos>>() {
                     @Override
                     public List<ChunkPos> call() {
-                        return rings.generate(Starts.this.seed, Starts.this::area);
+                        if (rings == ConcentricRings.ORIGIN) {
+                            int[] at = Starts.this.level.origin();
+                            return Collections.singletonList(new ChunkPos(at[0], at[1]));
+                        }
+                        return rings.generate(Starts.this.level.flat() ? 0L : Starts.this.seed, Starts.this::area, Starts.this.level.fixed());
                     }
                 });
             }
@@ -216,7 +221,7 @@ final class Starts {
                     here |= this.possible.contains(b);
                 }
             }
-            if (own && here) {
+            if (own && here && this.level.hasSet(id)) {
                 this.groups.put(id, g);
             }
         } catch (UnsupportedOperationException e) {

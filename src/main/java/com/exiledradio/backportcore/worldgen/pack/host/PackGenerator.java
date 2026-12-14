@@ -70,7 +70,7 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
 
     public final PackDimension dimension;
     private final WorldServer world;
-    private final Level level;
+    final Level level;
     private final Pipeline pipeline;
     private final ExecutorService workers;
     @Nullable

@@ -4,10 +4,12 @@ import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.gen.PackData;
 import com.exiledradio.backportcore.worldgen.pack.gen.Tags;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -173,6 +175,21 @@ public final class Features {
             this.byBiome.put(biome, out);
         }
         return out;
+    }
+
+    /** Gives a biome other features than its file says, as flat worlds do. */
+    public synchronized void put(PackBiome biome, JsonArray steps) {
+        List<List<Placed>> out = new ArrayList<List<Placed>>();
+        for (JsonElement step : steps) {
+            out.add(Collections.unmodifiableList(this.placedList(step)));
+        }
+        this.byBiome.put(biome, out);
+        this.all.remove(biome);
+    }
+
+    /** The ids a list, a single one or a tag of placed features stands for. */
+    public Collection<String> placedIds(JsonElement json) {
+        return this.placed.list(json);
     }
 
     /** Whether a biome lists a feature in any of its steps. */

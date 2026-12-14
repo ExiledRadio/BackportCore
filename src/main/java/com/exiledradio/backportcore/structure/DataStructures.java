@@ -298,6 +298,16 @@ public final class DataStructures {
         return def == null ? TerrainAdaptation.Kind.NONE : def.adaptation;
     }
 
+    /** Whether a set can start anything in a world; a dimension the packs make has what its generator says. */
+    private static boolean in(SetDef set, World world) {
+        return in(set.dimensions, world) && com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.hasSet(world, set.id.toString());
+    }
+
+    private static boolean in(Set<Integer> dimensions, World world) {
+        int number = world.provider.getDimension();
+        return dimensions.contains(number) || com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.generator(world) != null;
+    }
+
     /** @return the pack structure sets this world has, in the order they were read. Since 1.9.0. */
     static List<Generator> generators(WorldServer world) {
         List<SetDef> sets;
@@ -309,7 +319,7 @@ public final class DataStructures {
         }
         List<Generator> out = new ArrayList<Generator>();
         for (SetDef set : sets) {
-            ScatteredStructure s = set.dimensions.contains(world.provider.getDimension()) ? ScatteredStructure.of(world, set.kind) : null;
+            ScatteredStructure s = in(set, world) ? ScatteredStructure.of(world, set.kind) : null;
             if (s instanceof Generator) {
                 out.add((Generator) s);
             }
@@ -734,7 +744,7 @@ public final class DataStructures {
     }
 
     private static void register(SetDef set) {
-        ScatteredStructure.register(set.kind, world -> set.dimensions.contains(world.provider.getDimension()) ? new Generator(set) : null);
+        ScatteredStructure.register(set.kind, world -> in(set, world) ? new Generator(set) : null);
         String[] ids = new String[set.structures.size()];
         boolean replacing = false;
         for (int i = 0; i < ids.length; i++) {
@@ -1072,7 +1082,7 @@ public final class DataStructures {
 
     @Nullable
     private static Choice tryStart(JigsawDef def, World world, int chunkX, int chunkZ, Probe probe) {
-        if (def.biomes.isEmpty() || !def.dimensions.contains(world.provider.getDimension())) {
+        if (def.biomes.isEmpty() || !in(def.dimensions, world)) {
             return null;
         }
         // A replacing structure starts only in chunks made under the pack; older ones keep the old generator's (W1).

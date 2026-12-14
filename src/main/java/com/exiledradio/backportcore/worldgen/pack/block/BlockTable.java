@@ -20,7 +20,7 @@ import java.util.TreeMap;
  * {@code name prop=value,*own,value ...}, the block's own value starred; minecraft's without their namespace.
  */
 public final class BlockTable {
-    private static final Map<String, Map<String, String>> OWN = new HashMap<String, Map<String, String>>();
+    private static final Map<String, Map<String, String>> OWN = new LinkedHashMap<String, Map<String, String>>();
     private static final Map<String, Map<String, List<String>>> VALUES = new HashMap<String, Map<String, List<String>>>();
     private static final Set<String> WET = new HashSet<String>(Arrays.asList("minecraft:seagrass", "minecraft:tall_seagrass", "minecraft:kelp",
             "minecraft:kelp_plant", "minecraft:bubble_column"));
@@ -93,6 +93,30 @@ public final class BlockTable {
     /** A block's properties and their values, in today's order. */
     static Map<String, List<String>> properties(String id) {
         return VALUES.get(id);
+    }
+
+    /** Every state of every block, in today's order. */
+    public static List<State> states() {
+        List<State> out = new java.util.ArrayList<State>();
+        for (String id : OWN.keySet()) {
+            List<Map<String, String>> all = new java.util.ArrayList<Map<String, String>>();
+            all.add(new TreeMap<String, String>());
+            for (Map.Entry<String, List<String>> e : VALUES.get(id).entrySet()) {
+                List<Map<String, String>> more = new java.util.ArrayList<Map<String, String>>();
+                for (Map<String, String> before : all) {
+                    for (String value : e.getValue()) {
+                        Map<String, String> props = new TreeMap<String, String>(before);
+                        props.put(e.getKey(), value);
+                        more.add(props);
+                    }
+                }
+                all = more;
+            }
+            for (Map<String, String> props : all) {
+                out.add(State.of(id, props));
+            }
+        }
+        return out;
     }
 
     static boolean alwaysWet(String id) {
