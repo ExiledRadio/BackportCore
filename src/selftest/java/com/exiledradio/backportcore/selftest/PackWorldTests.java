@@ -87,6 +87,28 @@ final class PackWorldTests {
             BackportCore.LOGGER.info("SELFTEST packworlds {}: {} chunks loaded in {} ms, {} ms each on the server thread for the generator's {}", d.id, SIDE * SIDE,
                     Math.round(ms), Math.round((g.nanos - nanos) / 1.0E5D / Math.max(1L, g.chunks - chunks)) / 10.0D, g.chunks - chunks);
         });
+        // -Dbackportcore.selftest.packworlds.real=<a 26.4 world's folder>: the finished chunks against its own.
+        final String real = System.getProperty("backportcore.selftest.packworlds.real", "");
+        if (!real.isEmpty()) {
+            SelfTestRunner.then(1, "packworlds " + d.id + " real", overworld -> {
+                WorldServer world = DimensionManager.getWorld(d.number);
+                java.io.File region = new java.io.File(real, "dimensions/" + d.id.replace(':', '/') + "/region");
+                if (world == null || !region.isDirectory()) {
+                    return;
+                }
+                // Everything in one tick: no fluid flows and nothing grows before it is compared.
+                for (int x = -1; x <= SIDE; x++) {
+                    for (int z = -1; z <= SIDE; z++) {
+                        world.getChunkProvider().provideChunk(x, z);
+                    }
+                }
+                try {
+                    BackportCore.LOGGER.info("SELFTEST packworlds {} against 26.4: {}", d.id, PackWorldCheck.real(world, region, 0, 0, SIDE));
+                } catch (Exception e) {
+                    SelfTestRunner.check("packworlds: " + d.id + " against 26.4", false, e);
+                }
+            });
+        }
         SelfTestRunner.then(60, "packworlds " + d.id + " look", overworld -> {
             WorldServer world = DimensionManager.getWorld(d.number);
             if (world == null || PackWorlds.generator(world) == null) {

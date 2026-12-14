@@ -453,7 +453,10 @@ public final class PackWorlds {
             PackBiomeProvider biomes = new PackBiomeProvider(level);
             BIOMES.set(provider, biomes);
             world.setSeaLevel(level.seaLevel());
-            return new PackGenerator(world, d, level, biomes, world.getChunkSaveLocation());
+            // Not getChunkSaveLocation: the world has no chunk loader yet.
+            File folder = world.getSaveHandler().getWorldDirectory();
+            String own = provider.getSaveFolder();
+            return new PackGenerator(world, d, level, biomes, own == null ? folder : new File(folder, own));
         } catch (RuntimeException | IllegalAccessException e) {
             BackportCore.LOGGER.error("The data packs' {} can't be made; the game's own is.", d.id, e);
             return provider.createChunkGenerator();

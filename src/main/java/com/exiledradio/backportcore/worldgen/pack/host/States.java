@@ -21,6 +21,7 @@ import net.minecraft.world.WorldType;
 import net.minecraft.world.biome.Biome;
 
 import javax.annotation.Nullable;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -40,8 +41,15 @@ final class States {
         final NBTTagCompound tile;
         /** Whether it needs more than its state: water, or a block entity. */
         final boolean special;
+        /** Whether it only stands for a block nothing installed has. */
+        final boolean instead;
 
         Entry(IBlockState state, boolean water, @Nullable NBTTagCompound tile) {
+            this(state, water, tile, false);
+        }
+
+        Entry(IBlockState state, boolean water, @Nullable NBTTagCompound tile, boolean instead) {
+            this.instead = instead;
             this.state = state;
             this.water = water;
             this.tile = tile;
@@ -139,7 +147,7 @@ final class States {
         if (e == null) {
             e = find(state);
             TO.put(state, e);
-            if (e.tile == null && !state.air) {
+            if (e.tile == null && !state.air && !e.instead) {
                 FROM.putIfAbsent(new Key(e.state, e.water), state);
             }
         }
@@ -157,6 +165,15 @@ final class States {
         if (r.state != null) {
             return new Entry(r.state, state.wet() && !state.water && !state.lava, r.tile);
         }
+        // What stands for it where its own block is missing: the same ore in stone, snow for powder snow.
+        String near = state.is("minecraft:powder_snow") ? "minecraft:snow_block"
+                : state.block.startsWith("minecraft:deepslate_") && state.block.endsWith("_ore") ? "minecraft:" + state.block.substring(20) : null;
+        if (near != null) {
+            r = ModernPalette.resolve(near, Collections.<String, String>emptyMap(), Integer.MAX_VALUE);
+            if (r.state != null) {
+                return new Entry(r.state, false, null, true);
+            }
+        }
         boolean first;
         synchronized (MISSING) {
             first = MISSING.add(state.block);
@@ -165,7 +182,7 @@ final class States {
         if (first) {
             BackportCore.LOGGER.info("Data pack worlds: nothing installed has {}, so {} takes its place.", state.block, instead.getBlock().getRegistryName());
         }
-        return new Entry(instead, false, null);
+        return new Entry(instead, false, null, true);
     }
 
     /** The state that stands for a block of this game. */

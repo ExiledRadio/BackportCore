@@ -12,7 +12,7 @@ import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
-/** Every file a dimension's generator leads to, by the names in each: whether a pack has any of them, and the blocks they name. */
+/** Every file a dimension's generator leads to, by the names in each: whether a pack has any of them. */
 final class Reach {
     private static final String[] FOLDERS = {"worldgen/noise_settings", "worldgen/density_function", "worldgen/noise", "worldgen/material_rule",
             "worldgen/material_condition", "worldgen/biome", "worldgen/placed_feature", "worldgen/feature", "worldgen/carver",
@@ -22,8 +22,6 @@ final class Reach {
     private final Map<String, Set<String>> packed = new HashMap<String, Set<String>>();
     private final Set<String> seen = new HashSet<String>();
     private final ArrayDeque<JsonElement> open = new ArrayDeque<JsonElement>();
-    /** Today's names of the blocks. */
-    final Set<String> blocks = new LinkedHashSet<String>();
     /** The first file of a pack it came to, or null. */
     String pack;
 
@@ -68,9 +66,6 @@ final class Reach {
             String id = Fns.id(s);
             if (!this.seen.add(id)) {
                 return;
-            }
-            if (BlockTable.knows(id)) {
-                this.blocks.add(id);
             }
             for (String folder : FOLDERS) {
                 this.name(folder, id);

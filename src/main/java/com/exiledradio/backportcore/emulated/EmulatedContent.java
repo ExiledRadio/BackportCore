@@ -123,7 +123,8 @@ public final class EmulatedContent {
         }
         // Never sent to clients, as today's marker is not.
         event.getRegistry().register(EntityEntryBuilder.create().entity(EntityMarker.class).id(MARKER, 20)
-                .name(BackportCore.MOD_ID + ".marker").build());
+                // Without a rate of its own the tracker divides by zero on the marker's first tick.
+                .name(BackportCore.MOD_ID + ".marker").tracker(1, Integer.MAX_VALUE, false).build());
         register(event, EntityDisplay.BlockDisplay.class, BLOCK_DISPLAY, 21);
         register(event, EntityDisplay.ItemDisplay.class, ITEM_DISPLAY, 22);
         register(event, EntityDisplay.TextDisplay.class, TEXT_DISPLAY, 23);
