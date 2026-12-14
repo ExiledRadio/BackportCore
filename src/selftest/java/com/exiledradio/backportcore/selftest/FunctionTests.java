@@ -545,6 +545,41 @@ final class FunctionTests {
             check("data: and by today's", z != null && z.getHeldItemMainhand().getItem() == net.minecraft.init.Items.IRON_SWORD, z == null ? "" : z.getHeldItemMainhand());
             run("kill @e[tag=bcst_fn_both]");
         });
+        then(1, "functions: mobs' stats from packs of 1.16 to 26.4", world -> {
+            BlockPos at = new BlockPos(world.getSpawnPoint().getX(), 230, world.getSpawnPoint().getZ());
+            String more = ",Modifiers:[{UUID:[I;1,2,3,-4],Name:\"a\",Amount:5.0d,Operation:0},{UUID:[I;5,6,7,8],Name:\"b\",Amount:5.0d,Operation:0}]";
+            String now = ",modifiers:[{id:\"bcst:a\",amount:5.0d,operation:\"add_value\"},{id:\"bcst:b\",amount:5.0d,operation:\"add_value\"}]";
+            String[][] forms = {
+                    {"1.16", "2586", "Attributes:[{Name:\"%sgeneric.max_health\",Base:60.0d" + more + "},{Name:\"%sgeneric.movement_speed\",Base:0.4d},{Name:\"%shorse.jump_strength\",Base:0.9d}]", "minecraft:"},
+                    {"1.20.4, no namespace", "3700", "Attributes:[{Name:\"%sgeneric.max_health\",Base:60.0d" + more + "},{Name:\"%sgeneric.movement_speed\",Base:0.4d},{Name:\"%shorse.jump_strength\",Base:0.9d}]", ""},
+                    {"1.20.6", "3839", "Attributes:[{Name:\"%sgeneric.max_health\",Base:60.0d" + more + "},{Name:\"%sgeneric.movement_speed\",Base:0.4d},{Name:\"%sgeneric.jump_strength\",Base:0.9d}]", "minecraft:"},
+                    {"1.21", "3953", "attributes:[{id:\"%sgeneric.max_health\",base:60.0d" + now + "},{id:\"%sgeneric.movement_speed\",base:0.4d},{id:\"%sgeneric.jump_strength\",base:0.9d}]", "minecraft:"},
+                    {"1.21.2 and later", "4080", "attributes:[{id:\"%smax_health\",base:60.0d" + now + "},{id:\"%smovement_speed\",base:0.4d},{id:\"%sjump_strength\",base:0.9d}]", "minecraft:"},
+                    {"1.21.2 and later, no namespace", "4080", "attributes:[{id:\"%smax_health\",base:60.0d" + now + "},{id:\"%smovement_speed\",base:0.4d},{id:\"%sjump_strength\",base:0.9d}]", ""}};
+            for (String[] form : forms) {
+                String data = "Tags:[bcst_fn_s],NoAI:1b,Health:70.0f," + form[2].replace("%s", form[3]);
+                for (String how : new String[] {"summon", "structure"}) {
+                    if ("summon".equals(how)) {
+                        run("summon minecraft:horse " + xyz(at) + " {" + data + "}");
+                    } else {
+                        net.minecraft.nbt.NBTTagCompound t = com.exiledradio.backportcore.mcfunction.nbt.Snbt.compound("{DataVersion:" + form[1]
+                                + ",size:[1,1,1],palette:[],blocks:[],entities:[{pos:[0.5d,0.0d,0.5d],blockPos:[0,0,0],nbt:{id:\"minecraft:horse\"," + data + "}}]}");
+                        com.exiledradio.backportcore.structure.ModernTemplate.read(new net.minecraft.util.ResourceLocation("bcst", "stats"), t).place(world, at,
+                                com.exiledradio.backportcore.structure.TemplatePlacement.of(net.minecraft.util.Rotation.NONE, net.minecraft.util.Mirror.NONE).entities(true));
+                    }
+                    List<Entity> made = tagged((WorldServer) world, "bcst_fn_s");
+                    net.minecraft.entity.EntityLivingBase horse = made.size() == 1 ? (net.minecraft.entity.EntityLivingBase) made.get(0) : null;
+                    double health = horse == null ? -1 : horse.getMaxHealth();
+                    double speed = horse == null ? -1 : horse.getEntityAttribute(net.minecraft.entity.SharedMonsterAttributes.MOVEMENT_SPEED).getBaseValue();
+                    double jump = horse == null ? -1 : ((net.minecraft.entity.passive.AbstractHorse) horse).getHorseJumpStrength();
+                    check("stats: " + form[0] + ", " + how, health == 70.0D && horse.getHealth() == 70.0F && speed == 0.4D && jump == 0.9D,
+                            "health " + health + (horse == null ? "" : " (" + horse.getHealth() + ")") + ", speed " + speed + ", jump " + jump);
+                    for (Entity e : made) {
+                        world.removeEntityDangerously(e); // a killed one lies there for a second
+                    }
+                }
+            }
+        });
         then(1, "functions: today's details of blocks and mobs", world -> {
             String halves = "";
             for (String half : new String[] {"lower", "upper"}) {

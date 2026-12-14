@@ -82,6 +82,9 @@
     donkeys' and llamas' chests, TNT's `explosion_power`, thrown tridents, phantoms' `size`, `invulnerable_time`.
 *   `/summon`, structures and selectors know every boat of 26.4 by its id (`minecraft:cherry_boat`, `minecraft:spruce_chest_boat`); all six old
     woods were oak and the others unknown. Boats with chests take a `LootTable`, leads on boats are read.
+*   Core's own copies of modern blocks keep leaves' `persistent`, saplings' `stage`, the target's `power`, deepslate redstone ore's `lit`, and
+    water in heavy cores and hanging roots. Core's deepslate redstone ore glowed all the time, and its heavy core was as big as a full block.
+*   Fixed: of a mob's several modifiers on one stat, as packs of 1.16 to 1.20.6 write them, only the last one counted. `/summon` takes a horse's jump strength.
 *   Fixed: fireballs, wither skulls and splash potions made by `/summon` vanished at once. Items keep their `Owner` and `Thrower`.
 *   Structures' mobs no longer log "Ignoring unknown attribute".
 *   Self-test group `details`: every block state, block entity field and entity field of 26.4 placed by a structure and by a command, read back

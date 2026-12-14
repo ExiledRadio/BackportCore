@@ -46,6 +46,18 @@ public final class SuppliedShapes {
 
     /** @return a new block of the row's shape; for a slab, the half (see {@link #doubleSlab}) */
     static Block create(SuppliedTable.Row row) {
+        switch (row.name) {
+            case "target":
+                return setup(new Target(row), row);
+            case "deepslate_redstone_ore":
+                return setup(new RedstoneOre(row), row);
+            case "heavy_core":
+                return setup(new HeavyCore(row), row);
+            case "hanging_roots":
+                return setup(new WetPlant(row), row);
+            default:
+                break;
+        }
         switch (row.shape) {
             case "grate":
                 return setup(new Grate(row), row);
@@ -76,7 +88,7 @@ public final class SuppliedShapes {
             case "leaves":
                 return setup(new Leaves(row), row);
             case "plant":
-                return setup(new Plant(row), row);
+                return setup(row.name.endsWith("_sapling") ? new Sapling(row) : new Plant(row), row);
             case "carpet":
                 return setup(new Carpet(row), row);
             case "pane":
@@ -725,11 +737,33 @@ public final class SuppliedShapes {
         }
     }
 
-    /** Leaves that never decay. Stored as meta 4 (1.12.2's "not decayable"), so an owner's leaves stay put too. */
+    /**
+     * Leaves that never decay here. They remember today's {@code persistent} as 1.12.2 does (meta 4 is "not decayable",
+     * 8 "to be checked"), so those of a tree decay once their owner is installed and those of a build do not.
+     */
     public static class Leaves extends Cube implements Waterloggable {
         Leaves(SuppliedTable.Row row) {
             super(row);
             setLightOpacity(1);
+            setDefaultState(this.blockState.getBaseState().withProperty(net.minecraft.block.BlockLeaves.DECAYABLE, false));
+        }
+
+        @Override
+        protected BlockStateContainer createBlockState() {
+            return new BlockStateContainer(this, net.minecraft.block.BlockLeaves.DECAYABLE);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public IBlockState getStateFromMeta(int meta) {
+            return getDefaultState().withProperty(net.minecraft.block.BlockLeaves.DECAYABLE, (meta & 4) == 0);
+        }
+
+        /** A player's are persistent. */
+        @Override
+        public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing, float hitX, float hitY, float hitZ, int meta,
+                                                net.minecraft.entity.EntityLivingBase placer) {
+            return getDefaultState();
         }
 
         /** A full collision box: water neither runs out of waterlogged leaves nor in. */
@@ -740,7 +774,7 @@ public final class SuppliedShapes {
 
         @Override
         public int getMetaFromState(IBlockState state) {
-            return 4;
+            return state.getValue(net.minecraft.block.BlockLeaves.DECAYABLE) ? 0 : 4;
         }
 
         @Override
@@ -792,6 +826,162 @@ public final class SuppliedShapes {
         @Override
         public Item getItemDropped(IBlockState state, Random rand, int fortune) {
             return drop(this.row, this);
+        }
+    }
+
+    /** Today's hanging roots hold water. */
+    public static class WetPlant extends Plant implements Waterloggable {
+        WetPlant(SuppliedTable.Row row) {
+            super(row);
+        }
+    }
+
+    /** A sapling that does not grow; it keeps its stage for its owner. */
+    public static class Sapling extends Plant {
+        Sapling(SuppliedTable.Row row) {
+            super(row);
+            setDefaultState(this.blockState.getBaseState().withProperty(net.minecraft.block.BlockSapling.STAGE, 0));
+        }
+
+        @Override
+        protected BlockStateContainer createBlockState() {
+            return new BlockStateContainer(this, net.minecraft.block.BlockSapling.STAGE);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public IBlockState getStateFromMeta(int meta) {
+            return getDefaultState().withProperty(net.minecraft.block.BlockSapling.STAGE, meta & 1);
+        }
+
+        @Override
+        public int getMetaFromState(IBlockState state) {
+            return state.getValue(net.minecraft.block.BlockSapling.STAGE);
+        }
+    }
+
+    /** The target gives the signal it was placed with until its tick, as after a hit. It does not answer to arrows. */
+    public static class Target extends Cube {
+        public static final net.minecraft.block.properties.PropertyInteger POWER = net.minecraft.block.properties.PropertyInteger.create("power", 0, 15);
+
+        Target(SuppliedTable.Row row) {
+            super(row);
+            setDefaultState(this.blockState.getBaseState().withProperty(POWER, 0));
+        }
+
+        @Override
+        protected BlockStateContainer createBlockState() {
+            return new BlockStateContainer(this, POWER);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public IBlockState getStateFromMeta(int meta) {
+            return getDefaultState().withProperty(POWER, meta & 15);
+        }
+
+        @Override
+        public int getMetaFromState(IBlockState state) {
+            return state.getValue(POWER);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public boolean canProvidePower(IBlockState state) {
+            return true;
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public int getWeakPower(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
+            return state.getValue(POWER);
+        }
+
+        @Override
+        public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
+            if (state.getValue(POWER) != 0) {
+                world.scheduleUpdate(pos, this, 20);
+            }
+        }
+
+        @Override
+        public void updateTick(World world, BlockPos pos, IBlockState state, Random rand) {
+            if (state.getValue(POWER) != 0) {
+                world.setBlockState(pos, state.withProperty(POWER, 0), 3);
+            }
+        }
+    }
+
+    /** Deepslate redstone ore: light only while lit; a random tick puts it out, as today. */
+    public static class RedstoneOre extends Cube {
+        public static final net.minecraft.block.properties.PropertyBool LIT = net.minecraft.block.properties.PropertyBool.create("lit");
+
+        RedstoneOre(SuppliedTable.Row row) {
+            super(row);
+            setTickRandomly(true);
+            setDefaultState(this.blockState.getBaseState().withProperty(LIT, false));
+        }
+
+        @Override
+        protected BlockStateContainer createBlockState() {
+            return new BlockStateContainer(this, LIT);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public IBlockState getStateFromMeta(int meta) {
+            return getDefaultState().withProperty(LIT, (meta & 1) != 0);
+        }
+
+        @Override
+        public int getMetaFromState(IBlockState state) {
+            return state.getValue(LIT) ? 1 : 0;
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public int getLightValue(IBlockState state) {
+            return state.getValue(LIT) ? super.getLightValue(state) : 0;
+        }
+
+        @Override
+        public void updateTick(World world, BlockPos pos, IBlockState state, Random rand) {
+            if (state.getValue(LIT)) {
+                world.setBlockState(pos, state.withProperty(LIT, false), 3);
+            }
+        }
+    }
+
+    /** The heavy core: half a block each way, and it holds water. */
+    public static class HeavyCore extends Cube implements Waterloggable {
+        private static final AxisAlignedBB SHAPE = new AxisAlignedBB(0.25D, 0.0D, 0.25D, 0.75D, 0.5D, 0.75D);
+
+        HeavyCore(SuppliedTable.Row row) {
+            super(row);
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess world, BlockPos pos) {
+            return SHAPE;
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public boolean isOpaqueCube(IBlockState state) {
+            return false;
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public boolean isFullCube(IBlockState state) {
+            return false;
+        }
+
+        @Override
+        @SuppressWarnings("deprecation")
+        public BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing face) {
+            return face == EnumFacing.DOWN ? BlockFaceShape.CENTER_BIG : BlockFaceShape.UNDEFINED;
         }
     }
 

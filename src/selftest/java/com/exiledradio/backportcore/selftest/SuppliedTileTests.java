@@ -55,7 +55,11 @@ final class SuppliedTileTests {
             "decorated_pot", "suspicious_sand", "suspicious_gravel", "lectern", "bell", "beehive", "chiseled_bookshelf", "oak_shelf",
             "copper_chest", "smoker", "soul_campfire", "soul_torch", "copper_torch", "cherry_sign", "birch_sign", "blast_furnace",
             "bee_nest", "pale_oak_sign", "pale_oak_hanging_sign", "crimson_sign", "mangrove_sign", "poplar_sign", "cherry_hanging_sign",
-            "crimson_hanging_sign", "bamboo_hanging_sign", "oxidized_copper_chest", "weathered_copper_chest", "spruce_shelf"};
+            "crimson_hanging_sign", "bamboo_hanging_sign", "oxidized_copper_chest", "weathered_copper_chest", "spruce_shelf",
+            // Those whose only states are ones the model does not show: the details group looks at them.
+            "cherry_leaves", "pale_oak_leaves", "mangrove_leaves", "azalea_leaves", "flowering_azalea_leaves", "red_poplar_leaves",
+            "orange_poplar_leaves", "yellow_poplar_leaves", "cherry_sapling", "pale_oak_sapling", "poplar_sapling", "target",
+            "deepslate_redstone_ore", "heavy_core", "hanging_roots"};
 
     private SuppliedTileTests() {
     }

@@ -271,6 +271,11 @@ public final class EntityNbt {
         mob.onInitialSpawn(difficulty, null);
     }
 
+    /** 1.12.2's data with its {@code id}: a horse's jump strength by its name here, and no stat this mob lacks. Since 1.9.0. */
+    public static void fitAttributes(NBTTagCompound legacy) {
+        MobAttributes.fit(legacy);
+    }
+
     /** Today's entity NBT (from a pack: {@code summon}, {@code data merge}) to 1.12.2's. */
     public static NBTTagCompound toLegacy(NBTTagCompound modern) {
         NBTTagCompound out = (NBTTagCompound) legacify(modern);
@@ -286,6 +291,16 @@ public final class EntityNbt {
                 String name = a.getString("Name");
                 if (com.exiledradio.backportcore.attribute.CoreAttributes.isModern(name)) {
                     a.setString("Name", com.exiledradio.backportcore.attribute.CoreAttributes.legacyName(name));
+                }
+                NBTTagList modifiers = a.getTagList("Modifiers", 10);
+                for (int j = 0; j < modifiers.tagCount(); j++) {
+                    // Four integers since 1.16. Unread, every one would be zero and each modifier replace the last.
+                    NBTTagCompound m = modifiers.getCompoundTagAt(j);
+                    int[] id = m.getIntArray("UUID");
+                    if (id.length == 4) {
+                        m.removeTag("UUID");
+                        m.setUniqueId("UUID", new java.util.UUID((long) id[0] << 32 | id[1] & 0xFFFFFFFFL, (long) id[2] << 32 | id[3] & 0xFFFFFFFFL));
+                    }
                 }
             }
         }
