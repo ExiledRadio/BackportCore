@@ -316,6 +316,18 @@ final class ClientPackShots {
                 add(null, () -> look(Float.parseFloat(rest.split(" ")[0]), Float.parseFloat(rest.split(" ")[1])));
             } else if (what.equals("shot")) {
                 add(rest, () -> true);
+            } else if (what.equals("chat")) {
+                // Everything said so far, as the chat shows it when it is open.
+                add(rest, () -> {
+                    this.mc.gameSettings.hideGUI = false;
+                    this.mc.displayGuiScreen(new net.minecraft.client.gui.GuiChat());
+                    return true;
+                });
+                add(null, () -> {
+                    this.mc.gameSettings.hideGUI = true;
+                    this.mc.displayGuiScreen(null);
+                    return true;
+                });
             } else if (what.equals("world")) {
                 world(rest, "script");
             } else if (what.equals("relog")) {
