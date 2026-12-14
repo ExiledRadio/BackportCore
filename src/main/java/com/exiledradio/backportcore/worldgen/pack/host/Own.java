@@ -274,7 +274,7 @@ final class Own {
                 Steps random = new Steps(this.world.getSeed() + i, x, z);
                 StructureStart start = new MapGenStronghold.Start(this.world, random, x, z);
                 if (!start.getComponents().isEmpty() && ((StructureStrongholdPieces.Stairs2) start.getComponents().get(0)).strongholdPortalRoom != null) {
-                    under(start, this.level, Math.max(this.level.minY, WorldHeights.minY(this.world)), this.world.getSeaLevel(), random);
+                    under(start, this.level, Math.max(this.level.minY, WorldHeights.minY(this.world)), this.level.seaLevel(), random);
                     return start;
                 }
             }
@@ -334,7 +334,7 @@ final class Own {
                 return start;
             }
             if (!mesa) {
-                under(start, level, minY, world.getSeaLevel(), random);
+                under(start, level, minY, level.seaLevel(), random);
                 return start;
             }
             StructureBoundingBox b = start.getBoundingBox();

@@ -55,7 +55,7 @@ public final class WorldPackSync {
     /** The first Core whose client reads this channel. */
     public static final String SINCE = "1.9.0";
     /** The first Core whose client knows packs' dimensions and biomes. */
-    public static final String WORLDS_SINCE = "1.10.0";
+    public static final String WORLDS_SINCE = "1.9.0";
     /** The largest packet a client accepts (compressed), 16 MiB. */
     static final int MAX_BYTES = 16 << 20;
 
@@ -165,6 +165,12 @@ public final class WorldPackSync {
     /** @return true if this player's client reads the sync packet (Core 1.9.0 or later, not the local game's own) */
     public static boolean readsSync(EntityPlayerMP player) {
         return readsSince(player, SINCE);
+    }
+
+    /** Whether a player's game knows packs' dimensions and biomes: the server's own player's does. */
+    public static boolean readsWorlds(EntityPlayerMP player) {
+        NetworkManager manager = player.connection == null ? null : player.connection.getNetworkManager();
+        return manager == null || manager.channel() == null || manager.isLocalChannel() || readsSince(player, WORLDS_SINCE);
     }
 
     private static boolean readsSince(EntityPlayerMP player, String since) {

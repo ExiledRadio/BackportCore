@@ -164,6 +164,13 @@ ext.selftestTagCopies = { FileTreeElement e ->
 if (project.hasProperty('selftest')) {
 	sourceSets.main.java.srcDir 'src/selftest/java'
 	sourceSets.main.resources.srcDir 'src/selftest/resources'
+	// The tests' own structures would stand in (and bend the ground of) worlds that are compared with 26.4's.
+	if (project.findProperty('selftestOnly') == 'packworlds') {
+		sourceSets.main.resources.exclude 'data/bcst_data/worldgen/**'
+		processResources.doLast {
+			delete file("${sourceSets.main.output.resourcesDir}/data/bcst_data/worldgen")
+		}
+	}
 
 	// The deep water check on its own, for another mod's dev server (its eclipse/mods): see
 	// selftest/deepwater/DeepWater. `gradlew deepWaterJar -Pselftest`.

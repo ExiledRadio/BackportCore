@@ -99,12 +99,23 @@ public final class PackBiomes {
         }
     }
 
+    /** Forge warns of every name that isn't the running mod's; these are the packs'. */
+    private static void name(Biome b, ResourceLocation id) {
+        try {
+            Field f = net.minecraftforge.registries.IForgeRegistryEntry.Impl.class.getDeclaredField("registryName");
+            f.setAccessible(true);
+            f.set(b, id);
+        } catch (ReflectiveOperationException e) {
+            b.setRegistryName(id);
+        }
+    }
+
     private static WorldBiome made(String id, JsonObject file) {
         WorldBiome b = MADE.get(id);
         if (b == null) {
             b = new WorldBiome(id, file);
             int colon = id.indexOf(':');
-            b.setRegistryName(new ResourceLocation(id.substring(0, colon), id.substring(colon + 1)));
+            name(b, new ResourceLocation(id.substring(0, colon), id.substring(colon + 1)));
             MADE.put(id, b);
         } else {
             b.read(file);

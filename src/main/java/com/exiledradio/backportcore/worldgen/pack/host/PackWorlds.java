@@ -554,7 +554,8 @@ public final class PackWorlds {
             Level level = new Level(d.id, d.generator, data, world.getSeed(), minY, top - minY);
             PackBiomeProvider biomes = new PackBiomeProvider(level);
             BIOMES.set(provider, biomes);
-            world.setSeaLevel(level.seaLevel());
+            // 1.12.2 never finishes the light of, and so never sends, a chunk whose sea is below y 0
+            world.setSeaLevel(Math.max(0, level.seaLevel()));
             // Not getChunkSaveLocation: the world has no chunk loader yet.
             File folder = world.getSaveHandler().getWorldDirectory();
             String own = provider.getSaveFolder();
@@ -590,6 +591,30 @@ public final class PackWorlds {
             if (d.monsterBlockLight() < 15 && block > d.monsterBlockLight()
                     || most >= 0 && Math.max(block, world.getLightFor(net.minecraft.world.EnumSkyBlock.SKY, pos) - (world.isThundering() ? 10 : world.getSkylightSubtracted())) > most) {
                 event.setResult(net.minecraftforge.fml.common.eventhandler.Event.Result.DENY);
+            }
+        }
+
+        /** A client without Core would lose its connection in a dimension it has no word of. */
+        @SubscribeEvent
+        public void onTravel(net.minecraftforge.event.entity.EntityTravelToDimensionEvent event) {
+            if (event.getDimension() >= FIRST_NUMBER && event.getEntity() instanceof net.minecraft.entity.player.EntityPlayerMP && dimension(event.getDimension()) != null
+                    && !com.exiledradio.backportcore.datapack.WorldPackSync.readsWorlds((net.minecraft.entity.player.EntityPlayerMP) event.getEntity())) {
+                event.setCanceled(true);
+                ((net.minecraft.entity.player.EntityPlayerMP) event.getEntity()).sendStatusMessage(new net.minecraft.util.text.TextComponentString(
+                        dimension(event.getDimension()).id + " needs Backport Core " + com.exiledradio.backportcore.datapack.WorldPackSync.WORLDS_SINCE), true);
+            }
+        }
+
+        /**
+         * Joining a server whose packs have biomes this client lacks, where Forge would refuse the connection: the server
+         * tells of them right after ({@link #read}). A save's, whose packs are gone, are no loss either.
+         */
+        @SubscribeEvent
+        public void onMissing(net.minecraftforge.event.RegistryEvent.MissingMappings<net.minecraft.world.biome.Biome> event) {
+            for (net.minecraftforge.event.RegistryEvent.MissingMappings.Mapping<net.minecraft.world.biome.Biome> m : event.getAllMappings()) {
+                if (!net.minecraftforge.fml.common.Loader.isModLoaded(m.key.getNamespace()) || m.key.getNamespace().equals("minecraft")) {
+                    m.ignore();
+                }
             }
         }
 
