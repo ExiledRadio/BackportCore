@@ -162,6 +162,8 @@ A pack's dimensions, biomes and terrain generate as in 26.4, from the same seed.
   biome's. The log names them, and a player is told once. Roughly Enough IDs or Just Enough IDs makes room for all of them.
 - Features, carvers, biomes and tags that a later version renamed or dropped are found by packs made before it, and mean what they
   meant in the version the pack is for. A feature that can't be read is left out with a line in the log.
+- The templates and pools of 26.4's villages and pillager outposts, and 1.12.2's own templates under their later names, are
+  there for packs to name.
 - World Type on Create New World goes through the world presets of the chosen packs after 1.12.2's types (hold Shift or
   Alt for today's `extended` ones). The superflat presets end with the packs'. On a server, put the preset's id in
   `server.properties`: `level-type=terralith:all_skylands`.

@@ -45,10 +45,6 @@ final class PackTemplates implements Templates {
     private static Template read(String id) {
         try {
             JsonObject file = ModernTemplate.today(JigsawPools.templateId(new ResourceLocation(id)));
-            if (file == null && id.startsWith("minecraft:fossil/")) {
-                // fossil/spine_1_coal was fossils/fossil_spine_01_coal.
-                file = ModernTemplate.today(new ResourceLocation("fossils/fossil_" + id.substring(17).replace("_", "_0").replace("_0coal", "_coal")));
-            }
             if (file == null && id.equals(WELL)) {
                 file = well();
             }
