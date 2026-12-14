@@ -5,6 +5,24 @@ import com.exiledradio.backportcore.worldgen.pack.density.Volume;
 
 /** A noise: the same value for the same place, always. */
 public abstract class Noise {
+    /** Silence. */
+    public static final Noise NONE = new Noise() {
+        @Override
+        public Range range() {
+            return Range.exact(0.0F);
+        }
+
+        @Override
+        public float get(double x, double y, double z) {
+            return 0.0F;
+        }
+
+        @Override
+        public float get(double x, double z) {
+            return 0.0F;
+        }
+    };
+
 
     public abstract Range range();
 

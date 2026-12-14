@@ -57,7 +57,7 @@ public final class Terrain {
         this.level = new Numbers.Heights(levelMinY, levelHeight, settings.seaLevel);
         this.minY = Math.max(settings.minY, levelMinY);
         this.height = Math.min(settings.minY + settings.height, levelMinY + levelHeight) - this.minY;
-        this.seeds = new Seeds(settings.fns, seed, settings.legacy,
+        this.seeds = new Seeds(settings.fns, seed, settings.legacy, settings.old,
                 new Numbers.Heights(this.minY, Math.min(settings.height, levelHeight), settings.seaLevel));
         this.biomes = new ChunkBiomes(source, new Climate(this.seeds, settings.climate), seed, levelMinY, levelHeight);
         this.density = this.seeds.sampler(settings.density);

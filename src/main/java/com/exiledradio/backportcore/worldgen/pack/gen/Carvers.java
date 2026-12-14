@@ -63,7 +63,6 @@ public final class Carvers {
     private final Tags tags;
     private final Map<String, Carver> known = new HashMap<String, Carver>();
     private final Map<PackBiome, List<Carver>> of = new IdentityHashMap<PackBiome, List<Carver>>();
-    private final Rng.Decor random = new Rng.Decor(new Rng.Legacy(0L));
 
     Carvers(PackData data) {
         this.data = data;
@@ -143,6 +142,7 @@ public final class Carvers {
     /** @return the carved blocks of a chunk, or null for none; the world's lowest layer and its top seven are kept. */
     Mask mask(Terrain t, int chunkX, int chunkZ) {
         Numbers.Heights h = t.seeds.heights;
+        Rng.Decor random = new Rng.Decor(new Rng.Legacy(0L));
         Mask mask = new Mask(Math.max(h.minY, t.level.minY) + 1, Math.min(h.maxY(), t.level.maxY()) - 7);
         for (int dx = -RANGE; dx <= RANGE; dx++) {
             for (int dz = -RANGE; dz <= RANGE; dz++) {
@@ -150,9 +150,9 @@ public final class Carvers {
                 int z = chunkZ + dz;
                 int index = 0;
                 for (Carver c : this.of(t.carverBiome(x, z))) {
-                    this.random.large(t.seeds.seed + (long) index, x, z);
-                    if (this.random.nextFloat() <= c.probability) {
-                        c.carve(h, this.random, chunkX, chunkZ, x, z, mask);
+                    random.large(t.seeds.seed + (long) index, x, z);
+                    if (random.nextFloat() <= c.probability) {
+                        c.carve(h, random, chunkX, chunkZ, x, z, mask);
                     }
                     index++;
                 }

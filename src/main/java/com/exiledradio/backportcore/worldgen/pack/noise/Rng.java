@@ -297,7 +297,7 @@ public abstract class Rng extends Random {
             if (this.source != null) {
                 this.source.setSeed(seed);
             }
-            // Today's keeps the spare gaussian over a new seed here; nothing in world generation draws one after.
+            // As today: a spare gaussian outlives the new seed, so each chunk needs a source of its own.
         }
 
         @Override

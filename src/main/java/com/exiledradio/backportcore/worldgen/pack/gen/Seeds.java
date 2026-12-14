@@ -16,15 +16,17 @@ public final class Seeds implements Compiler.World {
     public final Numbers.Heights heights;
     private final Fns fns;
     private final boolean legacy;
+    private final boolean old;
     private final Rng.Positional random;
     private final Map<String, Noise> noises = new ConcurrentHashMap<String, Noise>();
     private final Map<String, Rng.Positional> randoms = new ConcurrentHashMap<String, Rng.Positional>();
     private final Compiler compiler;
 
-    public Seeds(Fns fns, long seed, boolean legacy, Numbers.Heights heights) {
+    public Seeds(Fns fns, long seed, boolean legacy, boolean old, Numbers.Heights heights) {
         this.fns = fns;
         this.seed = seed;
         this.legacy = legacy;
+        this.old = old && legacy;
         this.heights = heights;
         this.random = (legacy ? new Rng.Legacy(seed) : new Rng.Xoro(seed)).positional();
         this.compiler = new Compiler(this);
@@ -33,6 +35,15 @@ public final class Seeds implements Compiler.World {
     /** A noise as density functions hear it: the nether's two climate noises are made the old way. */
     @Override
     public Noise noise(String id) {
+        if (this.old) {
+            // Before 26.1 the nether listened to the overworld's noises, and the game swapped them under it.
+            if (id.equals("minecraft:offset")) {
+                return Noise.NONE;
+            }
+            if (id.equals("minecraft:temperature") || id.equals("minecraft:vegetation")) {
+                id = id.replace("minecraft:", "minecraft:nether/");
+            }
+        }
         boolean heat = id.equals("minecraft:nether/temperature");
         if (heat || id.equals("minecraft:nether/vegetation")) {
             Noise known = this.noises.get("old " + id);

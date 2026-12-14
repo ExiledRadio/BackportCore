@@ -31,6 +31,8 @@ public final class Settings {
     public final int seaLevel;
     public final boolean legacy;
     public final boolean noMobs;
+    /** Whether the file is in the form of before 26.3. */
+    public final boolean old;
     /** Where the world's spawn may be: for each choice, density functions and their ranges. */
     public final List<Map<Fn, float[]>> spawn = new ArrayList<Map<Fn, float[]>>();
     public final Fns fns;
@@ -61,12 +63,13 @@ public final class Settings {
         if (router == null) {
             throw new IllegalArgumentException("noise settings of before 1.18.2, without a noise_router");
         }
+        this.old = !router.has("chunk_surface_level");
         String[] names = {"temperature", "vegetation", "continents", "erosion", "depth", "ridges"};
         for (int i = 0; i < 6; i++) {
             this.climate[i] = this.fns.read(router.get(names[i]));
         }
         this.density = this.fns.read(router.get("final_density"));
-        if (router.has("chunk_surface_level")) {
+        if (!this.old) {
             this.surfaceLevel = this.fns.read(router.get("chunk_surface_level"));
             JsonObject a = o.getAsJsonObject("aquifers");
             this.aquifers = a == null ? null : this.read(a, "barrier", "fluid_level_floodedness", "fluid_level_spread", "lava", "exclusion", "surface_level");
