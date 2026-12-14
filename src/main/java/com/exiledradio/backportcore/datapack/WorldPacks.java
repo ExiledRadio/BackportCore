@@ -84,6 +84,10 @@ public final class WorldPacks {
     }
 
     private static void load(@Nullable MinecraftServer server) {
+        com.exiledradio.backportcore.structure.WorldFiles.<RuntimeException>listedOnce(() -> loadAll(server));
+    }
+
+    private static void loadAll(@Nullable MinecraftServer server) {
         if (!PackRepository.active()) {
             WorldTags.clear();
             com.exiledradio.backportcore.tag.PackTagOres.load();
