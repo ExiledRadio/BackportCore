@@ -152,6 +152,30 @@ public final class Terrain {
         return out;
     }
 
+    /**
+     * The same column, block by block.
+     *
+     * @return from the world's lowest block up: 0 air, 1 a fluid, 2 the ground
+     */
+    public byte[] whole(int x, int z) {
+        byte[] out = new byte[this.level.height];
+        if (this.height <= 0) {
+            return out;
+        }
+        Volume v = new Volume(1, this.height, 1, x, this.minY, z);
+        try {
+            this.aquifer.begin(this.ctx, v);
+            this.density.fill(this.ctx, this.values, v);
+            for (int y = this.height - 1; y >= 0; y--) {
+                State s = this.aquifer.get(x, this.minY + y, z, (double) this.values[y]);
+                out[this.minY + y - this.level.minY] = (byte) (s == null ? 2 : s == State.AIR ? 0 : 1);
+            }
+        } finally {
+            this.ctx.clear();
+        }
+        return out;
+    }
+
     private void fill(Blocks out, int chunkX, int chunkZ) {
         int ox = chunkX << 4;
         int oz = chunkZ << 4;

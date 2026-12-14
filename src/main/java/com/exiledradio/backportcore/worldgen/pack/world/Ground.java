@@ -25,4 +25,7 @@ interface Ground {
 
     /** One above a column's highest block before anything is laid on it, and one above its highest that is not a fluid. */
     int[] bare(int x, int z);
+
+    /** The same column block by block, from the world's lowest up: 0 air, 1 a fluid, 2 the ground. */
+    byte[] whole(int x, int z);
 }

@@ -93,6 +93,8 @@ public final class Features {
             for (JsonElement e : json.getAsJsonArray()) {
                 out.add(this.placed(e));
             }
+        } else if (json.isJsonObject()) {
+            out.add(this.placed(json));
         } else {
             for (String id : this.placed.list(json)) {
                 out.add(this.placed(id));
@@ -107,6 +109,8 @@ public final class Features {
             for (JsonElement e : json.getAsJsonArray()) {
                 out.add(this.feature(e));
             }
+        } else if (json.isJsonObject()) {
+            out.add(this.feature(json));
         } else {
             for (String id : this.features.list(json)) {
                 out.add(this.feature(id));

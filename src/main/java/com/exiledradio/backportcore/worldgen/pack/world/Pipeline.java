@@ -45,7 +45,7 @@ public final class Pipeline {
 
     /** What structures there are, as a chunk is decorated and as its terrain is made. */
     public interface Structures extends Decorator.Structures {
-        /** @return what they add to the ground of a chunk, or null; asked by any thread */
+        /** @return what they add to the ground of a chunk, or null; asked by the thread that asks for chunks */
         Sampler beard(int chunkX, int chunkZ);
     }
 
@@ -76,10 +76,11 @@ public final class Pipeline {
         Future<Proto> f = this.held.get(key);
         if (f == null) {
             final byte[] saved = this.store == null ? null : this.store.load(x, z);
+            final Sampler beard = saved != null || this.structures == null ? null : this.structures.beard(x, z);
             f = this.workers.submit(new Callable<Proto>() {
                 @Override
                 public Proto call() throws IOException {
-                    return Pipeline.this.make(x, z, saved);
+                    return Pipeline.this.make(x, z, saved, beard);
                 }
             });
             this.held.put(key, f);
@@ -87,14 +88,13 @@ public final class Pipeline {
         return f;
     }
 
-    private Proto make(int x, int z, byte[] saved) throws IOException {
+    private Proto make(int x, int z, byte[] saved, Sampler beard) throws IOException {
         if (saved != null) {
             Proto p = Proto.read(new DataInputStream(new ByteArrayInputStream(saved)), x, z, this.level.minY, this.level.height, this.level.features.blocks);
             if (p != null) {
                 return p;
             }
         }
-        Sampler beard = this.structures == null ? null : this.structures.beard(x, z);
         return new Proto(this.level.ground().chunk(x, z, beard), this.level.features.blocks);
     }
 

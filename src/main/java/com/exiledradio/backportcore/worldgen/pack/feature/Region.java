@@ -15,6 +15,8 @@ import com.google.gson.JsonObject;
  * air and can't be changed, as in today's game.
  */
 public abstract class Region {
+    /** What is above and below the world: air, but not the same block. */
+    private static final State VOID = State.of("minecraft:void_air");
     /** The heights the dimension's generator counts from. */
     public final Numbers.Heights heights;
     /** The dimension's own. */
@@ -66,7 +68,7 @@ public abstract class Region {
 
     public final State get(int x, int y, int z) {
         Blocks b = this.blocks(x >> 4, z >> 4);
-        return b == null ? State.AIR : b.get(x, y, z);
+        return this.outside(y) ? VOID : b == null ? State.AIR : b.get(x, y, z);
     }
 
     public final State get(Pos p) {

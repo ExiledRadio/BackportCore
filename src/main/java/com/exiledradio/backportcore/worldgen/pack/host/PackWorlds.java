@@ -77,6 +77,7 @@ public final class PackWorlds {
 
     /** Core's pre-init. */
     public static void init() {
+        Own.register();
         for (int i = 0; i < PackProvider.TYPES.length; i++) {
             PackProvider.TYPES[i] = DimensionType.register("data_pack_" + (i + 1), "_data_pack", FIRST_NUMBER + i, PackProvider.class, false);
         }

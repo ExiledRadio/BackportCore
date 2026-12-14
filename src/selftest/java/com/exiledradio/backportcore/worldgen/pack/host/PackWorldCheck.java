@@ -24,7 +24,7 @@ public final class PackWorldCheck {
         int wrong = 0;
         StringBuilder out = new StringBuilder();
         try {
-            Pipeline again = new Pipeline(g.level(), one, null, (f, e) -> { }, null, 2000);
+            Pipeline again = new Pipeline(g.level(), one, g.building, (f, e) -> { }, null, 2000);
             for (int x = chunkX; x < chunkX + side; x++) {
                 for (int z = chunkZ; z < chunkZ + side; z++) {
                     Proto p = again.finish(x, z);
@@ -49,5 +49,24 @@ public final class PackWorldCheck {
             one.shutdownNow();
         }
         return wrong == 0 ? null : wrong + " differ: " + out;
+    }
+
+    /** Writes where every structure set starts something: id, chunk x, chunk z a line. @return how many */
+    public static int starts(PackGenerator g, int radius, java.io.File to) throws java.io.IOException {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        Starts s = g.starts();
+        for (Starts.Group group : s.groups.values()) {
+            for (int x = -radius; x <= radius; x++) {
+                for (int z = -radius; z <= radius; z++) {
+                    String id = group.at(x, z);
+                    if (id != null) {
+                        out.add(id + " " + x + " " + z);
+                    }
+                }
+            }
+        }
+        java.util.Collections.sort(out);
+        java.nio.file.Files.write(to.toPath(), out, java.nio.charset.StandardCharsets.UTF_8);
+        return out.size();
     }
 }

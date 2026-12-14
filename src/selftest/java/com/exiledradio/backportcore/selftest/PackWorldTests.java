@@ -61,6 +61,13 @@ final class PackWorldTests {
             String wrong = PackWorldCheck.compare(g, 60, -40, 3);
             SelfTestRunner.check("packworlds: " + d.id + " chunks hold the engine's blocks", wrong == null, wrong);
             DimensionManager.keepDimensionLoaded(d.number, true);
+            try {
+                long t = System.nanoTime();
+                int n = PackWorldCheck.starts(g, 150, new java.io.File("packworlds-starts-" + d.id.substring(d.id.indexOf(':') + 1) + ".txt"));
+                BackportCore.LOGGER.info("SELFTEST packworlds {}: {} structures start within 150 chunks, found in {} ms", d.id, n, (System.nanoTime() - t) / 1000000L);
+            } catch (java.io.IOException e) {
+                SelfTestRunner.check("packworlds: " + d.id + " starts", false, e);
+            }
         });
         SelfTestRunner.then(5, "packworlds " + d.id + " load", overworld -> {
             WorldServer world = DimensionManager.getWorld(d.number);

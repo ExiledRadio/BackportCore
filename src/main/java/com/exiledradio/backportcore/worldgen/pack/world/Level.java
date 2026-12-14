@@ -87,6 +87,11 @@ public final class Level {
         return this.ground().bare(x, z);
     }
 
+    /** The same column block by block, from {@link #minY} up: 0 air, 1 a fluid, 2 the ground. */
+    public byte[] whole(int x, int z) {
+        return this.ground().whole(x, z);
+    }
+
     public int seaLevel() {
         return this.settings.seaLevel;
     }

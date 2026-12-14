@@ -289,7 +289,7 @@ public final class DataStructures {
 
     /** @return the structure of this id, or null if no pack has it. Since 1.9.0. */
     @Nullable
-    static synchronized JigsawDef structure(ResourceLocation id) {
+    public static synchronized JigsawDef structure(ResourceLocation id) {
         return STRUCTURES.get(id);
     }
 

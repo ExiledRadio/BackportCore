@@ -36,6 +36,11 @@ final class NoiseGround implements Ground {
     }
 
     @Override
+    public byte[] whole(int x, int z) {
+        return this.terrain.whole(x, z);
+    }
+
+    @Override
     public Numbers.Heights heights() {
         return this.terrain.seeds.heights;
     }

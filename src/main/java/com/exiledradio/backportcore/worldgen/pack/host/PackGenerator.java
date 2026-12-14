@@ -3,6 +3,8 @@ package com.exiledradio.backportcore.worldgen.pack.host;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.structure.DecorationRegion;
 import com.exiledradio.backportcore.structure.FreezeTopLayer;
+import com.exiledradio.backportcore.structure.StartRule;
+import com.exiledradio.backportcore.structure.StructureSource;
 import com.exiledradio.backportcore.structure.StructureSteps;
 import com.exiledradio.backportcore.terrain.ColumnTerrain;
 import com.exiledradio.backportcore.terrain.DecorationSource;
@@ -61,7 +63,8 @@ import java.util.concurrent.atomic.AtomicInteger;
  * terrain and features done (and those of every chunk around it that reach in); {@link #populate} adds what 1.12.2
  * still brings: its structures, the first animals, and other mods' generators.
  */
-public final class PackGenerator implements IChunkGenerator, ModernGeneration, DecorationSource, FeatureSource, TerrainSource, FreezeTopLayer.Climate {
+public final class PackGenerator implements IChunkGenerator, ModernGeneration, DecorationSource, FeatureSource, TerrainSource,
+        StructureSource, FreezeTopLayer.Climate {
     private static final int AHEAD = 4;
 
     public final PackDimension dimension;
@@ -75,6 +78,8 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
     private final Sections sections = new Sections();
     private final boolean sky;
     private final Structures112 structures;
+    /** What the pipeline is told of structures, or null without any. */
+    final Pipeline.Structures building;
     private final Random rand = new Random();
     private final Set<String> failed = new HashSet<String>();
     /** Waterlogged blocks of chunks not in the world yet. */
@@ -104,8 +109,9 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         // A chunk that waits takes about 4 bytes a block.
         long size = 256L * level.height * 4L + 20000L;
         int most = (int) Math.max(256L, Math.min(1536L, Runtime.getRuntime().maxMemory() / 12L / size));
-        this.pipeline = new Pipeline(level, this.workers, built ? new PackStructures() : null, this::failed, this.store, most);
-        this.structures = built ? new Structures112(world, this) : null;
+        this.building = built ? new PackStructures() : null;
+        this.pipeline = new Pipeline(level, this.workers, this.building, this::failed, this.store, most);
+        this.structures = built ? new Structures112(world, this, this.workers) : null;
         BackportCore.LOGGER.info("Data pack world generation: {} from its packs, y {} to {}, {} threads, at most {} chunks waiting.", dimension.id,
                 level.minY, level.minY + level.height - 1, threads, most);
     }
@@ -122,6 +128,12 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
 
     public Level level() {
         return this.level;
+    }
+
+    /** Null in a world without structures. */
+    @Nullable
+    Starts starts() {
+        return this.structures == null ? null : this.structures.starts;
     }
 
     public Pipeline pipeline() {
@@ -389,12 +401,18 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         };
     }
 
+    @Nullable
+    @Override
+    public StartRule startRule(World world, String kind) {
+        return world != this.world || this.structures == null ? null : this.structures.starts.rule(kind);
+    }
+
     // ---- packs' structures, step by step
 
     private final class PackStructures implements Pipeline.Structures {
         @Override
         public Sampler beard(int chunkX, int chunkZ) {
-            return null;
+            return PackGenerator.this.structures.beard(chunkX, chunkZ);
         }
 
         @Override
