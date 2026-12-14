@@ -1,5 +1,17 @@
 # 1.9.0 (in progress)
 
+*   Superflat worlds follow 26.4 (`worldgen.FlatWorlds.modern`, `FlatPresets`). New worlds only: a superflat world made before keeps its preset
+    code and everything it had.
+    *   The nine presets and the default list today's structures: strongholds in the default world; pillager outposts, ruined portals, mineshafts
+        and lava lakes in Overworld; shipwrecks and ocean ruins in Water World. The preset list and the customize screen give the new codes.
+    *   Villages, outposts, strongholds, temples, igloos, monuments, mineshafts, shipwrecks, ocean ruins and ruined portals stand where 26.4 puts
+        them for the seed, and `/locate` gives its coordinates. Villages of the same seed are 26.4's, house for house.
+    *   The world spawns at 0, 0 (it was up to a thousand blocks away), and in The Void on the platform.
+    *   No desert wells, fossils or dungeons, and snow lies on cold presets with decoration, as today.
+    *   Slimes come at today's rate in slime chunks (1.12.2 took three of four away), also on the ground of Overworld, Desert and Snowy Kingdom.
+    *   A preset code can list newer structures by name (`trial_chambers`) and data packs' sets by id (`somepack:towers`). Data packs' structures
+        stay out of the presets that do not list them.
+*   `/locate structure #minecraft:mineshaft`.
 *   Data packs' structures are built in 26.4's order (`structure.StructureSteps`): each in the decoration step its file names, in registry
     order, before that step's features. Trees, plants and snow come after them, so no tree stands inside a house and no leaves are left in
     its rooms. In Caves & Cliffs worlds they go into the chunk as its terrain is decorated (`StructureSteps.stamp`, `DecorationRegion`); in

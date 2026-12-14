@@ -2,8 +2,11 @@ package com.exiledradio.backportcore.locate;
 
 import com.exiledradio.backportcore.structure.NetherStructureSlots;
 import com.exiledradio.backportcore.structure.VanillaPlacements;
+import com.exiledradio.backportcore.worldgen.FlatWorlds;
 import com.exiledradio.backportcore.worldgen.ModernTemples;
 import com.exiledradio.backportcore.worldgen.StructurePlacements;
+
+import net.minecraft.util.math.BlockPos;
 
 /**
  * The structures 1.12.2 already has, under today's ids, so {@code /locate structure minecraft:stronghold} works
@@ -31,6 +34,7 @@ public final class VanillaLocate {
         legacy("minecraft:mansion", "Mansion");
         legacy("minecraft:end_city", "EndCity");
         legacy("minecraft:mineshaft", "Mineshaft");
+        StructureLocate.tag("minecraft:mineshaft", "minecraft:mineshaft");
         legacy("#minecraft:village", "Village");
 
         StructureLocate.placement("minecraft:nether_complexes/fortress", world -> {
@@ -59,6 +63,10 @@ public final class VanillaLocate {
     }
 
     private static void legacy(String idOrTag, final String name) {
-        StructureLocate.finder(idOrTag, (world, from) -> world.findNearestStructure(name, from, false));
+        StructureLocate.finder(idOrTag, (world, from) -> {
+            BlockPos found = world.findNearestStructure(name, from, false);
+            // Today's answer is the start chunk's lowest corner, 1.12.2's the chunk's middle.
+            return found == null || !FlatWorlds.modern(world) ? found : new BlockPos(found.getX() & ~15, found.getY(), found.getZ() & ~15);
+        });
     }
 }

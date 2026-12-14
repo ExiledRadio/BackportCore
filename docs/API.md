@@ -878,15 +878,22 @@ SpawnPrechecks.register(EntityGlowSquid.class, (world, pos) -> pos.getY() > worl
 
 A superflat world generates only what its preset lists. 1.12.2's options: `decoration` (the biome's decorator:
 flowers, grass, trees, ores, every feature), `village`, `stronghold`, `mineshaft`, `biome_1` (temples, witch huts,
-igloos), `oceanmonument` (these five only with structures on), `dungeon`, `lake`, `lava_lake`. Structures newer than
-1.12 have no option: today's superflat generates them only where a preset lists them (`structure_overrides`), and the
-default presets list villages at most, so the family never generates them in superflat. Pillager outposts are among
-them (today's default preset has villages only).
+igloos), `oceanmonument` (these five only with structures on), `dungeon`, `lake`, `lava_lake`. Since 1.9.0 a structure
+newer than 1.12 has its kind's name as its option (`pillager_outpost`, `ruined_portal`, `trial_chambers`) and a data
+pack's set its id (`somepack:towers`); none generates in a preset that does not list it, as with today's
+`structure_overrides`. `lakes` is today's lava lakes.
+
+`modern` (1.9.0) marks a code made for today's rules; `FlatPresets` has today's default and nine presets. In such a world
+`StartRules.of` gives 26.4's structure sets on the preset's biome, strongholds lie on the rings of seed 0, the spawn is at
+0, 0, and there are no fossils or desert wells. New worlds get it; a world with any other code keeps 1.12.2's rules.
+The ground stays at y 0. A rule with a height in it asks `FlatWorlds.todaysY(world, y)`: y - 64, or the `floor` a code
+names (`modern(floor=0)`: Water World and Redstone Ready, which leave out the 64 blocks 1.18 put under them).
 
 ```java
 if (!FlatWorlds.decoration(world)) return;                              // an IWorldGenerator or PopulateChunkEvent feature
 if (!FlatWorlds.structure(world, Structures.VILLAGE)) return;           // 1.14 villages follow `village`
 FlatWorlds.allows(world, FlatWorlds.DUNGEON);                           // any option; true outside superflat
+FlatWorlds.modern(world);                                               // made for today's rules (1.9.0)
 FlatWorlds.isFlat(world);                                               // the Overworld of a superflat world only
 ```
 
