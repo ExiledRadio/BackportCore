@@ -58,6 +58,15 @@ public abstract class TemplatePiece extends StructureComponent {
         updateBoundingBox();
     }
 
+    /**
+     * The piece's palette and the blocks its integrity leaves out go by where it stands, as today, and not by the
+     * layout's random. Call it when the piece is made, for a world that is today's block for block. Since 1.9.0.
+     */
+    public void byPosition() {
+        this.seed = 0L;
+        this.palette = -1;
+    }
+
     public ModernTemplate template() {
         return ModernTemplate.load(this.template);
     }

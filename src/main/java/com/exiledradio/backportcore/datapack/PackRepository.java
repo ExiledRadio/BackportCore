@@ -86,7 +86,7 @@ public final class PackRepository {
     public static final class Pack {
         public final String id;
         public final Source source;
-        /** The folder, {@code .zip} or {@code .jar}. */
+        /** The folder, {@code .zip} or {@code .jar}; a world's zip is unpacked ({@link UnpackedPacks}), and this is that folder. */
         public final File file;
         /** Where the pack starts inside {@link #file}: {@code ""}, or one top folder ({@code "MyPack/"}). */
         public final String base;
@@ -352,6 +352,7 @@ public final class PackRepository {
             if (packs == null) {
                 List<Pack> out = new ArrayList<Pack>();
                 scanFolder(new File(world, "datapacks"), Source.WORLD, out);
+                UnpackedPacks.tidy(world);
                 State state = readState(worldState(world));
                 applyState(out, state);
                 order(out, state);
@@ -465,6 +466,9 @@ public final class PackRepository {
                 return null;
             }
             String id = source.prefix + "/" + f.getName();
+            if (source == Source.WORLD && f.isFile()) {
+                f = UnpackedPacks.folder(f);
+            }
             PackMeta meta = PackMeta.NONE;
             String problem = null;
             boolean hasMeta = false;

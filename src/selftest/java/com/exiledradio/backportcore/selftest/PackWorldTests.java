@@ -35,6 +35,12 @@ final class PackWorldTests {
         SelfTestRunner.then(20, "packworlds list", world -> {
             all.addAll(PackWorlds.dimensions());
             SelfTestRunner.check("packworlds: the packs make dimensions", !all.isEmpty(), all);
+            // -Dbackportcore.selftest.packworlds.sites=<a file>: only these places, against the real worlds.
+            final String sites = System.getProperty("backportcore.selftest.packworlds.sites", "");
+            if (!sites.isEmpty()) {
+                sites(new java.io.File(sites), all);
+                return;
+            }
             for (final PackDimension d : all) {
                 one(d);
             }
@@ -45,6 +51,54 @@ final class PackWorldTests {
             }
         });
         // The steps of each dimension come after this one, as they are added while it runs.
+    }
+
+    /** Each line: a dimension, a chunk's x and z, chunks a side, and what stands there. Its blocks against 26.4's. */
+    private static void sites(java.io.File file, List<PackDimension> all) {
+        final java.io.File out = new java.io.File("packworlds-sites.txt");
+        out.delete();
+        List<String> lines;
+        try {
+            lines = java.nio.file.Files.readAllLines(file.toPath());
+        } catch (java.io.IOException e) {
+            SelfTestRunner.check("packworlds: sites", false, e);
+            return;
+        }
+        for (final String line : lines) {
+            final String[] w = line.split(" ");
+            SelfTestRunner.then(1, "packworlds site " + line, overworld -> {
+                WorldServer world = null;
+                for (PackDimension d : all) {
+                    if (d.id.equals(w[0])) {
+                        world = open(d);
+                    }
+                }
+                List<java.io.File> regions = new ArrayList<java.io.File>();
+                for (String one : System.getProperty("backportcore.selftest.packworlds.real", "").split(",")) {
+                    java.io.File region = new java.io.File(one, "dimensions/" + w[0].replace(':', '/') + "/region");
+                    if (region.isDirectory()) {
+                        regions.add(region);
+                    }
+                }
+                int x = Integer.parseInt(w[1]);
+                int z = Integer.parseInt(w[2]);
+                int side = Integer.parseInt(w[3]);
+                for (int cx = x - 1; cx <= x + side; cx++) {
+                    for (int cz = z - 1; cz <= z + side; cz++) {
+                        world.getChunkProvider().provideChunk(cx, cz);
+                    }
+                }
+                try {
+                    String said = "SITE " + line + ": " + PackWorldCheck.real(world, regions, x, z, side) + "\n";
+                    java.nio.file.Files.write(out.toPath(), said.getBytes(java.nio.charset.StandardCharsets.UTF_8), java.nio.file.StandardOpenOption.CREATE,
+                            java.nio.file.StandardOpenOption.APPEND);
+                    BackportCore.LOGGER.info("SELFTEST packworlds {}", said.substring(0, said.indexOf('\n')));
+                } catch (Exception e) {
+                    SelfTestRunner.check("packworlds: site " + line, false, e);
+                }
+                world.getChunkProvider().queueUnloadAll();
+            });
+        }
     }
 
     private static void commands(java.io.File file) {

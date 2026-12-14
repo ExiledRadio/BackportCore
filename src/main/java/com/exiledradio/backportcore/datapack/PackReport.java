@@ -184,7 +184,7 @@ public final class PackReport {
             e.notes.add("filter hides lower packs' files: " + p.meta.filters);
         }
         if (p.source == PackRepository.Source.WORLD && !p.file.isDirectory()) {
-            e.notes.add("a zipped world pack: Core reads folder world packs only, so far");
+            e.notes.add("a zipped world pack that could not be unpacked (see the log): it is not read");
         }
     }
 

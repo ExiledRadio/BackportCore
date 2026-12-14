@@ -14,8 +14,8 @@ effect at the next start). Code: `datapack`, `tag`, `loot`, `recipe`, `advanceme
 | `<world>/datapacks/` | everything below (1.9.0) | when the world opens; some of it again on `/reload` (below) |
 
 A pack is a folder, a `.zip` or a `.jar`, laid out as on its own version (`pack.mcmeta`, `data/<namespace>/...`). A
-zip with one top folder is read from inside it. A world's packs are read only as folders; the Data Packs screen
-unpacks zips when it makes the world.
+zip with one top folder is read from inside it. A world's zips are unpacked into its `backportcore/unpacked`
+folder as it opens (again when one changes), and read from there; the zips stay as they are.
 
 ### What `/reload` applies
 
