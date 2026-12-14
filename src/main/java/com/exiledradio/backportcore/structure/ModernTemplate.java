@@ -76,7 +76,26 @@ import java.util.Set;
  */
 public final class ModernTemplate {
 
-    private static final Map<ResourceLocation, ModernTemplate> CACHE = new HashMap<ResourceLocation, ModernTemplate>();
+    private static final Map<ResourceLocation, Held> CACHE = new HashMap<ResourceLocation, Held>();
+    /** Templates of more blocks than this go when memory runs short, and are read again when next needed. */
+    private static final int LARGE = 4096;
+
+    /** A template read once: for good, or a large one for as long as there is room. */
+    private static final class Held {
+        @Nullable
+        private final ModernTemplate kept;
+        private final java.lang.ref.SoftReference<ModernTemplate> soft;
+
+        Held(ModernTemplate template) {
+            this.kept = template.blocks.size() > LARGE ? null : template;
+            this.soft = new java.lang.ref.SoftReference<ModernTemplate>(template);
+        }
+
+        @Nullable
+        ModernTemplate get() {
+            return this.kept != null ? this.kept : this.soft.get();
+        }
+    }
     /** Templates read from the world's own files, or missing from every jar: read again by the next Generate. */
     private static final Set<ResourceLocation> FROM_WORLD = new LinkedHashSet<ResourceLocation>();
 
@@ -89,7 +108,7 @@ public final class ModernTemplate {
     /** Palettes: for each, the name and properties of every entry. */
     private final List<String[]> names = new ArrayList<String[]>();
     private final List<List<Map<String, String>>> props = new ArrayList<List<Map<String, String>>>();
-    private final List<Entry> blocks = new ArrayList<Entry>();
+    private final PackedBlocks blocks = new PackedBlocks();
     private final List<EntityEntry> entities = new ArrayList<EntityEntry>();
     private final List<DataMarker> markers = new ArrayList<DataMarker>();
     private final List<Jigsaw> jigsaws = new ArrayList<Jigsaw>();
@@ -107,6 +126,68 @@ public final class ModernTemplate {
             this.pos = pos;
             this.state = state;
             this.nbt = nbt;
+        }
+    }
+
+    /**
+     * The file's blocks in its order, 12 bytes each, and those with data apart: as objects they took 50, and a pack can
+     * have tens of millions.
+     */
+    private static final class PackedBlocks implements Iterable<Entry> {
+        private long[] positions = new long[16];
+        private int[] states = new int[16];
+        private final Map<Integer, NBTTagCompound> data = new HashMap<Integer, NBTTagCompound>();
+        private int size;
+
+        void add(BlockPos pos, int state, @Nullable NBTTagCompound nbt) {
+            if (this.size == this.states.length) {
+                resize(this.size * 2);
+            }
+            this.positions[this.size] = pos.toLong();
+            this.states[this.size] = state;
+            if (nbt != null) {
+                this.data.put(this.size, nbt);
+            }
+            this.size++;
+        }
+
+        private void resize(int length) {
+            this.positions = java.util.Arrays.copyOf(this.positions, length);
+            this.states = java.util.Arrays.copyOf(this.states, length);
+        }
+
+        /** The last block is in. */
+        void trim() {
+            resize(Math.max(1, this.size));
+        }
+
+        int size() {
+            return this.size;
+        }
+
+        boolean isEmpty() {
+            return this.size == 0;
+        }
+
+        @Override
+        public java.util.Iterator<Entry> iterator() {
+            return new java.util.Iterator<Entry>() {
+                private int at;
+
+                @Override
+                public boolean hasNext() {
+                    return this.at < PackedBlocks.this.size;
+                }
+
+                @Override
+                public Entry next() {
+                    if (this.at >= PackedBlocks.this.size) {
+                        throw new java.util.NoSuchElementException();
+                    }
+                    int i = this.at++;
+                    return new Entry(BlockPos.fromLong(PackedBlocks.this.positions[i]), PackedBlocks.this.states[i], PackedBlocks.this.data.get(i));
+                }
+            };
         }
     }
 
@@ -209,8 +290,9 @@ public final class ModernTemplate {
                 this.jigsaws.add(jigsaw(pos, this.props.get(0).get(state), nbt));
                 continue;
             }
-            this.blocks.add(new Entry(pos, state, nbt));
+            this.blocks.add(pos, state, nbt);
         }
+        this.blocks.trim();
 
         NBTTagList entityList = tag.getTagList("entities", Constants.NBT.TAG_COMPOUND);
         for (int i = 0; i < entityList.tagCount(); i++) {
@@ -281,7 +363,8 @@ public final class ModernTemplate {
      */
     public static ModernTemplate load(ResourceLocation id) {
         synchronized (CACHE) {
-            ModernTemplate known = CACHE.get(id);
+            Held held = CACHE.get(id);
+            ModernTemplate known = held == null ? null : held.get();
             if (known != null) {
                 return known;
             }
@@ -297,7 +380,7 @@ public final class ModernTemplate {
             template = read(id, tag);
         }
         synchronized (CACHE) {
-            CACHE.put(id, template);
+            CACHE.put(id, new Held(template));
             if (fromWorld[0]) {
                 FROM_WORLD.add(id);
             }
