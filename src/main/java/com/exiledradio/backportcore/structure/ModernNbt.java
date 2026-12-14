@@ -1173,7 +1173,7 @@ public final class ModernNbt {
         }
         NBTTagList messages = (NBTTagList) tile.getCompoundTag("front_text").getTag("messages");
         for (int i = 0; i < 4; i++) {
-            NBTBase line = messages != null && i < messages.tagCount() ? messages.get(i) : new NBTTagString("");
+            NBTBase line = messages != null && i < messages.tagCount() ? com.exiledradio.backportcore.mcfunction.nbt.Snbt.unwrap(messages.get(i)) : new NBTTagString("");
             tile.setString("Text" + (i + 1), json(line));
         }
         tile.removeTag("front_text");
@@ -1208,7 +1208,7 @@ public final class ModernNbt {
             JsonArray a = new JsonArray();
             NBTTagList list = (NBTTagList) tag;
             for (int i = 0; i < list.tagCount(); i++) {
-                a.add(jsonOf(list.get(i)));
+                a.add(jsonOf(com.exiledradio.backportcore.mcfunction.nbt.Snbt.unwrap(list.get(i))));
             }
             return a;
         }

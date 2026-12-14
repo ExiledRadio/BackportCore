@@ -65,7 +65,7 @@ final class Nbt {
             JsonArray a = new JsonArray();
             NBTTagList list = (NBTTagList) tag;
             for (int i = 0; i < list.tagCount(); i++) {
-                a.add(toJson(list.get(i)));
+                a.add(toJson(com.exiledradio.backportcore.mcfunction.nbt.Snbt.unwrap(list.get(i))));
             }
             return a;
         }

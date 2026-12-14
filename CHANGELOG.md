@@ -15,7 +15,9 @@
 *   **`equippable` and `glider`**: an item with them is worn in its slot, goes on by right click, shows its equipment asset (armor, wings, dyes,
     trims, camera overlay) and glides (`worn`, P196).
 *   Today's syntax works in chat's `/give` and `/time` with Update Aquatic Backport too. Its own versions of the two were left out.
-*   A lore line that is a translation key shows its text, in its color.
+*   A lore line that is a translation key shows its text, in its color. Lists of plain and styled lines written in a command
+    (`[{text:"a"},"b"]`) keep the plain ones.
+*   `!equippable` and `!glider` take an item's own off: such a helmet is not worn, such an elytra does not glide.
 *   `/reload` reads packs' structure templates (`.nbt`) again, as in 26.4.
 *   F3's "Post Effects" line (26.4) in place of "Shader:".
 *   Data packs' structures are built in 26.4's order (`structure.StructureSteps`): each in the decoration step its file names, in registry
