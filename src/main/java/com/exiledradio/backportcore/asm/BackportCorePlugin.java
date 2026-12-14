@@ -54,6 +54,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             BuiltinWaterTransformer.class.getName(),
             ExtendedFluidStatesTransformer.class.getName(),
             FluidDisplaceTransformer.class.getName(),
+            FluidReadsTransformer.class.getName(),
             QuarkCandlesTransformer.class.getName(),
             OtgWorldTypeTransformer.class.getName(),
             SeaSerpentWaterTransformer.class.getName(),
