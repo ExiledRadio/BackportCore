@@ -139,6 +139,12 @@ final class StandIns {
         return r == null ? id : r;
     }
 
+    /** @return true for a block, item or text display: today's game lets a click through it */
+    boolean clickedThrough(int id) {
+        Stand s = this.stands.get(id);
+        return s != null && (s.kind == Kind.BLOCK || s.kind == Kind.ITEM || s.kind == Kind.TEXT);
+    }
+
     // ---- spawning
 
     /**

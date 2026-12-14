@@ -158,6 +158,16 @@ final class WorldPackTests {
             check("worldpacks: counts", WorldRecipes.added == 1 && WorldRecipes.replaced == 1 && WorldRecipes.removed == 1 && WorldRecipes.smelting == 1,
                     WorldRecipes.added + "/" + WorldRecipes.replaced + "/" + WorldRecipes.removed + "/" + WorldRecipes.smelting);
             serverIds = WorldRecipes.ids();
+
+            // Files packs ask for many times a tick are read once, until the packs are read again.
+            String[] predicates = {"predicate", "predicates"};
+            check("worldpacks: no such file", com.exiledradio.backportcore.datapack.PackFiles.find(predicates, "bcst:later") == null);
+            write(new File(p, "data/bcst/predicate/later.json"), "{\"condition\":\"minecraft:random_chance\",\"chance\":1}");
+            check("worldpacks: a file added is not seen before a reload", com.exiledradio.backportcore.datapack.PackFiles.find(predicates, "bcst:later") == null);
+            PackRepository.reload();
+            Object found = com.exiledradio.backportcore.datapack.PackFiles.find(predicates, "bcst:later");
+            check("worldpacks: but after one, and then read once", found != null && found == com.exiledradio.backportcore.datapack.PackFiles.find(predicates, "bcst:later"));
+            check("worldpacks: in the old folder's name too", com.exiledradio.backportcore.datapack.PackFiles.find(new String[] {"predicates", "predicate"}, "bcst:later") != null);
         });
 
         then(1, "worldpacks: the same ids after /reload", world -> {

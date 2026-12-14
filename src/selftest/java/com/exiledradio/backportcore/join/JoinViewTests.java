@@ -325,6 +325,20 @@ public final class JoinViewTests {
             check(who + ": an anvil's box: its own name is no new one", JoinItems.anvilName(c.getDisplayName(), s).isEmpty(), c.getDisplayName());
             check(who + ": a name typed after it keeps no codes", "My Block".equals(JoinItems.anvilName("§rMy Block", s))
                     && "Other".equals(JoinItems.anvilName("Other", s)), JoinItems.anvilName("§rMy Block", s));
+            NBTTagList in = new NBTTagList();
+            for (ItemStack each : new ItemStack[] {s, pick, new ItemStack(Items.DIAMOND, 3)}) {
+                NBTTagCompound one = each.writeToNBT(new NBTTagCompound());
+                one.setByte("Slot", (byte) (in.tagCount() * 2));
+                in.appendTag(one);
+            }
+            ItemStack box = new ItemStack(net.minecraft.init.Blocks.PURPLE_SHULKER_BOX);
+            box.getOrCreateSubCompound("BlockEntityTag").setTag("Items", in);
+            stack(view, who, "a full shulker box", box);
+            NBTTagList listed = sent(view, box).getSubCompound("BlockEntityTag").getTagList("Items", 10);
+            ItemStack first = new ItemStack(listed.getCompoundTagAt(0));
+            check(who + ": its tooltip lists what is in it", listed.tagCount() == 3 && !first.isEmpty() && view.item(Item.getIdFromItem(first.getItem()))
+                    && first.getCount() == 64 && first.getDisplayName().contains(s.getDisplayName()) && listed.getCompoundTagAt(1).getByte("Slot") == 2
+                    && new ItemStack(listed.getCompoundTagAt(2)).getItem() == Items.DIAMOND, listed);
             ItemStack forged = new ItemStack(Items.STICK);
             NBTTagCompound tag = new NBTTagCompound();
             NBTTagCompound none = new NBTTagCompound();

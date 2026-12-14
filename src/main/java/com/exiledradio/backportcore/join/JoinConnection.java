@@ -8,6 +8,9 @@ import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelPromise;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityList;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.ContainerEnchantment;
@@ -15,6 +18,7 @@ import net.minecraft.inventory.ContainerMerchant;
 import net.minecraft.inventory.ContainerRepair;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemMonsterPlacer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.network.Packet;
@@ -27,13 +31,17 @@ import net.minecraft.network.play.client.CPacketPlayerTryUseItem;
 import net.minecraft.network.play.client.CPacketPlayerTryUseItemOnBlock;
 import net.minecraft.network.play.client.CPacketUseEntity;
 import net.minecraft.network.play.server.SPacketBlockChange;
+import net.minecraft.network.play.server.SPacketHeldItemChange;
 import net.minecraft.network.play.server.SPacketOpenWindow;
 import net.minecraft.network.play.server.SPacketSetSlot;
 import net.minecraft.network.play.server.SPacketWindowProperty;
 import net.minecraft.util.ChatAllowedCharacters;
+import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
 import java.io.IOException;
@@ -64,6 +72,14 @@ final class JoinConnection extends ChannelDuplexHandler {
     /** What an anvil's box last held, and the window it was in. */
     private String typed = "";
     private int typedIn = -1;
+    /** The hand of the click on a display that was the packet before. */
+    private EnumHand through;
+    /** Whether the block behind a display took the last click. On the server's thread. */
+    private boolean usedBehind;
+    /** Counts clicks in windows, so that only the last of several in a row is followed by the whole window. */
+    private int clicks;
+    /** The window in which the client has seen stand-ins. */
+    private int fittedWindow = -1;
     /** Problems logged: the first few of a connection, not one per packet. */
     private int problems;
 
@@ -167,6 +183,7 @@ final class JoinConnection extends ChannelDuplexHandler {
     @Override
     public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
         Runnable after = null;
+        EnumHand through = null;
         try {
             if (msg instanceof CPacketClickWindow) {
                 CLICKED.set(msg, JoinItems.in(((CPacketClickWindow) msg).getClickedItem()));
@@ -176,13 +193,34 @@ final class JoinConnection extends ChannelDuplexHandler {
                         results();
                     }
                 };
+                settleAfterLast(ctx);
             } else if (msg instanceof CPacketCreativeInventoryAction) {
-                CREATIVE.set(msg, JoinItems.in(((CPacketCreativeInventoryAction) msg).getStack()));
+                final CPacketCreativeInventoryAction p = (CPacketCreativeInventoryAction) msg;
+                ItemStack real = JoinItems.in(p.getStack());
+                if (real == p.getStack() && !real.isEmpty() && real.getCount() == 1 && p.getSlotId() >= 36 && p.getSlotId() <= 44) {
+                    later(new Runnable() {
+                        @Override
+                        public void run() {
+                            picked(p);
+                        }
+                    });
+                }
+                CREATIVE.set(msg, real);
             } else if (msg instanceof CPacketUseEntity) {
                 int id = ENTITY.getInt(msg);
                 int real = this.packets.stands.real(id);
                 if (real != id) {
                     ENTITY.setInt(msg, real);
+                }
+                if (this.packets.stands.clickedThrough(real)) {
+                    through = ((CPacketUseEntity) msg).getAction() == CPacketUseEntity.Action.INTERACT ? ((CPacketUseEntity) msg).getHand() : null;
+                    final CPacketUseEntity p = (CPacketUseEntity) msg;
+                    later(new Runnable() {
+                        @Override
+                        public void run() {
+                            clickBehind(p);
+                        }
+                    });
                 }
             } else if (msg instanceof CPacketCustomPayload && "MC|ItemName".equals(((CPacketCustomPayload) msg).getChannelName())) {
                 final CPacketCustomPayload p = (CPacketCustomPayload) msg;
@@ -212,10 +250,26 @@ final class JoinConnection extends ChannelDuplexHandler {
                 after = held(((CPacketPlayerTryUseItemOnBlock) msg).getHand());
             } else if (msg instanceof CPacketPlayerTryUseItem) {
                 after = held(((CPacketPlayerTryUseItem) msg).getHand());
+                if (((CPacketPlayerTryUseItem) msg).getHand() == this.through) {
+                    // The client uses the item itself too, as what it clicked did nothing: not when what is behind did.
+                    final CPacketPlayerTryUseItem p = (CPacketPlayerTryUseItem) msg;
+                    this.through = null;
+                    later(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (!usedBehind) {
+                                net.processTryUseItem(p);
+                            }
+                        }
+                    });
+                    later(after);
+                    return;
+                }
             }
         } catch (RuntimeException e) {
             problem("Could not read a " + msg.getClass().getSimpleName() + " of a player", e);
         }
+        this.through = through;
         super.channelRead(ctx, msg);
         if (after != null) {
             // The packet itself waits for the server's thread too: this comes after it.
@@ -269,6 +323,196 @@ final class JoinConnection extends ChannelDuplexHandler {
         this.net.sendPacket(new SPacketSetSlot(open.windowId, 2, open.getSlot(2).getStack()));
     }
 
+    /** The last of the clicks in a row was some time ago: {@link #settle}. */
+    private void settleAfterLast(ChannelHandlerContext ctx) {
+        final int click = ++this.clicks;
+        ctx.executor().schedule(new Runnable() {
+            @Override
+            public void run() {
+                if (click == clicks) {
+                    later(new Runnable() {
+                        @Override
+                        public void run() {
+                            settle();
+                        }
+                    });
+                }
+            }
+        }, 250L, TimeUnit.MILLISECONDS);
+    }
+
+    /**
+     * The client works out each click itself, and vanilla's server says no more when both agree on the stack clicked. By
+     * its stand-ins a shift click may go elsewhere (into a furnace's fuel, a beacon): it is told what is where.
+     */
+    private void settle() {
+        EntityPlayerMP player = this.net.player;
+        if (player.hasDisconnected()) {
+            return;
+        }
+        Container open = player.openContainer;
+        boolean fitted = this.fittedWindow == open.windowId || JoinItems.changes(view(), player.inventory.getItemStack());
+        for (int i = 0; !fitted && i < open.inventorySlots.size(); i++) {
+            fitted = JoinItems.changes(view(), open.inventorySlots.get(i).getStack());
+        }
+        if (fitted) {
+            this.fittedWindow = open.windowId;
+            player.sendContainerToPlayer(open);
+        }
+    }
+
+    /**
+     * Creative mode's pick block is the client's own work: from a stand-in it makes a stand-in's item. The same stack can
+     * come from the creative screen, whose packet is the same, so only the one such a pick of what the player looks at
+     * makes is taken for it.
+     */
+    private void picked(CPacketCreativeInventoryAction p) {
+        EntityPlayerMP player = this.net.player;
+        if (!player.interactionManager.isCreative()) {
+            return;
+        }
+        try {
+            ItemStack real = lookedAt(player, p.getStack());
+            if (real.isEmpty()) {
+                return;
+            }
+            final int slot = p.getSlotId();
+            for (int i = 0; i < 9; i++) {
+                if (i != slot - 36 && ItemStack.areItemStacksEqual(one(player.inventory.mainInventory.get(i)), real)) {
+                    // It is in the hotbar already: vanilla turns to it.
+                    CREATIVE.set(p, player.inventory.mainInventory.get(slot - 36).copy());
+                    final int held = i;
+                    later(new Runnable() {
+                        @Override
+                        public void run() {
+                            net.player.inventory.currentItem = held;
+                            net.sendPacket(new SPacketSetSlot(0, slot, net.player.inventoryContainer.getSlot(slot).getStack()));
+                            net.sendPacket(new SPacketHeldItemChange(held));
+                        }
+                    });
+                    return;
+                }
+            }
+            ItemStack had = player.inventory.mainInventory.get(slot - 36);
+            CREATIVE.set(p, ItemStack.areItemStacksEqual(one(had), real) ? had.copy() : real);
+            later(new Runnable() {
+                @Override
+                public void run() {
+                    net.sendPacket(new SPacketSetSlot(0, slot, net.player.inventoryContainer.getSlot(slot).getStack()));
+                }
+            });
+        } catch (RuntimeException | IllegalAccessException e) {
+            problem("Could not pick what a player looks at", e);
+        }
+    }
+
+    private static ItemStack one(ItemStack stack) {
+        ItemStack out = stack.copy();
+        if (!out.isEmpty()) {
+            out.setCount(1);
+        }
+        return out;
+    }
+
+    /**
+     * A click on a display's stand-in is one on what is behind it, as today's displays are never in the way. A block is
+     * used, and broken in creative mode; digging one is the client's to begin.
+     */
+    private void clickBehind(CPacketUseEntity p) {
+        EntityPlayerMP player = this.net.player;
+        if (p.getAction() == CPacketUseEntity.Action.INTERACT && p.getHand() == EnumHand.MAIN_HAND) {
+            this.usedBehind = false;
+        }
+        RayTraceResult seen = look(player);
+        if (seen == null) {
+            return;
+        }
+        try {
+            if (seen.entityHit != null) {
+                ENTITY.setInt(p, seen.entityHit.getEntityId());
+                return;
+            }
+            BlockPos pos = seen.getBlockPos();
+            if (this.net.player.getServer().isBlockProtected(player.world, pos, player) || !player.world.getWorldBorder().contains(pos)) {
+                return;
+            }
+            if (p.getAction() == CPacketUseEntity.Action.ATTACK) {
+                if (player.interactionManager.isCreative()) {
+                    this.net.processPlayerDigging(digging(CPacketPlayerDigging.Action.START_DESTROY_BLOCK, pos, seen.sideHit));
+                }
+            } else if (p.getAction() == CPacketUseEntity.Action.INTERACT && !this.usedBehind) {
+                Vec3d at = seen.hitVec.subtract(pos.getX(), pos.getY(), pos.getZ());
+                this.usedBehind = player.interactionManager.processRightClickBlock(player, player.world, player.getHeldItem(p.getHand()), p.getHand(), pos,
+                        seen.sideHit, (float) at.x, (float) at.y, (float) at.z) == EnumActionResult.SUCCESS;
+                if (this.usedBehind) {
+                    player.swingArm(p.getHand());
+                    // The client took nothing from its hand.
+                    player.sendContainerToPlayer(player.inventoryContainer);
+                }
+            }
+        } catch (RuntimeException | IllegalAccessException e) {
+            problem("Could not click behind a display", e);
+        }
+    }
+
+    private static CPacketPlayerDigging digging(CPacketPlayerDigging.Action action, BlockPos pos, EnumFacing side) {
+        // Its other constructor is on clients only.
+        PacketBuffer b = new PacketBuffer(Unpooled.buffer());
+        b.writeEnumValue(action).writeBlockPos(pos).writeByte(side.getIndex());
+        CPacketPlayerDigging out = new CPacketPlayerDigging();
+        try {
+            out.readPacketData(b);
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        return out;
+    }
+
+    /** @return the block or entity the player looks at, or null */
+    private static RayTraceResult look(EntityPlayerMP player) {
+        Vec3d eye = player.getPositionEyes(1.0F);
+        double reach = player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue();
+        Vec3d look = player.getLook(1.0F);
+        Vec3d end = eye.add(look.scale(reach));
+        RayTraceResult hit = player.world.rayTraceBlocks(eye, end, false, false, true);
+        if (hit != null && hit.typeOfHit != RayTraceResult.Type.BLOCK) {
+            hit = null;
+        }
+        double far = hit == null ? reach : hit.hitVec.distanceTo(eye);
+        for (Entity e : player.world.getEntitiesWithinAABBExcludingEntity(player, player.getEntityBoundingBox().expand(look.x * reach, look.y * reach, look.z * reach).grow(1.0D))) {
+            RayTraceResult r = e.canBeCollidedWith() ? e.getEntityBoundingBox().grow(e.getCollisionBorderSize()).calculateIntercept(eye, end) : null;
+            if (r != null && r.hitVec.distanceTo(eye) < far) {
+                far = r.hitVec.distanceTo(eye);
+                hit = new RayTraceResult(e, r.hitVec);
+            }
+        }
+        return hit;
+    }
+
+    /** @return the real item of the stand-in looked at, when picking that would give {@code shown}; else nothing */
+    private ItemStack lookedAt(EntityPlayerMP player, ItemStack shown) {
+        RayTraceResult hit = look(player);
+        if (hit == null) {
+            return ItemStack.EMPTY;
+        }
+        if (hit.entityHit != null) {
+            return shown.getItem() instanceof ItemMonsterPlacer && !view().entity(EntityList.getID(hit.entityHit.getClass()))
+                    ? hit.entityHit.getPickedResult(hit) : ItemStack.EMPTY;
+        }
+        BlockPos pos = hit.getBlockPos();
+        IBlockState real = player.world.getBlockState(pos);
+        IBlockState near = view().shown(real);
+        if (near == real) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack made = near.getBlock().getPickBlock(near, hit, player.world, pos, player);
+        if (made.getItem() != shown.getItem() || made.getItemDamage() != shown.getItemDamage()) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack out = real.getBlock().getPickBlock(real, hit, player.world, pos, player);
+        return out.isEmpty() ? out : one(out);
+    }
+
     /**
      * The client broke at once what takes the server longer, and says no more of it: the server goes on as for any client
      * that is done too early, which sees the block again until its time is up.
@@ -281,16 +525,7 @@ final class JoinConnection extends ChannelDuplexHandler {
         IBlockState real = player.world.getBlockState(pos);
         IBlockState shown = view().shown(real);
         if (shown != real && atOnce(shown, player, pos)) {
-            // Its other constructor is on clients only.
-            PacketBuffer b = new PacketBuffer(Unpooled.buffer());
-            b.writeEnumValue(CPacketPlayerDigging.Action.STOP_DESTROY_BLOCK).writeBlockPos(pos).writeByte(side.getIndex());
-            CPacketPlayerDigging stop = new CPacketPlayerDigging();
-            try {
-                stop.readPacketData(b);
-            } catch (IOException e) {
-                throw new IllegalStateException(e);
-            }
-            this.net.processPlayerDigging(stop);
+            this.net.processPlayerDigging(digging(CPacketPlayerDigging.Action.STOP_DESTROY_BLOCK, pos, side));
         }
     }
 

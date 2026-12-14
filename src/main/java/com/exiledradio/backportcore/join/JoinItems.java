@@ -38,7 +38,7 @@ public final class JoinItems {
         Item item = stack.getItem();
         boolean known = view.item(Item.getIdFromItem(item));
         NBTTagCompound tag = stack.getTagCompound();
-        if (known && (tag == null || !lacks(view, tag, "ench") && !lacks(view, tag, "StoredEnchantments"))) {
+        if (known && (tag == null || !lacks(view, tag, "ench") && !lacks(view, tag, "StoredEnchantments") && !holds(view, tag))) {
             return stack;
         }
         // What a client with everything would be sent: its share tag.
@@ -53,6 +53,7 @@ public final class JoinItems {
 
         ItemStack out;
         if (known) {
+            inside(view, shown);
             out = new ItemStack(item, stack.getCount(), stack.getItemDamage());
         } else {
             int[] near = view.nearestItem(item, stack.getItemDamage());
@@ -88,6 +89,50 @@ public final class JoinItems {
         shown.setTag(REAL, whole);
         out.setTagCompound(shown);
         return out;
+    }
+
+    /** @return true when the client would see another stack than this one */
+    static boolean changes(ClientView view, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return false;
+        }
+        NBTTagCompound tag = stack.getTagCompound();
+        return !view.item(Item.getIdFromItem(stack.getItem()))
+                || tag != null && (lacks(view, tag, "ench") || lacks(view, tag, "StoredEnchantments") || holds(view, tag));
+    }
+
+    /** @return true for a shulker box (or a chest picked whole) with something in it the client lacks */
+    private static boolean holds(ClientView view, NBTTagCompound tag) {
+        if (!tag.hasKey("BlockEntityTag", 10)) {
+            return false;
+        }
+        NBTTagList items = tag.getCompoundTag("BlockEntityTag").getTagList("Items", 10);
+        for (int i = 0; i < items.tagCount(); i++) {
+            if (changes(view, new ItemStack(items.getCompoundTagAt(i)))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** The stacks in a shulker box, which its tooltip lists: each as it is sent by itself. */
+    private static void inside(ClientView view, NBTTagCompound shown) {
+        if (!holds(view, shown)) {
+            return;
+        }
+        NBTTagList items = shown.getCompoundTag("BlockEntityTag").getTagList("Items", 10);
+        for (int i = 0; i < items.tagCount(); i++) {
+            NBTTagCompound one = items.getCompoundTagAt(i);
+            ItemStack real = new ItemStack(one);
+            ItemStack out = out(view, real);
+            if (out != real) {
+                NBTTagCompound sent = out.writeToNBT(new NBTTagCompound());
+                // The box's own copy has the real ones.
+                sent.getCompoundTag("tag").removeTag(REAL);
+                sent.setTag("Slot", one.getTag("Slot") == null ? new net.minecraft.nbt.NBTTagByte((byte) i) : one.getTag("Slot"));
+                items.set(i, sent);
+            }
+        }
     }
 
     /** @return the stack's name in the server's words, as a client that knows it would show it */
