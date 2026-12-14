@@ -167,6 +167,11 @@ public final class Level {
         return this.ground().whole(x, z);
     }
 
+    /** The heights the terrain has, which structures and features count from. */
+    public com.exiledradio.backportcore.worldgen.pack.gen.Numbers.Heights heights() {
+        return this.ground().heights();
+    }
+
     public int seaLevel() {
         return this.settings == null ? FlatGround.SEA_LEVEL : this.settings.seaLevel;
     }

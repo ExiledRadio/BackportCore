@@ -243,6 +243,14 @@ public final class PackWorlds {
         return generator(world).level().whole(x, z);
     }
 
+    /** @return the lowest y, the height and the sea level of the terrain its packs make, or null where they make none. Since 1.9.0. */
+    @Nullable
+    public static int[] terrain(net.minecraft.world.World world) {
+        PackGenerator g = generator(world);
+        com.exiledradio.backportcore.worldgen.pack.gen.Numbers.Heights h = g == null ? null : g.level().heights();
+        return h == null ? null : new int[] {h.minY, h.height, h.seaLevel};
+    }
+
     /** The lowest y of {@link #column}. Since 1.9.0. */
     public static int columnBottom(net.minecraft.world.World world) {
         return generator(world).level().minY;
