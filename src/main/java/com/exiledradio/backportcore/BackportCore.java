@@ -160,6 +160,7 @@ public final class BackportCore {
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.entity.HangingRules());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.entity.LeadSync());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.worn.Equippables());
+        com.exiledradio.backportcore.worn.AnimalGear.init();
         com.exiledradio.backportcore.settings.SettingsNetwork.init();
         com.exiledradio.backportcore.presentation.CommandUsageNetwork.init();
         // The Game Rules screen's server side and Create World's chosen rules (gamerules/).
@@ -352,16 +353,19 @@ public final class BackportCore {
         com.exiledradio.backportcore.util.VanillaReplacements.check();
         com.exiledradio.backportcore.util.PatchCheck.check();
         // Structures from today's data files, after every backport registered the structures it generates itself.
-        com.exiledradio.backportcore.structure.DataStructures.load();
-        // Other mods' structures on today's grids (spacing/), after every mod registered its world generators.
-        com.exiledradio.backportcore.spacing.StructureSpacing.load();
-        // Today's tags (tag/Tags): each worked out once, so a missing entry is in the log now.
-        com.exiledradio.backportcore.tag.Tags.loadComplete();
-        // Data-driven registries (datapack/registry): variants, trims, paintings, banners, songs, damage types,
-        // trades. Before the client's trim atlas below.
-        com.exiledradio.backportcore.datapack.registry.DataRegistries.load();
-        // Data pack enchantment values from the global packs, once the tags are known.
-        com.exiledradio.backportcore.enchantment.ModernEnchantments.load(false);
+        // Each of these reads the drop-in packs through: their folders are read once for all (datapack/PackFolders).
+        com.exiledradio.backportcore.datapack.PackFolders.<RuntimeException>once(() -> {
+            com.exiledradio.backportcore.structure.DataStructures.load();
+            // Other mods' structures on today's grids (spacing/), after every mod registered its world generators.
+            com.exiledradio.backportcore.spacing.StructureSpacing.load();
+            // Today's tags (tag/Tags): each worked out once, so a missing entry is in the log now.
+            com.exiledradio.backportcore.tag.Tags.loadComplete();
+            // Data-driven registries (datapack/registry): variants, trims, paintings, banners, songs, damage types,
+            // trades. Before the client's trim atlas below.
+            com.exiledradio.backportcore.datapack.registry.DataRegistries.load();
+            // Data pack enchantment values from the global packs, once the tags are known.
+            com.exiledradio.backportcore.enchantment.ModernEnchantments.load(false);
+        });
         // Today's translation keys for vanilla's names, which packs write in text (mcfunction/text/ModernKeys).
         if (event.getSide().isClient()) {
             com.exiledradio.backportcore.mcfunction.client.ModernKeysClient.loadComplete();
@@ -478,6 +482,7 @@ public final class BackportCore {
         // Today's command engine, once every mod's commands exist; then the packs' functions (mcfunction/).
         com.exiledradio.backportcore.mcfunction.ModernFunctions.serverStarted(
                 net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance());
+        com.exiledradio.backportcore.datapack.WorldPacks.serverStarted();
         com.exiledradio.backportcore.seedcheck.OverworldDump.serverStarted(
                 net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance());
     }

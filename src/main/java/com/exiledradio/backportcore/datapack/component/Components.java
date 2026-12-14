@@ -412,6 +412,11 @@ public final class Components {
         return bag != null && bag.hasKey("!" + full(id));
     }
 
+    /** @return today's id of a registered trim pattern or material: a family mod's copy of a vanilla one under {@code minecraft:} */
+    public static String trimId(net.minecraft.util.ResourceLocation registered) {
+        return StandardComponents.vanillaTrim(registered.toString());
+    }
+
     /** @return the kept component {@code id} as it lies in the {@link #BAG} (one tag lookup), or null */
     @Nullable
     public static net.minecraft.nbt.NBTBase kept(ItemStack stack, String id) {

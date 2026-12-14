@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.datapack.PackFolders;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.datapack.PackFormats;
 import com.exiledradio.backportcore.datapack.PackMeta;
@@ -111,17 +112,31 @@ public final class DataPacks {
 
     private static final class FolderRoot extends Root {
         final File dir;
+        /**
+         * The packs' files as the world opened or {@code /reload} ran, or null. World generation's are read only then,
+         * and a jigsaw structure asks every pack for every one of its pieces while chunks generate.
+         */
+        @Nullable
+        private final Map<File, PackFolders.Child> known;
 
         FolderRoot(File dir, String base) {
             super(dir.getName(), base);
             this.dir = dir;
+            this.known = PackFolders.files(dir);
+        }
+
+        File file(String path) {
+            return new File(this.dir, this.base + path);
         }
 
         @Nullable
         @Override
         InputStream open(String path) throws IOException {
-            File f = new File(this.dir, this.base + path);
-            return f.isFile() ? new FileInputStream(f) : null;
+            File f = file(path);
+            if (this.known != null && worldgen(path) && !this.known.containsKey(f)) {
+                return null;
+            }
+            return PackFolders.isFile(f) ? PackFolders.open(f) : null;
         }
 
         @Override
@@ -134,15 +149,11 @@ public final class DataPacks {
         }
 
         private static void walk(File dir, String path, List<String> out) {
-            File[] children = dir.listFiles();
-            if (children == null) {
-                return;
-            }
-            for (File c : children) {
-                if (c.isDirectory()) {
-                    walk(c, path + c.getName() + "/", out);
+            for (PackFolders.Child c : PackFolders.list(dir)) {
+                if (c.directory) {
+                    walk(c.file, path + c.name() + "/", out);
                 } else {
-                    out.add(path + c.getName());
+                    out.add(path + c.name());
                 }
             }
         }
@@ -803,12 +814,7 @@ public final class DataPacks {
     private static void collect(Root root, String folder, String ext, Map<ResourceLocation, String> out) throws IOException {
         if (root instanceof FolderRoot) {
             File data = new File(((FolderRoot) root).dir, root.base + "data");
-            File[] namespaces = data.listFiles(File::isDirectory);
-            if (namespaces == null) {
-                return;
-            }
-            Arrays.sort(namespaces);
-            for (File ns : namespaces) {
+            for (File ns : PackFolders.folders(data)) {
                 String prefix = "data/" + ns.getName() + "/" + folder;
                 for (String path : root.list(prefix)) {
                     add(path, folder, ext, out);
@@ -869,6 +875,31 @@ public final class DataPacks {
             this.path = path;
             this.root = root;
             this.dropIn = dropIn;
+        }
+
+        /** @return true for a drop-in or world pack's file, false for a mod's */
+        boolean inPack() {
+            return this.dropIn != null;
+        }
+
+        /** @return a folder pack's file, or null for one in an archive or a mod's */
+        @Nullable
+        File file() {
+            Root r = this.dropIn;
+            if (r instanceof LayeredRoot) {
+                List<Root> layers = ((LayeredRoot) r).layers;
+                for (int i = layers.size() - 1; i >= 0; i--) {
+                    if (!(layers.get(i) instanceof FolderRoot)) {
+                        return null;
+                    }
+                    File f = ((FolderRoot) layers.get(i)).file(this.path);
+                    if (PackFolders.isFile(f)) {
+                        return f;
+                    }
+                }
+                return null;
+            }
+            return r instanceof FolderRoot ? ((FolderRoot) r).file(this.path) : null;
         }
 
         /** @return the file's bytes, or null if it cannot be read */
@@ -970,11 +1001,8 @@ public final class DataPacks {
             return f.lastModified();
         }
         long n = f.lastModified();
-        File[] children = f.listFiles();
-        if (children != null) {
-            for (File c : children) {
-                n = Math.max(n, newest(c));
-            }
+        for (PackFolders.Child c : PackFolders.list(f)) {
+            n = Math.max(n, c.directory ? newest(c.file) : c.modified != 0 ? c.modified : c.file.lastModified());
         }
         return n;
     }

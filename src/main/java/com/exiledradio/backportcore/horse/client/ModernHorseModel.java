@@ -29,6 +29,14 @@ public class ModernHorseModel extends ModelBase {
     private final ModelRenderer tail;
     private final ModelRenderer[] saddleParts;
     private final ModelRenderer[] ridingParts;
+    /** Whether the saddle's parts are drawn; null: as the horse is saddled. */
+    private Boolean saddle;
+
+    /** For a model that draws the saddle always, or never. */
+    public ModernHorseModel saddle(boolean shown) {
+        this.saddle = shown;
+        return this;
+    }
 
     /** @param inflate how far the boxes that take it grow (0 for the horse, 0.1 for its armor) */
     public ModernHorseModel(float inflate) {
@@ -113,7 +121,8 @@ public class ModernHorseModel extends ModelBase {
         boolean baby = horse.isChild();
         // LivingEntity.getScale(): 0.5 for a baby.
         float size = baby ? 0.5F : 1.0F;
-        boolean saddled = horse.isHorseSaddled();
+        boolean saddled = this.saddle != null ? this.saddle
+                : horse.isHorseSaddled() && !com.exiledradio.backportcore.worn.client.GearLayer.instead(horse, true);
         boolean ridden = horse.isBeingRidden();
         for (ModelRenderer part : this.saddleParts) {
             part.showModel = saddled;

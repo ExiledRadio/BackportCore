@@ -15,7 +15,7 @@ public final class ReloadCommand extends CommandReload {
 
     @Override
     public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
-        com.exiledradio.backportcore.structure.WorldFiles.listedOnce(() -> reload(server, sender, args));
+        com.exiledradio.backportcore.datapack.PackFolders.once(() -> reload(server, sender, args));
     }
 
     private void reload(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {

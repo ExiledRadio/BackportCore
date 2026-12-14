@@ -79,8 +79,31 @@ public final class HorseLook {
 
     private static final String TEXTURES = "assets/minecraft/textures/entity/horse/";
     /** Layers of vanilla's horse renderer that are fine to leave out on the newer model, which draws its own armor. */
-    private static final Set<String> KNOWN_LAYERS = new HashSet<String>(Collections.singletonList(
-            "com.exiledradio.villagerbackport.flora.client.LayerLeatherHorseArmor"));
+    private static final Set<String> KNOWN_LAYERS = new HashSet<String>(java.util.Arrays.asList(
+            "com.exiledradio.villagerbackport.flora.client.LayerLeatherHorseArmor",
+            "com.exiledradio.backportcore.worn.client.GearLayer"));
+
+    /** @return today's picture of vanilla's horse armor {@code name}, null where only 1.12.2's is there, for its own model */
+    @Nullable
+    public static ResourceLocation armor(String name) {
+        switch (name) {
+            case "leather":
+                return ModernHorseArmorLayer.LEATHER;
+            case "netherite":
+                return ModernHorseArmorLayer.NETHERITE;
+            case "iron":
+            case "gold":
+            case "diamond":
+                return active() ? new ResourceLocation("textures/entity/horse/armor/horse_armor_" + name + ".png") : null;
+            default:
+                return null;
+        }
+    }
+
+    /** @return the horse armor a horse wears, as the client knows it */
+    public static net.minecraft.item.ItemStack armor(EntityHorse horse) {
+        return ModernHorseArmorLayer.armor(horse);
+    }
 
     private enum Kind {
         HORSE(EntityHorse.class, RenderHorse.class, "horse"),

@@ -115,6 +115,81 @@ final class WorldPackTests {
         return world.getMinecraftServer();
     }
 
+    /** What the pack folders say while a world opens or reloads, when they are read once, is what the disk says. */
+    private static void readAhead() throws Exception {
+        String[] folders = {"recipe", "recipes", "tags/item", "loot_table", "advancement", "worldgen/template_pool", "predicate"};
+        List<String> disk = new ArrayList<String>();
+        for (String f : folders) {
+            disk.add(ask(f));
+        }
+        File late = new File(pack(), "data/bcst/predicate/read_ahead.json");
+        List<String> ahead = new ArrayList<String>();
+        com.exiledradio.backportcore.datapack.PackFolders.<IOException>once(() -> {
+            com.exiledradio.backportcore.datapack.PackFolders.<IOException>once(() -> {
+                for (String f : folders) {
+                    ahead.add(ask(f));
+                }
+            });
+            write(late, "{}");
+            File other = new File(DimensionManager.getCurrentSaveRootDirectory(), "bcst_other.json");
+            write(other, "{}");
+            check("worldpacks: read ahead: one reading for all", !com.exiledradio.backportcore.datapack.PackFolders.isFile(late));
+            check("worldpacks: read ahead: other folders are the disk's",
+                    com.exiledradio.backportcore.datapack.PackFolders.isFile(other));
+            delete(other);
+        });
+        check("worldpacks: read ahead: the disk's files, in its order", ahead.equals(disk) && disk.get(0).contains("bcst:dirt_diamond_block"), ahead + " / " + disk);
+        check("worldpacks: read ahead: and the disk again after", com.exiledradio.backportcore.datapack.PackFolders.isFile(late));
+        delete(late);
+        // Which blocks the packs' structures use: read, from the cache, and with no cache.
+        File save = DimensionManager.getCurrentSaveRootDirectory();
+        java.util.Set<String> names = com.exiledradio.backportcore.structure.ModernBlockScan.packNames(null);
+        List<java.util.Set<String>> again = new ArrayList<java.util.Set<String>>();
+        com.exiledradio.backportcore.datapack.PackFolders.<IOException>once(() -> {
+            again.add(com.exiledradio.backportcore.structure.ModernBlockScan.packNames(save));
+            again.add(com.exiledradio.backportcore.structure.ModernBlockScan.packNames(save));
+        });
+        check("worldpacks: the packs' blocks are the same from the cache", names.equals(again.get(0)) && names.equals(again.get(1)), names + " " + again);
+        // A file that changes is read again, and one that went is forgotten.
+        File drop = new File(PackRepository.globalFolder(), "bcst_scan");
+        File list = new File(drop, "data/bcst/worldgen/processor_list/scan.json");
+        try {
+            write(new File(drop, "pack.mcmeta"), "{\"pack\":{\"pack_format\":48,\"description\":\"scan\"}}");
+            write(list, "{\"output_state\":{\"Name\":\"minecraft:bcst_first\"}}");
+            java.util.Set<String> first = scanned(save);
+            java.util.Set<String> cached = scanned(save);
+            write(list, "{\"output_state\":{\"Name\":\"minecraft:bcst_second_one\"}}");
+            java.util.Set<String> second = scanned(save);
+            check("worldpacks: a changed pack file is looked through again", one(first, "bcst_first") && first.equals(cached)
+                    && one(second, "bcst_second_one") && !one(second, "bcst_first"), first + " " + cached + " " + second);
+        } finally {
+            delete(drop);
+        }
+        check("worldpacks: and a removed one is forgotten", scanned(save).equals(names));
+    }
+
+    private static boolean one(java.util.Set<String> names, String part) {
+        return names.stream().anyMatch(n -> n.contains(part));
+    }
+
+    private static java.util.Set<String> scanned(File save) throws IOException {
+        List<java.util.Set<String>> out = new ArrayList<java.util.Set<String>>();
+        com.exiledradio.backportcore.datapack.PackFolders.<IOException>once(() -> {
+            com.exiledradio.backportcore.structure.DataPacks.scanDropIns();
+            out.add(com.exiledradio.backportcore.structure.ModernBlockScan.packNames(save));
+        });
+        return out.get(0);
+    }
+
+    private static String ask(String folder) throws IOException {
+        StringBuilder out = new StringBuilder();
+        for (Map.Entry<ResourceLocation, File> e : com.exiledradio.backportcore.structure.WorldFiles.list(folder, ".json").entrySet()) {
+            com.exiledradio.backportcore.structure.WorldFiles.Sourced s = com.exiledradio.backportcore.structure.WorldFiles.dataSourced(folder, e.getKey(), ".json");
+            out.append(e.getKey()).append(' ').append(s == null ? null : s.file + " " + s.format).append('\n');
+        }
+        return out.toString();
+    }
+
     static void schedule() {
         then(1, "worldpacks: a world pack's recipes and tags", world -> {
             check("worldpacks: P155 applied", "applied".equals(com.exiledradio.backportcore.asm.Asm.state("P155")),
@@ -161,6 +236,7 @@ final class WorldPackTests {
 
             // Files packs ask for many times a tick are read once, until the packs are read again.
             String[] predicates = {"predicate", "predicates"};
+            readAhead();
             check("worldpacks: no such file", com.exiledradio.backportcore.datapack.PackFiles.find(predicates, "bcst:later") == null);
             write(new File(p, "data/bcst/predicate/later.json"), "{\"condition\":\"minecraft:random_chance\",\"chance\":1}");
             check("worldpacks: a file added is not seen before a reload", com.exiledradio.backportcore.datapack.PackFiles.find(predicates, "bcst:later") == null);

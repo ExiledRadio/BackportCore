@@ -120,6 +120,9 @@ class ModernHorseArmorLayer implements LayerRenderer<AbstractHorse> {
     /** @return the armor's texture for the newer model, or null for none (or one laid out for 1.12.2's model) */
     @Nullable
     static ResourceLocation texture(EntityHorse horse, ItemStack stack) {
+        if (com.exiledradio.backportcore.worn.client.GearLayer.instead(horse, false)) {
+            return null;
+        }
         HorseArmorType type;
         if (stack.isEmpty()) {
             // A vanilla server syncs only the armor type.

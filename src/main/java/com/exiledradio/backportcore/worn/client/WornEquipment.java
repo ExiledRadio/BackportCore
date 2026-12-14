@@ -7,6 +7,7 @@ import javax.annotation.Nullable;
 
 import com.exiledradio.backportcore.client.modernpacks.PackItems;
 import com.exiledradio.backportcore.datapack.component.Components;
+import com.exiledradio.backportcore.smithing.ArmorTrims;
 import com.exiledradio.backportcore.smithing.client.ArmorTrimsClient;
 import com.exiledradio.backportcore.worn.Equippables;
 
@@ -26,7 +27,10 @@ import net.minecraft.client.renderer.entity.layers.LayerCustomHead;
 import net.minecraft.client.renderer.entity.layers.LayerElytra;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.item.EntityArmorStand;
 import net.minecraft.entity.monster.EntityZombieVillager;
+import net.minecraft.entity.passive.EntityLlama;
+import net.minecraft.entity.passive.EntityPig;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EnumPlayerModelParts;
 import net.minecraft.init.Items;
@@ -58,6 +62,7 @@ public final class WornEquipment {
     /** Head of {@code LayerArmorBase.renderArmorLayer}: @return whether the slot is done with */
     public static boolean armor(LayerArmorBase<?> layer, EntityLivingBase entity, float limbSwing, float limbSwingAmount, float partialTicks,
                                 float age, float yaw, float pitch, float scale, EntityEquipmentSlot slot) {
+        babyDone = false;
         ItemStack stack = entity.getItemStackFromSlot(slot);
         if (stack.isEmpty()) {
             return false;
@@ -79,7 +84,9 @@ public final class WornEquipment {
                 return true;
             }
         }
-        String type = slot == EntityEquipmentSlot.LEGS ? "humanoid_leggings" : "humanoid";
+        boolean baby = entity.isChild() && !(entity instanceof EntityArmorStand) && EquipmentAssets.babies(id);
+        String type = baby ? "humanoid_baby" : slot == EntityEquipmentSlot.LEGS ? "humanoid_leggings" : "humanoid";
+        babyDone = baby;
         List<EquipmentAssets.Layer> layers = EquipmentAssets.layers(id, type);
         if (layers.isEmpty()) {
             return true;
@@ -98,33 +105,70 @@ public final class WornEquipment {
             }
             r = (RenderLivingBase<?>) renderer.get(layer);
             // Core's own armor layer draws trim and glint itself after a piece of armor.
-            glint &= !(piece && glintOff.getBoolean(layer));
+            glint &= baby || !(piece && glintOff.getBoolean(layer));
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException(e);
         }
         m.setModelAttributes(r.getMainModel());
         m.setLivingAnimations(entity, limbSwing, limbSwingAmount, partialTicks);
         visible(m, slot);
+        ModelBase drawn = m;
+        if (baby) {
+            if (!BABY.containsKey(slot)) {
+                BABY.put(slot, new BabyArmorModel(slot));
+            }
+            drawn = BABY.get(slot).like(m);
+        }
         int dye = EquipmentAssets.dye(stack);
         for (EquipmentAssets.Layer l : layers) {
             int c = l.color(dye);
             if (c != 0) {
-                r.bindTexture(EquipmentAssets.texture(layer, entity, type, l, slot));
+                r.bindTexture(baby ? EquipmentAssets.texture(type, l) : EquipmentAssets.texture(layer, entity, type, l, slot));
                 color(c);
-                m.render(entity, limbSwing, limbSwingAmount, age, yaw, pitch, scale);
+                drawn.render(entity, limbSwing, limbSwingAmount, age, yaw, pitch, scale);
             }
         }
         color(-1);
-        if (!piece) {
+        if (!piece && !baby) {
             ArmorTrimsClient.drawWorn(r, entity, stack, slot, m, limbSwing, limbSwingAmount, age, yaw, pitch, scale);
         }
         if (glint) {
-            LayerArmorBase.renderEnchantedGlint(r, entity, m, limbSwing, limbSwingAmount, partialTicks, age, yaw, pitch, scale);
+            LayerArmorBase.renderEnchantedGlint(r, entity, drawn, limbSwing, limbSwingAmount, partialTicks, age, yaw, pitch, scale);
         }
         return true;
     }
 
-    private static void color(int c) {
+    private static final java.util.Map<EntityEquipmentSlot, BabyArmorModel> BABY = new java.util.EnumMap<>(EntityEquipmentSlot.class);
+    private static boolean babyDone;
+
+    /** @return whether the piece just drawn was a baby's, on a model of its own: it has no trim, and its glint is drawn */
+    public static boolean babyDone() {
+        return babyDone;
+    }
+
+    /** @return the pattern's texture id and the palette (or null) of a worn stack's trim, as its equipment asset has them */
+    public static ResourceLocation[] trim(ArmorTrims.Trim trim, ItemStack stack) {
+        return EquipmentAssets.trim(trim, stack);
+    }
+
+    /** @return the texture of a stack's trim on an animal, or null */
+    @Nullable
+    static ResourceLocation trim(ItemStack stack, String type) {
+        ArmorTrims.Trim trim = stack.isEmpty() ? null : ArmorTrims.carried(stack);
+        return trim == null ? null : ArmorTrimsClient.texture(trim, stack, type);
+    }
+
+    /** Head of 1.12.2's pig saddle layer: @return whether {@link GearLayer} draws it */
+    public static boolean saddle(EntityPig pig) {
+        return GearLayer.instead(pig, true);
+    }
+
+    /** Head of 1.12.2's llama carpet layer: @return whether {@link GearLayer} draws it */
+    public static boolean carpet(EntityLlama llama) {
+        return GearLayer.instead(llama, false);
+    }
+
+    static void color(int c) {
         GlStateManager.color((c >> 16 & 255) / 255F, (c >> 8 & 255) / 255F, (c & 255) / 255F, 1);
     }
 

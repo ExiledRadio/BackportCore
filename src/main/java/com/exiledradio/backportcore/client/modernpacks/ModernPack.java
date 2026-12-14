@@ -1119,12 +1119,57 @@ public final class ModernPack extends net.minecraft.client.resources.AbstractRes
 
     BufferedImage image(String file) throws IOException {
         try (InputStream in = files.open(file)) {
-            BufferedImage img = ImageIO.read(in);
-            if (img == null) {
-                throw new IOException("not an image: " + file);
-            }
-            return grayAsArgb(img);
+            return read(org.apache.commons.io.IOUtils.toByteArray(in), file);
         }
+    }
+
+    /**
+     * An image as today's game reads it: gray as stored ({@link #grayAsArgb}), and the one gray or color a PNG without
+     * alpha names as clear ({@code tRNS}) clear. Java 8 and 1.12.2 draw that color; vanilla's armor since 1.21.2 is
+     * saved so.
+     */
+    private static BufferedImage read(byte[] png, String file) throws IOException {
+        BufferedImage img = ImageIO.read(new ByteArrayInputStream(png));
+        if (img == null) {
+            throw new IOException("not an image: " + file);
+        }
+        BufferedImage out = grayAsArgb(img);
+        int key = key(png);
+        java.awt.image.Raster r = img.getRaster();
+        int bands = png.length > 25 && png[25] == 2 ? 3 : 1;
+        if (key < 0 || img.getColorModel().hasAlpha() || r.getNumBands() != bands) {
+            return out;
+        }
+        BufferedImage clear = new BufferedImage(img.getWidth(), img.getHeight(), BufferedImage.TYPE_INT_ARGB);
+        for (int y = 0; y < img.getHeight(); y++) {
+            for (int x = 0; x < img.getWidth(); x++) {
+                boolean same = true;
+                for (int b = 0; b < bands; b++) {
+                    same &= r.getSample(x, y, b) == ((png[key + b * 2] & 255) << 8 | png[key + b * 2 + 1] & 255);
+                }
+                clear.setRGB(x, y, same ? 0 : out.getRGB(x, y));
+            }
+        }
+        return clear;
+    }
+
+    /** @return where the clear color of a PNG of color type 0 or 2 is, or -1 */
+    private static int key(byte[] png) {
+        if (!png(png, png.length) || png[25] != 0 && png[25] != 2) {
+            return -1;
+        }
+        for (int i = 8; i + 12 <= png.length;) {
+            int length = java.nio.ByteBuffer.wrap(png, i, 4).getInt();
+            String type = new String(png, i + 4, 4, StandardCharsets.ISO_8859_1);
+            if (type.equals("tRNS")) {
+                return length >= (png[25] == 2 ? 6 : 2) && i + 8 + length <= png.length ? i + 8 : -1;
+            }
+            if (length < 0 || length > png.length || type.equals("IDAT")) {
+                return -1;
+            }
+            i += 12 + length;
+        }
+        return -1;
     }
 
     /**
@@ -1152,28 +1197,24 @@ public final class ModernPack extends net.minecraft.client.resources.AbstractRes
         return out;
     }
 
-    /** @return whether the PNG starting at {@code head} (its first 26 bytes or more) is grayscale (color type 0 or 4) */
-    private static boolean grayPng(byte[] head, int n) {
+    private static boolean png(byte[] head, int n) {
         return n >= 26 && head[1] == 'P' && head[2] == 'N' && head[3] == 'G' && head[12] == 'I' && head[13] == 'H'
-                && head[14] == 'D' && head[15] == 'R' && (head[25] == 0 || head[25] == 4);
+                && head[14] == 'D' && head[15] == 'R';
     }
 
-    /** The pack's PNG as it is, or as ARGB with its stored gray values when it is grayscale ({@link #grayAsArgb}). */
+    /** The pack's PNG as it is, or as ARGB when it is grayscale or names a clear color ({@link #read}). */
     private InputStream pngFile(String file) throws IOException {
         java.io.BufferedInputStream in = new java.io.BufferedInputStream(files.open(file));
         byte[] head = new byte[26];
         in.mark(head.length);
         int n = org.apache.commons.io.IOUtils.read(in, head);
         in.reset();
-        if (!grayPng(head, n)) {
+        if (!png(head, n) || head[25] != 0 && head[25] != 2 && head[25] != 4) {
             return in;
         }
         try {
-            BufferedImage img = ImageIO.read(in);
-            if (img == null) {
-                throw new IOException("not an image: " + file);
-            }
-            return png(grayAsArgb(img));
+            byte[] all = org.apache.commons.io.IOUtils.toByteArray(in);
+            return head[25] == 2 && key(all) < 0 ? new ByteArrayInputStream(all) : png(read(all, file));
         } finally {
             in.close();
         }

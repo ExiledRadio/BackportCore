@@ -31,6 +31,8 @@ public final class WorldPacks {
     public static void serverAboutToStart(MinecraftServer server) {
         // The server names its folder; Forge knows none before the first world is there.
         java.io.File world = server.getActiveAnvilConverter().getFile(server.getFolderName(), "datapacks").getParentFile();
+        // Until the server has started (serverStarted): the packs' folders are read once for all that follows.
+        PackFolders.begin(world);
         if (!PackRepository.active()) {
             PackRepository.enterWorld(world);
             // Nothing is read, but what the world's save already holds stays registered.
@@ -82,6 +84,11 @@ public final class WorldPacks {
         load(server);
     }
 
+    /** The server has started, the packs' functions too. */
+    public static void serverStarted() {
+        PackFolders.end();
+    }
+
     /** {@code /reload}, or a world pack switched on or off. */
     public static void reload(@Nullable MinecraftServer server) {
         load(server == null ? FMLCommonHandler.instance().getMinecraftServerInstance() : server);
@@ -90,7 +97,7 @@ public final class WorldPacks {
     }
 
     private static void load(@Nullable MinecraftServer server) {
-        com.exiledradio.backportcore.structure.WorldFiles.<RuntimeException>listedOnce(() -> loadAll(server));
+        PackFolders.<RuntimeException>once(() -> loadAll(server));
     }
 
     private static void loadAll(@Nullable MinecraftServer server) {
@@ -121,6 +128,7 @@ public final class WorldPacks {
 
     /** Server stopped: the world's recipes and tags go, so the next world in this game does not see them. */
     public static void serverStopped() {
+        PackFolders.clear();
         try {
             WorldRecipes.unload(null);
         } catch (RuntimeException e) {

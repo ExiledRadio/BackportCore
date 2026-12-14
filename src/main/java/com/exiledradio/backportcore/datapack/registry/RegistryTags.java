@@ -13,7 +13,6 @@ import com.google.gson.JsonParser;
 import net.minecraft.util.ResourceLocation;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
@@ -135,7 +134,7 @@ public final class RegistryTags {
     }
 
     private static JsonObject read(File file) {
-        try (Reader r = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
+        try (Reader r = new InputStreamReader(com.exiledradio.backportcore.datapack.PackFolders.open(file), StandardCharsets.UTF_8)) {
             JsonElement e = new JsonParser().parse(r);
             return e.isJsonObject() ? e.getAsJsonObject() : null;
         } catch (Exception e) {

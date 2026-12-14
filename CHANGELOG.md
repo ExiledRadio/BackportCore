@@ -19,8 +19,10 @@
     songs and pack banner patterns are lines on the item.
 *   Pack files that functions and advancements ask for many times a tick (predicates, item modifiers, structure tags, number providers) are read
     once until `/reload` (`PackFiles`). Each ask went to the disk: with 23 packs the server fell seconds behind.
-*   `/reload` lists each world pack's files once (`WorldFiles.listedOnce`) in place of asking every pack for every file: 13 seconds in place of 69
-    with 23 packs of 1,400 advancements and 1,660 functions, which had timed out every player.
+*   Data packs load many times faster (`PackFolders`): opening a world, `/reload` and starting the game each read the packs' folders once, with
+    several threads, in place of asking every pack for every file. With 23 packs (1,400 advancements, 1,660 functions, 8,900 structure
+    templates) a server starts its world in 4 seconds in place of 44, and `/reload` takes 2.5 in place of 69, which had timed out every
+    player. The blocks each template uses are remembered in the world's `backportcore/cache`.
 *   Superflat worlds follow 26.4 (`worldgen.FlatWorlds.modern`, `FlatPresets`). New worlds only: a superflat world made before keeps its preset
     code and everything it had.
     *   The nine presets and the default list today's structures: strongholds in the default world; pillager outposts, ruined portals, mineshafts
@@ -46,7 +48,12 @@
     1.21.4's `items/` definitions (all node types, properties and tints), in hand, menus, frames, on the ground and on heads
     (`client.modernpacks.PackItems`, P195). They showed as the paper or stick they are made of.
 *   **`equippable` and `glider`**: an item with them is worn in its slot, goes on by right click, shows its equipment asset (armor, wings, dyes,
-    trims, camera overlay) and glides (`worn`, P196).
+    trims, camera overlay) and glides, in any slot it names (`worn`, P196).
+*   The rest of `equippable`: on other mobs by right click, off again with shears, by dispensers, picked up by mobs, `allowed_entities`
+    everywhere and `damage_on_hurt`. `body` and `saddle` slots for every mob, with their looks on horses, llamas, wolves and pigs; babies'
+    own armor layer and `trim_overrides` (`worn.AnimalGear`, `worn.client.GearLayer`).
+*   Trim patterns and palettes of 1.21.2 and later packs are found where those versions keep them.
+*   Crumbs of an item with a pack's model are that model's. An item definition with an error draws the missing model, as in 26.4 (P195).
 *   Today's syntax works in chat's `/give` and `/time` with Update Aquatic Backport too. Its own versions of the two were left out.
 *   A lore line that is a translation key shows its text, in its color. Lists of plain and styled lines written in a command
     (`[{text:"a"},"b"]`) keep the plain ones. Players without Core get such lines in the server's words.
