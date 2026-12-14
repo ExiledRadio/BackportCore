@@ -1,3 +1,9 @@
+# 1.10.0 (in progress)
+
+*   Data packs' world generation: dimensions, dimension types, biomes, noise settings, density functions, surface rules, carvers, features and
+    presets, read in every form from 1.18.2 to 26.4 and generated as 26.4 generates them from the same seed (`worldgen.pack`). Worlds no pack
+    changes generate as before. `dataPacks.worldGeneration` turns it off. See docs/DATA_PACKS.md.
+
 # 1.9.0 (in progress)
 
 *   Data packs' structures are built in 26.4's order (`structure.StructureSteps`): each in the decoration step its file names, in registry

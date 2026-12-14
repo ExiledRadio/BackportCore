@@ -82,8 +82,31 @@ read as the lowest version it names writes them: in a 1.20 pack, `minecraft:gras
 
 | Registries | `damage_type`, `trim_pattern`, `trim_material`, `painting_variant`, `wolf_variant`, `frog_variant`, `cat_variant`, `pig_variant`, `cow_variant`, `chicken_variant`, `banner_pattern`, `jukebox_song`, `villager_trade`, `trade_set` | See below. |
 
-Not read yet: dimensions, worldgen features, biomes and terrain. A pack's settings for a hardcoded
-structure type (a ruined portal's setups, a set that moves shipwrecks) are not read.
+| World generation | `dimension/`, `dimension_type/`, `worldgen/biome`, `noise_settings`, `noise`, `density_function`, `material_rule`, `material_condition`, `configured_carver`, `configured_feature`, `placed_feature`, `block_state_provider`, `multi_noise_biome_source_parameter_list`, `world_preset`, `flat_level_generator_preset` | Since 1.10.0. See [World generation](#world-generation). |
+
+In a world no pack generates, a pack's settings for a hardcoded structure type (a ruined portal's setups, a set that
+moves shipwrecks) are not read.
+
+### World generation
+
+A pack's dimensions, biomes and terrain generate as in 26.4, from the same seed. Files of 1.18.2 and later are read as they are.
+
+- A new dimension (`data/<ns>/dimension/<name>.json`) is made when the world opens. `/execute in`, `/teleport` and the
+  pack's functions reach it. Its number (from 2600) is saved in `<world>/backportcore/worldgen.json`, its chunks in
+  `<world>/dimensions/<ns>/<name>/`.
+- A pack that changes the overworld, the nether or the end (its dimension file, its noise settings, one of its biomes or
+  features) makes all of that dimension as 26.4 does, not only the part it changes. Dimensions no pack changes generate
+  as they do without packs.
+- A dimension that has chunks already stays as it was. A dimension made by a pack keeps its number and biomes when the
+  pack goes away.
+- Heights: without Caves & Cliffs Backport a dimension has y 0 to 255, and what the pack puts outside is cut off. With
+  it, y -64 to 319.
+- A block 1.12.2 and the installed backports lack is replaced by the nearest one.
+- A pack's new biomes are biomes of the game: their colors, fog, sounds, music, particles, rain and mobs are the pack's.
+- World Type on Create New World goes through the world presets of the chosen packs after 1.12.2's types (hold Shift or
+  Alt for today's `extended` ones). The superflat presets end with the packs'. On a server, put the preset's id in
+  `server.properties`: `level-type=terralith:all_skylands`.
+- `dataPacks.worldGeneration` turns all of this off.
 
 ### Registries
 

@@ -252,12 +252,31 @@ public final class PackReport {
         if (rest.startsWith("enchantment/") || rest.startsWith("tags/enchantment/")) {
             return "enchantments";
         }
-        return phase4(rest);
+        String worlds = worlds(rest);
+        return worlds != null ? worlds : phase4(rest);
     }
 
     /** @return true for a file a drop-in pack's reader takes and a world's has none for (see {@link StartupOnly}) */
     static boolean startupOnly(String rest) {
         return reader(rest) != null && worldReader(rest, true) == null;
+    }
+
+    private static final List<String> WORLD_FOLDERS = java.util.Arrays.asList("biome", "noise_settings", "noise", "density_function", "material_rule",
+            "material_condition", "carver", "configured_carver", "feature", "configured_feature", "placed_feature", "block_state_provider",
+            "multi_noise_biome_source_parameter_list", "world_preset", "flat_level_generator_preset");
+
+    /** @return the reader of dimensions, biomes, terrain and features (1.10.0), or null */
+    @javax.annotation.Nullable
+    private static String worlds(String rest) {
+        if (!com.exiledradio.backportcore.CoreConfig.dataPacks.worldGeneration) {
+            return null;
+        }
+        String at = rest.startsWith("tags/worldgen/") ? rest.substring(14) : rest.startsWith("worldgen/") ? rest.substring(9) : null;
+        if (rest.startsWith("dimension/") || rest.startsWith("dimension_type/")
+                || at != null && at.indexOf('/') > 0 && WORLD_FOLDERS.contains(at.substring(0, at.indexOf('/')))) {
+            return "world generation (dimensions made while the pack is on)";
+        }
+        return null;
     }
 
     /** @return the reader of Phase 4's files (advancements, predicates, item modifiers), or null */
@@ -302,6 +321,10 @@ public final class PackReport {
         }
         if (rest.startsWith("loot_table/") || rest.startsWith("loot_tables/")) {
             return "loot tables";
+        }
+        String worlds = worlds(rest);
+        if (worlds != null && !worldTag(rest)) {
+            return worlds;
         }
         if (!folder) {
             return null;
@@ -356,7 +379,7 @@ public final class PackReport {
             case "tags":
                 return rest.startsWith("tags/function") ? "functions (phase 7)" : "tags of this registry (phase 1)";
             case "worldgen":
-                return "worldgen features and terrain (phases W2, W3)";
+                return "world generation (off: dataPacks.worldGeneration)";
             case "structure":
             case "structures":
                 return "structure templates (phase W1)";
@@ -365,7 +388,7 @@ public final class PackReport {
                 return "enchantments (phase 6b)";
             case "dimension":
             case "dimension_type":
-                return "dimensions (phase 6)";
+                return "dimensions (off: dataPacks.worldGeneration)";
             default:
                 return "data-driven registry " + top + " (phase 6)";
         }
