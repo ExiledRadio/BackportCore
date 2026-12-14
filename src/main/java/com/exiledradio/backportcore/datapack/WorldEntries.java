@@ -142,7 +142,7 @@ public final class WorldEntries {
                 add = ForgeRegistry.class.getDeclaredMethod("add", int.class, IForgeRegistryEntry.class, String.class);
                 add.setAccessible(true);
             }
-            return (Integer) add.invoke(reg, number, value, BackportCore.MOD_ID);
+            return (Integer) add.invoke(reg, number < 0 ? wanted(reg, value) : number, value, BackportCore.MOD_ID);
         } catch (ReflectiveOperationException e) {
             throw new IllegalStateException("cannot add " + id + " to its registry", e);
         } finally {
@@ -151,6 +151,29 @@ public final class WorldEntries {
                 reg.freeze();
             }
         }
+    }
+
+    /**
+     * The biomes of packs may have numbers past 255 from here on (worldgen.WideBiomes), only while this world is open:
+     * a mod's, which know nothing of it, still may not.
+     */
+    public static synchronized void wide(IForgeRegistry<?> registry) {
+        room(registry, 0);
+        try {
+            if (max.getInt(registry) < 65535) {
+                max.setInt(registry, 65535);
+            }
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    /** The number a new entry asks for: a biome's is one no mod will need, where there are such. */
+    private static int wanted(IForgeRegistry<?> registry, IForgeRegistryEntry<?> value) throws ReflectiveOperationException {
+        if (!(value instanceof net.minecraft.world.biome.Biome) || !com.exiledradio.backportcore.worldgen.WideBiomes.on()) {
+            return -1;
+        }
+        return bits((ForgeRegistry<?>) registry).nextClearBit(com.exiledradio.backportcore.worldgen.WideBiomes.FIRST);
     }
 
     /** How many more entries a registry has numbers for. */

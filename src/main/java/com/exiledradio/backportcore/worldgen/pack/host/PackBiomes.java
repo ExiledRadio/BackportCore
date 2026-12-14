@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.worldgen.pack.host;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.WorldEntries;
 import com.exiledradio.backportcore.locate.BiomeLocate;
+import com.exiledradio.backportcore.worldgen.WideBiomes;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -46,6 +47,7 @@ public final class PackBiomes {
     private static final Map<String, JsonObject> TOLD = new LinkedHashMap<String, JsonObject>();
     /** The biomes this game had no number left for, and what is there instead ({@link LikeBiome}). */
     private static final Map<String, String> MISSED = new LinkedHashMap<String, String>();
+    private static final Map<Integer, Integer> NARROW = new HashMap<Integer, Integer>();
     private static Map<String, JsonObject> choices = new HashMap<String, JsonObject>();
     /** Goes up when a biome's answer changes after the world's generators may have asked. */
     static volatile int changes;
@@ -74,6 +76,7 @@ public final class PackBiomes {
         LOOKS.clear();
         TOLD.clear();
         MISSED.clear();
+        NARROW.clear();
         choices = new HashMap<String, JsonObject>();
     }
 
@@ -94,6 +97,9 @@ public final class PackBiomes {
             if (b != null) {
                 there.put(id, b);
             }
+        }
+        if (WideBiomes.on()) {
+            WorldEntries.wide(ForgeRegistries.BIOMES);
         }
         int room = WorldEntries.room(ForgeRegistries.BIOMES, Chunk112.most());
         for (String id : files.keySet()) {
@@ -165,6 +171,34 @@ public final class PackBiomes {
                 in.add(id);
             }
         }
+    }
+
+    /** @return the number of the biome that stands in a chunk's bytes for one whose number they can't hold */
+    static synchronized int narrow(int number) {
+        Integer known = NARROW.get(number);
+        if (known != null) {
+            return known;
+        }
+        Map<String, JsonObject> from = new HashMap<String, JsonObject>();
+        for (Map.Entry<String, JsonObject> e : choices.entrySet()) {
+            if (low(e.getKey()) >= 0) {
+                from.put(e.getKey(), e.getValue());
+            }
+        }
+        String id = IDS.get(Biome.getBiome(number));
+        JsonObject file = id == null ? null : choices.get(id);
+        String like = file == null ? null : LikeBiome.find(file, from);
+        int out = like == null ? Biome.getIdForBiome(Biomes.PLAINS) : low(like);
+        NARROW.put(number, out);
+        return out;
+    }
+
+    /** @return a biome's number if a byte holds it, else -1 */
+    private static int low(String id) {
+        Biome b = BY_ID.get(id);
+        b = b == null ? counterpart(id) : b;
+        int n = b == null ? -1 : Biome.getIdForBiome(b);
+        return n < 255 ? n : -1;
     }
 
     private static void replace(String id) {
@@ -367,6 +401,9 @@ public final class PackBiomes {
             if (one.getBoolean("made")) {
                 WorldBiome made = made(id, file);
                 if (ForgeRegistries.BIOMES.getValue(made.getRegistryName()) != made) {
+                    if (one.getInteger("number") > 255 && WideBiomes.on()) {
+                        WorldEntries.wide(ForgeRegistries.BIOMES);
+                    }
                     WorldEntries.addRemote(ForgeRegistries.BIOMES, made, one.getInteger("number"));
                 }
                 here = made;

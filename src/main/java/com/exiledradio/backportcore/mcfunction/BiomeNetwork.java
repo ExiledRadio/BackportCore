@@ -43,6 +43,13 @@ public final class BiomeNetwork {
         }
     }
 
+    /** To one who was just sent the chunk. */
+    public static void send(EntityPlayerMP player, Chunk chunk) {
+        if (channel != null && player.connection != null) {
+            channel.sendTo(new Biomes(chunk.x, chunk.z, com.exiledradio.backportcore.worldgen.pack.host.Chunk112.ids(chunk)), player);
+        }
+    }
+
     public static final class Biomes implements IMessage {
 
         public int x;

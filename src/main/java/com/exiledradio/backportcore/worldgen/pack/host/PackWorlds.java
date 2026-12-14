@@ -97,6 +97,9 @@ public final class PackWorlds {
         MinecraftForge.EVENT_BUS.register(new Later());
         MinecraftForge.EVENT_BUS.register(new WorldSpawn());
         MinecraftForge.EVENT_BUS.register(new Chunk112());
+        if (com.exiledradio.backportcore.worldgen.WideBiomes.on()) {
+            MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.worldgen.WideBiomes.Events());
+        }
         PackBiomeProvider.locate();
     }
 

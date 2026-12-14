@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.worldgen.pack.host;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.worldgen.WideBiomes;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -15,6 +16,8 @@ import java.util.WeakHashMap;
 public final class Chunk112 {
     private static final Method WIDE;
     private static final Method READ;
+    /** Core's own numbers past 255. */
+    private static final boolean OWN;
     /** What was put in, to be put in again once the chunk is in the world: those mods fill it from the bytes then. */
     private static final Map<Chunk, int[]> MADE = Collections.synchronizedMap(new WeakHashMap<Chunk, int[]>());
 
@@ -34,6 +37,7 @@ public final class Chunk112 {
         }
         WIDE = wide;
         READ = wide == null ? null : read;
+        OWN = wide == null && WideBiomes.on();
     }
 
     Chunk112() {
@@ -41,11 +45,15 @@ public final class Chunk112 {
 
     /** The highest number of a biome a chunk can hold: 255 in its bytes says that it has none yet. */
     static int most() {
-        return WIDE == null ? 254 : 65535;
+        return WIDE == null && !OWN ? 254 : 65535;
     }
 
     /** @param ids {@code z << 4 | x} */
     static void biomes(Chunk chunk, int[] ids) {
+        if (OWN) {
+            change(chunk, ids);
+            return;
+        }
         if (WIDE == null) {
             byte[] out = chunk.getBiomeArray();
             for (int i = 0; i < 256; i++) {
@@ -66,6 +74,9 @@ public final class Chunk112 {
                 throw new IllegalStateException(e);
             }
         }
+        if (OWN) {
+            return WideBiomes.get(chunk);
+        }
         int[] out = new int[256];
         byte[] in = chunk.getBiomeArray();
         for (int i = 0; i < 256; i++) {
@@ -78,6 +89,10 @@ public final class Chunk112 {
     public static void change(Chunk chunk, int[] ids) {
         if (WIDE != null) {
             set(chunk, ids);
+            return;
+        }
+        if (OWN) {
+            WideBiomes.set(chunk, ids, chunk.getWorld().isRemote ? null : PackBiomes::narrow);
             return;
         }
         byte[] out = chunk.getBiomeArray();
