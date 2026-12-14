@@ -44,6 +44,7 @@ public final class Terrain {
     private final Noise[] old = new Noise[6];
     private final int[] tops = new int[256];
     private final State[] column;
+    private final boolean[] flows;
     private final float[] values;
     private final Map<Long, PackBiome> carverBiomes = new LinkedHashMap<Long, PackBiome>(64, 0.75F, true) {
         @Override
@@ -71,6 +72,7 @@ public final class Terrain {
             this.old[i] = this.seeds.plainNoise("minecraft:" + names[i]);
         }
         this.column = new State[Math.max(this.height, 0)];
+        this.flows = new boolean[Math.max(this.height, 0)];
         this.values = new float[256 * Math.max(this.height, 0)];
     }
 
@@ -137,6 +139,7 @@ public final class Terrain {
         int from = v.index(x, 0, z);
         for (int y = 0; y <= top; y++) {
             c[y] = this.aquifer.get(bx, this.minY + y, bz, (double) this.values[from + y]);
+            this.flows[y] = this.aquifer.flows;
         }
         int gx = this.tops[Math.min(x + 1, 15) << 4 | z] - this.tops[Math.max(x - 1, 0) << 4 | z];
         int gz = this.tops[x << 4 | Math.min(z + 1, 15)] - this.tops[x << 4 | Math.max(z - 1, 0)];
@@ -175,6 +178,9 @@ public final class Terrain {
                     fluid = y + 1;
                 }
                 out.set(lx, y, lz, state);
+                if (this.flows[i]) {
+                    out.flow(lx, y, lz);
+                }
                 opened &= carved;
                 continue;
             }
@@ -197,6 +203,9 @@ public final class Terrain {
                     opened |= above == 1;
                     if (in != State.AIR) {
                         out.set(lx, y, lz, in);
+                        if (this.aquifer.flows) {
+                            out.flow(lx, y, lz);
+                        }
                     }
                     continue;
                 }
@@ -210,6 +219,9 @@ public final class Terrain {
             }
             if (block != null) {
                 out.set(lx, y, lz, block);
+                if (!block.dry()) {
+                    out.flow(lx, y, lz);
+                }
             }
         }
     }

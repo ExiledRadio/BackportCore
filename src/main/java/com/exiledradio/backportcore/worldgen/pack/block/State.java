@@ -4,6 +4,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
@@ -13,6 +14,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * with {@code ==}.
  */
 public final class State {
+    private static final Map<String, Integer> BLOCKS = new HashMap<String, Integer>();
     private static final Map<String, State> ALL = new ConcurrentHashMap<String, State>();
 
     public static final State AIR = of("minecraft:air");
@@ -27,6 +29,16 @@ public final class State {
     public final boolean air;
     public final boolean water;
     public final boolean lava;
+    /** The block's number, the same for all its states. */
+    final int number;
+    private final long facts;
+    /** What it needs to stand on: a word {@code Survival} knows. */
+    public final String ground;
+    /** The fluid in it: {@code minecraft:water}, {@code minecraft:lava} or {@code minecraft:empty}; flowing or not. */
+    public final String fluid;
+    /** Of eight; a source has all eight. */
+    public final int fluidAmount;
+    private final boolean source;
 
     private State(String block, Map<String, String> props, String text) {
         this.block = block;
@@ -35,6 +47,27 @@ public final class State {
         this.air = block.equals("minecraft:air") || block.equals("minecraft:cave_air") || block.equals("minecraft:void_air");
         this.water = block.equals("minecraft:water");
         this.lava = block.equals("minecraft:lava");
+        this.facts = BlockFacts.of(block, props);
+        this.ground = BlockFacts.ground(block);
+        if (this.water || this.lava) {
+            int level = Integer.parseInt(props.get("level"));
+            this.fluid = block;
+            this.source = level == 0;
+            this.fluidAmount = level == 0 || level >= 8 ? 8 : 8 - level;
+        } else {
+            boolean wet = this.wet();
+            this.fluid = wet ? "minecraft:water" : "minecraft:empty";
+            this.fluidAmount = wet ? 8 : 0;
+            this.source = wet;
+        }
+        synchronized (BLOCKS) {
+            Integer number = BLOCKS.get(block);
+            if (number == null) {
+                number = BLOCKS.size();
+                BLOCKS.put(block, number);
+            }
+            this.number = number;
+        }
     }
 
     /** A block's own state. */
@@ -97,6 +130,111 @@ public final class State {
         return intern(this.block, props);
     }
 
+    private boolean fact(int bit) {
+        return (this.facts >>> bit & 1L) != 0L;
+    }
+
+    public boolean solid() {
+        return this.fact(1);
+    }
+
+    /** Whether a block placed there takes its place, as grass and snow let it. */
+    public boolean replaceable() {
+        return this.fact(2);
+    }
+
+    /** Whether it hides everything behind it. */
+    public boolean opaque() {
+        return this.fact(3);
+    }
+
+    /** Whether nothing can enter any part of it. */
+    public boolean fullCollision() {
+        return this.fact(4);
+    }
+
+    public boolean noCollision() {
+        return this.fact(36);
+    }
+
+    public boolean hasTile() {
+        return this.fact(5);
+    }
+
+    /** {@code side} is one of {@link Dir}'s. */
+    public boolean sturdy(int side) {
+        return this.fact(6 + side);
+    }
+
+    public boolean sturdyCenter(int side) {
+        return this.fact(12 + side);
+    }
+
+    public boolean sturdyRigid(int side) {
+        return this.fact(18 + side);
+    }
+
+    /** Whether vines and lichen hold on to a side. */
+    public boolean holds(int side) {
+        return this.fact(24 + side);
+    }
+
+    /** Whether one stands on a full square on top of it. */
+    public boolean fullTop() {
+        return this.fact(30);
+    }
+
+    public boolean someTop() {
+        return this.fact(31);
+    }
+
+    public int light() {
+        return (int) (this.facts >>> 32 & 15L);
+    }
+
+    public int dampening() {
+        return (int) (this.facts >>> 38 & 15L);
+    }
+
+    public boolean burns() {
+        return this.fact(45);
+    }
+
+    /** The height, from the block's own, of the block to look over again once the chunk is done; or 9 for none. */
+    public int again() {
+        int v = (int) (this.facts >>> 42 & 7L);
+        return v == 0 ? 9 : v - 2;
+    }
+
+    public boolean isWater() {
+        return this.fluid.equals("minecraft:water");
+    }
+
+    public boolean isLava() {
+        return this.lava;
+    }
+
+    public boolean dry() {
+        return this.fluidAmount == 0;
+    }
+
+    /** Whether the fluid in it is a source. */
+    public boolean source() {
+        return this.source;
+    }
+
+    public boolean has(String property) {
+        return this.props.containsKey(property);
+    }
+
+    public int number(String property) {
+        return Integer.parseInt(this.props.get(property));
+    }
+
+    public boolean yes(String property) {
+        return "true".equals(this.props.get(property));
+    }
+
     public String get(String property) {
         return this.props.get(property);
     }
@@ -108,6 +246,15 @@ public final class State {
     /** Whether water or lava fills it, the block itself or water in another block. */
     public boolean wet() {
         return this.water || this.lava || "true".equals(this.props.get("waterlogged")) || BlockTable.alwaysWet(this.block);
+    }
+
+    /** A block with this one's properties, where it has them. */
+    public State like(State other) {
+        State out = this;
+        for (Map.Entry<String, String> e : other.props.entrySet()) {
+            out = out.with(e.getKey(), e.getValue());
+        }
+        return out;
     }
 
     @Override

@@ -9,6 +9,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -37,7 +38,7 @@ public final class BlockTable {
                 }
                 String[] parts = line.split(" ");
                 Map<String, String> own = new TreeMap<String, String>();
-                Map<String, List<String>> values = new HashMap<String, List<String>>();
+                Map<String, List<String>> values = new LinkedHashMap<String, List<String>>();
                 for (int i = 1; i < parts.length; i++) {
                     int eq = parts[i].indexOf('=');
                     String property = parts[i].substring(0, eq);
@@ -87,6 +88,11 @@ public final class BlockTable {
     public static List<String> values(String id, String property) {
         Map<String, List<String>> values = VALUES.get(id);
         return values == null ? null : values.get(property);
+    }
+
+    /** A block's properties and their values, in today's order. */
+    static Map<String, List<String>> properties(String id) {
+        return VALUES.get(id);
     }
 
     static boolean alwaysWet(String id) {

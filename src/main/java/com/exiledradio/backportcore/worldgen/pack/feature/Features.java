@@ -1,0 +1,178 @@
+package com.exiledradio.backportcore.worldgen.pack.feature;
+
+import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
+import com.exiledradio.backportcore.worldgen.pack.density.Fns;
+import com.exiledradio.backportcore.worldgen.pack.gen.PackData;
+import com.exiledradio.backportcore.worldgen.pack.gen.Tags;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Every feature of a world's packs, read when first asked for. */
+public final class Features {
+    public final PackData data;
+    public final Tags blocks;
+    public final Tags fluids;
+    public final Tags biomes;
+    private final Tags features;
+    private final Tags placed;
+
+    private final Map<String, Placed> placedById = new HashMap<String, Placed>();
+    private final Map<String, Feature> featuresById = new HashMap<String, Feature>();
+    private final Map<String, Chooser> choosersById = new HashMap<String, Chooser>();
+    private final Map<PackBiome, List<List<Placed>>> byBiome = new IdentityHashMap<PackBiome, List<List<Placed>>>();
+    private final Map<PackBiome, Set<Placed>> all = new IdentityHashMap<PackBiome, Set<Placed>>();
+
+    public Features(PackData data) {
+        this.data = data;
+        this.blocks = new Tags(data, "block");
+        this.fluids = new Tags(data, "fluid");
+        this.biomes = new Tags(data, "worldgen/biome");
+        this.features = new Tags(data, "worldgen/feature");
+        this.placed = new Tags(data, "worldgen/placed_feature");
+    }
+
+    /** A {@code type} without {@code minecraft:}. */
+    static String type(JsonObject o) {
+        String id = Fns.id(o.get("type").getAsString());
+        return id.startsWith("minecraft:") ? id.substring(10) : id;
+    }
+
+    private JsonElement file(String folder, String id) {
+        JsonElement json = this.data.json(folder, id);
+        if (json == null) {
+            throw new IllegalArgumentException("no " + folder + " called " + id);
+        }
+        return json;
+    }
+
+    /** Wraps what goes wrong inside a file with its name. */
+    private static RuntimeException in(String folder, String id, RuntimeException e) {
+        return new IllegalArgumentException(folder + " " + id + ": " + (e.getMessage() == null ? e.toString() : e.getMessage()), e);
+    }
+
+    public synchronized Placed placed(String name) {
+        String id = Fns.id(name);
+        Placed out = this.placedById.get(id);
+        if (out == null) {
+            try {
+                out = this.placed(this.file("placed_feature", id).getAsJsonObject(), id);
+            } catch (RuntimeException e) {
+                throw in("placed_feature", id, e);
+            }
+            this.placedById.put(id, out);
+        }
+        return out;
+    }
+
+    private Placed placed(JsonObject o, String id) {
+        List<Placement> steps = new ArrayList<Placement>();
+        for (JsonElement e : o.getAsJsonArray("placement")) {
+            steps.add(Placement.read(e, this));
+        }
+        return new Placed(id, this.feature(o.get("feature")), steps);
+    }
+
+    /** A placed feature by name, or one written in place. */
+    Placed placed(JsonElement json) {
+        return json.isJsonPrimitive() ? this.placed(json.getAsString()) : this.placed(json.getAsJsonObject(), null);
+    }
+
+    /** A name, a tag or a list of placed features. */
+    List<Placed> placedList(JsonElement json) {
+        List<Placed> out = new ArrayList<Placed>();
+        if (json.isJsonArray()) {
+            for (JsonElement e : json.getAsJsonArray()) {
+                out.add(this.placed(e));
+            }
+        } else {
+            for (String id : this.placed.list(json)) {
+                out.add(this.placed(id));
+            }
+        }
+        return out;
+    }
+
+    List<Feature> featureList(JsonElement json) {
+        List<Feature> out = new ArrayList<Feature>();
+        if (json.isJsonArray()) {
+            for (JsonElement e : json.getAsJsonArray()) {
+                out.add(this.feature(e));
+            }
+        } else {
+            for (String id : this.features.list(json)) {
+                out.add(this.feature(id));
+            }
+        }
+        return out;
+    }
+
+    public synchronized Feature feature(String name) {
+        String id = Fns.id(name);
+        Feature out = this.featuresById.get(id);
+        if (out == null) {
+            try {
+                out = FeatureTypes.read(this.file("feature", id).getAsJsonObject(), this);
+            } catch (RuntimeException e) {
+                throw in("feature", id, e);
+            }
+            this.featuresById.put(id, out);
+        }
+        return out;
+    }
+
+    Feature feature(JsonElement json) {
+        return json.isJsonPrimitive() ? this.feature(json.getAsString()) : FeatureTypes.read(json.getAsJsonObject(), this);
+    }
+
+    synchronized Chooser chooser(String name) {
+        String id = Fns.id(name);
+        Chooser out = this.choosersById.get(id);
+        if (out == null) {
+            try {
+                out = Chooser.read(this.file("block_state_provider", id), this);
+            } catch (RuntimeException e) {
+                throw in("block_state_provider", id, e);
+            }
+            this.choosersById.put(id, out);
+        }
+        return out;
+    }
+
+    /** A biome's features, a list a step. */
+    public synchronized List<List<Placed>> of(PackBiome biome) {
+        List<List<Placed>> out = this.byBiome.get(biome);
+        if (out == null) {
+            out = new ArrayList<List<Placed>>();
+            JsonElement steps = biome.json.get("features");
+            if (steps != null) {
+                for (JsonElement step : steps.getAsJsonArray()) {
+                    out.add(Collections.unmodifiableList(this.placedList(step)));
+                }
+            }
+            this.byBiome.put(biome, out);
+        }
+        return out;
+    }
+
+    /** Whether a biome lists a feature in any of its steps. */
+    synchronized boolean has(PackBiome biome, Placed feature) {
+        Set<Placed> set = this.all.get(biome);
+        if (set == null) {
+            set = new HashSet<Placed>();
+            for (List<Placed> step : this.of(biome)) {
+                set.addAll(step);
+            }
+            this.all.put(biome, set);
+        }
+        return set.contains(feature);
+    }
+}

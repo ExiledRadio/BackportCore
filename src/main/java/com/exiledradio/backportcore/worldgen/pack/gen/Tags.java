@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.gen;
 
+import com.exiledradio.backportcore.worldgen.pack.block.BlockSet;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -19,6 +20,7 @@ public final class Tags {
     private final PackData data;
     private final String kind;
     private final Map<String, Set<String>> known = new HashMap<String, Set<String>>();
+    private final Map<String, BlockSet> sets = new HashMap<String, BlockSet>();
 
     public Tags(PackData data, String kind) {
         this.data = data;
@@ -58,6 +60,17 @@ public final class Tags {
         }
         open.remove(id);
         this.known.put(id, out);
+        return out;
+    }
+
+    /** A tag of blocks, quick to ask. */
+    public synchronized BlockSet blocks(String tag) {
+        String id = Fns.id(tag);
+        BlockSet out = this.sets.get(id);
+        if (out == null) {
+            out = new BlockSet(this.get(id));
+            this.sets.put(id, out);
+        }
         return out;
     }
 
