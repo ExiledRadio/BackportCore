@@ -186,6 +186,8 @@ final class ClientItemModelTests {
             t.then(5, mc -> player(mc, "clear @p"));
         }
         worn();
+        gear("fxitems:robe", true);
+        crumbs();
         use();
     }
 
@@ -298,6 +300,128 @@ final class ClientItemModelTests {
         t.then(25, mc -> {
         });
         t.shoot("items-worn");
+    }
+
+    private static <T extends EntityLivingBase> T put(WorldServer w, T e, double x, double z, float yaw) {
+        e.setLocationAndAngles(x, 4, z, yaw, 0);
+        e.renderYawOffset = e.prevRenderYawOffset = e.rotationYawHead = e.prevRotationYawHead = yaw;
+        if (e instanceof net.minecraft.entity.EntityLiving) {
+            ((net.minecraft.entity.EntityLiving) e).setNoAI(true);
+            ((net.minecraft.entity.EntityLiving) e).enablePersistence();
+        }
+        w.spawnEntity(e);
+        return e;
+    }
+
+    /** Animals and babies in {@code asset}, or in vanilla's own gear, and trims on it. */
+    void gear(String asset, boolean own) {
+        t.then(5, mc -> ClientPackFxTests.server(mc, m -> {
+            WorldServer w = m.getIntegratedServer().getWorld(0);
+            clean(w);
+            for (int x = -9; x < 10; x++) {
+                for (int y = 4; y < 8; y++) {
+                    for (int z = 3; z < 13; z++) {
+                        w.setBlockToAir(new BlockPos(x, y, z));
+                    }
+                }
+            }
+            String[] as = own ? new String[] {asset, asset, asset, asset} : new String[] {"iron", "saddle", "red_carpet", "armadillo_scute"};
+            ItemStack body = make(m, "stick[equippable={slot:\"body\",asset_id:\"" + as[0] + "\"}]");
+            ItemStack saddle = make(m, "stick[equippable={slot:\"saddle\",asset_id:\"" + as[1] + "\"}]");
+            ItemStack carpet = make(m, "stick[equippable={slot:\"body\",asset_id:\"" + as[2] + "\"}]");
+            ItemStack wolfs = make(m, "iron_chestplate[damage=100,dyed_color=255,equippable={slot:\"body\",asset_id:\"" + as[3] + "\"}]");
+            net.minecraft.entity.passive.AbstractHorse[] horses = {new net.minecraft.entity.passive.EntityHorse(w), new net.minecraft.entity.passive.EntityHorse(w),
+                    new net.minecraft.entity.passive.EntityDonkey(w), new net.minecraft.entity.passive.EntityMule(w),
+                    new net.minecraft.entity.passive.EntityZombieHorse(w), new net.minecraft.entity.passive.EntitySkeletonHorse(w)};
+            for (int i = 0; i < horses.length; i++) {
+                net.minecraft.entity.passive.AbstractHorse h = put(w, horses[i], 6.5 - i * 2.6, 9, 120);
+                h.setHorseTamed(true);
+                if (i != 1) {
+                    com.exiledradio.backportcore.worn.AnimalGear.set(h, false, body.copy());
+                }
+                if (i != 0) {
+                    com.exiledradio.backportcore.worn.AnimalGear.set(h, true, saddle.copy());
+                }
+            }
+            net.minecraft.entity.passive.EntityLlama llama = put(w, new net.minecraft.entity.passive.EntityLlama(w), 5.2, 6, 120);
+            com.exiledradio.backportcore.worn.AnimalGear.set(llama, false, carpet.copy());
+            net.minecraft.entity.passive.EntityWolf wolf = put(w, new net.minecraft.entity.passive.EntityWolf(w), 3.4, 5.5, 120);
+            com.exiledradio.backportcore.worn.AnimalGear.set(wolf, false, wolfs.copy());
+            net.minecraft.entity.passive.EntityPig pig = put(w, new net.minecraft.entity.passive.EntityPig(w), 1.9, 5.5, 120);
+            com.exiledradio.backportcore.worn.AnimalGear.set(pig, true, saddle.copy());
+            String a = "asset_id:\"" + as[0] + "\"}";
+            for (int i = 0; i < 2; i++) {
+                net.minecraft.entity.monster.EntityZombie z = put(w, new net.minecraft.entity.monster.EntityZombie(w), 0.4 - i * 1.3, 5, 180 - i * 60);
+                z.setChild(true);
+                z.setItemStackToSlot(EntityEquipmentSlot.HEAD, make(m, "stick[equippable={slot:\"head\"," + a + "]"));
+                z.setItemStackToSlot(EntityEquipmentSlot.CHEST, make(m, i == 0 ? "iron_chestplate" : "stick[equippable={slot:\"chest\"," + a + "]"));
+                z.setItemStackToSlot(EntityEquipmentSlot.LEGS, make(m, "stick[equippable={slot:\"legs\"," + a + "]"));
+                z.setItemStackToSlot(EntityEquipmentSlot.FEET, make(m, "stick[equippable={slot:\"feet\"," + a + "]"));
+            }
+        }));
+        t.then(40, mc -> {
+        });
+        t.shoot(own ? "items-gear" : "items-gear-vanilla");
+        t.then(5, mc -> ClientPackFxTests.server(mc, m -> {
+            WorldServer w = m.getIntegratedServer().getWorld(0);
+            clean(w);
+            String a = "asset_id:\"" + (own ? asset : "iron") + "\"}";
+            for (int i = 0; i < 2; i++) {
+                net.minecraft.entity.passive.AbstractHorse h = put(w, i == 0 ? new net.minecraft.entity.passive.EntityZombieHorse(w)
+                        : new net.minecraft.entity.passive.EntitySkeletonHorse(w), 4.8 - i * 2.2, 6, 120);
+                com.exiledradio.backportcore.worn.AnimalGear.set(h, false, make(m, "stick[equippable={slot:\"body\"," + a + "]"));
+                com.exiledradio.backportcore.worn.AnimalGear.set(h, true, make(m, "stick[equippable={slot:\"saddle\",asset_id:\"" + (own ? asset : "saddle") + "\"}]"));
+            }
+            String[] trims = {"trim={pattern:\"coast\",material:\"iron\"}", "trim={pattern:\"coast\",material:\"gold\"}", "trim={pattern:\"sentry\",material:\"iron\"}"};
+            for (int i = 0; i < 3; i++) {
+                EntityArmorStand s = stand(w, 0.8 - i * 1.3, 4.5, 180);
+                for (String[] on : new String[][] {{"iron_helmet", "head"}, {"iron_chestplate", "chest"}, {"iron_leggings", "legs"}, {"iron_boots", "feet"}}) {
+                    s.setItemStackToSlot(EntityEquipmentSlot.fromString(on[1]), make(m, on[0] + "[" + trims[i] + ",equippable={slot:\"" + on[1] + "\"," + a + "]"));
+                }
+            }
+        }));
+        t.then(40, mc -> {
+        });
+        t.shoot(own ? "items-trims" : "items-trims-vanilla");
+    }
+
+    private void crumbs() {
+        t.then(5, mc -> {
+            player(mc, "gamemode survival @p");
+            player(mc, "clear @p");
+            player(mc, "give @p apple[item_model=\"fxitems:green\"]");
+        });
+        t.then(10, mc -> {
+            mc.player.inventory.currentItem = 0;
+            for (String[] c : new String[][] {{"apple[item_model=\"fxitems:green\"]", "fxitems/item/green"}, {"apple", "items/apple"},
+                    {"stick[item_model=\"fxitems:bad\"]", "missingno"}, {"stick[item_model=\"fxitems:nothing\"]", "missingno"}}) {
+                ItemStack s = new ItemStack[] {make(mc, c[0])}[0];
+                com.exiledradio.backportcore.item.Crumbs.fly(mc.player, s);
+                net.minecraft.client.particle.Particle p = mc.effectRenderer.spawnEffectParticle(net.minecraft.util.EnumParticleTypes.ITEM_CRACK.getParticleID(),
+                        mc.player.posX, mc.player.posY, mc.player.posZ, 0, 0, 0, net.minecraft.item.Item.getIdFromItem(s.getItem()), s.getMetadata());
+                com.exiledradio.backportcore.item.Crumbs.done(mc.player);
+                net.minecraft.client.renderer.texture.TextureAtlasSprite sprite = net.minecraftforge.fml.common.ObfuscationReflectionHelper
+                        .getPrivateValue(net.minecraft.client.particle.Particle.class, p, "field_187119_C");
+                t.check("crumbs of " + c[0], sprite.getIconName().contains(c[1]), sprite.getIconName());
+            }
+            player(mc, "give @p apple[item_model=\"fxitems:green\",food={nutrition:1,saturation:1,can_always_eat:true}] 5");
+            ClientPackFxTests.server(mc, m -> {
+                clean(m.getIntegratedServer().getWorld(0));
+                ClientPackFxTests.player(m).getFoodStats().setFoodLevel(6);
+            });
+        });
+        t.then(10, mc -> {
+            mc.gameSettings.thirdPersonView = 2;
+            net.minecraft.client.settings.KeyBinding.setKeyBindState(mc.gameSettings.keyBindUseItem.getKeyCode(), true);
+            mc.playerController.processRightClick(mc.player, mc.world, EnumHand.MAIN_HAND);
+        });
+        t.then(20, mc -> {
+        });
+        t.shoot("items-crumbs");
+        t.then(5, mc -> {
+            mc.gameSettings.thirdPersonView = 0;
+            net.minecraft.client.settings.KeyBinding.setKeyBindState(mc.gameSettings.keyBindUseItem.getKeyCode(), false);
+        });
     }
 
     private void use() {

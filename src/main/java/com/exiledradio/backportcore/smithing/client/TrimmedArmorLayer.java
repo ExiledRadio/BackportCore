@@ -86,6 +86,9 @@ final class TrimmedArmorLayer extends LayerBipedArmor {
             } catch (ReflectiveOperationException e) {
                 throw new RuntimeException("Armor trims: renderArmorLayer", e);
             }
+            if (com.exiledradio.backportcore.worn.client.WornEquipment.babyDone()) {
+                continue;
+            }
             ItemStack stack = entity.getItemStackFromSlot(slot);
             if (!(stack.getItem() instanceof ItemArmor) || ((ItemArmor) stack.getItem()).getEquipmentSlot() != slot) {
                 continue;

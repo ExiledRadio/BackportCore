@@ -196,12 +196,19 @@ public final class ArmorTrimsClient {
     }
 
     static ResourceLocation armorTexture(ArmorTrims.Trim trim, ItemStack armor, boolean leggings) {
-        ResourceLocation palette = trim.material.paletteFor(armor);
-        ResourceLocation pattern = trim.pattern.assetId;
-        ResourceLocation id = new ResourceLocation(pattern.getNamespace(), "textures/trims/models/armor/"
-                + pattern.getPath() + (leggings ? "_leggings" : "") + "_" + palette.getNamespace() + "_"
-                + palette.getPath() + ".png");
-        PalettedTexture.ensure(id, trim.pattern.texture(leggings), palette);
+        return texture(trim, armor, leggings ? "humanoid_leggings" : "humanoid");
+    }
+
+    /** @return the texture of a trim on an equipment layer {@code type}, after its asset's {@code trim_overrides} */
+    public static ResourceLocation texture(ArmorTrims.Trim trim, ItemStack armor, String type) {
+        ResourceLocation[] t = com.exiledradio.backportcore.worn.client.WornEquipment.trim(trim, armor);
+        ResourceLocation pattern = t[0];
+        ResourceLocation palette = t[1];
+        String path = type.equals("humanoid") ? "models/armor/" + pattern.getPath() : type.equals("humanoid_leggings")
+                ? "models/armor/" + pattern.getPath() + "_leggings" : "entity/" + type + "/" + pattern.getPath();
+        ResourceLocation id = new ResourceLocation(pattern.getNamespace(), "textures/trims/" + path + "_"
+                + (palette == null ? "plain" : palette.getNamespace() + "_" + palette.getPath()) + ".png");
+        PalettedTexture.ensure(id, new ResourceLocation(pattern.getNamespace(), "textures/trims/" + path + ".png"), palette);
         return id;
     }
 

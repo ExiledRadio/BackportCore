@@ -182,6 +182,9 @@ public final class ClientPackFxTests {
                     if (what.contains("items")) {
                         new ClientItemModelTests(this).items();
                     }
+                    if (what.contains("gear")) {
+                        new ClientItemModelTests(this).gear("", false);
+                    }
                     if (what.contains("look")) {
                         new ClientItemModelTests(this).look();
                     }

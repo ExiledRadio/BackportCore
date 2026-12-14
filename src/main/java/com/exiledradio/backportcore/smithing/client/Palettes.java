@@ -44,6 +44,9 @@ final class Palettes {
 
     /** 26.x's place for a {@code palette_id} of {@code <ns>:trim/<path>}: {@code <ns>:textures/palettes/trim/<path>.png}. */
     static ResourceLocation modernPaletteTexture(ResourceLocation palette) {
+        if (palette.getPath().startsWith("palettes/")) { // an id outside trim/
+            return new ResourceLocation(palette.getNamespace(), "textures/" + palette.getPath() + ".png");
+        }
         return new ResourceLocation(palette.getNamespace(), "textures/palettes/trim/" + palette.getPath() + ".png");
     }
 
@@ -59,7 +62,8 @@ final class Palettes {
             return colors(read(manager, paletteTexture(palette)));
         } catch (IOException first) {
             try {
-                return colors(read(manager, modernPaletteTexture(palette)));
+                BufferedImage own = com.exiledradio.backportcore.client.modernpacks.PackItems.image(modernPaletteTexture(palette));
+                return colors(own != null ? own : read(manager, modernPaletteTexture(palette)));
             } catch (IOException second) {
                 Integer color = null;
                 for (com.exiledradio.backportcore.smithing.ArmorTrims.Material m : com.exiledradio.backportcore.smithing.ArmorTrims.materials()) {
@@ -99,9 +103,36 @@ final class Palettes {
         return ((argb >> 16 & 0xFF) + (argb >> 8 & 0xFF) + (argb & 0xFF)) / 3;
     }
 
+    /** A trim's picture: where 1.20-1.21.1 keep it, else where 1.21.2 does ({@code trims/entity/<layer>/}). */
+    private static BufferedImage pattern(IResourceManager manager, ResourceLocation source) throws IOException {
+        try {
+            return read(manager, source);
+        } catch (IOException first) {
+            String p = source.getPath();
+            String old = "textures/trims/models/armor/";
+            if (p.startsWith(old)) {
+                p = "textures/trims/entity/" + (p.endsWith("_leggings.png") ? "humanoid_leggings/" + p.substring(old.length(), p.length() - 13) + ".png"
+                        : "humanoid/" + p.substring(old.length()));
+            }
+            ResourceLocation now = new ResourceLocation(source.getNamespace(), p);
+            BufferedImage own = com.exiledradio.backportcore.client.modernpacks.PackItems.image(now);
+            if (own != null) {
+                return own;
+            }
+            try {
+                return read(manager, now);
+            } catch (IOException second) {
+                throw first;
+            }
+        }
+    }
+
     /** @return the source redrawn in the palette, as ARGB pixels, row by row */
     static BufferedImage permute(IResourceManager manager, ResourceLocation source, ResourceLocation palette) throws IOException {
-        BufferedImage image = read(manager, source);
+        BufferedImage image = pattern(manager, source);
+        if (palette == null) {
+            return image;
+        }
         int[] key = colors(read(manager, KEY));
         int[] to = paletteColors(manager, palette, key);
         int n = Math.min(key.length, to.length);

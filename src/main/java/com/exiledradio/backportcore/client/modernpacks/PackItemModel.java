@@ -204,12 +204,21 @@ public final class PackItemModel implements IBakedModel {
 
     @Override
     public TextureAtlasSprite getParticleTexture() {
-        PackItemNode.Layer l = first();
+        return particle(first());
+    }
+
+    private TextureAtlasSprite particle(@Nullable PackItemNode.Layer l) {
         if (l != null && l.geometry.kind == PackGeometry.Kind.GAME) {
             return game(l).getParticleTexture();
         }
         TextureAtlasSprite s = l == null ? null : l.geometry.particle();
         return s != null ? s : Minecraft.getMinecraft().getTextureMapBlocks().getMissingSprite();
+    }
+
+    /** Any of its parts' particle picture, as it lies on the ground. */
+    TextureAtlasSprite crumb() {
+        List<PackItemNode.Layer> l = ((PackItemModel) handlePerspective(TransformType.GROUND).getLeft()).layers();
+        return particle(l.isEmpty() ? null : l.get((int) (Math.random() * l.size())));
     }
 
     @Override

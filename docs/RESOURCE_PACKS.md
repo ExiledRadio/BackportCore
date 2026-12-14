@@ -54,7 +54,8 @@ Since Core 1.8.0, resource packs made for 1.13 through 26.x work on 1.12.2. Sett
   `client.modernpacks.ModernItemModels` still turns what it can into 1.12.2's own item models, for other mods that ask for them.
 - **Worn equipment.** The `equippable` component's look (`assets/<ns>/equipment/`, 1.21.2's `models/equipment/`): `humanoid`,
   `humanoid_leggings` and `wings` layers with dyes, trims and glint, `camera_overlay`, and the item itself on the head when there is no
-  asset. A pack's equipment file for a vanilla material changes ordinary armor as well. (`worn.client.WornEquipment`, P196)
+  asset. `humanoid_baby` on baby mobs, `horse_body`, `llama_body`, `wolf_body` (with its cracks) and the saddles of pigs and all horses
+  on the animals (`worn.client.GearLayer`), and an asset's `trim_overrides`. A pack's equipment file for a vanilla material changes ordinary armor as well. (`worn.client.WornEquipment`, P196)
 - **Water.** The pack's gray water is served and tinted by today's biome water colors (water and cauldrons), unless
   another mod colors water itself (Update Aquatic Backport). (`client.modernpacks.ModernWater`)
 - **Fonts.** The pack's bitmap providers (its `font/default.json`, else vanilla's newest) rebuild 1.12.2's
@@ -78,9 +79,7 @@ Since Core 1.8.0, resource packs made for 1.13 through 26.x work on 1.12.2. Sett
   `sounds.json`, `font/glyph_sizes.bin` and the block states and models above.
 - The stream indicator; 1.12.2 has no use for `entity/arrow.png` (arrows draw `entity/projectiles/arrow`).
 - Villagers and zombie villagers.
-- Of worn equipment: animals' layers (`horse_body`, `wolf_body`, saddles, harnesses), babies' own layers and a material's trim palette override.
-- The crumbs of an eaten or broken item stay the base item's. A definition file with
-  an error leaves the item as it was; today's game draws the purple and black model.
+- Of worn equipment: the layers of camels, striders, nautiluses and happy ghasts, which a backport draws itself.
 
 ## Tables
 

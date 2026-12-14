@@ -243,7 +243,7 @@ A criterion 1.12.2's own trigger cannot express (a list or tag of biomes, a play
 Core's trigger, which tests the modern conditions itself: `location`, `tick`, `slept_in_bed`,
 `player_interacted_with_entity`, `item_used_on_block`, `any_block_use`, `default_block_use`, `started_riding`,
 `fishing_rod_hooked`, `recipe_crafted`, `using_item`, `thrown_item_picked_up_by_player`, `fall_from_height` and
-`killed_by_arrow` (its `fired_from_weapon` is false: 1.12.2's arrows do not know their bow), `lightning_strike`,
+`player_sheared_equipment`, `killed_by_arrow` (its `fired_from_weapon` is false: 1.12.2's arrows do not know their bow), `lightning_strike`,
 `filled_bucket`, `ride_entity_in_lava`, `fall_after_explosion` and `player_generates_container_loot`. Location and
 tick are checked once a second. Triggers of things a backport adds (crossbows, raids, bees, sculk, the crafter) work
 when that backport is installed: it fires them through Core.
@@ -325,7 +325,7 @@ saved twice:
 | `trim`, `instrument` | Core's `Trim` (on a registered pattern and material), Wild Update's `instrument` |
 | `provides_trim_material` | `BCComponents`, read by Core's smithing (the material it names, over the item's own) |
 | `item_model`, `custom_model_data` with more than a number | `BCComponents`; what the resource pack draws (docs/RESOURCE_PACKS.md) |
-| `equippable`, `glider` | `BCComponents`: the slot, right click to swap it on (`swappable`, the sound), its look worn; gliding in the chest slot |
+| `equippable`, `glider` | `BCComponents`: the slot, right click to swap it on (`swappable`, the sound), its look worn; gliding in the slot it names |
 | `can_break`, `can_place_on` | `CanDestroy`, `CanPlaceOn` (block ids and tags) |
 | `tooltip_display`, `hide_tooltip`, `hide_additional_tooltip`, `show_in_tooltip: false` | `HideFlags` |
 
@@ -333,8 +333,13 @@ Any other component (`food`, `rarity`, `max_stack_size`, ...) is kept as it is i
 compound, so it survives and reads back, but nothing acts on it yet. Every shape since 1.20.5 reads: 1.20.5's
 `{levels: ...}` enchantments and JSON-string names, 1.21.5's plain maps and inline text, patches with `!component`.
 
-Of `equippable`, `dispensable`, `equip_on_interact`, shearing and `damage_on_hurt` do nothing, and `allowed_entities` counts only for
-the right click (a tag is taken to have players in it).
+`equippable` is whole (`worn.Equippables`, P196): `allowed_entities` (ids and tags) counts wherever an item goes on, `equip_on_interact`
+puts it on another mob, shears take off what `can_be_sheared`, mobs pick it up by its slot, and armor with `damage_on_hurt` false does
+not wear. Any mob has the `body` and `saddle` slots, which are saved, dropped and reached by `/item`, `/summon` and `/data`
+(`worn.AnimalGear`); players do not. A dispenser puts on what 26.4's puts on: items whose own kind is armor, or with a
+`dispense_behavior` component of `equipment` or `equip`; other items with `equippable` drop out. Files in `dispense_behavior/` and the
+other behavior types are not read. The horses' own slots take what names them. Vanilla's saddles and horse armor without
+a component are not sheared off.
 
 Item tests read `components` (exact: the item's value equals the test's once both are 1.12.2 NBT; tooltip-only
 components such as `rarity` are left out) and 1.20.5's `predicates`: `damage`, `enchantments`,

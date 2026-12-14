@@ -173,8 +173,8 @@ public final class PackItems {
                     !o.has("hand_animation_on_swap") || o.get("hand_animation_on_swap").getAsBoolean(),
                     o.has("swap_animation_scale") ? o.get("swap_animation_scale").getAsFloat() : 1);
         } catch (IOException | RuntimeException e) {
-            BackportCore.LOGGER.warn("Modern item models: {} in {} does not read ({}); the item keeps its model.", f, p.getPackName(), e.toString());
-            return null;
+            BackportCore.LOGGER.warn("Modern item models: {} in {} does not read ({}); it is drawn as the missing model.", f, p.getPackName(), e.toString());
+            return new Definition(new PackItemNode.Model(missing, new ArrayList<PackItemTint>()), false, true, 1);
         }
     }
 
@@ -452,6 +452,18 @@ public final class PackItems {
         return d == null ? null : new PackItemModel(d, stack, world, holder);
     }
 
+    /** @return the picture of a stack's crumbs, its model's as it lies on the ground, or null for 1.12.2's */
+    @Nullable
+    static net.minecraft.client.renderer.texture.TextureAtlasSprite crumbs(ItemStack stack, @Nullable World world) {
+        Definition d = stack.isEmpty() || definitions.isEmpty() && !stack.hasTagCompound() ? null : definition(stack);
+        return d == null ? null : new PackItemModel(d, stack, world, null).crumb();
+    }
+
+    /** @return whether any item is drawn with a pack's model */
+    static boolean modelled() {
+        return !definitions.isEmpty() || !LOOSE.isEmpty();
+    }
+
     /** Adds what draws {@code c}'s stack, an item in another (a bundle's). */
     static void layers(PackItemNode.Context c, @Nullable Matrix4f under, List<PackItemNode.Layer> out) {
         Definition d = definition(c.stack);
@@ -494,6 +506,30 @@ public final class PackItems {
                     + id.substring(c + 1) + ".json");
             if (f != null) {
                 return p.json(f).getAsJsonObject();
+            }
+        }
+        return null;
+    }
+
+    /** @return the newest resource format the pack with equipment asset {@code id} is for, 0 for none */
+    public static int equipmentFormat(String id) {
+        int c = id.indexOf(':');
+        for (ModernPack p : ModernPacks.topDown()) {
+            if (p.newest >= EQUIPMENT && p.find(id.substring(0, c), (p.newest < DEFINITIONS ? "models/equipment/" : "equipment/")
+                    + id.substring(c + 1) + ".json") != null) {
+                return p.newest;
+            }
+        }
+        return 0;
+    }
+
+    /** @return the top pack's picture {@code <ns>:<file>} itself, or null */
+    @Nullable
+    public static java.awt.image.BufferedImage image(ResourceLocation file) throws IOException {
+        for (ModernPack p : ModernPacks.topDown()) {
+            String f = p.find(file.getNamespace(), file.getPath());
+            if (f != null) {
+                return p.image(f);
             }
         }
         return null;
