@@ -472,7 +472,7 @@ public final class DataPackScreen extends GuiScreen {
         dropIcons();
     }
 
-    /** Turns a pack on, asking first where today's screen does: one made for a version the game does not read. */
+    /** Turns a pack on, asking first when its pack.mcmeta can't be read. */
     public void select(final PackRepository.Pack p) {
         NewWorldPacks.Compatibility c = NewWorldPacks.compatibility(p);
         if (c == NewWorldPacks.Compatibility.COMPATIBLE) {

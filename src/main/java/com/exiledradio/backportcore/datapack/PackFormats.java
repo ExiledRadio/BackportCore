@@ -61,6 +61,7 @@ public final class PackFormats {
         rows.add(new Row(new PackFormat(101, 1), "26.1"));
         rows.add(new Row(new PackFormat(107, 1), "26.2"));
         rows.add(new Row(new PackFormat(121, 0), "26.3"));
+        rows.add(new Row(new PackFormat(129, 0), "26.4"));
         ROWS = Collections.unmodifiableList(rows);
     }
 
@@ -71,7 +72,7 @@ public final class PackFormats {
         return ROWS;
     }
 
-    /** @return the newest format Core knows (26.3's 121) */
+    /** @return the newest format Core knows (26.4's 129) */
     public static PackFormat newest() {
         return ROWS.get(ROWS.size() - 1).format;
     }

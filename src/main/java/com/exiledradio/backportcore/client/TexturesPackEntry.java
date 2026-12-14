@@ -22,6 +22,8 @@ import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.resources.ResourcePackListEntry;
 import net.minecraft.client.resources.ResourcePackListEntryDefault;
+import net.minecraft.client.resources.ResourcePackListEntryFound;
+import net.minecraft.client.resources.ResourcePackRepository;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -184,6 +186,35 @@ public final class TexturesPackEntry extends ResourcePackListEntry {
         selected.add(at, entry);
     }
 
+    /**
+     * A pack made for 1.10 or older, whose format 1.12.2 marks red and asks about although it reads it (newer packs'
+     * formats are {@code modernpacks.PackMeta}'s). The pack itself keeps its format: the game's own reader for old packs
+     * goes by it, and so does its list of such packs in options.txt, which they need to stay picked.
+     */
+    private static final class OldPack extends ResourcePackListEntryFound {
+
+        OldPack(GuiScreenResourcePacks screen, ResourcePackRepository.Entry pack) {
+            super(screen, pack);
+        }
+
+        @Override
+        protected int getResourcePackFormat() {
+            return 3;
+        }
+    }
+
+    private static void unmark(GuiScreenResourcePacks screen, List<ResourcePackListEntry> list) {
+        for (int i = 0; i < list.size(); i++) {
+            ResourcePackListEntry e = list.get(i);
+            if (e.getClass() == ResourcePackListEntryFound.class) {
+                ResourcePackRepository.Entry pack = ((ResourcePackListEntryFound) e).getResourcePackEntry();
+                if (pack.getPackFormat() > 0 && pack.getPackFormat() < 3) {
+                    list.set(i, new OldPack(screen, pack));
+                }
+            }
+        }
+    }
+
     /** The screen's events: adding the row, keeping its place, and Done. Registered by {@link ModernTextures#install()}. */
     public static final class Events {
 
@@ -208,6 +239,10 @@ public final class TexturesPackEntry extends ResourcePackListEntry {
                     entry = new TexturesPackEntry(screen);
                     entry.on = CoreConfig.textures.modernTextures;
                     current = new WeakReference<>(entry);
+                }
+                if (CoreConfig.textures.modernResourcePacks) {
+                    unmark(screen, available);
+                    unmark(screen, selected);
                 }
                 // A resize keeps vanilla's lists only after a change; otherwise they are new and the row goes in again.
                 available.remove(entry);

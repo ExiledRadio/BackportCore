@@ -328,9 +328,9 @@ final class NewWorldPacksTests {
             }
             check("packscreen: the preset of " + p[0] + " " + p[1], ("minecraft:" + p[2]).equals(is), is);
         }
-        check("packscreen: compatibility", NewWorldPacks.compatibility(pa) == NewWorldPacks.Compatibility.COMPATIBLE
-                && NewWorldPacks.compatibility(packs.find("file/old")) == NewWorldPacks.Compatibility.TOO_OLD
-                && NewWorldPacks.compatibility(packs.find("file/future")) == NewWorldPacks.Compatibility.TOO_NEW
+        check("packscreen: only a broken pack is marked, no version is", NewWorldPacks.compatibility(pa) == NewWorldPacks.Compatibility.COMPATIBLE
+                && NewWorldPacks.compatibility(packs.find("file/old")) == NewWorldPacks.Compatibility.COMPATIBLE
+                && NewWorldPacks.compatibility(packs.find("file/future")) == NewWorldPacks.Compatibility.COMPATIBLE
                 && NewWorldPacks.compatibility(packs.find("file/broken")) == NewWorldPacks.Compatibility.UNKNOWN,
                 NewWorldPacks.compatibility(packs.find("file/broken")));
         check("packscreen: name and description", "a".equals(NewWorldPacks.name(pa))
