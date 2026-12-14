@@ -74,11 +74,12 @@ public final class FlatWorlds {
     private FlatWorlds() {
     }
 
-    /** @return true for the Overworld (or a copy of it) of a superflat world */
+    /** @return true for the Overworld (or a copy of it) of a superflat world, unless data packs generate it */
     public static boolean isFlat(@Nullable World world) {
         return world != null && world.provider != null && world.getWorldInfo() != null
                 && world.getWorldInfo().getTerrainType() == WorldType.FLAT
-                && world.provider.getDimensionType() == DimensionType.OVERWORLD;
+                && world.provider.getDimensionType() == DimensionType.OVERWORLD
+                && !com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.makes(world);
     }
 
     /**
