@@ -79,7 +79,47 @@ final class AdvancementPackTests {
     private static final String MINE_STONE = "{\"parent\":\"minecraft:story/root\",\"display\":{\"icon\":{\"item\":\"minecraft:diamond_pickaxe\"},"
             + "\"title\":\"Pack stone\",\"description\":\"Replaced\"},\"criteria\":{\"pack_criterion\":{\"trigger\":\"minecraft:tick\"}}}";
 
+    /** P210: a backport's advancement about a thing that is not in the game is left out; every other goes on as Forge has it. */
+    private static void switchedOff() {
+        check("advancements: P210 applied", "applied".equals(com.exiledradio.backportcore.asm.Asm.state("P210")), com.exiledradio.backportcore.asm.Asm.state("P210"));
+        String off = "{\"display\":{\"icon\":{\"item\":\"netherupdatebackport:no_such_thing\"},\"title\":\"a\",\"description\":\"b\"},"
+                + "\"criteria\":{\"t\":{\"trigger\":\"minecraft:tick\"}}}";
+        check("advancements: a backport's about a missing item is left out", !loads(off, "netherupdatebackport"), "");
+        check("advancements: not another mod's", loads(off, "somemod"), "");
+        check("advancements: nor one that is only written wrong", loads("{\"criteria\":{}}", "netherupdatebackport"), "");
+        check("advancements: nor one about things in the game", loads(off.replace("netherupdatebackport:no_such_thing", "minecraft:stone"), "netherupdatebackport"), "");
+        check("advancements: nor one 1.12.2 reads all the same", loads("{\"parent\":\"netherupdatebackport:none\",\"criteria\":{\"netherupdatebackport:x\":"
+                + "{\"trigger\":\"minecraft:tick\"}},\"requirements\":[[\"netherupdatebackport:x\"]]}", "netherupdatebackport"), "");
+        String trigger = "{\"criteria\":{\"t\":{\"trigger\":\"wildupdatebackport:no_such_trigger\"}}}";
+        check("advancements: a missing trigger counts", !loads(trigger, "wildupdatebackport"), "");
+        check("advancements: and a missing recipe", !loads("{\"criteria\":{\"t\":{\"trigger\":\"minecraft:recipe_unlocked\",\"conditions\":"
+                + "{\"recipe\":\"trickytrialsbackport:no_such_recipe\"}}}}", "trickytrialsbackport"), "");
+        // A block with no item, as Forge's stand-in for a block an old world lost: the item is what counts.
+        ResourceLocation noItem = null;
+        for (ResourceLocation id : net.minecraftforge.fml.common.registry.ForgeRegistries.BLOCKS.getKeys()) {
+            if ("backportcore".equals(id.getNamespace()) && Item.REGISTRY.getObject(id) == null) {
+                noItem = id;
+            }
+        }
+        check("advancements: a block with no item does not stand for the item", noItem != null
+                && !loads(off.replace("netherupdatebackport:no_such_thing", noItem.toString()), "netherupdatebackport"), noItem);
+        // This load's count is the four above; then none.
+        AdvancementManager manager = FMLCommonHandler.instance().getMinecraftServerInstance().getAdvancementManager();
+        manager.reload();
+        check("advancements: what is left out is counted", com.exiledradio.backportcore.advancement.OffAdvancements.lastLoad == 4,
+                com.exiledradio.backportcore.advancement.OffAdvancements.lastLoad);
+        manager.reload();
+        check("advancements: nothing is left out of Core's own", com.exiledradio.backportcore.advancement.OffAdvancements.lastLoad == 0,
+                com.exiledradio.backportcore.advancement.OffAdvancements.lastLoad);
+    }
+
+    private static boolean loads(String json, String mod) {
+        return com.exiledradio.backportcore.advancement.OffAdvancements.load(new JsonParser().parse(json).getAsJsonObject(), "conditions",
+                new net.minecraftforge.common.crafting.JsonContext(mod));
+    }
+
     static void schedule() {
+        then(1, "advancements: switched-off things", world -> switchedOff());
         then(1, "advancements: setup", world -> {
             File g = global();
             write(new File(g, "pack.mcmeta"), "{\"pack\":{\"pack_format\":15,\"description\":\"advancements\"}}");

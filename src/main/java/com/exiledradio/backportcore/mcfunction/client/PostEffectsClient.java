@@ -85,6 +85,7 @@ public final class PostEffectsClient {
         MinecraftForge.EVENT_BUS.register(com.exiledradio.backportcore.client.modernpacks.PackItems.class);
         MinecraftForge.EVENT_BUS.register(com.exiledradio.backportcore.datapack.client.LoreText.class);
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.worn.client.WornEquipment());
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.worn.client.GearLayer.Events());
         PostEffects.client = ids -> {
             List<String> copy = new ArrayList<String>(ids);
             Minecraft.getMinecraft().addScheduledTask(() -> active = copy);

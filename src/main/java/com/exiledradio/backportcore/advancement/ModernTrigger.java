@@ -66,6 +66,7 @@ import java.util.function.Predicate;
  *     <li>{@code using_item}: {@code item}, each tick of use;</li>
  *     <li>{@code thrown_item_picked_up_by_player}: {@code item}, {@code entity} (the player who threw it);</li>
  *     <li>{@code fall_from_height}: {@code start_position}, {@code distance}, on landing;</li>
+ *     <li>{@code player_sheared_equipment}: {@code item}, {@code entity};</li>
  *     <li>{@code killed_by_arrow}: {@code victims}, {@code unique_entity_types}; {@code fired_from_weapon} is false
  *     (1.12.2's arrows do not know their bow).</li>
  * </ul>
@@ -84,7 +85,8 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
             "minecraft:location", "minecraft:tick", "minecraft:slept_in_bed", "minecraft:player_interacted_with_entity",
             "minecraft:item_used_on_block", "minecraft:any_block_use", "minecraft:default_block_use",
             "minecraft:started_riding", "minecraft:fishing_rod_hooked", "minecraft:recipe_crafted", "minecraft:using_item",
-            "minecraft:thrown_item_picked_up_by_player", "minecraft:fall_from_height", "minecraft:killed_by_arrow")));
+            "minecraft:thrown_item_picked_up_by_player", "minecraft:fall_from_height", "minecraft:killed_by_arrow",
+            "minecraft:player_sheared_equipment")));
 
     /** Today's triggers this one tests: Core's and those backports declared ({@link #handles}). */
     public static final Set<String> HANDLED = Collections.unmodifiableSet(HANDLES);
