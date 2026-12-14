@@ -33,7 +33,7 @@ final class ShaderFiles implements ChainFile.Json {
 
     @Nullable
     String text(ResourceLocation file) {
-        try (IResource r = this.manager.getResource(file)) {
+        try (IResource r = com.exiledradio.backportcore.client.modernpacks.ModernPacks.shaderFile(this.manager, file)) {
             return IOUtils.toString(r.getInputStream(), StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException e) {
             return null;

@@ -64,9 +64,11 @@ Since Core 1.8.0, resource packs made for 1.13 through 26.x work on 1.12.2. Sett
 - **Sounds.** `sounds.json` events later versions renamed (`block.note_block.harp`, `block.ender_chest.open` ...) are
   read under 1.12.2's names, also inside `"type": "event"` references.
 
+- **Shaders.** `post_effect/` and `shaders/` run as described in `DATA_PACKS.md`, Screen effects and shaders.
+
 ## What is left out
 
-- Shaders, particles, atlases and anything else outside `textures/`, `sounds/`, `lang/`, `texts/`,
+- Particles, atlases and anything else outside `textures/`, `sounds/`, `lang/`, `texts/`,
   `sounds.json`, `font/glyph_sizes.bin` and the block states and models above.
 - The stream indicator; 1.12.2 has no use for `entity/arrow.png` (arrows draw `entity/projectiles/arrow`).
 - Villagers and zombie villagers.

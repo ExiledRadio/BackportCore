@@ -166,6 +166,23 @@ public final class ModernPacks implements IResourceManagerReloadListener {
         return out;
     }
 
+    private static final ThreadLocal<Boolean> SHADERS = new ThreadLocal<>();
+
+    static boolean readingShaders() {
+        return SHADERS.get() != null;
+    }
+
+    /** {@code manager.getResource(file)} for a shader or post effect file, which modern packs hide from 1.12.2 itself. */
+    public static net.minecraft.client.resources.IResource shaderFile(IResourceManager manager, net.minecraft.util.ResourceLocation file)
+            throws IOException {
+        SHADERS.set(Boolean.TRUE);
+        try {
+            return manager.getResource(file);
+        } finally {
+            SHADERS.remove();
+        }
+    }
+
     /** @return the modern view in place named {@code name} (an {@code IResource}'s pack name), or null */
     @Nullable
     public static ModernPack viewNamed(String name) {

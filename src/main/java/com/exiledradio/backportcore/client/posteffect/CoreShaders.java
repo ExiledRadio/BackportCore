@@ -194,7 +194,7 @@ public final class CoreShaders {
     /** @return the version of the pack that has this file, or null when none has */
     @Nullable
     private static ChainFile.Era era(ResourceLocation file) {
-        try (IResource r = Minecraft.getMinecraft().getResourceManager().getResource(file)) {
+        try (IResource r = ModernPacks.shaderFile(Minecraft.getMinecraft().getResourceManager(), file)) {
             ModernPack view = ModernPacks.viewNamed(r.getResourcePackName());
             return view == null ? ChainFile.Era.V264 : ChainFile.Era.of(view.newestFormat());
         } catch (IOException | RuntimeException e) {

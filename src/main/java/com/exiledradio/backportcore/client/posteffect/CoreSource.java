@@ -35,7 +35,7 @@ final class CoreSource {
 
     static {
         BOTH.put("ProjMat", new String[] {"mat4", "gl_ProjectionMatrix"});
-        BOTH.put("ColorModulator", new String[] {"vec4", "vec4(1.0)"});
+        BOTH.put("ColorModulator", new String[] {"vec4", null});
         BOTH.put("FogColor", new String[] {"vec4", "vec4(gl_Fog.color.rgb, bc_FogOn)"});
         for (String s : new String[] {"FogStart", "FogEnvironmentalStart", "FogRenderDistanceStart"}) {
             BOTH.put(s, new String[] {"float", "bc_FogRange.x"});
@@ -90,10 +90,11 @@ final class CoreSource {
         StringBuilder globals = new StringBuilder(UNIFORMS);
         StringBuilder set = new StringBuilder();
         boolean normal = false;
+        // 1.12.2 has one color, 26.4 a vertex color and a modulator: the latter where the vertices have none (the sky, glint).
+        boolean colored = space == Space.VIEW || vertex && (space == Space.CHUNK || declared("Color").matcher(s).find());
         for (Map.Entry<String, String[]> e : names.entrySet()) {
             String name = e.getKey();
-            Pattern declared = Pattern.compile("(?:layout\\s*\\([^)]*\\)\\s*)?\\b(uniform|in|attribute)\\s+(?:(?:highp|mediump|lowp|flat)\\s+)*\\w+\\s+" + name + "\\s*;");
-            Matcher m = declared.matcher(s);
+            Matcher m = declared(name).matcher(s);
             if (!m.find()) {
                 continue;
             }
@@ -104,7 +105,9 @@ final class CoreSource {
             s = m.replaceAll(" ");
             String type = e.getValue()[0];
             String value = e.getValue()[1];
-            if ("Position".equals(name)) {
+            if ("ColorModulator".equals(name)) {
+                value = colored ? "vec4(1.0)" : "gl_Color";
+            } else if ("Position".equals(name)) {
                 value = space == Space.CHUNK ? "gl_Vertex.xyz" : "(bc_ViewInv * (gl_ModelViewMatrix * gl_Vertex)).xyz";
             } else if ("ModelOffset".equals(name) || "ChunkOffset".equals(name)) {
                 value = space == Space.CHUNK ? "(bc_ViewInv * gl_ModelViewMatrix[3]).xyz" : "vec3(0.0)";
@@ -128,6 +131,9 @@ final class CoreSource {
             globals.append("vec3 bc_normal;\n");
             set.insert(0, "bc_normal = normalize((bc_ViewInv * vec4(gl_NormalMatrix * gl_Normal, 0.0)).xyz); ");
         }
+        if (vertex && space != Space.VIEW) {
+            set.append("gl_FrontColor = ").append(colored ? "vec4(1.0)" : "gl_Color").append("; gl_BackColor = gl_FrontColor; ");
+        }
         s = MAIN.matcher(s).replaceAll("void bc_main()");
         // After the directives, which come first.
         Matcher d = Pattern.compile("(?m)^[ \\t]*#[ \\t]*(?:version|extension)[^\\n]*\\n").matcher(s);
@@ -139,6 +145,10 @@ final class CoreSource {
         }
         d.appendTail(out);
         return GlslSource.of(head + globals.toString() + out + "\nvoid main() { " + set + "bc_main(); }\n");
+    }
+
+    private static Pattern declared(String name) {
+        return Pattern.compile("(?:layout\\s*\\([^)]*\\)\\s*)?\\b(uniform|in|attribute)\\s+(?:(?:highp|mediump|lowp|flat)\\s+)*\\w+\\s+" + name + "\\s*;");
     }
 
     /** 26.3 and later read terrain from a buffer; {@code decodeVertex} gives 1.12.2's vertex instead. */

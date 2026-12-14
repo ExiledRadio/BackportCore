@@ -53,7 +53,7 @@ public final class PackEffects {
     }
 
     private static boolean there(ResourceLocation file) {
-        try (IResource ignored = Minecraft.getMinecraft().getResourceManager().getResource(file)) {
+        try (IResource ignored = ModernPacks.shaderFile(Minecraft.getMinecraft().getResourceManager(), file)) {
             return true;
         } catch (IOException | RuntimeException e) {
             return false;
@@ -95,7 +95,7 @@ public final class PackEffects {
             ResourceLocation file = inPack(id) ? file(id) : vanilla(id);
             ChainFile json;
             ShaderFiles files = new ShaderFiles(Minecraft.getMinecraft().getResourceManager());
-            try (IResource r = Minecraft.getMinecraft().getResourceManager().getResource(file)) {
+            try (IResource r = ModernPacks.shaderFile(Minecraft.getMinecraft().getResourceManager(), file)) {
                 ModernPack view = ModernPacks.viewNamed(r.getResourcePackName());
                 json = ChainFile.read(new JsonParser().parse(IOUtils.toString(r.getInputStream(), StandardCharsets.UTF_8)).getAsJsonObject(),
                         view == null ? -1 : view.newestFormat(), files);

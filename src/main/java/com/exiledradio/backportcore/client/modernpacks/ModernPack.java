@@ -50,7 +50,9 @@ import net.minecraftforge.fml.relauncher.SideOnly;
  * <li>the overlay directories that apply to the pack's newest format are read before the pack's root;</li>
  * <li>the pack's block states and block models are read as 1.12.2's ({@link ModernBlockModels}), for the blocks it
  * draws its own way;</li>
- * <li>shaders and everything else 1.12.2 reads differently are left out.</li>
+ * <li>shaders and post effects are there for Core only ({@link ModernPacks#shaderFile}): 1.12.2 would read them
+ * wrong;</li>
+ * <li>everything else 1.12.2 reads differently is left out.</li>
  * </ul>
  * The pack's own name, metadata and icon are its wrapped pack's.
  */
@@ -165,7 +167,7 @@ public final class ModernPack extends net.minecraft.client.resources.AbstractRes
                 return true;
             }
         }
-        return false;
+        return ModernPacks.readingShaders() && (path.startsWith("shaders/") || path.startsWith("post_effect/"));
     }
 
     /** What answers a location: a file of the pack, and how it is turned into 1.12.2's. */
@@ -1029,8 +1031,6 @@ public final class ModernPack extends net.minecraft.client.resources.AbstractRes
         files.close();
     }
 
-    /** @return the version this pack is read as (its newest format's), or null when that is not a version */
-    @Nullable
     /** Adds {@code ns:path} of every {@code assets/<ns>/<folder><path><suffix>}, in any overlay. */
     void list(String folder, String suffix, Set<String> out) {
         for (String name : files.names()) {
@@ -1051,6 +1051,8 @@ public final class ModernPack extends net.minecraft.client.resources.AbstractRes
         return newest;
     }
 
+    /** @return the version this pack is read as (its newest format's), or null when that is not a version */
+    @Nullable
     com.exiledradio.backportcore.presentation.GameVersion madeFor() {
         try {
             return com.exiledradio.backportcore.presentation.GameVersion.parse(PackNames.lineName(line));

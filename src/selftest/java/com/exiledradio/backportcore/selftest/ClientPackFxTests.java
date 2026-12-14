@@ -275,7 +275,10 @@ public final class ClientPackFxTests {
             if (first) {
                 shoot("song-now-playing");
                 String other = ids.get(1);
-                then(5, mc -> command(mc, "give @p stick[jukebox_playable=\"" + other + "\"]"));
+                then(5, mc -> {
+                    command(mc, "clear @p");
+                    command(mc, "give @p stick[jukebox_playable=\"" + other + "\"]");
+                });
                 then(10, mc -> click(mc, BOX.east(3)));
                 then(15, mc -> {
                     ISound a = playing(mc, BOX);
