@@ -95,6 +95,7 @@ public final class WorldPackSync {
         channel.registerMessage(AnswerHandler.class, Answer.class, 1, Side.SERVER);
         channel.registerMessage(EntriesHandler.class, Entries.class, 2, Side.CLIENT);
         channel.registerMessage(WorldsHandler.class, Worlds.class, 3, Side.CLIENT);
+        channel.registerMessage(ResourcesHandler.class, Resources.class, 4, Side.CLIENT);
         MinecraftForge.EVENT_BUS.register(new Events());
     }
 
@@ -348,6 +349,42 @@ public final class WorldPackSync {
         }
     }
 
+    /** The data packs that need a resource pack ({@link PackResources}). */
+    public static final class Resources extends Sync {
+        public Resources() {
+        }
+
+        Resources(NBTTagCompound root) {
+            super(root);
+        }
+    }
+
+    public static final class ResourcesHandler implements IMessageHandler<Resources, IMessage> {
+        @Override
+        public IMessage onMessage(Resources message, MessageContext ctx) {
+            com.exiledradio.backportcore.datapack.client.PackResourcesClient.receive(message.root);
+            return null;
+        }
+    }
+
+    /** Server: to everyone who is on, once the packs are read. */
+    static void sendResources(MinecraftServer server, NBTTagCompound root) {
+        for (EntityPlayerMP player : server.getPlayerList().getPlayers()) {
+            sendResources(player, root);
+        }
+    }
+
+    private static void sendResources(EntityPlayerMP player, @Nullable NBTTagCompound root) {
+        if (root == null || !readsSince(player, WORLDS_SINCE)) {
+            return;
+        }
+        NBTTagCompound out = root.copy();
+        for (net.minecraft.nbt.NBTBase one : out.getTagList("packs", net.minecraftforge.common.util.Constants.NBT.TAG_COMPOUND)) {
+            ((NBTTagCompound) one).removeTag("file");
+        }
+        channel.sendTo(new Resources(out), player);
+    }
+
     /** Server: what {@link Entries} holds now. */
     public static NBTTagCompound buildEntries() {
         NBTTagCompound root = new NBTTagCompound();
@@ -447,6 +484,7 @@ public final class WorldPackSync {
                 channel.sendTo(build(), player);
                 sent++;
             }
+            sendResources(player, PackResources.current());
         }
 
         @SubscribeEvent

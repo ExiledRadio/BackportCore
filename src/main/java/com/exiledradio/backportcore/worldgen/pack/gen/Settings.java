@@ -68,7 +68,9 @@ public final class Settings {
         for (int i = 0; i < 6; i++) {
             this.climate[i] = this.fns.read(router.get(names[i]));
         }
-        this.density = this.fns.read(router.get("final_density"));
+        // Before 26.3 the game itself added what structures do to the ground; now the function asks for it.
+        JsonElement density = router.get("final_density");
+        this.density = this.fns.read(this.old ? make("{'type':'add','left':@,'right':{'type':'beardifier'}}", density) : density);
         if (!this.old) {
             this.surfaceLevel = this.fns.read(router.get("chunk_surface_level"));
             JsonObject a = o.getAsJsonObject("aquifers");

@@ -103,6 +103,18 @@ final class AdvancementPackTests {
         }
         check("advancements: a block with no item does not stand for the item", noItem != null
                 && !loads(off.replace("netherupdatebackport:no_such_thing", noItem.toString()), "netherupdatebackport"), noItem);
+        JsonObject modern = new JsonParser().parse("{\"display\":{\"icon\":{\"id\":\"minecraft:echo_shard\"},\"title\":{\"translate\":\"no.such.title\","
+                + "\"fallback\":\"Echoes in the Wind\",\"color\":\"#FFAA00\"},\"description\":[{\"translate\":\"no.such.desc\",\"fallback\":\"%2$s gives 50%% of %1$s.\","
+                + "\"with\":[{\"translate\":\"item.apple.name\"},\"A\"]},{\"translate\":\"item.apple.name\",\"fallback\":\"not this\"}]},"
+                + "\"criteria\":{\"a\":{\"trigger\":\"minecraft:impossible\"}}}").getAsJsonObject();
+        JsonObject shown = com.exiledradio.backportcore.advancement.PackAdvancements.convert(modern, null, new java.util.ArrayList<String>()).getAsJsonObject("display");
+        String title = net.minecraft.util.text.ITextComponent.Serializer.jsonToComponent(shown.get("title").toString()).getUnformattedText();
+        String desc = net.minecraft.util.text.ITextComponent.Serializer.jsonToComponent(shown.get("description").toString()).getUnformattedText();
+        check("advancements: a title without a translation shows its fallback", "Echoes in the Wind".equals(title), shown);
+        check("advancements: with its arguments; a key that has a translation shows that", "A gives 50% of Apple.Apple".equals(desc), desc);
+        String page = net.minecraft.util.text.ITextComponent.Serializer.jsonToComponent(com.exiledradio.backportcore.mcfunction.text.Texts.fallbacks(
+                "[\"\",{\"translate\":\"no.such.page\",\"fallback\":\"100% sure\"},{\"text\":\"!\"}]")).getUnformattedText();
+        check("texts: a book's page shows its fallback", "100% sure!".equals(page), page);
         // This load's count is the four above; then none.
         AdvancementManager manager = FMLCommonHandler.instance().getMinecraftServerInstance().getAdvancementManager();
         manager.reload();

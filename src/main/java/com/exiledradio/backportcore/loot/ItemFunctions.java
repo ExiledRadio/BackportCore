@@ -507,11 +507,11 @@ final class ItemFunctions {
             String s = e.getAsString();
             // Before 1.20.5 a page is already a component's JSON string.
             if (s.startsWith("{") || s.startsWith("[") || s.startsWith("\"")) {
-                return s;
+                return com.exiledradio.backportcore.mcfunction.text.Texts.fallbacks(s);
             }
             return ITextComponent.Serializer.componentToJson(new TextComponentString(s));
         }
-        return e.toString();
+        return com.exiledradio.backportcore.mcfunction.text.Texts.fallbacks(e).toString();
     }
 
 }

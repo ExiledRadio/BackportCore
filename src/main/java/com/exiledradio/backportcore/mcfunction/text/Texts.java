@@ -132,6 +132,87 @@ public final class Texts {
         }
     }
 
+    private static final java.util.regex.Pattern ARGUMENT = java.util.regex.Pattern.compile("%(?:(\\d+)\\$)?([%s])");
+
+    /** @return the component with its fallback as text, the arguments in their places, where its key has no translation; else itself */
+    private static JsonObject withFallback(JsonObject o) {
+        if (o.has("text") || !o.has("translate") || !o.has("fallback") || !o.get("translate").isJsonPrimitive() || !o.get("fallback").isJsonPrimitive()
+                || net.minecraft.util.text.translation.I18n.canTranslate(o.get("translate").getAsString())) {
+            return o;
+        }
+        JsonArray with = o.has("with") && o.get("with").isJsonArray() ? o.getAsJsonArray("with") : new JsonArray();
+        String text = o.get("fallback").getAsString();
+        JsonArray parts = new JsonArray();
+        StringBuilder plain = new StringBuilder();
+        java.util.regex.Matcher m = ARGUMENT.matcher(text);
+        int at = 0;
+        int next = 0;
+        while (m.find()) {
+            plain.append(text, at, m.start());
+            at = m.end();
+            if ("%".equals(m.group(2))) {
+                plain.append('%');
+                continue;
+            }
+            int i = m.group(1) == null ? next++ : Integer.parseInt(m.group(1)) - 1;
+            if (i >= 0 && i < with.size()) {
+                parts.add(new com.google.gson.JsonPrimitive(plain.toString()));
+                plain.setLength(0);
+                JsonElement a = with.get(i);
+                parts.add(a.isJsonPrimitive() ? new com.google.gson.JsonPrimitive(a.getAsString()) : a);
+            }
+        }
+        plain.append(text, at, text.length());
+        JsonObject out = new JsonObject();
+        for (java.util.Map.Entry<String, JsonElement> e : o.entrySet()) {
+            if (!"translate".equals(e.getKey()) && !"fallback".equals(e.getKey()) && !"with".equals(e.getKey()) && !"type".equals(e.getKey())) {
+                out.add(e.getKey(), e.getValue());
+            }
+        }
+        if (parts.size() == 0) {
+            out.addProperty("text", plain.toString());
+            return out;
+        }
+        out.addProperty("text", "");
+        parts.add(new com.google.gson.JsonPrimitive(plain.toString()));
+        if (o.has("extra") && o.get("extra").isJsonArray()) {
+            parts.addAll(o.getAsJsonArray("extra"));
+        }
+        out.add("extra", parts);
+        return out;
+    }
+
+    /** @return a component 1.12.2 itself will read (a book's page, a sign's line), with the fallbacks it does not know as text */
+    public static JsonElement fallbacks(JsonElement json) {
+        if (json.isJsonArray()) {
+            JsonArray out = new JsonArray();
+            for (JsonElement e : json.getAsJsonArray()) {
+                out.add(fallbacks(e));
+            }
+            return out;
+        }
+        if (!json.isJsonObject()) {
+            return json;
+        }
+        JsonObject out = new JsonObject();
+        for (java.util.Map.Entry<String, JsonElement> e : withFallback(json.getAsJsonObject()).entrySet()) {
+            out.add(e.getKey(), fallbacks(e.getValue()));
+        }
+        return out;
+    }
+
+    /** The same of JSON text; text that is not JSON stays as it is. */
+    public static String fallbacks(String json) {
+        if (!json.contains("fallback")) {
+            return json;
+        }
+        try {
+            return fallbacks(new JsonParser().parse(json)).toString();
+        } catch (RuntimeException e) {
+            return json;
+        }
+    }
+
     /** Without a source: selectors and scores show as written. */
     public static ITextComponent build(JsonElement json) {
         return resolve(json, null, null);
@@ -158,7 +239,8 @@ public final class Texts {
             }
             return first;
         }
-        JsonObject o = json.getAsJsonObject();
+        // A key neither the game, a mod nor a resource pack has shows its fallback (1.19.4) if there is one.
+        JsonObject o = withFallback(json.getAsJsonObject());
         ITextComponent out;
         if (o.has("text")) {
             out = new TextComponentString(o.get("text").getAsString());
@@ -173,12 +255,7 @@ public final class Texts {
                     args[i] = w.isJsonPrimitive() && !w.getAsJsonPrimitive().isString() ? w.getAsString() : build(w, s, self, depth + 1);
                 }
             }
-            // A key 1.12.2 lacks shows its fallback (1.19.4) if there is one.
-            if (o.has("fallback") && !net.minecraft.util.text.translation.I18n.canTranslate(key)) {
-                out = new TextComponentString(String.format(o.get("fallback").getAsString().replace("%s", "%s"), args));
-            } else {
-                out = new TextComponentTranslation(key, args);
-            }
+            out = new TextComponentTranslation(key, args);
         } else if (o.has("score")) {
             out = new TextComponentString(score(o.getAsJsonObject("score"), s, self));
         } else if (o.has("selector")) {
