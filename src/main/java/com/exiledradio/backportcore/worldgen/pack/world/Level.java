@@ -36,6 +36,9 @@ public final class Level {
     private int[] origin;
     /** The only structure sets it has, or null for all. */
     private final Set<String> sets;
+    /** The biomes the terrain threads worked out, which the thread that decorates needs again. */
+    private final com.exiledradio.backportcore.worldgen.pack.biome.ChunkBiomes.Shared shared =
+            new com.exiledradio.backportcore.worldgen.pack.biome.ChunkBiomes.Shared();
     private final ThreadLocal<Ground> ground = new ThreadLocal<Ground>() {
         @Override
         protected Ground initialValue() {
@@ -96,7 +99,7 @@ public final class Level {
         if (this.flat != null) {
             return new FlatGround(this.flat, this.debug, this.source, this.seed, this.minY, this.height);
         }
-        return new NoiseGround(new Terrain(this.settings, this.data, this.biomes, this.source, this.seed, this.minY, this.height));
+        return new NoiseGround(new Terrain(this.settings, this.data, this.biomes, this.source, this.seed, this.minY, this.height, this.shared));
     }
 
     /** Whether it is the same at every column. */

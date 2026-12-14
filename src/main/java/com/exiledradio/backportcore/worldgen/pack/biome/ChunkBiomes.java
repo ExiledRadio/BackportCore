@@ -9,6 +9,7 @@ import java.security.NoSuchAlgorithmException;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReferenceArray;
 
 /**
  * Biomes block by block: the steps of four blocks with their borders shaken, as today's {@code BiomeManager} does it.
@@ -31,8 +32,45 @@ public final class ChunkBiomes {
     };
     private long lastKey = Long.MIN_VALUE;
     private PackBiome[] last;
+    /** The chunk asked for last at each place of eight by eight: asking goes from one to the next and back. */
+    private final long[] nearKeys = new long[64];
+    private final PackBiome[][] near = new PackBiome[64][];
+    private final Shared shared;
+
+    /** Chunks one thread worked out, for the others of the same world. An array is never changed once it is in here. */
+    public static final class Shared {
+        private static final class Entry {
+            final long key;
+            final PackBiome[] biomes;
+
+            Entry(long key, PackBiome[] biomes) {
+                this.key = key;
+                this.biomes = biomes;
+            }
+        }
+
+        private final AtomicReferenceArray<Entry> entries = new AtomicReferenceArray<Entry>(64 * 64);
+
+        private static int slot(int cx, int cz) {
+            return (cx & 63) << 6 | cz & 63;
+        }
+
+        PackBiome[] get(long key, int cx, int cz) {
+            Entry e = this.entries.get(slot(cx, cz));
+            return e != null && e.key == key ? e.biomes : null;
+        }
+
+        void put(long key, int cx, int cz, PackBiome[] biomes) {
+            this.entries.set(slot(cx, cz), new Entry(key, biomes));
+        }
+    }
 
     public ChunkBiomes(Source source, Climate climate, long seed, int minY, int height) {
+        this(source, climate, seed, minY, height, new Shared());
+    }
+
+    public ChunkBiomes(Source source, Climate climate, long seed, int minY, int height, Shared shared) {
+        this.shared = shared;
         this.source = source;
         this.climate = climate;
         this.zoom = zoomSeed(seed);
@@ -50,15 +88,26 @@ public final class ChunkBiomes {
     }
 
     private PackBiome[] chunk(int cx, int cz) {
-        long key = (long) cx << 32 | (long) cz & 4294967295L;
+        // Mixed: a Long's own hash is its halves' xor, the same for most chunks near each other.
+        long key = ((long) cx << 32 | (long) cz & 4294967295L) * 0x9E3779B97F4A7C15L;
         if (key == this.lastKey && this.last != null) {
             return this.last;
         }
-        PackBiome[] out = this.chunks.get(key);
+        int slot = (cx & 7) << 3 | cz & 7;
+        PackBiome[] out = this.nearKeys[slot] == key ? this.near[slot] : null;
         if (out == null) {
-            out = this.source.chunk(this.climate, this.scratch, cx, cz, this.minQuartY, this.quarts);
-            this.scratch.ctx.clear();
-            this.chunks.put(key, out);
+            out = this.chunks.get(key);
+            if (out == null) {
+                out = this.shared.get(key, cx, cz);
+                if (out == null) {
+                    out = this.source.chunk(this.climate, this.scratch, cx, cz, this.minQuartY, this.quarts);
+                    this.scratch.ctx.clear();
+                    this.shared.put(key, cx, cz, out);
+                }
+                this.chunks.put(key, out);
+            }
+            this.nearKeys[slot] = key;
+            this.near[slot] = out;
         }
         this.lastKey = key;
         this.last = out;

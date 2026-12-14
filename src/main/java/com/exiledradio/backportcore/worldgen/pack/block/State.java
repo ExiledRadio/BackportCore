@@ -171,7 +171,29 @@ public final class State {
         return of(name.getAsString(), given);
     }
 
+    /** What {@link #with} answered before: property, value and state in turn. Replaced, never changed. */
+    private volatile Object[] changed = new Object[0];
+    private static final int MOST_CHANGED = 3 * 48;
+
     public State with(String property, String value) {
+        Object[] known = this.changed;
+        for (int i = 0; i < known.length; i += 3) {
+            if (property.equals(known[i]) && value.equals(known[i + 1])) {
+                return (State) known[i + 2];
+            }
+        }
+        State out = this.changed(property, value);
+        if (known.length < MOST_CHANGED) {
+            Object[] more = java.util.Arrays.copyOf(known, known.length + 3);
+            more[known.length] = property;
+            more[known.length + 1] = value;
+            more[known.length + 2] = out;
+            this.changed = more;
+        }
+        return out;
+    }
+
+    private State changed(String property, String value) {
         if (!this.props.containsKey(property) || value.equals(this.props.get(property)) || !BlockTable.allows(this.block, property, value)) {
             return this;
         }

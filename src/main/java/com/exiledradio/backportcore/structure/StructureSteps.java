@@ -253,11 +253,31 @@ public final class StructureSteps {
         }
     }
 
+    /** The chunks each generator laid its starts out around already: it keeps them, so asking again finds nothing new. */
+    private static final Map<MapGenStructure, it.unimi.dsi.fastutil.longs.LongOpenHashSet> ASKED = new java.util.WeakHashMap<MapGenStructure,
+            it.unimi.dsi.fastutil.longs.LongOpenHashSet>();
+    private static final int MOST_ASKED = 4096;
+
+    private static boolean asking(MapGenStructure s, int cx, int cz) {
+        synchronized (ASKED) {
+            it.unimi.dsi.fastutil.longs.LongOpenHashSet asked = ASKED.get(s);
+            if (asked == null) {
+                asked = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+                ASKED.put(s, asked);
+            } else if (asked.size() >= MOST_ASKED) {
+                asked.clear();
+            }
+            return asked.add((long) cx << 32 | cz & 4294967295L);
+        }
+    }
+
     private static void reach(WorldServer world, int cx, int cz, MapGenStructure s, java.util.function.Function<StructureStart, String> id, List<Entry> out) {
         int x0 = cx << 4;
         int z0 = cz << 4;
         try {
-            s.generate(world, cx, cz, null);
+            if (asking(s, cx, cz)) {
+                s.generate(world, cx, cz, null);
+            }
             for (StructureStart start : new ArrayList<StructureStart>(FreezeTopLayer.starts(s).values())) {
                 if (start.isSizeableStructure() && start.getBoundingBox().intersectsWith(x0, z0, x0 + 15, z0 + 15)) {
                     String name = id.apply(start);

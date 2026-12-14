@@ -57,14 +57,15 @@ public final class Terrain {
         }
     };
 
-    public Terrain(Settings settings, PackData data, BiomeSet set, Source source, long seed, int levelMinY, int levelHeight) {
+    public Terrain(Settings settings, PackData data, BiomeSet set, Source source, long seed, int levelMinY, int levelHeight,
+            ChunkBiomes.Shared shared) {
         this.settings = settings;
         this.level = new Numbers.Heights(levelMinY, levelHeight, settings.seaLevel);
         this.minY = Math.max(settings.minY, levelMinY);
         this.height = Math.min(settings.minY + settings.height, levelMinY + levelHeight) - this.minY;
         this.seeds = new Seeds(settings.fns, seed, settings.legacy, settings.old,
                 new Numbers.Heights(this.minY, Math.min(settings.height, levelHeight), settings.seaLevel));
-        this.biomes = new ChunkBiomes(source, new Climate(this.seeds, settings.climate), seed, levelMinY, levelHeight);
+        this.biomes = new ChunkBiomes(source, new Climate(this.seeds, settings.climate), seed, levelMinY, levelHeight, shared);
         this.density = this.seeds.sampler(settings.density);
         this.aquifer = new Aquifer(this.seeds, settings);
         this.surface = new Surface(this.seeds, this.biomes, settings.surfaceLevel);
