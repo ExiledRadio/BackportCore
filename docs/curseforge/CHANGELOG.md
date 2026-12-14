@@ -1,13 +1,89 @@
-# 1.8.1
+# 1.9.0
 
+**Data packs made for 1.13 to 26.x now work in 1.12.2.** Core 1.8.0 read only their structures and tags. A pack can now bring:
+
+*   **Dimensions, biomes and terrain**, generated as in 26.4 from the same seed. Terrain packs must be for 1.18.2 or newer.
+*   **Structures**: new ones, and ones that replace strongholds, villages, outposts and other vanilla structures. New chunks only.
+*   **Loot, recipes, enchantments, advancements**, predicates, item modifiers, damage types, villager trades and dialogs.
+*   **Functions and commands**, in current Java's syntax.
+*   **Custom items**: their own models, worn armor and wings, gliding, and gear for mobs.
+*   **Songs, paintings, armor trims, banner patterns and mob variants.** Any item can play a pack's song in a jukebox. Paintings, mob variants and villager trades need the backport that adds them.
+
+Pictures, models and sounds come from a resource pack, as in current Java. If a data pack needs one and it isn't on, a chat message says so, and one click gets it and turns it on (packs on Modrinth). Setting: `dataPackResourcePacks` (Ask, Always or Off).
+
+## Using data packs
+
+*   **Data Packs** is a new button on Create New World: pick packs, set their order, search, or open the pack folder. You can drop files on the window (on Forge, only on Windows). Re-Create brings the old world's packs along.
+*   For every world, put packs in `config/backportcore/datapacks` and restart the game. For one world, put them in its `datapacks` folder. Folders, `.zip` and `.jar` work. Packs in the old `config/backportcore/structures` folder still load, now with their loot, recipes and the rest.
+*   World presets from packs are under World Type, and on servers in `level-type`.
+*   A pack that changes the Overworld, the Nether or the End makes all of that dimension as in 26.4. Dimensions that already have chunks stay as they are, unless you turn on `dataPacks.existingWorlds`. `dataPacks.worldGeneration` turns pack terrain off.
+*   `/reload` reads what it reads in 26.4. New enchantments, songs, paintings, trims, variants and structures need the world closed and opened again, as in current Java.
+*   `/datapack list`, `enable` and `disable` work. `/datapack report` writes a list of what was read and what was not.
+*   A pack's loot table replaces the whole table, as in current Java. To keep the backports' own additions on top, turn on Keep Backports' Loot.
+*   On a server, players need none of its packs. **Players without Backport Core can join too**, even unmodded 1.12.2, if no other mod on the server needs the client. The other backports do. The message then says which mods to install.
+*   Large packs load fast: a server with 23 of them opens its world in a few seconds.
+
+## What data packs can't do here
+
+*   Blocks, items and mobs that neither 1.12.2 nor your installed backports have become the nearest one or are left out. Structures a backport adds need that backport.
+*   Anything below y 0 or above y 255 is cut off. With Caves & Cliffs Backport the limits are y -64 and 319.
+*   Players without Backport Core see the nearest vanilla blocks, items and mobs. Pack enchantments, trims and songs show as text on the item.
+*   Packs' core shaders are off while an OptiFine shader pack is on.
+*   A few newer block and mob details have no place in 1.12.2, such as low and tall wall sides or salmon sizes.
+
+## Resource packs
+
+*   Screen effects and core shaders from packs for current versions work: effects from 1.21.2 to 26.4, core shaders from 1.17 to 26.4. Several effects show at once.
+*   When a pack needs one of Minecraft's own shader files, Core downloads that version's client from Mojang once (23 to 43 MB) and keeps only the shaders. Setting: `downloadVanillaShaders` (on).
+*   Packs made for 1.10 and older are no longer marked red either: no version is, as Core or the game itself reads them all.
+*   Item models picked by custom model data or item definitions work, from 1.14 to 26.4.
+
+## Commands
+
+*   `/bossbar`, `/damage`, `/data`, `/dialog`, `/fillbiome`, `/forceload`, `/item`, `/loot`, `/place`, `/posteffect`, `/return` and `/schedule` are new.
+*   `/execute`, `/scoreboard`, `/summon`, `/give`, `/fill` and the rest also take current Java's syntax in chat and command blocks. 1.12.2's syntax is tried first, so old commands keep working.
+*   `/fillbiome` changes whole columns, except in dimensions a pack generates.
+
+## Superflat
+
+New superflat worlds only. Older ones keep their rules.
+
+*   The presets have the structures of 26.4, in the same places for the same seed. The default has strongholds, Overworld has outposts, ruined portals, mineshafts and lava lakes, and Water World has shipwrecks and ocean ruins. Newer structures need the backport that adds them.
+*   You spawn at 0, 0. Slimes are as common as in current Java.
+
+## Also new
+
+*   Ender pearl stasis chambers work, as since 1.21.2: pearls keep their owner after a relog, teleport them from other dimensions and keep their chunks loaded. Needs Tricky Trials or Game Drops Backport, and Update Aquatic Backport for the bubble column.
+*   Item frames can be invisible or fixed, and two can share a block in a corner. Frames on floors and ceilings need Update Aquatic Backport.
 *   Torches, redstone torches, buttons and levers go on the sides of glass, stained glass, glowstone, ice, sea lanterns, beacons and leaves, as in 1.13. Setting: Attach to Full Blocks (on).
+*   JEI and HEI show armor trims on every armor piece in every material, and search finds the backports' enchanted books by the mod that adds them.
+*   Iron golems fight back outside their village, find the next monster faster and walk out of deep water instead of spinning in it.
+*   Mobs walk through open doors. With Tricky Trials Backport, zombies break copper doors on Hard.
+*   The Farmer's Delight Legacy mods accept the backports' items: campfires heat the cooking pot and skillet, and sweet berries, honey, fungi and the newer woods work in their recipes.
 *   With Pulsar Lighting Engine installed, Core's light engine steps aside and Pulsar lights the world. Before, both ran at once.
-*   Fixed: with Star Tech 1.1.1, the game crashed in third person (F5) and the player showed black in the inventory.
-*   Fixed: the campfire's name showed as `tile.backportcore.campfire.name` and it made no crackling sound (since 1.6.0).
-*   Fixed: with a resource pack made for 1.13 or later, stripped logs, wood trapdoors, blue ice, sea pickles and the campfire kept their default textures.
-*   The settings screen names and explains a few 1.8.0 settings that showed without a description.
-*   Fixed: with the newer menu backgrounds on, the advancement tab's background spilled out past the advancements window.
-*   Fixed: with Wings (Wings Legacy), swimming while its flight was still on held both arms forward instead of the 1.13 swim stroke. Wings' flight pose still shows out of water.
+*   Less lag while new land generates with data packs or Caves & Cliffs' 1.18 terrain.
+*   New setting Today's Recipe Order (off): when two recipes fit the same grid, pick the one current Java picks.
+
+## Fixed
+
+*   Waterlogged blocks showed dry for a moment when placed or broken, and could start leaking when their chunk loaded (worlds without Fluidlogged API).
+*   With Fluidlogged API 3.3.3, the game could crash while drawing a chunk that just lost its last waterlogged block.
+*   Structures from packs already used with 1.8.0: empty chests, barrels and mob spawners, missing mobs, item frames and paintings facing the wrong way, broken doors, gaps between pieces, and leaves that decayed. Chests nobody has opened yet fill in existing worlds too. The rest is for new chunks only.
+*   Core's copies of newer blocks had missing or wrong icons and door names, such as copper chests, decorated pots and saplings. Copies of a feature you switched off are no longer in the creative menu, JEI or recipes, and no longer fill the log with advancement errors.
+*   Water in other mods' blocks, such as MrCrayfish's Furniture Mod's sinks, toilets and baths, was gray instead of blue.
+*   Leads held by a mob, such as a wandering trader's llamas, were often not drawn.
+*   The game sometimes froze when quitting to the title screen.
+*   The world loading screen could stay up after loading was done, or close too early and drop you into an unfinished world. In single player you take no damage while it is up.
+*   F3 said "Outside of world" below y 0 and above y 255 in Caves & Cliffs worlds.
+*   With Star Tech 1.1.1, the game crashed in third person (F5) and the player showed black in the inventory.
+*   The campfire's name showed as `tile.backportcore.campfire.name`, and it made no crackling sound.
+*   With a resource pack made for 1.13 or later, stripped logs, wood trapdoors, blue ice, sea pickles and the campfire kept their default textures.
+*   With the newer menu backgrounds on, the advancement tab's background spilled out of its window.
+*   With Wings (Wings Legacy), swimming while its flight was still on held both arms forward.
+*   A window title set by another mod, such as Custom Window Title, was replaced by Core's.
+*   The dark title bar did not work on Cleanroom 0.7.
+*   Fruits Delight Legacy's arrows that fly through leaves stopped at them.
+*   **Lit repeaters and comparators** had red squares around their torches with the modern textures. They now look as in 1.21.
 
 # 1.8.0
 
