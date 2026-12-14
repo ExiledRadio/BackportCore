@@ -149,7 +149,7 @@ public final class NewWorldPacks {
     public List<File> add(List<File> files) throws IOException {
         List<File> wrong = new ArrayList<File>();
         for (File f : files) {
-            if (PackRepository.openPack(f, PackRepository.Source.WORLD) == null) {
+            if (PackRepository.openPack(f, PackRepository.Source.WORLD, false) == null) {
                 wrong.add(f);
                 continue;
             }
@@ -188,7 +188,7 @@ public final class NewWorldPacks {
         if (files != null) {
             java.util.Arrays.sort(files);
             for (File f : files) {
-                PackRepository.Pack p = PackRepository.openPack(f, PackRepository.Source.WORLD);
+                PackRepository.Pack p = PackRepository.openPack(f, PackRepository.Source.WORLD, false);
                 if (p != null) {
                     now.add(p);
                 } else if (!f.isHidden()) {
@@ -475,14 +475,16 @@ public final class NewWorldPacks {
         if (!to.isDirectory() && !to.mkdirs()) {
             throw new IOException("could not make " + to);
         }
-        String root = to.getCanonicalPath() + File.separator;
+        // By the names alone: a canonical path follows links, and newer Javas do so only for what exists already. A game
+        // folder that is a link (or a Windows junction) then seemed to lie outside itself.
+        java.nio.file.Path root = to.toPath().toAbsolutePath().normalize();
         byte[] buf = new byte[8192];
         try (ZipFile zip = new ZipFile(archive)) {
             Enumeration<? extends ZipEntry> entries = zip.entries();
             while (entries.hasMoreElements()) {
                 ZipEntry e = entries.nextElement();
                 File f = new File(to, e.getName().replace('\\', '/'));
-                if (!(f.getCanonicalPath() + File.separator).startsWith(root)) {
+                if (!f.toPath().toAbsolutePath().normalize().startsWith(root)) {
                     throw new IOException(archive.getName() + " holds a file outside itself: " + e.getName());
                 }
                 if (e.isDirectory() || e.getName().endsWith("\\")) {

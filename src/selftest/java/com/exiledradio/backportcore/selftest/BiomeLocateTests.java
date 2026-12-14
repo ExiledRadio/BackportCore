@@ -44,6 +44,10 @@ final class BiomeLocateTests {
 
     static void schedule() {
         then(1, "locate biome ids", world -> {
+            net.minecraft.world.biome.Biome bamboo = net.minecraftforge.fml.common.registry.ForgeRegistries.BIOMES
+                    .getValue(new net.minecraft.util.ResourceLocation("villagerbackport", "bamboo_jungle_hills"));
+            check("1.14's bamboo jungle hills are today's bamboo jungle", bamboo == null
+                    || BiomeLocate.id(bamboo).equals("minecraft:bamboo_jungle") && !BiomeLocate.ids().toString().contains("villagerbackport:"));
             check("1.12.2's names are today's", BiomeLocate.id(Biomes.EXTREME_HILLS).equals("minecraft:windswept_hills")
                     && BiomeLocate.id(Biomes.SWAMPLAND).equals("minecraft:swamp")
                     && BiomeLocate.id(Biomes.ROOFED_FOREST).equals("minecraft:dark_forest")

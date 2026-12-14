@@ -4,8 +4,8 @@
         "srcrgb": "one",
         "dstrgb": "zero"
     },
-    "vertex": "backportcore_mirror",
-    "fragment": "blit",
+    "vertex": "blit",
+    "fragment": "backportcore_mirror",
     "attributes": [
         "Position"
     ],
@@ -43,17 +43,6 @@
             "type": "float",
             "count": 2,
             "values": [
-                1.0,
-                1.0
-            ]
-        },
-        {
-            "name": "ColorModulate",
-            "type": "float",
-            "count": 4,
-            "values": [
-                1.0,
-                1.0,
                 1.0,
                 1.0
             ]

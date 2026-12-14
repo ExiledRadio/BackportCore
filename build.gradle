@@ -254,6 +254,17 @@ if (project.hasProperty('selftest')) {
 			include 'com/exiledradio/backportcore/selftest/packshots/**'
 		}
 	}
+	// Packs' songs, effects, shaders and items, beside a release jar: see selftest/packfx/PackFxMod.
+	// `gradlew packFxJar reobfPackFxJar -Pselftest=all`.
+	task packFxJar(type: Jar) {
+		classifier = 'packfx'
+		from(sourceSets.main.output) {
+			include 'com/exiledradio/backportcore/selftest/packfx/**'
+			include 'com/exiledradio/backportcore/selftest/ClientPackFxTests*'
+			include 'com/exiledradio/backportcore/selftest/ClientItemModelTests*'
+			include 'com/exiledradio/backportcore/selftest/GlErrors*'
+		}
+	}
 	// Rain fog under a roof, in the open and under water: see selftest/fogshots/FogShotsMod.
 	// `gradlew fogShotsJar reobfFogShotsJar -Pselftest=all`.
 	task fogShotsJar(type: Jar) {
@@ -293,6 +304,7 @@ if (project.hasProperty('selftest')) {
 		hudShotsJar { mappingType = 'SEARGE' }
 		fogShotsJar { mappingType = 'SEARGE' }
 		packShotsJar { mappingType = 'SEARGE' }
+		packFxJar { mappingType = 'SEARGE' }
 		trimShotsJar { mappingType = 'SEARGE' }
 		lookShotsJar { mappingType = 'SEARGE' }
 		lightScenesJar { mappingType = 'SEARGE' }

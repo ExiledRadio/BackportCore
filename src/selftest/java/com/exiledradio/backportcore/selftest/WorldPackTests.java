@@ -166,6 +166,62 @@ final class WorldPackTests {
             delete(drop);
         }
         check("worldpacks: and a removed one is forgotten", scanned(save).equals(names));
+        streamed();
+    }
+
+    /** A structure file read straight through: tags of every type are passed over, and only placed entries count. */
+    private static void streamed() throws IOException {
+        net.minecraft.nbt.NBTTagCompound extra = new net.minecraft.nbt.NBTTagCompound();
+        extra.setByte("a", (byte) 1);
+        extra.setShort("b", (short) 2);
+        extra.setInteger("c", 3);
+        extra.setLong("d", 4);
+        extra.setFloat("e", 5);
+        extra.setDouble("f", 6);
+        extra.setByteArray("g", new byte[40000]);
+        extra.setIntArray("h", new int[9000]);
+        extra.setTag("i", new net.minecraft.nbt.NBTTagLongArray(new long[500]));
+        extra.setString("j", "m\u00fcde");
+        extra.setTag("k", new net.minecraft.nbt.NBTTagList());
+        net.minecraft.nbt.NBTTagCompound jigsaw = extra.copy();
+        jigsaw.setTag("more", extra.copy());
+        jigsaw.setString("final_state", "minecraft:bcst_final[lit=true]");
+        net.minecraft.nbt.NBTTagList palette = new net.minecraft.nbt.NBTTagList();
+        for (String name : new String[] {"bcst_one", "bcst_unused", "bcst_two"}) {
+            net.minecraft.nbt.NBTTagCompound entry = new net.minecraft.nbt.NBTTagCompound();
+            net.minecraft.nbt.NBTTagCompound props = new net.minecraft.nbt.NBTTagCompound();
+            props.setString("axis", "x");
+            entry.setTag("Properties", props);
+            entry.setString("Name", "minecraft:" + name);
+            palette.appendTag(entry);
+        }
+        net.minecraft.nbt.NBTTagList blocks = new net.minecraft.nbt.NBTTagList();
+        for (int i = 0; i < 200; i++) {
+            net.minecraft.nbt.NBTTagCompound b = new net.minecraft.nbt.NBTTagCompound();
+            b.setInteger("state", i % 2 * 2);
+            b.setTag("nbt", i == 7 ? jigsaw.copy() : extra.copy());
+            b.setTag("pos", new net.minecraft.nbt.NBTTagIntArray(new int[] {i, 0, 0}));
+            blocks.appendTag(b);
+        }
+        for (boolean several : new boolean[] {false, true}) {
+            net.minecraft.nbt.NBTTagCompound file = extra.copy();
+            file.setInteger("DataVersion", 3955);
+            file.setTag("blocks", blocks);
+            if (several) {
+                net.minecraft.nbt.NBTTagList all = new net.minecraft.nbt.NBTTagList();
+                all.appendTag(palette);
+                all.appendTag(palette.copy());
+                file.setTag("palettes", all);
+            } else {
+                file.setTag("palette", palette);
+            }
+            java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+            net.minecraft.nbt.CompressedStreamTools.writeCompressed(file, bytes);
+            java.util.Set<String> read = com.exiledradio.backportcore.structure.ModernBlockScan.names("a.nbt",
+                    new java.io.ByteArrayInputStream(bytes.toByteArray()));
+            check("worldpacks: a structure's blocks, read straight through" + (several ? ", several palettes" : ""),
+                    read.equals(new java.util.HashSet<String>(java.util.Arrays.asList("minecraft:bcst_one", "minecraft:bcst_two", "minecraft:bcst_final"))), read);
+        }
     }
 
     private static boolean one(java.util.Set<String> names, String part) {

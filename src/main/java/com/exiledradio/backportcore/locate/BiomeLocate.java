@@ -198,7 +198,9 @@ public final class BiomeLocate {
             }
             return name.toString();
         }
-        return TODAY.contains(name.getPath()) && family(name.getNamespace()) ? "minecraft:" + name.getPath() : name.toString();
+        // 1.14's bamboo_jungle_hills: 1.18 made it part of the bamboo jungle.
+        String path = "bamboo_jungle_hills".equals(name.getPath()) ? "bamboo_jungle" : name.getPath();
+        return TODAY.contains(path) && family(name.getNamespace()) ? "minecraft:" + path : name.toString();
     }
 
     private static final Map<String, Boolean> FAMILY = new HashMap<String, Boolean>();

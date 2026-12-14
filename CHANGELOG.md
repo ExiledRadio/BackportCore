@@ -23,6 +23,12 @@
     several threads, in place of asking every pack for every file. With 23 packs (1,400 advancements, 1,660 functions, 8,900 structure
     templates) a server starts its world in 4 seconds in place of 44, and `/reload` takes 2.5 in place of 69, which had timed out every
     player. The blocks each template uses are remembered in the world's `backportcore/cache`.
+*   Packs with very large structures no longer fill the memory as their world opens (`StructureNames`): a template's blocks are counted as the
+    file is read. Several threads held whole files of 14 MB, and a world with The Backrooms never finished opening with 5 GB.
+    Templates kept for later take 12 bytes a block in place of 50.
+*   `/locate biome` lists Village & Pillage's `bamboo_jungle_hills` as `minecraft:bamboo_jungle`, which 1.18 made it part of.
+*   Create New World copies zipped packs into a world when the game's folder is a link ("holds a file outside itself", Java 24 and later), and
+    the Data Packs screen leaves no `backportcore/unpacked` folders beside the zips dropped on it.
 *   Superflat worlds follow 26.4 (`worldgen.FlatWorlds.modern`, `FlatPresets`). New worlds only: a superflat world made before keeps its preset
     code and everything it had.
     *   The nine presets and the default list today's structures: strongholds in the default world; pillager outposts, ruined portals, mineshafts

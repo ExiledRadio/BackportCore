@@ -89,7 +89,14 @@ public final class ClientPackFxTests {
         return System.getenv("BACKPORTCORE_PACKFX") != null;
     }
 
+    private static boolean registered;
+
+    /** Once, though SelfTestMod and PackFxMod both may ask. */
     public static void register() {
+        if (registered) {
+            return;
+        }
+        registered = true;
         MinecraftForge.EVENT_BUS.register(new ClientPackFxTests());
     }
 
@@ -170,6 +177,9 @@ public final class ClientPackFxTests {
                     this.stage = 2;
                     this.ticks = 0;
                     String what = System.getenv("BACKPORTCORE_PACKFX");
+                    if (what.contains("fetch")) {
+                        fetch();
+                    }
                     if (what.contains("songs")) {
                         songs();
                     }
@@ -464,6 +474,7 @@ public final class ClientPackFxTests {
         }
         String one = packs.isEmpty() ? "minecraft:invert" : packs.get(0);
         effect("two", one, "minecraft:invert");
+        effect("mirror", "enchantencore:mirror_h"); // Core's own, without its pack
         effect("three", "minecraft:creeper", "minecraft:invert", one);
         then(3, mc -> check("the server suggests this client's effects", PostEffects.known(player(mc)).containsAll(packs), PostEffects.known(player(mc))));
         // 1.12.2 resizes on a drag of the window; effects follow.
@@ -496,6 +507,69 @@ public final class ClientPackFxTests {
             int e = GL11.glGetError();
             check("no GL error left", e == 0, e);
         });
+    }
+
+    // ---- vanilla's shader files on their way
+
+    private long lastFrame;
+    /** Nanoseconds of each frame while a download ran, walking in the world. */
+    private List<Long> gaps;
+
+    private static boolean fetching() {
+        for (Thread t : Thread.getAllStackTraces().keySet()) {
+            if (t.getName().startsWith("Backport Core vanilla shaders")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void forward(Minecraft mc, boolean down) {
+        net.minecraft.client.settings.KeyBinding.setKeyBindState(mc.gameSettings.keyBindForward.getKeyCode(), down);
+    }
+
+    /** Walks to and fro until the files are here or given up (at most 3 minutes), then says how the frames went. */
+    private void fetch() {
+        shoot("fetch-during");
+        final Vec3d[] from = new Vec3d[1];
+        final int[] n = new int[1];
+        final double[] far = new double[1];
+        then(1, mc -> {
+            BackportCore.LOGGER.info("PACKFX in the world, a download runs: {}", fetching());
+            com.exiledradio.backportcore.client.posteffect.CoreShaders.USED.clear();
+            from[0] = mc.player.getPositionVector();
+            mc.player.rotationPitch = 10.0F;
+            this.gaps = fetching() ? new ArrayList<Long>() : null;
+        });
+        Act[] wait = new Act[1];
+        wait[0] = mc -> {
+            far[0] = Math.max(far[0], mc.player.getPositionVector().distanceTo(from[0]));
+            if (fetching() && n[0]++ < 180) {
+                mc.player.rotationYaw = n[0] % 2 == 0 ? 0.0F : 180.0F;
+                forward(mc, true);
+                this.steps.addFirst(new Step(20, wait[0]));
+                return;
+            }
+            forward(mc, false);
+            List<Long> g = this.gaps;
+            this.gaps = null;
+            if (g == null || g.isEmpty()) {
+                return;
+            }
+            java.util.Collections.sort(g);
+            long worst = g.get(g.size() - 1) / 1000000;
+            check("playable while the files came", worst < 500 && far[0] > 1.0 && g.size() > 20, g.size() + " frames, median " + g.get(g.size() / 2) / 1000000
+                    + " ms, 99% " + g.get(g.size() * 99 / 100) / 1000000 + " ms, worst " + worst + " ms, walked " + far[0] + ", shaders meanwhile "
+                    + new ArrayList<String>(com.exiledradio.backportcore.client.posteffect.CoreShaders.USED));
+        };
+        then(1, wait[0]);
+        then(5, mc -> {
+            command(mc, "tp @p 0.5 4 0.5 0 10");
+            com.exiledradio.backportcore.client.posteffect.CoreShaders.USED.clear();
+        });
+        then(40, mc -> BackportCore.LOGGER.info("PACKFX USED after the files {}",
+                new ArrayList<String>(com.exiledradio.backportcore.client.posteffect.CoreShaders.USED)));
+        shoot("fetch-after");
     }
 
     // ---- core shaders
@@ -605,6 +679,13 @@ public final class ClientPackFxTests {
 
     @SubscribeEvent
     public void render(TickEvent.RenderTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) {
+            long now = System.nanoTime();
+            if (this.gaps != null && this.shot == null) {
+                this.gaps.add(now - this.lastFrame);
+            }
+            this.lastFrame = now;
+        }
         if (event.phase != TickEvent.Phase.END || this.shot == null || ++this.frames < 4) {
             return;
         }

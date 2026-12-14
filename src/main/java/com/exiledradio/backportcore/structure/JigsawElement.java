@@ -170,7 +170,6 @@ public abstract class JigsawElement {
         final ResourceLocation location;
         final ModernProcessors.ProcessorList processors;
         final boolean legacy;
-        @Nullable
 
         Single(JsonObject json, String projection, ResourceLocation location, ModernProcessors.ProcessorList processors, boolean legacy) {
             super(json, projection);
