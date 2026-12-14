@@ -246,6 +246,14 @@ if (project.hasProperty('selftest')) {
 			include 'com/exiledradio/backportcore/selftest/hudshots/**'
 		}
 	}
+	// A world of data packs through all three dimensions in a real instance: see selftest/packshots/PackShotsMod.
+	// `gradlew packShotsJar reobfPackShotsJar -Pselftest=all`.
+	task packShotsJar(type: Jar) {
+		classifier = 'packshots'
+		from(sourceSets.main.output) {
+			include 'com/exiledradio/backportcore/selftest/packshots/**'
+		}
+	}
 	// Rain fog under a roof, in the open and under water: see selftest/fogshots/FogShotsMod.
 	// `gradlew fogShotsJar reobfFogShotsJar -Pselftest=all`.
 	task fogShotsJar(type: Jar) {
@@ -284,6 +292,7 @@ if (project.hasProperty('selftest')) {
 		holdShotsJar { mappingType = 'SEARGE' }
 		hudShotsJar { mappingType = 'SEARGE' }
 		fogShotsJar { mappingType = 'SEARGE' }
+		packShotsJar { mappingType = 'SEARGE' }
 		trimShotsJar { mappingType = 'SEARGE' }
 		lookShotsJar { mappingType = 'SEARGE' }
 		lightScenesJar { mappingType = 'SEARGE' }
