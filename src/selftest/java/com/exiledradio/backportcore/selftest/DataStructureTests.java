@@ -309,9 +309,26 @@ final class DataStructureTests {
         // A terrain_matching piece (a pack outpost's palisade) is as tall in the world as in its file: its blocks do not
         // raise the ground the next ones stand on.
         then(1, "data structures: a terrain_matching piece has no gaps", world -> {
-            BlockPos at = new BlockPos((world.getSpawnPoint().getX() >> 4 << 4) + 5, 0, (world.getSpawnPoint().getZ() >> 4 << 4) + 9);
-            // Ground of its own, over whatever a random seed's spawn has here (water, a tree, a house).
-            int top = world.getChunk(at).getHeightValue(5, 9);
+            // A column of the spawn chunk with nothing another test built above it: the spawn, and so which, is random.
+            BlockPos at = null;
+            int built = 0;
+            for (int i = 0; i < 256 && at == null; i++) {
+                int c = 5 + 9 * 16 + i & 255;
+                at = new BlockPos((world.getSpawnPoint().getX() >> 4 << 4) + (c & 15), 0, (world.getSpawnPoint().getZ() >> 4 << 4) + (c >> 4));
+                for (int y = 255; y > 140; y--) {
+                    if (!world.isAirBlock(at.up(y))) {
+                        at = null;
+                        built++;
+                        break;
+                    }
+                }
+            }
+            if (at == null) {
+                check("data structures: a column of the spawn chunk is free of other tests' blocks", false, built);
+                return;
+            }
+            int top = world.getChunk(at).getHeightValue(at.getX() & 15, at.getZ() & 15);
+            // Ground of its own, over whatever the spawn has here (water, a tree, a house).
             int ground = top + 4;
             JigsawElement column = JigsawPools.element(json("{\"element_type\":\"minecraft:legacy_single_pool_element\",\"location\":\"" + NS
                     + ":tiny/middle\",\"processors\":\"minecraft:empty\",\"projection\":\"terrain_matching\"}").getAsJsonObject());
@@ -340,7 +357,7 @@ final class DataStructureTests {
                 world.setBlockState(e.getKey(), e.getValue(), 2);
             }
             check("data structures: a terrain_matching column has no gaps, its first block in the ground", gold.equals(Arrays.asList(-1, 0, 1)),
-                    "gold at " + gold + " from the ground");
+                    "gold at " + gold + " from the ground, " + built + " columns with other tests' blocks passed over");
             // Under a jungle tree that grew first (a Towns and Towers village's paths lay on the treetops).
             lay.run();
             for (int y = 0; y < 9; y++) {

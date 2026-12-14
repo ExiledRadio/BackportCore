@@ -165,6 +165,8 @@ public final class BackportCore {
         // World data packs' recipes and tags to clients with Core (datapack/WorldPackSync, Phase 9).
         com.exiledradio.backportcore.datapack.WorldPackSync.init();
         com.exiledradio.backportcore.datapack.WorldEntries.init();
+        // Players without Core, or with an older one, in a world whose packs add entries (join/, since 1.9.0).
+        com.exiledradio.backportcore.join.ClientViews.init();
         com.exiledradio.backportcore.enchantment.ModernEnchantments.initSync();
         com.exiledradio.backportcore.datapack.registry.RegistrySync.init();
         com.exiledradio.backportcore.tag.PackTagOres.init();
@@ -238,6 +240,7 @@ public final class BackportCore {
         com.exiledradio.backportcore.waterlog.Waterlogging.init();
         // The overworld rules 1.13 and later share, applied by the newest installed backport (worldgen/).
         com.exiledradio.backportcore.worldgen.ModernWorldgen.init();
+        com.exiledradio.backportcore.worldgen.FlatGenerators.init();
         // Blocks another installed mod adds under its own names that the backports add too (duplicate/).
         com.exiledradio.backportcore.duplicate.QuarkPairs.preInit();
         com.exiledradio.backportcore.compat.DynamicTrees.preInit();
@@ -274,6 +277,7 @@ public final class BackportCore {
             com.exiledradio.backportcore.map.client.MapIconRenderer.init();
             com.exiledradio.backportcore.presentation.client.PresentationClient.init();
             com.exiledradio.backportcore.worldgen.client.UndergroundBiomesClient.init();
+            com.exiledradio.backportcore.worldgen.client.FlatPresetsClient.init();
             com.exiledradio.backportcore.settings.client.SettingsClient.init();
             com.exiledradio.backportcore.recipe.book.client.ClientBooks.init();
             com.exiledradio.backportcore.gameevent.client.VibrationClient.init();

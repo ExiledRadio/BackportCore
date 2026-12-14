@@ -177,11 +177,10 @@ public final class SuppliedTiles {
         Block b;
         switch (row.shape) {
             case "sign":
-                b = "trickytrialsbackport".equals(row.owner) ? new SuppliedSigns.Standing(supplier(kind))
-                        : new SuppliedSigns.WetStanding(supplier(kind));
+                b = new SuppliedSigns.WetStanding(supplier(kind));
                 break;
             case "wall_sign":
-                b = "trickytrialsbackport".equals(row.owner) ? new SuppliedSigns.Wall(supplier(kind)) : new SuppliedSigns.WetWall(supplier(kind));
+                b = new SuppliedSigns.WetWall(supplier(kind));
                 break;
             case "hanging_sign":
                 b = new SuppliedSigns.Ceiling(sound, row.owner != null);

@@ -288,7 +288,7 @@ public abstract class ScatteredStructure extends MapGenStructure {
         ScatteredStructure structure = known.get(kind);
         if (structure == null) {
             Function<World, ? extends ScatteredStructure> factory = FACTORIES.get(kind);
-            // A superflat world has only what its preset lists, and no preset lists a structure newer than 1.12.
+            // A superflat world has only what its preset lists.
             structure = factory == null || !FlatWorlds.structure(world, kind) ? null : factory.apply(world);
             if (structure == null) {
                 structure = NONE;

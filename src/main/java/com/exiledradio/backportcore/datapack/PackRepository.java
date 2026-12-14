@@ -228,6 +228,7 @@ public final class PackRepository {
             globalPacks = null;
             WORLD_PACKS.clear();
         }
+        PackFiles.forget();
         com.exiledradio.backportcore.loot.PackLootTables.forget();
     }
 
@@ -340,6 +341,7 @@ public final class PackRepository {
         synchronized (LOCK) {
             WORLD_PACKS.clear();
         }
+        PackFiles.forget();
     }
 
     /** @return the packs of the world saved in {@code world}, enabled or not, in name order */
@@ -427,6 +429,7 @@ public final class PackRepository {
                 }
             }
         }
+        PackFiles.forget();
         return true;
     }
 

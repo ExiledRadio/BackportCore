@@ -193,6 +193,11 @@ public final class ModernItems {
         if (name == null) {
             name = mappedName(item, meta);
         }
+        if (name == null && id != null && id.getNamespace().endsWith("backport")) {
+            // A family mod's item by the name it has in today's game: updateaquaticbackport:trident.
+            String today = "minecraft:" + id.getPath();
+            name = com.exiledradio.backportcore.catalog.Catalog.item(today) == null ? null : today;
+        }
         return name == null ? legacy : name;
     }
 

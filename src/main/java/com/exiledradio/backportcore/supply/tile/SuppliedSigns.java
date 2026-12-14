@@ -287,7 +287,7 @@ public final class SuppliedSigns {
         }
     }
 
-    /** A standing sign that holds water, as every family sign but Tricky Trials' pale oak does. */
+    /** A standing sign that holds water, as every family sign does. */
     public static final class WetStanding extends Standing implements Waterloggable {
         public WetStanding(Supplier<? extends Tile> tile) {
             super(tile);
