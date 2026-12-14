@@ -266,6 +266,10 @@ public final class ModernFunctions {
 
         @Override
         public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+            com.exiledradio.backportcore.datapack.PackFolders.once(() -> reload(server, sender, args));
+        }
+
+        private void reload(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
             PackRepository.reload();
             com.exiledradio.backportcore.structure.DataPacks.scanDropIns();
             if (vanilla != null) {

@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.structure;
 
+import com.exiledradio.backportcore.datapack.PackFolders;
 import com.exiledradio.backportcore.datapack.PackMeta;
 import com.exiledradio.backportcore.datapack.PackRepository;
 
@@ -91,12 +92,7 @@ public final class WorldFiles {
             return out;
         }
         for (File pack : listOrder(root)) {
-            File[] namespaces = new File(pack, "data").listFiles(File::isDirectory);
-            if (namespaces == null) {
-                continue;
-            }
-            Arrays.sort(namespaces);
-            for (File ns : namespaces) {
+            for (File ns : PackFolders.folders(new File(pack, "data"))) {
                 walk(new File(ns, folder), "", ns.getName(), ext, out);
             }
         }
@@ -104,13 +100,9 @@ public final class WorldFiles {
     }
 
     private static void walk(File dir, String path, String ns, String ext, java.util.Map<ResourceLocation, File> out) {
-        File[] children = dir.listFiles();
-        if (children == null) {
-            return;
-        }
-        Arrays.sort(children);
-        for (File c : children) {
-            if (c.isDirectory()) {
+        for (PackFolders.Child child : PackFolders.list(dir)) {
+            File c = child.file;
+            if (child.directory) {
                 walk(c, path + c.getName() + "/", ns, ext, out);
             } else if (c.getName().endsWith(ext)) {
                 String id = path + c.getName().substring(0, c.getName().length() - ext.length());
@@ -123,55 +115,6 @@ public final class WorldFiles {
                 }
             }
         }
-    }
-
-    /** While this thread reloads everything: pack folder to the paths of its files. */
-    private static final ThreadLocal<java.util.Map<File, java.util.Set<String>>> LISTED = new ThreadLocal<java.util.Map<File, java.util.Set<String>>>();
-
-    /**
-     * Runs a reload with each pack's folder listed once. It asks every pack for every file of every pack: with 23 packs
-     * that was most of the time, and the server stood still for over half a minute. Since 1.9.0.
-     */
-    public static <E extends Exception> void listedOnce(Reload<E> reload) throws E {
-        boolean outer = LISTED.get() == null;
-        if (outer) {
-            LISTED.set(new java.util.HashMap<File, java.util.Set<String>>());
-        }
-        try {
-            reload.run();
-        } finally {
-            if (outer) {
-                LISTED.remove();
-            }
-        }
-    }
-
-    /** What {@link #listedOnce} runs. */
-    public interface Reload<E extends Exception> {
-        void run() throws E;
-    }
-
-    private static boolean has(File pack, File f) {
-        java.util.Map<File, java.util.Set<String>> listed = LISTED.get();
-        if (listed == null) {
-            return f.isFile();
-        }
-        if (!listed.containsKey(pack)) {
-            java.util.Set<String> files = new java.util.HashSet<String>();
-            try (java.util.stream.Stream<java.nio.file.Path> all = java.nio.file.Files.find(pack.toPath(), Integer.MAX_VALUE,
-                    (path, is) -> is.isRegularFile(), java.nio.file.FileVisitOption.FOLLOW_LINKS)) {
-                java.util.Iterator<java.nio.file.Path> i = all.iterator();
-                while (i.hasNext()) {
-                    files.add(i.next().toString());
-                }
-            } catch (java.io.IOException | RuntimeException e) {
-                com.exiledradio.backportcore.BackportCore.LOGGER.warn("Could not list data pack {}: {}", pack, e.toString());
-                files = null;
-            }
-            listed.put(pack, files);
-        }
-        java.util.Set<String> files = listed.get(pack);
-        return files == null ? f.isFile() : files.contains(f.getPath());
     }
 
     /** A world data pack's file and the format it is written for. Since 1.8.0. */
@@ -200,19 +143,19 @@ public final class WorldFiles {
         String rel = "data/" + id.getNamespace() + "/" + folder + "/" + id.getPath() + ext;
         for (int i = packs.size() - 1; i >= 0; i--) {
             PackRepository.Pack p = packs.get(i);
-            if (!p.enabled() || !p.file.isDirectory()) {
+            if (!p.enabled() || !PackFolders.isDirectory(p.file)) {
                 continue;
             }
             File base = p.base.isEmpty() ? p.file : new File(p.file, p.base);
             List<PackMeta.Overlay> overlays = p.overlays();
             for (int o = overlays.size() - 1; o >= 0; o--) {
                 File f = new File(new File(base, overlays.get(o).directory), rel);
-                if (has(p.file, f)) {
+                if (PackFolders.isFile(f)) {
                     return new Sourced(f, claimed);
                 }
             }
             File f = new File(base, rel);
-            if (has(p.file, f)) {
+            if (PackFolders.isFile(f)) {
                 com.exiledradio.backportcore.datapack.PackFormat own = p.meta.baseFormat();
                 return new Sourced(f, own == null ? claimed : own);
             }
@@ -233,18 +176,18 @@ public final class WorldFiles {
         }
         com.exiledradio.backportcore.datapack.PackFormat claimed = com.exiledradio.backportcore.datapack.PackFormats.claimed();
         for (PackRepository.Pack p : PackRepository.worldPacks(root)) {
-            if (!p.enabled() || !p.file.isDirectory()) {
+            if (!p.enabled() || !PackFolders.isDirectory(p.file)) {
                 continue;
             }
             File base = p.base.isEmpty() ? p.file : new File(p.file, p.base);
             File f = new File(base, rel);
-            if (has(p.file, f)) {
+            if (PackFolders.isFile(f)) {
                 com.exiledradio.backportcore.datapack.PackFormat own = p.meta.baseFormat();
                 out.add(new Sourced(f, own == null ? claimed : own));
             }
             for (PackMeta.Overlay o : p.overlays()) {
                 File of = new File(new File(base, o.directory), rel);
-                if (has(p.file, of)) {
+                if (PackFolders.isFile(of)) {
                     out.add(new Sourced(of, claimed));
                 }
             }
@@ -264,7 +207,7 @@ public final class WorldFiles {
                 if (s == null) {
                     continue;
                 }
-                try (java.io.Reader r = new java.io.InputStreamReader(new java.io.FileInputStream(s.file), java.nio.charset.StandardCharsets.UTF_8)) {
+                try (java.io.Reader r = new java.io.InputStreamReader(PackFolders.open(s.file), java.nio.charset.StandardCharsets.UTF_8)) {
                     com.google.gson.JsonElement json = new com.google.gson.JsonParser().parse(r);
                     if (json.isJsonObject()) {
                         out.remove(id);
@@ -285,7 +228,7 @@ public final class WorldFiles {
         }
         List<File> out = new ArrayList<File>();
         for (PackRepository.Pack p : PackRepository.worldPacks(root)) {
-            if (!p.enabled() || !p.file.isDirectory()) {
+            if (!p.enabled() || !PackFolders.isDirectory(p.file)) {
                 continue;
             }
             File base = p.base.isEmpty() ? p.file : new File(p.file, p.base);
@@ -305,7 +248,7 @@ public final class WorldFiles {
         if (PackRepository.active()) {
             List<File> out = new ArrayList<File>();
             for (PackRepository.Pack p : PackRepository.worldPacks(root)) {
-                if (!p.enabled() || !p.file.isDirectory()) {
+                if (!p.enabled() || !PackFolders.isDirectory(p.file)) {
                     continue;
                 }
                 File base = p.base.isEmpty() ? p.file : new File(p.file, p.base);

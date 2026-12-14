@@ -105,7 +105,7 @@ public final class PackLootTables {
         for (String folder : new String[] {"loot_table", "loot_tables"}) {
             WorldFiles.Sourced w = WorldFiles.dataSourced(folder, new ResourceLocation(ns, path), ".json");
             if (w != null) {
-                try (java.io.Reader r = new java.io.InputStreamReader(new java.io.FileInputStream(w.file), java.nio.charset.StandardCharsets.UTF_8)) {
+                try (java.io.Reader r = new java.io.InputStreamReader(com.exiledradio.backportcore.datapack.PackFolders.open(w.file), java.nio.charset.StandardCharsets.UTF_8)) {
                     JsonElement json = new com.google.gson.JsonParser().parse(r);
                     if (json.isJsonObject()) {
                         return new Found(json.getAsJsonObject(), w.format, w.file.getPath());

@@ -219,7 +219,7 @@ public final class SuppliedBlocks {
     public static synchronized void worldOpened(File world, boolean packs) {
         File file = new File(world, "backportcore/supplied_blocks.txt");
         Set<String> listed = readList(file);
-        Set<String> used = packs ? ModernBlockScan.packNames() : Collections.<String>emptySet();
+        Set<String> used = packs ? ModernBlockScan.packNames(world) : Collections.<String>emptySet();
         if (listed.isEmpty() && used.isEmpty()) {
             return;
         }

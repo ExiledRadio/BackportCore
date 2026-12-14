@@ -525,9 +525,19 @@ public final class PackRepository {
 
     @Nullable
     static InputStream open(File f, String path) throws IOException {
-        if (f.isDirectory()) {
+        if (PackFolders.isDirectory(f)) {
             File file = new File(f, path);
-            return file.isFile() ? new FileInputStream(file) : null;
+            return PackFolders.isFile(file) ? PackFolders.open(file) : null;
+        }
+        ZipFile kept = PackFolders.zip(f);
+        if (kept != null) {
+            ZipEntry e = kept.getEntry(path);
+            if (e == null) {
+                return null;
+            }
+            try (InputStream in = kept.getInputStream(e)) {
+                return new java.io.ByteArrayInputStream(readAll(in));
+            }
         }
         ZipFile zip = new ZipFile(f);
         ZipEntry e = zip.getEntry(path);
@@ -585,15 +595,11 @@ public final class PackRepository {
     }
 
     private static void walk(File dir, String path, List<String> out) {
-        File[] children = dir.listFiles();
-        if (children == null) {
-            return;
-        }
-        for (File c : children) {
-            if (c.isDirectory()) {
-                walk(c, path + c.getName() + "/", out);
+        for (PackFolders.Child c : PackFolders.list(dir)) {
+            if (c.directory) {
+                walk(c.file, path + c.name() + "/", out);
             } else {
-                out.add(path + c.getName());
+                out.add(path + c.name());
             }
         }
     }

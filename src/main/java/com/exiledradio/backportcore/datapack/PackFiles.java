@@ -11,7 +11,6 @@ import net.minecraft.util.ResourceLocation;
 
 import javax.annotation.Nullable;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -149,7 +148,7 @@ public final class PackFiles {
 
     @Nullable
     private static JsonElement read(File file) {
-        try (Reader r = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
+        try (Reader r = new InputStreamReader(PackFolders.open(file), StandardCharsets.UTF_8)) {
             return new JsonParser().parse(r);
         } catch (IOException | RuntimeException e) {
             BackportCore.LOGGER.error("Could not read data pack file {}.", file, e);

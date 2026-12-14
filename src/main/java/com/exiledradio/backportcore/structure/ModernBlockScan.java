@@ -69,6 +69,30 @@ public final class ModernBlockScan {
 
     /** Reads every structure file, or the cache if nothing changed. */
     public static synchronized void scan() {
+        com.exiledradio.backportcore.datapack.PackFolders.<RuntimeException>once(ModernBlockScan::scanAll);
+    }
+
+    /** @return a file's names and how many blocks each has, or null if it cannot be read */
+    @javax.annotation.Nullable
+    private static Map<String, Integer> counts(DataPacks.Found f) {
+        try (InputStream in = f.open()) {
+            if (in == null) {
+                return null;
+            }
+            Map<String, Integer> names = new HashMap<String, Integer>();
+            if (f.path.endsWith(".nbt")) {
+                template(CompressedStreamTools.readCompressed(in), names);
+            } else {
+                json(new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8)), names);
+            }
+            return names;
+        } catch (IOException | RuntimeException e) {
+            BackportCore.LOGGER.debug("Modern block scan could not read {} in {}: {}", f.path, f.root, e.toString());
+            return null;
+        }
+    }
+
+    private static void scanAll() {
         long start = System.currentTimeMillis();
         StringBuilder stamp = new StringBuilder();
         List<DataPacks.Found> found = DataPacks.everyFile(stamp);
@@ -82,30 +106,29 @@ public final class ModernBlockScan {
         }
         Map<String, Use> out = new HashMap<String, Use>();
         filesRead = 0;
+        // Packs of structures have thousands of files: several threads read those. The mods' are read here.
+        Map<DataPacks.Found, Map<String, Integer>> packs = new java.util.concurrent.ConcurrentHashMap<DataPacks.Found, Map<String, Integer>>();
+        found.parallelStream().filter(DataPacks.Found::inPack).forEach(f -> {
+            Map<String, Integer> names = counts(f);
+            if (names != null) {
+                packs.put(f, names);
+            }
+        });
         for (DataPacks.Found f : found) {
-            try (InputStream in = f.open()) {
-                if (in == null) {
-                    continue;
+            Map<String, Integer> names = f.inPack() ? packs.get(f) : counts(f);
+            if (names == null) {
+                continue;
+            }
+            filesRead++;
+            for (Map.Entry<String, Integer> e : names.entrySet()) {
+                Use use = out.get(e.getKey());
+                if (use == null) {
+                    use = new Use();
+                    use.example = f.root + "!" + f.path;
+                    out.put(e.getKey(), use);
                 }
-                Map<String, Integer> names = new HashMap<String, Integer>();
-                if (f.path.endsWith(".nbt")) {
-                    template(CompressedStreamTools.readCompressed(in), names);
-                } else {
-                    json(new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8)), names);
-                }
-                filesRead++;
-                for (Map.Entry<String, Integer> e : names.entrySet()) {
-                    Use use = out.get(e.getKey());
-                    if (use == null) {
-                        use = new Use();
-                        use.example = f.root + "!" + f.path;
-                        out.put(e.getKey(), use);
-                    }
-                    use.blocks += e.getValue();
-                    use.files++;
-                }
-            } catch (IOException | RuntimeException e) {
-                BackportCore.LOGGER.debug("Modern block scan could not read {} in {}: {}", f.path, f.root, e.toString());
+                use.blocks += e.getValue();
+                use.files++;
             }
         }
         uses = sorted(out);
@@ -114,19 +137,102 @@ public final class ModernBlockScan {
                 System.currentTimeMillis() - start);
     }
 
-    /** @return the block names the drop-in packs that are on and the open world's packs use (today's names). Since 1.9.0. */
-    public static java.util.Set<String> packNames() {
-        java.util.Set<String> out = new java.util.HashSet<String>();
-        for (DataPacks.Found f : DataPacks.packFiles()) {
-            try (InputStream in = f.open()) {
-                if (in != null) {
-                    out.addAll(names(f.path, in));
+    /**
+     * The files are read by several threads, and what a folder pack's file uses is kept in the world's
+     * {@code backportcore/cache/pack_blocks.txt} by its size and date: a pack of structures has thousands of templates,
+     * and reading them all took longer than the rest of opening the world.
+     *
+     * @param world the world that opens, for the cache; null for none
+     * @return the block names the drop-in packs that are on and the open world's packs use (today's names). Since 1.9.0.
+     */
+    public static java.util.Set<String> packNames(@javax.annotation.Nullable File world) {
+        long start = System.nanoTime();
+        File cache = world == null ? null : new File(world, "backportcore/cache/pack_blocks.txt");
+        String version = CACHE_VERSION + "|" + BackportCore.VERSION;
+        Map<String, String> known = cache == null ? Collections.<String, String>emptyMap() : readPackCache(cache, version);
+        Map<String, String> now = new java.util.concurrent.ConcurrentSkipListMap<String, String>();
+        java.util.Set<String> out = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        java.util.concurrent.atomic.AtomicInteger read = new java.util.concurrent.atomic.AtomicInteger();
+        List<DataPacks.Found> files = DataPacks.packFiles();
+        List<String> keys = new ArrayList<String>(files.size());
+        for (DataPacks.Found f : files) {
+            // Asked on this thread, which holds the packs' listing.
+            File file = f.file();
+            com.exiledradio.backportcore.datapack.PackFolders.Child c = file == null ? null
+                    : com.exiledradio.backportcore.datapack.PackFolders.listed(file);
+            keys.add(c == null || c.modified == 0 ? null : f.root + "!" + f.path + "\t" + c.size + "\t" + c.modified);
+        }
+        java.util.stream.IntStream.range(0, files.size()).parallel().forEach(i -> {
+            DataPacks.Found f = files.get(i);
+            String key = keys.get(i);
+            String names = key == null ? null : known.get(key);
+            if (names == null) {
+                read.incrementAndGet();
+                try (InputStream in = f.open()) {
+                    names = in == null ? "" : String.join(" ", new java.util.TreeSet<String>(names(f.path, in)));
+                } catch (IOException | RuntimeException e) {
+                    BackportCore.LOGGER.debug("Modern block scan could not read {} in {}: {}", f.path, f.root, e.toString());
+                    return;
                 }
-            } catch (IOException | RuntimeException e) {
-                BackportCore.LOGGER.debug("Modern block scan could not read {} in {}: {}", f.path, f.root, e.toString());
             }
+            for (String name : names.split(" ")) {
+                if (!name.isEmpty()) {
+                    out.add(name);
+                }
+            }
+            if (key != null) {
+                now.put(key, names);
+            }
+        });
+        if (cache != null && !now.equals(known)) {
+            writePackCache(cache, version, now);
+        }
+        if (read.get() > 0) {
+            BackportCore.LOGGER.info("Data packs: {} structure files looked through for their blocks in {} ms ({} in all).", read.get(),
+                    (System.nanoTime() - start) / 1000000L, files.size());
         }
         return out;
+    }
+
+    /** @return {@code <pack>!<path> <size> <date>} to the names, separated by spaces */
+    private static Map<String, String> readPackCache(File cache, String version) {
+        Map<String, String> out = new HashMap<String, String>();
+        if (!cache.isFile()) {
+            return out;
+        }
+        try {
+            List<String> lines = Files.readAllLines(cache.toPath(), StandardCharsets.UTF_8);
+            if (lines.isEmpty() || !version.equals(lines.get(0))) {
+                return out;
+            }
+            for (String line : lines.subList(1, lines.size())) {
+                int tab = line.lastIndexOf('\t');
+                if (tab > 0) {
+                    out.put(line.substring(0, tab), line.substring(tab + 1));
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            out.clear();
+        }
+        return out;
+    }
+
+    private static void writePackCache(File cache, String version, Map<String, String> names) {
+        if (names.isEmpty()) {
+            cache.delete();
+            return;
+        }
+        List<String> lines = new ArrayList<String>();
+        lines.add(version);
+        for (Map.Entry<String, String> e : names.entrySet()) {
+            lines.add(e.getKey() + "\t" + e.getValue());
+        }
+        try {
+            cache.getParentFile().mkdirs();
+            Files.write(cache.toPath(), lines, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            BackportCore.LOGGER.debug("Could not write {}: {}", cache, e.toString());
+        }
     }
 
     /** @return the block names one structure file or processor list uses (today's names). Since 1.9.0. */

@@ -9,8 +9,10 @@
     songs and pack banner patterns are lines on the item.
 *   Pack files that functions and advancements ask for many times a tick (predicates, item modifiers, structure tags, number providers) are read
     once until `/reload` (`PackFiles`). Each ask went to the disk: with 23 packs the server fell seconds behind.
-*   `/reload` lists each world pack's files once (`WorldFiles.listedOnce`) in place of asking every pack for every file: 13 seconds in place of 69
-    with 23 packs of 1,400 advancements and 1,660 functions, which had timed out every player.
+*   Data packs load many times faster (`PackFolders`): opening a world, `/reload` and starting the game each read the packs' folders once, with
+    several threads, in place of asking every pack for every file. With 23 packs (1,400 advancements, 1,660 functions, 8,900 structure
+    templates) a server starts its world in 4 seconds in place of 44, and `/reload` takes 2.5 in place of 69, which had timed out every
+    player. The blocks each template uses are remembered in the world's `backportcore/cache`.
 *   Superflat worlds follow 26.4 (`worldgen.FlatWorlds.modern`, `FlatPresets`). New worlds only: a superflat world made before keeps its preset
     code and everything it had.
     *   The nine presets and the default list today's structures: strongholds in the default world; pillager outposts, ruined portals, mineshafts
