@@ -78,6 +78,8 @@ final class SongTests {
                     + "\"description\":{\"text\":\"A jingle\",\"color\":\"gold\"},\"length_in_seconds\":1.21,\"comparator_output\":9}");
             write("data/bcst/jukebox_song/broken.json", "{\"sound_event\":\"bcst:jingle\",\"description\":\"x\",\"length_in_seconds\":0,\"comparator_output\":9}");
             PackRepository.reload();
+            com.exiledradio.backportcore.structure.DataPacks.scanDropIns();
+            com.exiledradio.backportcore.tag.Tags.filesChanged();
             DataRegistries.load();
         });
         then(1, "songs: stacks", world -> {
@@ -111,6 +113,8 @@ final class SongTests {
             File[] none = {pack()};
             delete(none[0]);
             PackRepository.reload();
+            com.exiledradio.backportcore.structure.DataPacks.scanDropIns();
+            com.exiledradio.backportcore.tag.Tags.filesChanged();
             DataRegistries.load();
             check("songs: without the pack the stack is a stick", !JukeboxSongs.playable(jingle()), null);
         });
