@@ -210,7 +210,8 @@ public final class ModernPredicates {
             is = entity instanceof EntityPlayer;
         } else {
             EntityEntry want = EntityTypeTag.legacy(id);
-            is = want != null && want.getEntityClass() == entity.getClass();
+            is = want != null && want.getEntityClass() == entity.getClass()
+                    && com.exiledradio.backportcore.boat.Boats.matches(full(id), entity);
         }
         return is != not;
     }

@@ -198,3 +198,7 @@ WITH.update({
     'AbstractChestedHorse.Items': 'ChestedHorse:1b', 'AbstractChestedHorse.ChestedHorse': '', 'Llama.Items': 'ChestedHorse:1b',
 })
 SAMPLES.update({'anger_end_time': ('20000L', '30000L'), 'ThrownTrident.item': (item('trident'), item('trident', 1, ',components:{"minecraft:damage":9}'))})
+SAMPLES.update({'AbstractThrownPotion.Item': (item('splash_potion', 1, ',components:{"minecraft:potion_contents":{potion:"minecraft:swiftness"}}'),
+                                              item('lingering_potion', 1, ',components:{"minecraft:potion_contents":{potion:"minecraft:poison"}}'))})
+SAMPLES['ThrownSplashPotion.Item'] = SAMPLES['ThrownLingeringPotion.Item'] = SAMPLES['AbstractThrownPotion.Item']
+WITH['acceleration_power'] = 'Motion:[0.0d,0.1d,0.0d]'

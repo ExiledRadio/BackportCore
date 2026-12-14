@@ -35,6 +35,9 @@
 *   `/summon`, `/data` and packs' structures read 26.4's names for mobs' data: villagers' experience, gossip and restocks, zombie villagers'
     trades, drowned and stray conversion, anger and its target, raid captains, homes (`home_pos`, `home_radius`), leads on mobs of new chunks,
     donkeys' and llamas' chests, TNT's `explosion_power`, thrown tridents, phantoms' `size`, `invulnerable_time`.
+*   `/summon`, structures and selectors know every boat of 26.4 by its id (`minecraft:cherry_boat`, `minecraft:spruce_chest_boat`); all six old
+    woods were oak and the others unknown. Boats with chests take a `LootTable`, leads on boats are read.
+*   Fixed: fireballs, wither skulls and splash potions made by `/summon` vanished at once. Items keep their `Owner` and `Thrower`.
 *   Structures' mobs no longer log "Ignoring unknown attribute".
 *   Self-test group `details`: every block state, block entity field and entity field of 26.4 placed by a structure and by a command, read back
     and compared. `details/accepted.tsv` lists what 1.12.2 cannot hold, with the reason.

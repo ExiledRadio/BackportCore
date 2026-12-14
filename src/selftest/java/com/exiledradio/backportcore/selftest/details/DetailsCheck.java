@@ -648,9 +648,13 @@ public final class DetailsCheck {
             Set<Entity> before = Collections.newSetFromMap(new java.util.IdentityHashMap<Entity, Boolean>());
             before.addAll(this.world.loadedEntityList);
             NBTTagCompound nbt = modern.copy();
+            if (this.id.equals("minecraft:item") && !nbt.hasKey("Item")) {
+                nbt.setTag("Item", Snbt.compound("{id:\"minecraft:bread\",count:2}")); // gone at once without one, as in today's game
+            }
             if (hangs && !nbt.hasKey("facing") && !nbt.hasKey("Facing")) {
                 nbt.setByte(this.id.endsWith("painting") ? "facing" : "Facing", (byte) (this.id.endsWith("painting") ? 0 : 3));
             }
+            this.world.restoringBlockSnapshots = false; // Forge spawns no item while it is set
             if ("structure".equals(this.how)) {
                 nbt.setString("id", this.id);
                 ModernTemplate.read(TEMPLATE, template(null, null, nbt)).place(this.world, SPOT, TemplatePlacement.of(Rotation.NONE, Mirror.NONE).entities(true));
@@ -659,9 +663,11 @@ public final class DetailsCheck {
                     Engine.get().runOrThrow(Source.server(this.world.getMinecraftServer()).withSilent(),
                             "summon " + this.id + " 8.5 200.0 8.5" + (nbt.isEmpty() ? "" : " " + Snbt.write(nbt)));
                 } catch (com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException e) {
+                    MISSING.add("entity\t" + this.id + "\tcommand\t" + e.getMessage());
                     return null;
                 }
             }
+            this.world.restoringBlockSnapshots = true;
             for (Entity e : this.world.loadedEntityList) {
                 if (!before.contains(e) && !(e.isRiding())) {
                     this.last = e;

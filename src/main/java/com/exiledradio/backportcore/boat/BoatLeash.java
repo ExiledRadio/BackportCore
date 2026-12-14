@@ -70,7 +70,7 @@ import java.util.function.Predicate;
 @Mod.EventBusSubscriber(modid = BackportCore.MOD_ID)
 public final class BoatLeash {
 
-    static final String KEY = "backportcore:leash";
+    public static final String KEY = "backportcore:leash";
 
     /** {@code Leashable.leashSnapDistance}. */
     public static final double SNAP_DISTANCE = 12.0D;

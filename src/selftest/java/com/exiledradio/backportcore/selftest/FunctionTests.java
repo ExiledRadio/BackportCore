@@ -558,6 +558,35 @@ final class FunctionTests {
                 }
             }
             check("details: both halves of every door", halves.isEmpty(), halves);
+            for (String[] boat : new String[][] {{"spruce_boat", "spruce"}, {"dark_oak_boat", "dark_oak"}}) {
+                run("summon minecraft:" + boat[0] + " " + xyz(at.up(20)) + " {Tags:[bcst_fn_b]}");
+                List<Entity> boats = tagged((WorldServer) world, "bcst_fn_b");
+                check("details: a " + boat[0], boats.size() == 1 && boats.get(0) instanceof net.minecraft.entity.item.EntityBoat
+                        && boat[1].equals(((net.minecraft.entity.item.EntityBoat) boats.get(0)).getBoatType().getName()), boats);
+                check("details: @e[type=" + boat[0] + "]", run("execute if entity @e[tag=bcst_fn_b,type=" + boat[0] + "]") > 0
+                        && run("execute if entity @e[tag=bcst_fn_b,type=jungle_boat]") == 0, boats);
+                run("kill @e[tag=bcst_fn_b]");
+            }
+            run("summon minecraft:item " + xyz(at.up(40)) + " {Tags:[bcst_fn_b],Item:{id:\"minecraft:bread\",count:2},PickupDelay:40}");
+            List<Entity> items = tagged((WorldServer) world, "bcst_fn_b");
+            check("details: an item lies there", items.size() == 1 && ((net.minecraft.entity.item.EntityItem) items.get(0)).getItem().getCount() == 2,
+                    items);
+            run("kill @e[tag=bcst_fn_b]");
+            java.util.UUID known = new java.util.UUID(1234L, 5678L);
+            world.getMinecraftServer().getPlayerProfileCache().addEntry(new com.mojang.authlib.GameProfile(known, "bcst_owner"));
+            run("summon minecraft:item " + xyz(at.up(40)) + " {Tags:[bcst_fn_b],Item:{id:\"minecraft:bread\",count:2},Owner:[I;0,1234,0,5678]}");
+            items = tagged((WorldServer) world, "bcst_fn_b");
+            check("details: an item's owner", items.size() == 1 && "bcst_owner".equals(((net.minecraft.entity.item.EntityItem) items.get(0)).getOwner()), items);
+            run("kill @e[tag=bcst_fn_b]");
+            run("summon minecraft:wither_skull " + xyz(at.up(40)) + " {Tags:[bcst_fn_b],dangerous:1b}");
+            List<Entity> skulls = tagged((WorldServer) world, "bcst_fn_b");
+            check("details: a blue wither skull", skulls.size() == 1 && ((net.minecraft.entity.projectile.EntityWitherSkull) skulls.get(0)).isInvulnerable(), skulls);
+            run("kill @e[tag=bcst_fn_b]");
+            run("summon minecraft:fireball " + xyz(at.up(40)) + " {Tags:[bcst_fn_b],Motion:[0.0d,0.2d,0.0d],ExplosionPower:0}");
+            List<Entity> balls = tagged((WorldServer) world, "bcst_fn_b");
+            check("details: a fireball flies", balls.size() == 1 && Math.abs(((net.minecraft.entity.projectile.EntityFireball) balls.get(0)).accelerationY - 0.1D) < 1.0E-6D
+                    && balls.get(0).motionY > 0.0D, balls);
+            run("kill @e[tag=bcst_fn_b]");
 
             BlockPos b = at.up(14);
             run("setblock " + xyz(b) + " minecraft:chest[facing=north,type=left]");

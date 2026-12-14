@@ -54,16 +54,16 @@ core	entity	*	anger_end_time,AngerTime,angry_at	*	1.12.2 forgets this mob's targ
 any	entity	minecraft:camel_husk,minecraft:wandering_trader,minecraft:zombie_nautilus,minecraft:dolphin,minecraft:glow_squid,minecraft:magma_cube,minecraft:slime,minecraft:squid,minecraft:sulfur_cube	Age,ForcedAge,AgeLocked,age,age_locked	*	has no young here
 any	entity	minecraft:drowned	CanBreakDoors	*	drowned do not break doors
 any	entity	minecraft:camel,minecraft:camel_husk	Tame	*	always tame, as in today's game
-any	entity	*_boat,*_raft	leash	*	1.12.2 boats take no lead
 any	entity	minecraft:area_effect_cloud	potion_duration_scale	*	1.12.2 always gives a cloud's effects a quarter of their time, as today's lingering potions do
 any	entity	*	PierceLevel	*	only Village & Pillage Backport's crossbow arrows pierce
 any	entity	minecraft:arrow,minecraft:spectral_arrow,minecraft:trident	SoundEvent	*	every arrow has its one sound
 any	entity	minecraft:arrow,minecraft:spectral_arrow	item	*	picked up as a plain or tipped arrow; its potion is kept
 any	entity	minecraft:arrow,minecraft:spectral_arrow,minecraft:trident	weapon	*	1.12.2's arrow does not ask its bow; damage and fire are kept on the arrow
-any	entity	*	Owner,LeftOwner,HasBeenShot	*	1.12.2 does not save who shot it, or by player name only
+any	entity	minecraft:item	Owner,Thrower	*	1.12.2 knows them by name; kept for players this server has seen
+any	entity	minecraft:arrow,minecraft:spectral_arrow,minecraft:trident,minecraft:egg,minecraft:ender_pearl,minecraft:experience_bottle,minecraft:ice_ball,minecraft:snowball,minecraft:splash_potion,minecraft:lingering_potion,minecraft:fireball,minecraft:small_fireball,minecraft:dragon_fireball,minecraft:wither_skull,minecraft:breeze_wind_charge,minecraft:wind_charge,minecraft:evoker_fangs,minecraft:area_effect_cloud,minecraft:eye_of_ender,minecraft:firework_rocket,minecraft:fishing_bobber,minecraft:llama_spit,minecraft:shulker_bullet	Owner,LeftOwner,HasBeenShot	*	1.12.2 does not save who shot it, or by player name only
 any	entity	*	can_break	*	what a projectile shot in adventure mode may break; 1.12.2 does not ask the game mode
 any	entity	minecraft:breeze_wind_charge,minecraft:wind_charge	acceleration_power	*	wind charges fly at one speed
-any	entity	minecraft:egg,minecraft:ender_pearl,minecraft:experience_bottle,minecraft:ice_ball,minecraft:snowball,minecraft:eye_of_ender	Item	*	1.12.2 throws the plain item; splash potions keep theirs
+any	entity	minecraft:egg,minecraft:ender_pearl,minecraft:experience_bottle,minecraft:ice_ball,minecraft:snowball,minecraft:eye_of_ender,minecraft:fireball,minecraft:small_fireball	Item	*	1.12.2 throws the plain item; potions and tridents keep theirs
 any	entity	minecraft:ender_dragon	DragonDeathTime,sitting_damage_received	*	part of a fight under way
 any	entity	minecraft:falling_block	CancelDrop	*	1.12.2 has DropItem, which is kept
 any	entity	minecraft:slime,minecraft:magma_cube	attributes	*	speed, health and damage follow from its size each time it loads

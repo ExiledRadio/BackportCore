@@ -51,7 +51,7 @@ final class EntityFields {
             {"ShotAtAngle", "BuzzyBeesShotAtAngle"}, {"Count", "cavesandcliffsbackport:Count"},
             {"Trusting", "villagerbackport:Trusting"}, {"age_locked", "AgeLocked"},
             {"home_radius", EntityExtras.HOME_RADIUS}, {"explosion_power", EntityExtras.POWER},
-            {"explosion_speed_factor", EntityExtras.SPEED_FACTOR}, {"invulnerable_time", EntityExtras.INVULNERABLE}};
+            {"explosion_speed_factor", EntityExtras.SPEED_FACTOR}, {"dangerous", EntityExtras.DANGEROUS}, {"invulnerable_time", EntityExtras.INVULNERABLE}};
     /** The clocks of a zombie drowning and a skeleton freezing; -1 is not running, which the backports save as nothing. */
     private static final String[][] CLOCKS = {{"InWaterTime", "updateaquaticbackport:InWaterTime"},
             {"DrownedConversionTime", "updateaquaticbackport:DrownedConversionTime"}};
@@ -374,6 +374,74 @@ final class EntityFields {
         if (leash != null || modern.hasKey("Leash", 10)) {
             out.setBoolean("Leashed", true);
         }
+        byId(modern, out, leash);
+    }
+
+    private static final java.util.Set<String> FIREBALLS = new java.util.HashSet<String>(java.util.Arrays.asList(
+            "fireball", "small_fireball", "dragon_fireball", "wither_skull"));
+
+    /** Null for a player this server never saw. */
+    private static String playerName(UUID id) {
+        net.minecraft.server.MinecraftServer server = net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance();
+        if (server == null) {
+            return null;
+        }
+        net.minecraft.entity.player.EntityPlayerMP online = server.getPlayerList().getPlayerByUUID(id);
+        com.mojang.authlib.GameProfile known = online != null ? online.getGameProfile() : server.getPlayerProfileCache().getProfileByUUID(id);
+        return known == null ? null : known.getName();
+    }
+
+    /** What today's id alone says: a boat's wood, which potion is thrown. Fireballs need their way and push here, or they go at once. */
+    private static void byId(NBTTagCompound modern, NBTTagCompound out, NBTTagCompound leash) {
+        String id = modern.hasKey("id", 8) ? ResourceIds.of(modern.getString("id")).toString() : "";
+        String[] boat = com.exiledradio.backportcore.boat.Boats.ofToday(id);
+        if (boat != null) {
+            out.setString(boat[0].equals("minecraft:boat") ? "Type" : "Wood", boat[1]);
+            if (leash != null) {
+                NBTTagCompound forge = out.getCompoundTag("ForgeData");
+                forge.setTag(com.exiledradio.backportcore.boat.BoatLeash.KEY, leash.copy());
+                out.setTag("ForgeData", forge);
+            }
+        } else if ((id.equals("minecraft:splash_potion") || id.equals("minecraft:lingering_potion")) && !modern.hasKey("Item", 10)) {
+            NBTTagCompound water = new NBTTagCompound();
+            water.setString("id", id);
+            water.setByte("Count", (byte) 1);
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setString("Potion", "minecraft:water");
+            water.setTag("tag", tag);
+            out.setTag("Potion", water);
+        }
+        boolean potion = id.equals("minecraft:splash_potion") || id.equals("minecraft:lingering_potion") || modern.hasKey("Potion", 10);
+        if (potion && modern.hasKey("Item", 10)) {
+            out.setTag("Potion", item(modern.getCompoundTag("Item")));
+        }
+        if (id.equals("minecraft:item") || modern.hasKey("PickupDelay", 99)) {
+            // Whose item it is: a player by UUID today, by name here.
+            for (String key : new String[] {"Owner", "Thrower"}) {
+                UUID player = uuid(modern.getIntArray(key));
+                if (player != null) {
+                    String name = playerName(player);
+                    out.setString(key, name == null ? "" : name);
+                }
+            }
+        }
+        boolean fireball = id.startsWith("minecraft:") && FIREBALLS.contains(id.substring("minecraft:".length()));
+        if (fireball || modern.hasKey("direction", 9) && modern.hasKey("acceleration_power", 99)) {
+            NBTTagList motion = modern.getTagList("Motion", 6);
+            double x = motion.getDoubleAt(0);
+            double y = motion.getDoubleAt(1);
+            double z = motion.getDoubleAt(2);
+            double speed = Math.sqrt(x * x + y * y + z * z);
+            double push = speed < 1.0E-7D ? 0.0D : (modern.hasKey("acceleration_power", 99) ? modern.getDouble("acceleration_power") : 0.1D) / speed;
+            NBTTagList direction = new NBTTagList();
+            NBTTagList power = new NBTTagList();
+            for (double d : new double[] {x, y, z}) {
+                direction.appendTag(new net.minecraft.nbt.NBTTagDouble(d));
+                power.appendTag(new net.minecraft.nbt.NBTTagDouble(d * push));
+            }
+            out.setTag("direction", direction);
+            out.setTag("power", power);
+        }
     }
 
     /** A brown mooshroom's flower: 1.20.2's list, of which the backport keeps one. */
@@ -558,9 +626,28 @@ final class EntityFields {
                 }
             }
         }
-        boolean tied = forge.hasKey(EntityExtras.LEASH, 10) && !raw.hasKey("Leash");
+        if (raw.hasKey("PickupDelay", 99)) {
+            net.minecraft.server.MinecraftServer server = net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance();
+            for (String key : new String[] {"Owner", "Thrower"}) {
+                net.minecraft.entity.player.EntityPlayerMP player = server == null || raw.getString(key).isEmpty() ? null
+                        : server.getPlayerList().getPlayerByUsername(raw.getString(key));
+                if (player != null) {
+                    out.setTag(key, Snbt.uuidTag(player.getUniqueID()));
+                }
+            }
+        }
+        if (raw.hasKey("Potion", 10)) {
+            out.setTag("Item", EntityNbt.itemToModern(raw.getCompoundTag("Potion")));
+        }
+        if (raw.hasKey("power", 9) && raw.hasKey("direction", 9)) {
+            NBTTagList power = raw.getTagList("power", 6);
+            out.setDouble("acceleration_power", Math.sqrt(power.getDoubleAt(0) * power.getDoubleAt(0)
+                    + power.getDoubleAt(1) * power.getDoubleAt(1) + power.getDoubleAt(2) * power.getDoubleAt(2)));
+        }
+        String lead = forge.hasKey(com.exiledradio.backportcore.boat.BoatLeash.KEY, 10) ? com.exiledradio.backportcore.boat.BoatLeash.KEY : EntityExtras.LEASH;
+        boolean tied = forge.hasKey(lead, 10) && !raw.hasKey("Leash");
         if (raw.getBoolean("Leashed") && raw.hasKey("Leash", 10) || tied) {
-            NBTTagCompound leash = tied ? forge.getCompoundTag(EntityExtras.LEASH) : raw.getCompoundTag("Leash");
+            NBTTagCompound leash = tied ? forge.getCompoundTag(lead) : raw.getCompoundTag("Leash");
             if (leash.hasUniqueId("UUID")) {
                 NBTTagCompound holder = new NBTTagCompound();
                 holder.setTag("UUID", Snbt.uuidTag(leash.getUniqueId("UUID")));

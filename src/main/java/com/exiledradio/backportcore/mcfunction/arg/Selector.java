@@ -468,7 +468,8 @@ public final class Selector {
                         tests.add(e -> not);
                     } else {
                         Class<? extends Entity> cls = entry.getEntityClass();
-                        tests.add(e -> (e.getClass() == cls) != not);
+                        String boat = type.id.toString();
+                        tests.add(e -> (e.getClass() == cls && com.exiledradio.backportcore.boat.Boats.matches(boat, e)) != not);
                     }
                     if (!not) {
                         typeGiven = true;

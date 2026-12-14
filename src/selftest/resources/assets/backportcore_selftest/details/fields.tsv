@@ -671,7 +671,7 @@ entity	minecraft:breeze	-	HasVisualFire	Entity	1b	0b	-
 entity	minecraft:breeze	-	data	Entity	{a:1}	{b:{c:"x"}}	-
 entity	minecraft:breeze	-	Tags	Entity	["one","two"]	["three"]	-
 entity	minecraft:breeze	-	leash	Leashable	[I;0,64,0]	[I;1,64,1]	-
-entity	minecraft:breeze_wind_charge	-	acceleration_power	AbstractHurtingProjectile	0.2d	0.3d	-
+entity	minecraft:breeze_wind_charge	-	acceleration_power	AbstractHurtingProjectile	0.2d	0.3d	Motion:[0.0d,0.1d,0.0d]
 entity	minecraft:breeze_wind_charge	-	Owner	Projectile	[I;1,2,3,4]	[I;5,6,7,8]	-
 entity	minecraft:breeze_wind_charge	-	LeftOwner	Projectile	1b	0b	-
 entity	minecraft:breeze_wind_charge	-	HasBeenShot	Projectile	1b	0b	-
@@ -1481,7 +1481,7 @@ entity	minecraft:donkey	-	HasVisualFire	Entity	1b	0b	-
 entity	minecraft:donkey	-	data	Entity	{a:1}	{b:{c:"x"}}	-
 entity	minecraft:donkey	-	Tags	Entity	["one","two"]	["three"]	-
 entity	minecraft:donkey	-	leash	Leashable	[I;0,64,0]	[I;1,64,1]	-
-entity	minecraft:dragon_fireball	-	acceleration_power	AbstractHurtingProjectile	0.2d	0.3d	-
+entity	minecraft:dragon_fireball	-	acceleration_power	AbstractHurtingProjectile	0.2d	0.3d	Motion:[0.0d,0.1d,0.0d]
 entity	minecraft:dragon_fireball	-	Owner	Projectile	[I;1,2,3,4]	[I;5,6,7,8]	-
 entity	minecraft:dragon_fireball	-	LeftOwner	Projectile	1b	0b	-
 entity	minecraft:dragon_fireball	-	HasBeenShot	Projectile	1b	0b	-
@@ -1986,7 +1986,7 @@ entity	minecraft:falling_block	-	data	Entity	{a:1}	{b:{c:"x"}}	-
 entity	minecraft:falling_block	-	Tags	Entity	["one","two"]	["three"]	-
 entity	minecraft:fireball	-	ExplosionPower	LargeFireball	2b	5b	-
 entity	minecraft:fireball	-	Item	Fireball	{id:"minecraft:diamond_sword",count:1,components:{"minecraft:damage":7,"minecraft:custom_name":"Blade","minecraft:enchantments":{"minecraft:sharpness":3}}}	{id:"minecraft:bread",count:3}	-
-entity	minecraft:fireball	-	acceleration_power	AbstractHurtingProjectile	0.2d	0.3d	-
+entity	minecraft:fireball	-	acceleration_power	AbstractHurtingProjectile	0.2d	0.3d	Motion:[0.0d,0.1d,0.0d]
 entity	minecraft:fireball	-	Owner	Projectile	[I;1,2,3,4]	[I;5,6,7,8]	-
 entity	minecraft:fireball	-	LeftOwner	Projectile	1b	0b	-
 entity	minecraft:fireball	-	HasBeenShot	Projectile	1b	0b	-
@@ -3028,7 +3028,7 @@ entity	minecraft:leash_knot	-	TicksFrozen	Entity	20	50	-
 entity	minecraft:leash_knot	-	HasVisualFire	Entity	1b	0b	-
 entity	minecraft:leash_knot	-	data	Entity	{a:1}	{b:{c:"x"}}	-
 entity	minecraft:leash_knot	-	Tags	Entity	["one","two"]	["three"]	-
-entity	minecraft:lingering_potion	-	Item	ThrowableItemProjectile	{id:"minecraft:diamond_sword",count:1,components:{"minecraft:damage":7,"minecraft:custom_name":"Blade","minecraft:enchantments":{"minecraft:sharpness":3}}}	{id:"minecraft:bread",count:3}	-
+entity	minecraft:lingering_potion	-	Item	ThrowableItemProjectile	{id:"minecraft:splash_potion",count:1,components:{"minecraft:potion_contents":{potion:"minecraft:swiftness"}}}	{id:"minecraft:lingering_potion",count:1,components:{"minecraft:potion_contents":{potion:"minecraft:poison"}}}	-
 entity	minecraft:lingering_potion	-	Owner	Projectile	[I;1,2,3,4]	[I;5,6,7,8]	-
 entity	minecraft:lingering_potion	-	LeftOwner	Projectile	1b	0b	-
 entity	minecraft:lingering_potion	-	HasBeenShot	Projectile	1b	0b	-
@@ -4700,7 +4700,7 @@ entity	minecraft:slime	-	data	Entity	{a:1}	{b:{c:"x"}}	-
 entity	minecraft:slime	-	Tags	Entity	["one","two"]	["three"]	-
 entity	minecraft:slime	-	leash	Leashable	[I;0,64,0]	[I;1,64,1]	-
 entity	minecraft:small_fireball	-	Item	Fireball	{id:"minecraft:diamond_sword",count:1,components:{"minecraft:damage":7,"minecraft:custom_name":"Blade","minecraft:enchantments":{"minecraft:sharpness":3}}}	{id:"minecraft:bread",count:3}	-
-entity	minecraft:small_fireball	-	acceleration_power	AbstractHurtingProjectile	0.2d	0.3d	-
+entity	minecraft:small_fireball	-	acceleration_power	AbstractHurtingProjectile	0.2d	0.3d	Motion:[0.0d,0.1d,0.0d]
 entity	minecraft:small_fireball	-	Owner	Projectile	[I;1,2,3,4]	[I;5,6,7,8]	-
 entity	minecraft:small_fireball	-	LeftOwner	Projectile	1b	0b	-
 entity	minecraft:small_fireball	-	HasBeenShot	Projectile	1b	0b	-
@@ -4959,7 +4959,7 @@ entity	minecraft:spider	-	HasVisualFire	Entity	1b	0b	-
 entity	minecraft:spider	-	data	Entity	{a:1}	{b:{c:"x"}}	-
 entity	minecraft:spider	-	Tags	Entity	["one","two"]	["three"]	-
 entity	minecraft:spider	-	leash	Leashable	[I;0,64,0]	[I;1,64,1]	-
-entity	minecraft:splash_potion	-	Item	ThrowableItemProjectile	{id:"minecraft:diamond_sword",count:1,components:{"minecraft:damage":7,"minecraft:custom_name":"Blade","minecraft:enchantments":{"minecraft:sharpness":3}}}	{id:"minecraft:bread",count:3}	-
+entity	minecraft:splash_potion	-	Item	ThrowableItemProjectile	{id:"minecraft:splash_potion",count:1,components:{"minecraft:potion_contents":{potion:"minecraft:swiftness"}}}	{id:"minecraft:lingering_potion",count:1,components:{"minecraft:potion_contents":{potion:"minecraft:poison"}}}	-
 entity	minecraft:splash_potion	-	Owner	Projectile	[I;1,2,3,4]	[I;5,6,7,8]	-
 entity	minecraft:splash_potion	-	LeftOwner	Projectile	1b	0b	-
 entity	minecraft:splash_potion	-	HasBeenShot	Projectile	1b	0b	-
@@ -5823,7 +5823,7 @@ entity	minecraft:warden	-	HasVisualFire	Entity	1b	0b	-
 entity	minecraft:warden	-	data	Entity	{a:1}	{b:{c:"x"}}	-
 entity	minecraft:warden	-	Tags	Entity	["one","two"]	["three"]	-
 entity	minecraft:warden	-	leash	Leashable	[I;0,64,0]	[I;1,64,1]	-
-entity	minecraft:wind_charge	-	acceleration_power	AbstractHurtingProjectile	0.2d	0.3d	-
+entity	minecraft:wind_charge	-	acceleration_power	AbstractHurtingProjectile	0.2d	0.3d	Motion:[0.0d,0.1d,0.0d]
 entity	minecraft:wind_charge	-	Owner	Projectile	[I;1,2,3,4]	[I;5,6,7,8]	-
 entity	minecraft:wind_charge	-	LeftOwner	Projectile	1b	0b	-
 entity	minecraft:wind_charge	-	HasBeenShot	Projectile	1b	0b	-
@@ -5993,7 +5993,7 @@ entity	minecraft:wither_skeleton	-	data	Entity	{a:1}	{b:{c:"x"}}	-
 entity	minecraft:wither_skeleton	-	Tags	Entity	["one","two"]	["three"]	-
 entity	minecraft:wither_skeleton	-	leash	Leashable	[I;0,64,0]	[I;1,64,1]	-
 entity	minecraft:wither_skull	-	dangerous	WitherSkull	1b	0b	-
-entity	minecraft:wither_skull	-	acceleration_power	AbstractHurtingProjectile	0.2d	0.3d	-
+entity	minecraft:wither_skull	-	acceleration_power	AbstractHurtingProjectile	0.2d	0.3d	Motion:[0.0d,0.1d,0.0d]
 entity	minecraft:wither_skull	-	Owner	Projectile	[I;1,2,3,4]	[I;5,6,7,8]	-
 entity	minecraft:wither_skull	-	LeftOwner	Projectile	1b	0b	-
 entity	minecraft:wither_skull	-	HasBeenShot	Projectile	1b	0b	-

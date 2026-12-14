@@ -37,6 +37,7 @@ public final class EntityExtras {
     static final String POWER = "backportcore:explosion_power";
     static final String SPEED_FACTOR = "backportcore:explosion_speed_factor";
     static final String INVULNERABLE = "backportcore:invulnerable_time";
+    static final String DANGEROUS = "backportcore:dangerous";
     static final String LEASH = "backportcore:leash";
 
     private static final Field LEASH_TAG = field(EntityLiving.class, "leashNBTTag", "field_110170_bx");
@@ -77,6 +78,9 @@ public final class EntityExtras {
             if (at.length == 3) {
                 ((EntityCreature) e).setHomePosAndDistance(new BlockPos(at[0], at[1], at[2]), forge.getInteger(HOME_RADIUS));
             }
+        }
+        if (e instanceof net.minecraft.entity.projectile.EntityWitherSkull && forge.hasKey(DANGEROUS, 99)) {
+            ((net.minecraft.entity.projectile.EntityWitherSkull) e).setInvulnerable(forge.getBoolean(DANGEROUS)); // the blue one
         }
         if (forge.hasKey(INVULNERABLE, 99)) {
             e.hurtResistantTime = forge.getInteger(INVULNERABLE);
