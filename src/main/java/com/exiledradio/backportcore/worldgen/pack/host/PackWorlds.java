@@ -218,6 +218,26 @@ public final class PackWorlds {
         return generator(world) != null;
     }
 
+    /**
+     * What a data pack's dimension, its timelines and the biome at a block say of a yes-or-no attribute. Since 1.9.0.
+     *
+     * @param attribute without its namespace, {@code gameplay/can_start_raid}
+     * @param field the dimension type's older field for it, or null; with a {@code !} before it, one that says the opposite
+     * @param other what the game itself says; the answer in a world no pack has touched
+     */
+    public static boolean allows(net.minecraft.world.World world, net.minecraft.util.math.BlockPos pos, String attribute, @Nullable String field, boolean other) {
+        PackDimension d = DIMENSIONS.isEmpty() ? null : dimension(world.provider.getDimension());
+        if (d == null || d.vanilla() && !d.changed) {
+            return other;
+        }
+        boolean not = field != null && field.startsWith("!");
+        boolean is = d.looks.attribute(attribute) != null || field == null ? d.looks.yes(attribute, null, other)
+                : not != d.looks.yes(null, not ? field.substring(1) : field, not != other);
+        Looks l = PackBiomes.looks(com.exiledradio.backportcore.worldgen.UndergroundBiomes.biomeAt(world, pos));
+        is = l == null ? is : l.yes(attribute, null, is);
+        return d.timeline.at(attribute, is, (double) world.getWorldTime());
+    }
+
     /** A column of the bare ground of a world its packs make, from {@link #columnBottom} up: 0 air, 1 a fluid, 2 the ground. Since 1.9.0. */
     public static byte[] column(net.minecraft.world.World world, int x, int z) {
         return generator(world).level().whole(x, z);
