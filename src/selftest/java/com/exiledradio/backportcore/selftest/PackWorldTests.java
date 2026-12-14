@@ -38,8 +38,34 @@ final class PackWorldTests {
             for (final PackDimension d : all) {
                 one(d);
             }
+            // -Dbackportcore.selftest.packworlds.commands=<a file>: what each of its commands answers.
+            final String commands = System.getProperty("backportcore.selftest.packworlds.commands", "");
+            if (!commands.isEmpty()) {
+                SelfTestRunner.then(5, "packworlds commands", overworld -> commands(new java.io.File(commands)));
+            }
         });
         // The steps of each dimension come after this one, as they are added while it runs.
+    }
+
+    private static void commands(java.io.File file) {
+        try {
+            CommandTests.Recorder r = new CommandTests.Recorder(FMLCommonHandler.instance().getMinecraftServerInstance(), 4, null);
+            List<String> out = new ArrayList<String>();
+            long t = System.nanoTime();
+            for (String command : java.nio.file.Files.readAllLines(file.toPath())) {
+                out.add("CMD " + command);
+                r.run(command);
+                StringBuilder all = new StringBuilder();
+                for (net.minecraft.util.text.ITextComponent line : r.lines) {
+                    all.append(line.getUnformattedText()).append(" | ");
+                }
+                out.add(all.toString());
+            }
+            java.nio.file.Files.write(java.nio.file.Paths.get("packworlds-commands.txt"), out);
+            BackportCore.LOGGER.info("SELFTEST packworlds: {} commands in {} ms", out.size() / 2, (System.nanoTime() - t) / 1000000L);
+        } catch (java.io.IOException e) {
+            SelfTestRunner.check("packworlds: commands", false, e);
+        }
     }
 
     private static WorldServer open(PackDimension d) {
