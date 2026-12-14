@@ -2,7 +2,16 @@ package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.presentation.OrderedSteps;
 
+import com.exiledradio.backportcore.terrain.WorldHeights;
+
 import net.minecraft.client.Minecraft;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.EnumSkyBlock;
+import net.minecraft.world.World;
+import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -83,9 +92,44 @@ public final class DebugText {
 
     /** Runs every step at the newest installed version over these columns. */
     public static void apply(Lines lines) {
+        insideWorld(lines);
         for (Step s : STEPS.steps()) {
             s.edit(lines);
         }
+    }
+
+    /**
+     * 1.12.2 writes "Outside of world..." below y 0 and from y 256 up, in a taller world (Caves &amp; Cliffs' -64 to 320)
+     * too. There, its own biome, light and difficulty lines instead, for the steps to change as anywhere else.
+     */
+    static void insideWorld(Lines lines) {
+        int at = Lines.find(lines.left, "Outside of world");
+        Entity e = lines.mc.getRenderViewEntity();
+        if (at < 0 || e == null || lines.mc.world == null) {
+            return;
+        }
+        World world = lines.mc.world;
+        BlockPos pos = new BlockPos(e.posX, e.getEntityBoundingBox().minY, e.posZ);
+        if (pos.getY() < WorldHeights.minY(world) || pos.getY() >= WorldHeights.maxYExclusive(world) || !world.isBlockLoaded(pos)) {
+            return;
+        }
+        Chunk chunk = world.getChunk(pos);
+        if (chunk.isEmpty()) {
+            lines.left.set(at, "Waiting for chunk...");
+            return;
+        }
+        DifficultyInstance d = world.getDifficultyForLocation(pos);
+        if (lines.mc.isIntegratedServerRunning() && lines.mc.getIntegratedServer() != null && lines.mc.player != null) {
+            EntityPlayerMP p = lines.mc.getIntegratedServer().getPlayerList().getPlayerByUUID(lines.mc.player.getUniqueID());
+            if (p != null) {
+                d = p.world.getDifficultyForLocation(new BlockPos(p));
+            }
+        }
+        lines.left.set(at, "Biome: " + chunk.getBiome(pos, world.getBiomeProvider()).getBiomeName());
+        lines.left.add(at + 1, "Light: " + chunk.getLightSubtracted(pos, 0) + " (" + chunk.getLightFor(EnumSkyBlock.SKY, pos) + " sky, "
+                + chunk.getLightFor(EnumSkyBlock.BLOCK, pos) + " block)");
+        lines.left.add(at + 2, String.format("Local Difficulty: %.2f // %.2f (Day %d)", d.getAdditionalDifficulty(),
+                d.getClampedAdditionalDifficulty(), world.getWorldTime() / 24000L));
     }
 
     /** Forge's handler; registered by Core's client init. */
@@ -93,7 +137,7 @@ public final class DebugText {
         @SubscribeEvent(priority = EventPriority.HIGHEST)
         public void onText(RenderGameOverlayEvent.Text event) {
             Minecraft mc = Minecraft.getMinecraft();
-            if (mc.gameSettings.showDebugInfo && !STEPS.steps().isEmpty()) {
+            if (mc.gameSettings.showDebugInfo) {
                 apply(new Lines(event.getLeft(), event.getRight(), mc, event.getPartialTicks()));
                 frames++;
             }

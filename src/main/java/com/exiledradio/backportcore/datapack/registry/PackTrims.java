@@ -156,6 +156,24 @@ public final class PackTrims {
         }
     }
 
+    /**
+     * Client: a trim's name as its file's {@code description} writes it (a text component), without its color.
+     *
+     * @param key its own translation key, for one no pack has or whose description says nothing here
+     */
+    public static String name(DataRegistry<JsonObject> registry, ResourceLocation id, String key) {
+        JsonObject json = registry.get(id.toString());
+        JsonElement d = json == null ? null : json.get("description");
+        if (d != null) {
+            String s = com.exiledradio.backportcore.mcfunction.text.Texts.build(d).getUnformattedText();
+            boolean raw = d.isJsonObject() && d.getAsJsonObject().has("translate") && s.equals(d.getAsJsonObject().get("translate").getAsString());
+            if (!s.isEmpty() && !raw) {
+                return s;
+            }
+        }
+        return net.minecraft.util.text.translation.I18n.translateToLocal(key);
+    }
+
     /** 1.20's {@code override_armor_materials} ({@code "iron": "iron_darker"}), 1.21.4's {@code override_armor_assets}. */
     private static void darker(ArmorTrims.Material m, JsonObject json) {
         JsonObject over = json.has("override_armor_materials") ? json.getAsJsonObject("override_armor_materials")

@@ -19,6 +19,16 @@
     they replaced waterlogged stairs in aquifer pools with water.
 *   When two drop-in packs have the same file, the later pack's is read, as in today's game. The first one's was, so a pack that overhauls
     another (Dungeons and Taverns' add-ons) had its changed pools, templates and features ignored, and jigsaw layouts came out different.
+*   Data packs' banner patterns show their own picture (`<ns>:textures/entity/banner/`, `shield/`) and name (`translation_key`), and trims the
+    name their `description` gives. `BannerPatterns.file` is the 1.12.2 file name of an `asset_id`.
+*   Fixed: a lead held by a mob (a wandering trader's llamas) was often not drawn: when the mob on it was seen before its holder, or after the
+    player had gone more than 80 blocks away and come back. Leads on fences and other players' too.
+*   Fixed: item frames and paintings of data packs' structures faced the wrong way and fell off, and every painting was Kebab. `/summon` reads
+    today's `Facing`, `block_pos` and `variant` too. Two frames can share the block in a corner, `Invisible` frames show only their
+    item, and `Fixed` ones cannot be broken (P191). Frames on floors and ceilings need Update Aquatic Backport.
+*   Fixed: leaves that structures and commands mark `persistent` decayed. New chunks only.
+*   Fixed: red beds, empty chests and other such blocks of data packs' structures were invisible in Caves & Cliffs worlds until used. New chunks only.
+*   Fixed: the F3 screen said "Outside of world..." below y 0 and above y 255 in Caves & Cliffs worlds, and left out the biome, light and difficulty.
 *   Create New World has today's Data Packs button and screen (`datapack.client.DataPackScreen`): Available and Selected
     lists, arrows, order, search and Open Pack Folder. Packs put in that folder go into the new world and work from its
     first chunk. The packs in `config/backportcore/datapacks` are listed too and can be turned off for one world.

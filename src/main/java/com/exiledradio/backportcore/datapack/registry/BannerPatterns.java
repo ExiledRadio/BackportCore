@@ -20,11 +20,12 @@ import java.util.Map;
  * {@code minecraft:<its file name>}, which is today's id for each of them.
  *
  * <p>A data pack's new pattern becomes a new constant ({@link EnumHelper}); a banner saves it by its id as hash, so
- * it is the same pattern on every start with the same pack. Its picture is {@code minecraft:textures/entity/banner/
- * <asset path>.png} (and {@code shield/}), which a resource pack gives: 1.12.2 draws patterns from the minecraft
- * namespace only. A file over an existing pattern changes its picture. Loot's {@code set_banner_pattern} and
- * commands name patterns by id; the loom offers a pack's pattern when Village &amp; Pillage's loom reads the
- * {@code #pattern_item/...} tags. Read at load complete from global packs.
+ * it is the same pattern on every start with the same pack. Its picture is {@code <ns>:textures/entity/banner/
+ * <asset path>.png} (and {@code shield/}), which a resource pack gives ({@code PackBannerPatterns} serves it under
+ * the name 1.12.2 asks for, {@link #file}). A file over an existing pattern changes its picture. Loot's
+ * {@code set_banner_pattern} and commands name patterns by id; Village &amp; Pillage's loom offers a pack's pattern as
+ * the {@code #no_item_required} and {@code #pattern_item/...} tags say. Read at load complete from global packs, and
+ * as a world opens from its own.
  *
  * @since 1.9.0
  */
@@ -38,32 +39,6 @@ public final class BannerPatterns {
     /** The picture each changed pattern had before packs (not an EnumMap: packs add constants). */
     private static final Map<BannerPattern, String> FILES = new java.util.IdentityHashMap<BannerPattern, String>();
     private static int appliedAt = -1;
-    private static boolean loomSettled;
-    /** The patterns added after the loom made its list. */
-    private static final java.util.Set<String> LATE = new java.util.HashSet<String>();
-
-    /** @return true for a pattern Village &amp; Pillage's loom numbers: there since startup */
-    public static synchronized boolean sinceStartup(String id) {
-        return legacy(id) != null && !LATE.contains(DataRegistry.normalize(id));
-    }
-
-    /**
-     * Village &amp; Pillage's loom numbers the patterns once, when it is first used. At startup a pack's patterns are in
-     * before that on both sides; one that comes with a world must come after it on both, or the client's and the
-     * server's numbers differ.
-     */
-    private static void settleLoom() {
-        if (!loomSettled && net.minecraftforge.fml.common.Loader.instance().hasReachedState(net.minecraftforge.fml.common.LoaderState.AVAILABLE)) {
-            loomSettled = true;
-            if (net.minecraftforge.fml.common.Loader.isModLoaded("villagerbackport")) {
-                try {
-                    Class.forName("com.exiledradio.villagerbackport.block.BannerPatterns");
-                } catch (ClassNotFoundException | LinkageError e) {
-                    BackportCore.LOGGER.debug("Village & Pillage's loom patterns not found: {}", e.toString());
-                }
-            }
-        }
-    }
 
     static {
         DataRegistries.afterLoad(BannerPatterns::apply);
@@ -84,10 +59,6 @@ public final class BannerPatterns {
             notes.skip("no asset_id");
             return null;
         }
-        if (!"minecraft".equals(new ResourceLocation(json.get("asset_id").getAsString()).getNamespace())) {
-            notes.note("1.12.2 draws banner patterns from minecraft:textures/entity/banner/ only: the picture is looked "
-                    + "for under the minecraft namespace");
-        }
         return json;
     }
 
@@ -107,7 +78,7 @@ public final class BannerPatterns {
         }
         for (Map.Entry<String, JsonObject> e : REGISTRY.entries().entrySet()) {
             String id = e.getKey();
-            String file = new ResourceLocation(e.getValue().get("asset_id").getAsString()).getPath();
+            String file = file(new ResourceLocation(e.getValue().get("asset_id").getAsString()));
             BannerPattern own = legacy(id);
             if (own != null) {
                 if (!file.equals(fileName(own))) {
@@ -118,10 +89,6 @@ public final class BannerPatterns {
                     ObfuscationReflectionHelper.setPrivateValue(BannerPattern.class, own, file, FILE_FIELD);
                 }
                 continue;
-            }
-            settleLoom();
-            if (loomSettled) {
-                LATE.add(id);
             }
             String constant = "BACKPORTCORE_" + id.replaceAll("[^A-Za-z0-9]", "_").toUpperCase(Locale.ROOT);
             try {
@@ -169,6 +136,11 @@ public final class BannerPatterns {
             return hash;
         }
         return "minecraft:" + fileName(pattern);
+    }
+
+    /** @return the 1.12.2 file name of an asset id: its path, under a folder of its namespace's name if not vanilla's */
+    public static String file(ResourceLocation asset) {
+        return "minecraft".equals(asset.getNamespace()) ? asset.getPath() : asset.getNamespace() + "/" + asset.getPath();
     }
 
     /** {@code getFileName} is client-only; the field is not. */

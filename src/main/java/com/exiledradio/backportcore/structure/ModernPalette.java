@@ -224,7 +224,7 @@ public final class ModernPalette {
         Map<String, String> p = new LinkedHashMap<String, String>(props);
         String modern = Flattening.upgrade(full(name), p, dataVersion);
         boolean water = "true".equals(p.get("waterlogged")) || ALWAYS_WET.contains(modern);
-        Resolved found = resolve(modern, p, water, 0);
+        Resolved found = neverDecays(resolve(modern, p, water, 0), p);
         if (found.state == null && REPORTED.add(modern)) {
             BackportCore.LOGGER.info("No block for {} in 1.12.2 or any installed backport: structures leave it out.", modern);
         }
@@ -500,6 +500,18 @@ public final class ModernPalette {
             }
         }
         return out;
+    }
+
+    /** Leaves today's files call persistent are 1.12.2's not decayable ones. */
+    private static Resolved neverDecays(Resolved r, Map<String, String> props) {
+        String persistent = props.get("persistent");
+        IBlockState leaves = r.state == null || persistent == null ? null
+                : BlockStates.with(r.state, "decayable", "true".equals(persistent) ? "false" : "true");
+        if (leaves == null) {
+            return r;
+        }
+        IBlockState resting = BlockStates.with(leaves, "check_decay", "false");
+        return new Resolved(resting == null ? leaves : resting, r.tile, r.water, r.via);
     }
 
     static String full(String name) {

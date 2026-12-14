@@ -335,13 +335,19 @@ public final class StructureSteps {
      * table with no seed gets the place's own, so a chest holds the same each time the world is made.
      */
     @Nullable
-    public static TileEntity tile(World world, BlockPos pos, IBlockState state, NBTTagCompound data) {
+    public static TileEntity tile(World world, BlockPos pos, IBlockState state, @Nullable NBTTagCompound data) {
         if (!state.getBlock().hasTileEntity(state)) {
             return null;
         }
         TileEntity te = state.getBlock().createTileEntity(world, state);
         if (te == null) {
             return null;
+        }
+        if (data == null) {
+            // As the block makes it: an empty chest, a red bed. Without it the client draws nothing there.
+            te.setPos(pos);
+            te.setWorld(world);
+            return te;
         }
         NBTTagCompound tag = data.copy();
         tag.setInteger("x", pos.getX());

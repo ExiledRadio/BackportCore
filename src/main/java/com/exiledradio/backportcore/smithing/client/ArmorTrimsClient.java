@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.smithing.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.datapack.registry.PackTrims;
 import com.exiledradio.backportcore.smithing.ArmorTrims;
 
 import net.minecraft.client.Minecraft;
@@ -392,8 +393,8 @@ public final class ArmorTrimsClient {
         int at = Math.min(list.size(), 1 + ownLines(event, stack));
         int color = trim.material.color;
         list.add(at, TextFormatting.GRAY + I18n.format("item.minecraft.smithing_template.upgrade"));
-        list.add(at + 1, ColoredTooltipText.line(" " + I18n.format(trim.pattern.translationKey()), color));
-        list.add(at + 2, ColoredTooltipText.line(" " + I18n.format(trim.material.translationKey()), color));
+        list.add(at + 1, ColoredTooltipText.line(" " + PackTrims.name(PackTrims.PATTERNS, trim.pattern.id, trim.pattern.translationKey()), color));
+        list.add(at + 2, ColoredTooltipText.line(" " + PackTrims.name(PackTrims.MATERIALS, trim.material.id, trim.material.translationKey()), color));
     }
 
     /** How many lines the item's own {@code addInformation} wrote, which 1.20 puts above the trim. */

@@ -136,6 +136,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             DoorPathTransformer.class.getName(),
             NativeTriggersTransformer.class.getName(),
             ThrowableTransformer.class.getName(),
+            HangingTransformer.class.getName(),
     };
 
     @Override
