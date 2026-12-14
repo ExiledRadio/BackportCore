@@ -92,6 +92,11 @@ public final class SelfTestMod {
             ClientVexShots.register();
             return;
         }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientPackFxTests.active()) {
+            // Real packs' songs, post effects and core shaders, on their own.
+            ClientPackFxTests.register();
+            return;
+        }
         if (FMLCommonHandler.instance().getSide().isClient()
                 && com.exiledradio.backportcore.smithing.client.jei.ClientSmithingJeiTests.active()) {
             // The Smithing category in JEI or HEI, with Trails & Tales and modded armor on the class path.

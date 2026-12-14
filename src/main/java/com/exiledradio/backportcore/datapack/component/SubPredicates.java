@@ -1,12 +1,12 @@
 package com.exiledradio.backportcore.datapack.component;
 
+import com.exiledradio.backportcore.datapack.registry.JukeboxSongs;
 import com.exiledradio.backportcore.datapack.component.Components.Context;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
-import net.minecraft.item.ItemRecord;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTUtil;
@@ -229,11 +229,15 @@ final class SubPredicates {
                 && (!w.has("slot") || ModernLoot.name(w.get("slot").getAsString()).equals(h.get("slot").getAsString()));
     }
 
-    /** @return today's song id of a music disc ({@code record_13} is {@code minecraft:13}), or null */
+    /** @return today's id of the song a stack plays ({@code record_13} is {@code minecraft:13}), or null */
     @Nullable
     private static String song(ItemStack stack) {
-        if (!(stack.getItem() instanceof ItemRecord)) {
+        if (!JukeboxSongs.playable(stack)) {
             return null;
+        }
+        String known = JukeboxSongs.songId(stack);
+        if (known != null) {
+            return known;
         }
         ResourceLocation rl = stack.getItem().getRegistryName();
         if (rl == null) {

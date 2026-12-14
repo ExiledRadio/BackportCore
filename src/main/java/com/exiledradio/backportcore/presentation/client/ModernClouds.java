@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.client.posteffect.CoreShaders;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 
 import net.minecraft.client.Minecraft;
@@ -80,6 +81,9 @@ public final class ModernClouds {
     private static int lists = -1; // 6 display lists, one per face direction
     private static final boolean[] listUsed = new boolean[6];
     private static Field tickCounter;
+    /** The faces as 1.21.6 to 26.4 hand them to {@code clouds.vsh}, for a resource pack's. */
+    private static final java.io.ByteArrayOutputStream FACES = new java.io.ByteArrayOutputStream();
+    private static java.nio.ByteBuffer faces;
 
     private ModernClouds() {
     }
@@ -89,7 +93,7 @@ public final class ModernClouds {
         if (failed || mc.world == null || !mc.world.provider.isSurfaceWorld() || mc.world.provider.getCloudRenderer() != null) {
             return false;
         }
-        return VanillaRevisions.modernClouds() && !shaderPack();
+        return (VanillaRevisions.modernClouds() || CoreShaders.cloudFaces() || CoreShaders.cloudCells()) && !shaderPack();
     }
 
     /**
@@ -159,9 +163,15 @@ public final class ModernClouds {
             prevRadius = radius;
             build(relative, cellX, cellZ, fancy, radius);
         }
+        boolean fresh = faces == null;
+        if (fresh) {
+            faces = org.lwjgl.BufferUtils.createByteBuffer(FACES.size());
+            faces.put(FACES.toByteArray()).flip();
+        }
         if (quads == 0) {
             return;
         }
+        boolean fromFaces = CoreShaders.cloudFaces();
 
         Vec3d color = mc.world.getCloudColour(partialTicks);
         float r = (float) color.x, g = (float) color.y, b = (float) color.z;
@@ -175,7 +185,9 @@ public final class ModernClouds {
         }
 
         GlStateManager.pushMatrix();
-        GlStateManager.translate(-inCellX, relBottom, -inCellZ);
+        if (!fromFaces) {
+            GlStateManager.translate(-inCellX, relBottom, -inCellZ);
+        }
         GlStateManager.disableTexture2D();
         GlStateManager.enableBlend();
         GlStateManager.tryBlendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
@@ -189,9 +201,14 @@ public final class ModernClouds {
         }
         // Depth first, then color where the nearest face is: each pixel shows one face, as 26.3's ordered draw does.
         GlStateManager.colorMask(false, false, false, false);
-        callLists(r, g, b, fancy);
-        GlStateManager.colorMask(true, true, true, true);
-        callLists(r, g, b, fancy);
+        for (int pass = 0; pass < 2; pass++) {
+            if (fromFaces) {
+                CoreShaders.clouds(faces, quads, fresh && pass == 0, -inCellX, eyeBottom, -inCellZ, r, g, b);
+            } else {
+                callLists(r, g, b, fancy);
+            }
+            GlStateManager.colorMask(true, true, true, true);
+        }
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.enableCull();
         GlStateManager.disableBlend();
@@ -218,6 +235,8 @@ public final class ModernClouds {
         Tessellator tess = Tessellator.getInstance();
         BufferBuilder buf = tess.getBuffer();
         int count = 0;
+        FACES.reset();
+        faces = null;
         for (int d = 0; d < 6; d++) {
             buf.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION);
             int before = count;
@@ -292,6 +311,10 @@ public final class ModernClouds {
     }
 
     private static void face(BufferBuilder buf, int x, int z, int dir, boolean inside) {
+        // CloudRenderer.encodeFace: half the cell, its last bit in the flags; the flat clouds' one face has the top's color.
+        FACES.write(x >> 1);
+        FACES.write(z >> 1);
+        FACES.write(dir | (inside ? 16 : 0) | (prevFancy ? 0 : 32) | (x & 1) << 7 | (z & 1) << 6);
         for (int q = 0; q < 4; q++) {
             int i = dir * 4 + (inside ? 3 - q : q);
             float vx = (PACKED_X >> i) & 1;
