@@ -101,7 +101,7 @@ public final class PaintingVariants {
 
     /** @return whether a placed painting may pick this one: {@code #minecraft:placeable} has it */
     public static boolean placeable(String id) {
-        return RegistryTags.contains("painting_variant", "minecraft:placeable", id, false);
+        return RegistryTags.contains("painting_variant", "minecraft:placeable", id, true);
     }
 
     /** @return the paintings this registry holds that a placed painting may pick, in order */

@@ -64,15 +64,27 @@ public final class DataEnchantment extends Enchantment {
         return this.def == null;
     }
 
-    /** After a load: the values of the topmost file now. */
+    /** After a load: the values of the topmost file now; none, and it is a placeholder until a world's packs have one. */
     void refresh() {
-        if (this.def == null) {
-            return;
-        }
         EnchantmentDef now = ModernEnchantments.definition(this);
-        if (now != null) {
-            this.def = now;
+        if (now == null && this.def != null) {
+            this.placeholderLevel = this.def.maxLevel;
         }
+        this.def = now;
+    }
+
+    /** The file's slots: the constructor's are those of the file then, and a placeholder has none. */
+    @Override
+    public java.util.List<ItemStack> getEntityEquipment(net.minecraft.entity.EntityLivingBase entity) {
+        java.util.List<ItemStack> out = new java.util.ArrayList<ItemStack>();
+        EnchantmentDef d = this.def;
+        for (EntityEquipmentSlot slot : d == null ? new EntityEquipmentSlot[0] : d.slotArray()) {
+            ItemStack stack = entity.getItemStackFromSlot(slot);
+            if (!stack.isEmpty()) {
+                out.add(stack);
+            }
+        }
+        return out;
     }
 
     /** 1.21's anvil cost as 1.12.2's rarity: 1 common, 2 uncommon, 4 rare, 8 very rare (the nearest). */

@@ -102,6 +102,11 @@ public final class DarkTitleBar {
         return r == 0 && data.getValue() == 0;
     }
 
+    /** @return {@link #hwnd}, for other users of the window's handle (Windows only) */
+    public static long windowHandle() throws ReflectiveOperationException {
+        return hwnd();
+    }
+
     private static Method glfwWindow;
     private static Method lwjglxWindow;
     private static Field displayImpl;

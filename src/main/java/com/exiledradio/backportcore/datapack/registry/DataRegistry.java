@@ -81,7 +81,7 @@ public final class DataRegistry<T> {
 
     /**
      * @param name       for messages: {@code wolf_variant}
-     * @param serverOnly true when only the server uses it, so world packs count
+     * @param serverOnly true when only the server uses it: {@code /reload} reads it again, and clients are not sent it
      * @param folders    the registry's folders under {@code data/<ns>/}, each read in turn
      */
     public DataRegistry(String name, boolean serverOnly, Reader<T> reader, String... folders) {
@@ -211,7 +211,7 @@ public final class DataRegistry<T> {
 
     /** Reads the files again over code's entries. */
     public void load() {
-        Map<ResourceLocation, RegistryFiles.Entry> files = RegistryFiles.all(this.serverOnly, this.folders);
+        Map<ResourceLocation, RegistryFiles.Entry> files = RegistryFiles.all(true, this.folders);
         Map<String, T> next;
         Set<String> packs = new LinkedHashSet<String>();
         Notes notes = new Notes();

@@ -410,7 +410,58 @@ public final class MobVariants {
 
     // ---- int ids (cats)
 
+    /** The owners' own, bound in code. */
+    private static final Map<String, Integer> BOUND = new LinkedHashMap<String, Integer>();
+    /** The packs'. */
     private static Map<String, Integer> ints;
+    /** The open world's own numbers file, or null. */
+    @Nullable
+    private static File worldInts;
+    /** The numbers are a server's: nothing here is written. */
+    private static boolean remoteInts;
+
+    /**
+     * A world opens: its own numbers ({@code <world>/backportcore/variant_ids.json}) go before the game folder's, so its
+     * saved animals keep their looks wherever the world is opened. Null: it closed. Since 1.9.0.
+     */
+    static synchronized void enterWorld(@Nullable File folder) {
+        worldInts = null;
+        ints = null;
+        loadInts();
+        if (folder == null) {
+            return;
+        }
+        Map<String, Integer> config = ints;
+        worldInts = new File(folder, "backportcore/variant_ids.json");
+        ints = new LinkedHashMap<String, Integer>();
+        readIntsFile(worldInts);
+        for (Map.Entry<String, Integer> e : config.entrySet()) {
+            if (!ints.containsKey(e.getKey()) && !ints.containsValue(e.getValue())) {
+                ints.put(e.getKey(), e.getValue());
+            }
+        }
+    }
+
+    static synchronized net.minecraft.nbt.NBTTagCompound writeInts() {
+        loadInts();
+        net.minecraft.nbt.NBTTagCompound out = new net.minecraft.nbt.NBTTagCompound();
+        for (Map.Entry<String, Integer> e : ints.entrySet()) {
+            out.setInteger(e.getKey(), e.getValue());
+        }
+        return out;
+    }
+
+    /** Client: the server's numbers, or null to go back to this game folder's. */
+    static synchronized void readInts(@Nullable net.minecraft.nbt.NBTTagCompound tag) {
+        remoteInts = tag != null;
+        ints = null;
+        if (tag != null) {
+            ints = new LinkedHashMap<String, Integer>();
+            for (String key : tag.getKeySet()) {
+                ints.put(key, tag.getInteger(key));
+            }
+        }
+    }
 
     /**
      * An int for a variant whose owner saves ints (cats' {@code CatType}). The owner's own variants register theirs
@@ -418,6 +469,10 @@ public final class MobVariants {
      * {@code config/backportcore/variant_ids.json} and never given to another.
      */
     public static synchronized int intId(Kind kind, String id) {
+        Integer bound = BOUND.get(kind.folder + " " + DataRegistry.normalize(id));
+        if (bound != null) {
+            return bound;
+        }
         loadInts();
         String key = kind.folder + " " + DataRegistry.normalize(id);
         Integer n = ints.get(key);
@@ -437,14 +492,18 @@ public final class MobVariants {
 
     /** The owner's own variant's int (a cat's {@code CatType}); not written to the file. */
     public static synchronized void bindInt(Kind kind, String id, int value) {
-        loadInts();
-        ints.put(kind.folder + " " + DataRegistry.normalize(id), value);
+        BOUND.put(kind.folder + " " + DataRegistry.normalize(id), value);
     }
 
     /** @return the variant id an int names, or null */
     @Nullable
     public static synchronized String byInt(Kind kind, int value) {
         loadInts();
+        for (Map.Entry<String, Integer> e : BOUND.entrySet()) {
+            if (e.getValue() == value && e.getKey().startsWith(kind.folder + " ")) {
+                return e.getKey().substring(kind.folder.length() + 1);
+            }
+        }
         for (Map.Entry<String, Integer> e : ints.entrySet()) {
             if (e.getValue() == value && e.getKey().startsWith(kind.folder + " ")) {
                 return e.getKey().substring(kind.folder.length() + 1);
@@ -454,7 +513,7 @@ public final class MobVariants {
     }
 
     private static File intsFile() {
-        return new File(Loader.instance().getConfigDir(), "backportcore/variant_ids.json");
+        return worldInts != null ? worldInts : new File(Loader.instance().getConfigDir(), "backportcore/variant_ids.json");
     }
 
     private static void loadInts() {
@@ -462,7 +521,10 @@ public final class MobVariants {
             return;
         }
         ints = new LinkedHashMap<String, Integer>();
-        File f = intsFile();
+        readIntsFile(intsFile());
+    }
+
+    private static void readIntsFile(File f) {
         if (!f.isFile()) {
             return;
         }
@@ -479,11 +541,11 @@ public final class MobVariants {
     }
 
     private static void saveInts() {
+        if (remoteInts) {
+            return;
+        }
         JsonObject o = new JsonObject();
         for (Map.Entry<String, Integer> e : ints.entrySet()) {
-            if (e.getValue() < 1000) {
-                continue; // an owner's own, bound in code
-            }
             int space = e.getKey().indexOf(' ');
             String kind = e.getKey().substring(0, space);
             if (!o.has(kind)) {

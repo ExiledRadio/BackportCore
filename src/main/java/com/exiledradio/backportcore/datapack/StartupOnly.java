@@ -1,33 +1,20 @@
 package com.exiledradio.backportcore.datapack;
 
-import com.exiledradio.backportcore.BackportCore;
-import com.exiledradio.backportcore.enchantment.DataEnchantment;
-import com.exiledradio.backportcore.enchantment.ModernEnchantments;
-import com.exiledradio.backportcore.loot.ModernLoot;
-import com.exiledradio.backportcore.structure.ModernBlockScan;
-import com.exiledradio.backportcore.structure.ModernPalette;
-import com.exiledradio.backportcore.supply.SuppliedTable;
+import com.exiledradio.backportcore.datapack.registry.BannerPatterns;
 
-import com.google.gson.JsonElement;
-import com.google.gson.JsonParser;
+import net.minecraftforge.fml.common.Loader;
 
-import net.minecraft.enchantment.Enchantment;
-
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.TreeSet;
 
 /**
- * What of a pack this game takes only at startup, from the drop-in folder ({@code config/backportcore/datapacks/}):
- * new enchantments, the registries both sides need before a world exists (paintings, armor trims, banner patterns,
- * mob variants, songs), blasting, smoking, campfire, stonecutting and smithing recipes, loot modifiers, and the modern
- * blocks Core supplies for the pack's structures. A world's own pack cannot bring these; a drop-in pack a world turns
- * off leaves them in the game. Everything else follows the world.
+ * What of a world's own pack does not work in that world alone: only from the drop-in folder
+ * ({@code config/backportcore/datapacks/}) and after a restart. Since a world's packs register their enchantments and
+ * blocks as it opens ({@link WorldEntries}), one thing is left: Village &amp; Pillage Backport's loom lists the banner
+ * patterns once per game, so a new pattern that comes with a world is not among them (banners that have it, from
+ * commands, loot or structures, do show it).
  *
  * @since 1.9.0
  */
@@ -39,10 +26,12 @@ public final class StartupOnly {
     /**
      * Reads the pack's files (a big pack takes a while: not on the client thread).
      *
-     * @return the files concerned ({@code ns:enchantment/x}) and blocks ({@code minecraft:copper_bulb}), sorted
+     * @return the files concerned ({@code ns:banner_pattern/x}), sorted; none for a drop-in pack
      */
     public static List<String> of(PackRepository.Pack pack) {
-        boolean world = pack.source == PackRepository.Source.WORLD;
+        if (pack.source != PackRepository.Source.WORLD) {
+            return Collections.emptyList();
+        }
         List<String> dirs = new ArrayList<String>();
         dirs.add("");
         for (PackMeta.Overlay o : pack.overlays()) {
@@ -56,66 +45,20 @@ public final class StartupOnly {
                 }
                 String path = file.substring(dir.length() + 5);
                 int slash = path.indexOf('/');
-                if (slash > 0) {
-                    try {
-                        check(pack, world, file, path.substring(0, slash), path.substring(slash + 1), out);
-                    } catch (IOException | RuntimeException e) {
-                        BackportCore.LOGGER.debug("Data pack {}: {} not read: {}", pack.id, file, e.toString());
-                    }
+                if (slash > 0 && of(path.substring(0, slash), path.substring(slash + 1))) {
+                    int dot = path.lastIndexOf('.');
+                    out.add(path.substring(0, slash) + ":" + path.substring(slash + 1, dot > slash ? dot : path.length()));
                 }
             }
         }
         return Collections.unmodifiableList(new ArrayList<String>(out));
     }
 
-    private static void check(PackRepository.Pack pack, boolean world, String file, String ns, String rest, TreeSet<String> out)
-            throws IOException {
-        String name = ns + ":" + (rest.lastIndexOf('.') > rest.lastIndexOf('/') ? rest.substring(0, rest.lastIndexOf('.')) : rest);
-        if (rest.startsWith("enchantment/") && rest.endsWith(".json")) {
-            Enchantment e = ModernEnchantments.resolve(ns + ":" + name.substring(name.indexOf('/') + 1));
-            if (world ? e == null : e instanceof DataEnchantment) {
-                out.add(name);
-            }
-            return;
+    private static boolean of(String ns, String rest) {
+        if (rest.startsWith("banner_pattern/") && rest.endsWith(".json")) {
+            String id = ns + ":" + rest.substring("banner_pattern/".length(), rest.length() - ".json".length());
+            return Loader.isModLoaded("villagerbackport") && !BannerPatterns.sinceStartup(id);
         }
-        if ((rest.startsWith("recipe/") || rest.startsWith("recipes/")) && rest.endsWith(".json")) {
-            try (InputStream in = pack.open(file)) {
-                JsonElement json = in == null ? null : new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8));
-                if (json != null && json.isJsonObject()) {
-                    switch (ModernLoot.name(ModernLoot.string(json.getAsJsonObject(), "type", ""))) {
-                        case "blasting":
-                        case "smoking":
-                        case "campfire_cooking":
-                        case "stonecutting":
-                        case "smithing":
-                        case "smithing_transform":
-                            out.add(name);
-                            break;
-                        default:
-                            break;
-                    }
-                }
-            }
-            return;
-        }
-        if (world && (rest.endsWith(".nbt") && (rest.startsWith("structure/") || rest.startsWith("structures/"))
-                || rest.startsWith("worldgen/processor_list/") || rest.startsWith("worldgen/template_pool/"))) {
-            try (InputStream in = pack.open(file)) {
-                if (in != null) {
-                    for (String block : ModernBlockScan.names(file, in)) {
-                        if (block.startsWith("minecraft:") && SuppliedTable.rows().containsKey(block.substring(10))) {
-                            String via = ModernPalette.resolveUpToDate(block, Collections.<String, String>emptyMap()).via;
-                            if (via == null || via.startsWith("stand-in")) {
-                                out.add(block);
-                            }
-                        }
-                    }
-                }
-            }
-            return;
-        }
-        if (PackReport.startupOnly(rest)) {
-            out.add(name);
-        }
+        return PackReport.startupOnly(rest);
     }
 }

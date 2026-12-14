@@ -200,6 +200,10 @@ public final class PackRepository {
      */
     @Nullable
     public static File worldRoot() {
+        if (closed) {
+            // Forge names the stopped server until the next one.
+            return null;
+        }
         File open = openWorld;
         if (open != null) {
             return open;
@@ -227,11 +231,15 @@ public final class PackRepository {
         com.exiledradio.backportcore.loot.PackLootTables.forget();
     }
 
+    /** The last world closed and no other opened yet. */
+    private static volatile boolean closed;
+
     /**
      * A world opens (its own choice of drop-in packs is in force from now on) or, with null, closes. Forgets every
      * pack read. Since 1.9.0.
      */
     static void enterWorld(@Nullable File world) {
+        closed = world == null;
         synchronized (LOCK) {
             openWorld = world;
         }

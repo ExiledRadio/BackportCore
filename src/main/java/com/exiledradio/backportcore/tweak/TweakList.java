@@ -52,6 +52,15 @@ public final class TweakList<T> {
         this.changes++;
     }
 
+    /** Takes every data pack change back: the packs in force changed and are put in again. Since 1.9.0. */
+    public synchronized void packClear() {
+        if (this.packOps > 0) {
+            this.ops.subList(0, this.packOps).clear();
+            this.packOps = 0;
+            this.changes++;
+        }
+    }
+
     public synchronized void add(T entry) {
         this.ops.add(new Op<T>(Kind.ADD, entry, null));
         this.changes++;

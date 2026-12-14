@@ -2198,12 +2198,19 @@ User guide: DATA_PACKS.md.
   (`ForgeHooks.sendRecipeBook`) leaves out recipes a client never heard of (`WorldRecipes.visible`).
 - `datapack.NewWorldPacks` (1.9.0): the packs chosen for a world that does not exist yet. `new NewWorldPacks()` or
   `fromWorld(folder)`; `folder()` (temporary), `add(file)`, `rescan()`, `selected()`, `available()`, `select`, `unselect`,
-  `move(pack, by)`, `notFollowing(pack)` (what needs the global folder); `apply(worldFolder)` before the world loads;
+  `move(pack, by)`, `add(files)` (copies packs, returns what is none), `notFollowing(pack)` (what needs the global folder); `apply(worldFolder)` before the world loads;
   `close()` deletes the folder. No client classes.
 - `datapack.WorldPacks.serverAboutToStart(server)` (1.9.0) puts the world's own choice of packs in force before its first chunk:
   tags, structures (`structure.DataStructures.loadForWorld()`, undone with `structure.RegistryMark`), enchantment values
   and registries. `PackRepository.worldChoosesGlobal()`: the open world has its own choice of global packs; `worldRoot()`: its
   folder, known before its first chunk.
+- `datapack.WorldEntries` (1.9.0): registry entries for as long as one world is open. `add(registry, value)` before the world
+  loads (from `serverAboutToStart`); the save keeps its number, Forge's revert at close takes it out. `addRemote(registry, value,
+  number)` on a client. Used by `enchantment.ModernEnchantments.worldOpened` and `supply.SuppliedBlocks.worldOpened`; clients
+  get the numbers in `WorldPackSync.Entries` before their first chunk.
+- `datapack.registry.RegistrySync` (1.9.0): a server's data pack registries on its clients. `recipe.MachineRecipes`: pack recipes
+  for the furnaces, campfire, stonecutter and smithing table, per world. `tag.PackTagOres.load()` / `restore()`.
+- `mechanics.QuitHang` (1.9.0): no freeze on quitting to the title when the local server stops in the tick the client asks it.
 - `structure.WorldFiles.copies(rel)` (1.9.0): every enabled world pack's copy of one file, lowest first, overlays
   after the pack's own. `structure.DataPacks.Sourced.of(json, format)`. `tag.TagFiles.setWorld(map)`: world tag files
   merged above the global ones.
@@ -2213,7 +2220,7 @@ User guide: DATA_PACKS.md.
   today's in `ModernPalette`), `mcfunction.text.Texts` (today's text components, JSON or NBT, as 1.12.2's: `build`, `parse`, `ofNbt`, `resolve`).
 - `emulated.dialog.Dialogs` (1.9.0): `find(id)`, `parse(text)` (an id or the dialog written out, named dialogs put in
   place), `show(player, dialog)`, `clear(player)`, `onCustom(listener)` for `custom` actions, `fill(template, values)`.
-- `tag.PackTagOres`: data packs' `c:`, `forge:`, `ore:` and vanilla item tags into the Ore Dictionary, in post-init
+- `tag.PackTagOres`: data packs' `c:`, `forge:`, `ore:` and vanilla item tags into the Ore Dictionary, in post-init and per world
   (`tags.packTagsToOreDictionary`).
 - `predicate.ModernPredicates.entity(predicate, entity, origin, format)` and `location(predicate, world, pos,
   format)`: today's entity and location predicates (an object, or 1.20's list of loot conditions). A test it does not

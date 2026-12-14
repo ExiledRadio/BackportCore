@@ -114,6 +114,21 @@ public final class ModernBlockScan {
                 System.currentTimeMillis() - start);
     }
 
+    /** @return the block names the drop-in packs that are on and the open world's packs use (today's names). Since 1.9.0. */
+    public static java.util.Set<String> packNames() {
+        java.util.Set<String> out = new java.util.HashSet<String>();
+        for (DataPacks.Found f : DataPacks.packFiles()) {
+            try (InputStream in = f.open()) {
+                if (in != null) {
+                    out.addAll(names(f.path, in));
+                }
+            } catch (IOException | RuntimeException e) {
+                BackportCore.LOGGER.debug("Modern block scan could not read {} in {}: {}", f.path, f.root, e.toString());
+            }
+        }
+        return out;
+    }
+
     /** @return the block names one structure file or processor list uses (today's names). Since 1.9.0. */
     public static java.util.Set<String> names(String path, InputStream in) throws IOException {
         Map<String, Integer> names = new HashMap<String, Integer>();

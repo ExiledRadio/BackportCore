@@ -160,6 +160,22 @@ public final class SmithingTemplates {
         TEMPLATE_MODS.add(source);
     }
 
+    /** Takes out every transform of one source (a data pack's, when the packs in force change). Since 1.9.0. */
+    public static synchronized void removeTransforms(String source) {
+        TRANSFORMS.removeIf(t -> t.source.equals(source));
+        for (Trim t : TRIMS) {
+            if (t.source.equals(source)) {
+                return;
+            }
+        }
+        TEMPLATE_MODS.remove(source);
+    }
+
+    /** Takes out the trim recipes whose template is this (a data pack's pattern that is gone). Since 1.9.0. */
+    static synchronized void removeTrims(Predicate<Ingredient> template) {
+        TRIMS.removeIf(t -> template.test(t.template));
+    }
+
     /** A trim recipe: the applier makes the trimmed copy. */
     public static synchronized void addTrim(Ingredient template, Predicate<ItemStack> base, Ingredient addition,
                                             TrimApplier applier, String source) {

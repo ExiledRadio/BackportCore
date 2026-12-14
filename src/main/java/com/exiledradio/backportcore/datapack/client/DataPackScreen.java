@@ -44,8 +44,9 @@ import java.util.Map;
  * Done. The arrows on a pack's icon are 1.12.2's own ({@code resource_packs.png}, the same art). Packs put in the open
  * folder show up by themselves.
  *
- * <p>Different from today's: the window takes no dropped files (1.12.2's LWJGL 2 cannot), so the line under the title
- * is the folder's. A pack from the folder for every world is marked so, and where the choice cannot do all of a pack
+ * <p>Packs dropped on the window are added after a question, and the keyboard picks and moves rows, as today. Where
+ * the window cannot take files ({@link FileDrops}: LWJGL 2 on macOS and Linux) the line under the title is the
+ * folder's. A pack from the folder for every world is marked so, and where the choice cannot do all of a pack
  * ({@link com.exiledradio.backportcore.datapack.StartupOnly}) that line says it instead, the files on hover.
  *
  * @since 1.9.0
@@ -73,6 +74,9 @@ public final class DataPackScreen extends GuiScreen {
     private int top;
     private int bottom;
     private int ticks;
+    /** The list the keyboard is in, or null: the search box. */
+    @Nullable
+    private PackList focus;
     private String folderState;
     private String reloadState;
     /** The yellow lines under the title: what the choice cannot do. Empty: none. */
@@ -100,7 +104,7 @@ public final class DataPackScreen extends GuiScreen {
             this.search = new GuiTextField(2, this.fontRenderer, this.width / 2 - 100, y, 200, 15);
             this.search.setMaxStringLength(256);
             this.search.setText(this.filter);
-            this.search.setFocused(true);
+            this.search.setFocused(this.focus == null);
             y += 15 + 4;
         } else {
             this.search = null;
@@ -112,9 +116,14 @@ public final class DataPackScreen extends GuiScreen {
         this.buttonList.add(new GuiButton(DONE, this.width / 2 + 4, this.height - 27, 150, 20, I18n.format("gui.done")));
         // 15 from the middle as today, closer where that would cut the left list off (today's does).
         int gap = Math.max(4, Math.min(15, this.width / 2 - LIST_WIDTH));
+        boolean onAvailable = this.focus != null && this.focus == this.available;
         this.available = list(this.available, this.width / 2 - gap - LIST_WIDTH, "pack.available.title");
         this.selected = list(this.selected, this.width / 2 + gap, "pack.selected.title");
+        if (this.focus != null) {
+            this.focus = onAvailable ? this.available : this.selected;
+        }
         populate();
+        FileDrops.listen(this::filesDropped);
     }
 
     private PackList list(@Nullable PackList before, int x, String title) {
@@ -122,6 +131,7 @@ public final class DataPackScreen extends GuiScreen {
         list.setSlotXBoundsFromLeft(x);
         if (before != null) {
             list.scroll = before.scrolled();
+            list.focused = before.focused;
         }
         return list;
     }
@@ -147,6 +157,10 @@ public final class DataPackScreen extends GuiScreen {
         }
         this.available.restore();
         this.selected.restore();
+        if (this.focus != null && this.focus.row() < 0) {
+            // Its row is gone (the search, or the folder).
+            this.focus.focused = this.focus.entries.isEmpty() ? null : this.focus.entries.get(0).id();
+        }
     }
 
     private boolean matches(PackRepository.Pack p) {
@@ -209,6 +223,42 @@ public final class DataPackScreen extends GuiScreen {
         }
     }
 
+    /** Files dropped on the window: asked about, then copied to the new world's folder, as today's screen does. */
+    public void filesDropped(final List<File> files) {
+        if (this.mc.currentScreen != this) {
+            return;
+        }
+        this.mc.displayGuiScreen(new GuiYesNo((yes, id) -> {
+            this.mc.displayGuiScreen(this);
+            if (yes) {
+                addDropped(files);
+            }
+        }, I18n.format("pack.dropConfirm"), names(files), 0));
+    }
+
+    private void addDropped(List<File> files) {
+        List<File> wrong;
+        try {
+            wrong = this.packs.add(files);
+        } catch (IOException e) {
+            NewWorldPacksClient.copyFailed(e);
+            wrong = Collections.emptyList();
+        }
+        reload();
+        this.reloadState = this.folderState = folderState();
+        if (!wrong.isEmpty()) {
+            this.mc.displayGuiScreen(new Rejected(this, names(wrong)));
+        }
+    }
+
+    private static String names(List<File> files) {
+        List<String> names = new ArrayList<String>();
+        for (File f : files) {
+            names.add(f.getName());
+        }
+        return String.join(", ", names);
+    }
+
     /** Looks through the folders again. */
     public void reload() {
         this.packs.rescan();
@@ -219,26 +269,20 @@ public final class DataPackScreen extends GuiScreen {
     /** The lines about what the choice cannot do; the layout moves down when there are more of them. */
     private void readNotes() {
         List<String> needs = new ArrayList<String>();
-        List<String> stays = new ArrayList<String>();
         List<String> files = new ArrayList<String>();
-        List<PackRepository.Pack> all = new ArrayList<PackRepository.Pack>(this.packs.selected());
-        all.addAll(this.packs.available());
-        for (PackRepository.Pack p : all) {
+        for (PackRepository.Pack p : this.packs.selected()) {
             if (!this.packs.concerns(p)) {
                 continue;
             }
             List<String> list = this.packs.notFollowing(p);
             if (list != null && !list.isEmpty()) {
-                (p.source == PackRepository.Source.WORLD ? needs : stays).add(NewWorldPacks.name(p));
+                needs.add(NewWorldPacks.name(p));
                 files.addAll(list);
             }
         }
         List<String> out = new ArrayList<String>();
         if (!needs.isEmpty()) {
             out.add(I18n.format("backportcore.datapacks.needs_global", String.join(", ", needs)));
-        }
-        if (!stays.isEmpty()) {
-            out.add(I18n.format("backportcore.datapacks.stays", String.join(", ", stays)));
         }
         List<String> broken = this.packs.notPacks();
         if (!broken.isEmpty()) {
@@ -284,15 +328,122 @@ public final class DataPackScreen extends GuiScreen {
         if (keyCode == Keyboard.KEY_ESCAPE) {
             // Escape keeps the choice, as Done does.
             this.mc.displayGuiScreen(this.parent);
+        } else if (key(keyCode, isShiftKeyDown())) {
+            return;
         } else if (this.search != null && this.search.textboxKeyTyped(typedChar, keyCode)) {
             setFilter(this.search.getText());
         }
+    }
+
+    // ---- the keyboard, as today's screen: Tab and the arrows go to a row, Enter or the space bar moves the pack to the
+    // other list, Shift with up or down moves it in its list
+
+    /** @return false for a key that types in the search box */
+    public boolean key(int key, boolean shift) {
+        if (key == Keyboard.KEY_TAB) {
+            nextFocus(shift);
+        } else if (this.focus != null) {
+            rowKey(key, shift);
+        } else if (key == Keyboard.KEY_DOWN) {
+            focusOn(this.available.entries.isEmpty() ? this.selected : this.available, true);
+        } else {
+            return false;
+        }
+        return true;
+    }
+
+    private void nextFocus(boolean back) {
+        List<PackList> stops = new ArrayList<PackList>();
+        if (this.search != null) {
+            stops.add(null);
+        }
+        for (PackList list : new PackList[] {this.available, this.selected}) {
+            if (!list.entries.isEmpty()) {
+                stops.add(list);
+            }
+        }
+        if (!stops.isEmpty()) {
+            int at = stops.indexOf(this.focus);
+            focusOn(stops.get(Math.floorMod(at < 0 ? 0 : at + (back ? -1 : 1), stops.size())), false);
+        }
+    }
+
+    /** @param first true for the list's first row, false for the row it had */
+    private void focusOn(@Nullable PackList list, boolean first) {
+        if (list != null && list.entries.isEmpty()) {
+            return;
+        }
+        this.focus = list;
+        if (this.search != null) {
+            this.search.setFocused(list == null);
+        }
+        if (list != null) {
+            if (first || list.row() < 0) {
+                list.focused = list.entries.get(0).id();
+            }
+            list.show(list.row());
+        }
+    }
+
+    private void rowKey(int key, boolean shift) {
+        PackList list = this.focus;
+        int row = list.row();
+        if (row < 0) {
+            focusOn(null, false);
+            return;
+        }
+        Entry entry = list.entries.get(row);
+        if (key == Keyboard.KEY_RETURN || key == Keyboard.KEY_NUMPADENTER || key == Keyboard.KEY_SPACE) {
+            if (entry.pack != null) {
+                PackList other = list == this.available ? this.selected : this.available;
+                if (list == this.available) {
+                    select(entry.pack);
+                } else {
+                    this.packs.unselect(entry.pack);
+                    populate();
+                }
+                focusOn(other, true);
+            }
+        } else if (key == Keyboard.KEY_UP || key == Keyboard.KEY_DOWN) {
+            int step = key == Keyboard.KEY_UP ? -1 : 1;
+            if (shift) {
+                // The list shows the highest pack first.
+                if (list == this.selected && entry.pack != null && this.packs.canMove(entry.pack, -step)) {
+                    this.packs.move(entry.pack, -step);
+                    populate();
+                    list.show(list.row());
+                }
+            } else if (row + step < 0) {
+                if (this.search != null) {
+                    focusOn(null, false);
+                }
+            } else if (row + step < list.entries.size()) {
+                list.focused = list.entries.get(row + step).id();
+                list.show(row + step);
+            }
+        } else if (key == Keyboard.KEY_LEFT) {
+            focusOn(this.available, false);
+        } else if (key == Keyboard.KEY_RIGHT) {
+            focusOn(this.selected, false);
+        }
+    }
+
+    /** For the self-test: the pack the keyboard is on ({@code ""} for the game's own), or null in the search box. */
+    @Nullable
+    public String focusedPack() {
+        return this.focus == null ? null : this.focus.focused;
     }
 
     @Override
     protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
         if (this.search != null) {
             this.search.mouseClicked(mouseX, mouseY, mouseButton);
+            if (this.search.isFocused()) {
+                this.focus = null;
+            } else if (this.focus == null) {
+                // Typing goes on in the search box, as before a row is clicked.
+                this.search.setFocused(true);
+            }
         }
         super.mouseClicked(mouseX, mouseY, mouseButton);
         if (this.mc.currentScreen == this && !this.available.mouseClicked(mouseX, mouseY, mouseButton)) {
@@ -317,6 +468,7 @@ public final class DataPackScreen extends GuiScreen {
     @Override
     public void onGuiClosed() {
         Keyboard.enableRepeatEvents(false);
+        FileDrops.stop();
         dropIcons();
     }
 
@@ -346,7 +498,7 @@ public final class DataPackScreen extends GuiScreen {
         drawCenteredString(this.fontRenderer, I18n.format("dataPack.title"), this.width / 2, 4, 0xFFFFFF);
         List<String> lines = wrappedNotes();
         if (lines.isEmpty()) {
-            drawCenteredString(this.fontRenderer, I18n.format("pack.folderInfo"), this.width / 2, 17, 0x808080);
+            drawCenteredString(this.fontRenderer, I18n.format(FileDrops.listening() ? "pack.dropInfo" : "pack.folderInfo"), this.width / 2, 17, 0x808080);
         }
         for (int i = 0; i < lines.size(); i++) {
             drawCenteredString(this.fontRenderer, lines.get(i), this.width / 2, 17 + i * 10, YELLOW);
@@ -419,11 +571,56 @@ public final class DataPackScreen extends GuiScreen {
         return this.fontRenderer;
     }
 
+    /** What was dropped and is no pack: today's notice, and back. */
+    public static final class Rejected extends GuiScreen {
+        private final GuiScreen back;
+        private final String names;
+        private List<String> lines = Collections.emptyList();
+
+        Rejected(GuiScreen back, String names) {
+            this.back = back;
+            this.names = names;
+        }
+
+        @Override
+        public void initGui() {
+            this.lines = this.fontRenderer.listFormattedStringToWidth(I18n.format("pack.dropRejected.message", this.names).replace("\\n", "\n"),
+                    this.width - 50);
+            int y = Math.min(this.height - 24, 90 + this.lines.size() * 9 + 12);
+            this.buttonList.add(new GuiButton(0, this.width / 2 - 75, y, 150, 20, I18n.format("gui.back")));
+        }
+
+        @Override
+        protected void actionPerformed(GuiButton button) {
+            this.mc.displayGuiScreen(this.back);
+        }
+
+        @Override
+        protected void keyTyped(char typedChar, int keyCode) {
+            if (keyCode == Keyboard.KEY_ESCAPE) {
+                this.mc.displayGuiScreen(this.back);
+            }
+        }
+
+        @Override
+        public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+            drawDefaultBackground();
+            drawCenteredString(this.fontRenderer, I18n.format("pack.dropRejected.title"), this.width / 2, 70, 0xFFFFFF);
+            for (int i = 0; i < this.lines.size(); i++) {
+                drawCenteredString(this.fontRenderer, this.lines.get(i), this.width / 2, 90 + i * 9, 0xFFFFFF);
+            }
+            super.drawScreen(mouseX, mouseY, partialTicks);
+        }
+    }
+
     /** One of the two lists. */
     public final class PackList extends GuiListExtended {
         public final List<Entry> entries = new ArrayList<Entry>();
         private final String title;
         private float scroll;
+        /** The {@link Entry#id} of the row the keyboard is or was on, or null. */
+        @Nullable
+        private String focused;
 
         PackList(Minecraft mc, int height, int top, int bottom, String title) {
             super(mc, LIST_WIDTH, height, top, bottom, 36);
@@ -456,6 +653,28 @@ public final class DataPackScreen extends GuiScreen {
         @Override
         protected int getScrollBarX() {
             return this.right - 6;
+        }
+
+        int row() {
+            for (int i = 0; i < this.entries.size(); i++) {
+                if (this.entries.get(i).id().equals(this.focused)) {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        /** Scrolls as far as this row needs to be seen whole. */
+        void show(int row) {
+            int y = this.top + 4 - getAmountScrolled() + this.headerPadding + row * this.slotHeight;
+            // The first row with the list's title over it.
+            int above = y - this.top - 4 - (row == 0 ? this.headerPadding : 0);
+            int below = this.bottom - 4 - y - this.slotHeight;
+            if (above < 0) {
+                scrollBy(above);
+            } else if (below < 0) {
+                scrollBy(-below);
+            }
         }
 
         float scrolled() {
@@ -492,6 +711,16 @@ public final class DataPackScreen extends GuiScreen {
             }
         }
 
+        String id() {
+            return this.pack == null ? "" : this.pack.id;
+        }
+
+        /** @return true for the row the keyboard is on */
+        private boolean focused() {
+            PackList list = DataPackScreen.this.focus;
+            return list != null && id().equals(list.focused) && list.entries.contains(this);
+        }
+
         private boolean on() {
             return DataPackScreen.this.packs.selected().contains(this.pack);
         }
@@ -500,6 +729,10 @@ public final class DataPackScreen extends GuiScreen {
         public void drawEntry(int slotIndex, int x, int y, int listWidth, int slotHeight, int mouseX, int mouseY, boolean isSelected, float partialTicks) {
             Minecraft mc = DataPackScreen.this.mc;
             boolean bad = this.compatibility != NewWorldPacks.Compatibility.COMPATIBLE;
+            if (focused()) {
+                drawRect(x - 2, y - 2, x - 2 + listWidth, y + slotHeight + 2, 0xFFFFFFFF);
+                drawRect(x - 1, y - 1, x - 3 + listWidth, y + slotHeight + 1, 0xFF000000);
+            }
             if (bad) {
                 GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
                 drawRect(x - 1, y - 1, x + listWidth - 9, y + slotHeight + 1, 0xFF770000);
@@ -510,7 +743,7 @@ public final class DataPackScreen extends GuiScreen {
             Gui.drawModalRectWithCustomSizedTexture(x, y, 0.0F, 0.0F, 32, 32, 32.0F, 32.0F);
             String title = this.name;
             String text = this.description;
-            if (this.pack != null && (mc.gameSettings.touchscreen || isSelected)) {
+            if (this.pack != null && (mc.gameSettings.touchscreen || isSelected || focused())) {
                 drawRect(x, y, x + 32, y + 32, 0xA0909090);
                 GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
                 GlStateManager.enableBlend();
@@ -554,6 +787,9 @@ public final class DataPackScreen extends GuiScreen {
 
         @Override
         public boolean mousePressed(int slotIndex, int mouseX, int mouseY, int mouseEvent, int relativeX, int relativeY) {
+            // A click puts the keyboard on the row.
+            focusOn(DataPackScreen.this.available.entries.contains(this) ? DataPackScreen.this.available : DataPackScreen.this.selected, false);
+            DataPackScreen.this.focus.focused = id();
             if (this.pack == null || relativeX < 0 || relativeX > 32) {
                 return false;
             }

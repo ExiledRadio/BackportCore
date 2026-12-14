@@ -29,11 +29,14 @@ public final class WorldPacks {
      * enchantment values and registries are read. Recipes follow in {@link #serverStarting}.
      */
     public static void serverAboutToStart(MinecraftServer server) {
-        if (!PackRepository.active()) {
-            return;
-        }
         // The server names its folder; Forge knows none before the first world is there.
         java.io.File world = server.getActiveAnvilConverter().getFile(server.getFolderName(), "datapacks").getParentFile();
+        if (!PackRepository.active()) {
+            PackRepository.enterWorld(world);
+            // Nothing is read, but what the world's save already holds stays registered.
+            enterEntries(world);
+            return;
+        }
         PackRepository.enterWorld(world);
         boolean chooses = PackRepository.worldChoosesGlobal();
         if (chooses || scannedForWorld) {
@@ -42,16 +45,30 @@ public final class WorldPacks {
         scannedForWorld = chooses;
         java.util.List<PackRepository.Pack> packs = PackRepository.worldPacks();
         com.exiledradio.backportcore.structure.DataPacks.worldOpened(packs);
+        enterEntries(world);
         if (!chooses && packs.isEmpty()) {
+            com.exiledradio.backportcore.enchantment.ModernEnchantments.load(true);
             com.exiledradio.backportcore.structure.DataStructures.loadForWorld();
             return;
         }
         com.exiledradio.backportcore.BackportCore.LOGGER.info("Data packs of this world: {}; drop-in packs on: {}.", packs,
                 PackRepository.enabledGlobalPacks());
         WorldTags.load();
+        com.exiledradio.backportcore.tag.PackTagOres.load();
         com.exiledradio.backportcore.structure.DataStructures.loadForWorld();
         com.exiledradio.backportcore.enchantment.ModernEnchantments.load(true);
-        com.exiledradio.backportcore.datapack.registry.DataRegistries.reloadServer();
+        com.exiledradio.backportcore.datapack.registry.DataRegistries.worldOpened(world);
+    }
+
+    /** The registry entries the world's packs need, and those its save already has ({@link WorldEntries}). */
+    private static void enterEntries(java.io.File world) {
+        WorldEntries.closed();
+        try {
+            com.exiledradio.backportcore.enchantment.ModernEnchantments.worldOpened(world);
+            com.exiledradio.backportcore.supply.SuppliedBlocks.worldOpened(world, PackRepository.active());
+        } catch (RuntimeException e) {
+            com.exiledradio.backportcore.BackportCore.LOGGER.error("This world's data packs' enchantments and blocks could not all be registered.", e);
+        }
     }
 
     /** Server starting: the world's packs' tags, then recipes (recipes read tags). */
@@ -62,15 +79,18 @@ public final class WorldPacks {
     /** {@code /reload}, or a world pack switched on or off. */
     public static void reload(@Nullable MinecraftServer server) {
         load(server == null ? FMLCommonHandler.instance().getMinecraftServerInstance() : server);
+        com.exiledradio.backportcore.loot.LootModifiers.reload();
     }
 
     private static void load(@Nullable MinecraftServer server) {
         if (!PackRepository.active()) {
             WorldTags.clear();
+            com.exiledradio.backportcore.tag.PackTagOres.load();
             WorldRecipes.unload(server);
             return;
         }
         WorldTags.load();
+        com.exiledradio.backportcore.tag.PackTagOres.load();
         WorldRecipes.load(server);
         if (server != null && !server.isDedicatedServer() && FMLCommonHandler.instance().getSide().isClient()) {
             // A local game's client shares the registry: its recipe book table is rebuilt on the client thread.
@@ -98,6 +118,9 @@ public final class WorldPacks {
         }
         WorldTags.clear();
         WorldPackSync.serverStopped();
+        WorldEntries.closed();
+        com.exiledradio.backportcore.enchantment.ModernEnchantments.worldClosed();
+        com.exiledradio.backportcore.supply.SuppliedBlocks.worldClosed();
         try {
             com.exiledradio.backportcore.structure.DataPacks.worldOpened(null);
             PackRepository.enterWorld(null);
@@ -105,7 +128,11 @@ public final class WorldPacks {
                 scannedForWorld = false;
                 com.exiledradio.backportcore.tag.Tags.reload();
             }
+            com.exiledradio.backportcore.tag.PackTagOres.restore();
+            com.exiledradio.backportcore.datapack.registry.DataRegistries.worldClosed();
             com.exiledradio.backportcore.structure.DataStructures.loadForWorld();
+            com.exiledradio.backportcore.enchantment.ModernEnchantments.load(false);
+            com.exiledradio.backportcore.loot.LootModifiers.reload();
         } catch (RuntimeException e) {
             com.exiledradio.backportcore.BackportCore.LOGGER.error("The closed world's data packs could not be taken out.", e);
         }

@@ -32,6 +32,11 @@ public final class WorldFiles {
         }
     }
 
+    /** @return true while a world is open on this side's server. Since 1.9.0. */
+    public static boolean open() {
+        return root() != null;
+    }
+
     /** @return the world's file of a template, or null */
     @Nullable
     public static File template(ResourceLocation id) {
@@ -192,6 +197,32 @@ public final class WorldFiles {
                 File of = new File(new File(base, o.directory), rel);
                 if (of.isFile()) {
                     out.add(new Sourced(of, claimed));
+                }
+            }
+        }
+        return out;
+    }
+
+    /**
+     * The world's packs' JSON objects of these folders: the topmost pack's copy of each id, a later folder's over an
+     * earlier one's. Empty with data packs off or no world open. Since 1.9.0.
+     */
+    public static java.util.Map<ResourceLocation, DataPacks.Sourced> json(String... folders) {
+        java.util.Map<ResourceLocation, DataPacks.Sourced> out = new java.util.LinkedHashMap<ResourceLocation, DataPacks.Sourced>();
+        for (String folder : folders) {
+            for (ResourceLocation id : list(folder, ".json").keySet()) {
+                Sourced s = dataSourced(folder, id, ".json");
+                if (s == null) {
+                    continue;
+                }
+                try (java.io.Reader r = new java.io.InputStreamReader(new java.io.FileInputStream(s.file), java.nio.charset.StandardCharsets.UTF_8)) {
+                    com.google.gson.JsonElement json = new com.google.gson.JsonParser().parse(r);
+                    if (json.isJsonObject()) {
+                        out.remove(id);
+                        out.put(id, DataPacks.Sourced.of(json, s.format));
+                    }
+                } catch (java.io.IOException | RuntimeException e) {
+                    com.exiledradio.backportcore.BackportCore.LOGGER.error("Could not read world data pack file {}.", s.file, e);
                 }
             }
         }

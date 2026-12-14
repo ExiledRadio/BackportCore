@@ -160,6 +160,11 @@ public final class BackportCore {
         com.exiledradio.backportcore.gamerules.GameRulesNetwork.init();
         // World data packs' recipes and tags to clients with Core (datapack/WorldPackSync, Phase 9).
         com.exiledradio.backportcore.datapack.WorldPackSync.init();
+        com.exiledradio.backportcore.datapack.WorldEntries.init();
+        com.exiledradio.backportcore.enchantment.ModernEnchantments.initSync();
+        com.exiledradio.backportcore.datapack.registry.RegistrySync.init();
+        com.exiledradio.backportcore.tag.PackTagOres.init();
+        com.exiledradio.backportcore.recipe.MachineRecipes.init();
         // Dialogs from data packs and /dialog (emulated/dialog, since 1.9.0).
         com.exiledradio.backportcore.emulated.dialog.Dialogs.init();
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.gamerules.NewWorldRules());
@@ -441,6 +446,9 @@ public final class BackportCore {
         com.exiledradio.backportcore.datapack.PackRepository.reload();
         com.exiledradio.backportcore.enchantment.ModernEnchantments.load(false);
         SpawnProgress.stop();
+        // Last: the client may be waiting for this server (mechanics/QuitHang).
+        com.exiledradio.backportcore.mechanics.QuitHang.serverStopped(
+                net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance());
     }
 
     /** Also starts {@code -Dbackportcore.seeddump=<folder>}: the overworld's seed-parity dump (a dev tool). */

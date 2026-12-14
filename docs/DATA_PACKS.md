@@ -11,7 +11,7 @@ effect at the next start). Code: `datapack`, `tag`, `loot`, `recipe`, `advanceme
 |---|---|---|
 | `config/backportcore/datapacks/` | everything below | at startup |
 | `config/backportcore/structures/` | the same (its old name) | the same |
-| `<world>/datapacks/` | loot tables, advancements, predicates, item modifiers, functions, jigsaw structures with their sets, pools and templates (1.9.0), damage types, villager trades, enchantment values, crafting and smelting recipes, tags, dialogs | when the world loads; advancements, damage types, trades, enchantment values, recipes and tags again on `/reload`, recipes and tags on `/datapack enable/disable` too |
+| `<world>/datapacks/` | everything below (1.9.0) | when the world opens; loot, advancements, damage types, trades, enchantment values, recipes, tags and loot modifiers again on `/reload`, recipes and tags on `/datapack enable/disable` too. New enchantments, the registries and structures need the world closed and opened, as in today's game |
 
 A pack is a folder, a `.zip` or a `.jar`, laid out as on its own version (`pack.mcmeta`, `data/<namespace>/...`). A
 zip with one top folder is read from inside it. A world's packs are read only as folders; the Data Packs screen
@@ -24,7 +24,7 @@ the part of the plan that will read it), hidden by a filter, or not data.
 ### Choosing packs for a new world
 
 Create New World's Data Packs button (1.9.0) lists the global packs, on as the game has them, and whatever is put in the
-folder Open Pack Folder opens, for this world only. Create copies those into `<world>/datapacks/` and saves the choice in
+folder Open Pack Folder opens or dropped on the window, for this world only. Create copies those into `<world>/datapacks/` and saves the choice in
 `<world>/backportcore/datapacks.json` (`Enabled`, lowest first, and `Disabled`) before the world first loads, so it holds
 for the first chunks. Global packs are named there only when the choice differs from the game's; the world then keeps its
 own choice of them whatever the game's is. World packs are always above global ones.
@@ -35,16 +35,32 @@ What a pack can do for one world:
 |---|---|---|
 | Loot, advancements, predicates, modifiers, functions, tags, damage types, trades, dialogs, values of existing enchantments | works | gone |
 | Jigsaw structures, sets, pools, processors, templates | works, from the first chunk | gone |
-| Crafting and smelting recipes | works | gone, what they replaced is back |
-| Blasting, smoking, campfire, stonecutting and smithing recipes | global folder and restart | stays |
-| New enchantments | global folder and restart | stays |
-| Paintings, trims, banner patterns, animal variants, jukebox songs | global folder and restart | stays |
-| Forge loot modifiers | global folder and restart | stays |
-| Newer blocks Core supplies only because a pack's structures use them | global folder and restart (a stand-in until then) | stays |
-| Ore Dictionary names from a pack's tags | global folder and restart | stays |
+| Recipes of every kind: crafting, smelting, blasting, smoking, campfire, stonecutting, smithing | works | gone, what they replaced is back |
+| Forge loot modifiers, Ore Dictionary names from tags | works | gone |
+| Paintings, trims, banner patterns, animal variants, jukebox songs | works | gone |
+| New enchantments | works | stays registered, does nothing |
+| Newer blocks Core supplies only because a pack's structures use them | works, from the first chunk | stays registered |
 
-The screen names the packs the last rows concern in yellow, the files on hover (`datapack.StartupOnly`; Ore Dictionary
-names are not looked for).
+### One world's enchantments and blocks
+
+1.12.2's registries are closed once the game has started, so Core opens them as a world opens (`datapack.WorldEntries`)
+and adds what its packs need; Forge puts them back when the world closes. Enchantments and blocks keep their numbers in
+the world's `level.dat`. `<world>/backportcore/data_enchantments.txt` and `supplied_blocks.txt` list them, so they stay
+registered in that world when the pack is gone or data packs are off. `variant_ids.json` keeps the numbers of animal variants.
+
+On a server, players with Core 1.9.0 or later need none of its packs: Core sends the enchantments, blocks, registries,
+recipes and tags as they join. Players without Core cannot join a world whose packs add enchantments or blocks (Forge
+refuses them), as with a mod.
+
+What 1.12.2 cannot do for one world:
+
+- Village & Pillage Backport's loom makes its list of banner patterns once per game. A new pattern from a world's pack is
+  not in it; banners from commands, loot and structures show it. The Data Packs screen names such a pack in yellow
+  (`datapack.StartupOnly`). From the global folder, after a restart, the loom has it.
+- A banner pattern stays in 1.12.2's list in memory until the game closes (Java cannot remove an enum constant). Nothing uses it.
+- JEI and HEI read recipes once as you join; a `/reload` may need a rejoin to show there.
+- A new song needs a disc: 1.12.2 has no item that plays any song, so a pack's song changes one of the discs in the game.
+- The pictures of a world pack's paintings, trims, patterns and variants come from a resource pack, as in today's game.
 
 ## pack.mcmeta
 
@@ -59,7 +75,7 @@ read as the lowest version it names writes them: in a 1.20 pack, `minecraft:gras
 |---|---|---|
 | Tags | `tags/item(s)`, `tags/block(s)`, `tags/entity_type(s)`, `tags/fluid(s)`, `tags/worldgen/biome`, `tags/worldgen/structure` | Merged as on later versions. Members 1.12.2 lacks are left out; the rest stay. The Ore Dictionary gives tags (`#ore:ingotiron`, `#forge:ingots/iron`, `#c:ingots/iron`), and a pack's `c:`, `forge:` and vanilla item tags give their members back to the ore name they stand for (`tags.packTagsToOreDictionary`). |
 | Loot tables | `loot_table(s)/` | Replace 1.12.2's table of the same id (or the id 1.12.2 names differently). It replaces the whole table, as today's game does; `dataPacks.keepFamilyLootAdditions` keeps the backports' additions on top. Block tables give a block's drops. Tables 1.12.2 has no id for load when something names them. |
-| Recipes | `recipe(s)/` | Global packs at startup; a world's packs read crafting and smelting only (see below). Crafting, smelting, blasting, smoking, campfire, stonecutting and smithing. A pack's recipe replaces the one of the same id, or 1.12.2's that makes the same item the same way. A loader condition that is always false (`neoforge:false`, `forge:false`) or a recipe that makes nothing removes it. `data/<ns>/backportcore/removed_recipes.json` (`{"recipes": [...]}`) removes recipes by their 1.12.2 id. When two recipes fit one grid, 1.12.2 crafts the first registered; `recipes.modernRecipeOrder` makes it pick by id as today's game does. |
+| Recipes | `recipe(s)/` | Global packs at startup, a world's when it opens. Crafting, smelting, blasting, smoking, campfire, stonecutting and smithing. A pack's recipe replaces the one of the same id, or 1.12.2's that makes the same item the same way. A loader condition that is always false (`neoforge:false`, `forge:false`) or a recipe that makes nothing removes it. `data/<ns>/backportcore/removed_recipes.json` (`{"recipes": [...]}`) removes recipes by their 1.12.2 id. When two recipes fit one grid, 1.12.2 crafts the first registered; `recipes.modernRecipeOrder` makes it pick by id as today's game does. |
 | Advancements | `advancement(s)/` | Replace 1.12.2's or a mod's of the same id. See below. |
 | Predicates | `predicate(s)/` | Read by loot tables' `reference` condition. Entity and location tests read as on later versions, 1.20's condition lists too. |
 | Item modifiers | `item_modifier(s)/` | Read by loot tables' `reference` function. |
@@ -70,8 +86,7 @@ read as the lowest version it names writes them: in a 1.20 pack, `minecraft:gras
 | Registries | `damage_type`, `trim_pattern`, `trim_material`, `painting_variant`, `wolf_variant`, `frog_variant`, `cat_variant`, `pig_variant`, `cow_variant`, `chicken_variant`, `banner_pattern`, `jukebox_song`, `villager_trade`, `trade_set` | See below. |
 
 Not read yet: dimensions, worldgen features, biomes and terrain. A pack's settings for a hardcoded
-structure type (a ruined portal's setups, a set that moves shipwrecks) are not read. A world pack's
-client-drawn registries are not read (the client would need them too).
+structure type (a ruined portal's setups, a set that moves shipwrecks) are not read.
 
 ### Registries
 
@@ -85,12 +100,12 @@ behaves exactly as before.
 | Trim patterns and materials | Core's smithing | New ones get a template (`template_item`, or the pack's `smithing_trim` recipe) and an ingredient. A 1.21.5+ material without an ingredient loads; items given the `provides_trim_material` component make it. Colors are the description's. Textures come from a resource pack (palettes at `textures/trims/color_palettes/` or 26.x's `textures/palettes/trim/`); a material with no palette texture is drawn in its color. JEI/HEI's Smithing page lists pack materials (below). |
 | Paintings (and `tags/painting_variant`) | Tricky Trials | New paintings, 1 to 16 blocks a side; `#placeable` decides which a placed painting can be. 1.12.2's 26 stay its own. |
 | Wolf, frog, cat, pig, cow and chicken variants | Trails & Tales, Wild Update, Village & Pillage, Tricky Trials | Spawn conditions (biome, structure, moon brightness) and priority as today; textures as each version names them. Pig, cow and chicken models are `normal`, `cold`, `warm`. |
-| Banner patterns (and `tags/banner_pattern`) | 1.12.2's banners | New patterns get a texture (`asset_id`, from a resource pack) and work in loot (`set_banner_pattern`), commands and NBT. The loom does not list them yet. |
+| Banner patterns (and `tags/banner_pattern`) | 1.12.2's banners | New patterns get a texture (`asset_id`, from a resource pack) and work in loot (`set_banner_pattern`), commands and NBT. Village & Pillage's loom lists those of global packs. |
 | Jukebox songs | Core, Game Drops | Comparator output and, with Game Drops, the length a playlist waits. |
 | Villager trades and trade sets (and `tags/villager_trade`) | Core, Village & Pillage | 26.1's files. Adding to a set's tag adds trades; changing a set, removing a trade or changing one of 26.1's makes the pool the data's (trades other mods add through Core stay). `amount` sets how many a level or a wanderer pool draws. `merchant_predicate` reads the villager's biome type. |
 
-Paintings, trims, banner patterns, mob variants and songs are read from global packs at startup: client and server
-need the same packs. Damage types and trades are server-only and read from world packs and on `/reload` too.
+Paintings, trims, banner patterns, mob variants and songs are read from global packs at startup and from a world's packs
+when it opens; a server sends its own to players (1.9.0). Damage types and trades are server-only and read again on `/reload`.
 
 In JEI or HEI, each smithing template's trim page cycles through every trimmable armor piece in every trim material
 that some item makes, pack materials included, and the result slot and armor stand show the piece trimmed by what
@@ -101,7 +116,7 @@ result or a loot table's `set_components` item. They show carrying the component
 the pages too. A material that no file gives to an item 1.12.2 has (Color Splash's rose gold, made from a jigsaw) is
 left out. The pages are looked up when JEI asks, so they hold whatever Core has loaded: `/reload` reads the items
 again from functions, recipes and loot tables (world packs too, in single player), while the materials themselves
-stay as read at startup. A client on a dedicated server sees only its own global packs' items.
+stay as read when the world opened.
 
 ### Vanilla structure overrides
 
@@ -123,7 +138,7 @@ builds that id today, 1.12.2's own or a backport's, as on later versions. Dungeo
 - A pack's structure of a hardcoded type (`minecraft:ruined_portal`, `minecraft:shipwreck` with other settings) does
   not replace anything: the backport's generator keeps building it. A pack that changes only template pools (Improved
   Pillager Outpost) changes nothing until a backport builds that structure from today's pools.
-- `structure.blacklist` keeps an id with its old generator. Overrides come from global packs only, at startup.
+- `structure.blacklist` keeps an id with its old generator. Overrides come from global packs and the world's own.
 - Heights and `dimension_padding` are written for today's 384-block world. In 1.12.2's 256 blocks a height below
   y 0 and the padding are scaled to fit (Dungeons and Taverns' stronghold starts at y -15 and becomes y 32), so the
   structure keeps its place in the world's layers. A world that reaches y -64 (Caves & Cliffs) uses them as written.
@@ -136,9 +151,9 @@ A world's packs add and replace recipes and tags when the world loads, and again
 `/datapack enable|disable`. Crafting recipes (shaped, shapeless, transmute) go into 1.12.2's recipe registry: a new
 id gets a new number, a replacement keeps the number of the recipe it replaces, and a recipe the pack switches off
 (`neoforge:false`, makes nothing, `removed_recipes.json`) stays as a recipe that matches nothing. Smelting is read
-too. Blasting, smoking, campfire, stonecutting and smithing in a world pack are skipped with a reason in the log: put
-those in `config/backportcore/datapacks/`. Everything goes back when the pack is removed or the world closes. World
-tags are not given to the Ore Dictionary.
+too, and blasting, smoking, campfire, stonecutting and smithing go to the machines' lists (`recipe.MachineRecipes`).
+Everything goes back when the pack is removed or the world closes. World tags give their Ore Dictionary names while the
+world is open.
 
 A client with Core 1.9.0 or later gets the world's tags and recipes in one packet (channel `backportcore_packs`) when
 it joins and after each reload, puts each recipe at the server's number and rebuilds its recipe book. It forgets them
@@ -184,10 +199,10 @@ rare), which also sets the repair cost; the weight stays the file's. Tags decide
 `#in_enchanting_table` (otherwise treasure), `#curse`, and the `exclusive_set` tags. Setting
 `dataPacks.enchantments`.
 
-A file whose id 1.12.2 has no enchantment for adds one, from a jar or a global pack, at startup; the client needs
-the same pack. Its numeric id is kept in `config/backportcore/data_enchantments.txt`: an enchantment whose pack is
+A file whose id 1.12.2 has no enchantment for adds one: from a jar or a global pack at startup, from a world's pack while
+that world is open (above); the client gets it from the server. Its numeric id is kept in `config/backportcore/data_enchantments.txt`: an enchantment whose pack is
 gone stays as a placeholder, so books and tools in a world keep their other enchantments and get it back with the
-pack. A world's packs change values only.
+pack.
 
 Effects run on 1.12.2's events: `damage`, `damage_protection`, `damage_immunity`, `armor_effectiveness`, `knockback`,
 `attributes`, `post_attack`, `tick`, `location_changed`, `hit_block`, `projectile_spawned`, `item_damage`,

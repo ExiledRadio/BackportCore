@@ -247,10 +247,10 @@ public final class PackReport {
             return "loot tables";
         }
         if (rest.startsWith("recipe/") || rest.startsWith("recipes/")) {
-            return "recipes (at startup)";
+            return "recipes";
         }
         if (rest.startsWith("enchantment/") || rest.startsWith("tags/enchantment/")) {
-            return "enchantments (at startup)";
+            return "enchantments";
         }
         return phase4(rest);
     }
@@ -318,8 +318,11 @@ public final class PackReport {
             return "tags (when the world loads)";
         }
         if (rest.startsWith("enchantment/")) {
-            // 1.9.0: a world pack changes the values of enchantments the game has; new ones load at startup only.
-            return "enchantment values";
+            // 1.9.0: values at once; a new enchantment is registered as the world opens.
+            return "enchantments (new ones when the world opens)";
+        }
+        if (rest.startsWith("loot_modifiers/")) {
+            return "loot modifiers (when the world loads)";
         }
         if (rest.startsWith("worldgen/structure/") || rest.startsWith("worldgen/structure_set/")
                 || rest.startsWith("worldgen/template_pool/") || rest.startsWith("worldgen/processor_list/")) {

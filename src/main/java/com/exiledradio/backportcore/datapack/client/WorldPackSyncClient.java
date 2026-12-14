@@ -53,6 +53,22 @@ public final class WorldPackSyncClient {
         });
     }
 
+    /** From the network thread: the registry entries of the server's world, before its first chunk. */
+    public static void receiveEntries(final NBTTagCompound root) {
+        final Minecraft mc = Minecraft.getMinecraft();
+        listen();
+        mc.addScheduledTask(() -> {
+            if (mc.isIntegratedServerRunning()) {
+                return;
+            }
+            try {
+                WorldPackSync.applyEntries(root);
+            } catch (RuntimeException e) {
+                BackportCore.LOGGER.error("The server's data packs' enchantments and blocks could not be registered here.", e);
+            }
+        });
+    }
+
     /** A local game's server changed the recipes: the recipe book table again, on the client thread. */
     public static void rebuildLater(final Map<UUID, RecipeBook> books) {
         final Minecraft mc = Minecraft.getMinecraft();
@@ -106,6 +122,22 @@ public final class WorldPackSyncClient {
         } catch (RuntimeException e) {
             BackportCore.LOGGER.error("The recipe book's search could not be filled again.", e);
         }
+    }
+
+    /** A data pack changed (or gave back) a banner pattern's picture: the banners' finished textures are made again. */
+    public static void bannerPicturesChanged() {
+        Minecraft.getMinecraft().addScheduledTask(() -> {
+            for (net.minecraft.client.renderer.BannerTextures.Cache cache : new net.minecraft.client.renderer.BannerTextures.Cache[] {
+                    net.minecraft.client.renderer.BannerTextures.BANNER_DESIGNS, net.minecraft.client.renderer.BannerTextures.SHIELD_DESIGNS}) {
+                try {
+                    Map<?, ?> made = ObfuscationReflectionHelper.getPrivateValue(net.minecraft.client.renderer.BannerTextures.Cache.class, cache,
+                            "field_187479_a");
+                    made.clear();
+                } catch (RuntimeException e) {
+                    BackportCore.LOGGER.debug("Banner textures not cleared: {}", e.toString());
+                }
+            }
+        });
     }
 
     private static synchronized void listen() {

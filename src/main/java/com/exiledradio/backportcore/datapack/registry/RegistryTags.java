@@ -56,6 +56,10 @@ public final class RegistryTags {
      */
     public static synchronized Set<String> members(String folder, String tag, boolean world) {
         String id = DataRegistry.normalize(tag);
+        Set<String> remote = RegistrySync.remoteTag(folder + " " + id);
+        if (remote != null) {
+            return remote;
+        }
         String key = folder + " " + id + (world ? " w" : "");
         Set<String> out = CACHE.get(key);
         if (out == null) {
@@ -63,6 +67,15 @@ public final class RegistryTags {
             resolve(folder, id, world, out, new HashSet<String>());
             out = Collections.unmodifiableSet(out);
             CACHE.put(key, out);
+        }
+        return out;
+    }
+
+    /** @return every tag id under this folder, the open world's packs' too */
+    static Set<String> ids(String folder) {
+        Set<String> out = new java.util.TreeSet<String>(TagFiles.ids(Collections.singletonList(folder)));
+        for (net.minecraft.util.ResourceLocation id : WorldFiles.list("tags/" + folder, ".json").keySet()) {
+            out.add(id.toString());
         }
         return out;
     }
@@ -75,7 +88,7 @@ public final class RegistryTags {
     /** @return the tag ids under this folder that have the id (a reverse lookup, for dumps and reports) */
     public static Set<String> tagsOf(String folder, String id, boolean world) {
         Set<String> out = new java.util.TreeSet<String>();
-        for (String t : TagFiles.ids(Collections.singletonList(folder))) {
+        for (String t : ids(folder)) {
             if (contains(folder, t, id, world)) {
                 out.add(t);
             }

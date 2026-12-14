@@ -21,7 +21,14 @@
 *   Create New World has today's Data Packs button and screen (`datapack.client.DataPackScreen`): Available and Selected
     lists, arrows, order, search and Open Pack Folder. Packs put in that folder go into the new world and work from its
     first chunk. The packs in `config/backportcore/datapacks` are listed too and can be turned off for one world.
-    Re-Create brings the old world's packs along. Where a pack needs the config folder and a restart, the screen says so.
+    Re-Create brings the old world's packs along. Files dropped on the window are added after a question (on Forge only on
+    Windows), and the keyboard picks and moves rows as in today's game.
+*   A world's own packs bring everything a pack in the config folder does, with no restart: new enchantments, recipes for
+    blast furnace, smoker, campfire, stonecutter and smithing table, paintings, trims, banner patterns, animal variants, songs, loot modifiers,
+    Ore Dictionary names and the newer blocks of their structures (`datapack.WorldEntries`). All of it goes when the world closes, and
+    numbers stay the same in the save. Players who join a server get it from the server and need no packs of their own.
+*   Quitting to the title no longer freezes the game now and then. A 1.12.2 bug: the client waited for a server that had
+    already stopped (`mechanics.QuitHang`).
 *   A world's own packs add their structures when the world opens, with no restart. A world that turns a global pack off
     loses its structures, tags and crafting and smelting recipes too; the next world has them again.
 *   No air gap when a block goes into or out of water: kelp, seagrass, stairs and every other waterlogged block showed

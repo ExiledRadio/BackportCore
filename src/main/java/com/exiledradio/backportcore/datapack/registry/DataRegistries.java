@@ -89,6 +89,37 @@ public final class DataRegistries {
         afterLoad();
     }
 
+    /** A client took a server's packs, or left it: reads the registries clients use again. Since 1.9.0. */
+    static void reloadShared() {
+        for (DataRegistry<?> r : all()) {
+            if (!r.serverOnly()) {
+                r.load();
+            }
+        }
+        afterLoad();
+    }
+
+    /** True while the registries hold an open world's packs. */
+    private static boolean forWorld;
+
+    /** A world opens: every registry again, with its packs, as today's game reads them once when a world opens. Since 1.9.0. */
+    public static void worldOpened(java.io.File worldFolder) {
+        MobVariants.enterWorld(worldFolder);
+        RegistryTags.forget();
+        forWorld = true;
+        load();
+    }
+
+    /** The world closed: the drop-in packs' registries again. Since 1.9.0. */
+    public static void worldClosed() {
+        if (forWorld) {
+            forWorld = false;
+            MobVariants.enterWorld(null);
+            RegistryTags.forget();
+            load();
+        }
+    }
+
     private static void afterLoad() {
         RegistryTags.forget();
         List<Runnable> actions;
@@ -127,10 +158,10 @@ public final class DataRegistries {
             if (!TAG_FOLDERS.contains(folder)) {
                 return null;
             }
-            return world && !"villager_trade".equals(folder) && !"damage_type".equals(folder) ? null : folder + " tags";
+            return folder + " tags";
         }
         DataRegistry<?> r = byFolder(folder);
-        if (r == null || world && !r.serverOnly()) {
+        if (r == null) {
             return null;
         }
         return r.name;

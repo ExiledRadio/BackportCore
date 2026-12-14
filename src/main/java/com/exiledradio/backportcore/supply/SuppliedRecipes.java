@@ -114,9 +114,49 @@ public final class SuppliedRecipes {
         if (copies.isEmpty()) {
             return;
         }
-        long start = System.nanoTime();
         ADDED.clear();
         MISSING.clear();
+        make(copies, new Sink() {
+            @Override
+            public void craft(ResourceLocation id, IRecipe recipe, JsonObject json) {
+                recipe.setRegistryName(id);
+                event.getRegistry().register(recipe);
+            }
+
+            @Override
+            public void smelt(ItemStack in, ItemStack out, float xp) {
+                GameRegistry.addSmelting(in, out, xp);
+            }
+        });
+    }
+
+    /** Where {@link #make} puts what it makes. Since 1.9.0. */
+    public interface Sink {
+        void craft(ResourceLocation id, IRecipe recipe, JsonObject json);
+
+        void smelt(ItemStack in, ItemStack out, float xp);
+    }
+
+    /** The recipes of the open world's own copies ({@link SuppliedBlocks#forWorld}). Since 1.9.0. */
+    public static synchronized void makeForWorld(Sink sink) {
+        Map<String, Block> copies = SuppliedBlocks.blocks();
+        copies = new LinkedHashMap<String, Block>(copies);
+        copies.keySet().retainAll(SuppliedBlocks.forWorld());
+        if (!copies.isEmpty()) {
+            make(copies, sink);
+        }
+    }
+
+    /** A client's copy of a world's recipe ({@link Sink#craft}'s JSON), or null. Since 1.9.0. */
+    @Nullable
+    public static IRecipe read(JsonObject json) {
+        Map<String, Set<String>> tags = new HashMap<String, Set<String>>();
+        read(tags, new ArrayList<String[]>());
+        return PackRecipes.crafting(json, null, new TableNames(tags));
+    }
+
+    private static void make(Map<String, Block> copies, Sink sink) {
+        long start = System.nanoTime();
         Map<String, Set<String>> tags = new HashMap<String, Set<String>>();
         List<String[]> recipes = new ArrayList<String[]>();
         read(tags, recipes);
@@ -158,7 +198,7 @@ public final class SuppliedRecipes {
                         continue;
                     }
                     for (ItemStack s : in.getMatchingStacks()) {
-                        GameRegistry.addSmelting(s.copy(), out, Float.parseFloat(r[4]));
+                        sink.smelt(s.copy(), out, Float.parseFloat(r[4]));
                     }
                     smelted++;
                 } else {
@@ -174,8 +214,7 @@ public final class SuppliedRecipes {
                         takenNames.add(r[1]);
                         continue;
                     }
-                    recipe.setRegistryName(new ResourceLocation(BackportCore.MOD_ID, "supplied/" + r[1]));
-                    event.getRegistry().register(recipe);
+                    sink.craft(new ResourceLocation(BackportCore.MOD_ID, "supplied/" + r[1]), recipe, json);
                 }
                 ADDED.put(r[1], result);
                 crafted.add(result);

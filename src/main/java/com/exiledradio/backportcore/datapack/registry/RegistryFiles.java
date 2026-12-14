@@ -61,17 +61,25 @@ public final class RegistryFiles {
 
     /**
      * @param folders the registry's folders, each read in turn (a later folder's file of the same id wins)
-     * @param world   true to read the world's packs too (a registry only the server uses)
+     * @param world   true to read the open world's packs too
      * @return id to topmost copy, in the order first seen (jars first)
      */
     public static Map<ResourceLocation, Entry> all(boolean world, String... folders) {
         Map<ResourceLocation, Entry> out = new LinkedHashMap<ResourceLocation, Entry>();
         for (String folder : folders) {
+            java.util.List<Entry> remote = RegistrySync.remote(folder);
             for (Map.Entry<ResourceLocation, String> e : DataPacks.list(folder, ".json").entrySet()) {
                 Entry top = global(e.getKey(), e.getValue());
-                if (top != null) {
+                // On a server with Core, its packs' files take the place of this client's.
+                if (top != null && (remote == null || !top.fromPack())) {
                     out.put(e.getKey(), top);
                 }
+            }
+            if (remote != null) {
+                for (Entry e : remote) {
+                    out.put(e.id, e);
+                }
+                continue;
             }
             if (world && PackRepository.active()) {
                 for (ResourceLocation id : WorldFiles.list(folder, ".json").keySet()) {
