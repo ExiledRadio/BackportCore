@@ -29,6 +29,7 @@ import com.exiledradio.backportcore.worldgen.pack.world.Proto;
 import com.google.gson.JsonObject;
 import net.minecraft.block.BlockFalling;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -105,6 +106,7 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
             t.setPriority(Thread.NORM_PRIORITY - 1);
             return t;
         });
+        level.features.templates = new PackTemplates();
         boolean built = world.getWorldInfo().isMapFeaturesEnabled();
         // A chunk that waits takes about 4 bytes a block.
         long size = 256L * level.height * 4L + 20000L;
@@ -168,6 +170,9 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
             }
         }
         this.special(chunk, p);
+        for (JsonObject e : p.entities) {
+            this.entity(chunk, e);
+        }
         this.biomes(chunk, p);
         Later.put(chunk, p.again);
         if (this.structures != null) {
@@ -227,6 +232,20 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
                 BackportCore.LOGGER.error("Data pack world generation: {} at {} can't be given its data.", e.state, pos, ex);
             }
             return null;
+        }
+    }
+
+    /** Comes into the world with the chunk. */
+    private void entity(Chunk chunk, JsonObject e) {
+        try {
+            Entity entity = Entities.make(this.world, e);
+            if (entity != null) {
+                chunk.addEntity(entity);
+            }
+        } catch (RuntimeException ex) {
+            if (this.failed.add("entity")) {
+                BackportCore.LOGGER.error("Data pack world generation: an entity can't be made: {}", e, ex);
+            }
         }
     }
 

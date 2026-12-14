@@ -54,8 +54,21 @@ public abstract class Region {
     /** What a block entity holds, in the words of today's save files. */
     protected abstract void tile(Pos at, JsonObject tag);
 
+    /** An entity to come with the chunk: its name in today's game and what it saves beside its place. Does nothing by itself. */
+    protected void entity(String id, double x, double y, double z, float yaw, JsonObject tag) {
+    }
+
     /** A block to look over again once every chunk around is done: water to flow, shapes to join. */
     protected abstract void again(int x, int y, int z);
+
+    /**
+     * An entity of a structure template. Its tag still says how it was saved: the host gives it the new place, mirrors
+     * and turns it as {@link Turn} does.
+     *
+     * @param block the block it hangs in, for those that do
+     */
+    protected void entity(double x, double y, double z, Pos block, JsonObject tag, int mirror, int turns) {
+    }
 
     /** Called after a block has changed. */
     protected void wrote(int x, int y, int z) {
@@ -91,15 +104,32 @@ public abstract class Region {
         if (!this.outside(y)) {
             Blocks b = this.blocks(x >> 4, z >> 4);
             State was = b.get(x, y, z);
-            b.set(x, y, z, state);
+            if (state != State.AIR || !was.air || was == state || !clear(b, y)) {
+                b.set(x, y, z, state);
+            }
             this.heightmap(x >> 4, z >> 4).set(x, y, z, state);
-            if (was.hasTile()) {
+            if (was.hasTile() && !(state.hasTile() && kind(was).equals(kind(state)))) {
                 this.tile(new Pos(x, y, z), null);
             }
             this.wrote(x, y, z);
         }
         if (shapes && state.again() != 9) {
             this.again(x, y + state.again(), z);
+        }
+        return true;
+    }
+
+    /** The last word of a block's name: a chest that becomes another keeps what is in it. */
+    private static String kind(State s) {
+        return s.block.substring(Math.max(s.block.lastIndexOf('_'), s.block.indexOf(':')) + 1);
+    }
+
+    /** Whether the 16 blocks high cube of its chunk a height is in has nothing but air; plain air doesn't replace cave air there. */
+    private static boolean clear(Blocks b, int y) {
+        for (int i = 0; i < 4096; i++) {
+            if (!b.get(i & 15, (y & -16) + (i >> 8), i >> 4 & 15).air) {
+                return false;
+            }
         }
         return true;
     }

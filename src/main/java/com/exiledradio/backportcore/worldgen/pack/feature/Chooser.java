@@ -75,7 +75,8 @@ public abstract class Chooser {
         }
         final JsonObject o = json.getAsJsonObject();
         if (!o.has("type")) {
-            return of(State.read(json));
+            // Disks of 1.19 to 1.21 have rules without a type.
+            return o.has("fallback") ? rules(o, f) : of(State.read(json));
         }
         // The names of before 26.1 end in _state_provider or _provider.
         String type = Features.type(o);

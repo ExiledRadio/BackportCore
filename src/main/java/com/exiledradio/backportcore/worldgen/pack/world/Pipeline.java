@@ -265,6 +265,37 @@ public final class Pipeline {
         }
 
         @Override
+        protected void entity(String id, double x, double y, double z, float yaw, JsonObject tag) {
+            JsonObject e = new JsonObject();
+            e.addProperty("id", id);
+            e.addProperty("yaw", yaw);
+            e.add("tag", tag);
+            this.entity(x, y, z, e);
+        }
+
+        @Override
+        protected void entity(double x, double y, double z, Pos block, JsonObject tag, int mirror, int turns) {
+            JsonObject e = new JsonObject();
+            e.addProperty("block_x", block.x);
+            e.addProperty("block_y", block.y);
+            e.addProperty("block_z", block.z);
+            e.addProperty("mirror", mirror);
+            e.addProperty("turns", turns);
+            e.add("tag", tag);
+            this.entity(x, y, z, e);
+        }
+
+        private void entity(double x, double y, double z, JsonObject e) {
+            e.addProperty("x", x);
+            e.addProperty("y", y);
+            e.addProperty("z", z);
+            Proto p = this.proto((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4);
+            if (p != null) {
+                p.entities.add(e);
+            }
+        }
+
+        @Override
         protected void again(int x, int y, int z) {
             if (!this.outside(y)) {
                 this.proto(x >> 4, z >> 4).again.add(new Pos(x, y, z));

@@ -24,6 +24,8 @@ public final class Features {
     public final Tags biomes;
     private final Tags features;
     private final Tags placed;
+    /** The packs' structure templates; without it features made of them place nothing. Set by the host. */
+    public volatile Templates templates;
 
     private final Map<String, Placed> placedById = new HashMap<String, Placed>();
     private final Map<String, Feature> featuresById = new HashMap<String, Feature>();
@@ -64,7 +66,9 @@ public final class Features {
         Placed out = this.placedById.get(id);
         if (out == null) {
             try {
-                out = this.placed(this.file("placed_feature", id).getAsJsonObject(), id);
+                // Before 1.18 biomes and selectors named the feature itself.
+                boolean bare = this.data.json("placed_feature", id) == null && this.data.json("feature", id) != null;
+                out = bare ? new Placed(id, this.feature(id), new ArrayList<Placement>()) : this.placed(this.file("placed_feature", id).getAsJsonObject(), id);
             } catch (RuntimeException e) {
                 throw in("placed_feature", id, e);
             }
@@ -75,6 +79,9 @@ public final class Features {
 
     private Placed placed(JsonObject o, String id) {
         List<Placement> steps = new ArrayList<Placement>();
+        if (o.has("type") && !o.has("placement")) {
+            return new Placed(id, FeatureTypes.read(o, this), steps);
+        }
         for (JsonElement e : o.getAsJsonArray("placement")) {
             steps.add(Placement.read(e, this));
         }
@@ -94,6 +101,7 @@ public final class Features {
                 out.add(this.placed(e));
             }
         } else if (json.isJsonObject()) {
+            // A list of one may be written without its brackets.
             out.add(this.placed(json));
         } else {
             for (String id : this.placed.list(json)) {

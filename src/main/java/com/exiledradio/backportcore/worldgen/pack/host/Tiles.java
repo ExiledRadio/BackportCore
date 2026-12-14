@@ -63,7 +63,9 @@ final class Tiles {
         if (all.hasKey("LootTable", 8)) {
             all.setString("LootTable", ModernPalette.lootTable(all.getString("LootTable")));
         }
-        ModernTemplate.fill(te, all, Integer.MAX_VALUE);
+        int version = all.hasKey("DataVersion") ? all.getInteger("DataVersion") : Integer.MAX_VALUE;
+        all.removeTag("DataVersion");
+        ModernTemplate.fill(te, all, version);
         te.setWorld(world);
         return te;
     }

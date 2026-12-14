@@ -14,9 +14,17 @@ final class FeatureTypes {
         String type = Features.type(json);
         // Before 26.3 a feature kept its settings one level down.
         JsonObject o = json.has("config") && json.get("config").isJsonObject() ? json.getAsJsonObject("config") : json;
-        Feature out = Basics.read(type, o, f);
+        // First the forms only older versions had, some under a name today's has too.
+        Feature out = Former.read(type, o, f);
+        out = out == null ? Basics.read(type, o, f) : out;
         out = out == null ? Ores.read(type, o, f) : out;
+        out = out == null ? Growing.read(type, o, f) : out;
         out = out == null ? Caves.read(type, o, f) : out;
+        out = out == null ? Ends.read(type, o, f) : out;
+        out = out == null ? Ice.read(type, o, f) : out;
+        out = out == null ? Crevasse.read(type, o, f) : out;
+        out = out == null ? Corals.read(type, o, f) : out;
+        out = out == null ? Builds.read(type, o, f) : out;
         return out == null ? unknown(type) : out;
     }
 

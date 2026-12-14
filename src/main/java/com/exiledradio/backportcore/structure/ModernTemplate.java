@@ -1,10 +1,13 @@
 package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.datapack.component.Nbt;
 import com.exiledradio.backportcore.util.BlockStates;
 import com.exiledradio.backportcore.waterlog.Waterloggable;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
@@ -283,7 +286,28 @@ public final class ModernTemplate {
                 return known;
             }
         }
-        ModernTemplate template = null;
+        boolean[] fromWorld = {false};
+        NBTTagCompound tag = file(id, fromWorld);
+        ModernTemplate template;
+        if (tag == null) {
+            BackportCore.LOGGER.error("Structure {} is missing; it will be left out.", id);
+            template = new ModernTemplate(id, new NBTTagCompound());
+            fromWorld[0] = true;
+        } else {
+            template = read(id, tag);
+        }
+        synchronized (CACHE) {
+            CACHE.put(id, template);
+            if (fromWorld[0]) {
+                FROM_WORLD.add(id);
+            }
+        }
+        return template;
+    }
+
+    /** The file {@link #load} reads, or null. @param fromWorld set when it is one of the open world's own */
+    @Nullable
+    private static NBTTagCompound file(ResourceLocation id, boolean[] fromWorld) {
         for (String place : new String[] {"/assets/%s/structures/", "/assets/%s/structure/", "data/%s/structure/", "data/%s/structures/"}) {
             String path = String.format(place, id.getNamespace()) + id.getPath() + ".nbt";
             // Today's datapack layout (data/) is read from a jar or a structure pack (DataPacks).
@@ -291,44 +315,113 @@ public final class ModernTemplate {
             if (in == null) {
                 continue;
             }
-            try {
-                template = read(id, CompressedStreamTools.readCompressed(in));
+            try (InputStream closed = in) {
+                return CompressedStreamTools.readCompressed(closed);
             } catch (Exception e) {
                 BackportCore.LOGGER.error("Could not read structure file {}.", path, e);
-            } finally {
-                try {
-                    in.close();
-                } catch (Exception ignored) {
-                    // nothing to do
-                }
             }
             break;
         }
-        boolean fromWorld = false;
-        if (template == null) {
-            // A template saved in this world (a 1.12.2 structure block, a world data pack): read for a jigsaw block.
-            java.io.File file = WorldFiles.template(id);
-            if (file != null) {
-                try (InputStream in = new java.io.FileInputStream(file)) {
-                    template = read(id, CompressedStreamTools.readCompressed(in));
-                    fromWorld = true;
-                } catch (Exception e) {
-                    BackportCore.LOGGER.error("Could not read structure file {}.", file, e);
+        // A template saved in this world (a 1.12.2 structure block, a world data pack): read for a jigsaw block.
+        java.io.File file = WorldFiles.template(id);
+        if (file != null) {
+            try (InputStream in = new java.io.FileInputStream(file)) {
+                fromWorld[0] = true;
+                return CompressedStreamTools.readCompressed(in);
+            } catch (Exception e) {
+                BackportCore.LOGGER.error("Could not read structure file {}.", file, e);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * A template's file as JSON with today's block names, for the packs' features. An entity's tag is its SNBT
+     * ({@code snbt}) with the file's {@code DataVersion}. Since 1.10.0.
+     *
+     * @return null for a missing file
+     */
+    @Nullable
+    public static JsonObject today(ResourceLocation id) {
+        NBTTagCompound tag = file(id, new boolean[1]);
+        if (tag == null) {
+            return null;
+        }
+        ModernTemplate t = read(id, tag);
+        JsonObject out = new JsonObject();
+        out.add("size", list(t.size.getX(), t.size.getY(), t.size.getZ()));
+        JsonArray palettes = new JsonArray();
+        for (int p = 0; p < t.names.size(); p++) {
+            JsonArray palette = new JsonArray();
+            for (int i = 0; i < t.names.get(p).length; i++) {
+                palette.add(t.today(t.names.get(p)[i], t.props.get(p).get(i)));
+            }
+            palettes.add(palette);
+        }
+        out.add("palettes", palettes);
+        JsonArray blocks = new JsonArray();
+        NBTTagList in = tag.getTagList("blocks", Constants.NBT.TAG_COMPOUND);
+        for (int i = 0; i < in.tagCount(); i++) {
+            NBTTagCompound b = in.getCompoundTagAt(i);
+            JsonObject block = new JsonObject();
+            block.add("pos", Nbt.toJson(b.getTag("pos")));
+            block.addProperty("state", b.getInteger("state"));
+            if (b.hasKey("nbt", Constants.NBT.TAG_COMPOUND)) {
+                JsonObject data = Nbt.toJson(b.getCompoundTag("nbt")).getAsJsonObject();
+                if (t.dataVersion > 0) {
+                    data.addProperty("DataVersion", t.dataVersion);
                 }
+                block.add("nbt", data);
             }
+            blocks.add(block);
         }
-        if (template == null) {
-            BackportCore.LOGGER.error("Structure {} is missing; it will be left out.", id);
-            template = new ModernTemplate(id, new NBTTagCompound());
-            fromWorld = true;
+        out.add("blocks", blocks);
+        JsonArray entities = new JsonArray();
+        for (EntityEntry e : t.entities) {
+            JsonObject entity = new JsonObject();
+            JsonArray pos = new JsonArray();
+            pos.add(e.pos.x);
+            pos.add(e.pos.y);
+            pos.add(e.pos.z);
+            entity.add("pos", pos);
+            entity.add("blockPos", list(e.blockPos.getX(), e.blockPos.getY(), e.blockPos.getZ()));
+            JsonObject data = new JsonObject();
+            data.addProperty("snbt", e.nbt.toString());
+            data.addProperty("DataVersion", t.dataVersion);
+            entity.add("nbt", data);
+            entities.add(entity);
         }
-        synchronized (CACHE) {
-            CACHE.put(id, template);
-            if (fromWorld) {
-                FROM_WORLD.add(id);
+        out.add("entities", entities);
+        return out;
+    }
+
+    public static JsonArray list(int x, int y, int z) {
+        JsonArray out = new JsonArray();
+        out.add(x);
+        out.add(y);
+        out.add(z);
+        return out;
+    }
+
+    private JsonObject today(String name, Map<String, String> props) {
+        Map<String, String> p = new LinkedHashMap<String, String>(props);
+        if (this.dataVersion > 0 && this.dataVersion < FLATTENING) {
+            LegacyStates.Modern m = LegacyStates.modern(name, p);
+            if (m != null) {
+                name = m.name;
+                p = m.props;
             }
+        } else {
+            name = Flattening.upgrade(name, p, this.dataVersion);
         }
-        return template;
+        JsonObject out = new JsonObject();
+        out.addProperty("id", name);
+        JsonObject all = new JsonObject();
+        for (Map.Entry<String, String> e : p.entrySet()) {
+            all.addProperty(e.getKey(), e.getValue());
+        }
+        out.add("properties", all);
+        return out;
     }
 
     /** @return a template read from structure NBT you already have (not cached) */
@@ -909,6 +1002,27 @@ public final class ModernTemplate {
     }
 
     private void spawn(World world, NBTTagCompound original, Vec3d pos, BlockPos blockPos, TemplatePlacement placement) {
+        Entity entity = entity(world, original, pos, blockPos, placement.mirror, placement.rotation, this.dataVersion, String.valueOf(this.id));
+        if (entity == null) {
+            return;
+        }
+        if (placement.finalizeEntities && entity instanceof EntityLiving) {
+            float yaw = entity.rotationYaw;
+            com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.initialSpawn((EntityLiving) entity, original);
+            // onInitialSpawn may turn the mob; the structure's facing wins, as today's game keeps it.
+            entity.setLocationAndAngles(pos.x, pos.y, pos.z, yaw, entity.rotationPitch);
+        }
+        world.spawnEntity(entity);
+    }
+
+    /**
+     * A template's entity in its place, not in the world yet. Since 1.10.0.
+     *
+     * @param from where it is from, for the log
+     * @return null for one this game doesn't have
+     */
+    @Nullable
+    public static Entity entity(World world, NBTTagCompound original, Vec3d pos, BlockPos blockPos, Mirror mirror, Rotation rotation, int dataVersion, String from) {
         NBTTagCompound nbt = original.copy();
         NBTTagList list = new NBTTagList();
         list.appendTag(new NBTTagDouble(pos.x));
@@ -923,7 +1037,7 @@ public final class ModernTemplate {
             nbt.setInteger("TileY", blockPos.getY());
             nbt.setInteger("TileZ", blockPos.getZ());
         }
-        if (this.dataVersion >= FLATTENING || this.dataVersion <= 0) {
+        if (dataVersion >= FLATTENING || dataVersion <= 0) {
             nbt = com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.toLegacyMob(nbt);
         } else if (nbt.hasKey("id", Constants.NBT.TAG_STRING)) {
             nbt.setString("id", ModernPalette.entity(nbt.getString("id")));
@@ -932,38 +1046,29 @@ public final class ModernTemplate {
         boolean hanging = com.exiledradio.backportcore.entity.HangingRules.handles(ModernPalette.full(original.getString("id")));
         if (hanging) {
             if (!nbt.hasKey("id", Constants.NBT.TAG_STRING)) {
-                return;
+                return null;
             }
             // By the block it is in and the side it faces: its own position is on the edge of two blocks.
             nbt.setInteger("TileX", blockPos.getX());
             nbt.setInteger("TileY", blockPos.getY());
             nbt.setInteger("TileZ", blockPos.getZ());
-            com.exiledradio.backportcore.entity.HangingRules.setFacing(nbt, placement.rotation.rotate(
-                    placement.mirror.mirror(com.exiledradio.backportcore.entity.HangingRules.facing(nbt))));
+            com.exiledradio.backportcore.entity.HangingRules.setFacing(nbt, rotation.rotate(
+                    mirror.mirror(com.exiledradio.backportcore.entity.HangingRules.facing(nbt))));
         }
         Entity entity;
         try {
             entity = EntityList.createEntityFromNBT(nbt, world);
         } catch (RuntimeException e) {
-            BackportCore.LOGGER.warn("Structure {} has an entity 1.12.2 could not read: {}", this.id, nbt.getString("id"), e);
-            return;
+            BackportCore.LOGGER.warn("Structure {} has an entity 1.12.2 could not read: {}", from, nbt.getString("id"), e);
+            return null;
         }
-        if (entity == null) {
-            return;
+        if (entity == null || hanging) {
+            return entity;
         }
-        if (hanging) {
-            world.spawnEntity(entity);
-            return;
-        }
-        float yaw = entity.getMirroredYaw(placement.mirror);
-        yaw = yaw + (entity.rotationYaw - entity.getRotatedYaw(placement.rotation));
+        float yaw = entity.getMirroredYaw(mirror);
+        yaw = yaw + (entity.rotationYaw - entity.getRotatedYaw(rotation));
         entity.setLocationAndAngles(pos.x, pos.y, pos.z, yaw, entity.rotationPitch);
-        if (placement.finalizeEntities && entity instanceof EntityLiving) {
-            com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.initialSpawn((EntityLiving) entity, original);
-            // onInitialSpawn may turn the mob; the structure's facing wins, as today's game keeps it.
-            entity.setLocationAndAngles(pos.x, pos.y, pos.z, yaw, entity.rotationPitch);
-        }
-        world.spawnEntity(entity);
+        return entity;
     }
 
     /** Gives a new block entity today's data: its items, signs, bees and mobs put as this game reads them. Since 1.10.0. */

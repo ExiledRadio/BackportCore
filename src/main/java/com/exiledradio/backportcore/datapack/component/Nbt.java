@@ -37,7 +37,7 @@ public final class Nbt {
     // ---- JSON and NBT
 
     /** @return the NBT as JSON: numbers as numbers (a byte too: NBT has no booleans), lists and arrays as arrays */
-    static JsonElement toJson(@Nullable NBTBase tag) {
+    public static JsonElement toJson(@Nullable NBTBase tag) {
         if (tag == null) {
             return JsonNull.INSTANCE;
         }
