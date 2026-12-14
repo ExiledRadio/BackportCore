@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.worldgen.pack.gen;
 
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -13,6 +14,7 @@ import java.util.Set;
 /** A world's packs over 26.4's own data. A file's older folder is read as today's. */
 public final class Layers implements PackData {
     private final List<Layer> layers = new ArrayList<Layer>();
+    private final Map<String, List<String>> packs = new HashMap<String, List<String>>();
     private final Map<String, JsonElement> known = new HashMap<String, JsonElement>();
 
     /** @param packs the lowest first */
@@ -54,15 +56,43 @@ public final class Layers implements PackData {
         return out;
     }
 
-    private static JsonElement in(Layer layer, String folder, String id) {
+    private JsonElement in(Layer layer, String folder, String id) {
         int colon = id.indexOf(':');
         for (String name : names(folder)) {
             JsonElement out = layer.json(id.substring(0, colon), name, id.substring(colon + 1));
             if (out != null) {
+                if (layer.format() > 0 && (folder.equals("worldgen/placed_feature") || folder.equals("worldgen/feature"))) {
+                    this.meant(out, layer.format());
+                }
                 return out;
             }
         }
         return null;
+    }
+
+    /**
+     * What a pack places where it says is what the name meant in the version it was made for: 1.21's
+     * {@code minecraft:flower_default} is a patch, today's one flower.
+     */
+    private void meant(JsonElement json, int format) {
+        if (json.isJsonArray()) {
+            for (JsonElement e : json.getAsJsonArray()) {
+                this.meant(e, format);
+            }
+        } else if (json.isJsonObject()) {
+            JsonObject o = json.getAsJsonObject();
+            JsonElement f = o.get("feature");
+            if (f != null && f.isJsonPrimitive() && o.has("placement")) {
+                String id = Fns.id(f.getAsString());
+                String then = id.startsWith("minecraft:") && !this.packed("worldgen/feature").contains(id) ? Vanilla.get().meant(id.substring(10), format) : null;
+                if (then != null) {
+                    o.addProperty("feature", then);
+                }
+            }
+            for (Map.Entry<String, JsonElement> e : o.entrySet()) {
+                this.meant(e.getValue(), format);
+            }
+        }
     }
 
     private static boolean hides(Layer layer, String folder, String id) {
@@ -101,8 +131,13 @@ public final class Layers implements PackData {
     }
 
     /** The ids the packs have files of, 26.4's own left out. */
-    public List<String> packed(String folder) {
-        return this.all(folder, 1);
+    public synchronized List<String> packed(String folder) {
+        List<String> out = this.packs.get(folder);
+        if (out == null) {
+            out = java.util.Collections.unmodifiableList(this.all(folder, 1));
+            this.packs.put(folder, out);
+        }
+        return out;
     }
 
     private List<String> all(String folder, int from) {

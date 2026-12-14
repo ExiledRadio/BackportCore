@@ -175,6 +175,18 @@ public final class PackMeta {
         return low;
     }
 
+    /** @return the newest format the pack says it is for, or null when it states none */
+    @Nullable
+    public PackFormat newestFormat() {
+        PackFormat high = null;
+        for (PackFormat f : new PackFormat[] {this.packFormat, this.supported == null ? null : this.supported.max, this.maxFormat}) {
+            if (f != null && (high == null || f.compareTo(high) > 0)) {
+                high = f;
+            }
+        }
+        return high;
+    }
+
     /** @return the overlays that apply when Core claims {@code claimed}, in file order (later ones on top) */
     public List<Overlay> overlaysFor(PackFormat claimed) {
         List<Overlay> out = new ArrayList<Overlay>();

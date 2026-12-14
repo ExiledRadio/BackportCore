@@ -7,6 +7,7 @@ import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import org.apache.logging.log4j.LogManager;
 
 import java.util.ArrayList;
 import java.util.BitSet;
@@ -79,21 +80,29 @@ public final class Carvers {
                 json = json.getAsJsonObject().get("air");
             }
             for (String id : this.tags.list(json)) {
-                out.add(this.carver(id));
+                Carver c = this.carver(id);
+                if (c != null) {
+                    out.add(c);
+                }
             }
             this.of.put(biome, out);
         }
         return out;
     }
 
+    /** @return null when it can't be read: the pack's dimension goes on without it */
     private Carver carver(String id) {
         Carver c = this.known.get(id);
-        if (c == null) {
-            JsonElement json = this.data.json("carver", id);
-            if (json == null) {
-                throw new IllegalArgumentException("no such carver: " + id);
+        if (c == null && !this.known.containsKey(id)) {
+            try {
+                JsonElement json = this.data.json("carver", id);
+                if (json == null) {
+                    throw new IllegalArgumentException("no such carver: " + id);
+                }
+                c = read(json.getAsJsonObject());
+            } catch (RuntimeException e) {
+                LogManager.getLogger("Backport Core").error("Data packs: carver {} is left out: {}", id, e.getMessage() == null ? e.toString() : e.getMessage());
             }
-            c = read(json.getAsJsonObject());
             this.known.put(id, c);
         }
         return c;

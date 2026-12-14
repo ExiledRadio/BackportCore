@@ -174,7 +174,37 @@ public abstract class Chooser {
                 }
             };
         }
+        if (type.equals("plain_flower") || type.equals("forest_flower")) {
+            return flowers(type.equals("forest_flower"));
+        }
         throw new IllegalArgumentException("no such block state provider: " + type);
+    }
+
+    /** The flowers of plains and of flower forests before 1.18, which had them in its code. */
+    private static Chooser flowers(final boolean forest) {
+        final List<State> low = named("orange_tulip", "red_tulip", "pink_tulip", "white_tulip");
+        final List<State> high = named("poppy", "azure_bluet", "oxeye_daisy", "cornflower");
+        final List<State> all = named("dandelion", "poppy", "allium", "azure_bluet", "red_tulip", "orange_tulip", "white_tulip", "pink_tulip",
+                "oxeye_daisy", "cornflower", "lily_of_the_valley");
+        return new Chooser() {
+            @Override
+            public State find(Region r, Rng random, Pos at) {
+                double scale = forest ? 48.0 : 200.0;
+                double noise = (double) com.exiledradio.backportcore.worldgen.pack.biome.PackBiome.info().get((double) at.x / scale, (double) at.z / scale);
+                if (forest) {
+                    return all.get((int) (Math.max(0.0, Math.min((1.0 + noise) / 2.0, 0.9999)) * (double) all.size()));
+                }
+                return noise < -0.8 ? pick(low, random) : random.nextInt(3) > 0 ? pick(high, random) : all.get(0);
+            }
+        };
+    }
+
+    private static List<State> named(String... names) {
+        List<State> out = new ArrayList<State>();
+        for (String n : names) {
+            out.add(State.of("minecraft:" + n));
+        }
+        return out;
     }
 
     private static Chooser dual(JsonObject o) {

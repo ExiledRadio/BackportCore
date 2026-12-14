@@ -22,17 +22,30 @@ import java.util.Map;
  * What 26.4's own worlds are made of, the data under every pack: {@code assets/backportcore/worldgen/vanilla.txt}. A
  * line {@code = folder} opens a folder, every other line is a name, a space and its value: JSON without the quotes no
  * one needs, {@code ~} for {@code minecraft:}. A value is read when it is first asked for.
+ *
+ * <p>{@code former.txt} beside it, written by {@code tools/datapacks/former.py}, has what older versions had and 26.4
+ * lacks, for packs that name it, and what a name meant that means something else today: {@code flower_default@94} was a
+ * patch of flowers up to data pack format 94, and is one flower now.
  */
 public final class Vanilla implements Layer {
     private final Map<String, Map<String, String>> folders = new HashMap<String, Map<String, String>>();
+    private final Map<String, Map<String, String>> former = new HashMap<String, Map<String, String>>();
+    /** The formats {@code former.txt} has names of, oldest first. */
+    private static final int[] FORMATS = {6, 7, 9, 10, 12, 15, 41, 48, 61, 71, 81, 88, 94, 101, 107, 121};
     private static Vanilla loaded;
 
-    private Vanilla(BufferedReader in) throws IOException {
+    private static void read(String file, Map<String, Map<String, String>> to) throws IOException {
+        try (InputStream in = Vanilla.class.getResourceAsStream("/assets/backportcore/worldgen/" + file)) {
+            read(new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)), to);
+        }
+    }
+
+    private static void read(BufferedReader in, Map<String, Map<String, String>> to) throws IOException {
         Map<String, String> folder = null;
         for (String line = in.readLine(); line != null; line = in.readLine()) {
             if (line.startsWith("= ")) {
                 folder = new LinkedHashMap<String, String>();
-                this.folders.put(line.substring(2), folder);
+                to.put(line.substring(2), folder);
             } else if (folder != null && !line.isEmpty()) {
                 int at = line.indexOf(' ');
                 folder.put(line.substring(0, at), line.substring(at + 1));
@@ -42,8 +55,11 @@ public final class Vanilla implements Layer {
 
     public static synchronized Vanilla get() {
         if (loaded == null) {
-            try (InputStream in = Vanilla.class.getResourceAsStream("/assets/backportcore/worldgen/vanilla.txt")) {
-                loaded = new Vanilla(new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)));
+            try {
+                Vanilla all = new Vanilla();
+                read("vanilla.txt", all.folders);
+                read("former.txt", all.former);
+                loaded = all;
             } catch (IOException e) {
                 throw new IllegalStateException("vanilla.txt", e);
             }
@@ -53,9 +69,36 @@ public final class Vanilla implements Layer {
 
     @Override
     public JsonElement json(String namespace, String folder, String path) {
-        Map<String, String> in = namespace.equals("minecraft") ? this.folders.get(folder) : null;
-        String text = in == null ? null : in.get(path);
+        if (!namespace.equals("minecraft")) {
+            return null;
+        }
+        String text = text(this.folders, folder, path);
+        text = text == null ? text(this.former, folder, path) : text;
         return text == null ? null : new Parser(text).value();
+    }
+
+    private static String text(Map<String, Map<String, String>> folders, String folder, String path) {
+        Map<String, String> in = folders.get(folder);
+        return in == null ? null : in.get(path);
+    }
+
+    /** The name a feature has here that {@code minecraft:<path>} was in a data pack format, or null if it is today's. */
+    public String meant(String path, int format) {
+        Map<String, String> in = this.former.get("worldgen/feature");
+        int least = Integer.MAX_VALUE;
+        for (int f : FORMATS) {
+            if (f >= format && f < least && in.containsKey(path + '@' + f)) {
+                least = f;
+            }
+        }
+        return least == Integer.MAX_VALUE ? null : "minecraft:" + path + '@' + least;
+    }
+
+    /** A feature as 1.16 and 1.17 had it, with where it goes: what their biomes list. Null where theirs had no places. */
+    public String decorated(String path) {
+        String name = this.meant(path, 0);
+        String text = name == null ? null : text(this.former, "worldgen/feature", name.substring(10));
+        return text != null && text.endsWith("type:~decorated}") ? name : null;
     }
 
     @Override

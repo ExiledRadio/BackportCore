@@ -4,9 +4,12 @@ import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.gen.PackData;
 import com.exiledradio.backportcore.worldgen.pack.gen.Tags;
+import com.exiledradio.backportcore.worldgen.pack.gen.Vanilla;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -20,6 +23,15 @@ import java.util.Set;
 
 /** Every feature of a world's packs, read when first asked for. */
 public final class Features {
+    private static final Logger LOGGER = LogManager.getLogger("Backport Core");
+    /** In place of one that can't be read. */
+    private static final Feature NOTHING = new Feature() {
+        @Override
+        public boolean place(Region r, com.exiledradio.backportcore.worldgen.pack.noise.Rng random, com.exiledradio.backportcore.worldgen.pack.block.Pos at) {
+            return false;
+        }
+    };
+
     public final PackData data;
     public final Tags blocks;
     public final Tags fluids;
@@ -70,9 +82,13 @@ public final class Features {
             try {
                 // Before 1.18 biomes and selectors named the feature itself.
                 boolean bare = this.data.json("placed_feature", id) == null && this.data.json("feature", id) != null;
-                out = bare ? new Placed(id, this.feature(id), new ArrayList<Placement>()) : this.placed(this.file("placed_feature", id).getAsJsonObject(), id);
+                String then = bare && id.startsWith("minecraft:") ? Vanilla.get().decorated(id.substring(10)) : null;
+                out = bare ? new Placed(id, this.feature(then == null ? id : then), new ArrayList<Placement>())
+                        : this.placed(this.file("placed_feature", id).getAsJsonObject(), id);
             } catch (RuntimeException e) {
-                throw in("placed_feature", id, e);
+                // The pack's dimension goes on without it.
+                LOGGER.error("Data packs: placed feature {} is left out: {}", id, e.getMessage() == null ? e.toString() : e.getMessage());
+                out = new Placed(id, NOTHING, new ArrayList<Placement>());
             }
             this.placedById.put(id, out);
         }
@@ -136,7 +152,8 @@ public final class Features {
             try {
                 out = FeatureTypes.read(this.file("feature", id).getAsJsonObject(), this);
             } catch (RuntimeException e) {
-                throw in("feature", id, e);
+                LOGGER.error("Data packs: feature {} is left out: {}", id, e.getMessage() == null ? e.toString() : e.getMessage());
+                out = NOTHING;
             }
             this.featuresById.put(id, out);
         }
