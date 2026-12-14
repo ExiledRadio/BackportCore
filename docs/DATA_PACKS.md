@@ -11,11 +11,25 @@ effect at the next start). Code: `datapack`, `tag`, `loot`, `recipe`, `advanceme
 |---|---|---|
 | `config/backportcore/datapacks/` | everything below | at startup |
 | `config/backportcore/structures/` | the same (its old name) | the same |
-| `<world>/datapacks/` | everything below (1.9.0) | when the world opens; loot, advancements, damage types, trades, enchantment values, recipes, tags and loot modifiers again on `/reload`, recipes and tags on `/datapack enable/disable` too. New enchantments, the registries and structures need the world closed and opened, as in today's game |
+| `<world>/datapacks/` | everything below (1.9.0) | when the world opens; some of it again on `/reload` (below) |
 
 A pack is a folder, a `.zip` or a `.jar`, laid out as on its own version (`pack.mcmeta`, `data/<namespace>/...`). A
 zip with one top folder is read from inside it. A world's packs are read only as folders; the Data Packs screen
 unpacks zips when it makes the world.
+
+### What `/reload` applies
+
+The same as in 26.4, plus a little more:
+
+| | 26.4 | Core |
+|---|---|---|
+| Loot tables, predicates, item modifiers, recipes, advancements, functions, tags | `/reload` | `/reload` |
+| Structure templates (`structure/*.nbt`) | `/reload` | `/reload` |
+| Damage types, trades, trade sets, values of existing enchantments | world reopened | `/reload` |
+| New enchantments, songs, paintings, trims, banner patterns, animal variants | world reopened | world reopened |
+| Structures, structure sets, template pools, processor lists | world reopened | world reopened |
+
+`/datapack enable` and `/datapack disable` read a world pack's recipes, tags and templates again too.
 
 `/datapack list`, `/datapack enable <pack>`, `/datapack disable <pack>` and `/datapack report [pack]` work as on later
 versions. The report (`backportcore/datapack-report.txt`) lists every file of every pack as read, not read yet (with
@@ -56,8 +70,7 @@ What 1.12.2 cannot do for one world:
 
 - A banner pattern stays in 1.12.2's list in memory until the game closes (Java cannot remove an enum constant). Nothing uses it.
 - JEI and HEI read recipes once as you join; a `/reload` may need a rejoin to show there.
-- A new song needs a disc: 1.12.2 has no item that plays any song, so a pack's song changes one of the discs in the game.
-- The pictures of a world pack's paintings, trims, patterns and variants come from a resource pack, as in today's game.
+- The pictures of a world pack's paintings, trims, patterns and variants, and its songs' sounds, come from a resource pack, as in today's game.
 
 ## pack.mcmeta
 
@@ -121,11 +134,39 @@ behaves exactly as before.
 | Paintings (and `tags/painting_variant`) | Tricky Trials | New paintings, 1 to 16 blocks a side; `#placeable` decides which a placed painting can be. 1.12.2's 26 stay its own. |
 | Wolf, frog, cat, pig, cow and chicken variants | Trails & Tales, Wild Update, Village & Pillage, Tricky Trials | Spawn conditions (biome, structure, moon brightness) and priority as today; textures as each version names them. Pig, cow and chicken models are `normal`, `cold`, `warm`. |
 | Banner patterns (and `tags/banner_pattern`) | 1.12.2's banners | New patterns get a texture (`asset_id`, from a resource pack) and work in loot (`set_banner_pattern`), commands and NBT. Village & Pillage's loom offers them as the `no_item_required` and `pattern_item/...` tags say, a pattern item with several designs included. |
-| Jukebox songs | Core, Game Drops | Comparator output and, with Game Drops, the length a playlist waits. |
+| Jukebox songs | Core | A song of its own: its sound, length, comparator output and description. Any item with `jukebox_playable` plays it. See below. |
 | Villager trades and trade sets (and `tags/villager_trade`) | Core, Village & Pillage | 26.1's files. Adding to a set's tag adds trades; changing a set, removing a trade or changing one of 26.1's makes the pool the data's (trades other mods add through Core stay). `amount` sets how many a level or a wanderer pool draws. `merchant_predicate` reads the villager's biome type. |
 
 Paintings, trims, banner patterns, mob variants and songs are read from global packs at startup and from a world's packs
 when it opens; a server sends its own to players (1.9.0). Damage types and trades are server-only and read again on `/reload`.
+
+#### Songs
+
+`/give @s stick[jukebox_playable="my:song"]`, a loot table or a recipe makes an item that plays a song. It goes into a
+jukebox like a disc, by hand or by hopper, and comes out as it went in. The tooltip shows the song's description, and "Now
+Playing" does too. The comparator gives the song's `comparator_output`. The song ends after `length_in_seconds`: the
+notes and the redstone signal stop, and a hopper below takes the item. Players who come near later see the item in the
+jukebox but hear nothing until it is played again, as in today's game. The sound comes from the resource pack's
+`sounds.json`; it plays as a stream and several jukeboxes play at once.
+
+### Screen effects and shaders
+
+Resource packs' `post_effect/*.json` (1.21.2 to 26.4) and the shaders they name run on 1.12.2's renderer, and so do the
+`shaders/core` files of packs for 1.17 to 26.4.
+
+- `/posteffect add` takes any id the player's packs have. All of a player's effects show at once, in the order they were
+  added, as in 26.3 and 26.4. `minecraft:end_of_frame` needs no command: a pack that has it always shows it.
+- A pack can also replace `creeper`, `spider` and `invert` (what a spectated mob sees), `entity_outline` (glowing) and
+  `blur` (behind menus).
+- Effects that read the depth (fog, outlines) get the world's.
+- Core shaders are used for what the pack changes: blocks, mobs, items, armor, particles, text, the GUI, sky, clouds, the
+  lightmap, the block outline, beacon beams, glint and so on. The rest is drawn as ever.
+- The shaders' own language (GLSL 1.50 and later) is used where the driver has it; otherwise they are translated to 1.12.2's
+  (1.20). A shader the driver refuses is logged once and left out.
+- With an OptiFine shader pack on, core shaders are off and effects still show.
+- Not drawn: `transparency` (1.12.2 has no Fabulous graphics). Clouds of 1.21.6 and later packs need a driver with GLSL 1.50.
+  Clouds of 1.21.2 to 1.21.5 packs fade by the render distance, as those versions drew them.
+- F3 lists the effects that show ("Post Effects", off until turned on in Debug Options).
 
 In JEI or HEI, each smithing template's trim page cycles through every trimmable armor piece in every trim material
 that some item makes, pack materials included, and the result slot and armor stand show the piece trimmed by what

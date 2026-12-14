@@ -1,172 +1,297 @@
 package com.exiledradio.backportcore.mcfunction.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.client.posteffect.CoreShaders;
+import com.exiledradio.backportcore.client.posteffect.OutlineChain;
+import com.exiledradio.backportcore.client.posteffect.PackEffects;
 import com.exiledradio.backportcore.mcfunction.PostEffects;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.EntityRenderer;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.resources.IReloadableResourceManager;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManagerReloadListener;
 import net.minecraft.client.shader.ShaderGroup;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.monster.EntityCreeper;
+import net.minecraft.entity.monster.EntityEnderman;
+import net.minecraft.entity.monster.EntitySpider;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.client.event.RenderWorldLastEvent;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
- * {@code /posteffect} on the client: 26.3's {@code LocalPlayer.setActivePostEffects} and the part of
- * {@code GameRenderer} that draws them, on 1.12.2's {@code EntityRenderer}, which holds one shader group.
- * <ul>
- * <li>26.3 draws every requested effect in turn (the player's, in order of adding, then the spectated mob's). Here only
- * one can show: the most recently added one that loads, the one 26.3 draws last of the player's. Removing it brings
- * back the one before.</li>
- * <li>A shader group Core did not load (1.12.2's own for a spectated creeper, spider or enderman, or another mod's)
- * is left alone and wins: 26.3 draws the spectated mob's effect after the player's. Core's comes back once the slot is
- * free (1.12.2 also drops the group on F5 and on a resource reload; it is loaded again the next tick).</li>
- * <li>Each id goes through {@link PostEffects#SHADERS}; an id with no entry loads {@code ns:shaders/post/path.json} if
- * a resource pack has one. An id that loads nothing is warned about once and skipped until the next resource reload,
- * as 26.3's {@code failedPostEffects}.</li>
- * <li>F4 is 1.12.2's shader on/off key: it hides Core's effect too, until the effect changes.</li>
- * </ul>
+ * Post effects on the client: 26.4's {@code LocalPlayer.setActivePostEffects} and {@code GameRenderer}'s
+ * {@code requestedPostEffects}. Each frame with a world, after the hand and the outlines and before the GUI (patch P193),
+ * every one of these is drawn, one on top of the other:
+ * <ol>
+ * <li>{@code minecraft:end_of_frame}, when a resource pack has it;</li>
+ * <li>the player's ({@code /posteffect}), in order of adding;</li>
+ * <li>the spectated creeper's, spider's or enderman's: 1.12.2's own shader, as ever after Core's, or a resource pack's
+ * {@code post_effect} file of that name. F4 hides this one only.</li>
+ * </ol>
+ * An id is a resource pack's {@code post_effect} file ({@link PackEffects}), else vanilla's, else one of
+ * {@link PostEffects#SHADERS} (Core's stand-ins for a pack whose resources are not here). One that does not exist or does
+ * not work is warned about once and skipped until the next resource reload, as {@code failedPostEffects}.
  */
 public final class PostEffectsClient {
 
+    private static final String END_OF_FRAME = "minecraft:end_of_frame";
+
     /** What the server last sent ({@code LocalPlayer.postEffects}). */
     static List<String> active = Collections.emptyList();
-    /** Ids that loaded nothing, until the next resource reload. */
+    /** Skipped until the next resource reload. */
     static final Set<String> FAILED = new HashSet<String>();
-    /** The group Core loaded, while it is still the renderer's. */
-    static ShaderGroup ours;
-    static String oursId;
+    /** The ids drawn last frame ({@code appliedPostEffects}). */
+    static volatile List<String> applied = Collections.emptyList();
+
+    /** Stand-ins in use: 1.12.2's shader groups. */
+    private static final Map<String, ShaderGroup> GROUPS = new HashMap<String, ShaderGroup>();
+    private static int groupWidth;
+    private static int groupHeight;
+    /** The spectated mob whose 1.12.2 shader gave way to a pack's, and the pack's. */
+    private static Entity spectated;
+    private static String spectatedEffect;
+    private static boolean reflected = true;
+    private static List<String> sent = Collections.emptyList();
+
+    /** {@code getAppliedPostEffects}: F3's "Post Effects". */
+    public static List<String> applied() {
+        return applied;
+    }
 
     private PostEffectsClient() {
     }
 
     public static void init() {
         MinecraftForge.EVENT_BUS.register(new PostEffectsClient());
+        CoreShaders.init();
         PostEffects.client = ids -> {
             List<String> copy = new ArrayList<String>(ids);
-            Minecraft.getMinecraft().addScheduledTask(() -> {
-                active = copy;
-                update();
-            });
+            Minecraft.getMinecraft().addScheduledTask(() -> active = copy);
         };
         if (Minecraft.getMinecraft().getResourceManager() instanceof IReloadableResourceManager) {
             ((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager())
-                    .registerReloadListener((IResourceManagerReloadListener) manager -> FAILED.clear());
+                    .registerReloadListener((IResourceManagerReloadListener) manager -> {
+                        FAILED.clear();
+                        PackEffects.clear();
+                        CoreShaders.reload();
+                        groups();
+                        spectated = null;
+                        sent = Collections.emptyList();
+                    });
         }
+    }
+
+    private static void groups() {
+        for (ShaderGroup g : GROUPS.values()) {
+            g.deleteShaderGroup();
+        }
+        GROUPS.clear();
     }
 
     @SubscribeEvent
     public void tick(TickEvent.ClientTickEvent event) {
-        if (event.phase == TickEvent.Phase.END) {
-            update();
+        if (event.phase != TickEvent.Phase.END) {
+            return;
         }
-    }
-
-    static void update() {
         Minecraft mc = Minecraft.getMinecraft();
-        EntityRenderer r = mc.entityRenderer;
-        if (r == null) {
-            return;
-        }
-        ShaderGroup current = r.getShaderGroup();
-        if (ours != null && current != ours) {
-            // Replaced or dropped by 1.12.2 (F5, spectating, a reload) or another mod: no longer Core's to delete.
-            ours = null;
-            oursId = null;
-        }
+        OutlineChain.install(mc);
         if (mc.world == null || mc.player == null) {
-            if (!active.isEmpty()) {
-                active = Collections.emptyList();
-            }
-            stop(r);
+            active = Collections.emptyList();
+            applied = Collections.emptyList();
+            spectated = null;
             return;
         }
-        if (current != null && current != ours) {
-            return;
-        }
-        if (!OpenGlHelper.shadersSupported) {
-            stop(r);
-            return;
-        }
-        for (int i = active.size() - 1; i >= 0; i--) {
-            String id = active.get(i);
-            if (FAILED.contains(id)) {
-                continue;
+        // The server suggests what this client can draw, as 26.4's own client does.
+        if (sent.isEmpty() && mc.player.ticksExisted > 20) {
+            List<String> ids = new ArrayList<String>(PackEffects.ids());
+            for (String id : PostEffects.SHADERS.keySet()) {
+                if (!ids.contains(id) && id.startsWith("minecraft:")) {
+                    ids.add(id);
+                }
             }
-            if (id.equals(oursId)) {
-                return;
-            }
-            stop(r);
-            if (load(r, id)) {
-                return;
-            }
-            FAILED.add(id);
+            sent = ids;
+            PostEffects.available(ids);
         }
-        stop(r);
     }
 
-    private static void stop(EntityRenderer r) {
-        if (ours != null && r.getShaderGroup() == ours) {
-            r.stopUseShader();
-        }
-        ours = null;
-        oursId = null;
+    @SubscribeEvent
+    public void left(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
+        Minecraft.getMinecraft().addScheduledTask(() -> {
+            active = Collections.emptyList();
+            sent = Collections.emptyList();
+        });
     }
 
-    /** Loads the id's first 1.12.2 shader that works; false (with 26.3's warning) when none does. */
-    private static boolean load(EntityRenderer r, String id) {
-        List<ResourceLocation> shaders = shaders(id);
-        if (shaders.isEmpty()) {
+    /** {@code requestedPostEffects} without the failed ones. */
+    private static List<String> requested(Minecraft mc) {
+        List<String> out = new ArrayList<String>();
+        if (PackEffects.inPack(END_OF_FRAME)) {
+            out.add(END_OF_FRAME);
+        }
+        out.addAll(active);
+        if (spectatedEffect != null && spectated != null && mc.getRenderViewEntity() == spectated && useShader(mc.entityRenderer)) {
+            out.add(spectatedEffect);
+        }
+        out.removeAll(FAILED);
+        return out;
+    }
+
+    /** The world's depth, for effects that read it: 1.12.2 clears it for the hand right after this event. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public void worldDrawn(RenderWorldLastEvent event) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.player != null && OpenGlHelper.shadersSupported && OpenGlHelper.isFramebufferEnabled()) {
+            for (String id : requested(mc)) {
+                if (PackEffects.usesDepth(id)) {
+                    PackEffects.captureDepth();
+                    return;
+                }
+            }
+        }
+    }
+
+    /** P193, every frame with a world. */
+    public static void draw() {
+        CoreShaders.worldDone();
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.world == null || mc.player == null) {
+            return;
+        }
+        try {
+            spectate(mc);
+            List<String> ids = requested(mc);
+            if (ids.isEmpty() && applied.isEmpty()) {
+                return;
+            }
+            List<String> drawn = new ArrayList<String>();
+            if (!OpenGlHelper.shadersSupported || !OpenGlHelper.isFramebufferEnabled()) {
+                for (String id : ids) {
+                    BackportCore.LOGGER.warn("Post effect {}: this game draws without framebuffers (Video Settings, or the driver), so it does not show", id);
+                    FAILED.add(id);
+                }
+                ids = Collections.emptyList();
+            }
+            if (!GROUPS.isEmpty() && (groupWidth != mc.displayWidth || groupHeight != mc.displayHeight)) {
+                groups();
+            }
+            for (String id : ids) {
+                if (one(mc, id)) {
+                    drawn.add(id);
+                } else {
+                    FAILED.add(id);
+                }
+            }
+            for (String id : applied) {
+                if (!drawn.contains(id)) {
+                    PackEffects.closeTargets(id);
+                    ShaderGroup g = GROUPS.remove(id);
+                    if (g != null) {
+                        g.deleteShaderGroup();
+                    }
+                }
+            }
+            applied = drawn;
+        } finally {
+            PackEffects.endFrame();
+        }
+    }
+
+    private static boolean one(Minecraft mc, String id) {
+        if (PackEffects.exists(id)) {
+            if (PackEffects.draw(id)) {
+                return true;
+            }
+        } else if (!PostEffects.SHADERS.containsKey(id)) {
             BackportCore.LOGGER.warn("Requested post effect does not exist: {}", id);
             return false;
         }
-        for (ResourceLocation shader : shaders) {
-            try {
-                r.loadShader(shader);
-            } catch (RuntimeException e) {
-                BackportCore.LOGGER.warn("Post effect {}: {} did not load", id, shader, e);
-                continue;
+        ShaderGroup g = GROUPS.get(id);
+        if (g == null) {
+            g = load(mc, id);
+            if (g == null) {
+                return false;
             }
-            if (r.getShaderGroup() != null) {
-                ours = r.getShaderGroup();
-                oursId = id;
-                BackportCore.LOGGER.info("Post effect {}: {}", id, shader);
-                return true;
-            }
-            BackportCore.LOGGER.info("Post effect {}: {} did not load, trying the next", id, shader);
+            GROUPS.put(id, g);
         }
-        BackportCore.LOGGER.warn("Failed to load post effect {} ({})", id, shaders);
-        return false;
+        GlStateManager.matrixMode(5890);
+        GlStateManager.pushMatrix();
+        GlStateManager.loadIdentity();
+        g.render(mc.getRenderPartialTicks());
+        GlStateManager.popMatrix();
+        GlStateManager.matrixMode(5888);
+        mc.getFramebuffer().bindFramebuffer(true);
+        return true;
     }
 
-    static List<ResourceLocation> shaders(String id) {
-        List<ResourceLocation> out = new ArrayList<ResourceLocation>();
-        String[] mapped = PostEffects.SHADERS.get(id);
-        if (mapped != null) {
-            for (String s : mapped) {
-                out.add(new ResourceLocation(s));
+    /** The id's first 1.12.2 stand-in that works, or null. */
+    private static ShaderGroup load(Minecraft mc, String id) {
+        String[] shaders = PostEffects.SHADERS.get(id);
+        if (shaders == null || shaders.length == 0) {
+            return null;
+        }
+        for (String s : shaders) {
+            ResourceLocation shader = new ResourceLocation(s);
+            try (IResource ignored = mc.getResourceManager().getResource(shader)) {
+                ShaderGroup g = new ShaderGroup(mc.getTextureManager(), mc.getResourceManager(), mc.getFramebuffer(), shader);
+                g.createBindFramebuffers(mc.displayWidth, mc.displayHeight);
+                groupWidth = mc.displayWidth;
+                groupHeight = mc.displayHeight;
+                BackportCore.LOGGER.info("Post effect {}: {}", id, shader);
+                return g;
+            } catch (IOException | RuntimeException e) {
+                BackportCore.LOGGER.info("Post effect {}: {} did not load ({})", id, shader, e.toString());
             }
-            return out;
         }
-        int colon = id.indexOf(':');
-        ResourceLocation own = new ResourceLocation(colon < 0 ? "minecraft" : id.substring(0, colon),
-                "shaders/post/" + id.substring(colon + 1) + ".json");
-        try (IResource ignored = Minecraft.getMinecraft().getResourceManager().getResource(own)) {
-            out.add(own);
-        } catch (IOException | RuntimeException e) {
-            // No such shader: nothing to load.
+        BackportCore.LOGGER.warn("Failed to load post effect {}", id);
+        return null;
+    }
+
+    /** {@code checkEntityPostEffect}: a pack's own creeper, spider or invert file for the spectated mob. */
+    private static void spectate(Minecraft mc) {
+        Entity e = mc.getRenderViewEntity();
+        if (spectated != null && e != spectated) {
+            spectated = null;
         }
-        return out;
+        EntityRenderer r = mc.entityRenderer;
+        if (r.getShaderGroup() == null || e == null || e == mc.player) {
+            return;
+        }
+        String id = e instanceof EntityCreeper ? "minecraft:creeper" : e instanceof EntitySpider ? "minecraft:spider"
+                : e instanceof EntityEnderman ? "minecraft:invert" : null;
+        if (id != null && PackEffects.inPack(id) && !FAILED.contains(id)) {
+            r.stopUseShader();
+            spectated = e;
+            spectatedEffect = id;
+        }
+    }
+
+    /** F4 ({@code spectatedEntityEffectActive}). */
+    private static boolean useShader(EntityRenderer r) {
+        if (reflected) {
+            try {
+                return Boolean.TRUE.equals(ObfuscationReflectionHelper.getPrivateValue(EntityRenderer.class, r, "field_175083_ad"));
+            } catch (RuntimeException e) {
+                reflected = false;
+            }
+        }
+        return true;
     }
 }

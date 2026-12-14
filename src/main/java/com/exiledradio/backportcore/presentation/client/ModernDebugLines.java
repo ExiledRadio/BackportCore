@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import com.exiledradio.backportcore.mcfunction.client.PostEffectsClient;
+
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.server.integrated.IntegratedServer;
@@ -7,6 +9,7 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -57,6 +60,15 @@ public final class ModernDebugLines {
         Entity camera = lines.mc.getRenderViewEntity();
         if (facing >= 0 && camera != null) {
             lines.left.add(facing + 1, speed(camera));
+        }
+        // 26.4's "Post Effects", for 1.12.2's "Shader: ".
+        List<String> effects = PostEffectsClient.applied();
+        if (!effects.isEmpty()) {
+            int shader = DebugText.Lines.find(lines.left, "Shader:");
+            if (shader >= 0) {
+                lines.left.remove(shader);
+            }
+            lines.left.add("Post Effects: " + String.join(", ", effects));
         }
         edits++;
     }

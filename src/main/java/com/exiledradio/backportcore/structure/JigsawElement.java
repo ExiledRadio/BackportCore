@@ -173,6 +173,8 @@ public abstract class JigsawElement {
         final boolean legacy;
         @Nullable
         private List<ModernTemplate.Jigsaw> sorted;
+        /** The template they are of: {@code /reload} reads it again. */
+        private ModernTemplate sortedOf;
 
         Single(JsonObject json, String projection, ResourceLocation location, ModernProcessors.ProcessorList processors, boolean legacy) {
             super(json, projection);
@@ -197,13 +199,15 @@ public abstract class JigsawElement {
 
         @Override
         public List<Connector> connectors(BlockPos pos, Rotation rotation) {
+            ModernTemplate template = loadTemplate();
             List<ModernTemplate.Jigsaw> jigsaws = this.sorted;
-            if (jigsaws == null) {
+            if (jigsaws == null || this.sortedOf != template) {
                 // Today's StructureTemplate keeps blocks with data sorted by y, then x, then z.
-                jigsaws = new ArrayList<ModernTemplate.Jigsaw>(loadTemplate().jigsaws());
+                jigsaws = new ArrayList<ModernTemplate.Jigsaw>(template.jigsaws());
                 jigsaws.sort(Comparator.<ModernTemplate.Jigsaw>comparingInt(j -> j.pos.getY())
                         .thenComparingInt(j -> j.pos.getX()).thenComparingInt(j -> j.pos.getZ()));
                 this.sorted = jigsaws;
+                this.sortedOf = template;
             }
             TemplatePlacement placement = TemplatePlacement.of(rotation, Mirror.NONE);
             List<Connector> out = new ArrayList<Connector>(jigsaws.size());

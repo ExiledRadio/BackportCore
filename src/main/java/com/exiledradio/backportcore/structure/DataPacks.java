@@ -57,6 +57,9 @@ public final class DataPacks {
     private static final List<Root> DROP_INS = new ArrayList<Root>();
     /** The open world's packs that were on when it opened, for world generation's files only ({@link #worldOpened}). */
     private static volatile List<Root> worldRoots = Collections.emptyList();
+    /** The world's packs that are on now, for templates only, once {@code /reload} has read them again; else null. */
+    @Nullable
+    private static volatile List<Root> templateRoots;
     private static volatile List<PackRepository.Pack> worldPacks = Collections.emptyList();
     /** Each mod jar's {@code data/} files, read once per {@link #scanDropIns}. */
     private static final Map<File, List<String>> JAR_NAMES = new java.util.HashMap<File, List<String>>();
@@ -383,6 +386,10 @@ public final class DataPacks {
     private static List<Root> roots(String path) {
         List<Root> out = dropIns();
         List<Root> world = worldRoots;
+        List<Root> templates = templateRoots;
+        if (templates != null && worldgen(path) && !path.startsWith("worldgen/", path.indexOf('/', 5) + 1)) {
+            world = templates;
+        }
         if (!world.isEmpty() && worldgen(path)) {
             out.addAll(world);
         }
@@ -474,6 +481,24 @@ public final class DataPacks {
         }
     }
 
+    /**
+     * {@code /reload}: structure templates are read again, from the world's packs that are on now. They are the one thing
+     * of world generation today's game reads then ({@code StructureTemplateManager.onResourceManagerReload}); structures,
+     * sets, pools and processors stay until the world opens again. Since 1.9.0.
+     */
+    public static void reloadTemplates(List<PackRepository.Pack> packs) {
+        List<Root> out = new ArrayList<Root>();
+        for (PackRepository.Pack p : packs) {
+            Root root = p.enabled() && p.file.isDirectory() ? dataPackRoot(p) : null;
+            if (root != null) {
+                out.add(root);
+            }
+        }
+        templateRoots = Collections.unmodifiableList(out);
+        JigsawPools.forgetTemplates();
+        ModernTemplate.clearCache();
+    }
+
     /** @return true for {@code data/<ns>/worldgen/}, {@code structure/} and {@code structures/} */
     private static boolean worldgen(String path) {
         int slash = path.startsWith("data/") ? path.indexOf('/', 5) : -1;
@@ -497,6 +522,7 @@ public final class DataPacks {
                 used.add(p);
             }
         }
+        templateRoots = null;
         worldPacks = Collections.unmodifiableList(used);
         worldRoots = out.isEmpty() ? Collections.<Root>emptyList() : Collections.unmodifiableList(out);
     }

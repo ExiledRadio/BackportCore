@@ -247,6 +247,21 @@ final class WorldPackTests {
             new WorldPackSync.Events().onLogout(new PlayerEvent.PlayerLoggedOutEvent(remote));
         });
 
+        then(1, "worldpacks: structure templates on /reload", world -> {
+            ResourceLocation piece = new ResourceLocation("bcst", "reload_piece");
+            com.exiledradio.backportcore.structure.ModernTemplate.clearCache();
+            template(2);
+            server(world).getCommandManager().executeCommand(server(world), "reload");
+            check("worldpacks: a new template is found after /reload", width(piece) == 2, width(piece));
+            template(3);
+            check("worldpacks: a changed one waits for /reload", width(piece) == 2, width(piece));
+            server(world).getCommandManager().executeCommand(server(world), "reload");
+            check("worldpacks: and is read then", width(piece) == 3, width(piece));
+            check("worldpacks: the piece is gone", new File(pack(), "data/bcst/structure/reload_piece.nbt").delete());
+            server(world).getCommandManager().executeCommand(server(world), "reload");
+            check("worldpacks: a removed one goes", width(piece) == 0, width(piece));
+        });
+
         then(1, "worldpacks: the pack removed", world -> {
             delete(pack());
             PackRepository.reload();
@@ -257,6 +272,47 @@ final class WorldPackTests {
                     && !Tags.item("bcst:world_rocks").contains(new ItemStack(Blocks.COBBLESTONE)), WorldRecipes.ids());
             check("worldpacks: registry ids freed", CraftingManager.REGISTRY.getObjectById(serverIds.get(NEW)) == null, serverIds);
         });
+    }
+
+    private static int width(ResourceLocation id) {
+        return com.exiledradio.backportcore.structure.ModernTemplate.load(id).size().getX();
+    }
+
+    /** A row of that many stone blocks. */
+    private static void template(int width) throws IOException {
+        template(new File(pack(), "data/bcst/structure/reload_piece.nbt"), width);
+    }
+
+    static void template(File f, int width) throws IOException {
+        NBTTagCompound t = new NBTTagCompound();
+        t.setInteger("DataVersion", 3955);
+        NBTTagList size = new NBTTagList();
+        for (int i : new int[] {width, 1, 1}) {
+            size.appendTag(new net.minecraft.nbt.NBTTagInt(i));
+        }
+        t.setTag("size", size);
+        NBTTagCompound stone = new NBTTagCompound();
+        stone.setString("Name", "minecraft:stone");
+        NBTTagList palette = new NBTTagList();
+        palette.appendTag(stone);
+        t.setTag("palette", palette);
+        NBTTagList blocks = new NBTTagList();
+        for (int x = 0; x < width; x++) {
+            NBTTagCompound b = new NBTTagCompound();
+            b.setInteger("state", 0);
+            NBTTagList pos = new NBTTagList();
+            for (int i : new int[] {x, 0, 0}) {
+                pos.appendTag(new net.minecraft.nbt.NBTTagInt(i));
+            }
+            b.setTag("pos", pos);
+            blocks.appendTag(b);
+        }
+        t.setTag("blocks", blocks);
+        t.setTag("entities", new NBTTagList());
+        f.getParentFile().mkdirs();
+        try (java.io.FileOutputStream out = new java.io.FileOutputStream(f)) {
+            net.minecraft.nbt.CompressedStreamTools.writeCompressed(t, out);
+        }
     }
 
     private static net.minecraft.item.Item Item(net.minecraft.block.Block b) {

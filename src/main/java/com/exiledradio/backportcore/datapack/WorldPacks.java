@@ -86,6 +86,7 @@ public final class WorldPacks {
     public static void reload(@Nullable MinecraftServer server) {
         load(server == null ? FMLCommonHandler.instance().getMinecraftServerInstance() : server);
         com.exiledradio.backportcore.loot.LootModifiers.reload();
+        com.exiledradio.backportcore.structure.DataPacks.reloadTemplates(PackRepository.worldPacks());
     }
 
     private static void load(@Nullable MinecraftServer server) {
