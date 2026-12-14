@@ -42,7 +42,7 @@ public final class PostEffectCommands {
     /** {@code SuggestionProviders.POST_EFFECTS}: the post effects Core can draw, matched as {@code suggestResource}. */
     static final SuggestionProvider<Source> SUGGEST = (ctx, b) -> {
         String in = b.getRemaining().toLowerCase(Locale.ROOT);
-        for (String id : PostEffects.known()) {
+        for (String id : PostEffects.known(ctx.getSource().entity)) {
             String path = id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : null;
             if (id.startsWith(in) || path != null && path.startsWith(in)) {
                 b.suggest(id);

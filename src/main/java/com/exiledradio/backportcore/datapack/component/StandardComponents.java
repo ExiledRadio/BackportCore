@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.datapack.component;
 import com.exiledradio.backportcore.attribute.CoreAttributes;
 import com.exiledradio.backportcore.datapack.component.Components.Component;
 import com.exiledradio.backportcore.datapack.component.Components.Context;
+import com.exiledradio.backportcore.datapack.registry.JukeboxSongs;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.smithing.ArmorTrims;
 import com.exiledradio.backportcore.structure.ModernPalette;
@@ -273,6 +274,32 @@ public final class StandardComponents {
         reg("potion_contents", new PotionContents());
         reg("suspicious_stew_effects", new StewEffects());
         reg("attribute_modifiers", new AttributeModifiers());
+        reg("jukebox_playable", new Simple() {
+            public ItemStack write(ItemStack s, JsonElement v, Context ctx) {
+                // 26.x: the song's id; 1.21-1.21.4: {song, show_in_tooltip}.
+                hide(s, HIDE_OTHER, v);
+                String song = Components.full((v.isJsonObject() ? v.getAsJsonObject().get("song") : v).getAsString());
+                Components.unbag(s, "!" + JukeboxSongs.COMPONENT);
+                if (song.equals(JukeboxSongs.songId(s.getItem()))) {
+                    Components.unbag(s, JukeboxSongs.COMPONENT);
+                } else {
+                    Components.bag(s, JukeboxSongs.COMPONENT, new JsonPrimitive(song));
+                }
+                return s;
+            }
+
+            public void remove(ItemStack s) {
+                Components.unbag(s, JukeboxSongs.COMPONENT);
+                if (JukeboxSongs.playable(s)) {
+                    Components.bag(s, "!" + JukeboxSongs.COMPONENT, new JsonObject());
+                }
+            }
+
+            public JsonElement read(ItemStack s) {
+                String song = JukeboxSongs.songId(s);
+                return song == null || song.equals(JukeboxSongs.songId(s.getItem())) ? null : new JsonPrimitive(song);
+            }
+        });
         reg("custom_data", new Simple() {
             public ItemStack write(ItemStack s, JsonElement v, Context ctx) {
                 NBTTagCompound data = Nbt.compound(v);
@@ -1785,6 +1812,10 @@ public final class StandardComponents {
         if (ArmorTrims.PROVIDES_MATERIAL.equals(id) && !s.isEmpty()) {
             ArmorTrims.Material m = ArmorTrims.defaultMaterial(s);
             return m == null ? null : new JsonPrimitive(vanillaTrim(m.id.toString()));
+        }
+        if (JukeboxSongs.COMPONENT.equals(id)) {
+            String song = JukeboxSongs.songId(s);
+            return song == null ? null : new JsonPrimitive(song);
         }
         return null;
     }

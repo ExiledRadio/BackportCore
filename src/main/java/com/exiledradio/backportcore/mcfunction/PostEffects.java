@@ -92,6 +92,8 @@ public final class PostEffects {
     private static final Set<EntityPlayerMP> DIRTY = Collections.newSetFromMap(new WeakHashMap<EntityPlayerMP, Boolean>());
     /** For the self-test: the list each player was last sent. */
     private static final Map<EntityPlayerMP, List<String>> SENT = new WeakHashMap<EntityPlayerMP, List<String>>();
+    /** By player: what their client said it can draw. */
+    private static final Map<java.util.UUID, List<String>> AVAILABLE = new java.util.concurrent.ConcurrentHashMap<java.util.UUID, List<String>>();
     /** Set by the client: what the packet does there. */
     public static volatile ClientHandler client;
 
@@ -105,6 +107,7 @@ public final class PostEffects {
     static void init() {
         channel = NetworkRegistry.INSTANCE.newSimpleChannel(CHANNEL);
         channel.registerMessage(Packet.Handler.class, Packet.class, 0, Side.CLIENT);
+        channel.registerMessage(Available.Handler.class, Available.class, 1, Side.SERVER);
         FMLCommonHandler.instance().bus().register(new Events());
     }
 
@@ -192,12 +195,57 @@ public final class PostEffects {
         return DIRTY.contains(p);
     }
 
-    /** Today's suggestions: the ids Core knows how to draw. */
-    public static List<String> known() {
-        return new ArrayList<String>(SHADERS.keySet());
+    /**
+     * The ids to suggest: what the asking player's client has ({@code ShaderManager.getAvailablePostEffects}), else the
+     * ones Core knows.
+     */
+    public static List<String> known(@javax.annotation.Nullable net.minecraft.entity.Entity asking) {
+        List<String> theirs = asking instanceof EntityPlayerMP ? AVAILABLE.get(asking.getUniqueID()) : null;
+        return theirs != null ? theirs : new ArrayList<String>(SHADERS.keySet());
+    }
+
+    /** Client: tells the server what this client can draw. */
+    public static void available(List<String> ids) {
+        if (channel != null) {
+            channel.sendToServer(new Available(ids));
+        }
+    }
+
+    /** The post effects a client has, for suggestions. */
+    public static final class Available extends Packet {
+        private static final int MOST = 1024;
+
+        public Available() {
+        }
+
+        Available(List<String> ids) {
+            super(ids.size() > MOST ? ids.subList(0, MOST) : ids);
+        }
+
+        @Override
+        public void fromBytes(ByteBuf buf) {
+            int n = Math.min(MOST, ByteBufUtils.readVarInt(buf, 5));
+            ids = new ArrayList<String>();
+            for (int i = 0; i < n; i++) {
+                ids.add(ByteBufUtils.readUTF8String(buf));
+            }
+        }
+
+        public static final class Handler implements IMessageHandler<Available, IMessage> {
+            @Override
+            public IMessage onMessage(Available message, MessageContext ctx) {
+                AVAILABLE.put(ctx.getServerHandler().player.getUniqueID(), message.ids);
+                return null;
+            }
+        }
     }
 
     public static final class Events {
+        @SubscribeEvent
+        public void left(PlayerEvent.PlayerLoggedOutEvent event) {
+            AVAILABLE.remove(event.player.getUniqueID());
+        }
+
         @SubscribeEvent
         public void tick(TickEvent.PlayerTickEvent event) {
             if (event.phase == TickEvent.Phase.END && event.player instanceof EntityPlayerMP && DIRTY.contains(event.player)) {
@@ -227,7 +275,7 @@ public final class PostEffects {
         }
     }
 
-    public static final class Packet implements IMessage {
+    public static class Packet implements IMessage {
         List<String> ids = new ArrayList<String>();
 
         public Packet() {

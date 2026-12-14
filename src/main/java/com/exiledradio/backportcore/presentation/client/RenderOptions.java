@@ -65,9 +65,10 @@ public final class RenderOptions {
 
     // ---- P26: Cloud Distance (1.21.6) ----
 
-    /** @return the cloud distance in blocks, or -1 while 1.12.2's clouds stand */
+    /** @return the cloud distance in blocks (a pack's 26.4 clouds without the option: its default), or -1 while 1.12.2's clouds stand */
     static int cloudBlocks() {
-        return Presentation.CLOUD_RANGE.isShown() ? (int) Math.round(Presentation.CLOUD_RANGE.get()) * 16 : -1;
+        return Presentation.CLOUD_RANGE.isShown() ? (int) Math.round(Presentation.CLOUD_RANGE.get()) * 16
+                : com.exiledradio.backportcore.client.posteffect.CoreShaders.cloudFaces() ? 128 * 16 : -1;
     }
 
     /**

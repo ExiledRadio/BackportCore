@@ -249,6 +249,8 @@ public final class BackportCore {
         com.exiledradio.backportcore.boat.BoatNetwork.init();
         // 1.15's copy_to_clipboard click action, so tellraw keeps it (presentation/CopyToClipboard).
         com.exiledradio.backportcore.presentation.CopyToClipboard.init();
+        // Jukeboxes that play data packs' songs from any item (mechanics/Jukeboxes).
+        com.exiledradio.backportcore.mechanics.Jukeboxes.init();
         com.exiledradio.backportcore.gameevent.GameEventEmitters.addEntityPlacer(
                 stack -> stack.getItem() instanceof com.exiledradio.backportcore.boat.ItemWoodBoat);
         if (event.getSide().isClient()) {
@@ -284,6 +286,7 @@ public final class BackportCore {
             com.exiledradio.backportcore.command.swing.client.ClientSwings.init();
             // 26.3's /posteffect, drawn with 1.12.2's shader group (mcfunction/client/PostEffectsClient).
             com.exiledradio.backportcore.mcfunction.client.PostEffectsClient.init();
+            com.exiledradio.backportcore.mechanics.client.JukeboxClient.init();
             // 1.19.3's pick block on a spawner (creative/client/SpawnerPick).
             com.exiledradio.backportcore.creative.client.SpawnerPick.init();
         }
