@@ -95,6 +95,7 @@ public final class SelfTestRunner {
             VanillaWaterTests.schedule();
         }
         if (deep) {
+            FluidReadTests.schedule();
             DeepWaterTests.schedule();
         }
     }

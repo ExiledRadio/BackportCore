@@ -266,6 +266,9 @@
     settings say "Off, nothing is registered". Structures and worlds that use the block still have it (`SuppliedBlocks.switchedOff`).
 *   Advancements about a backport's switched-off things are left out with one log line; Forge logged an error and a stack
     trace for each, 108 with everything off (P210, `advancement.OffAdvancements`).
+*   With Fluidlogged API 3.3.3, the client could crash ("Tesselating block in world", `ArrayIndexOutOfBoundsException` in
+    `FluidStateCapabilityVanilla`) when a chunk's last waterlogged block went while that chunk was being drawn. Its two reads are now safe
+    while the fluids change (P211, `waterlog.fluidlogged.FluidReads`); the bug is Fluidlogged API's own.
 *   `CampfireContent.hasSettings()`: whether Village & Pillage or Buzzy Bees keeps the campfire's settings.
 *   `tools/iconcheck/iconcheck.py`: a client check of every item's icon and name and every block placed and used, with every feature
     on, every feature off, and each one off.
