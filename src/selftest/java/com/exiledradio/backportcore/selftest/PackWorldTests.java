@@ -136,14 +136,17 @@ final class PackWorldTests {
                     return;
                 }
                 // Everything in one tick: no fluid flows and nothing grows before it is compared.
-                for (int x = -1; x <= SIDE; x++) {
-                    for (int z = -1; z <= SIDE; z++) {
-                        world.getChunkProvider().provideChunk(x, z);
-                    }
+                // The order shows where two chunks' features meet, as it does between two runs of 26.4: another one, another world.
+                String way = System.getProperty("backportcore.selftest.packworlds.order", "x");
+                int last = SIDE + 2;
+                for (int i = 0; i < last * last; i++) {
+                    int n = way.startsWith("-") ? last * last - 1 - i : i;
+                    boolean across = way.endsWith("z");
+                    world.getChunkProvider().provideChunk((across ? n % last : n / last) - 1, (across ? n / last : n % last) - 1);
                 }
                 try {
                     BackportCore.LOGGER.info("SELFTEST packworlds {} against 26.4: {}", d.id, PackWorldCheck.real(world, regions, 0, 0, SIDE));
-                    String biomes = PackWorldCheck.biomes(world, regions.get(0), 0, 0, SIDE);
+                    String biomes = PackWorldCheck.biomes(world, regions.get(regions.size() - 1), 0, 0, SIDE);
                     SelfTestRunner.check("packworlds: every block of " + d.id + " has 26.4's biome", biomes.startsWith("0 of "), biomes);
                 } catch (Exception e) {
                     SelfTestRunner.check("packworlds: " + d.id + " against 26.4", false, e);

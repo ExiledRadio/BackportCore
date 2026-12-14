@@ -568,7 +568,7 @@ final class Starts {
         int x = (chunkX << 4) + random.nextInt(16);
         int z = (chunkZ << 4) + random.nextInt(16);
         int sea = this.level.seaLevel();
-        int y = HeightProviders.read(m.json.get("height")).sample(random, new HeightProviders.Context(this.level.minY, this.level.height, sea));
+        int y = HeightProviders.read(m.json.get("height")).sample(random, this.heights());
         byte[] column = this.level.whole(x, z);
         while (y > sea) {
             boolean air = this.block(column, y) == 0;
@@ -578,6 +578,11 @@ final class Starts {
             }
         }
         return y > sea && this.in(m, x, y, z) ? new BlockPos(x, y, z) : null;
+    }
+
+    private HeightProviders.Context heights() {
+        com.exiledradio.backportcore.worldgen.pack.gen.Numbers.Heights h = this.level.heights();
+        return new HeightProviders.Context(h.minY, h.height, h.seaLevel);
     }
 
     private int block(byte[] column, int y) {
@@ -610,8 +615,7 @@ final class Starts {
             return false;
         }
         Random random = StructureRandoms.start(this.seed, chunkX, chunkZ);
-        int y = !m.json.has("start_height") ? 0 : HeightProviders.read(m.json.get("start_height")).sample(random,
-                new HeightProviders.Context(this.level.minY, this.level.height, this.level.seaLevel()));
+        int y = !m.json.has("start_height") ? 0 : HeightProviders.read(m.json.get("start_height")).sample(random, this.heights());
         int rotation = random.nextInt(4);
         int total = 0;
         for (JsonElement e : known.getAsJsonArray()) {

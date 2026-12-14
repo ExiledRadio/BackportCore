@@ -196,6 +196,10 @@ public final class PackWorldCheck {
                         String theirs = palette.getStringTagAt(data == null ? 0 : (int) (data[i / per] >>> i % per * bits & (1L << bits) - 1L));
                         theirs = theirs.indexOf(':') < 0 ? "minecraft:" + theirs : theirs;
                         String ours = com.exiledradio.backportcore.advancement.AdventuringTime.standingIn(world, pos.setPos(cx << 4 | i & 15, sy + (i >> 8), cz << 4 | i >> 4 & 15));
+                        if (!PackWorlds.generator(world).generates(theirs)) {
+                            // put there by a command of the comparison
+                            continue;
+                        }
                         all++;
                         seen.add(theirs);
                         if (!theirs.equals(ours)) {
@@ -227,6 +231,7 @@ public final class PackWorldCheck {
         java.util.Map<String, String> where = new java.util.HashMap<String, String>();
         java.util.Set<Integer> columns = new java.util.HashSet<Integer>();
         java.util.Map<java.io.File, net.minecraft.world.chunk.storage.RegionFile> files = new java.util.HashMap<java.io.File, net.minecraft.world.chunk.storage.RegionFile>();
+        StringBuilder list = new StringBuilder();
         long all = 0;
         long first = 0;
         long self = 0;
@@ -282,11 +287,14 @@ public final class PackWorldCheck {
                         columns.add((cx - x0 << 4 | i & 15) << 16 | (cz - z0 << 4 | i >> 4 & 15));
                         String pair = theirs.toString().replaceAll("waterlogged=false,?", "").replace(",]", "]") + " -> " + is + (agree ? "" : " ~");
                         pairs.merge(pair, 1, Integer::sum);
+                        list.append(pos.getX()).append(' ').append(pos.getY()).append(' ').append(pos.getZ()).append(' ').append(pair).append('\n');
                         where.merge(pair, pos.getX() + " " + pos.getY() + " " + pos.getZ(), (a, b) -> a.length() < 60 ? a + "; " + b : a);
                     }
                 }
             }
         }
+        java.nio.file.Files.write(new java.io.File("packworlds-wrong-" + world.provider.getDimension() + ".txt").toPath(),
+                list.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
         List<String> order = new java.util.ArrayList<String>(pairs.keySet());
         order.sort((a, b) -> pairs.get(b) - pairs.get(a));
         StringBuilder out = new StringBuilder().append(wrong).append(" of ").append(all).append(" blocks are in none of ").append(regions.size())

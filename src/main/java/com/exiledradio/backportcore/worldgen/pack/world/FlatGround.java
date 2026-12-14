@@ -34,7 +34,8 @@ final class FlatGround implements Ground {
         this.layers = layers;
         this.shown = debug ? BlockTable.states() : null;
         this.biomes = new ChunkBiomes(source, null, seed, minY, height);
-        this.heights = new Numbers.Heights(minY, height, SEA_LEVEL);
+        // Today's flat generator says it begins at 0, wherever its layers do.
+        this.heights = new Numbers.Heights(Math.max(minY, 0), Math.min(height, 384), SEA_LEVEL);
         this.random = new Rng.Xoro(seed).positional().named("minecraft:worldgen_region_random").positional();
         this.minY = minY;
         this.height = height;

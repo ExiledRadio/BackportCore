@@ -621,7 +621,7 @@ public final class DataFeatures {
             case "minecraft:height_range": {
                 HeightProviders.Height height = HeightProviders.read(o.get("height"));
                 return (world, random, pos, out) ->
-                        out.accept(new BlockPos(pos.getX(), height.sample(random, DataStructures.context(world)), pos.getZ()));
+                        out.accept(new BlockPos(pos.getX(), height.sample(random, DataStructures.terrain(world)), pos.getZ()));
             }
             case "minecraft:in_square":
                 return (world, random, pos, out) -> {
@@ -820,7 +820,7 @@ public final class DataFeatures {
                 HeightProviders.Anchor min = HeightProviders.Anchor.read(o.get("min_inclusive"));
                 HeightProviders.Anchor max = HeightProviders.Anchor.read(o.get("max_inclusive"));
                 return (world, pos) -> {
-                    HeightProviders.Context c = DataStructures.context(world);
+                    HeightProviders.Context c = DataStructures.terrain(world);
                     return pos.getY() >= min.resolve(c) && pos.getY() <= max.resolve(c);
                 };
             }

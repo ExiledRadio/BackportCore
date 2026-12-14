@@ -141,7 +141,10 @@ A pack's dimensions, biomes and terrain generate as in 26.4, from the same seed.
 - A pack that changes the overworld, the nether or the end (its dimension file, its noise settings, one of its biomes or
   features) makes all of that dimension as 26.4 does, not only the part it changes. Dimensions no pack changes generate
   as they do without packs.
-- A dimension type's light, ceiling, scale, fixed time, sky, bed rule, monster light and attributes apply, and its timelines change
+- Biomes are 26.4's block by block, caves included: 1.12.2's one biome per column is the surface's, and F3, `/locate`, `/fillbiome`,
+  colors and mobs go by the block's own.
+- A dimension type's light, ceiling, scale, fixed time, sky, bed rule, monster light and attributes apply (raids and patrols with
+  Villager Backport, respawn anchors, piglins and hoglins with Nether Update Backport), and its timelines change
   them with the time (sun, moon phase, stars, sky, fog, clouds, light, sounds, beds, burning). A type of 1.21.11 or later that doesn't
   name `minecraft:day` has no day, as in 26.4.
 - A dimension that has chunks already stays as it was; with `dataPacks.existingWorlds` its new chunks are the pack's. A dimension made by a pack keeps its number and biomes when the
@@ -160,9 +163,10 @@ Not as in 26.4:
 - Nothing is placed below y -64 or above y 319 (0 and 255 without Caves & Cliffs Backport), whatever the pack's heights.
 - The lowest five layers of a world cut at the bottom are the pack's lowest five, so its bedrock floor is still there.
 - Noise settings from before 1.18.2 are refused, as 26.4 refuses them. Biomes and features of 1.16 and 1.17 are read.
-- Structures another backport owns (ancient city, trial chambers, trail ruins and so on) need that backport.
-- `infiniburn`, `fast_lava` apart from `water_evaporates`, respawn anchors, raids, patrols, piglins and snow golems go by 1.12.2's and the
-  backports' own rules for the dimension. The moon stands opposite the sun.
+- Structures another backport owns (ancient city, trial chambers, trail ruins and so on) need that backport. Core says where
+  they start, in every dimension a pack makes.
+- `infiniburn`, `fast_lava` apart from `water_evaporates`, and snow golems go by 1.12.2's own rules for the dimension.
+  The moon stands opposite the sun.
 - A timeline's clock is the world time, whichever clock it names.
 
 ### Registries

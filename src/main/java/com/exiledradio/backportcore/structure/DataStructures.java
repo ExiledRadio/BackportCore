@@ -996,7 +996,20 @@ public final class DataStructures {
     /** The world's heights for the start height ({@code WorldGenerationContext}). */
     static HeightProviders.Context context(World world) {
         int min = WorldHeights.minY(world);
-        return new HeightProviders.Context(min, WorldHeights.maxYExclusive(world) - min, world.getSeaLevel());
+        int max = WorldHeights.maxYExclusive(world);
+        if (com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.makes(world)) {
+            // Those the pack's dimension has, also where this world has fewer: what starts there is the same.
+            int[] h = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.heights(world.provider.getDimension());
+            min = h[0];
+            max = h[1];
+        }
+        return new HeightProviders.Context(min, max - min, world.getSeaLevel());
+    }
+
+    /** The heights a start or a feature counts from: where data packs make the world, its terrain's and not the dimension's. */
+    static HeightProviders.Context terrain(World world) {
+        int[] h = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.terrain(world);
+        return h == null ? context(world) : new HeightProviders.Context(h[0], h[1], h[2]);
     }
 
     /**
@@ -1130,8 +1143,8 @@ public final class DataStructures {
     /** {@code JigsawStructure.findGenerationPoint} and {@code JigsawPlacement.addPieces} up to the stub. */
     @Nullable
     static Choice stub(JigsawDef def, World world, int chunkX, int chunkZ, Random random, Probe probe) {
+        int height = def.startHeight.sample(random, terrain(world));
         HeightProviders.Context ctx = context(world);
-        int height = def.startHeight.sample(random, ctx);
         BlockPos position = new BlockPos(chunkX << 4, height, chunkZ << 4);
         Map<String, String> aliases = def.aliases.resolve(world.getSeed(), position);
         Rotation rotation = Rotation.values()[random.nextInt(Rotation.values().length)];
@@ -1185,8 +1198,8 @@ public final class DataStructures {
         start.offset(0, bottomY - oldGround, 0);
         if (def.paddingBottom != 0 || def.paddingTop != 0) {
             StructureBoundingBox b = start.getBoundingBox();
-            int bottom = padding(def.paddingBottom, ctx);
-            int top = padding(def.paddingTop, ctx);
+            int bottom = padding(def.paddingBottom, ctx, world);
+            int top = padding(def.paddingTop, ctx, world);
             if (b.minY < minY + bottom || b.maxY > maxY - top) {
                 return null;
             }
@@ -1199,8 +1212,8 @@ public final class DataStructures {
      * A {@code dimension_padding} in this world. Packs write it for today's 384-block overworld (y -64 to 319); a world
      * that does not reach y -64 (1.12.2's 256 blocks) scales it, as {@link HeightProviders.Context#absolute} moves heights.
      */
-    static int padding(int padding, HeightProviders.Context ctx) {
-        return ctx.minY <= -64 ? padding : padding * ctx.height / 384;
+    static int padding(int padding, HeightProviders.Context ctx, World world) {
+        return ctx.minY <= -64 || com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.makes(world) ? padding : padding * ctx.height / 384;
     }
 
     /** The pieces of a choice, the start piece first: {@link ModernJigsaw} with 26.3's rules. */
@@ -1210,8 +1223,8 @@ public final class DataStructures {
         BlockPos p = c.position;
         int h = def.maxHorizontal;
         int v = def.maxVertical;
-        int low = Math.max(p.getY() - v, ctx.minY + padding(def.paddingBottom, ctx));
-        int highExclusive = Math.min(p.getY() + v + 1, ctx.minY + ctx.height - padding(def.paddingTop, ctx));
+        int low = Math.max(p.getY() - v, ctx.minY + padding(def.paddingBottom, ctx, world));
+        int highExclusive = Math.min(p.getY() + v + 1, ctx.minY + ctx.height - padding(def.paddingTop, ctx, world));
         StructureBoundingBox bounds = new StructureBoundingBox(p.getX() - h, low, p.getZ() - h, p.getX() + h, highExclusive - 1, p.getZ() + h);
         return ModernJigsaw.<Piece>of((e, pos, g, r, b) -> new Piece(e, pos, g, r, b, def.applyWaterlogging))
                 .maxDepth(def.size).expansionHack(def.expansionHack).priorities(true).namelessFeatures(true)
