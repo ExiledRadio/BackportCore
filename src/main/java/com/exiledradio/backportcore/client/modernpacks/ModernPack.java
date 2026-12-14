@@ -1031,6 +1031,21 @@ public final class ModernPack extends net.minecraft.client.resources.AbstractRes
 
     /** @return the version this pack is read as (its newest format's), or null when that is not a version */
     @Nullable
+    /** Adds {@code ns:path} of every {@code assets/<ns>/<folder><path><suffix>}, in any overlay. */
+    void list(String folder, String suffix, Set<String> out) {
+        for (String name : files.names()) {
+            int assets = name.startsWith("assets/") ? 0 : name.indexOf("/assets/") + 1;
+            if (assets == 0 && !name.startsWith("assets/") || !name.endsWith(suffix)) {
+                continue;
+            }
+            String rest = name.substring(assets + "assets/".length());
+            int slash = rest.indexOf('/');
+            if (slash > 0 && rest.startsWith(folder, slash + 1)) {
+                out.add(rest.substring(0, slash) + ":" + rest.substring(slash + 1 + folder.length(), rest.length() - suffix.length()));
+            }
+        }
+    }
+
     /** @return the newest pack format the pack says it supports */
     public int newestFormat() {
         return newest;

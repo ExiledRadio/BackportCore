@@ -366,6 +366,11 @@ public final class JigsawPools {
         return found;
     }
 
+    /** Where each template was found is looked up again ({@code /reload}). */
+    static synchronized void forgetTemplates() {
+        TEMPLATES.clear();
+    }
+
     /** Drops every pool and list read, so a test or a resource reload reads files again. */
     public static synchronized void clearCache() {
         DataFeatures.clearCache();

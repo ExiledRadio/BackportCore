@@ -152,6 +152,20 @@ public final class ModernPacks implements IResourceManagerReloadListener {
         return v == null ? pack : v;
     }
 
+    /**
+     * @return the ids ({@code ns:path}) of the picked modern packs' files {@code assets/<ns>/<folder><path><suffix>},
+     *         overlays' too
+     */
+    public static java.util.Set<String> files(String folder, String suffix) {
+        java.util.Set<String> out = new java.util.TreeSet<>();
+        for (ModernPack v : current.values()) {
+            if (v != null) {
+                v.list(folder, suffix, out);
+            }
+        }
+        return out;
+    }
+
     /** @return the modern view in place named {@code name} (an {@code IResource}'s pack name), or null */
     @Nullable
     public static ModernPack viewNamed(String name) {

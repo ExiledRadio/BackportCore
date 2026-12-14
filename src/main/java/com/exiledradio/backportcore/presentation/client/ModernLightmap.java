@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.asm.Asm;
+import com.exiledradio.backportcore.client.posteffect.CoreShaders;
 import com.exiledradio.backportcore.presentation.Darkness;
 import com.exiledradio.backportcore.presentation.LightmapColors;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
@@ -85,7 +86,8 @@ public final class ModernLightmap {
 
     /** P65: true when 26.1's lightmap was filled in, so {@code updateLightmap} returns. */
     public static boolean update(EntityRenderer renderer, float partialTicks) {
-        if (!VanillaRevisions.modernLightmap()) {
+        boolean pack = CoreShaders.lightmap();
+        if (!pack && !VanillaRevisions.modernLightmap()) {
             return false;
         }
         Minecraft mc = Minecraft.getMinecraft();
@@ -101,7 +103,12 @@ public final class ModernLightmap {
             mc.profiler.startSection("lightTex");
             fill(mc, world, player, partialTicks, torchFlickerX.getFloat(renderer), bossColor.getFloat(renderer),
                     bossColorPrev.getFloat(renderer), (int[]) colors.get(renderer));
-            ((DynamicTexture) texture.get(renderer)).updateDynamicTexture();
+            if (pack) { // a resource pack's core/lightmap
+                CoreShaders.lightmap(INPUTS, world.provider.isNether(), world.provider.getDimensionType() == DimensionType.THE_END,
+                        (DynamicTexture) texture.get(renderer), (int[]) colors.get(renderer));
+            } else {
+                ((DynamicTexture) texture.get(renderer)).updateDynamicTexture();
+            }
             updateNeeded.setBoolean(renderer, false);
             mc.profiler.endSection();
             frames++;

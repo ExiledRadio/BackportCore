@@ -2,26 +2,34 @@ package com.exiledradio.backportcore.datapack.registry;
 
 import com.exiledradio.backportcore.datapack.PackFormat;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemRecord;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.MathHelper;
+import net.minecraftforge.common.util.Constants;
 
 import javax.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Jukebox songs ({@code jukebox_song/}, 1.21+): each disc's length and comparator signal. Core ships 26.3's files;
- * a disc's song is found by its item's name ({@code record_13} plays {@code minecraft:13},
- * {@code music_disc_otherside} plays {@code minecraft:otherside}) or bound with {@link #bind}.
+ * Jukebox songs ({@code jukebox_song/}, 1.21+): sound, description, length and comparator signal. Core ships 26.3's
+ * files. What a stack plays, as in 26.4:
+ * <ul>
+ *   <li>the song its {@code jukebox_playable} component names, whatever the item (kept in the stack's
+ *       {@link #COMPONENT_BAG});</li>
+ *   <li>else its item's own: {@code record_13} plays {@code minecraft:13}, {@code music_disc_otherside}
+ *       {@code minecraft:otherside}, or what {@link #bind} says;</li>
+ *   <li>nothing when the component was taken off ({@code !jukebox_playable}) or names a song no pack has.</li>
+ * </ul>
  *
- * <p>A data pack's file over a song changes its {@code length_in_seconds} (Game Drops' playlists move on after it)
- * and {@code comparator_output} (a jukebox's signal, Core's P41). A new song needs an item to play it, which 1.12.2's
- * records cannot be made from data: it loads, and nothing plays it. Read at load complete from global packs and the
- * jars; the server uses both values, so a world's packs are not read (the client shows the length too).
+ * <p>A song that comes from a component, or that a pack's file defines, is {@link #custom}: {@code mechanics.Jukeboxes}
+ * plays it. Every other disc plays as 1.12.2 and its mod have it.
  *
  * @since 1.9.0
  */
@@ -32,21 +40,33 @@ public final class JukeboxSongs {
         public final ResourceLocation soundEvent;
         public final float lengthInSeconds;
         public final int comparatorOutput;
+        /** Its name as today's text component; null for a song made without one. */
+        @Nullable
+        public final JsonElement description;
 
         public Song(ResourceLocation soundEvent, float lengthInSeconds, int comparatorOutput) {
+            this(soundEvent, lengthInSeconds, comparatorOutput, null);
+        }
+
+        public Song(ResourceLocation soundEvent, float lengthInSeconds, int comparatorOutput, @Nullable JsonElement description) {
             this.soundEvent = soundEvent;
+            this.description = description;
             this.lengthInSeconds = lengthInSeconds;
             this.comparatorOutput = comparatorOutput;
         }
 
         /** @return the length in ticks */
         public int lengthTicks() {
-            return Math.round(this.lengthInSeconds * 20.0F);
+            return MathHelper.ceil(this.lengthInSeconds * 20.0F);
         }
     }
 
     public static final DataRegistry<Song> REGISTRY = new DataRegistry<Song>("jukebox_song", false, JukeboxSongs::read,
             "jukebox_song");
+
+    /** The component, and the item tag compound that keeps it ({@code datapack.component.Components.BAG}). */
+    public static final String COMPONENT = "minecraft:jukebox_playable";
+    private static final String COMPONENT_BAG = "BCComponents";
 
     private static final Map<Item, String> BOUND = new HashMap<Item, String>();
 
@@ -62,10 +82,12 @@ public final class JukeboxSongs {
         ResourceLocation event = new ResourceLocation(sound != null ? sound.get("sound_id").getAsString()
                 : json.get("sound_event").getAsString());
         int out = Math.max(0, Math.min(15, json.get("comparator_output").getAsInt()));
-        if (format != null && existing == null && songItem(id.toString()) == null) {
-            notes.note("a new song: no disc of 1.12.2's plays it");
+        float length = json.get("length_in_seconds").getAsFloat();
+        if (!(length > 0.0F)) {
+            notes.skip("length_in_seconds must be above 0");
+            return null;
         }
-        return new Song(event, json.get("length_in_seconds").getAsFloat(), out);
+        return new Song(event, length, out, json.get("description"));
     }
 
     /** A disc of a backport whose name does not say its song. */
@@ -97,14 +119,65 @@ public final class JukeboxSongs {
         return REGISTRY.contains(id) ? id : null;
     }
 
-    /** @return the song a disc plays, or null */
+    /** @return the song id the stack's {@code jukebox_playable} component names, "" when it was taken off, null without one */
     @Nullable
-    public static Song song(ItemStack disc) {
-        if (disc == null || disc.isEmpty()) {
+    private static String component(ItemStack stack) {
+        NBTTagCompound tag = stack.getTagCompound();
+        if (tag == null || !tag.hasKey(COMPONENT_BAG, Constants.NBT.TAG_COMPOUND)) {
             return null;
         }
-        String id = songId(disc.getItem());
+        NBTTagCompound bag = tag.getCompoundTag(COMPONENT_BAG);
+        if (bag.hasKey("!" + COMPONENT)) {
+            return "";
+        }
+        String id = bag.hasKey(COMPONENT, Constants.NBT.TAG_STRING) ? bag.getString(COMPONENT)
+                : bag.getCompoundTag(COMPONENT).getString("song"); // 1.21-1.21.4's {song: "..."}
+        return id.isEmpty() ? null : DataRegistry.normalize(id);
+    }
+
+    /** @return the id of the song this stack plays (its component's, else its item's), or null; the song may be missing */
+    @Nullable
+    public static String songId(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return null;
+        }
+        String own = component(stack);
+        return own == null ? songId(stack.getItem()) : own.isEmpty() ? null : own;
+    }
+
+    /** @return the song a stack plays, or null */
+    @Nullable
+    public static Song song(ItemStack disc) {
+        String id = songId(disc);
         return id == null ? null : REGISTRY.get(id);
+    }
+
+    /**
+     * @return true when the song is today's data, not 1.12.2's disc: a component names it, or a pack's file defines the
+     *         disc's own song. {@code mechanics.Jukeboxes} plays those
+     */
+    public static boolean custom(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        if (component(stack) != null) {
+            return true;
+        }
+        String id = songId(stack.getItem());
+        return id != null && REGISTRY.fromPack(id);
+    }
+
+    /** 26.4's {@code isMusicDisc}: a jukebox takes it. A 1.12.2 disc whose song Core does not know counts. */
+    public static boolean playable(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        return component(stack) != null ? song(stack) != null : stack.getItem() instanceof ItemRecord;
+    }
+
+    /** @return true while a pack defines a song */
+    public static boolean packSongs() {
+        return !REGISTRY.packIds().isEmpty();
     }
 
     /** @return the song's length in ticks, or -1 when the disc's song is unknown */
@@ -114,29 +187,14 @@ public final class JukeboxSongs {
     }
 
     /**
-     * Core's P41: the comparator signal a data pack gave this disc's song, or -1 when no pack changed it (the disc's
+     * Core's P41: the comparator signal of a {@link #custom} song (0 when no pack has it), or -1 for any other disc (its
      * own or 1.12.2's answer stands).
      */
     public static int packSignal(ItemStack disc) {
-        if (disc == null || disc.isEmpty()) {
+        if (!custom(disc)) {
             return -1;
         }
-        String id = songId(disc.getItem());
-        if (id == null || !REGISTRY.fromPack(id)) {
-            return -1;
-        }
-        Song s = REGISTRY.get(id);
-        return s == null ? -1 : s.comparatorOutput;
-    }
-
-    /** @return a disc item that plays this song, or null */
-    @Nullable
-    private static Item songItem(String song) {
-        for (Item item : net.minecraftforge.fml.common.registry.ForgeRegistries.ITEMS) {
-            if (song.equals(songId(item))) {
-                return item;
-            }
-        }
-        return null;
+        Song s = song(disc);
+        return s == null ? 0 : s.comparatorOutput;
     }
 }

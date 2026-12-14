@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.client.posteffect.PackEffects;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 import com.exiledradio.backportcore.presentation.option.PresentationOption;
@@ -322,6 +323,11 @@ public final class MenuBackground {
         }
         blurredThisFrame = true;
         Framebuffer main = mc.getFramebuffer();
+        if (PackEffects.inPack("minecraft:blur") && PackEffects.draw("minecraft:blur")) { // a resource pack's own
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            blurFrames++;
+            return true;
+        }
         try {
             if (blur == null || blurMain != main || blurWidth != mc.displayWidth || blurHeight != mc.displayHeight) {
                 if (blur != null) {
