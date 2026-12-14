@@ -25,9 +25,14 @@ import java.util.WeakHashMap;
  * {@link #MONUMENT} add those structures (only with structures turned on), and {@link #DUNGEON}, {@link #LAKE} and
  * {@link #LAVA_LAKE} add those. The default preset has {@code village} only.
  *
- * <p>Structures newer than 1.12 have no option. Today's superflat generates none of them unless its preset lists them
- * ({@code structure_overrides}), and every default preset lists villages at most, so here they never generate in a
- * superflat world. Pillager outposts are among them: today's default preset has villages and no outposts.
+ * <p>Structures newer than 1.12 have an option here, by their kind's name ({@code pillager_outpost},
+ * {@code ruined_portal}, {@code ocean_ruin}, {@code shipwreck}, {@code trial_chambers}, ...), and data packs' sets by
+ * their id ({@code somepack:towers}); a pack that adds to a vanilla set follows that set's option. Nothing generates
+ * unless the preset lists it, as today's {@code structure_overrides}. 1.12.2's own codes list none of them.
+ *
+ * <p>{@link #MODERN} marks a preset made for today's rules ({@link FlatPresets}): structures start where 26.4's
+ * superflat starts them ({@link FlatStartRules}), strongholds ignore the seed and the world spawns at 0, 0. New worlds
+ * get it; a world made before keeps its own code, and with it 1.12.2's rules.
  *
  * <p>For a backport:
  * <pre>
@@ -52,6 +57,17 @@ public final class FlatWorlds {
     public static final String DUNGEON = "dungeon";
     public static final String LAKE = "lake";
     public static final String LAVA_LAKE = "lava_lake";
+
+    /** Today's superflat lakes (26.4's {@code lakes}): lava only, rare. */
+    public static final String LAKES = "lakes";
+    /** Not a feature: the preset follows today's superflat rules. 1.12.2 skips it. */
+    public static final String MODERN = "modern";
+
+    /** A parameter of {@link #MODERN}: the y today that this world's y 0 stands for, -64 unless given. */
+    static final String FLOOR = "floor";
+
+    /** A data pack's structure kind and structure ids, to the set they belong to ({@link #packSet}). */
+    private static final Map<String, String> PACK_SETS = new java.util.concurrent.ConcurrentHashMap<String, String>();
 
     private static final Map<World, FlatGeneratorInfo> INFO = new WeakHashMap<World, FlatGeneratorInfo>();
 
@@ -80,6 +96,36 @@ public final class FlatWorlds {
             INFO.put(world, info);
         }
         return info;
+    }
+
+    /** @return true in a superflat world whose preset follows today's rules ({@link #MODERN}) */
+    public static boolean modern(@Nullable World world) {
+        FlatGeneratorInfo info = info(world);
+        return info != null && info.getWorldFeatures().containsKey(MODERN);
+    }
+
+    /**
+     * The height today's rules see: a {@link #MODERN} preset's bottom layer is at today's y -64, this world's at 0.
+     *
+     * @return y itself in any other world
+     */
+    public static int todaysY(World world, int y) {
+        FlatGeneratorInfo info = info(world);
+        Map<String, String> modern = info == null ? null : info.getWorldFeatures().get(MODERN);
+        if (modern == null) {
+            return y;
+        }
+        return y + net.minecraft.util.math.MathHelper.getInt(modern.getOrDefault(FLOOR, "-64"), -64);
+    }
+
+    /**
+     * Names the structure set a data pack's kind or structure belongs to, so a superflat preset that lists the set has
+     * it.
+     *
+     * @since 1.9.0
+     */
+    public static void packSet(String kindOrId, String set) {
+        PACK_SETS.put(kindOrId.toLowerCase(Locale.ROOT), set.toLowerCase(Locale.ROOT));
     }
 
     /**
@@ -121,14 +167,14 @@ public final class FlatWorlds {
     /**
      * @param kind today's structure name ({@link Structures#VILLAGE}, {@link Structures#SHIPWRECK}, ...)
      * @return whether a structure of this kind may generate in this world: everywhere but superflat; in superflat
-     * only 1.12's kinds the preset lists ({@link #optionFor}), never a newer one
+     * only the kinds the preset lists ({@link #optionFor})
      */
     public static boolean structure(@Nullable World world, String kind) {
         if (!isFlat(world)) {
             return true;
         }
         String option = optionFor(kind);
-        return option != null && allows(world, option);
+        return allows(world, option);
     }
 
     /**
@@ -140,12 +186,16 @@ public final class FlatWorlds {
         if (!isFlat(world)) {
             return true;
         }
+        String set = PACK_SETS.get(id.toLowerCase(Locale.ROOT));
+        if (set != null) {
+            return allows(world, setOption(set));
+        }
         String bare = id.startsWith("#") ? id.substring(1) : id;
         bare = bare.toLowerCase(Locale.ROOT);
         if (bare.startsWith("minecraft:")) {
             bare = bare.substring("minecraft:".length());
         } else if (bare.indexOf(':') >= 0) {
-            return false;
+            return allows(world, bare);
         }
         if (bare.equals("village") || bare.startsWith("village_")) {
             return structure(world, Structures.VILLAGE);
@@ -154,12 +204,22 @@ public final class FlatWorlds {
     }
 
     /**
-     * @return the superflat option that turns a structure kind on, or null for a kind no preset can have (every
-     * structure newer than 1.12, and woodland mansions)
+     * @return the superflat option that turns a structure kind on: 1.12's option for its own structures, the kind's
+     * name for a newer one, the set's option for a data pack's
      */
-    @Nullable
     public static String optionFor(String kind) {
-        switch (kind.toLowerCase(Locale.ROOT)) {
+        String name = kind.toLowerCase(Locale.ROOT);
+        String set = PACK_SETS.get(name);
+        if (set != null) {
+            return setOption(set);
+        }
+        // A start's id is its kind's with the variant after it.
+        for (String variants : new String[] {Structures.SHIPWRECK, Structures.OCEAN_RUIN, Structures.RUINED_PORTAL, "abandoned_camp"}) {
+            if (name.startsWith(variants + "_")) {
+                return variants;
+            }
+        }
+        switch (name) {
             case Structures.VILLAGE:
                 return VILLAGE;
             case "stronghold":
@@ -177,13 +237,22 @@ public final class FlatWorlds {
             case "igloo":
                 return TEMPLES;
             default:
-                return null;
+                return name;
         }
     }
 
+    /** @return the option that turns a structure set on: a vanilla set's kind's, else the set's own id */
+    static String setOption(String set) {
+        if (!set.startsWith("minecraft:")) {
+            return set;
+        }
+        String kind = FlatStartRules.kindOf(set.substring("minecraft:".length()));
+        return kind == null ? set : optionFor(kind);
+    }
+
     private static boolean structureOption(String option) {
-        return option.equals(VILLAGE) || option.equals(STRONGHOLD) || option.equals(MINESHAFT)
-                || option.equals(TEMPLES) || option.equals(MONUMENT);
+        return !(option.equals(DECORATION) || option.equals(DUNGEON) || option.equals(LAKE) || option.equals(LAVA_LAKE)
+                || option.equals(LAKES) || option.equals(MODERN));
     }
 
     /** For tests that make a world's preset change under it. */

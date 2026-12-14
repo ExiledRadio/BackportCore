@@ -68,7 +68,8 @@ public final class StartRules {
                 // Too early (the world's constructor): ask again later.
                 return null;
             }
-            rule = generator instanceof StructureSource ? ((StructureSource) generator).startRule(world, kind) : null;
+            rule = generator instanceof StructureSource ? ((StructureSource) generator).startRule(world, kind)
+                    : com.exiledradio.backportcore.worldgen.FlatStartRules.of(world, kind);
             if (rule == null) {
                 rule = NONE;
             } else {
