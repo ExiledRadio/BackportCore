@@ -1,18 +1,15 @@
 package com.exiledradio.backportcore.worldgen.pack.host;
 
-import com.exiledradio.backportcore.structure.ModernPalette;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EnumCreatureType;
-import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeDecorator;
 import net.minecraftforge.fml.common.registry.EntityEntry;
-import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -194,7 +191,7 @@ public final class WorldBiome extends Biome {
         Class<? extends EntityLiving> mob;
         synchronized (KNOWN) {
             if (!KNOWN.containsKey(name)) {
-                EntityEntry e = ForgeRegistries.ENTITIES.getValue(new ResourceLocation(ModernPalette.entity(name)));
+                EntityEntry e = com.exiledradio.backportcore.tag.EntityTypeTag.legacy(name);
                 Class<? extends Entity> c = e == null ? null : e.getEntityClass();
                 KNOWN.put(name, c != null && EntityLiving.class.isAssignableFrom(c) ? (Class<? extends EntityLiving>) c : null);
             }

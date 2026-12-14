@@ -82,7 +82,6 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
     private static final Set<PackGenerator> OPEN = new java.util.LinkedHashSet<PackGenerator>();
     /** What the waiting chunks of every dimension take. */
     private static final AtomicLong WAITING = new AtomicLong();
-    private final long chunkSize;
     private volatile long counted;
     /** When a chunk was last asked for, and the thread that asked. */
     private volatile long asked = System.nanoTime();
@@ -124,7 +123,13 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         final int threads = Math.max(1, Math.min(6, Runtime.getRuntime().availableProcessors() - 2));
         final AtomicInteger number = new AtomicInteger();
         ThreadPoolExecutor pool = new ThreadPoolExecutor(threads, threads, 10L, TimeUnit.SECONDS, new LinkedBlockingQueue<Runnable>(), task -> {
-            Thread t = new Thread(task, "Pack terrain " + dimension.id + " #" + number.incrementAndGet());
+            Thread t = new Thread(() -> {
+                try {
+                    task.run();
+                } finally {
+                    level.leave();
+                }
+            }, "Pack terrain " + dimension.id + " #" + number.incrementAndGet());
             t.setDaemon(true);
             t.setPriority(Thread.NORM_PRIORITY - 1);
             return t;
@@ -136,9 +141,8 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         this.workers = pool;
         level.features.templates = new PackTemplates();
         boolean built = world.getWorldInfo().isMapFeaturesEnabled();
-        // A chunk that waits takes about 4 bytes a block.
-        long size = 256L * level.height * 4L + 20000L;
-        this.chunkSize = size;
+        // Half of its sections, as most of the ground is: how many may wait at all. What they do take is counted.
+        long size = 128L * level.height * 4L + 10000L;
         int most = (int) Math.max(256L, Math.min(1536L, Runtime.getRuntime().maxMemory() / 12L / size));
         this.building = built ? new PackStructures() : null;
         this.pipeline = new Pipeline(level, this.workers, this.building, this::failed, this.store, most);
@@ -198,11 +202,14 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
 
     private void rest() {
         this.pipeline.rest();
+        if (this.pipeline.waiting() == 0) {
+            this.level.forget();
+        }
         this.count();
     }
 
     private void count() {
-        long now = (long) this.pipeline.waiting() * this.chunkSize;
+        long now = this.pipeline.bytes() + this.level.bytes();
         WAITING.addAndGet(now - this.counted);
         this.counted = now;
     }
@@ -292,10 +299,9 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
     private static void floor(Blocks blocks, int low) {
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                int at = (x << 4 | z) * blocks.height;
                 for (int y = 0; y < 5; y++) {
-                    if (blocks.at(at + y).is("minecraft:bedrock")) {
-                        blocks.set(x, low + y, z, blocks.at(at + y));
+                    if (blocks.at(x << 4 | z, y).is("minecraft:bedrock")) {
+                        blocks.set(x, low + y, z, blocks.at(x << 4 | z, y));
                     }
                 }
             }
@@ -309,7 +315,11 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         boolean special = false;
         List<BlockPos> wet = null;
         for (int i = 0; i < 256 * blocks.height; i++) {
-            State s = blocks.at(i);
+            if (blocks.empty(blocks.minY + i % blocks.height)) {
+                i += 15 - (i % blocks.height & 15);
+                continue;
+            }
+            State s = blocks.at(i / blocks.height, i % blocks.height);
             if (s != last) {
                 last = s;
                 special = !s.air && States.to(s).special;

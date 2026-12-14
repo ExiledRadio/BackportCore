@@ -187,6 +187,12 @@ final class ClientPackShots {
             return true;
         });
         settle();
+        if (new File(DIR, "script.txt").isFile()) {
+            script();
+            add(null, this::leave);
+            add(null, this::closed);
+            return;
+        }
         add("3-overworld-spawn", () -> look(30.0F, 5.0F));
         world("overworld", "spawn");
         map("overworld");
@@ -264,9 +270,128 @@ final class ClientPackShots {
         add(null, this::closed);
     }
 
-    private boolean inWorld() {
-        return this.mc.world != null && this.mc.player != null && this.mc.currentScreen == null;
+    /**
+     * {@code config/backportcore/packshots/script.txt}, a step a line: {@code cmd} a command run as and at the player,
+     * {@code in} a dimension to be in within a minute, {@code wait} ticks, {@code settle} for the chunks, {@code look} yaw
+     * and pitch, {@code shot} a name, {@code world} a name for the checks, {@code relog}, and {@code die} and respawn.
+     */
+    private void script() {
+        List<String> lines = new ArrayList<String>();
+        try {
+            lines = FileUtils.readLines(new File(DIR, "script.txt"), "UTF-8");
+        } catch (IOException e) {
+            failed("script.txt", e);
+        }
+        for (String line : lines) {
+            final int space = line.indexOf(' ');
+            final String what = space < 0 ? line.trim() : line.substring(0, space);
+            final String rest = space < 0 ? "" : line.substring(space + 1).trim();
+            if (what.equals("cmd")) {
+                add(null, () -> {
+                    final Asker asker = new Asker(player());
+                    onServer(() -> server().getCommandManager().executeCommand(asker, "execute as " + player().getName() + " at @s run " + rest));
+                    BackportCore.LOGGER.info("PACK WORLD {} -> {}", rest, asker.said);
+                    return true;
+                });
+            } else if (what.equals("in")) {
+                add(null, () -> {
+                    this.waited = 0;
+                    return true;
+                });
+                add(null, () -> {
+                    boolean there = this.mc.player != null && rest.equals(dimension(this.mc.player.dimension));
+                    if (!there && ++this.waited < 120) {
+                        return false;
+                    }
+                    check("the player is in " + rest, there, this.mc.player == null ? null : dimension(this.mc.player.dimension) + " at " + new BlockPos(this.mc.player));
+                    return true;
+                });
+            } else if (what.equals("wait")) {
+                for (int i = 0; i < Integer.parseInt(rest) / 10; i++) {
+                    add(null, () -> true);
+                }
+            } else if (what.equals("settle")) {
+                settle();
+            } else if (what.equals("look")) {
+                add(null, () -> look(Float.parseFloat(rest.split(" ")[0]), Float.parseFloat(rest.split(" ")[1])));
+            } else if (what.equals("shot")) {
+                add(rest, () -> true);
+            } else if (what.equals("chat")) {
+                // Everything said so far, as the chat shows it when it is open.
+                add(rest, () -> {
+                    this.mc.gameSettings.hideGUI = false;
+                    this.mc.displayGuiScreen(new net.minecraft.client.gui.GuiChat());
+                    return true;
+                });
+                add(null, () -> {
+                    this.mc.gameSettings.hideGUI = true;
+                    this.mc.displayGuiScreen(null);
+                    return true;
+                });
+            } else if (what.equals("world")) {
+                world(rest, "script");
+            } else if (what.equals("relog")) {
+                add(null, () -> {
+                    this.keptAt = new BlockPos(this.mc.player);
+                    this.keptDimension = this.mc.player.dimension;
+                    return leave();
+                });
+                add(null, this::closed);
+                add(null, () -> {
+                    this.mc.launchIntegratedServer(WORLD, WORLD, null);
+                    return true;
+                });
+                add(null, this::inWorld);
+                settle();
+                add(null, () -> {
+                    check("relog: the player is where they were", this.mc.player.dimension == this.keptDimension && this.mc.player.getDistanceSq(this.keptAt) < 64.0D,
+                            dimension(this.mc.player.dimension) + " " + new BlockPos(this.mc.player) + " was " + dimension(this.keptDimension) + " " + this.keptAt);
+                    return true;
+                });
+            } else if (what.equals("die")) {
+                add(null, () -> {
+                    onServer(() -> {
+                        player().attackEntityFrom(net.minecraft.util.DamageSource.OUT_OF_WORLD, 10000.0F);
+                        return null;
+                    });
+                    return true;
+                });
+                add(null, () -> this.mc.player.getHealth() <= 0.0F);
+                add(null, () -> {
+                    this.mc.player.respawnPlayer();
+                    this.mc.displayGuiScreen(null);
+                    return true;
+                });
+                add(null, () -> this.inWorld() && this.mc.player.getHealth() > 0.0F);
+                add(null, () -> {
+                    check("died and came back", true, dimension(this.mc.player.dimension) + " " + new BlockPos(this.mc.player));
+                    return true;
+                });
+            } else if (!what.isEmpty()) {
+                failed("script line " + line, new IllegalArgumentException(what));
+            }
+        }
     }
+
+    private static String dimension(int number) {
+        for (com.exiledradio.backportcore.worldgen.pack.host.PackDimension d : com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.dimensions()) {
+            if (d.number == number) {
+                return d.id;
+            }
+        }
+        return number == 0 ? "minecraft:overworld" : number == -1 ? "minecraft:the_nether" : number == 1 ? "minecraft:the_end" : String.valueOf(number);
+    }
+
+    private boolean inWorld() {
+        boolean in = this.mc.world != null && this.mc.player != null && this.mc.currentScreen == null;
+        this.outside = in ? 0 : this.outside + 1;
+        if (this.outside > 0 && this.outside % 120 == 0) {
+            BackportCore.LOGGER.warn("PACK WORLD waits: world {}, player {}, screen {}", this.mc.world, this.mc.player, this.mc.currentScreen);
+        }
+        return in;
+    }
+
+    private int outside;
 
     private boolean leave() {
         this.mc.world.sendQuittingDisconnectingPacket();

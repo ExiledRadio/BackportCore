@@ -63,6 +63,22 @@ public final class ChunkBiomes {
         void put(long key, int cx, int cz, PackBiome[] biomes) {
             this.entries.set(slot(cx, cz), new Entry(key, biomes));
         }
+
+        /** About what the chunks take in memory. */
+        public long bytes() {
+            long n = 0;
+            for (int i = 0; i < this.entries.length(); i++) {
+                Entry e = this.entries.get(i);
+                n += e == null ? 0 : 60L + 4L * e.biomes.length;
+            }
+            return n;
+        }
+
+        public void clear() {
+            for (int i = 0; i < this.entries.length(); i++) {
+                this.entries.lazySet(i, null);
+            }
+        }
     }
 
     public ChunkBiomes(Source source, Climate climate, long seed, int minY, int height) {

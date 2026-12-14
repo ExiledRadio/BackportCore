@@ -56,14 +56,16 @@ final class Sections {
 
     /** @return the section from {@code base} up, or null when it is all air */
     ExtendedBlockStorage write(Blocks blocks, int base, boolean sky) {
+        if (blocks.empty(base)) {
+            return null;
+        }
         boolean any = false;
         State last = null;
         Use use = null;
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
-                int at = (x << 4 | z) * blocks.height + base - blocks.minY;
                 for (int y = 0; y < 16; y++) {
-                    State s = blocks.at(at + y);
+                    State s = blocks.at(x << 4 | z, base - blocks.minY + y);
                     if (s != last) {
                         last = s;
                         use = this.uses.get(s);

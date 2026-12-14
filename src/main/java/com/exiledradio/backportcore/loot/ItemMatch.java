@@ -9,7 +9,6 @@ import com.google.gson.JsonSyntaxException;
 
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.JsonToNBT;
 import net.minecraft.nbt.NBTException;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTUtil;
@@ -184,7 +183,7 @@ public final class ItemMatch implements Predicate<ItemStack> {
     static NBTTagCompound nbt(JsonElement json) {
         String snbt = json.isJsonPrimitive() ? json.getAsString() : json.toString();
         try {
-            return JsonToNBT.getTagFromJson(snbt);
+            return com.exiledradio.backportcore.mcfunction.nbt.Snbt.ofPack(snbt);
         } catch (NBTException e) {
             throw new JsonSyntaxException("Invalid nbt " + snbt + ": " + e.getMessage());
         }

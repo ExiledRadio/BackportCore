@@ -94,9 +94,9 @@ final class OldTag {
         if (tag.hasKey("EntityTag", Constants.NBT.TAG_COMPOUND)) {
             NBTTagCompound e = tag.getCompoundTag("EntityTag");
             if (e.hasKey("id", Constants.NBT.TAG_STRING)) {
-                String legacy = ModernPalette.entity(e.getString("id"));
+                net.minecraftforge.fml.common.registry.EntityEntry legacy = com.exiledradio.backportcore.tag.EntityTypeTag.legacy(e.getString("id"));
                 if (legacy != null) {
-                    e.setString("id", legacy);
+                    e.setString("id", legacy.getRegistryName().toString());
                 }
             }
         }

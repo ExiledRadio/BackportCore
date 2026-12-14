@@ -268,7 +268,8 @@ public final class Coords {
         if (!s.world.isBlockLoaded(p)) {
             throw Errors.POS_UNLOADED.create();
         }
-        if (p.getY() < 0 || p.getY() >= s.world.getHeight()) {
+        if (p.getY() < com.exiledradio.backportcore.terrain.WorldHeights.minY(s.world)
+                || p.getY() >= com.exiledradio.backportcore.terrain.WorldHeights.maxYExclusive(s.world)) {
             throw Errors.POS_OUT_OF_WORLD.create();
         }
         return p;

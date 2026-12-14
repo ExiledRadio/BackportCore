@@ -73,6 +73,54 @@ final class FunctionTests {
         ModernFunctions.reloadFunctions();
     }
 
+    /** As today, nothing is placed where a chunk of the template's area isn't loaded, and none gets loaded for it. */
+    private static void placeAtTheEdge(WorldServer world, BlockPos at) throws Exception {
+        int cx = at.getX() >> 4;
+        int cz = at.getZ() >> 4;
+        while (world.getChunkProvider().getLoadedChunk(cx + 1, cz) != null) {
+            cx++;
+        }
+        BlockPos edge = new BlockPos((cx << 4) + 12, 200, cz << 4);
+        int chunks = world.getChunkProvider().getLoadedChunkCount();
+        check("place: a template over the loaded area's edge fails", run("place template minecraft:igloo/igloo_top " + xyz(edge)) == 0
+                && world.getChunkProvider().getLoadedChunkCount() == chunks, edge);
+        check("place: a feature next to a chunk that isn't loaded fails", run("place feature minecraft:oak " + xyz(edge)) == 0
+                && world.getChunkProvider().getLoadedChunkCount() == chunks, edge);
+        net.minecraft.nbt.NBTTagCompound hive = net.minecraft.nbt.JsonToNBT.getTagFromJson(
+                "{bees:[{entity_data:{id:\"minecraft:zombified_piglin\"},ticks_in_hive:10,min_ticks_in_hive:600}]}");
+        com.exiledradio.backportcore.supply.tile.ModernTileData.upgrade(hive, null, 0);
+        String id = hive.getTagList("Bees", 10).getCompoundTagAt(0).getCompoundTag("EntityData").getString("id");
+        check("hive: who is inside has 1.12.2's id", "minecraft:zombie_pigman".equals(id), id);
+    }
+
+    /** A chunk's blocks on their way into the world, in sections with a list of states each. */
+    private static void packedBlocks() {
+        com.exiledradio.backportcore.worldgen.pack.gen.Blocks b = new com.exiledradio.backportcore.worldgen.pack.gen.Blocks(0, 0, -64, 384);
+        com.exiledradio.backportcore.worldgen.pack.block.State[] all = new com.exiledradio.backportcore.worldgen.pack.block.State[256 * 384];
+        java.util.Arrays.fill(all, com.exiledradio.backportcore.worldgen.pack.block.State.AIR);
+        com.exiledradio.backportcore.worldgen.pack.block.State[] kinds = new com.exiledradio.backportcore.worldgen.pack.block.State[700];
+        for (int i = 0; i < kinds.length; i++) {
+            kinds[i] = com.exiledradio.backportcore.worldgen.pack.block.State.of("bcst:kind_" + i);
+        }
+        java.util.Random r = new java.util.Random(5L);
+        for (int i = 0; i < 200000; i++) {
+            int up = r.nextInt(320); // the highest four sections stay empty
+            int kind = r.nextInt(up < 64 ? kinds.length : 9);
+            int column = r.nextInt(256);
+            all[column * 384 + up] = kind == 0 ? com.exiledradio.backportcore.worldgen.pack.block.State.AIR : kinds[kind];
+            b.set(column >> 4, up - 64, column & 15, all[column * 384 + up]);
+        }
+        com.exiledradio.backportcore.worldgen.pack.gen.Blocks copy = b.copy();
+        b.set(3, 10, 4, kinds[1]);
+        b.set(3, -60, 4, kinds[1]);
+        int wrong = 0;
+        for (int i = 0; i < all.length; i++) {
+            wrong += copy.at(i / 384, i % 384) == all[i] ? 0 : 1;
+        }
+        check("pack chunks: packed sections keep every state", wrong == 0 && copy.empty(260) && copy.empty(400) && !copy.empty(0)
+                && copy.bytes() < 384L * 256L * 4L / 2L, wrong + " " + copy.bytes());
+    }
+
     static int run(String line) {
         Engine e = Engine.get();
         return e == null ? Integer.MIN_VALUE : e.run(Source.server(server()), line);
@@ -711,6 +759,8 @@ final class FunctionTests {
                 }
             }
             check("place: template", ran && placed > 20, placed);
+            placeAtTheEdge((WorldServer) world, at);
+            packedBlocks();
             BlockPos joint = at.up(40);
             check("place: jigsaw at its target", run("place jigsaw " + NS + ":j bcst:t 1 " + xyz(joint)) == 1
                     // today's start piece sits with its floor one below the position: the jigsaw lands there
