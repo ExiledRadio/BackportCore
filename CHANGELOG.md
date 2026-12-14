@@ -36,7 +36,12 @@
     1.21.4's `items/` definitions (all node types, properties and tints), in hand, menus, frames, on the ground and on heads
     (`client.modernpacks.PackItems`, P195). They showed as the paper or stick they are made of.
 *   **`equippable` and `glider`**: an item with them is worn in its slot, goes on by right click, shows its equipment asset (armor, wings, dyes,
-    trims, camera overlay) and glides (`worn`, P196).
+    trims, camera overlay) and glides, in any slot it names (`worn`, P196).
+*   The rest of `equippable`: on other mobs by right click, off again with shears, by dispensers, picked up by mobs, `allowed_entities`
+    everywhere and `damage_on_hurt`. `body` and `saddle` slots for every mob, with their looks on horses, llamas, wolves and pigs; babies'
+    own armor layer and `trim_overrides` (`worn.AnimalGear`, `worn.client.GearLayer`).
+*   Trim patterns and palettes of 1.21.2 and later packs are found where those versions keep them.
+*   Crumbs of an item with a pack's model are that model's. An item definition with an error draws the missing model, as in 26.4 (P195).
 *   Today's syntax works in chat's `/give` and `/time` with Update Aquatic Backport too. Its own versions of the two were left out.
 *   A lore line that is a translation key shows its text, in its color. Lists of plain and styled lines written in a command
     (`[{text:"a"},"b"]`) keep the plain ones. Players without Core get such lines in the server's words.
