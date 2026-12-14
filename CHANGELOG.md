@@ -10,6 +10,17 @@
     *   No block is added for it: the nearest installed one stands in for a block 1.12.2 and the installed backports lack.
     *   `dataPacks.worldGeneration` turns it off. `dataPacks.existingWorlds` lets a pack change the Overworld, the Nether or the End of a world that
         has chunks of it already.
+*   Players without Backport Core can join a server whose packs add enchantments, blocks or anything else: unmodded 1.12.2 clients, Forge and
+    Cleanroom clients, and older Cores (`join.ClientViews`, P200-P203). They see the nearest vanilla blocks, items, mobs, sounds and pictures, and
+    pack enchantments as lines on the item with its glint. What they hold, move, trade, enchant or rename stays the real thing on the server,
+    in creative mode too. Nothing changes for players with the same Core. When another mod does need the client, the refusal lists the mods to
+    install with their versions.
+    Pick block in creative mode gives them the pack's block, clicks reach what is behind a display, pack songs are heard by name, and trims,
+    songs and pack banner patterns are lines on the item.
+*   Pack files that functions and advancements ask for many times a tick (predicates, item modifiers, structure tags, number providers) are read
+    once until `/reload` (`PackFiles`). Each ask went to the disk: with 23 packs the server fell seconds behind.
+*   `/reload` lists each world pack's files once (`WorldFiles.listedOnce`) in place of asking every pack for every file: 13 seconds in place of 69
+    with 23 packs of 1,400 advancements and 1,660 functions, which had timed out every player.
 *   Superflat worlds follow 26.4 (`worldgen.FlatWorlds.modern`, `FlatPresets`). New worlds only: a superflat world made before keeps its preset
     code and everything it had.
     *   The nine presets and the default list today's structures: strongholds in the default world; pillager outposts, ruined portals, mineshafts
@@ -59,6 +70,21 @@
 *   Fixed: item frames and paintings of data packs' structures faced the wrong way and fell off, and every painting was Kebab. `/summon` reads
     today's `Facing`, `block_pos` and `variant` too. Two frames can share the block in a corner, `Invisible` frames show only their
     item, and `Fixed` ones cannot be broken (P191). Frames on floors and ceilings need Update Aquatic Backport.
+*   Blocks of data packs' structures, `/setblock` and `/fill` keep more of 26.4's block states: the upper half of doors (an open door with its
+    hinge on the right could become two lower halves), piglin heads on walls, double chest halves, glow lichen and resin clumps on ceilings,
+    buttons on floors and ceilings.
+*   Block entities keep all of 26.4's data: `custom_spawn_rules` and lone delays and counts of spawners, chiseled bookshelves' books, crafters'
+    disabled slots, pots' sherds, sign backs and wax. What 1.12.2 cannot use is kept and shown by `/data`. Family items go by their `minecraft:`
+    names there (`minecraft:trident`).
+*   `/summon`, `/data` and packs' structures read 26.4's names for mobs' data: villagers' experience, gossip and restocks, zombie villagers'
+    trades, drowned and stray conversion, anger and its target, raid captains, homes (`home_pos`, `home_radius`), leads on mobs of new chunks,
+    donkeys' and llamas' chests, TNT's `explosion_power`, thrown tridents, phantoms' `size`, `invulnerable_time`.
+*   `/summon`, structures and selectors know every boat of 26.4 by its id (`minecraft:cherry_boat`, `minecraft:spruce_chest_boat`); all six old
+    woods were oak and the others unknown. Boats with chests take a `LootTable`, leads on boats are read.
+*   Fixed: fireballs, wither skulls and splash potions made by `/summon` vanished at once. Items keep their `Owner` and `Thrower`.
+*   Structures' mobs no longer log "Ignoring unknown attribute".
+*   Self-test group `details`: every block state, block entity field and entity field of 26.4 placed by a structure and by a command, read back
+    and compared. `details/accepted.tsv` lists what 1.12.2 cannot hold, with the reason.
 *   Fixed: leaves that structures and commands mark `persistent` decayed. New chunks only.
 *   Fixed: red beds, empty chests and other such blocks of data packs' structures were invisible in Caves & Cliffs worlds until used. New chunks only.
 *   Fixed: the F3 screen said "Outside of world..." below y 0 and above y 255 in Caves & Cliffs worlds, and left out the biome, light and difficulty.

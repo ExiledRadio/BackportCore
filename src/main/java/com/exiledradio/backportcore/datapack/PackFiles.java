@@ -19,6 +19,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * A data pack's JSON file by folder and id, the way today's game finds it: the world's packs above the global ones
@@ -30,7 +31,21 @@ import java.util.Map;
  */
 public final class PackFiles {
 
+    /** Says that no pack has the file. */
+    private static final Found NONE = new Found(com.google.gson.JsonNull.INSTANCE, null, "");
+
+    /** Files read since the packs last changed: predicates and structure tags are asked for many times a tick. */
+    private static volatile Map<String, Found> read = new ConcurrentHashMap<String, Found>();
+    /** The world they were read in. */
+    @Nullable
+    private static volatile File readIn;
+
     private PackFiles() {
+    }
+
+    /** The packs changed, or are read again: so are their files. */
+    public static void forget() {
+        read = new ConcurrentHashMap<String, Found>();
     }
 
     /** A pack's file: its JSON, the format it is written for, and where it is (for messages). */
@@ -47,12 +62,32 @@ public final class PackFiles {
         }
     }
 
-    /** @return the topmost data pack's file of that id under one of the folders, or null (also with data packs off) */
+    /**
+     * @return the topmost data pack's file of that id under one of the folders, or null (also with data packs off). It
+     *         is read once until the next reload, as in today's game, so its JSON is not the caller's to change.
+     */
     @Nullable
     public static Found find(String[] folders, ResourceLocation id) {
         if (!PackRepository.active()) {
             return null;
         }
+        File world = PackRepository.worldRoot();
+        if (!java.util.Objects.equals(world, readIn)) {
+            forget();
+            readIn = world;
+        }
+        Map<String, Found> known = read;
+        String key = folders[0] + '|' + id;
+        Found f = known.get(key);
+        if (f == null) {
+            f = look(folders, id);
+            known.put(key, f == null ? NONE : f);
+        }
+        return f == NONE ? null : f;
+    }
+
+    @Nullable
+    private static Found look(String[] folders, ResourceLocation id) {
         for (String folder : folders) {
             WorldFiles.Sourced w = WorldFiles.dataSourced(folder, id, ".json");
             if (w != null) {
@@ -94,7 +129,7 @@ public final class PackFiles {
         for (String folder : folders) {
             for (ResourceLocation id : DataPacks.list(folder, ".json").keySet()) {
                 if (!out.containsKey(id)) {
-                    Found f = find(folders, id);
+                    Found f = look(folders, id);
                     if (f != null) {
                         out.put(id, f);
                     }
@@ -102,7 +137,7 @@ public final class PackFiles {
             }
             for (ResourceLocation id : WorldFiles.list(folder, ".json").keySet()) {
                 if (!out.containsKey(id)) {
-                    Found f = find(folders, id);
+                    Found f = look(folders, id);
                     if (f != null) {
                         out.put(id, f);
                     }

@@ -947,17 +947,21 @@ public final class ModernTemplate {
                         tile.setLong("LootTableSeed", StructureSteps.lootSeed(world, pos));
                     }
                 }
-                // Today's stacks with components first (ModernNbt), then counts, names, signs (both sides), bees
-                // and sherds as the tile reads them (ModernTileData, which also reads front_text).
-                fixItems(tile);
-                com.exiledradio.backportcore.supply.tile.ModernTileData.upgrade(tile, te, this.dataVersion);
-                te.readFromNBT(tile);
+                if (this.dataVersion >= FLATTENING || this.dataVersion <= 0) {
+                    BlockNbt.load(te, tile, null, this.dataVersion, false);
+                } else {
+                    fixItems(tile);
+                    com.exiledradio.backportcore.supply.tile.ModernTileData.upgrade(tile, te, this.dataVersion);
+                    te.readFromNBT(tile);
+                }
                 te.mirror(placement.mirror);
                 te.rotate(placement.rotation);
                 te.markDirty();
             }
         }
-        pairChest(world, pos, b, placement);
+        if (b.props().containsKey("type")) {
+            pairChest(world, pos, b.name(), b.props(), placement.mirror, placement.rotation);
+        }
         return true;
     }
 
@@ -966,20 +970,20 @@ public final class ModernTemplate {
      * {@code ChestPairing}): the direction to the other half, -1 for a single chest. Without it, it would join any two
      * chests side by side, or neither, by which was asked about first. Nothing else reads the tag.
      */
-    private static void pairChest(World world, BlockPos pos, TemplateBlock b, TemplatePlacement placement) {
-        String type = b.props().get("type");
-        if (type == null || !"minecraft:chest".equals(b.name()) && !"minecraft:trapped_chest".equals(b.name())) {
+    public static void pairChest(World world, BlockPos pos, String name, java.util.Map<String, String> props, Mirror mirror, Rotation rotation) {
+        if (!"minecraft:chest".equals(name) && !"minecraft:trapped_chest".equals(name)) {
             return;
         }
+        String type = props.containsKey("type") ? props.get("type") : "single";
         TileEntity te = world.getTileEntity(pos);
         if (te == null || te.getClass() != net.minecraft.tileentity.TileEntityChest.class) {
             return;
         }
         byte pair = -1;
-        EnumFacing facing = EnumFacing.byName(b.props().get("facing"));
+        EnumFacing facing = EnumFacing.byName(props.containsKey("facing") ? props.get("facing") : "north");
         if (!"single".equals(type) && facing != null && facing.getAxis().isHorizontal()) {
             EnumFacing other = "left".equals(type) ? facing.rotateY() : facing.rotateYCCW();
-            pair = (byte) placement.rotation.rotate(placement.mirror.mirror(other)).getIndex();
+            pair = (byte) rotation.rotate(mirror.mirror(other)).getIndex();
         }
         te.getTileData().setByte("UpdateAquaticChestPair", pair);
         te.markDirty();
@@ -1032,7 +1036,7 @@ public final class ModernTemplate {
         nbt.removeTag("UUIDMost");
         nbt.removeTag("UUIDLeast");
         nbt.removeTag("UUID");
-        if (nbt.hasKey("TileX")) {
+        if (nbt.hasKey("TileX") || nbt.hasKey("block_pos")) {
             nbt.setInteger("TileX", blockPos.getX());
             nbt.setInteger("TileY", blockPos.getY());
             nbt.setInteger("TileZ", blockPos.getZ());
@@ -1062,7 +1066,8 @@ public final class ModernTemplate {
             BackportCore.LOGGER.warn("Structure {} has an entity 1.12.2 could not read: {}", from, nbt.getString("id"), e);
             return null;
         }
-        if (entity == null || hanging) {
+        // A leash knot hangs too, and faces nowhere: 1.12.2 cannot turn it.
+        if (entity == null || hanging || entity instanceof net.minecraft.entity.EntityHanging) {
             return entity;
         }
         float yaw = entity.getMirroredYaw(mirror);

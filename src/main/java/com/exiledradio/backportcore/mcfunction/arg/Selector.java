@@ -348,7 +348,8 @@ public final class Selector {
             case "name": {
                 boolean not = negated(r);
                 String name = r.readString();
-                tests.add(e -> e.getName().equals(name) != not);
+                tests.add(e -> (e.getName().equals(name)
+                        || name.equals(net.minecraft.util.text.TextFormatting.getTextWithoutFormattingCodes(e.getName()))) != not);
                 break;
             }
             case "distance": {
@@ -467,7 +468,8 @@ public final class Selector {
                         tests.add(e -> not);
                     } else {
                         Class<? extends Entity> cls = entry.getEntityClass();
-                        tests.add(e -> (e.getClass() == cls) != not);
+                        String boat = type.id.toString();
+                        tests.add(e -> (e.getClass() == cls && com.exiledradio.backportcore.boat.Boats.matches(boat, e)) != not);
                     }
                     if (!not) {
                         typeGiven = true;

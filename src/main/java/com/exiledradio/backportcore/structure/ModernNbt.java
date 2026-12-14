@@ -120,6 +120,9 @@ public final class ModernNbt {
         t.removeTag("id");
         t.removeTag("ForgeData");
         t.removeTag("ForgeCaps");
+        if (t.getCompoundTag("Items").hasKey("Items", Constants.NBT.TAG_LIST)) {
+            t.setTag("Items", t.getCompoundTag("Items").getTag("Items")); // a backport's slots (chiseled bookshelf)
+        }
         convertItems(t, notes);
         if (t.hasKey("Lock", Constants.NBT.TAG_STRING)) {
             String lock = t.getString("Lock");
@@ -276,7 +279,7 @@ public final class ModernNbt {
 
     /** 1.12.2's {@code Owner} (or {@code SkullOwner}) to today's {@code profile}: a bare name, or name, id and properties. */
     @Nullable
-    private static NBTBase profile(@Nullable NBTTagCompound owner, String extraType) {
+    static NBTBase profile(@Nullable NBTTagCompound owner, String extraType) {
         if (owner == null) {
             return extraType.isEmpty() ? null : new NBTTagString(extraType);
         }
@@ -317,11 +320,17 @@ public final class ModernNbt {
         return out;
     }
 
-    private static void spawner(NBTTagCompound t, ModernExport.Notes notes) {
+    /** A spawner's 1.12.2 data under today's names, in place. Since 1.9.0. */
+    public static void spawner(NBTTagCompound t) {
+        spawner(t, new ModernExport.Notes());
+    }
+
+    static void spawner(NBTTagCompound t, ModernExport.Notes notes) {
         if (t.hasKey("SpawnData", Constants.NBT.TAG_COMPOUND)) {
             NBTTagCompound entity = spawnEntity(t.getCompoundTag("SpawnData"), notes);
             NBTTagCompound data = new NBTTagCompound();
             data.setTag("entity", entity);
+            rules(t.getCompoundTag("SpawnData"), data);
             t.setTag("SpawnData", data);
         }
         if (t.hasKey("SpawnPotentials", Constants.NBT.TAG_LIST)) {
@@ -331,12 +340,20 @@ public final class ModernNbt {
                 NBTTagCompound p = legacy.getCompoundTagAt(i);
                 NBTTagCompound data = new NBTTagCompound();
                 data.setTag("entity", spawnEntity(p.getCompoundTag("Entity"), notes));
+                rules(p.getCompoundTag("Entity"), data);
                 NBTTagCompound entry = new NBTTagCompound();
                 entry.setTag("data", data);
                 entry.setInteger("weight", Math.max(1, p.getInteger("Weight")));
                 out.appendTag(entry);
             }
             t.setTag("SpawnPotentials", out);
+        }
+    }
+
+    private static void rules(NBTTagCompound mob, NBTTagCompound data) {
+        NBTTagCompound rules = SpawnRules.of(mob);
+        if (rules != null) {
+            data.setTag("custom_spawn_rules", rules);
         }
     }
 
@@ -351,11 +368,17 @@ public final class ModernNbt {
     }
 
     private static void effect(NBTTagCompound t, String from, String to) {
+        effect(t, from, to, false);
+    }
+
+    static void effect(NBTTagCompound t, String from, String to, boolean keep) {
         if (!t.hasKey(from)) {
             return;
         }
         Potion p = Potion.getPotionById(t.getInteger(from));
-        t.removeTag(from);
+        if (!keep) {
+            t.removeTag(from);
+        }
         if (p != null && p.getRegistryName() != null) {
             t.setString(to, p.getRegistryName().toString());
         }
@@ -673,6 +696,12 @@ public final class ModernNbt {
     }
 
     // ---- entities
+
+    /** @return today's id of a 1.12.2 entity id ({@code villager_golem} is {@code iron_golem}) */
+    static String entityId(String legacy) {
+        String id = ModernPalette.full(legacy);
+        return ENTITY_RENAMES.containsKey(id) ? ENTITY_RENAMES.get(id) : id;
+    }
 
     /** @return today's entity NBT, or null for an entity today's game does not have (logged) */
     @Nullable

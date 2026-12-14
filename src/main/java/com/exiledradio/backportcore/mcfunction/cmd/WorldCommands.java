@@ -222,10 +222,8 @@ public final class WorldCommands {
         } else {
             clearContainer(w, pos);
         }
-        IBlockState before = w.getBlockState(pos);
         int flags = mode.equals("strict") ? 2 | 16 : 2;
-        IBlockState want = in.resolve().state;
-        if (before == want && in.nbt == null) {
+        if (in.isThere(w, pos) && in.nbt == null) {
             throw Errors.simple("Could not set the block").create();
         }
         if (!in.place(w, pos, flags)) {
@@ -307,7 +305,7 @@ public final class WorldCommands {
                 }
                 continue;
             }
-            if (w.getBlockState(pos) == want && in.nbt == null) {
+            if (in.nbt == null && in.isThere(w, pos)) {
                 continue;
             }
             if (in.place(w, pos, mode.equals("strict") ? 2 | 16 : 2)) {
@@ -679,9 +677,27 @@ public final class WorldCommands {
         }
     }
 
+    private static final String[] PARTICLES = {"poof", "explosion", "explosion_emitter", "firework", "bubble", "splash", "fishing",
+            "underwater", "crit", "enchanted_hit", "smoke", "large_smoke", "effect", "instant_effect", "entity_effect", "witch",
+            "dripping_water", "dripping_lava", "angry_villager", "happy_villager", "mycelium", "note", "portal", "enchant", "flame",
+            "lava", "cloud", "dust", "item_snowball", "snowflake", "item_slime", "heart", "barrier", "item", "block", "falling_dust",
+            "totem_of_undying", "spit", "dragon_breath", "end_rod", "damage_indicator", "sweep_attack", "elder_guardian", "rain"};
+
+    /** @return today's id of a particle 1.12.2 saves by name, or null */
+    @Nullable
+    public static String modernParticle(String legacy) {
+        EnumParticleTypes type = EnumParticleTypes.getByName(legacy);
+        for (String name : PARTICLES) {
+            if (type != null && particleType(name) == type) {
+                return "minecraft:" + name;
+            }
+        }
+        return null;
+    }
+
     /** Today's particle names onto 1.12.2's, and the nearest look for some 1.12.2 lacks. */
     @Nullable
-    static EnumParticleTypes particleType(String name) {
+    public static EnumParticleTypes particleType(String name) {
         String n;
         switch (name) {
             case "poof": n = "explode"; break;

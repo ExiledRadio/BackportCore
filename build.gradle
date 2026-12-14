@@ -151,7 +151,7 @@ if (project.hasProperty('withMods')) {
 
 // What a selftest run leaves in build/ that no shipped jar may hold.
 ext.selftestLeftovers = ['assets/backportcore_selftest/**', 'data/bcst_data/**', 'data/bcst_tags/**', 'data/bcst_ench/**', 'data/forge/tags/item/seeds/bcst_jar.json',
-		'com/exiledradio/backportcore/selftest/**', 'com/exiledradio/backportcore/waterlog/MigrationAccess*']
+		'com/exiledradio/backportcore/selftest/**', 'com/exiledradio/backportcore/waterlog/MigrationAccess*', 'com/exiledradio/backportcore/join/JoinViewTests*']
 // The self-test's own copies of Core's water tags: left out only while src/main has no file of that name, so a real
 // one would ship.
 ext.selftestTagCopies = { FileTreeElement e ->
@@ -203,6 +203,15 @@ if (project.hasProperty('selftest')) {
 		classifier = 'mobaicheck'
 		from(sourceSets.main.output) {
 			include 'com/exiledradio/backportcore/selftest/aicheck/**'
+		}
+	}
+	// Every detail today's blocks and mobs carry, with the whole family on a real server: see selftest/details/DetailsCheck.
+	// `gradlew detailsCheckJar reobfDetailsCheckJar -Pselftest=all`.
+	task detailsCheckJar(type: Jar) {
+		classifier = 'detailscheck'
+		from(sourceSets.main.output) {
+			include 'com/exiledradio/backportcore/selftest/details/**'
+			include 'assets/backportcore_selftest/details/**'
 		}
 	}
 	// The look gallery's shots in a real instance beside other mods: see selftest/lookshots/LookShotsMod.
@@ -281,6 +290,7 @@ if (project.hasProperty('selftest')) {
 		monumentCheckJar { mappingType = 'SEARGE' }
 		dynamicTreesCheckJar { mappingType = 'SEARGE' }
 		mobAiCheckJar { mappingType = 'SEARGE' }
+		detailsCheckJar { mappingType = 'SEARGE' }
 	}
 } else {
 	// Gradle's copy into build/resources keeps files a selftest run left there, so the jars leave

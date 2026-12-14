@@ -116,6 +116,7 @@ public final class WorldPackSync {
     /** Server: the world's packs were (re)read; every client with Core gets them again. */
     public static void loaded(@Nullable MinecraftServer server) {
         generation++;
+        com.exiledradio.backportcore.join.ClientViews.clear();
         if (server == null) {
             return;
         }
@@ -213,6 +214,7 @@ public final class WorldPackSync {
 
     /** Server stopped: forget every player. */
     public static void serverStopped() {
+        com.exiledradio.backportcore.join.ClientViews.clear();
         synchronized (KNOWN) {
             KNOWN.clear();
         }
