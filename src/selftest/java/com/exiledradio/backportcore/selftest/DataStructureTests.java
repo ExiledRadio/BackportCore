@@ -127,6 +127,17 @@ final class DataStructureTests {
         return new ChunkPos(rx * spacing + x, rz * spacing + z);
     }
 
+    private static String column(net.minecraft.world.World world, BlockPos from) {
+        StringBuilder b = new StringBuilder();
+        for (int y = from.getY() - 2; y < 256; y++) {
+            IBlockState state = world.getBlockState(new BlockPos(from.getX(), y, from.getZ()));
+            if (state.getMaterial() != net.minecraft.block.material.Material.AIR) {
+                b.append(y).append(' ').append(state.getBlock().getRegistryName()).append(' ');
+            }
+        }
+        return b.toString();
+    }
+
     private static int count(WorldServer world, StructureBoundingBox box, Block block) {
         int n = 0;
         for (BlockPos p : BlockPos.getAllInBox(new BlockPos(box.minX, box.minY, box.minZ), new BlockPos(box.maxX, box.maxY, box.maxZ))) {
@@ -317,6 +328,10 @@ final class DataStructureTests {
                 top--;
             }
             int ground = top;
+            // The water tests before this leave glass high over the spawn chunk, and the piece would rightly lie on that.
+            for (int y = ground + 12; y < 256; y++) {
+                world.setBlockState(at.up(y), Blocks.AIR.getDefaultState(), 2);
+            }
             JigsawElement column = JigsawPools.element(json("{\"element_type\":\"minecraft:legacy_single_pool_element\",\"location\":\"" + NS
                     + ":tiny/middle\",\"processors\":\"minecraft:empty\",\"projection\":\"terrain_matching\"}").getAsJsonObject());
             // Laid out far from the ground: the ground at placement decides.
@@ -337,7 +352,7 @@ final class DataStructureTests {
                 world.setBlockState(e.getKey(), e.getValue(), 2);
             }
             check("data structures: a terrain_matching column has no gaps, its first block in the ground", gold.equals(Arrays.asList(-1, 0, 1)),
-                    "gold at " + gold + " from the ground");
+                    "gold at " + gold + " from the ground at " + at.up(ground) + ", the column above it " + column(world, at.up(ground)));
             // Under a jungle tree that grew first (a Towns and Towers village's paths lay on the treetops).
             world.setBlockState(at.up(ground - 1), Blocks.GRASS.getDefaultState(), 2);
             for (int y = 0; y < 9; y++) {
