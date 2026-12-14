@@ -19,8 +19,11 @@ import javax.annotation.Nullable;
 
 /** A dimension of a data pack, as its {@code dimension_type} says it is. */
 public final class PackProvider extends WorldProvider {
-    /** Every pack dimension's type: 1.12.2 tells them apart by their numbers. */
-    static DimensionType type;
+    /**
+     * The pack dimensions' types, made before any world: the game has them as an enum, which mods switch over. More
+     * dimensions than these share the last.
+     */
+    static final DimensionType[] TYPES = new DimensionType[32];
 
     private PackDimension dimension;
 
@@ -64,7 +67,7 @@ public final class PackProvider extends WorldProvider {
 
     @Override
     public DimensionType getDimensionType() {
-        return type;
+        return this.dimension.slot();
     }
 
     /** Today's folder of a dimension: {@code dimensions/<namespace>/<path>}. */

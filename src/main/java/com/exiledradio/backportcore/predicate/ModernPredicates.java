@@ -740,7 +740,8 @@ public final class ModernPredicates {
             case "minecraft:the_end":
                 return "the_end";
             default:
-                return id;
+                com.exiledradio.backportcore.worldgen.pack.host.PackDimension pack = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.dimension(full(id));
+                return pack == null ? id : pack.slot().getName();
         }
     }
 

@@ -186,6 +186,7 @@ public final class SelfTestRunner {
                     case "posteffect": PostEffectTests.schedule(); break;
                     case "functionpacks": FunctionPackTests.schedule(); break;
                     case "playtestadvancements": PlaytestAdvancementTests.schedule(); break;
+                    case "packworlds": PackWorldTests.schedule(); break;
                     case "shapes": ShapeTests.schedule(); break;
                     case "attributes": AttributeTests.schedule(); break;
                     case "attachments": AttachmentTests.schedule(); break;

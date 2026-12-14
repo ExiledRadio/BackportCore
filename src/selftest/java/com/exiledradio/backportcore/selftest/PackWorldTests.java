@@ -1,0 +1,118 @@
+package com.exiledradio.backportcore.selftest;
+
+import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.terrain.WorldHeights;
+import com.exiledradio.backportcore.worldgen.pack.host.PackDimension;
+import com.exiledradio.backportcore.worldgen.pack.host.PackGenerator;
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorldCheck;
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.WorldServer;
+import net.minecraft.world.biome.Biome;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraftforge.common.DimensionManager;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+/**
+ * The world's data packs' dimensions ({@code -PselftestOnly=packworlds}, with packs in {@code eclipse/world/datapacks}):
+ * each is made by its packs, its chunks hold the engine's blocks, populate and tick, and come back from the save.
+ */
+final class PackWorldTests {
+    private static final int SIDE = Integer.getInteger("backportcore.selftest.packworlds.side", 6);
+
+    private PackWorldTests() {
+    }
+
+    static void schedule() {
+        final List<PackDimension> all = new ArrayList<PackDimension>();
+        SelfTestRunner.then(20, "packworlds list", world -> {
+            all.addAll(PackWorlds.dimensions());
+            SelfTestRunner.check("packworlds: the packs make dimensions", !all.isEmpty(), all);
+            for (final PackDimension d : all) {
+                one(d);
+            }
+        });
+        // The steps of each dimension come after this one, as they are added while it runs.
+    }
+
+    private static WorldServer open(PackDimension d) {
+        if (DimensionManager.getWorld(d.number) == null) {
+            DimensionManager.initDimension(d.number);
+        }
+        return DimensionManager.getWorld(d.number);
+    }
+
+    private static void one(final PackDimension d) {
+        SelfTestRunner.then(5, "packworlds " + d.id + " blocks", overworld -> {
+            WorldServer world = open(d);
+            PackGenerator g = world == null ? null : PackWorlds.generator(world);
+            if (!SelfTestRunner.check("packworlds: " + d.id + " has its packs' generator", g != null, world)) {
+                return;
+            }
+            SelfTestRunner.check("packworlds: " + d.id + " heights", WorldHeights.minY(world) <= Math.max(0, d.minY), WorldHeights.minY(world) + ".."
+                    + WorldHeights.maxYExclusive(world) + " for " + d.minY + ".." + (d.minY + d.height));
+            String wrong = PackWorldCheck.compare(g, 60, -40, 3);
+            SelfTestRunner.check("packworlds: " + d.id + " chunks hold the engine's blocks", wrong == null, wrong);
+            DimensionManager.keepDimensionLoaded(d.number, true);
+        });
+        SelfTestRunner.then(5, "packworlds " + d.id + " load", overworld -> {
+            WorldServer world = DimensionManager.getWorld(d.number);
+            PackGenerator g = world == null ? null : PackWorlds.generator(world);
+            if (g == null) {
+                return;
+            }
+            long chunks = g.chunks;
+            long nanos = g.nanos;
+            long t = System.nanoTime();
+            for (int x = 0; x < SIDE; x++) {
+                for (int z = 0; z < SIDE; z++) {
+                    world.getChunkProvider().provideChunk(x, z);
+                }
+            }
+            double ms = (System.nanoTime() - t) / 1.0E6D;
+            BackportCore.LOGGER.info("SELFTEST packworlds {}: {} chunks loaded in {} ms, {} ms each on the server thread for the generator's {}", d.id, SIDE * SIDE,
+                    Math.round(ms), Math.round((g.nanos - nanos) / 1.0E5D / Math.max(1L, g.chunks - chunks)) / 10.0D, g.chunks - chunks);
+        });
+        SelfTestRunner.then(60, "packworlds " + d.id + " look", overworld -> {
+            WorldServer world = DimensionManager.getWorld(d.number);
+            if (world == null || PackWorlds.generator(world) == null) {
+                return;
+            }
+            Map<String, Integer> blocks = new TreeMap<String, Integer>();
+            Map<String, Integer> biomes = new TreeMap<String, Integer>();
+            int low = WorldHeights.minY(world);
+            int high = WorldHeights.maxYExclusive(world);
+            BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+            int populated = 0;
+            for (int cx = 0; cx < SIDE; cx++) {
+                for (int cz = 0; cz < SIDE; cz++) {
+                    Chunk c = world.getChunkProvider().provideChunk(cx, cz);
+                    populated += c.isTerrainPopulated() ? 1 : 0;
+                    for (int x = 0; x < 16; x++) {
+                        for (int z = 0; z < 16; z++) {
+                            for (int y = low; y < high; y++) {
+                                IBlockState s = c.getBlockState(pos.setPos(cx << 4 | x, y, cz << 4 | z));
+                                blocks.merge(String.valueOf(s.getBlock().getRegistryName()), 1, Integer::sum);
+                            }
+                            Biome b = world.getBiome(pos.setPos(cx << 4 | x, 64, cz << 4 | z));
+                            biomes.merge(String.valueOf(b.getRegistryName()), 1, Integer::sum);
+                        }
+                    }
+                }
+            }
+            SelfTestRunner.check("packworlds: " + d.id + " populates", populated >= (SIDE - 1) * (SIDE - 1), populated);
+            SelfTestRunner.check("packworlds: " + d.id + " has more than air", blocks.size() > 2, blocks);
+            SelfTestRunner.check("packworlds: " + d.id + " has biomes", !biomes.isEmpty(), biomes);
+            MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+            server.saveAllWorlds(true);
+            BackportCore.LOGGER.info("SELFTEST packworlds {}: {} chunks wait unfinished", d.id, PackWorlds.generator(world).pipeline().waiting());
+        });
+    }
+}

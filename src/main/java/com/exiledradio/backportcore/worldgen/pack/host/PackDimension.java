@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.worldgen.pack.host;
 
 import com.google.gson.JsonObject;
+import net.minecraft.world.DimensionType;
 
 import javax.annotation.Nullable;
 
@@ -19,6 +20,8 @@ public final class PackDimension {
     public final int minY;
     public final int height;
     public final Looks looks;
+    /** Which of {@link PackProvider#TYPES} it has; -1 for the game's own three. */
+    int slot = -1;
 
     PackDimension(String id, int number, JsonObject type, @Nullable JsonObject generator) {
         this.id = id;
@@ -29,6 +32,11 @@ public final class PackDimension {
         this.minY = type.has("min_y") ? type.get("min_y").getAsInt() : 0;
         this.height = type.has("height") ? type.get("height").getAsInt() : 256;
         this.looks = new Looks(type);
+    }
+
+    /** 1.12.2's type of it, which its advancements and predicates tell dimensions apart by. */
+    public DimensionType slot() {
+        return this.slot < 0 ? DimensionType.getById(this.number) : PackProvider.TYPES[this.slot];
     }
 
     /** One of the game's own three. */

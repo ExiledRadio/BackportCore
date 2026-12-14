@@ -98,7 +98,7 @@ final class PlayReportTests {
         String d = Texts.build(new JsonParser().parse("[{\"text\":\"A\"},\"\\n\",{\"translate\":\"jodek.version\",\"fallback\":\"Version\"},{\"text\":\" \"},"
                 + "{\"text\":\"2.7.3\",\"color\":\"#55ff55\"}]")).getFormattedText();
         check("play report: a pack's description keeps fallbacks and hex colors", d.contains("Version") && d.contains("§a2.7.3"), d);
-        BiomeNetwork.Biomes b = new BiomeNetwork.Biomes(3, -4, new byte[256]);
+        BiomeNetwork.Biomes b = new BiomeNetwork.Biomes(3, -4, new int[256]);
         b.biomes[17] = 9;
         io.netty.buffer.ByteBuf buf = io.netty.buffer.Unpooled.buffer();
         b.toBytes(buf);

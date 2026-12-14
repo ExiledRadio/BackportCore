@@ -499,18 +499,34 @@ public final class WorldCommands {
     /** A particle as written: its 1.12.2 type and arguments. Unknown names still parse and fail when run. */
     public static final class Particle {
         @Nullable
-        final EnumParticleTypes type;
-        final int[] args;
-        final String name;
+        public final EnumParticleTypes type;
+        public final int[] args;
+        public final String name;
         /** Dust's color: 1.12.2 draws redstone dust with the speed as color when count is 0. */
         @Nullable
-        final float[] color;
+        public final float[] color;
 
         Particle(String name, @Nullable EnumParticleTypes type, int[] args, @Nullable float[] color) {
             this.name = name;
             this.type = type;
             this.args = args;
             this.color = color;
+        }
+    }
+
+    /** A particle as a data pack's file has it ({@code {"type": ...}}), or null where it does not read. Since 1.10.0. */
+    @Nullable
+    public static Particle particle(com.google.gson.JsonObject json) {
+        com.google.gson.JsonObject options = new com.google.gson.JsonObject();
+        for (java.util.Map.Entry<String, com.google.gson.JsonElement> e : json.entrySet()) {
+            if (!e.getKey().equals("type")) {
+                options.add(e.getKey(), e.getValue());
+            }
+        }
+        try {
+            return particle().parse(new StringReader(json.get("type").getAsString() + (options.entrySet().isEmpty() ? "" : options.toString())));
+        } catch (CommandSyntaxException | RuntimeException e) {
+            return null;
         }
     }
 

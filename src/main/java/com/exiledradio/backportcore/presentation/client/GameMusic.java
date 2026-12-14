@@ -140,6 +140,7 @@ public final class GameMusic {
         for (Step step : STEPS.steps()) {
             step.choose(s);
         }
+        com.exiledradio.backportcore.worldgen.pack.host.client.PackSounds.music(s);
         lastChoice = s.choice.toString();
         return s.choice;
     }

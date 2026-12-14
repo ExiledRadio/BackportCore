@@ -769,6 +769,10 @@ public final class PackAdvancements {
             case "minecraft:the_end":
                 return "the_end";
             default:
+                com.exiledradio.backportcore.worldgen.pack.host.PackDimension pack = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.dimension(full(id));
+                if (pack != null) {
+                    return pack.slot().getName();
+                }
                 throw new Unread("dimension " + id);
         }
     }

@@ -28,8 +28,9 @@ public final class BiomeClient {
             if (chunk == null) {
                 return;
             }
-            byte[] to = chunk.getBiomeArray();
-            System.arraycopy(message.biomes, 0, to, 0, Math.min(to.length, message.biomes.length));
+            if (message.biomes.length == 256) {
+                com.exiledradio.backportcore.worldgen.pack.host.Chunk112.change(chunk, message.biomes);
+            }
             int x = message.x << 4;
             int z = message.z << 4;
             world.markBlockRangeForRenderUpdate(x - 15, -64, z - 15, x + 30, 319, z + 30);

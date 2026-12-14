@@ -38,7 +38,7 @@ public final class BiomeNetwork {
         PlayerChunkMap map = world.getPlayerChunkMap();
         for (net.minecraft.entity.player.EntityPlayer p : world.playerEntities) {
             if (p instanceof EntityPlayerMP && ((EntityPlayerMP) p).connection != null && map.isPlayerWatchingChunk((EntityPlayerMP) p, chunk.x, chunk.z)) {
-                channel.sendTo(new Biomes(chunk.x, chunk.z, chunk.getBiomeArray().clone()), (EntityPlayerMP) p);
+                channel.sendTo(new Biomes(chunk.x, chunk.z, com.exiledradio.backportcore.worldgen.pack.host.Chunk112.ids(chunk)), (EntityPlayerMP) p);
             }
         }
     }
@@ -47,12 +47,13 @@ public final class BiomeNetwork {
 
         public int x;
         public int z;
-        public byte[] biomes = new byte[0];
+        /** Their numbers; those past 255 (Roughly Enough IDs) follow the bytes older clients read. */
+        public int[] biomes = new int[0];
 
         public Biomes() {
         }
 
-        public Biomes(int x, int z, byte[] biomes) {
+        public Biomes(int x, int z, int[] biomes) {
             this.x = x;
             this.z = z;
             this.biomes = biomes;
@@ -62,15 +63,29 @@ public final class BiomeNetwork {
         public void fromBytes(ByteBuf buf) {
             x = buf.readInt();
             z = buf.readInt();
-            biomes = new byte[Math.min(256, buf.readableBytes())];
-            buf.readBytes(biomes);
+            biomes = new int[Math.min(256, buf.readableBytes())];
+            for (int i = 0; i < biomes.length; i++) {
+                biomes[i] = buf.readUnsignedByte();
+            }
+            for (int i = 0; i < biomes.length && buf.readableBytes() > 0; i++) {
+                biomes[i] |= buf.readUnsignedByte() << 8;
+            }
         }
 
         @Override
         public void toBytes(ByteBuf buf) {
             buf.writeInt(x);
             buf.writeInt(z);
-            buf.writeBytes(biomes);
+            boolean wide = false;
+            for (int b : biomes) {
+                buf.writeByte(b);
+                wide |= b > 255;
+            }
+            if (wide) {
+                for (int b : biomes) {
+                    buf.writeByte(b >> 8);
+                }
+            }
         }
 
         public static final class Handler implements IMessageHandler<Biomes, IMessage> {

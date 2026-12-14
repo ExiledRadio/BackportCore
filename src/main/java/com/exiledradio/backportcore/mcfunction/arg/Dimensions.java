@@ -38,6 +38,10 @@ public final class Dimensions {
 
     @Nullable
     public static WorldServer find(Source s, ResourceLocation id) {
+        com.exiledradio.backportcore.worldgen.pack.host.PackDimension pack = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.dimension(id.toString());
+        if (pack != null) {
+            return s.server.getWorld(pack.number);
+        }
         for (WorldServer w : s.server.worlds) {
             if (id.equals(id(w)) || id.getPath().equals(w.provider.getDimensionType().getName())) {
                 return w;
@@ -56,6 +60,10 @@ public final class Dimensions {
         }
         if (dim == 1) {
             return new ResourceLocation("minecraft", "the_end");
+        }
+        com.exiledradio.backportcore.worldgen.pack.host.PackDimension pack = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.dimension(dim);
+        if (pack != null) {
+            return com.exiledradio.backportcore.util.ResourceIds.of(pack.id);
         }
         DimensionType t = w.provider.getDimensionType();
         String name = t.getName().toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_./-]", "_");

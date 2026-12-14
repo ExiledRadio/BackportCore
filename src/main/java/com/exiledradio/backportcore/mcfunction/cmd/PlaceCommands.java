@@ -355,6 +355,12 @@ public final class PlaceCommands {
         if (cells > 32768) {
             throw TOO_BIG.create();
         }
+        if (com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.generator(s.world) != null) {
+            int filled = com.exiledradio.backportcore.worldgen.pack.host.PackFill.fill(s.world, new BlockPos(minX, minY, minZ), new BlockPos(maxX, maxY, maxZ),
+                    biome, filter == null ? null : was -> matches(filter, was));
+            s.success(msg("%s biome entries set between %s, %s, %s and %s, %s, %s", filled, minX, minY, minZ, maxX, maxY, maxZ), true);
+            return filled;
+        }
         byte to = (byte) (Biome.getIdForBiome(biome) & 255);
         // today's count is every cell the filter lets through, already that biome or not
         int matched = 0;

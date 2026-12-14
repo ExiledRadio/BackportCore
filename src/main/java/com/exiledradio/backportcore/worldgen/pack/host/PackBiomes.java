@@ -207,6 +207,11 @@ public final class PackBiomes {
         return IDS.get(biome);
     }
 
+    /** Whether any biome looks as a pack says. */
+    public static synchronized boolean looked() {
+        return !LOOKS.isEmpty();
+    }
+
     /** How a biome looks by its pack's file; null where no pack has one. */
     @Nullable
     public static synchronized Looks looks(Biome biome) {

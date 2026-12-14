@@ -151,6 +151,8 @@ public final class BackportCore {
             com.exiledradio.backportcore.shape.client.ShapeOutlines.register();
             // The goat's renderer (goat/, since 1.6.0; registered only when a backport asks for the goat).
             com.exiledradio.backportcore.goat.client.GoatClient.preInit();
+            // Data packs' biomes and dimensions: fog, sky, water, particles, sounds, music.
+            com.exiledradio.backportcore.worldgen.pack.host.client.PackLooks.preInit();
         }
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.freeze.FreezeEvents());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.entity.GolemStep());

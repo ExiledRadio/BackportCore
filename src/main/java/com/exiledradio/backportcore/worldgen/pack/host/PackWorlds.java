@@ -77,11 +77,9 @@ public final class PackWorlds {
 
     /** Core's pre-init. */
     public static void init() {
-        int id = 90;
-        for (DimensionType t : DimensionType.values()) {
-            id = Math.max(id, t.getId() + 1);
+        for (int i = 0; i < PackProvider.TYPES.length; i++) {
+            PackProvider.TYPES[i] = DimensionType.register("data_pack_" + (i + 1), "_data_pack", FIRST_NUMBER + i, PackProvider.class, false);
         }
-        PackProvider.type = DimensionType.register("data_pack", "_data_pack", id, PackProvider.class, false);
         MinecraftForge.EVENT_BUS.register(new Events());
         MinecraftForge.EVENT_BUS.register(new Later());
         MinecraftForge.EVENT_BUS.register(new Chunk112());
@@ -96,6 +94,19 @@ public final class PackWorlds {
         synchronized (DIMENSIONS) {
             return DIMENSIONS.get(number);
         }
+    }
+
+    /** @param id today's, with its namespace */
+    @Nullable
+    public static PackDimension dimension(String id) {
+        synchronized (DIMENSIONS) {
+            for (PackDimension d : DIMENSIONS.values()) {
+                if (d.id.equals(id)) {
+                    return d;
+                }
+            }
+        }
+        return null;
     }
 
     public static List<PackDimension> dimensions() {
@@ -288,16 +299,25 @@ public final class PackWorlds {
 
     private static void add(PackDimension d) {
         synchronized (DIMENSIONS) {
+            if (!d.vanilla() && d.slot < 0) {
+                int used = 0;
+                for (PackDimension other : DIMENSIONS.values()) {
+                    used += other.vanilla() ? 0 : 1;
+                }
+                d.slot = Math.min(used, PackProvider.TYPES.length - 1);
+            }
             DIMENSIONS.put(d.number, d);
         }
         if (!d.vanilla()) {
             if (DimensionManager.isDimensionRegistered(d.number)) {
-                if (DimensionManager.getProviderType(d.number) != PackProvider.type) {
+                if (DimensionManager.getProviderType(d.number) != d.slot()) {
                     BackportCore.LOGGER.error("Dimension number {} is another mod's now; the data packs' {} can't be entered.", d.number, d.id);
                 }
                 return;
             }
-            DimensionManager.registerDimension(d.number, PackProvider.type);
+            DimensionManager.registerDimension(d.number, d.slot());
+            // As today: a dimension is there for as long as the server runs.
+            DimensionManager.keepDimensionLoaded(d.number, true);
             REGISTERED.add(d.number);
         }
     }
@@ -366,6 +386,7 @@ public final class PackWorlds {
         }
         for (int number : REGISTERED) {
             if (DimensionManager.isDimensionRegistered(number)) {
+                DimensionManager.keepDimensionLoaded(number, false);
                 DimensionManager.unregisterDimension(number);
             }
         }
@@ -434,6 +455,7 @@ public final class PackWorlds {
         for (PackDimension d : dimensions()) {
             NBTTagCompound one = new NBTTagCompound();
             one.setInteger("number", d.number);
+            one.setInteger("slot", d.slot);
             one.setString("type", d.type.toString());
             dimensions.setTag(d.id, one);
         }
@@ -461,7 +483,9 @@ public final class PackWorlds {
         NBTTagCompound dimensions = root.getCompoundTag("dimensions");
         for (String id : dimensions.getKeySet()) {
             NBTTagCompound one = dimensions.getCompoundTag(id);
-            add(new PackDimension(id, one.getInteger("number"), new JsonParser().parse(one.getString("type")).getAsJsonObject(), null));
+            PackDimension d = new PackDimension(id, one.getInteger("number"), new JsonParser().parse(one.getString("type")).getAsJsonObject(), null);
+            d.slot = one.getInteger("slot");
+            add(d);
         }
         PackBiomes.read(root.getCompoundTag("biomes"));
     }
