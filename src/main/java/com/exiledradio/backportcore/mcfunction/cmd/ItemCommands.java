@@ -141,7 +141,7 @@ public final class ItemCommands {
             JsonArray a = new JsonArray();
             NBTTagList l = (NBTTagList) t;
             for (int i = 0; i < l.tagCount(); i++) {
-                a.add(json(l.get(i)));
+                a.add(json(Snbt.unwrap(l.get(i))));
             }
             return a;
         }

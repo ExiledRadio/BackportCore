@@ -328,21 +328,24 @@ final class DataStructureTests {
                 return;
             }
             int top = world.getChunk(at).getHeightValue(at.getX() & 15, at.getZ() & 15);
-            // A tree may stand here: the ground is under it.
-            while (!world.getBlockState(at.up(top - 1)).isFullCube() || world.getBlockState(at.up(top - 1)).getBlock().isWood(world, at.up(top - 1))
-                    || world.getBlockState(at.up(top - 1)).getBlock().isLeaves(world.getBlockState(at.up(top - 1)), world, at.up(top - 1))) {
-                top--;
-            }
-            int ground = top;
+            // Ground of its own, over whatever the spawn has here (water, a tree, a house).
+            int ground = top + 4;
             JigsawElement column = JigsawPools.element(json("{\"element_type\":\"minecraft:legacy_single_pool_element\",\"location\":\"" + NS
                     + ":tiny/middle\",\"processors\":\"minecraft:empty\",\"projection\":\"terrain_matching\"}").getAsJsonObject());
             // Laid out far from the ground: the ground at placement decides.
             BlockPos origin = at.up(ground + 20);
             JigsawPiece piece = new JigsawPiece(column, origin, 1, Rotation.NONE, column.box(origin, Rotation.NONE));
             Map<BlockPos, IBlockState> was = new LinkedHashMap<BlockPos, IBlockState>();
-            for (int y = ground - 3; y < ground + 12; y++) {
+            for (int y = top; y < ground + 12; y++) {
                 was.put(at.up(y), world.getBlockState(at.up(y)));
             }
+            Runnable lay = () -> {
+                for (BlockPos p : was.keySet()) {
+                    int y = p.getY() - ground;
+                    world.setBlockState(p, (y < -1 ? Blocks.STONE : y < 0 ? Blocks.GRASS : Blocks.AIR).getDefaultState(), 2);
+                }
+            };
+            lay.run();
             piece.addComponentParts(world, new Random(1L), new StructureBoundingBox(at.getX(), 1, at.getZ(), at.getX(), 255, at.getZ()));
             List<Integer> gold = new ArrayList<Integer>();
             for (BlockPos p : was.keySet()) {
@@ -356,7 +359,7 @@ final class DataStructureTests {
             check("data structures: a terrain_matching column has no gaps, its first block in the ground", gold.equals(Arrays.asList(-1, 0, 1)),
                     "gold at " + gold + " from the ground, " + built + " columns with other tests' blocks passed over");
             // Under a jungle tree that grew first (a Towns and Towers village's paths lay on the treetops).
-            world.setBlockState(at.up(ground - 1), Blocks.GRASS.getDefaultState(), 2);
+            lay.run();
             for (int y = 0; y < 9; y++) {
                 world.setBlockState(at.up(ground + y), y < 4 ? Blocks.LOG.getDefaultState()
                         .withProperty(net.minecraft.block.BlockOldLog.VARIANT, net.minecraft.block.BlockPlanks.EnumType.JUNGLE)

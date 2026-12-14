@@ -79,6 +79,7 @@ fits each packet to what their game knows (`join.ClientViews`, `PacketView`), fo
 | A pack's jukebox songs | played by name, so heard with the server's or their own resource pack; the song's name shows over the hotbar |
 | Armor trims, pack banner patterns, songs on items | gray lines on the item, not drawn on the armor or banner |
 | Names only a newer game has words for | the server's English text |
+| Items with a pack's model (`item_model`, `custom_model_data`), `equippable` looks | the item they are made of, with the name and lore; worn all the same. They cannot glide with a pack's `glider` |
 | Recipes, advancements | theirs to use; recipe book entries their game lacks are left out |
 
 The server keeps the real thing. A stack that comes back (a click, the creative inventory, an anvil) is the one it was, with its
@@ -323,12 +324,17 @@ saved twice:
 | `written_book_content`, `writable_book_content`, `fireworks`, `firework_explosion`, `recipes` | `title`/`author`/`pages`..., `Fireworks`, `Explosion`, `Recipes` |
 | `trim`, `instrument` | Core's `Trim` (on a registered pattern and material), Wild Update's `instrument` |
 | `provides_trim_material` | `BCComponents`, read by Core's smithing (the material it names, over the item's own) |
+| `item_model`, `custom_model_data` with more than a number | `BCComponents`; what the resource pack draws (docs/RESOURCE_PACKS.md) |
+| `equippable`, `glider` | `BCComponents`: the slot, right click to swap it on (`swappable`, the sound), its look worn; gliding in the chest slot |
 | `can_break`, `can_place_on` | `CanDestroy`, `CanPlaceOn` (block ids and tags) |
 | `tooltip_display`, `hide_tooltip`, `hide_additional_tooltip`, `show_in_tooltip: false` | `HideFlags` |
 
 Any other component (`food`, `rarity`, `max_stack_size`, ...) is kept as it is in the item tag's `BCComponents`
 compound, so it survives and reads back, but nothing acts on it yet. Every shape since 1.20.5 reads: 1.20.5's
 `{levels: ...}` enchantments and JSON-string names, 1.21.5's plain maps and inline text, patches with `!component`.
+
+Of `equippable`, `dispensable`, `equip_on_interact`, shearing and `damage_on_hurt` do nothing, and `allowed_entities` counts only for
+the right click (a tag is taken to have players in it).
 
 Item tests read `components` (exact: the item's value equals the test's once both are 1.12.2 NBT; tooltip-only
 components such as `rarity` are left out) and 1.20.5's `predicates`: `damage`, `enchantments`,

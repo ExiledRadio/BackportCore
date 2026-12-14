@@ -65,7 +65,7 @@ final class Nbt {
             JsonArray a = new JsonArray();
             NBTTagList list = (NBTTagList) tag;
             for (int i = 0; i < list.tagCount(); i++) {
-                a.add(toJson(list.get(i)));
+                a.add(toJson(com.exiledradio.backportcore.mcfunction.nbt.Snbt.unwrap(list.get(i))));
             }
             return a;
         }
@@ -213,10 +213,17 @@ final class Nbt {
         /** The text, or null with a key. */
         @Nullable
         final String text;
+        /** A bare translation's style, as section-sign codes. */
+        final String codes;
 
         Text(@Nullable String key, @Nullable String text) {
+            this(key, text, "");
+        }
+
+        Text(@Nullable String key, @Nullable String text, String codes) {
             this.key = key;
             this.text = text;
+            this.codes = codes;
         }
 
         /** @return the text, or the key when there is only a key */
@@ -257,7 +264,7 @@ final class Nbt {
         if (c instanceof TextComponentTranslation && c.getSiblings().isEmpty() && ((TextComponentTranslation) c).getFormatArgs().length == 0) {
             // A lone translation stays one (1.12.2's LocName), so each client reads it in its own language. Its style
             // (the ominous banner's gold) has no place there.
-            return new Text(((TextComponentTranslation) c).getKey(), null);
+            return new Text(((TextComponentTranslation) c).getKey(), null, c.getStyle().isEmpty() ? "" : c.getStyle().getFormattingCode());
         }
         return new Text(null, legacy(c));
     }

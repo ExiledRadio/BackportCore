@@ -39,6 +39,8 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             PlayerRotationsTransformer.class.getName(),
             CameraHeightTransformer.class.getName(),
             PostEffectsTransformer.class.getName(),
+            ItemModelsTransformer.class.getName(),
+            EquippablesTransformer.class.getName(),
             CoreShadersTransformer.class.getName(),
             CameraTerrainTransformer.class.getName(),
             TitlePanoramaTransformer.class.getName(),
@@ -139,6 +141,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             NativeTriggersTransformer.class.getName(),
             ThrowableTransformer.class.getName(),
             HangingTransformer.class.getName(),
+            OffAdvancementsTransformer.class.getName(),
             JoinTransformer.class.getName(),
     };
 

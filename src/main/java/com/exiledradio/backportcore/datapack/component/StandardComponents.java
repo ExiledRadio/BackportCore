@@ -136,7 +136,7 @@ public final class StandardComponents {
                 NBTTagList lore = new NBTTagList();
                 for (JsonElement line : array(v)) {
                     Nbt.Text t = Nbt.text(line, ctx);
-                    lore.appendTag(new NBTTagString(t == null ? "" : t.plain()));
+                    lore.appendTag(new NBTTagString(t == null ? "" : t.key != null ? t.codes + t.key : t.text)); // LoreText translates a key
                 }
                 if (lore.tagCount() > 0) {
                     s.getOrCreateSubCompound("display").setTag("Lore", lore);
@@ -210,7 +210,8 @@ public final class StandardComponents {
                 if (floats.size() > 0) {
                     Components.tag(s).setInteger("CustomModelData", Math.round(floats.get(0).getAsFloat()));
                 }
-                if (floats.size() > 1 || o.has("flags") || o.has("strings") || o.has("colors")) {
+                boolean whole = floats.size() == 0 || floats.get(0).getAsFloat() == Math.round(floats.get(0).getAsFloat());
+                if (floats.size() > 1 || !whole || o.has("flags") || o.has("strings") || o.has("colors")) {
                     Components.bag(s, "minecraft:custom_model_data", v);
                 }
                 return s;
@@ -1818,6 +1819,13 @@ public final class StandardComponents {
             return song == null ? null : new JsonPrimitive(song);
         }
         return null;
+    }
+
+    /** @return whether the item is worn or glides by itself, so that taking {@code equippable} or {@code glider} off it counts */
+    static boolean wornByDefault(String id, ItemStack s) {
+        return "minecraft:glider".equals(id) && s.getItem() == net.minecraft.init.Items.ELYTRA
+                || com.exiledradio.backportcore.worn.Equippables.ID.equals(id)
+                        && net.minecraft.entity.EntityLiving.getSlotForItemStack(s) != net.minecraft.inventory.EntityEquipmentSlot.MAINHAND;
     }
 
     /** @return today's id of a registered pattern or material: a family copy of a vanilla one under {@code minecraft:} */

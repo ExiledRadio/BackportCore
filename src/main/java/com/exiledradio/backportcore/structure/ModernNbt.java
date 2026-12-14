@@ -95,6 +95,23 @@ public final class ModernNbt {
     private ModernNbt() {
     }
 
+    /** @return today's type of an entity ({@code minecraft:player}); a backport's mob goes by vanilla's name. Since 1.9.0. */
+    public static String todayEntity(net.minecraft.entity.Entity entity) {
+        if (entity instanceof net.minecraft.entity.player.EntityPlayer) {
+            return "minecraft:player";
+        }
+        net.minecraft.util.ResourceLocation id = net.minecraft.entity.EntityList.getKey(entity);
+        if (id == null) {
+            return "minecraft:pig";
+        }
+        String today = ENTITY_RENAMES.get(id.toString());
+        if (today != null) {
+            return today;
+        }
+        String back = ModernPalette.entity("minecraft:" + id.getPath());
+        return id.toString().equals(back) ? "minecraft:" + id.getPath() : id.toString();
+    }
+
     /** Today's color name: {@code silver} is {@code light_gray}. */
     static String color(EnumDyeColor color) {
         return color == EnumDyeColor.SILVER ? "light_gray" : color.getName();
@@ -1185,7 +1202,7 @@ public final class ModernNbt {
         }
         NBTTagList messages = (NBTTagList) tile.getCompoundTag("front_text").getTag("messages");
         for (int i = 0; i < 4; i++) {
-            NBTBase line = messages != null && i < messages.tagCount() ? messages.get(i) : new NBTTagString("");
+            NBTBase line = messages != null && i < messages.tagCount() ? com.exiledradio.backportcore.mcfunction.nbt.Snbt.unwrap(messages.get(i)) : new NBTTagString("");
             tile.setString("Text" + (i + 1), json(line));
         }
         tile.removeTag("front_text");
@@ -1220,7 +1237,7 @@ public final class ModernNbt {
             JsonArray a = new JsonArray();
             NBTTagList list = (NBTTagList) tag;
             for (int i = 0; i < list.tagCount(); i++) {
-                a.add(jsonOf(list.get(i)));
+                a.add(jsonOf(com.exiledradio.backportcore.mcfunction.nbt.Snbt.unwrap(list.get(i))));
             }
             return a;
         }

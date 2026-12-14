@@ -476,7 +476,7 @@ public final class Texts {
             JsonArray a = new JsonArray();
             NBTTagList l = (NBTTagList) t;
             for (int i = 0; i < l.tagCount(); i++) {
-                a.add(nbtToJson(l.get(i), false));
+                a.add(nbtToJson(com.exiledradio.backportcore.mcfunction.nbt.Snbt.unwrap(l.get(i)), false));
             }
             return a;
         }

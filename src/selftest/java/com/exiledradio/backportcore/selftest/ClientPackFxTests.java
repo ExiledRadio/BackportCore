@@ -63,7 +63,7 @@ public final class ClientPackFxTests {
     private static final String WORLD = "bc-packfx";
     private static final BlockPos BOX = new BlockPos(0, 4, 3);
 
-    private interface Act {
+    interface Act {
         void run(Minecraft mc) throws Exception;
     }
 
@@ -93,7 +93,7 @@ public final class ClientPackFxTests {
         MinecraftForge.EVENT_BUS.register(new ClientPackFxTests());
     }
 
-    private void check(String what, boolean ok, Object detail) {
+    void check(String what, boolean ok, Object detail) {
         if (ok) {
             this.pass++;
         } else {
@@ -102,15 +102,19 @@ public final class ClientPackFxTests {
         BackportCore.LOGGER.info("PACKFX {} {} ({})", ok ? "PASS" : "FAIL", what, detail);
     }
 
-    private void then(int after, Act act) {
+    void then(int after, Act act) {
         this.steps.add(new Step(after, act));
     }
 
-    private void shoot(String name) {
-        then(4, mc -> this.shot = name);
+    void shoot(String name) {
+        then(4, mc -> {
+            mc.ingameGUI.getChatGUI().clearChatMessages(true);
+            mc.getToastGui().clear();
+            this.shot = name;
+        });
     }
 
-    private static void server(Minecraft mc, Act act) throws Exception {
+    static void server(Minecraft mc, Act act) throws Exception {
         MinecraftServer s = mc.getIntegratedServer();
         s.callFromMainThread((Callable<Object>) () -> {
             act.run(mc);
@@ -118,11 +122,11 @@ public final class ClientPackFxTests {
         }).get();
     }
 
-    private static EntityPlayerMP player(Minecraft mc) {
+    static EntityPlayerMP player(Minecraft mc) {
         return mc.getIntegratedServer().getPlayerList().getPlayers().get(0);
     }
 
-    private static void command(Minecraft mc, String command) throws Exception {
+    static void command(Minecraft mc, String command) throws Exception {
         server(mc, m -> m.getIntegratedServer().getCommandManager().executeCommand(player(m), command));
     }
 
@@ -174,6 +178,12 @@ public final class ClientPackFxTests {
                     }
                     if (what.contains("reload")) {
                         reload();
+                    }
+                    if (what.contains("items")) {
+                        new ClientItemModelTests(this).items();
+                    }
+                    if (what.contains("look")) {
+                        new ClientItemModelTests(this).look();
                     }
                     if (what.contains("core")) {
                         core();

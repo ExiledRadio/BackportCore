@@ -170,7 +170,7 @@ public final class SelfTestRunner {
                     case "rideeffects": RideEffectsTests.schedule(); break;
                     case "features": FeatureTests.schedule(); break;
                     case "lootmods": LootModifierTests.schedule(); break;
-                    case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); ComponentTests.schedule(); SongTests.schedule(); EnchantmentPackTests.schedule(); WorldPackTests.schedule(); EmulatedTests.schedule(); FunctionTests.schedule(); PlaytestAdvancementTests.schedule(); PlaytestRegistryFixTests.schedule(); PlaytestFixTests.schedule(); PlaytestChatTests.schedule(); VeinMinerTests.schedule(); PostEffectTests.schedule(); TrimMaterialTests.schedule(); break;
+                    case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); ComponentTests.schedule(); SongTests.schedule(); EquippableTests.schedule(); EnchantmentPackTests.schedule(); WorldPackTests.schedule(); EmulatedTests.schedule(); FunctionTests.schedule(); PlaytestAdvancementTests.schedule(); PlaytestRegistryFixTests.schedule(); PlaytestFixTests.schedule(); PlaytestChatTests.schedule(); VeinMinerTests.schedule(); PostEffectTests.schedule(); TrimMaterialTests.schedule(); break;
                     case "components": ComponentTests.schedule(); break;
                     case "enchantments": EnchantmentPackTests.schedule(); break;
                     case "packscreen": NewWorldPacksTests.schedule(); break;
@@ -181,6 +181,7 @@ public final class SelfTestRunner {
                     case "dump": DataPackTests.scheduleDump(); break;
                     case "registries": RegistryPackTests.schedule(); break;
                     case "songs": SongTests.schedule(); break;
+                    case "equippable": EquippableTests.schedule(); break;
                     case "playtestregistries": PlaytestRegistryFixTests.schedule(); break;
                     case "trimmaterials": TrimMaterialTests.schedule(); break;
                     case "overrides": OverrideTests.schedule(); break;
@@ -266,6 +267,7 @@ public final class SelfTestRunner {
         ComponentTests.schedule();
         RegistryPackTests.schedule();
         SongTests.schedule();
+        EquippableTests.schedule();
         EnchantmentPackTests.schedule();
         WorldPackTests.schedule();
         NewWorldPacksTests.schedule();
