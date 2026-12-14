@@ -93,6 +93,18 @@ public final class ConcentricRings {
                 return p;
             }
         }
+        if (com.exiledradio.backportcore.worldgen.FlatWorlds.modern(world)) {
+            Positions flat = new Positions(generate(0L, null, BiomeLocate.id(world.getBiomeProvider().getBiome(BlockPos.ORIGIN))));
+            synchronized (BY_WORLD) {
+                Map<String, Positions> known = BY_WORLD.get(world);
+                if (known == null) {
+                    known = new HashMap<String, Positions>();
+                    BY_WORLD.put(world, known);
+                }
+                known.put(this.key, flat);
+            }
+            return flat;
+        }
         Saved saved = world instanceof WorldServer ? Saved.of(world) : null;
         String savedKey = this.key + "@" + world.getSeed();
         List<ChunkPos> chunks = saved == null ? null : saved.get(savedKey);
@@ -162,6 +174,14 @@ public final class ConcentricRings {
 
     /** 26.3's {@code generateRingPositions}, with the biome search done on the caller's thread in order. */
     public List<ChunkPos> generate(long seed, QuartBiomes biomes) {
+        return generate(seed, biomes, null);
+    }
+
+    /**
+     * @param fixed the one biome of a world that has no other ({@code FixedBiomeSource}; today's superflat, whose rings
+     *              always use seed 0: {@code ChunkGeneratorStructureState.createForFlat}), or null to ask {@code biomes}
+     */
+    public List<ChunkPos> generate(long seed, @Nullable QuartBiomes biomes, @Nullable String fixed) {
         List<ChunkPos> out = new ArrayList<ChunkPos>(this.count);
         Random random = new Random(seed);
         double angle = random.nextDouble() * Math.PI * 2.0;
@@ -173,7 +193,16 @@ public final class ConcentricRings {
             int initialX = (int) Math.round(Math.cos(angle) * dist);
             int initialZ = (int) Math.round(Math.sin(angle) * dist);
             Random search = new Random(random.nextLong());
-            ChunkPos found = findBiomeHorizontal((initialX << 4) + 8, (initialZ << 4) + 8, search, biomes);
+            ChunkPos found;
+            if (fixed == null) {
+                found = findBiomeHorizontal((initialX << 4) + 8, (initialZ << 4) + 8, search, biomes);
+            } else if (this.preferredBiomes.contains(fixed)) {
+                // FixedBiomeSource.findBiomeHorizontal: any block of the square.
+                int x = (initialX << 4) + 8 - 112 + search.nextInt(2 * 112 + 1);
+                found = new ChunkPos(x >> 4, (initialZ << 4) + 8 - 112 + search.nextInt(2 * 112 + 1) >> 4);
+            } else {
+                found = null;
+            }
             out.add(found != null ? found : new ChunkPos(initialX, initialZ));
             angle += Math.PI * 2 / spread;
             if (++positionInCircle == spread) {
