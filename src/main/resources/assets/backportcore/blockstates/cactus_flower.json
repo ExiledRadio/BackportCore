@@ -2,9 +2,6 @@
  "variants": {
   "normal": {
    "model": "backportcore:modern/cactus_flower"
-  },
-  "inventory": {
-   "model": "backportcore:modern/cactus_flower"
   }
  }
 }

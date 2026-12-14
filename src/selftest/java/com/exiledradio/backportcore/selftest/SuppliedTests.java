@@ -118,6 +118,15 @@ final class SuppliedTests {
                 check("supplied: " + row.name + " has an item", "slab".equals(row.shape) || SuppliedBlocks.itemOf(mine) != net.minecraft.init.Items.AIR);
             }
         }
+        // Forge takes a blockstate's "inventory" variant over models/item/<name>.json: pots and copper chests had no icon.
+        for (String file : org.apache.commons.io.IOUtils.readLines(SuppliedTests.class.getResourceAsStream("/assets/backportcore/supplied/generated.txt"),
+                java.nio.charset.StandardCharsets.UTF_8)) {
+            if (file.startsWith("blockstates/")) {
+                String json = org.apache.commons.io.IOUtils.toString(SuppliedTests.class.getResourceAsStream("/assets/backportcore/" + file),
+                        java.nio.charset.StandardCharsets.UTF_8);
+                check("supplied: " + file + " leaves the icon to the item model", !json.contains("\"inventory\""));
+            }
+        }
         check("supplied: some rows are Core's or an owner's", ours + owners > 0, ours + "/" + owners);
         shapes(world);
         // The report lists names the structure files use; the suite's own files may not use deepslate.
@@ -303,6 +312,8 @@ final class SuppliedTests {
             IBlockState upper = ModernPalette.resolve("minecraft:crimson_door[facing=south,half=upper,hinge=right,open=true]").state;
             check("supplied: a door's upper half", upper != null && upper.getBlock() == door
                     && upper.getValue(net.minecraft.block.BlockDoor.HALF) == net.minecraft.block.BlockDoor.EnumDoorHalf.UPPER, upper);
+            check("supplied: a door's item has the door's name", SuppliedBlocks.itemOf(door).getTranslationKey().equals(door.getTranslationKey())
+                    && door.getLocalizedName().equals("Crimson Door"), SuppliedBlocks.itemOf(door).getTranslationKey() + ", " + door.getLocalizedName());
             check("supplied: a door has its door item", SuppliedBlocks.itemOf(door) instanceof net.minecraft.item.ItemDoor);
             check("supplied: the top half drops nothing", door.getItemDropped(upper, new Random(1), 0) == net.minecraft.init.Items.AIR);
         }

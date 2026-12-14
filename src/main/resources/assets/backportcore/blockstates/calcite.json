@@ -2,9 +2,6 @@
  "variants": {
   "normal": {
    "model": "backportcore:modern/calcite"
-  },
-  "inventory": {
-   "model": "backportcore:modern/calcite"
   }
  }
 }

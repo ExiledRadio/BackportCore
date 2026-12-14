@@ -2,9 +2,6 @@
  "variants": {
   "normal": {
    "model": "backportcore:modern/quartz_bricks"
-  },
-  "inventory": {
-   "model": "backportcore:modern/quartz_bricks"
   }
  }
 }

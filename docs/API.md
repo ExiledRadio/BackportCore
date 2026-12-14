@@ -722,6 +722,9 @@ in the game has. In the palette they come after 1.12.2's own blocks and before s
   `config/backportcore/supplied_blocks.txt` lists it, and its owner has not registered the block. A row Core has
   never supplied is also skipped when another source already gives it. Every registered row is added to
   `supplied_blocks.txt` and stays registered from then on.
+- **An owner with the feature switched off** (1.9.0) registers nothing, so Core's copy stands in, in structures and in
+  worlds that hold it. The copy is in no creative tab (so not in JEI) and has no recipes. With the owner not installed,
+  copies are in the creative tabs and craftable.
 - **Renames.** Copies use their owner's metadata layout. When the owner is added, `backportcore:<name>` becomes
   `<owner>:<name>`; when it is removed, its names become Core's copies (`MissingMappings` for blocks and items).
   Slabs carry their `_double_slab`.
