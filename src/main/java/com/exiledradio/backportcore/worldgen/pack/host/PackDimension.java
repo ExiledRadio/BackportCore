@@ -21,6 +21,11 @@ public final class PackDimension {
     public final int minY;
     public final int height;
     public final Looks looks;
+    /** How its attributes change with the time. */
+    public final Timeline timeline;
+    /** Whether its type is of 1.21.11 or later, where nothing changes with the time but what its timelines change. */
+    private final boolean timed;
+    private final boolean moon;
     /** Which of {@link PackProvider#TYPES} it has; -1 for the game's own three. */
     int slot = -1;
 
@@ -33,6 +38,10 @@ public final class PackDimension {
         this.minY = type.has("min_y") ? type.get("min_y").getAsInt() : 0;
         this.height = type.has("height") ? type.get("height").getAsInt() : 256;
         this.looks = new Looks(type);
+        JsonElement lines = type.get("timelines");
+        this.timeline = new Timeline(lines);
+        this.timed = lines != null || type.has("attributes") || type.has("has_fixed_time") || type.has("default_clock");
+        this.moon = !this.timed || String.valueOf(lines).contains("\"minecraft:moon\"");
     }
 
     /** Whether a pack gives one of the game's own three another type than 26.4 does. */
@@ -47,7 +56,7 @@ public final class PackDimension {
                 || this.looks.color("visual/fog_color", "fog_color") != p.looks.color("visual/fog_color", "fog_color")
                 || this.looks.number("visual/cloud_height", 192.33F) != p.looks.number("visual/cloud_height", 192.33F)
                 || this.looks.number("visual/sky_light_factor", 1.0F) != p.looks.number("visual/sky_light_factor", 1.0F)
-                || !this.bed().equals(p.bed());
+                || !this.bed().equals(p.bed()) || !String.valueOf(this.type.get("timelines")).equals(String.valueOf(plain.get("timelines")));
     }
 
     private String bed() {
@@ -147,12 +156,37 @@ public final class PackDimension {
         return s.equals("the_nether") ? "none" : s.equals("the_end") ? "end" : s;
     }
 
+    /** Whether this game's day passes here. */
+    public boolean day() {
+        return this.timed ? this.timeline.day() : this.fixedTime() < 0L;
+    }
+
+    /** Whether this game's moon changes here. */
+    public boolean moon() {
+        return this.moon;
+    }
+
+    /** Whether its type says time stands still, so it is neither day nor night. */
+    public boolean still() {
+        return this.timed ? this.looks.yes(null, "has_fixed_time", false) : this.fixedTime() >= 0L;
+    }
+
+    /** Whether it has clouds: 26.x's have no color of their own. */
+    public boolean clouds() {
+        if (!this.timed) {
+            return this.sky().equals("overworld") || this.looks.attribute("visual/cloud_height") != null;
+        }
+        JsonElement color = this.looks.attribute("visual/cloud_color");
+        float[] c = color == null ? null : Attributes.argument(color, "override");
+        return c != null && c.length == 4 && c[3] > 0.0F || this.timeline.has("visual/cloud_color");
+    }
+
     /** The time of day it always is, or -1 where time passes. */
     public long fixedTime() {
         if (this.type.has("fixed_time") && this.type.get("fixed_time").isJsonPrimitive()) {
             return this.type.get("fixed_time").getAsLong();
         }
-        if (this.looks.yes(null, "has_fixed_time", false)) {
+        if (this.timed && !this.timeline.day()) {
             float angle = this.looks.number("visual/sun_angle", Float.NaN);
             return Float.isNaN(angle) ? 6000L : Math.round(angle / 360.0F * 24000.0F + 30000.0F) % 24000L;
         }

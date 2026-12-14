@@ -81,7 +81,7 @@ public final class PackLooks {
         for (int dx = -AROUND; dx <= AROUND; dx++) {
             for (int dz = -AROUND; dz <= AROUND; dz++) {
                 Looks l = at(world, pos.setPos(at.getX() + dx * 6, at.getY(), at.getZ() + dz * 6));
-                int color = l == null ? Looks.NONE : l.color(attribute, effect);
+                int color = l == null ? Looks.NONE : l.color(attribute, effect, own != Looks.NONE ? own : plain);
                 any |= color != Looks.NONE;
                 color = color != Looks.NONE ? color : own != Looks.NONE ? own : plain;
                 sum[0] += (color >> 16 & 255) / Math.max(1.0F, plain >> 16 & 255);
@@ -110,6 +110,70 @@ public final class PackLooks {
         return sum / 9.0F;
     }
 
+    /** The fog's color around the camera by its biomes, over the dimension's; {@link Looks#NONE} where neither says. */
+    public static int fog(World world, int own) {
+        Entity eye = Minecraft.getMinecraft().getRenderViewEntity();
+        if (eye == null) {
+            return own;
+        }
+        int under = own == Looks.NONE ? FOG : own;
+        float[] t = times(world, new BlockPos(eye.posX, eye.posY + eye.getEyeHeight(), eye.posZ), "visual/fog_color", "fog_color", under, Looks.NONE);
+        return t == null ? own : channel((under >> 16 & 255) * t[0]) << 16 | channel((under >> 8 & 255) * t[1]) << 8 | channel((under & 255) * t[2]);
+    }
+
+    private static int channel(float c) {
+        return Math.max(0, Math.min(255, Math.round(c)));
+    }
+
+    /** What the lightmap is made from, in a dimension a pack describes. */
+    public static void light(World world, com.exiledradio.backportcore.presentation.LightmapColors.Inputs in, float partialTicks) {
+        PackDimension d = PackWorlds.dimension(world.provider.getDimension());
+        Entity eye = Minecraft.getMinecraft().getRenderViewEntity();
+        if (d == null || eye == null) {
+            return;
+        }
+        Looks l = at(world, new BlockPos(eye.posX, eye.posY + eye.getEyeHeight(), eye.posZ));
+        double time = world.getWorldTime() + (double) partialTicks;
+        boolean day = d.day();
+        light(d, l, "visual/ambient_light_color", in.ambientColor, time, !d.vanilla() && d.looks.modern() ? 0x000000 : Looks.NONE);
+        light(d, l, "visual/block_light_tint", in.blockLightTint, time, Looks.NONE);
+        light(d, l, "visual/night_vision_color", in.nightVisionColor, time, Looks.NONE);
+        float[] sky = in.skyLightColor;
+        if (!day && d.looks.modern()) {
+            sky[0] = sky[1] = sky[2] = 1.0F;
+        }
+        light(d, l, "visual/sky_light_color", sky, time, Looks.NONE);
+        float factor = day ? in.skyFactor : d.skylight() ? 1.0F : 0.0F;
+        if (d.looks.attribute("visual/sky_light_factor") != null || l != null && l.attribute("visual/sky_light_factor") != null) {
+            float own = d.looks.number("visual/sky_light_factor", 1.0F);
+            own = l == null ? own : l.number("visual/sky_light_factor", own);
+            factor = day ? factor * own : own;
+        }
+        if (day || d.looks.modern()) {
+            in.skyFactor = d.timeline.at("visual/sky_light_factor", factor, time);
+        }
+    }
+
+    private static void light(PackDimension d, @Nullable Looks biome, String attribute, float[] out, double time, int none) {
+        int own = d.looks.color(attribute, "");
+        own = own == Looks.NONE ? none : own;
+        if (biome != null) {
+            int b = biome.color(attribute, "", own);
+            own = b == Looks.NONE ? own : b;
+        }
+        if (own != Looks.NONE) {
+            boolean day = d.day() && attribute.equals("visual/sky_light_color");
+            for (int i = 0; i < 3; i++) {
+                float c = (own >> 16 - i * 8 & 255) / 255.0F;
+                out[i] = day ? out[i] * c : c;
+            }
+        }
+        if (d.timeline.has(attribute)) {
+            float[] c = d.timeline.at(attribute, new float[] {out[0], out[1], out[2], 1.0F}, time);
+            System.arraycopy(c, 0, out, 0, 3);
+        }
+    }
+
     /** Whether anything a pack says can be seen. */
     private static boolean on(@Nullable World world) {
         return world != null && (PackBiomes.looked() || PackWorlds.dimension(world.provider.getDimension()) != null);
@@ -130,6 +194,16 @@ public final class PackLooks {
             if (event.getState().getMaterial() == Material.WATER) {
                 times = times(world, at, "visual/water_fog_color", "water_fog_color", WATER_FOG,
                         d == null ? Looks.NONE : d.looks.color("visual/water_fog_color", "water_fog_color"));
+                if (d != null && d.timeline.has("visual/water_fog_color")) {
+                    float[] c = {5 / 255.0F, 5 / 255.0F, 0x33 / 255.0F, 1.0F};
+                    for (int i = 0; i < 3 && times != null; i++) {
+                        c[i] *= times[i];
+                    }
+                    c = d.timeline.at("visual/water_fog_color", c, world.getWorldTime() + event.getRenderPartialTicks());
+                    times = new float[] {c[0] * 51.0F, c[1] * 51.0F, c[2] * 5.0F};
+                }
+            } else if (d != null && d.timeline.has("visual/fog_color")) {
+                return;
             } else {
                 // The dimension's own is in its provider's color already.
                 int under = plain(world, d);
@@ -165,11 +239,14 @@ public final class PackLooks {
             }
             PackDimension d = PackWorlds.dimension(eye.world.provider.getDimension());
             BlockPos at = new BlockPos(eye.posX, eye.posY + eye.getEyeHeight(), eye.posZ);
-            float end = number(eye.world, at, d, "visual/fog_end_distance", Float.NaN);
+            double time = eye.world.getWorldTime() + event.getRenderPartialTicks();
+            float end = number(eye.world, at, d, "visual/fog_end_distance", d != null && d.timeline.has("visual/fog_end_distance") ? 1024.0F : Float.NaN);
+            end = d == null ? end : d.timeline.at("visual/fog_end_distance", end, time);
             if (Float.isNaN(end) || end >= 1024.0F) {
                 return;
             }
             float start = number(eye.world, at, d, "visual/fog_start_distance", 0.0F);
+            start = d == null ? start : d.timeline.at("visual/fog_start_distance", start, time);
             float far = event.getFarPlaneDistance();
             if (end < far) {
                 GlStateManager.setFogStart(start);

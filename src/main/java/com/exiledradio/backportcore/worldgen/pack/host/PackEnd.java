@@ -42,6 +42,28 @@ public final class PackEnd extends WorldProviderEnd {
     }
 
     @Override
+    public int getMoonPhase(long time) {
+        return this.as.getMoonPhase(time);
+    }
+
+    @Override
+    public float getSunBrightnessFactor(float partialTicks) {
+        return this.as.dimension().timeline.has("gameplay/sky_light_level") ? this.as.getSunBrightnessFactor(partialTicks) : super.getSunBrightnessFactor(partialTicks);
+    }
+
+    @SideOnly(Side.CLIENT)
+    @Override
+    public float getStarBrightness(float partialTicks) {
+        return this.as.getStarBrightness(partialTicks);
+    }
+
+    @SideOnly(Side.CLIENT)
+    @Override
+    public Vec3d getCloudColor(float partialTicks) {
+        return this.as.getCloudColor(partialTicks);
+    }
+
+    @Override
     public boolean isSurfaceWorld() {
         return this.as.isSurfaceWorld();
     }

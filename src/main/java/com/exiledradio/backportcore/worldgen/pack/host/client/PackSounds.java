@@ -96,14 +96,18 @@ public final class PackSounds {
 
     @Nullable
     private static JsonElement here(World world, BlockPos pos, String attribute, String effect) {
+        PackDimension in = PackWorlds.dimension(world.provider.getDimension());
+        JsonElement timed = in == null ? null : in.timeline.at(attribute, world.getWorldTime());
+        if (timed != null) {
+            return timed;
+        }
         Looks l = PackLooks.at(world, pos);
         JsonElement e = l == null ? null : l.attribute(attribute);
         if (e == null && l != null) {
             e = l.effect(effect);
         }
         if (e == null) {
-            PackDimension d = PackWorlds.dimension(world.provider.getDimension());
-            e = d == null ? null : d.looks.attribute(attribute);
+            e = in == null ? null : in.looks.attribute(attribute);
         }
         return e;
     }

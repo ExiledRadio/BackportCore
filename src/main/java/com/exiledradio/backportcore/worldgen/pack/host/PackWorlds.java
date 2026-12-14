@@ -290,6 +290,7 @@ public final class PackWorlds {
         if (type == null) {
             throw new IllegalArgumentException("no such dimension type: " + t);
         }
+        type = timelines(type.getAsJsonObject(), layers);
         BiomeSet set = new BiomeSet(layers);
         Reach reach = new Reach(layers).from(generator);
         Collection<PackBiome> possible = Source.read(com.exiledradio.backportcore.worldgen.pack.world.Level.biomes(generator), set, layers).biomes;
@@ -314,7 +315,8 @@ public final class PackWorlds {
         taken.add(number);
         PackDimension d = new PackDimension(name, number, type.getAsJsonObject(), generator);
         if (vanilla >= 0) {
-            d.against(new Layers(Collections.<Layer>emptyList()).other("dimension_type", name).getAsJsonObject());
+            Layers plain = new Layers(Collections.<Layer>emptyList());
+            d.against(timelines(plain.other("dimension_type", name).getAsJsonObject(), plain));
         }
         JsonObject entry = new JsonObject();
         entry.addProperty("number", number);
@@ -324,6 +326,60 @@ public final class PackWorlds {
             biomes.put(b.id, b.json);
         }
         add(d);
+    }
+
+    /** A type with its timelines written out; 26.4's own go by name, as this game does what they do. */
+    private static JsonObject timelines(JsonObject type, Layers layers) {
+        JsonElement named = type.get("timelines");
+        if (named == null) {
+            return type;
+        }
+        com.google.gson.JsonArray out = new com.google.gson.JsonArray();
+        Set<String> seen = new HashSet<String>();
+        for (JsonElement e : named.isJsonArray() ? named.getAsJsonArray() : one(named)) {
+            timeline(e, layers, out, seen);
+        }
+        JsonObject copy = new JsonObject();
+        for (Map.Entry<String, JsonElement> e : type.entrySet()) {
+            copy.add(e.getKey(), e.getKey().equals("timelines") ? out : e.getValue());
+        }
+        return copy;
+    }
+
+    private static com.google.gson.JsonArray one(JsonElement e) {
+        com.google.gson.JsonArray out = new com.google.gson.JsonArray();
+        out.add(e);
+        return out;
+    }
+
+    private static void timeline(JsonElement e, Layers layers, com.google.gson.JsonArray out, Set<String> seen) {
+        if (e.isJsonObject() && !e.getAsJsonObject().has("id")) {
+            out.add(e);
+            return;
+        }
+        String id = e.isJsonObject() ? e.getAsJsonObject().get("id").getAsString() : e.getAsString();
+        boolean tag = id.startsWith("#");
+        String key = Fns.id(tag ? id.substring(1) : id);
+        if (!seen.add((tag ? "#" : "") + key)) {
+            return;
+        }
+        if (tag) {
+            List<JsonElement> files = layers.tags("timeline", key);
+            int from = 0;
+            for (int i = 0; i < files.size(); i++) {
+                JsonObject o = files.get(i).getAsJsonObject();
+                from = o.has("replace") && o.get("replace").getAsBoolean() ? i : from;
+            }
+            for (JsonElement file : files.subList(from, files.size())) {
+                for (JsonElement v : file.getAsJsonObject().getAsJsonArray("values")) {
+                    timeline(v, layers, out, seen);
+                }
+            }
+        } else if (key.startsWith("minecraft:") && !layers.packed("timeline").contains(key)) {
+            out.add(new com.google.gson.JsonPrimitive(key));
+        } else if (layers.other("timeline", key) != null) {
+            out.add(layers.other("timeline", key));
+        }
     }
 
     private static int free(Set<Integer> taken) {
@@ -534,6 +590,50 @@ public final class PackWorlds {
             if (d.monsterBlockLight() < 15 && block > d.monsterBlockLight()
                     || most >= 0 && Math.max(block, world.getLightFor(net.minecraft.world.EnumSkyBlock.SKY, pos) - (world.isThundering() ? 10 : world.getSkylightSubtracted())) > most) {
                 event.setResult(net.minecraftforge.fml.common.eventhandler.Event.Result.DENY);
+            }
+        }
+
+        /** {@code gameplay/bed_rule}: when a bed lets the player sleep, and wakes them. */
+        @SubscribeEvent
+        public void onSleep(net.minecraftforge.event.entity.player.SleepingTimeCheckEvent event) {
+            WorldProvider provider = event.getEntityPlayer().world.provider;
+            int sleeps = provider instanceof PackProvider ? ((PackProvider) provider).sleeps() : -1;
+            if (sleeps >= 0) {
+                event.setResult(sleeps == 1 ? net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW
+                        : net.minecraftforge.fml.common.eventhandler.Event.Result.DENY);
+            }
+        }
+
+        /** {@code gameplay/monsters_burn} where it isn't day: the undead burn under the sky. By day they do anyway. */
+        @SubscribeEvent
+        public void onBurn(net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent event) {
+            net.minecraft.entity.EntityLivingBase e = event.getEntityLiving();
+            if (DIMENSIONS.isEmpty() || e.world.isRemote || !(e instanceof net.minecraft.entity.monster.EntityZombie && !(e instanceof net.minecraft.entity.monster.EntityHusk)
+                    && !(e instanceof net.minecraft.entity.monster.EntityPigZombie) || e instanceof net.minecraft.entity.monster.AbstractSkeleton
+                    && !(e instanceof net.minecraft.entity.monster.EntityWitherSkeleton)) || e.isChild() || e.world.isDaytime()) {
+                return;
+            }
+            PackDimension d = dimension(e.world.provider.getDimension());
+            if (d == null || d.vanilla() && !d.changed) {
+                return;
+            }
+            net.minecraft.util.math.BlockPos pos = new net.minecraft.util.math.BlockPos(e.posX, e.posY + e.getEyeHeight(), e.posZ);
+            Looks l = PackBiomes.looks(com.exiledradio.backportcore.worldgen.UndergroundBiomes.biomeAt(e.world, pos));
+            boolean burns = d.looks.yes("gameplay/monsters_burn", null, false);
+            burns = l == null ? burns : l.yes("gameplay/monsters_burn", null, burns);
+            burns = d.timeline.at("gameplay/monsters_burn", burns, (double) e.world.getWorldTime());
+            float light = burns ? e.getBrightness() : 0.0F;
+            if (light > 0.5F && e.getRNG().nextFloat() * 30.0F < (light - 0.4F) * 2.0F && e.world.canSeeSky(pos)) {
+                net.minecraft.item.ItemStack hat = e.getItemStackFromSlot(net.minecraft.inventory.EntityEquipmentSlot.HEAD);
+                if (hat.isEmpty()) {
+                    e.setFire(8);
+                } else if (hat.isItemStackDamageable()) {
+                    hat.setItemDamage(hat.getItemDamage() + e.getRNG().nextInt(2));
+                    if (hat.getItemDamage() >= hat.getMaxDamage()) {
+                        e.renderBrokenItemStack(hat);
+                        e.setItemStackToSlot(net.minecraft.inventory.EntityEquipmentSlot.HEAD, net.minecraft.item.ItemStack.EMPTY);
+                    }
+                }
             }
         }
 

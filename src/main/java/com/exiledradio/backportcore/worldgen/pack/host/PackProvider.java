@@ -105,7 +105,61 @@ public final class PackProvider extends WorldProvider {
     @Override
     public float calculateCelestialAngle(long time, float partialTicks) {
         long fixed = this.dimension.fixedTime();
-        return fixed >= 0L ? super.calculateCelestialAngle(fixed, 0.0F) : super.calculateCelestialAngle(time, partialTicks);
+        float angle = fixed >= 0L ? super.calculateCelestialAngle(fixed, 0.0F) : super.calculateCelestialAngle(time, partialTicks);
+        if (this.dimension.timeline.has("visual/sun_angle")) {
+            float base = this.dimension.day() ? angle * 360.0F : this.dimension.looks.number("visual/sun_angle", 0.0F);
+            angle = this.dimension.timeline.at("visual/sun_angle", base, (double) time + partialTicks) / 360.0F;
+            angle -= (float) Math.floor(angle);
+        }
+        return angle;
+    }
+
+    private static final java.util.List<String> MOONS = java.util.Arrays.asList("full_moon", "waning_gibbous", "third_quarter", "waning_crescent",
+            "new_moon", "waxing_crescent", "first_quarter", "waxing_gibbous");
+
+    @Override
+    public int getMoonPhase(long time) {
+        JsonElement phase = this.dimension.timeline.at("visual/moon_phase", (double) time);
+        if (phase == null && !this.dimension.moon()) {
+            phase = this.dimension.looks.attribute("visual/moon_phase");
+            if (phase == null) {
+                return 0;
+            }
+        }
+        return phase == null ? super.getMoonPhase(time) : Math.max(0, MOONS.indexOf(phase.getAsString()));
+    }
+
+    private double now(float partialTicks) {
+        return (double) this.world.getWorldTime() + partialTicks;
+    }
+
+    /** {@code gameplay/sky_light_level}: what the sky gives by day and night, which mobs and crops go by. */
+    @Override
+    public float getSunBrightnessFactor(float partialTicks) {
+        PackDimension d = this.dimension;
+        float all = d.looks.number("gameplay/sky_light_level", 15.0F);
+        if (d.day() && all == 15.0F && !d.timeline.has("gameplay/sky_light_level") || this.world == null) {
+            return super.getSunBrightnessFactor(partialTicks);
+        }
+        float level = all;
+        if (d.day()) {
+            level *= (15 - (int) ((1.0F - super.getSunBrightnessFactor(partialTicks)) * 11.0F)) / 15.0F;
+        }
+        level = d.timeline.at("gameplay/sky_light_level", level, this.now(partialTicks));
+        if (!d.day() && this.weather()) {
+            float thunder = this.world.getThunderStrength(partialTicks);
+            level += Math.max(0.0F, this.world.getRainStrength(partialTicks) - thunder) * 0.3125F * (4.0F - level);
+            level += thunder * 0.52734375F * (4.0F - level);
+        }
+        // The game takes (int) ((1 - this) * 11) from the light.
+        int less = (int) (15.0F - Math.max(0.0F, Math.min(15.0F, level)));
+        return 1.0F - (less + 0.01F) / 11.0F;
+    }
+
+    /** Where time stands still it is never day: nothing burns, and no bed has to wait. */
+    @Override
+    public boolean isDaytime() {
+        return !this.dimension.still() && super.isDaytime();
     }
 
     @Override
@@ -119,7 +173,8 @@ public final class PackProvider extends WorldProvider {
     }
 
     private JsonObject bedRule() {
-        JsonElement e = this.dimension.looks.attribute("gameplay/bed_rule");
+        JsonElement e = this.world == null ? null : this.dimension.timeline.at("gameplay/bed_rule", this.now(0.0F));
+        e = e == null ? this.dimension.looks.attribute("gameplay/bed_rule") : e;
         return e != null && e.isJsonObject() ? e.getAsJsonObject() : null;
     }
 
@@ -148,6 +203,13 @@ public final class PackProvider extends WorldProvider {
             return WorldSleepResult.BED_EXPLODES;
         }
         return rule.has("can_sleep") && rule.get("can_sleep").getAsString().equals("never") ? WorldSleepResult.DENY : WorldSleepResult.ALLOW;
+    }
+
+    /** Whether a bed lets the player sleep by the time there: 1 yes, 0 no, -1 as the game says. */
+    int sleeps() {
+        JsonObject rule = this.bedRule();
+        String when = rule == null || !rule.has("can_sleep") ? "" : rule.get("can_sleep").getAsString();
+        return when.equals("always") ? 1 : when.equals("never") || when.equals("when_dark") && this.dimension.still() ? 0 : -1;
     }
 
     @Override
@@ -202,17 +264,48 @@ public final class PackProvider extends WorldProvider {
     @SideOnly(Side.CLIENT)
     @Override
     public float getSunBrightness(float partialTicks) {
-        float factor = this.dimension.looks.number("visual/sky_light_factor", Float.NaN);
-        if (Float.isNaN(factor)) {
-            return super.getSunBrightness(partialTicks);
-        }
-        return this.dimension.fixedTime() >= 0L ? factor : factor * super.getSunBrightness(partialTicks);
+        PackDimension d = this.dimension;
+        // This game's lightmap has a fifth of it at night already.
+        float plain = super.getSunBrightness(partialTicks);
+        float factor = d.looks.number("visual/sky_light_factor", 1.0F);
+        factor = d.fixedTime() >= 0L && d.looks.attribute("visual/sky_light_factor") != null ? factor : factor * plain;
+        return d.timeline.at("visual/sky_light_factor", factor, this.now(partialTicks));
     }
 
     @SideOnly(Side.CLIENT)
     @Override
     public float getCloudHeight() {
-        return this.dimension.looks.number("visual/cloud_height", this.dimension.sky().equals("overworld") ? 192.33F : -10000.0F);
+        float height = this.dimension.looks.number("visual/cloud_height", 192.33F);
+        return this.dimension.clouds() ? this.dimension.timeline.at("visual/cloud_height", height, this.now(0.0F)) : -10000.0F;
+    }
+
+    /** White, at four fifths, is the game's own. */
+    @SideOnly(Side.CLIENT)
+    @Override
+    public Vec3d getCloudColor(float partialTicks) {
+        Vec3d c = super.getCloudColor(partialTicks);
+        JsonElement own = this.dimension.looks.attribute("visual/cloud_color");
+        float[] by = own == null ? null : Attributes.argument(own, "override");
+        if (by != null && by.length == 4) {
+            c = new Vec3d(c.x * by[0], c.y * by[1], c.z * by[2]);
+        }
+        return this.timed("visual/cloud_color", c, partialTicks);
+    }
+
+    @SideOnly(Side.CLIENT)
+    @Override
+    public float getStarBrightness(float partialTicks) {
+        float own = this.dimension.day() ? super.getStarBrightness(partialTicks) : this.dimension.looks.number("visual/star_brightness",
+                this.dimension.fixedTime() >= 0L ? super.getStarBrightness(partialTicks) : 0.0F);
+        return this.dimension.timeline.at("visual/star_brightness", own, this.now(partialTicks));
+    }
+
+    private Vec3d timed(String attribute, Vec3d color, float partialTicks) {
+        if (!this.dimension.timeline.has(attribute)) {
+            return color;
+        }
+        float[] c = this.dimension.timeline.at(attribute, new float[] {(float) color.x, (float) color.y, (float) color.z, 1.0F}, this.now(partialTicks));
+        return new Vec3d(Math.max(0.0F, Math.min(1.0F, c[0])), Math.max(0.0F, Math.min(1.0F, c[1])), Math.max(0.0F, Math.min(1.0F, c[2])));
     }
 
     @SideOnly(Side.CLIENT)
@@ -237,13 +330,34 @@ public final class PackProvider extends WorldProvider {
     @SideOnly(Side.CLIENT)
     @Override
     public float[] calcSunriseSunsetColors(float angle, float partialTicks) {
-        return this.isSurfaceWorld() ? super.calcSunriseSunsetColors(angle, partialTicks) : null;
+        PackDimension d = this.dimension;
+        if (!this.isSurfaceWorld()) {
+            return null;
+        }
+        float[] own = d.day() || d.fixedTime() >= 0L ? super.calcSunriseSunsetColors(angle, partialTicks) : null;
+        JsonElement given = d.day() ? null : d.looks.attribute("visual/sunrise_sunset_color");
+        float[] color = given == null ? null : Attributes.argument(given, "override");
+        if (color == null && !d.timeline.has("visual/sunrise_sunset_color")) {
+            return own;
+        }
+        color = color != null ? color : own != null ? own : new float[4];
+        color = d.timeline.at("visual/sunrise_sunset_color", color, this.now(partialTicks));
+        return color.length < 4 || color[3] <= 0.0F ? null : color;
     }
 
     @SideOnly(Side.CLIENT)
     @Override
     public Vec3d getFogColor(float angle, float partialTicks) {
+        return this.timed("visual/fog_color", this.fog(angle, partialTicks), partialTicks);
+    }
+
+    /** Where a timeline changes the fog, the biomes' color is under it; elsewhere it joins later. */
+    @SideOnly(Side.CLIENT)
+    private Vec3d fog(float angle, float partialTicks) {
         int color = this.dimension.looks.color("visual/fog_color", "fog_color");
+        if (this.dimension.timeline.has("visual/fog_color")) {
+            color = com.exiledradio.backportcore.worldgen.pack.host.client.PackLooks.fog(this.world, color);
+        }
         if (color == Looks.NONE) {
             if (this.isSurfaceWorld()) {
                 return super.getFogColor(angle, partialTicks);
@@ -254,6 +368,9 @@ public final class PackProvider extends WorldProvider {
         if (!this.isSurfaceWorld()) {
             return c;
         }
+        if (!this.dimension.day() && this.dimension.fixedTime() < 0L) {
+            return c;
+        }
         float day = Math.max(0.0F, Math.min(1.0F, net.minecraft.util.math.MathHelper.cos(angle * ((float) Math.PI * 2F)) * 2.0F + 0.5F));
         return new Vec3d(c.x * (day * 0.94F + 0.06F), c.y * (day * 0.94F + 0.06F), c.z * (day * 0.91F + 0.09F));
     }
@@ -261,7 +378,7 @@ public final class PackProvider extends WorldProvider {
     @SideOnly(Side.CLIENT)
     @Override
     public Vec3d getSkyColor(Entity camera, float partialTicks) {
-        return super.getSkyColor(camera, partialTicks);
+        return this.timed("visual/sky_color", super.getSkyColor(camera, partialTicks), partialTicks);
     }
 
     @Nullable

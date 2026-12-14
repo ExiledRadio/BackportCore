@@ -150,6 +150,7 @@ public final class ModernLightmap {
             LightmapColors.overworld(in, 6000.0F, 0.0F, 0.0F, false);
             in.skyFactor = 0.0F;
         }
+        com.exiledradio.backportcore.worldgen.pack.host.client.PackLooks.light(world, in, partialTicks);
         in.blockFactor = flicker * 0.1F + 1.4F;
         in.bossDarkening = boss > 0.0F ? bossPrev + (boss - bossPrev) * partialTicks : 0.0F;
         in.nightVision = player.isPotionActive(MobEffects.NIGHT_VISION) ? nightVision(player, partialTicks) : 0.0F;

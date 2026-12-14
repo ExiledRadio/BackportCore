@@ -24,6 +24,11 @@ public final class Looks {
         this.effects = object(file, "effects");
     }
 
+    /** Whether its file is of 1.21.11 or later. */
+    public boolean modern() {
+        return this.file.has("attributes") || this.file.has("timelines") || this.file.has("has_fixed_time");
+    }
+
     private static JsonObject object(JsonObject in, String key) {
         JsonElement e = in.get(key);
         return e != null && e.isJsonObject() ? e.getAsJsonObject() : new JsonObject();
@@ -93,9 +98,22 @@ public final class Looks {
         }
     }
 
+    /** An attribute's number, joined as its modifier says to {@code other}, the one under it. */
     public float number(String attribute, float other) {
         JsonElement e = this.attribute(attribute);
-        return e != null && e.isJsonPrimitive() && e.getAsJsonPrimitive().isNumber() ? e.getAsFloat() : other;
+        String modifier = this.modifier(attribute);
+        float[] by = e == null ? null : Attributes.argument(e, modifier);
+        return by == null || by.length > 2 ? other : Attributes.join(modifier, new float[] {other}, by)[0];
+    }
+
+    /** {@link #color(String, String)} joined to {@code under}, the color under it, where the attribute has a modifier. */
+    public int color(String attribute, String effect, int under) {
+        String modifier = this.modifier(attribute);
+        if (under == NONE || modifier.equals("override")) {
+            return this.color(attribute, effect);
+        }
+        float[] by = Attributes.argument(this.attribute(attribute), modifier);
+        return by == null ? NONE : Attributes.rgb(Attributes.join(modifier, Attributes.rgba(under | 0xFF000000), by));
     }
 
     /** A yes or no: an attribute, else the file's own older field, else {@code other}. */
@@ -104,6 +122,7 @@ public final class Looks {
         if (e == null && field != null) {
             e = this.file.get(field);
         }
-        return e != null && e.isJsonPrimitive() ? e.getAsBoolean() : other;
+        return e == null || !e.isJsonPrimitive() ? other
+                : attribute == null ? e.getAsBoolean() : Attributes.join(this.modifier(attribute), other, e.getAsBoolean());
     }
 }
