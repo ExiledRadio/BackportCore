@@ -17,10 +17,20 @@ import org.objectweb.asm.tree.VarInsnNode;
  * {@code BlockJukebox.getComparatorInputOverride} starts with
  * {@code if (JukeboxSignal.has(world, pos)) return JukeboxSignal.signal(world, pos);} (one branch, an {@code F_SAME}
  * frame at the head, where the locals are exactly the parameters).
+ *
+ * <p>Patch P192: today's jukebox gives a signal of 15 while it plays. {@code canProvidePower}, {@code getWeakPower} and
+ * Forge's {@code isSideSolid} pass their answer through {@code mechanics.Jukeboxes}: 1.12.2's {@code BlockJukebox} has
+ * none of them, so they are added as {@code return hook(super.x(...), ...)}; where another mod's patch added them
+ * (Wild Update Backport's P5, which runs first) the hook goes before each of its returns. No branch, no frame.
  */
 public final class JukeboxSignalTransformer implements IClassTransformer {
 
     static final String PATCH = "P41";
+    static final String SIGNAL = "P192";
+    private static final String SIGNAL_WHAT = "jukebox signal while playing (BlockJukebox.getWeakPower)";
+    private static final String PLAYER = "com/exiledradio/backportcore/mechanics/Jukeboxes";
+    private static final String STATE = "Lnet/minecraft/block/state/IBlockState;";
+    private static final String AT = "Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;";
     private static final String WHAT = "jukebox comparator signal (BlockJukebox.getComparatorInputOverride)";
     private static final String TARGET = "net.minecraft.block.BlockJukebox";
     private static final String DESC = "(Lnet/minecraft/block/state/IBlockState;Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)I";
@@ -38,6 +48,13 @@ public final class JukeboxSignalTransformer implements IClassTransformer {
             Asm.skipped(PATCH, WHAT, "method not found");
             return basicClass;
         }
+        // Dev names or SRG names, as the class itself has them.
+        boolean mcp = "getComparatorInputOverride".equals(m.name);
+        through(node, mcp ? "canProvidePower" : "func_149744_f", "(" + STATE + ")Z", "isSource", "(Z)Z", false);
+        through(node, mcp ? "getWeakPower" : "func_180656_a", "(" + STATE + AT + "Lnet/minecraft/util/EnumFacing;)I",
+                "power", "(I" + AT + ")I", true);
+        through(node, "isSideSolid", "(" + STATE + AT + "Lnet/minecraft/util/EnumFacing;)Z", "sideSolid", "(Z)Z", false);
+        Asm.applied(SIGNAL, SIGNAL_WHAT);
         LabelNode vanilla = new LabelNode();
         InsnList head = new InsnList();
         head.add(new VarInsnNode(Opcodes.ALOAD, 2));
@@ -53,5 +70,31 @@ public final class JukeboxSignalTransformer implements IClassTransformer {
         m.instructions.insert(head);
         Asm.applied(PATCH, WHAT);
         return Asm.write(node);
+    }
+
+    /** P192: the method's answer goes through a hook; the method is added when the class has none. */
+    private static void through(ClassNode node, String name, String desc, String hook, String hookDesc, boolean at) {
+        MethodNode m = Asm.method(node, name, name, desc);
+        if (m == null) {
+            m = new MethodNode(Opcodes.ACC_PUBLIC, name, desc, null, null);
+            int args = org.objectweb.asm.Type.getArgumentTypes(desc).length;
+            for (int i = 0; i <= args; i++) {
+                m.instructions.add(new VarInsnNode(Opcodes.ALOAD, i));
+            }
+            m.instructions.add(new MethodInsnNode(Opcodes.INVOKESPECIAL, node.superName, name, desc, false));
+            m.instructions.add(new InsnNode(Opcodes.IRETURN));
+            node.methods.add(m);
+        }
+        for (org.objectweb.asm.tree.AbstractInsnNode insn : m.instructions.toArray()) {
+            if (insn.getOpcode() == Opcodes.IRETURN) {
+                InsnList call = new InsnList();
+                if (at) {
+                    call.add(new VarInsnNode(Opcodes.ALOAD, 2));
+                    call.add(new VarInsnNode(Opcodes.ALOAD, 3));
+                }
+                call.add(new MethodInsnNode(Opcodes.INVOKESTATIC, PLAYER, hook, hookDesc, false));
+                m.instructions.insertBefore(insn, call);
+            }
+        }
     }
 }

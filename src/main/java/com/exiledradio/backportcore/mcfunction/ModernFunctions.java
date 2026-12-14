@@ -425,7 +425,7 @@ public final class ModernFunctions {
             }
             if (args.length == 3 && ("add".equals(args[0]) || "remove".equals(args[0]))) {
                 List<ResourceLocation> ids = new java.util.ArrayList<ResourceLocation>();
-                for (String id : PostEffects.known()) {
+                for (String id : PostEffects.known(sender.getCommandSenderEntity())) {
                     ids.add(new ResourceLocation(id));
                 }
                 return getListOfStringsMatchingLastWord(args, ids);

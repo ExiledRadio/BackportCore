@@ -38,6 +38,8 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             BipedAnglesTransformer.class.getName(),
             PlayerRotationsTransformer.class.getName(),
             CameraHeightTransformer.class.getName(),
+            PostEffectsTransformer.class.getName(),
+            CoreShadersTransformer.class.getName(),
             CameraTerrainTransformer.class.getName(),
             TitlePanoramaTransformer.class.getName(),
             DebugKeysTransformer.class.getName(),

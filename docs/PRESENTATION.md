@@ -472,7 +472,7 @@ change one version made stays made when only a later backport is installed:
   or Always, on **Debug Options** (F3 + F6, `DebugOptionsScreen`) with its search box and the Default and Performance
   profiles. 1.12.2's lines are sorted into vanilla's parts (game_version, fps, chunk_render_stats,
   entity_render_stats, particle_render_stats, chunk_source_stats, player_position, player_section_position,
-  light_levels, biome, local_difficulty, looking_at_block, memory, system_specs, post_effect; a line no part claims
+  light_levels, biome, local_difficulty, looking_at_block, memory, system_specs, post_effects; a line no part claims
   belongs to the one above it, or shows with F3 like other mods' lines), laid out as 1.21.9's
   `DebugScreenOverlay`: the version top left and the frame rate top right, the plain lines (chunk stats, biome,
   difficulty, day, spawn counts, tps, sounds, post effect) split half and half, then the groups (memory, heightmaps,

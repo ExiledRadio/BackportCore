@@ -219,6 +219,8 @@ final class PostEffectTests {
             }
         });
         then(1, "posteffect: shader files", world -> {
+            List<String> sources = com.exiledradio.backportcore.client.posteffect.SelftestShaderSources.run();
+            check("posteffect: today's shaders of every version translate", sources.isEmpty(), sources);
             for (String[] shaders : PostEffects.SHADERS.values()) {
                 for (String shader : shaders) {
                     ResourceLocation rl = new ResourceLocation(shader);
