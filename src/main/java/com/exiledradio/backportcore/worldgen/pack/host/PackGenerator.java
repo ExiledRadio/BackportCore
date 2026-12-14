@@ -27,6 +27,7 @@ import com.exiledradio.backportcore.worldgen.pack.world.Level;
 import com.exiledradio.backportcore.worldgen.pack.world.Pipeline;
 import com.exiledradio.backportcore.worldgen.pack.world.Proto;
 import com.google.gson.JsonObject;
+import it.unimi.dsi.fastutil.ints.IntArrayList;
 import net.minecraft.block.BlockFalling;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
@@ -303,6 +304,7 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         int minY = this.low;
         int maxY = this.high;
         PackBiome[] column = new PackBiome[maxY - minY];
+        IntArrayList spans = new IntArrayList();
         for (int x = 0; x < 16; x++) {
             for (int z = 0; z < 16; z++) {
                 int top = Math.min(maxY - 1, Math.max(minY, p.top(Heightmap.WORLD_SURFACE, x, z) - 1));
@@ -310,13 +312,14 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
                 PackBiome surface = column[top - minY];
                 Biome of = this.biomes.of(surface);
                 ids[z << 4 | x] = Biome.getIdForBiome(of);
-                this.under(x0 + x, z0 + z, minY, maxY, surface, column);
+                this.under(spans, z << 4 | x, minY, maxY, surface, column);
             }
         }
         Chunk112.biomes(chunk, ids);
+        UndergroundBiomes.generated(this.world, chunk.x, chunk.z, spans.toIntArray());
     }
 
-    private void under(int x, int z, int minY, int maxY, PackBiome surface, PackBiome[] column) {
+    private void under(IntArrayList spans, int at, int minY, int maxY, PackBiome surface, PackBiome[] column) {
         int from = minY;
         PackBiome is = null;
         for (int y = minY; y <= maxY; y++) {
@@ -324,7 +327,10 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
             PackBiome b = y == maxY ? null : column[y - minY];
             if (b != is) {
                 if (is != null && is != surface) {
-                    UndergroundBiomes.set(this.world, x, z, from, y, this.biomes.of(is));
+                    spans.add(at);
+                    spans.add(from);
+                    spans.add(y);
+                    spans.add(Biome.getIdForBiome(this.biomes.of(is)));
                 }
                 is = b;
                 from = y;
