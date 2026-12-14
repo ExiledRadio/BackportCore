@@ -9,6 +9,8 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -56,7 +58,7 @@ public final class PackWorldCheck {
 
     /** Writes where every structure set starts something: id, chunk x, chunk z a line. @return how many */
     public static int starts(PackGenerator g, int radius, java.io.File to) throws java.io.IOException {
-        java.util.List<String> out = new java.util.ArrayList<String>();
+        List<String> out = new java.util.ArrayList<String>();
         Starts s = g.starts();
         for (Starts.Group group : s.groups.values()) {
             for (int x = -radius; x <= radius; x++) {
@@ -91,20 +93,82 @@ public final class PackWorldCheck {
         return out.size();
     }
 
+    private static final java.lang.reflect.Field LONGS = net.minecraftforge.fml.relauncher.ReflectionHelper.findField(net.minecraft.nbt.NBTTagLongArray.class, "data", "field_193587_b");
+
+    /** One chunk of a 26.4 world by its sections' heights, or null where it has none that is finished. */
+    private static java.util.Map<Integer, State[]> read(java.util.Map<java.io.File, net.minecraft.world.chunk.storage.RegionFile> files, java.io.File region, int cx, int cz) throws Exception {
+        java.io.File file = new java.io.File(region, "r." + (cx >> 5) + "." + (cz >> 5) + ".mca");
+        if (!file.isFile()) {
+            return null;
+        }
+        net.minecraft.world.chunk.storage.RegionFile rf = files.get(file);
+        if (rf == null) {
+            files.put(file, rf = new net.minecraft.world.chunk.storage.RegionFile(file));
+        }
+        java.io.DataInputStream in = rf.getChunkDataInputStream(cx & 31, cz & 31);
+        net.minecraft.nbt.NBTTagCompound nbt = in == null ? null : net.minecraft.nbt.CompressedStreamTools.read(in);
+        if (nbt == null || !nbt.getString("status").equals("minecraft:full")) {
+            return null;
+        }
+        java.util.Map<Integer, State[]> out = new java.util.TreeMap<Integer, State[]>();
+        net.minecraft.nbt.NBTTagList sections = nbt.getTagList("sections", 10);
+        for (int n = 0; n < sections.tagCount(); n++) {
+            net.minecraft.nbt.NBTTagCompound section = sections.getCompoundTagAt(n);
+            if (!section.hasKey("block_states")) {
+                continue;
+            }
+            net.minecraft.nbt.NBTTagCompound states = section.getCompoundTag("block_states");
+            net.minecraft.nbt.NBTTagList palette = (net.minecraft.nbt.NBTTagList) states.getTag("palette");
+            State[] theirs = new State[palette.tagCount()];
+            for (int p = 0; p < theirs.length; p++) {
+                // 26.4: a bare id, or {id, properties}; a bare id among those is {"": id}.
+                net.minecraft.nbt.NBTBase one = palette.get(p);
+                net.minecraft.nbt.NBTTagCompound e = one instanceof net.minecraft.nbt.NBTTagCompound ? (net.minecraft.nbt.NBTTagCompound) one
+                        : new net.minecraft.nbt.NBTTagCompound();
+                StringBuilder text = new StringBuilder(one.getId() == 8 ? palette.getStringTagAt(p) : e.hasKey("") ? e.getString("") : e.getString("id"));
+                net.minecraft.nbt.NBTTagCompound props = e.getCompoundTag("properties");
+                char sep = '[';
+                for (String key : new java.util.TreeSet<String>(props.getKeySet())) {
+                    text.append(sep).append(key).append('=').append(props.getString(key));
+                    sep = ',';
+                }
+                theirs[p] = State.parse(sep == ',' ? text.append(']').toString() : text.toString());
+            }
+            long[] data = states.hasKey("data") ? (long[]) LONGS.get(states.getTag("data")) : null;
+            int bits = Math.max(4, 32 - Integer.numberOfLeadingZeros(theirs.length - 1));
+            int per = 64 / bits;
+            State[] all = new State[4096];
+            for (int i = 0; i < 4096; i++) {
+                all[i] = theirs[data == null ? 0 : (int) (data[i / per] >>> i % per * bits & (1L << bits) - 1L)];
+            }
+            out.put((int) section.getByte("Y"), all);
+        }
+        return out;
+    }
+
+    private static boolean same(State theirs, IBlockState is) {
+        IBlockState wanted = States.to(theirs).state;
+        return is == wanted || net.minecraft.block.Block.getStateId(is) == net.minecraft.block.Block.getStateId(wanted);
+    }
+
     /**
-     * A world against the one real 26.4 made of the same seed and packs.
+     * A world against those real 26.4 made of the same seed and packs. 26.4 decorates chunks in the order its threads
+     * come to them, so two of its worlds differ where features of two chunks meet: a block is only wrong when none of
+     * them has it.
      *
-     * @param region 26.4's region folder
+     * @param regions 26.4's region folders, the first the one to compare with
      * @return what differs: how many blocks and columns, then the commonest pairs
      */
-    public static String real(World world, java.io.File region, int x0, int z0, int side) throws Exception {
-        java.lang.reflect.Field longs = net.minecraftforge.fml.relauncher.ReflectionHelper.findField(net.minecraft.nbt.NBTTagLongArray.class, "data", "field_193587_b");
+    public static String real(World world, List<java.io.File> regions, int x0, int z0, int side) throws Exception {
         java.util.Map<String, Integer> pairs = new java.util.HashMap<String, Integer>();
         java.util.Map<String, String> where = new java.util.HashMap<String, String>();
         java.util.Set<Integer> columns = new java.util.HashSet<Integer>();
-        java.util.Map<String, net.minecraft.world.chunk.storage.RegionFile> files = new java.util.HashMap<String, net.minecraft.world.chunk.storage.RegionFile>();
+        java.util.Map<java.io.File, net.minecraft.world.chunk.storage.RegionFile> files = new java.util.HashMap<java.io.File, net.minecraft.world.chunk.storage.RegionFile>();
         long all = 0;
+        long first = 0;
+        long self = 0;
         long wrong = 0;
+        long floor = 0;
         long solid = 0;
         int missing = 0;
         int low = WorldHeights.minY(world);
@@ -112,67 +176,60 @@ public final class PackWorldCheck {
         net.minecraft.util.math.BlockPos.MutableBlockPos pos = new net.minecraft.util.math.BlockPos.MutableBlockPos();
         for (int cx = x0; cx < x0 + side; cx++) {
             for (int cz = z0; cz < z0 + side; cz++) {
-                String name = "r." + (cx >> 5) + "." + (cz >> 5) + ".mca";
-                net.minecraft.world.chunk.storage.RegionFile rf = files.get(name);
-                if (rf == null) {
-                    files.put(name, rf = new net.minecraft.world.chunk.storage.RegionFile(new java.io.File(region, name)));
+                List<java.util.Map<Integer, State[]>> real = new ArrayList<java.util.Map<Integer, State[]>>();
+                for (java.io.File region : regions) {
+                    java.util.Map<Integer, State[]> one = read(files, region, cx, cz);
+                    if (one != null) {
+                        real.add(one);
+                    }
                 }
-                java.io.DataInputStream in = rf.getChunkDataInputStream(cx & 31, cz & 31);
-                net.minecraft.nbt.NBTTagCompound nbt = in == null ? null : net.minecraft.nbt.CompressedStreamTools.read(in);
-                if (nbt == null || !nbt.getString("status").equals("minecraft:full")) {
+                if (real.isEmpty()) {
                     missing++;
                     continue;
                 }
                 Chunk chunk = world.getChunkProvider().provideChunk(cx, cz);
-                net.minecraft.nbt.NBTTagList sections = nbt.getTagList("sections", 10);
-                for (int n = 0; n < sections.tagCount(); n++) {
-                    net.minecraft.nbt.NBTTagCompound section = sections.getCompoundTagAt(n);
-                    int sy = section.getByte("Y") << 4;
-                    if (sy < low || sy >= high || !section.hasKey("block_states")) {
+                for (java.util.Map.Entry<Integer, State[]> section : real.get(0).entrySet()) {
+                    int sy = section.getKey() << 4;
+                    if (sy < low || sy >= high) {
                         continue;
                     }
-                    net.minecraft.nbt.NBTTagCompound states = section.getCompoundTag("block_states");
-                    net.minecraft.nbt.NBTTagList palette = (net.minecraft.nbt.NBTTagList) states.getTag("palette");
-                    State[] theirs = new State[palette.tagCount()];
-                    IBlockState[] wanted = new IBlockState[theirs.length];
-                    for (int p = 0; p < theirs.length; p++) {
-                        // 26.4: a bare id, or {id, properties}; a bare id among those is {"": id}.
-                        net.minecraft.nbt.NBTBase one = palette.get(p);
-                        net.minecraft.nbt.NBTTagCompound e = one instanceof net.minecraft.nbt.NBTTagCompound ? (net.minecraft.nbt.NBTTagCompound) one
-                                : new net.minecraft.nbt.NBTTagCompound();
-                        StringBuilder text = new StringBuilder(one.getId() == 8 ? palette.getStringTagAt(p) : e.hasKey("") ? e.getString("") : e.getString("id"));
-                        net.minecraft.nbt.NBTTagCompound props = e.getCompoundTag("properties");
-                        char sep = '[';
-                        for (String key : new java.util.TreeSet<String>(props.getKeySet())) {
-                            text.append(sep).append(key).append('=').append(props.getString(key));
-                            sep = ',';
-                        }
-                        theirs[p] = State.parse(sep == ',' ? text.append(']').toString() : text.toString());
-                        wanted[p] = States.to(theirs[p]).state;
-                    }
-                    long[] data = states.hasKey("data") ? (long[]) longs.get(states.getTag("data")) : null;
-                    int bits = Math.max(4, 32 - Integer.numberOfLeadingZeros(theirs.length - 1));
-                    int per = 64 / bits;
                     for (int i = 0; i < 4096; i++) {
-                        int p = data == null ? 0 : (int) (data[i / per] >>> i % per * bits & (1L << bits) - 1L);
-                        IBlockState is = chunk.getBlockState(pos.setPos(cx << 4 | i & 15, sy + (i >> 8), cz << 4 | i >> 4 & 15));
+                        State theirs = section.getValue()[i];
+                        int y = sy + (i >> 8);
+                        IBlockState is = chunk.getBlockState(pos.setPos(cx << 4 | i & 15, y, cz << 4 | i >> 4 & 15));
                         all++;
-                        solid += theirs[p].air ? 0 : 1;
-                        if (is != wanted[p] && net.minecraft.block.Block.getStateId(is) != net.minecraft.block.Block.getStateId(wanted[p])) {
-                            wrong++;
-                            columns.add((cx - x0 << 4 | i & 15) << 16 | (cz - z0 << 4 | i >> 4 & 15));
-                            String pair = theirs[p] + " -> " + is;
-                            pairs.merge(pair, 1, Integer::sum);
-                            where.putIfAbsent(pair, pos.getX() + " " + pos.getY() + " " + pos.getZ());
+                        solid += theirs.air ? 0 : 1;
+                        boolean right = same(theirs, is);
+                        first += right ? 0 : 1;
+                        boolean agree = true;
+                        for (int k = 1; k < real.size(); k++) {
+                            State other = real.get(k).get(section.getKey())[i];
+                            agree &= other == theirs;
+                            right |= same(other, is);
                         }
+                        self += agree ? 0 : 1;
+                        if (right) {
+                            continue;
+                        }
+                        if (y < low + 5 && is.getBlock() == net.minecraft.init.Blocks.BEDROCK && low > real.get(0).keySet().iterator().next() << 4) {
+                            floor++;
+                            continue;
+                        }
+                        wrong++;
+                        columns.add((cx - x0 << 4 | i & 15) << 16 | (cz - z0 << 4 | i >> 4 & 15));
+                        String pair = theirs.toString().replaceAll("waterlogged=false,?", "").replace(",]", "]") + " -> " + is + (agree ? "" : " ~");
+                        pairs.merge(pair, 1, Integer::sum);
+                        where.merge(pair, pos.getX() + " " + pos.getY() + " " + pos.getZ(), (a, b) -> a.length() < 60 ? a + "; " + b : a);
                     }
                 }
             }
         }
-        java.util.List<String> order = new java.util.ArrayList<String>(pairs.keySet());
+        List<String> order = new java.util.ArrayList<String>(pairs.keySet());
         order.sort((a, b) -> pairs.get(b) - pairs.get(a));
-        StringBuilder out = new StringBuilder().append(wrong).append(" of ").append(all).append(" blocks differ (").append(solid).append(" not air), in ")
-                .append(columns.size()).append(" of ").append(side * side * 256).append(" columns; ").append(missing).append(" chunks missing");
+        StringBuilder out = new StringBuilder().append(wrong).append(" of ").append(all).append(" blocks are in none of ").append(regions.size())
+                .append(" worlds (").append(solid).append(" not air), in ").append(columns.size()).append(" of ").append(side * side * 256)
+                .append(" columns; ").append(first).append(" differ from the first, which differs from the others in ").append(self).append("; ").append(floor)
+                .append(" are the floor of bedrock; ").append(missing).append(" chunks missing");
         for (int i = 0; i < Math.min(60, order.size()); i++) {
             out.append("\n    ").append(pairs.get(order.get(i))).append(" x ").append(order.get(i)).append(" at ").append(where.get(order.get(i)));
         }
