@@ -54,6 +54,43 @@ public final class Boats {
     private Boats() {
     }
 
+    /**
+     * Today's boat id ({@code minecraft:cherry_chest_boat}) as the entity here and its wood: 1.12.2's boat for its own
+     * six woods, Core's for the others and for every boat with a chest. Since 1.9.0.
+     *
+     * @return {id, wood}, or null when it is no boat or nobody's here
+     */
+    @javax.annotation.Nullable
+    public static String[] ofToday(String id) {
+        ResourceLocation rl = new ResourceLocation(id);
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(.+?)(_chest)?_(?:boat|raft)").matcher(rl.getPath());
+        if (!"minecraft".equals(rl.getNamespace()) || !m.matches()) {
+            return null;
+        }
+        BoatWood wood = BoatWood.find("minecraft:" + m.group(1));
+        if (wood == null) {
+            wood = BoatWood.find(m.group(1));
+        }
+        boolean chest = m.group(2) != null;
+        if (wood == null || (chest ? wood.chestBoatItem() : wood.boatItem()) == null) {
+            return null;
+        }
+        return chest ? new String[] {CHEST_BOAT.toString(), wood.id}
+                : wood.vanilla != null ? new String[] {"minecraft:boat", wood.name} : new String[] {BOAT.toString(), wood.id};
+    }
+
+    /** Whether today's id is this very boat's: one entity here is every wood's. True for what is no boat. Since 1.9.0. */
+    public static boolean matches(String id, net.minecraft.entity.Entity e) {
+        String[] boat = e instanceof net.minecraft.entity.item.EntityBoat ? ofToday(id) : null;
+        if (boat == null) {
+            return true;
+        }
+        if (e instanceof EntityWoodBoat) {
+            return (e instanceof EntityWoodChestBoat) == boat[0].equals(CHEST_BOAT.toString()) && ((EntityWoodBoat) e).getWood().id.equals(boat[1]);
+        }
+        return ((net.minecraft.entity.item.EntityBoat) e).getBoatType().getName().equals(boat[1]);
+    }
+
     /** Core's data version; 1 renames the backports' old boat entities. */
     public static final int DATA_VERSION = 1;
 

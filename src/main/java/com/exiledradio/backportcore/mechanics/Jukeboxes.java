@@ -231,11 +231,13 @@ public final class Jukeboxes {
         seen = true;
         channel.sendToAllAround(new Play(pos, song.soundEvent.toString(), song.description),
                 new NetworkRegistry.TargetPoint(world.provider.getDimension(), pos.getX(), pos.getY(), pos.getZ(), RANGE));
+        com.exiledradio.backportcore.join.JoinSongs.play(world, pos, song, RANGE);
     }
 
     /** Level event 1011: the clients near stop the song, and parrots stop dancing. */
     private static void silence(World world, BlockPos pos) {
         world.playEvent(1010, pos, 0);
+        com.exiledradio.backportcore.join.JoinSongs.stop(world, pos);
     }
 
     private static void start(TileEntityJukebox te) {
@@ -246,6 +248,7 @@ public final class Jukeboxes {
     }
 
     private static void stop(TileEntityJukebox te, boolean over) {
+        com.exiledradio.backportcore.join.JoinSongs.stop(te.getWorld(), te.getPos());
         if (!over && !te.getTileData().hasKey(KEY, 10) && !te.getTileData().hasKey(OLD_KEY, 10)) {
             return; // 1.12.2's own disc: nothing kept
         }
@@ -363,6 +366,9 @@ public final class Jukeboxes {
                 tiles = new ArrayList<TileEntityJukebox>(TILES);
             }
             for (TileEntityJukebox te : tiles) {
+                if (te.isInvalid() && te.getWorld() == event.world && com.exiledradio.backportcore.join.JoinSongs.any()) {
+                    com.exiledradio.backportcore.join.JoinSongs.stop(event.world, te.getPos());
+                }
                 if (te.getWorld() == event.world && !te.isInvalid() && event.world.isBlockLoaded(te.getPos())
                         && event.world.getTileEntity(te.getPos()) == te) {
                     Jukeboxes.tick(te);

@@ -42,6 +42,16 @@ public final class BlockStates {
         return null;
     }
 
+    /** @return true if the block has a property of that name. Since 1.9.0. */
+    public static boolean has(IBlockState state, String name) {
+        for (IProperty<?> property : state.getPropertyKeys()) {
+            if (property.getName().equals(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** @return the state with the named property set, or the state unchanged if it can't be */
     public static IBlockState withOrSame(IBlockState state, String name, String value) {
         IBlockState out = with(state, name, value);

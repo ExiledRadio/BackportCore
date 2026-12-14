@@ -530,6 +530,57 @@ public final class Texts {
         return f.endsWith("§r") ? f.substring(0, f.length() - 2) : f;
     }
 
+    /** 1.12.2's text with its section codes as today's NBT text: a plain string, or texts with color and style. */
+    public static NBTBase ofLegacy(String s) {
+        if (s.indexOf('\u00a7') < 0) {
+            return new net.minecraft.nbt.NBTTagString(s);
+        }
+        NBTTagList parts = new NBTTagList();
+        NBTTagCompound style = new NBTTagCompound();
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i <= s.length(); i++) {
+            TextFormatting f = null;
+            if (i + 1 < s.length() && s.charAt(i) == '\u00a7') {
+                for (TextFormatting t : TextFormatting.values()) {
+                    if (t.toString().charAt(1) == Character.toLowerCase(s.charAt(i + 1))) {
+                        f = t;
+                    }
+                }
+            }
+            if (f == null && i < s.length()) {
+                text.append(s.charAt(i));
+                continue;
+            }
+            if (text.length() > 0) {
+                NBTTagCompound part = style.copy();
+                part.setString("text", text.toString());
+                parts.appendTag(part);
+                text.setLength(0);
+            }
+            if (f != null) {
+                i++;
+                if (f.isColor() || f == TextFormatting.RESET) {
+                    style = new NBTTagCompound();
+                }
+                if (f.isColor()) {
+                    style.setString("color", f.getFriendlyName());
+                } else if (f != TextFormatting.RESET) {
+                    style.setBoolean(f == TextFormatting.UNDERLINE ? "underlined" : f.getFriendlyName(), true);
+                }
+            }
+        }
+        if (parts.tagCount() == 0) {
+            return new net.minecraft.nbt.NBTTagString("");
+        }
+        if (parts.tagCount() == 1) {
+            return parts.get(0);
+        }
+        NBTTagCompound all = new NBTTagCompound();
+        all.setString("text", "");
+        all.setTag("extra", parts);
+        return all;
+    }
+
     static boolean looksJson(String s) {
         String t = s.trim();
         return t.startsWith("{") || t.startsWith("[") || t.startsWith("\"");

@@ -1,0 +1,86 @@
+# setup (any, family, core)	kind	id	detail	how	reason: what no mod can keep. * stands for anything, commas separate
+any	state	*_stairs	shape	worked out	1.12.2 works it out from the blocks beside it, as today's game does on the next update there
+any	state	*_wall,*_fence,*_pane,minecraft:iron_bars,*_bars,minecraft:redstone_wire,minecraft:chorus_plant,minecraft:sculk_vein,minecraft:fire,minecraft:vine,minecraft:tripwire	north,south,east,west,up,down	worked out	1.12.2 works it out from the blocks beside it, as today's game does on the next update there
+any	state	*_wall	north,south,east,west	lost	walls have one height: 1.12.2's block has no room for low and tall, and its model draws one
+any	state	*_fence_gate	in_wall	worked out	1.12.2 works it out from the blocks beside it, as today's game does on the next update there
+any	state	minecraft:grass_block,minecraft:mycelium,minecraft:podzol	snowy	worked out	1.12.2 works it out from the blocks beside it, as today's game does on the next update there
+any	state	*_stem	facing	worked out	1.12.2 works it out from the blocks beside it, as today's game does on the next update there
+any	state	minecraft:repeater	locked	worked out	1.12.2 works it out from the blocks beside it, as today's game does on the next update there
+any	state	minecraft:piston_head	short	worked out	set by the piston as it moves
+any	state	minecraft:pale_hanging_moss	tip	worked out	1.12.2 works it out from the blocks beside it, as today's game does on the next update there
+any	state	*_hanging_sign,minecraft:icicle	attached	worked out	1.12.2 works it out from the blocks beside it, as today's game does on the next update there
+any	state	*_shelf	side_chain	worked out	1.12.2 works it out from the blocks beside it, as today's game does on the next update there
+any	state	*copper_chest	type	lost	copper chests join the same chest beside them by 1.12.2's rule
+any	state	*_door	*	sometimes	each half of a 1.12.2 door holds only some of this and reads the rest from the other half
+any	state	*_slab	waterlogged	sometimes	a double slab holds no water, today either
+any	state	*_trapdoor,minecraft:bell,*_head,*_skull,minecraft:note_block,minecraft:lever,*_button	powered	*	1.12.2's block does not remember its power; it reads it from beside
+any	state	*_bed	occupied	sometimes	1.12.2 remembers it at the head only; a sleeper sets it
+any	state	*_leaves	distance	lost	1.12.2 counts the way to a log when leaves decay; persistent is kept
+any	state	*_wood	axis	*	1.12.2's wood with bark on all sides has no axis and looks the same each way
+any	state	minecraft:brown_mushroom_block,minecraft:red_mushroom_block	*	sometimes	1.12.2 has the 14 looks a huge mushroom uses, not all 64
+any	state	minecraft:mushroom_stem	*	*	1.12.2 has stems with bark all around or on the sides, no others
+any	state	minecraft:chiseled_bookshelf	slot_*	worked out	from the books in the tile entity
+any	state	minecraft:beehive,minecraft:bee_nest	honey_level	worked out	kept with the tile entity
+any	state	minecraft:crafter	crafting,triggered	worked out	kept with the tile entity
+any	state	minecraft:vault	ominous	worked out	kept with the tile entity
+any	state	*_button	facing,face	*	1.12.2 has one button each on the ceiling and the floor, not four
+any	state	minecraft:lever	facing,face	*	1.12.2 has two levers each on the ceiling and the floor, not four
+any	state	minecraft:pale_moss_carpet	*	*	the sides are worked out from the blocks behind them; 4 bits hold no more
+any	state	minecraft:cave_vines,minecraft:kelp,minecraft:twisting_vines,minecraft:weeping_vines	age	lost	the age only says when it stops growing; 4 bits hold no more than its first steps
+any	state	minecraft:mangrove_propagule	*	sometimes	a hanging propagule keeps its age, a planted one its stage; today's game uses them so too
+any	state	minecraft:sculk_sensor,minecraft:calibrated_sculk_sensor	power	lost	lasts as long as the signal it goes with
+any	state	minecraft:note_block	instrument	*	worked out from the block below or above it
+any	state	minecraft:creaking_heart	natural	lost	only gives experience when mined; 4 bits hold axis and state
+any	state	minecraft:jukebox	playlist_mode	lost	1.12.2's jukebox plays one disc and has no playlists
+any	state	minecraft:barrier	waterlogged	lost	1.12.2's barrier holds no water; it shows none either way
+any	entity	*	Brain	*	the mob makes its own memories; the mobs here think with 1.12.2's tasks
+any	entity	*	current_impulse_context_reset_grace_time,current_explosion_impact_pos	*	lasts a few ticks, for the fall after a wind charge
+any	entity	*	sleeping_pos	*	villagers find their bed again each night; no other mob sleeps in one
+any	entity	*	last_hurt_by_player,last_hurt_by_player_memory_time,last_hurt_by_mob,ticks_since_last_hurt_by_mob	*	a grudge of some seconds at someone by UUID; 1.12.2 keeps it only while loaded
+any	entity	*	locator_bar_icon	*	the look of mobs on the locator bar, which shows players only here
+any	entity	*	HasVisualFire	*	1.12.2 draws fire only on what burns (Fire does that)
+any	entity	*	Passengers	structure lost	today's structures do not load them either; /summon and spawners do
+any	entity	*item_frame,minecraft:painting	Rotation	*	follows from its facing, as in today's game
+any	entity	*item_frame	Item	*	a frame holds one, as in today's game
+core	entity	minecraft:item_frame	Facing	*refused	needs Update Aquatic Backport: 1.12.2's frames hang on walls only
+any	entity	*	CanJoinRaid,RaidId,Patrolling,patrol_target	*	Village & Pillage Backport chooses who joins a raid or patrol; a raid by number exists only in its own world
+any	entity	minecraft:allay,minecraft:villager,minecraft:sulfur_cube	CanPickUpLoot	*	these always pick up what they want
+any	entity	minecraft:allay,minecraft:warden	listener	*	a sound under way for less than a second
+any	entity	minecraft:pillager,minecraft:wandering_trader	Inventory	*	these carry nothing here and drop nothing from it
+any	entity	*minecart	FlippedRotation,HasTicked	*	only smooths how the cart is drawn
+any	entity	minecraft:villager,minecraft:zombie_villager	VillagerDataFinalized	*	says a spawn roll is done; here the profession given is the one kept
+any	entity	minecraft:villager,minecraft:wandering_trader,minecraft:zombie_villager	Offers	*	a trade here has no experience, demand or price factor of its own: Village & Pillage Backport works them out; items, uses and limits are kept
+core	entity	*	anger_end_time,AngerTime,angry_at	*	1.12.2 forgets this mob's target when it unloads (Nether Update Backport keeps wolves', endermen's, polar bears' and zombified piglins')
+any	entity	minecraft:camel_husk,minecraft:wandering_trader,minecraft:zombie_nautilus,minecraft:dolphin,minecraft:glow_squid,minecraft:magma_cube,minecraft:slime,minecraft:squid,minecraft:sulfur_cube	Age,ForcedAge,AgeLocked,age,age_locked	*	has no young here
+any	entity	minecraft:drowned	CanBreakDoors	*	drowned do not break doors
+any	entity	minecraft:camel,minecraft:camel_husk	Tame	*	always tame, as in today's game
+any	entity	minecraft:area_effect_cloud	potion_duration_scale	*	1.12.2 always gives a cloud's effects a quarter of their time, as today's lingering potions do
+any	entity	*	PierceLevel	*	only Village & Pillage Backport's crossbow arrows pierce
+any	entity	minecraft:arrow,minecraft:spectral_arrow,minecraft:trident	SoundEvent	*	every arrow has its one sound
+any	entity	minecraft:arrow,minecraft:spectral_arrow	item	*	picked up as a plain or tipped arrow; its potion is kept
+any	entity	minecraft:arrow,minecraft:spectral_arrow,minecraft:trident	weapon	*	1.12.2's arrow does not ask its bow; damage and fire are kept on the arrow
+any	entity	minecraft:item	Owner,Thrower	*	1.12.2 knows them by name; kept for players this server has seen
+any	entity	minecraft:arrow,minecraft:spectral_arrow,minecraft:trident,minecraft:egg,minecraft:ender_pearl,minecraft:experience_bottle,minecraft:ice_ball,minecraft:snowball,minecraft:splash_potion,minecraft:lingering_potion,minecraft:fireball,minecraft:small_fireball,minecraft:dragon_fireball,minecraft:wither_skull,minecraft:breeze_wind_charge,minecraft:wind_charge,minecraft:evoker_fangs,minecraft:area_effect_cloud,minecraft:eye_of_ender,minecraft:firework_rocket,minecraft:fishing_bobber,minecraft:llama_spit,minecraft:shulker_bullet	Owner,LeftOwner,HasBeenShot	*	1.12.2 does not save who shot it, or by player name only
+any	entity	*	can_break	*	what a projectile shot in adventure mode may break; 1.12.2 does not ask the game mode
+any	entity	minecraft:breeze_wind_charge,minecraft:wind_charge	acceleration_power	*	wind charges fly at one speed
+any	entity	minecraft:egg,minecraft:ender_pearl,minecraft:experience_bottle,minecraft:ice_ball,minecraft:snowball,minecraft:eye_of_ender,minecraft:fireball,minecraft:small_fireball	Item	*	1.12.2 throws the plain item; potions and tridents keep theirs
+any	entity	minecraft:ender_dragon	DragonDeathTime,sitting_damage_received	*	part of a fight under way
+any	entity	minecraft:falling_block	CancelDrop	*	1.12.2 has DropItem, which is kept
+any	entity	minecraft:slime,minecraft:magma_cube	attributes	*	speed, health and damage follow from its size each time it loads
+any	entity	minecraft:salmon	type	*	salmon have one size here, medium
+any	entity	minecraft:shulker_bullet	Target	*	1.12.2 finds its target by place, not UUID
+any	entity	minecraft:tnt	block_state,owner	*	1.12.2 draws TNT and does not save who lit it
+any	entity	minecraft:vex	owner	*	1.12.2 does not save the evoker
+any	entity	minecraft:warden	anger	*	forgets whoever is not there, as in today's game
+core	entity	minecraft:chicken,minecraft:cow,minecraft:pig,minecraft:wolf	variant	*	needs Game Drops Backport
+core	entity	minecraft:piglin,minecraft:piglin_brute	*	*	in Core's own self-test world a zombified piglin stands in for it
+any	block_entity	*	components	*	kept and shown to commands; nothing in 1.12.2 acts on it
+any	block_entity	*	speed_multiplier,total_brew_time,total_fuel	*	kept and shown to commands; nothing in 1.12.2 acts on it (the progress bar's scale)
+any	block_entity	*	allow_op_features,strict,errors	*	kept and shown to commands; nothing in 1.12.2 acts on it
+any	block_entity	minecraft:beacon*,minecraft:crafter*	CustomName	*stored	kept and shown to commands; nothing in 1.12.2 acts on it
+any	block_entity	minecraft:crafter*	lock,LootTable,LootTableSeed	*stored	kept and shown to commands; nothing in 1.12.2 acts on it
+any	block_entity	minecraft:creaking_heart*	creaking	*stored	kept and shown; the heart finds or makes its own creaking
+any	block_entity	minecraft:conduit*	Target	*stored	kept and shown; the conduit finds its target again
+any	block_entity	minecraft:skull*	note_block_sound	*stored	kept and shown; Trails & Tales Backport's note blocks play it
+any	block_entity	minecraft:sculk_*,minecraft:calibrated_sculk_sensor*	listener	*	a sound under way for less than a second
+core	block_entity	minecraft:sign*	back_text,is_waxed	*stored	kept and shown; Trails & Tales Backport's signs use it

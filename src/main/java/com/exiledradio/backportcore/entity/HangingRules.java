@@ -95,7 +95,7 @@ public final class HangingRules {
             if (!variant.isEmpty()) {
                 String full = variant.indexOf(':') < 0 ? "minecraft:" + variant : variant;
                 for (EntityPainting.EnumArt art : EntityPainting.EnumArt.values()) {
-                    if (full.equals("minecraft:" + art.title.replaceAll("(?<=.)([A-Z])", "_$1").toLowerCase(Locale.ROOT))) {
+                    if (full.equals(variant(art.title))) {
                         out.setString("Motive", art.title);
                         out.removeTag("variant");
                         return true;
@@ -109,6 +109,26 @@ public final class HangingRules {
             }
         }
         return true;
+    }
+
+    /** @return today's id of 1.12.2's painting {@code Motive} ({@code SkullAndRoses}) */
+    public static String variant(String motive) {
+        return "minecraft:" + motive.replaceAll("(?<=.)([A-Z])", "_$1").toLowerCase(Locale.ROOT);
+    }
+
+    /** What {@code /data merge} and the like write to a frame or painting in the world. */
+    public static void write(Entity e, NBTTagCompound modern, NBTTagCompound now, NBTTagCompound legacy) {
+        if (e instanceof EntityItemFrame) {
+            EnumFacing facing = EnumFacing.byIndex(modern.getByte("Facing"));
+            boolean floor = FLOOR_FRAME.equals(net.minecraft.entity.EntityList.getKey(e));
+            if (floor || facing.getAxis().isHorizontal()) {
+                legacy.setByte("Facing", (byte) (floor ? facing.getIndex() : facing.getHorizontalIndex()));
+            } else {
+                legacy.setByte("Facing", now.getByte("Facing"));
+            }
+        } else if (e instanceof EntityPainting) {
+            toLegacy("minecraft:painting", modern, legacy);
+        }
     }
 
     /** @return the side a frame or painting's 1.12.2 data says it faces */

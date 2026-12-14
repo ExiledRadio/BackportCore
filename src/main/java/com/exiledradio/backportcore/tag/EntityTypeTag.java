@@ -72,6 +72,10 @@ public final class EntityTypeTag extends Tag<EntityEntry> {
             String mapped = ModernPalette.entity(entry.id);
             found = registered(mapped.equals(entry.id) ? RENAMES.get(entry.id) : mapped);
         }
+        if (found == null) {
+            String[] boat = com.exiledradio.backportcore.boat.Boats.ofToday(Tags.location(entry.id).toString());
+            found = boat == null ? null : registered(boat[0]);
+        }
         if (found == null && "minecraft".equals(Tags.location(entry.id).getNamespace())) {
             found = Tags.family(ForgeRegistries.ENTITIES, entry.id);
         }
@@ -93,6 +97,10 @@ public final class EntityTypeTag extends Tag<EntityEntry> {
         if (found == null) {
             String mapped = ModernPalette.entity(full);
             found = registered(mapped.equals(full) ? RENAMES.get(full) : mapped);
+        }
+        if (found == null) {
+            String[] boat = com.exiledradio.backportcore.boat.Boats.ofToday(full);
+            found = boat == null ? null : registered(boat[0]);
         }
         if (found == null && "minecraft".equals(Tags.location(full).getNamespace())) {
             found = Tags.family(ForgeRegistries.ENTITIES, full);

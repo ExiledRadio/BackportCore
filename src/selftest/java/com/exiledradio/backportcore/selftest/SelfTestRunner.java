@@ -108,6 +108,11 @@ public final class SelfTestRunner {
         BuiltinWaterTests.schedule();
     }
 
+    /** Players without Core (join/): its tests are in that package. */
+    private static void scheduleJoin() {
+        then(1, "join", world -> com.exiledradio.backportcore.join.JoinViewTests.run(world, SelfTestRunner::check));
+    }
+
     SelfTestRunner() {
         STEPS.clear();
         // -Dbackportcore.selftest.only=deepwater,patches runs only those groups (an extended-world run with another
@@ -152,6 +157,7 @@ public final class SelfTestRunner {
                     case "jigsaw": JigsawBlockTests.schedule(); break;
                     case "testblocks": TestBlockTests.schedule(); break;
                     case "structexport": StructureExportTests.schedule(); break;
+                    case "details": DetailsTests.schedule(); break;
                     case "debugstick": DebugStickTests.schedule(); break;
                     case "goat": GoatTests.schedule(); break;
                     case "shared": SharedBlocksTests.schedule(); break;
@@ -168,6 +174,7 @@ public final class SelfTestRunner {
                     case "components": ComponentTests.schedule(); break;
                     case "enchantments": EnchantmentPackTests.schedule(); break;
                     case "packscreen": NewWorldPacksTests.schedule(); break;
+                    case "join": scheduleJoin(); break;
                     case "hold": break; // packscreen's: waits for a client
                     case "worldpacks": WorldPackTests.schedule(); break;
                     case "emulated": EmulatedTests.schedule(); break;
@@ -248,6 +255,7 @@ public final class SelfTestRunner {
         RideEffectsTests.schedule();
         DynamicTreesTests.schedule();
         SuppliedTests.schedule();
+        DetailsTests.schedule();
         SuppliedTileTests.schedule();
         FreezeTests.schedule();
         FeatureTests.schedule();
@@ -277,6 +285,7 @@ public final class SelfTestRunner {
         ShapeTests.schedule();
         AttributeTests.schedule();
         AttachmentTests.schedule();
+        scheduleJoin();
         LookFeelTests.schedule();
         CoreLook113To115Tests.schedule();
         Look116118Tests.schedule();

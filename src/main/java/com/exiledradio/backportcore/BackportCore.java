@@ -164,6 +164,8 @@ public final class BackportCore {
         // World data packs' recipes and tags to clients with Core (datapack/WorldPackSync, Phase 9).
         com.exiledradio.backportcore.datapack.WorldPackSync.init();
         com.exiledradio.backportcore.datapack.WorldEntries.init();
+        // Players without Core, or with an older one, in a world whose packs add entries (join/, since 1.9.0).
+        com.exiledradio.backportcore.join.ClientViews.init();
         com.exiledradio.backportcore.enchantment.ModernEnchantments.initSync();
         com.exiledradio.backportcore.datapack.registry.RegistrySync.init();
         com.exiledradio.backportcore.tag.PackTagOres.init();
