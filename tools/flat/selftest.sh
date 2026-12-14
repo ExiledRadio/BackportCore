@@ -9,7 +9,8 @@
 set -e
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 props="$root/eclipse/server.properties"
-case "${1:-default}" in
+case "${1:-modern}" in
+    modern) preset='' ;;
     default) preset='3;minecraft:bedrock,2*minecraft:dirt,minecraft:grass;1;village' ;;
     decoration) preset='3;minecraft:bedrock,2*minecraft:dirt,minecraft:grass;1;village,decoration' ;;
     *) echo "unknown preset $1" >&2; exit 2 ;;
