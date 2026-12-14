@@ -165,6 +165,12 @@ public final class PackWorlds {
         return g == null || g.level.fixed() == null ? null : rings.generate(g.level.flat() ? 0L : world.getSeed(), null, g.level.fixed());
     }
 
+    /** @return false in a world its packs make that has none of these biomes anywhere */
+    public static boolean canHave(net.minecraft.world.World world, Set<String> biomes) {
+        PackGenerator g = generator(world);
+        return g == null || g.canHave(biomes);
+    }
+
     /** @return false in a flat world its packs make whose settings name other structure sets than this one */
     public static boolean hasSet(net.minecraft.world.World world, String set) {
         PackGenerator g = generator(world);
@@ -755,6 +761,14 @@ public final class PackWorlds {
             }
             state.addProperty("missed", missed);
             write(stateFile, state);
+        }
+
+        @SubscribeEvent
+        public void onTick(net.minecraftforge.fml.common.gameevent.TickEvent.WorldTickEvent event) {
+            PackGenerator g = event.phase == net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END && !DIMENSIONS.isEmpty() ? generator(event.world) : null;
+            if (g != null) {
+                g.tick();
+            }
         }
 
         @SubscribeEvent

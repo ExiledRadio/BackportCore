@@ -222,6 +222,17 @@ public final class Pipeline {
         }
     }
 
+    /** Lets every chunk go that can be read or made again: nobody is near. Called by the thread that asks for chunks. */
+    public void rest() {
+        for (Long key : new ArrayList<Long>(this.held.keySet())) {
+            Future<Proto> f = this.held.get(key);
+            if (f.isDone() && (this.store != null || done(f) == null || !done(f).changed)) {
+                this.save(key, f);
+                this.held.remove(key);
+            }
+        }
+    }
+
     public int waiting() {
         return this.held.size();
     }

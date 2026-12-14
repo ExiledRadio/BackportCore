@@ -1125,7 +1125,8 @@ public final class DataStructures {
 
     @Nullable
     private static Choice tryStart(JigsawDef def, World world, int chunkX, int chunkZ, Probe probe) {
-        if (def.biomes.isEmpty() || !in(def.dimensions, world)) {
+        if (def.biomes.isEmpty() || !in(def.dimensions, world)
+                || !com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.canHave(world, def.biomes)) {
             return null;
         }
         // A replacing structure starts only in chunks made under the pack; older ones keep the old generator's (W1).
@@ -1249,6 +1250,8 @@ public final class DataStructures {
             }
         };
         private boolean building;
+        /** Whether this world has no biome any structure of the set starts in; null until first asked. */
+        private Boolean never;
 
         Generator(SetDef set) {
             super(set.saveName, set.placement.grid());
@@ -1387,6 +1390,15 @@ public final class DataStructures {
 
         /** Core's terrain adaptation planner. Loads no chunks. */
         synchronized void startsNear(World world, int cx, int cz, Consumer<StructureStart> out) {
+            if (this.never == null) {
+                this.never = true;
+                for (JigsawDef d : this.set.structures) {
+                    this.never &= !com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.canHave(world, d.biomes);
+                }
+            }
+            if (this.never) {
+                return;
+            }
             this.world = world;
             initializeStructureData(world);
             int reach = this.range;
