@@ -257,6 +257,12 @@ public final class PackWorlds {
         return generator(world).level().minY;
     }
 
+    /** Whether 26.4 has snow at a block of a world its packs make, by the biome there before it is blended. Since 1.9.0. */
+    public static boolean cold(net.minecraft.world.World world, net.minecraft.util.math.BlockPos pos) {
+        com.exiledradio.backportcore.worldgen.pack.world.Level level = generator(world).level();
+        return level.coarse(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2).cold(pos.getX(), pos.getY(), pos.getZ(), level.seaLevel());
+    }
+
     /** Where 26.4 lays the nether fossil of a chunk of a world its packs make, or null. Since 1.9.0. */
     @Nullable
     public static net.minecraft.util.math.BlockPos fossil(net.minecraft.world.World world, int chunkX, int chunkZ) {
