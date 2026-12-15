@@ -2,6 +2,10 @@
 
 *   Less memory used by worlds with many villages, trial chambers and other jigsaw structures.
 *   Fixed: with Multi-Core, new land with waterlogged blocks or data pack biomes could break mod packets.
+*   Fixed: a silent exit at launch on some launchers (GravitLauncher), and a crash at launch with Essential.
+*   1.12.2 resource packs retexture the backports through other mods' folders, such as Future MC's barrel and smoker.
+*   Modern resource packs replace the backports' sounds and music too.
+*   A world saved with 1.9.1 should not be opened with 1.9.0.
 
 # 1.9.0
 
