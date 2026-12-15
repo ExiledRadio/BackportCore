@@ -270,13 +270,24 @@ public final class ModernPacks implements IResourceManagerReloadListener {
             }
         }
         topDown = top;
-        if (views.isEmpty()) {
-            return;
-        }
 
         Map<IResourcePack, Integer> rank = new IdentityHashMap<>();
         for (int i = 0; i < order.size(); i++) {
             rank.put(order.get(i), i);
+        }
+        if (enabled()) {
+            // 1.12.2 packs: other 1.12.2 mods' textures of the same blocks serve the backports' (Future MC's barrel ...).
+            try {
+                java.util.Set<IResourcePack> modern = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+                modern.addAll(views.keySet());
+                LegacyModFolders.bridge(ObfuscationReflectionHelper.getPrivateValue(
+                        SimpleReloadableResourceManager.class, manager, "field_110548_a"), picked, rank, modern, ModernPacks::packsOf);
+            } catch (RuntimeException e) {
+                BackportCore.LOGGER.warn("Resource packs: could not serve other mods' folders for the backports ({})", e.toString());
+            }
+        }
+        if (views.isEmpty()) {
+            return;
         }
         for (Map.Entry<IResourcePack, ModernPack> e : views.entrySet()) {
             rank.put(e.getValue(), rank.containsKey(e.getKey()) ? rank.get(e.getKey()) : Integer.MAX_VALUE);

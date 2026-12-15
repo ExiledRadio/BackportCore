@@ -6,6 +6,9 @@
 *   Fixed: with Multi-Core, a waterlogged block placed while land was generated next to chunks players have, or a data pack's biomes
     filled in on that thread, sent its packet from the worldgen thread. FML's packet channel is not thread-safe, so this could break
     other mods' packets. Both are now sent from the server thread (`WaterNetwork.sendChange`, `BiomeNetwork.send`).
+*   Resource packs made for 1.12.2 now retexture the backports' blocks through other mods' folders for the same blocks: Oldernity's Future
+    MC barrel, smoker, loom, lectern, smithing table and composter show on Village & Pillage's (also Oe, Greenery, Deepslate, Blackstone
+    and Leatherworks folders). A pack's own files for the backport still win, and pack order works as usual (`LegacyModFolders`).
 
 # 1.9.0 (in progress)
 

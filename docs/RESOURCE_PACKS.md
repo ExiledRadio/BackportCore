@@ -12,6 +12,16 @@ Since Core 1.8.0, resource packs made for 1.13 through 26.x work on 1.12.2. Sett
 - **The backports' blocks and items.** A backport's `block/` or `item/` texture (Caves & Cliffs' deepslate, Core's
   supplied blocks under `blocks/modern/`) takes the pack's vanilla texture of the same name, when the pack has one. A
   backport is Core or any mod that requires it.
+- **1.12.2 packs made for other mods' copies of the same blocks** (since 1.9.1). Packs made for 1.12.2 (Oldernity and
+  others) retexture Future MC's barrel as `futuremc:block/barrel_side`, not Village & Pillage's
+  `villagerbackport:blocks/barrel_side`. A backport texture such a pack lacks under the backport's own name is looked
+  up, by the same vanilla name, in the pack's Future MC (`block/`, `item/`), Oe, Greenery, Deepslate, Blackstone and
+  Leatherworks folders (`LegacyModFolders`). One bridge sits right above its pack in each backport's namespace, so pack
+  order works as usual. These packs are not otherwise read as modern ones.
+- Programmer Art Fix and other packs that repaint today's textures only slightly look almost the same on the backports'
+  workstations: Village & Pillage already draws them the way they look in vanilla. Core's debug log names every file a
+  modern pack serves (`Modern resource packs: <pack> <location> <- <file>`), or at info with
+  `-Dbackportcore.modernpacks.log=true`.
 - **pack.mcmeta.** Modern packs list without the red "made for a newer version" mark and need no confirmation.
   `supported_formats`, and 1.21.9's `min_format` / `max_format` without `pack_format`, are read. Overlays (1.20.2+)
   apply: every entry whose formats cover the newest format the pack supports, later entries over earlier ones, all over
