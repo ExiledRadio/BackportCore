@@ -9,6 +9,11 @@
 *   Resource packs made for 1.12.2 now retexture the backports' blocks through other mods' folders for the same blocks: Oldernity's Future
     MC barrel, smoker, loom, lectern, smithing table and composter show on Village & Pillage's (also Oe, Greenery, Deepslate, Blackstone
     and Leatherworks folders). A pack's own files for the backport still win, and pack order works as usual (`LegacyModFolders`).
+*   Likely fixed: on some launchers (GravitLauncher's, which load Mixin twice) the game quit silently, with no crash report, right after
+    "Calling tweak class org.spongepowered.asm.launch.MixinTweaker". Since 1.8.0 Core reached into Mixin as it started, to switch off
+    Alfheim's and Phosphor's light mixins, even with neither installed. It now looks for their jars first and leaves Mixin alone
+    when they aren't there (P127). The same cause crashed the game at launch with Essential installed (a LinkageError). With either
+    light mod installed, Core now reaches Mixin through the loader Mixin runs from instead of making a second copy of it.
 
 # 1.9.0 (in progress)
 
