@@ -1,0 +1,3027 @@
+{
+"rows": [
+{
+"event": "ambient.cave",
+"owners": [
+"ua"
+],
+"old": [
+[
+"ambient/cave/cave1",
+1.0,
+1.0,
+1,
+16,
+0.038112
+],
+[
+"ambient/cave/cave2",
+1.0,
+1.0,
+1,
+16,
+0.046953
+],
+[
+"ambient/cave/cave3",
+1.0,
+1.0,
+1,
+16,
+0.156207
+],
+[
+"ambient/cave/cave4",
+1.0,
+1.0,
+1,
+16,
+0.04609
+],
+[
+"ambient/cave/cave5",
+1.0,
+1.0,
+1,
+16,
+0.121627
+],
+[
+"ambient/cave/cave6",
+1.0,
+1.0,
+1,
+16,
+0.087536
+],
+[
+"ambient/cave/cave7",
+1.0,
+1.0,
+1,
+16,
+0.083045
+],
+[
+"ambient/cave/cave8",
+1.0,
+1.0,
+1,
+16,
+0.047084
+],
+[
+"ambient/cave/cave9",
+1.0,
+1.0,
+1,
+16,
+0.246796
+],
+[
+"ambient/cave/cave10",
+1.0,
+1.0,
+1,
+16,
+0.027032
+],
+[
+"ambient/cave/cave11",
+1.0,
+1.0,
+1,
+16,
+0.057241
+],
+[
+"ambient/cave/cave12",
+1.0,
+1.0,
+1,
+16,
+0.079762
+],
+[
+"ambient/cave/cave13",
+1.0,
+1.0,
+1,
+16,
+0.127876
+],
+[
+"ambient/cave/cave14",
+1.0,
+1.0,
+1,
+16,
+0.04662
+],
+[
+"ambient/cave/cave15",
+1.0,
+1.0,
+1,
+16,
+0.079497
+],
+[
+"ambient/cave/cave16",
+1.0,
+1.0,
+1,
+16,
+0.083742
+],
+[
+"ambient/cave/cave17",
+1.0,
+1.0,
+1,
+16,
+0.080627
+],
+[
+"ambient/cave/cave18",
+1.0,
+1.0,
+1,
+16,
+0.125631
+]
+],
+"new": [
+[
+"ambient/cave/cave1",
+1.0,
+1.0,
+1,
+16,
+0.037532
+],
+[
+"ambient/cave/cave2",
+1.0,
+1.0,
+1,
+16,
+0.046812
+],
+[
+"ambient/cave/cave3",
+1.0,
+1.0,
+1,
+16,
+0.155347
+],
+[
+"ambient/cave/cave4",
+1.0,
+1.0,
+1,
+16,
+0.046196
+],
+[
+"ambient/cave/cave5",
+1.0,
+1.0,
+1,
+16,
+0.121358
+],
+[
+"ambient/cave/cave6",
+1.0,
+1.0,
+1,
+16,
+0.087214
+],
+[
+"ambient/cave/cave7",
+1.0,
+1.0,
+1,
+16,
+0.082614
+],
+[
+"ambient/cave/cave8",
+1.0,
+1.0,
+1,
+16,
+0.047159
+],
+[
+"ambient/cave/cave9",
+1.0,
+1.0,
+1,
+16,
+0.246302
+],
+[
+"ambient/cave/cave10",
+1.0,
+1.0,
+1,
+16,
+0.026889
+],
+[
+"ambient/cave/cave11",
+1.0,
+1.0,
+1,
+16,
+0.056983
+],
+[
+"ambient/cave/cave12",
+1.0,
+1.0,
+1,
+16,
+0.079259
+],
+[
+"ambient/cave/cave13",
+1.0,
+1.0,
+1,
+16,
+0.127494
+],
+[
+"ambient/cave/cave14",
+1.0,
+1.0,
+1,
+16,
+0.046618
+],
+[
+"ambient/cave/cave15",
+1.0,
+1.0,
+1,
+16,
+0.078744
+],
+[
+"ambient/cave/cave16",
+1.0,
+1.0,
+1,
+16,
+0.08351
+],
+[
+"ambient/cave/cave17",
+1.0,
+1.0,
+1,
+16,
+0.080032
+],
+[
+"ambient/cave/cave18",
+1.0,
+1.0,
+1,
+16,
+0.124607
+],
+[
+"ambient/cave/cave19",
+1.0,
+1.0,
+1,
+16,
+0.169737
+]
+]
+},
+{
+"event": "block.anvil.destroy",
+"owners": [
+"tr"
+],
+"old": [
+[
+"random/anvil_break",
+1.0,
+1.0,
+1,
+16,
+0.18521
+]
+],
+"new": [
+[
+"random/anvil_break",
+0.5,
+1.0,
+1,
+16,
+0.180206
+]
+]
+},
+{
+"event": "block.anvil.land",
+"owners": [
+"tr"
+],
+"old": [
+[
+"random/anvil_land",
+1.0,
+1.0,
+1,
+16,
+0.201578
+]
+],
+"new": [
+[
+"random/anvil_land",
+0.5,
+1.0,
+1,
+16,
+0.197712
+]
+]
+},
+{
+"event": "block.anvil.place",
+"owners": [
+"tr"
+],
+"old": [
+[
+"random/anvil_land",
+1.0,
+1.0,
+1,
+16,
+0.201578
+]
+],
+"new": [
+[
+"random/anvil_land",
+0.5,
+1.0,
+1,
+16,
+0.197712
+]
+]
+},
+{
+"event": "block.anvil.use",
+"owners": [
+"tr"
+],
+"old": [
+[
+"random/anvil_use",
+1.0,
+1.0,
+1,
+16,
+0.186577
+]
+],
+"new": [
+[
+"random/anvil_use",
+0.5,
+1.0,
+1,
+16,
+0.182142
+]
+]
+},
+{
+"event": "block.chest.close",
+"owners": [
+"tr"
+],
+"old": [
+[
+"block/chest/close",
+1.0,
+1.0,
+1,
+16,
+0.147511
+],
+[
+"block/chest/close2",
+1.0,
+1.0,
+1,
+16,
+0.163522
+],
+[
+"block/chest/close3",
+1.0,
+1.0,
+1,
+16,
+0.127639
+]
+],
+"new": [
+[
+"block/chest/close1",
+1.0,
+1.0,
+1,
+12,
+0.085588
+],
+[
+"block/chest/close2",
+1.0,
+1.0,
+1,
+12,
+0.086134
+],
+[
+"block/chest/close3",
+1.0,
+1.0,
+1,
+12,
+0.066853
+]
+]
+},
+{
+"event": "block.chest.open",
+"owners": [
+"tr"
+],
+"old": [
+[
+"block/chest/open",
+1.0,
+1.0,
+1,
+16,
+0.195205
+]
+],
+"new": [
+[
+"block/chest/open",
+1.0,
+1.0,
+1,
+12,
+0.082025
+]
+]
+},
+{
+"event": "block.enderchest.close",
+"owners": [
+"gd"
+],
+"old": [
+[
+"block/enderchest/close",
+1.0,
+1.0,
+1,
+16,
+0.170173
+]
+],
+"new": [
+[
+"block/enderchest/close",
+0.7,
+1.0,
+1,
+16,
+0.168754
+]
+]
+},
+{
+"event": "block.enderchest.open",
+"owners": [
+"gd"
+],
+"old": [
+[
+"block/enderchest/open",
+1.0,
+1.0,
+1,
+16,
+0.079505
+]
+],
+"new": [
+[
+"block/enderchest/open",
+0.7,
+1.0,
+1,
+16,
+0.079183
+]
+]
+},
+{
+"event": "block.fence_gate.close",
+"owners": [
+"tt"
+],
+"old": [
+[
+"block/fence_gate/close1",
+1.0,
+1.0,
+1,
+16,
+0.092052
+],
+[
+"block/fence_gate/close2",
+1.0,
+1.0,
+1,
+16,
+0.094325
+]
+],
+"new": [
+[
+"block/fence_gate/close1",
+0.9,
+1.0,
+1,
+16,
+0.091377
+],
+[
+"block/fence_gate/close2",
+0.9,
+1.0,
+1,
+16,
+0.093412
+]
+]
+},
+{
+"event": "block.fence_gate.open",
+"owners": [
+"tt"
+],
+"old": [
+[
+"block/fence_gate/open1",
+1.0,
+1.0,
+1,
+16,
+0.100829
+],
+[
+"block/fence_gate/open2",
+1.0,
+1.0,
+1,
+16,
+0.095896
+]
+],
+"new": [
+[
+"block/fence_gate/open1",
+0.9,
+1.0,
+1,
+16,
+0.101474
+],
+[
+"block/fence_gate/open2",
+0.9,
+1.0,
+1,
+16,
+0.095587
+]
+]
+},
+{
+"event": "block.fire.extinguish",
+"owners": [
+"gd"
+],
+"old": [
+[
+"random/fizz",
+1.0,
+1.0,
+1,
+16,
+0.065384
+]
+],
+"new": [
+[
+"random/fizz",
+0.5,
+1.85,
+1,
+16,
+0.074527
+],
+[
+"random/fizz",
+0.5,
+1.95,
+3,
+16,
+0.074527
+],
+[
+"random/fizz",
+0.5,
+2.0,
+10,
+16,
+0.074527
+]
+]
+},
+{
+"event": "block.grass.break",
+"owners": [
+"tr"
+],
+"old": [
+[
+"dig/grass1",
+1.0,
+1.0,
+1,
+16,
+0.058459
+],
+[
+"dig/grass2",
+1.0,
+1.0,
+1,
+16,
+0.079968
+],
+[
+"dig/grass3",
+1.0,
+1.0,
+1,
+16,
+0.04396
+],
+[
+"dig/grass4",
+1.0,
+1.0,
+1,
+16,
+0.059559
+]
+],
+"new": [
+[
+"dig/grass1",
+1.0,
+1.0,
+1,
+16,
+0.012214
+],
+[
+"dig/grass2",
+1.0,
+1.0,
+1,
+16,
+0.013188
+],
+[
+"dig/grass3",
+1.0,
+1.0,
+1,
+16,
+0.010512
+],
+[
+"dig/grass4",
+1.0,
+1.0,
+1,
+16,
+0.010928
+]
+]
+},
+{
+"event": "block.grass.place",
+"owners": [
+"tr"
+],
+"old": [
+[
+"dig/grass1",
+1.0,
+1.0,
+1,
+16,
+0.058459
+],
+[
+"dig/grass2",
+1.0,
+1.0,
+1,
+16,
+0.079968
+],
+[
+"dig/grass3",
+1.0,
+1.0,
+1,
+16,
+0.04396
+],
+[
+"dig/grass4",
+1.0,
+1.0,
+1,
+16,
+0.059559
+]
+],
+"new": [
+[
+"dig/grass1",
+1.0,
+1.0,
+1,
+16,
+0.012214
+],
+[
+"dig/grass2",
+1.0,
+1.0,
+1,
+16,
+0.013188
+],
+[
+"dig/grass3",
+1.0,
+1.0,
+1,
+16,
+0.010512
+],
+[
+"dig/grass4",
+1.0,
+1.0,
+1,
+16,
+0.010928
+]
+]
+},
+{
+"event": "block.gravel.break",
+"owners": [
+"tr"
+],
+"old": [
+[
+"dig/gravel1",
+1.0,
+1.0,
+1,
+16,
+0.042991
+],
+[
+"dig/gravel2",
+1.0,
+1.0,
+1,
+16,
+0.039512
+],
+[
+"dig/gravel3",
+1.0,
+1.0,
+1,
+16,
+0.04708
+],
+[
+"dig/gravel4",
+1.0,
+1.0,
+1,
+16,
+0.049158
+]
+],
+"new": [
+[
+"dig/gravel1",
+1.0,
+1.0,
+1,
+16,
+0.023522
+],
+[
+"dig/gravel2",
+1.0,
+1.0,
+1,
+16,
+0.020567
+],
+[
+"dig/gravel3",
+1.0,
+1.0,
+1,
+16,
+0.01919
+],
+[
+"dig/gravel4",
+1.0,
+1.0,
+1,
+16,
+0.022016
+]
+]
+},
+{
+"event": "block.gravel.fall",
+"owners": [
+"tr"
+],
+"old": [
+[
+"step/gravel1",
+1.0,
+1.0,
+1,
+16,
+0.078952
+],
+[
+"step/gravel2",
+1.0,
+1.0,
+1,
+16,
+0.067734
+],
+[
+"step/gravel3",
+1.0,
+1.0,
+1,
+16,
+0.077579
+],
+[
+"step/gravel4",
+1.0,
+1.0,
+1,
+16,
+0.087685
+]
+],
+"new": [
+[
+"step/gravel1",
+1.0,
+1.0,
+1,
+16,
+0.031356
+],
+[
+"step/gravel2",
+1.0,
+1.0,
+1,
+16,
+0.028021
+],
+[
+"step/gravel3",
+1.0,
+1.0,
+1,
+16,
+0.024023
+],
+[
+"step/gravel4",
+1.0,
+1.0,
+1,
+16,
+0.028091
+]
+]
+},
+{
+"event": "block.gravel.hit",
+"owners": [
+"tr"
+],
+"old": [
+[
+"step/gravel1",
+1.0,
+1.0,
+1,
+16,
+0.078952
+],
+[
+"step/gravel2",
+1.0,
+1.0,
+1,
+16,
+0.067734
+],
+[
+"step/gravel3",
+1.0,
+1.0,
+1,
+16,
+0.077579
+],
+[
+"step/gravel4",
+1.0,
+1.0,
+1,
+16,
+0.087685
+]
+],
+"new": [
+[
+"step/gravel1",
+1.0,
+1.0,
+1,
+16,
+0.031356
+],
+[
+"step/gravel2",
+1.0,
+1.0,
+1,
+16,
+0.028021
+],
+[
+"step/gravel3",
+1.0,
+1.0,
+1,
+16,
+0.024023
+],
+[
+"step/gravel4",
+1.0,
+1.0,
+1,
+16,
+0.028091
+]
+]
+},
+{
+"event": "block.gravel.place",
+"owners": [
+"tr"
+],
+"old": [
+[
+"dig/gravel1",
+1.0,
+1.0,
+1,
+16,
+0.042991
+],
+[
+"dig/gravel2",
+1.0,
+1.0,
+1,
+16,
+0.039512
+],
+[
+"dig/gravel3",
+1.0,
+1.0,
+1,
+16,
+0.04708
+],
+[
+"dig/gravel4",
+1.0,
+1.0,
+1,
+16,
+0.049158
+]
+],
+"new": [
+[
+"dig/gravel1",
+1.0,
+1.0,
+1,
+16,
+0.023522
+],
+[
+"dig/gravel2",
+1.0,
+1.0,
+1,
+16,
+0.020567
+],
+[
+"dig/gravel3",
+1.0,
+1.0,
+1,
+16,
+0.01919
+],
+[
+"dig/gravel4",
+1.0,
+1.0,
+1,
+16,
+0.022016
+]
+]
+},
+{
+"event": "block.gravel.step",
+"owners": [
+"tr"
+],
+"old": [
+[
+"step/gravel1",
+1.0,
+1.0,
+1,
+16,
+0.078952
+],
+[
+"step/gravel2",
+1.0,
+1.0,
+1,
+16,
+0.067734
+],
+[
+"step/gravel3",
+1.0,
+1.0,
+1,
+16,
+0.077579
+],
+[
+"step/gravel4",
+1.0,
+1.0,
+1,
+16,
+0.087685
+]
+],
+"new": [
+[
+"step/gravel1",
+1.0,
+1.0,
+1,
+16,
+0.031356
+],
+[
+"step/gravel2",
+1.0,
+1.0,
+1,
+16,
+0.028021
+],
+[
+"step/gravel3",
+1.0,
+1.0,
+1,
+16,
+0.024023
+],
+[
+"step/gravel4",
+1.0,
+1.0,
+1,
+16,
+0.028091
+]
+]
+},
+{
+"event": "block.iron_door.close",
+"owners": [
+"tt"
+],
+"old": [
+[
+"block/iron_door/close1",
+1.0,
+1.0,
+1,
+16,
+0.091439
+],
+[
+"block/iron_door/close2",
+1.0,
+1.0,
+1,
+16,
+0.099647
+],
+[
+"block/iron_door/close3",
+1.0,
+1.0,
+1,
+16,
+0.094527
+],
+[
+"block/iron_door/close4",
+1.0,
+1.0,
+1,
+16,
+0.099123
+]
+],
+"new": [
+[
+"block/iron_door/close1",
+0.9,
+1.0,
+1,
+16,
+0.088404
+],
+[
+"block/iron_door/close2",
+0.9,
+1.0,
+1,
+16,
+0.098364
+],
+[
+"block/iron_door/close3",
+0.9,
+1.0,
+1,
+16,
+0.095284
+],
+[
+"block/iron_door/close4",
+0.9,
+1.0,
+1,
+16,
+0.098936
+]
+]
+},
+{
+"event": "block.iron_door.open",
+"owners": [
+"tt"
+],
+"old": [
+[
+"block/iron_door/open1",
+1.0,
+1.0,
+1,
+16,
+0.060178
+],
+[
+"block/iron_door/open2",
+1.0,
+1.0,
+1,
+16,
+0.078427
+],
+[
+"block/iron_door/open3",
+1.0,
+1.0,
+1,
+16,
+0.061734
+],
+[
+"block/iron_door/open4",
+1.0,
+1.0,
+1,
+16,
+0.059886
+]
+],
+"new": [
+[
+"block/iron_door/open1",
+0.9,
+1.0,
+1,
+16,
+0.059145
+],
+[
+"block/iron_door/open2",
+0.9,
+1.0,
+1,
+16,
+0.077404
+],
+[
+"block/iron_door/open3",
+0.9,
+1.0,
+1,
+16,
+0.059423
+],
+[
+"block/iron_door/open4",
+0.9,
+1.0,
+1,
+16,
+0.05913
+]
+]
+},
+{
+"event": "block.iron_trapdoor.close",
+"owners": [
+"tt"
+],
+"old": [
+[
+"block/iron_trapdoor/close1",
+1.0,
+1.0,
+1,
+16,
+0.100983
+],
+[
+"block/iron_trapdoor/close2",
+1.0,
+1.0,
+1,
+16,
+0.07053
+],
+[
+"block/iron_trapdoor/close3",
+1.0,
+1.0,
+1,
+16,
+0.101196
+],
+[
+"block/iron_trapdoor/close4",
+1.0,
+1.0,
+1,
+16,
+0.104637
+]
+],
+"new": [
+[
+"block/iron_trapdoor/close1",
+0.9,
+1.0,
+1,
+16,
+0.093908
+],
+[
+"block/iron_trapdoor/close2",
+0.9,
+1.0,
+1,
+16,
+0.069817
+],
+[
+"block/iron_trapdoor/close3",
+0.9,
+1.0,
+1,
+16,
+0.100092
+],
+[
+"block/iron_trapdoor/close4",
+0.9,
+1.0,
+1,
+16,
+0.103642
+]
+]
+},
+{
+"event": "block.iron_trapdoor.open",
+"owners": [
+"tt"
+],
+"old": [
+[
+"block/iron_trapdoor/open1",
+1.0,
+1.0,
+1,
+16,
+0.058408
+],
+[
+"block/iron_trapdoor/open2",
+1.0,
+1.0,
+1,
+16,
+0.058097
+],
+[
+"block/iron_trapdoor/open3",
+1.0,
+1.0,
+1,
+16,
+0.064861
+],
+[
+"block/iron_trapdoor/open4",
+1.0,
+1.0,
+1,
+16,
+0.049831
+]
+],
+"new": [
+[
+"block/iron_trapdoor/open1",
+0.9,
+1.0,
+1,
+16,
+0.053882
+],
+[
+"block/iron_trapdoor/open2",
+0.9,
+1.0,
+1,
+16,
+0.057262
+],
+[
+"block/iron_trapdoor/open3",
+0.9,
+1.0,
+1,
+16,
+0.065682
+],
+[
+"block/iron_trapdoor/open4",
+0.9,
+1.0,
+1,
+16,
+0.049939
+]
+]
+},
+{
+"event": "block.piston.contract",
+"owners": [
+"tr"
+],
+"old": [
+[
+"tile/piston/in",
+1.0,
+1.0,
+1,
+16,
+0.117976
+]
+],
+"new": [
+[
+"tile/piston/in",
+1.0,
+1.0,
+1,
+8,
+0.073308
+]
+]
+},
+{
+"event": "block.piston.extend",
+"owners": [
+"tr"
+],
+"old": [
+[
+"tile/piston/out",
+1.0,
+1.0,
+1,
+16,
+0.078986
+]
+],
+"new": [
+[
+"tile/piston/out",
+1.0,
+1.0,
+1,
+8,
+0.048533
+]
+]
+},
+{
+"event": "block.portal.ambient",
+"owners": [
+"ua"
+],
+"old": [
+[
+"portal/portal",
+1.0,
+1.0,
+1,
+16,
+0.135995
+]
+],
+"new": [
+[
+"portal/portal",
+1.0,
+1.0,
+1,
+10,
+0.13665
+]
+]
+},
+{
+"event": "block.sand.break",
+"owners": [
+"tr"
+],
+"old": [
+[
+"dig/sand1",
+1.0,
+1.0,
+1,
+16,
+0.016021
+],
+[
+"dig/sand2",
+1.0,
+1.0,
+1,
+16,
+0.013091
+],
+[
+"dig/sand3",
+1.0,
+1.0,
+1,
+16,
+0.01534
+],
+[
+"dig/sand4",
+1.0,
+1.0,
+1,
+16,
+0.00899
+]
+],
+"new": [
+[
+"dig/sand1",
+1.0,
+1.0,
+1,
+16,
+0.01401
+],
+[
+"dig/sand2",
+1.0,
+1.0,
+1,
+16,
+0.011579
+],
+[
+"dig/sand3",
+1.0,
+1.0,
+1,
+16,
+0.013444
+],
+[
+"dig/sand4",
+1.0,
+1.0,
+1,
+16,
+0.007769
+]
+]
+},
+{
+"event": "block.sand.place",
+"owners": [
+"tr"
+],
+"old": [
+[
+"dig/sand1",
+1.0,
+1.0,
+1,
+16,
+0.016021
+],
+[
+"dig/sand2",
+1.0,
+1.0,
+1,
+16,
+0.013091
+],
+[
+"dig/sand3",
+1.0,
+1.0,
+1,
+16,
+0.01534
+],
+[
+"dig/sand4",
+1.0,
+1.0,
+1,
+16,
+0.00899
+]
+],
+"new": [
+[
+"dig/sand1",
+1.0,
+1.0,
+1,
+16,
+0.01401
+],
+[
+"dig/sand2",
+1.0,
+1.0,
+1,
+16,
+0.011579
+],
+[
+"dig/sand3",
+1.0,
+1.0,
+1,
+16,
+0.013444
+],
+[
+"dig/sand4",
+1.0,
+1.0,
+1,
+16,
+0.007769
+]
+]
+},
+{
+"event": "block.wooden_door.close",
+"owners": [
+"tt",
+"ua"
+],
+"old": [
+[
+"block/wooden_door/close",
+1.0,
+1.0,
+1,
+16,
+0.092983
+],
+[
+"block/wooden_door/close2",
+1.0,
+1.0,
+1,
+16,
+0.11707
+],
+[
+"block/wooden_door/close3",
+1.0,
+1.0,
+1,
+16,
+0.099313
+],
+[
+"block/wooden_door/close4",
+1.0,
+1.0,
+1,
+16,
+0.095342
+]
+],
+"new": [
+[
+"block/wooden_door/close1",
+0.9,
+1.0,
+1,
+16,
+0.11659
+],
+[
+"block/wooden_door/close2",
+0.9,
+1.0,
+1,
+16,
+0.097218
+],
+[
+"block/wooden_door/close3",
+0.9,
+1.0,
+1,
+16,
+0.080533
+]
+]
+},
+{
+"event": "block.wooden_door.open",
+"owners": [
+"tt",
+"ua"
+],
+"old": [
+[
+"block/wooden_door/open",
+1.0,
+1.0,
+1,
+16,
+0.047001
+],
+[
+"block/wooden_door/open2",
+1.0,
+1.0,
+1,
+16,
+0.042229
+],
+[
+"block/wooden_door/open3",
+1.0,
+1.0,
+1,
+16,
+0.063378
+],
+[
+"block/wooden_door/open4",
+1.0,
+1.0,
+1,
+16,
+0.04963
+]
+],
+"new": [
+[
+"block/wooden_door/open1",
+0.9,
+1.0,
+1,
+16,
+0.061464
+],
+[
+"block/wooden_door/open2",
+0.9,
+1.0,
+1,
+16,
+0.047983
+]
+]
+},
+{
+"event": "block.wooden_trapdoor.close",
+"owners": [
+"tt"
+],
+"old": [
+[
+"block/wooden_trapdoor/close1",
+1.0,
+1.0,
+1,
+16,
+0.109282
+],
+[
+"block/wooden_trapdoor/close2",
+1.0,
+1.0,
+1,
+16,
+0.103957
+],
+[
+"block/wooden_trapdoor/close3",
+1.0,
+1.0,
+1,
+16,
+0.096505
+]
+],
+"new": [
+[
+"block/wooden_trapdoor/close1",
+0.9,
+1.0,
+1,
+16,
+0.108531
+],
+[
+"block/wooden_trapdoor/close2",
+0.9,
+1.0,
+1,
+16,
+0.103094
+],
+[
+"block/wooden_trapdoor/close3",
+0.9,
+1.0,
+1,
+16,
+0.096955
+]
+]
+},
+{
+"event": "block.wooden_trapdoor.open",
+"owners": [
+"tt"
+],
+"old": [
+[
+"block/wooden_trapdoor/open1",
+1.0,
+1.0,
+1,
+16,
+0.055918
+],
+[
+"block/wooden_trapdoor/open2",
+1.0,
+1.0,
+1,
+16,
+0.055884
+],
+[
+"block/wooden_trapdoor/open3",
+1.0,
+1.0,
+1,
+16,
+0.040179
+],
+[
+"block/wooden_trapdoor/open4",
+1.0,
+1.0,
+1,
+16,
+0.040354
+],
+[
+"block/wooden_trapdoor/open5",
+1.0,
+1.0,
+1,
+16,
+0.032102
+]
+],
+"new": [
+[
+"block/wooden_trapdoor/open1",
+0.9,
+1.0,
+1,
+16,
+0.056189
+],
+[
+"block/wooden_trapdoor/open2",
+0.9,
+1.0,
+1,
+16,
+0.054421
+],
+[
+"block/wooden_trapdoor/open3",
+0.9,
+1.0,
+1,
+16,
+0.039586
+],
+[
+"block/wooden_trapdoor/open4",
+0.9,
+1.0,
+1,
+16,
+0.040799
+],
+[
+"block/wooden_trapdoor/open5",
+0.9,
+1.0,
+1,
+16,
+0.031475
+]
+]
+},
+{
+"event": "entity.cat.ambient",
+"owners": [
+"vp"
+],
+"old": [
+[
+"mob/cat/meow1",
+1.0,
+1.0,
+1,
+16,
+0.053034
+],
+[
+"mob/cat/meow2",
+1.0,
+1.0,
+1,
+16,
+0.112885
+],
+[
+"mob/cat/meow3",
+1.0,
+1.0,
+1,
+16,
+0.06782
+],
+[
+"mob/cat/meow4",
+1.0,
+1.0,
+1,
+16,
+0.102229
+]
+],
+"new": [
+[
+"mob/cat/meow1",
+0.6,
+1.0,
+1,
+16,
+0.05501
+],
+[
+"mob/cat/meow2",
+0.5,
+1.0,
+1,
+16,
+0.117003
+],
+[
+"mob/cat/meow3",
+0.6,
+1.0,
+1,
+16,
+0.069788
+],
+[
+"mob/cat/meow4",
+0.5,
+1.0,
+1,
+16,
+0.105847
+]
+]
+},
+{
+"event": "entity.cat.death",
+"owners": [
+"vp"
+],
+"old": [
+[
+"mob/cat/hitt1",
+1.0,
+1.0,
+1,
+16,
+0.068144
+],
+[
+"mob/cat/hitt2",
+1.0,
+1.0,
+1,
+16,
+0.059234
+],
+[
+"mob/cat/hitt3",
+1.0,
+1.0,
+1,
+16,
+0.063385
+]
+],
+"new": [
+[
+"mob/cat/hitt1",
+0.75,
+0.9,
+1,
+16,
+0.068281
+],
+[
+"mob/cat/hitt2",
+0.75,
+0.9,
+1,
+16,
+0.059586
+],
+[
+"mob/cat/hitt3",
+0.75,
+0.9,
+1,
+16,
+0.064765
+]
+]
+},
+{
+"event": "entity.cat.hiss",
+"owners": [
+"vp"
+],
+"old": [
+[
+"mob/cat/hiss1",
+1.0,
+1.0,
+1,
+16,
+0.124601
+],
+[
+"mob/cat/hiss2",
+1.0,
+1.0,
+1,
+16,
+0.183489
+],
+[
+"mob/cat/hiss3",
+1.0,
+1.0,
+1,
+16,
+0.091198
+]
+],
+"new": [
+[
+"mob/cat/hiss1",
+0.4,
+1.0,
+1,
+16,
+0.123354
+],
+[
+"mob/cat/hiss2",
+0.4,
+1.0,
+1,
+16,
+0.177413
+],
+[
+"mob/cat/hiss3",
+0.4,
+1.0,
+1,
+16,
+0.08483
+]
+]
+},
+{
+"event": "entity.cat.hurt",
+"owners": [
+"vp"
+],
+"old": [
+[
+"mob/cat/hitt1",
+1.0,
+1.0,
+1,
+16,
+0.068144
+],
+[
+"mob/cat/hitt2",
+1.0,
+1.0,
+1,
+16,
+0.059234
+],
+[
+"mob/cat/hitt3",
+1.0,
+1.0,
+1,
+16,
+0.063385
+]
+],
+"new": [
+[
+"mob/cat/hitt1",
+0.65,
+1.0,
+1,
+16,
+0.068281
+],
+[
+"mob/cat/hitt2",
+0.65,
+1.0,
+1,
+16,
+0.059586
+],
+[
+"mob/cat/hitt3",
+0.65,
+1.0,
+1,
+16,
+0.064765
+]
+]
+},
+{
+"event": "entity.cat.purr",
+"owners": [
+"vp"
+],
+"old": [
+[
+"mob/cat/purr1",
+1.0,
+1.0,
+1,
+16,
+0.005037
+],
+[
+"mob/cat/purr2",
+1.0,
+1.0,
+1,
+16,
+0.015832
+],
+[
+"mob/cat/purr3",
+1.0,
+1.0,
+1,
+16,
+0.016963
+]
+],
+"new": [
+[
+"mob/cat/purr1",
+0.7,
+1.0,
+1,
+16,
+0.006518
+],
+[
+"mob/cat/purr2",
+0.7,
+1.0,
+1,
+16,
+0.01943
+],
+[
+"mob/cat/purr3",
+0.7,
+1.0,
+1,
+16,
+0.020741
+]
+]
+},
+{
+"event": "entity.cat.purreow",
+"owners": [
+"vp"
+],
+"old": [
+[
+"mob/cat/purreow1",
+1.0,
+1.0,
+1,
+16,
+0.027047
+],
+[
+"mob/cat/purreow2",
+1.0,
+1.0,
+1,
+16,
+0.011568
+]
+],
+"new": [
+[
+"mob/cat/purreow1",
+0.5,
+1.0,
+1,
+16,
+0.028029
+],
+[
+"mob/cat/purreow2",
+0.5,
+1.0,
+1,
+16,
+0.011793
+]
+]
+},
+{
+"event": "entity.chicken.ambient",
+"owners": [
+"gd"
+],
+"old": [
+[
+"mob/chicken/say1",
+1.0,
+1.0,
+1,
+16,
+0.031329
+],
+[
+"mob/chicken/say2",
+1.0,
+1.0,
+1,
+16,
+0.045152
+],
+[
+"mob/chicken/say3",
+1.0,
+1.0,
+1,
+16,
+0.05834
+]
+],
+"new": [
+[
+"mob/chicken/say1",
+0.8,
+1.0,
+1,
+16,
+0.031057
+],
+[
+"mob/chicken/say2",
+0.8,
+1.0,
+1,
+16,
+0.045255
+],
+[
+"mob/chicken/say3",
+0.8,
+1.0,
+1,
+16,
+0.057601
+]
+]
+},
+{
+"event": "entity.chicken.step",
+"owners": [
+"gd"
+],
+"old": [
+[
+"mob/chicken/step1",
+1.0,
+1.0,
+1,
+16,
+0.033858
+],
+[
+"mob/chicken/step2",
+1.0,
+1.0,
+1,
+16,
+0.046369
+]
+],
+"new": [
+[
+"mob/chicken/step1",
+0.5,
+1.0,
+1,
+16,
+0.03504
+],
+[
+"mob/chicken/step2",
+0.5,
+1.0,
+1,
+16,
+0.047533
+]
+]
+},
+{
+"event": "entity.guardian.ambient",
+"owners": [
+"tr"
+],
+"old": [
+[
+"entity/guardian/ambient1",
+0.1,
+1.0,
+1,
+16,
+0.129425
+],
+[
+"entity/guardian/ambient2",
+0.1,
+1.0,
+1,
+16,
+0.113555
+],
+[
+"entity/guardian/ambient3",
+0.1,
+1.0,
+1,
+16,
+0.174772
+],
+[
+"entity/guardian/ambient4",
+0.1,
+1.0,
+1,
+16,
+0.209343
+]
+],
+"new": [
+[
+"mob/guardian/guardian_idle1",
+1.0,
+1.0,
+1,
+16,
+0.128565
+],
+[
+"mob/guardian/guardian_idle2",
+1.0,
+1.0,
+1,
+16,
+0.11259
+],
+[
+"mob/guardian/guardian_idle3",
+1.0,
+1.0,
+1,
+16,
+0.174088
+],
+[
+"mob/guardian/guardian_idle4",
+1.0,
+1.0,
+1,
+16,
+0.208105
+]
+]
+},
+{
+"event": "entity.player.swim",
+"owners": [
+"ua"
+],
+"old": [
+[
+"liquid/swim1",
+1.0,
+1.0,
+1,
+16,
+0.056374
+],
+[
+"liquid/swim2",
+1.0,
+1.0,
+1,
+16,
+0.111157
+],
+[
+"liquid/swim3",
+1.0,
+1.0,
+1,
+16,
+0.099886
+],
+[
+"liquid/swim4",
+1.0,
+1.0,
+1,
+16,
+0.121894
+]
+],
+"new": [
+[
+"liquid/swim5",
+1.0,
+1.0,
+1,
+16,
+0.064554
+],
+[
+"liquid/swim6",
+1.0,
+1.0,
+1,
+16,
+0.060414
+],
+[
+"liquid/swim7",
+1.0,
+1.0,
+1,
+16,
+0.088929
+],
+[
+"liquid/swim8",
+1.0,
+1.0,
+1,
+16,
+0.100981
+],
+[
+"liquid/swim9",
+1.0,
+1.0,
+1,
+16,
+0.092796
+],
+[
+"liquid/swim10",
+1.0,
+1.0,
+1,
+16,
+0.07436
+],
+[
+"liquid/swim11",
+1.0,
+1.0,
+1,
+16,
+0.095507
+],
+[
+"liquid/swim12",
+1.0,
+1.0,
+1,
+16,
+0.10467
+],
+[
+"liquid/swim13",
+1.0,
+1.0,
+1,
+16,
+0.062714
+],
+[
+"liquid/swim14",
+1.0,
+1.0,
+1,
+16,
+0.047746
+],
+[
+"liquid/swim15",
+1.0,
+1.0,
+1,
+16,
+0.027826
+],
+[
+"liquid/swim16",
+1.0,
+1.0,
+1,
+16,
+0.039581
+],
+[
+"liquid/swim17",
+1.0,
+1.0,
+1,
+16,
+0.039769
+],
+[
+"liquid/swim18",
+1.0,
+1.0,
+1,
+16,
+0.03116
+]
+]
+},
+{
+"event": "entity.small_slime.jump",
+"owners": [
+"nu"
+],
+"old": [],
+"new": [
+[
+"mob/slime/small1",
+1.0,
+1.0,
+1,
+16,
+0.04046
+],
+[
+"mob/slime/small2",
+1.0,
+1.0,
+1,
+16,
+0.063895
+],
+[
+"mob/slime/small3",
+1.0,
+1.0,
+1,
+16,
+0.048371
+],
+[
+"mob/slime/small4",
+1.0,
+1.0,
+1,
+16,
+0.060384
+],
+[
+"mob/slime/small5",
+1.0,
+1.0,
+1,
+16,
+0.060659
+]
+]
+},
+{
+"event": "entity.small_slime.squish",
+"owners": [
+"nu"
+],
+"old": [],
+"new": [
+[
+"mob/slime/small1",
+1.0,
+1.0,
+1,
+16,
+0.04046
+],
+[
+"mob/slime/small2",
+1.0,
+1.0,
+1,
+16,
+0.063895
+],
+[
+"mob/slime/small3",
+1.0,
+1.0,
+1,
+16,
+0.048371
+],
+[
+"mob/slime/small4",
+1.0,
+1.0,
+1,
+16,
+0.060384
+],
+[
+"mob/slime/small5",
+1.0,
+1.0,
+1,
+16,
+0.060659
+]
+]
+},
+{
+"event": "entity.vindication_illager.ambient",
+"owners": [
+"bb"
+],
+"old": [
+[
+"mob/vindication_illager/idle1",
+1.0,
+1.0,
+1,
+16,
+0.118026
+],
+[
+"mob/vindication_illager/idle2",
+1.0,
+1.0,
+1,
+16,
+0.105423
+],
+[
+"mob/vindication_illager/idle3",
+1.0,
+1.0,
+1,
+16,
+0.085703
+],
+[
+"mob/vindication_illager/idle4",
+1.0,
+1.0,
+1,
+16,
+0.165405
+]
+],
+"new": [
+[
+"mob/vindication_illager/idle1",
+1.0,
+1.0,
+1,
+16,
+0.118662
+],
+[
+"mob/vindication_illager/idle2",
+1.0,
+1.0,
+1,
+16,
+0.097539
+],
+[
+"mob/vindication_illager/idle3",
+1.0,
+1.0,
+1,
+16,
+0.086895
+],
+[
+"mob/vindication_illager/idle4",
+1.0,
+1.0,
+1,
+16,
+0.166958
+],
+[
+"mob/vindication_illager/idle5",
+1.0,
+1.0,
+1,
+16,
+0.13283
+]
+]
+},
+{
+"event": "block.note.xylophone",
+"owners": [
+"tr"
+],
+"old": [
+[
+"note/xylobone",
+1.0,
+1.0,
+1,
+16,
+0.051354
+]
+],
+"new": [
+[
+"note/xylobone",
+1.0,
+1.0,
+1,
+16,
+0.047845
+]
+]
+}
+],
+"files": {
+"minecraft:ambient/cave/cave1": 0.038112,
+"minecraft:ambient/cave/cave10": 0.027032,
+"minecraft:ambient/cave/cave11": 0.057241,
+"minecraft:ambient/cave/cave12": 0.079762,
+"minecraft:ambient/cave/cave13": 0.127876,
+"minecraft:ambient/cave/cave14": 0.04662,
+"minecraft:ambient/cave/cave15": 0.079497,
+"minecraft:ambient/cave/cave16": 0.083742,
+"minecraft:ambient/cave/cave17": 0.080627,
+"minecraft:ambient/cave/cave18": 0.125631,
+"minecraft:ambient/cave/cave2": 0.046953,
+"minecraft:ambient/cave/cave3": 0.156207,
+"minecraft:ambient/cave/cave4": 0.04609,
+"minecraft:ambient/cave/cave5": 0.121627,
+"minecraft:ambient/cave/cave6": 0.087536,
+"minecraft:ambient/cave/cave7": 0.083045,
+"minecraft:ambient/cave/cave8": 0.047084,
+"minecraft:ambient/cave/cave9": 0.246796,
+"minecraft:block/chest/close": 0.147511,
+"minecraft:block/chest/close2": 0.163522,
+"minecraft:block/chest/close3": 0.127639,
+"minecraft:block/chest/open": 0.195205,
+"minecraft:block/enderchest/close": 0.170173,
+"minecraft:block/enderchest/open": 0.079505,
+"minecraft:block/fence_gate/close1": 0.092052,
+"minecraft:block/fence_gate/close2": 0.094325,
+"minecraft:block/fence_gate/open1": 0.100829,
+"minecraft:block/fence_gate/open2": 0.095896,
+"minecraft:block/iron_door/close1": 0.091439,
+"minecraft:block/iron_door/close2": 0.099647,
+"minecraft:block/iron_door/close3": 0.094527,
+"minecraft:block/iron_door/close4": 0.099123,
+"minecraft:block/iron_door/open1": 0.060178,
+"minecraft:block/iron_door/open2": 0.078427,
+"minecraft:block/iron_door/open3": 0.061734,
+"minecraft:block/iron_door/open4": 0.059886,
+"minecraft:block/iron_trapdoor/close1": 0.100983,
+"minecraft:block/iron_trapdoor/close2": 0.07053,
+"minecraft:block/iron_trapdoor/close3": 0.101196,
+"minecraft:block/iron_trapdoor/close4": 0.104637,
+"minecraft:block/iron_trapdoor/open1": 0.058408,
+"minecraft:block/iron_trapdoor/open2": 0.058097,
+"minecraft:block/iron_trapdoor/open3": 0.064861,
+"minecraft:block/iron_trapdoor/open4": 0.049831,
+"minecraft:block/wooden_door/close": 0.092983,
+"minecraft:block/wooden_door/close2": 0.11707,
+"minecraft:block/wooden_door/close3": 0.099313,
+"minecraft:block/wooden_door/close4": 0.095342,
+"minecraft:block/wooden_door/open": 0.047001,
+"minecraft:block/wooden_door/open2": 0.042229,
+"minecraft:block/wooden_door/open3": 0.063378,
+"minecraft:block/wooden_door/open4": 0.04963,
+"minecraft:block/wooden_trapdoor/close1": 0.109282,
+"minecraft:block/wooden_trapdoor/close2": 0.103957,
+"minecraft:block/wooden_trapdoor/close3": 0.096505,
+"minecraft:block/wooden_trapdoor/open1": 0.055918,
+"minecraft:block/wooden_trapdoor/open2": 0.055884,
+"minecraft:block/wooden_trapdoor/open3": 0.040179,
+"minecraft:block/wooden_trapdoor/open4": 0.040354,
+"minecraft:block/wooden_trapdoor/open5": 0.032102,
+"minecraft:dig/grass1": 0.058459,
+"minecraft:dig/grass2": 0.079968,
+"minecraft:dig/grass3": 0.04396,
+"minecraft:dig/grass4": 0.059559,
+"minecraft:dig/gravel1": 0.042991,
+"minecraft:dig/gravel2": 0.039512,
+"minecraft:dig/gravel3": 0.04708,
+"minecraft:dig/gravel4": 0.049158,
+"minecraft:dig/sand1": 0.016021,
+"minecraft:dig/sand2": 0.013091,
+"minecraft:dig/sand3": 0.01534,
+"minecraft:dig/sand4": 0.00899,
+"minecraft:entity/guardian/ambient1": 0.129425,
+"minecraft:entity/guardian/ambient2": 0.113555,
+"minecraft:entity/guardian/ambient3": 0.174772,
+"minecraft:entity/guardian/ambient4": 0.209343,
+"minecraft:liquid/swim1": 0.056374,
+"minecraft:liquid/swim2": 0.111157,
+"minecraft:liquid/swim3": 0.099886,
+"minecraft:liquid/swim4": 0.121894,
+"minecraft:mob/cat/hiss1": 0.124601,
+"minecraft:mob/cat/hiss2": 0.183489,
+"minecraft:mob/cat/hiss3": 0.091198,
+"minecraft:mob/cat/hitt1": 0.068144,
+"minecraft:mob/cat/hitt2": 0.059234,
+"minecraft:mob/cat/hitt3": 0.063385,
+"minecraft:mob/cat/meow1": 0.053034,
+"minecraft:mob/cat/meow2": 0.112885,
+"minecraft:mob/cat/meow3": 0.06782,
+"minecraft:mob/cat/meow4": 0.102229,
+"minecraft:mob/cat/purr1": 0.005037,
+"minecraft:mob/cat/purr2": 0.015832,
+"minecraft:mob/cat/purr3": 0.016963,
+"minecraft:mob/cat/purreow1": 0.027047,
+"minecraft:mob/cat/purreow2": 0.011568,
+"minecraft:mob/chicken/say1": 0.031329,
+"minecraft:mob/chicken/say2": 0.045152,
+"minecraft:mob/chicken/say3": 0.05834,
+"minecraft:mob/chicken/step1": 0.033858,
+"minecraft:mob/chicken/step2": 0.046369,
+"minecraft:mob/endermen/idle5": 0.099245,
+"minecraft:mob/llama/idle5": 0.017624,
+"minecraft:mob/parrot/idle5": 0.056988,
+"minecraft:mob/slime/attack1": 0.076563,
+"minecraft:mob/slime/attack2": 0.147056,
+"minecraft:mob/slime/big1": 0.042637,
+"minecraft:mob/slime/big2": 0.039056,
+"minecraft:mob/slime/big3": 0.060462,
+"minecraft:mob/slime/big4": 0.074652,
+"minecraft:mob/slime/small1": 0.040993,
+"minecraft:mob/slime/small2": 0.064295,
+"minecraft:mob/slime/small3": 0.049348,
+"minecraft:mob/slime/small4": 0.061183,
+"minecraft:mob/slime/small5": 0.064344,
+"minecraft:mob/vindication_illager/idle1": 0.118026,
+"minecraft:mob/vindication_illager/idle2": 0.105423,
+"minecraft:mob/vindication_illager/idle3": 0.085703,
+"minecraft:mob/vindication_illager/idle4": 0.165405,
+"minecraft:mob/vindication_illager/idle5": 0.139224,
+"minecraft:note/xylobone": 0.051354,
+"minecraft:portal/portal": 0.135995,
+"minecraft:random/anvil_break": 0.18521,
+"minecraft:random/anvil_land": 0.201578,
+"minecraft:random/anvil_use": 0.186577,
+"minecraft:random/fizz": 0.065384,
+"minecraft:step/gravel1": 0.078952,
+"minecraft:step/gravel2": 0.067734,
+"minecraft:step/gravel3": 0.077579,
+"minecraft:step/gravel4": 0.087685,
+"minecraft:tile/piston/in": 0.117976,
+"minecraft:tile/piston/out": 0.078986,
+"updateaquaticbackport:ambient/cave/cave19": 0.169737,
+"updateaquaticbackport:block/wooden_door/close5": 0.097218,
+"updateaquaticbackport:block/wooden_door/close6": 0.080533,
+"updateaquaticbackport:liquid/heavy_splash": 0.084079,
+"updateaquaticbackport:liquid/swim1": 0.056374,
+"updateaquaticbackport:liquid/swim10": 0.076246,
+"updateaquaticbackport:liquid/swim11": 0.096977,
+"updateaquaticbackport:liquid/swim12": 0.108447,
+"updateaquaticbackport:liquid/swim13": 0.062714,
+"updateaquaticbackport:liquid/swim14": 0.048871,
+"updateaquaticbackport:liquid/swim15": 0.028383,
+"updateaquaticbackport:liquid/swim16": 0.040368,
+"updateaquaticbackport:liquid/swim17": 0.040863,
+"updateaquaticbackport:liquid/swim18": 0.03116,
+"updateaquaticbackport:liquid/swim2": 0.111157,
+"updateaquaticbackport:liquid/swim3": 0.099886,
+"updateaquaticbackport:liquid/swim4": 0.121894,
+"updateaquaticbackport:liquid/swim5": 0.066353,
+"updateaquaticbackport:liquid/swim6": 0.060414,
+"updateaquaticbackport:liquid/swim7": 0.088929,
+"updateaquaticbackport:liquid/swim8": 0.100981,
+"updateaquaticbackport:liquid/swim9": 0.09486
+}
+}

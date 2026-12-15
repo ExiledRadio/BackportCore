@@ -65,6 +65,8 @@ public final class LookFeelPage {
         core("music", "music", LookArea.MUSIC);
         core("sky", "world", LookArea.SKY);
         core("wording", "world", LookArea.WORDING);
+        // No look version of its own: each installed backport changes the sounds of its versions (sound/ModernSounds).
+        KNOWN.put("backportcore/lookandfeel/sounds", "music");
         KNOWN.put("backportcore/textures/modernTextures", "world");
         CORE_AREAS.put("textures/modernTextures", LookArea.TEXTURES);
         KNOWN.put("backportcore/presentation/panorama", "title");

@@ -314,6 +314,10 @@
 *   `CampfireContent.hasSettings()`: whether Village & Pillage or Buzzy Bees keeps the campfire's settings.
 *   `tools/iconcheck/iconcheck.py`: a client check of every item's icon and name and every block placed and used, with every feature
     on, every feature off, and each one off.
+*   **Newer Sounds** (`lookAndFeel.sounds`, on; `sound.ModernSounds`, P230-P233): the installed backports bring the changes their versions made to
+    1.12.2's own sounds: volumes, distances, recordings, pitches and sliders. Of two versions' values for one sound the newer is used. Alone,
+    Core changes nothing. Resource packs' sounds and other mods' sounds play as they are made, and off is 1.12.2's. Each player's setting decides
+    how loud sounds are, the server's what it plays and how far thunder is heard.
 
 # 1.8.1
 

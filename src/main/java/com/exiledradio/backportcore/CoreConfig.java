@@ -716,6 +716,14 @@ public final class CoreConfig {
         @Setting.Client
         public boolean music = true;
 
+        @Config.Comment({
+                "The sounds of vanilla's blocks, mobs, weather and water as the installed backports' versions have",
+                "them: quieter grass, gravel and chests, rain and thunder, new recordings. Off: 1.12.2's.",
+                "Resource packs' own sounds always play as the pack made them. On a server, its own setting decides",
+                "what it plays (pitches, how far thunder is heard) and yours how loud you hear it."
+        })
+        public boolean sounds = true;
+
         @Config.Comment("Each version's fog, sky, clouds and sunrise. Off: 1.12.2's.")
         @Setting.Client
         public boolean sky = true;
