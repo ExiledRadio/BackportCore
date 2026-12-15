@@ -8,11 +8,11 @@
 
 # Backport Core
 
-**Modern Minecraft for 1.12.2 mods.**
+**Modern Minecraft for 1.12.2: data packs, resource packs and the library behind every update backport.**
 
-Backport Core is a library: today's structures, data files, block shapes, attributes and saved data, on 1.12.2. Things that took a coremod or a week of work on 1.12.2 are one call or one JSON file with Core. It also runs every update backport, from Update Aquatic (1.13) to Game Drops (26.x), so it is tested in big modpacks every day.
+Data packs made for 1.13 to 26.x work in 1.12.2 with Core installed. So do resource packs made for 1.13 to 26.x. Core also runs the update backports, from Update Aquatic (1.13) to Game Drops (26.x), and gives mod authors today's structures, tags, block shapes, attributes and saved data on 1.12.2.
 
-Players: install it when a mod you use needs it. What it does in game is below.
+Players: install it when a mod you use needs it, or to use modern data packs and resource packs.
 
 ![The title screen panorama turning](https://media.forgecdn.net/attachments/description/1788299/description_24b9f0a6-2e10-4650-8011-6acbc1b5deb6.gif)
 
@@ -24,23 +24,104 @@ Players: install it when a mod you use needs it. What it does in game is below.
 
 ***
 
+## Data packs (new in 1.9.0)
+
+Data packs made for 1.13 to 26.x work in 1.12.2. A pack can bring:
+
+*   **Dimensions, biomes and terrain**, generated as in 26.4 from the same seed. Terrain packs must be for 1.18.2 or newer.
+*   **Structures**: new ones, and ones that replace strongholds, villages, outposts and other vanilla structures.
+*   **Loot, recipes, enchantments and advancements**, with predicates, item modifiers, damage types, villager trades and dialogs.
+*   **Functions and commands** in current Java's syntax.
+*   **Custom items** with their own models, worn armor and wings, gliding, and gear for mobs.
+*   **Songs, paintings, armor trims, banner patterns and mob variants.** Any item can play a pack's song in a jukebox.
+
+![Tectonic by Apollo (MIT) reshapes terrain in a new 1.12.2 world](NEW:dp-overworld-biomes)
+
+![The sky dimension from Heaven Dimension by AnDragon (GPL-3.0)](NEW:dp-dimension)
+
+![An ancient village from Deeper Dark by EMD123 (Apache-2.0), with night vision](NEW:dp-structure)
+
+### Using them
+
+*   **Data Packs** is a new button on Create New World. Pick packs, set their order, search, or drop files on the window.
+*   For every world, put packs in `config/backportcore/datapacks`. For one world, put them in its `datapacks` folder. Folders, `.zip` and `.jar` all work.
+*   World presets from packs show under World Type.
+*   `/reload`, `/datapack list`, `enable` and `disable` work. `/datapack report` lists what was read and what wasn't.
+*   **One-click resource packs.** When a data pack needs a resource pack for its pictures, models or sounds, a chat message says so. One click gets it from Modrinth and turns it on.
+*   **Join without Core.** On a server, players need none of its packs, and players without Backport Core can join too, even on unmodded 1.12.2, if no other mod on the server needs the client.
+*   Big packs load fast: a server with 23 of them opens its world in a few seconds.
+
+![The Data Packs screen with Tectonic, Deeper Dark, Heaven Dimension and LIMBO selected](NEW:dp-data-packs-screen)
+
+![Caves & Cliffs' Customize World screen with biomes from Deeper Dark, Heaven Dimension and LIMBO turned on](NEW:dp-customize-world)
+
+![Bubblellaneous by bbfh (CC-BY-SA-4.0) asks for its resource pack: one click gets it](NEW:dp-resource-pack-message)
+
+### What they can't do here
+
+*   Blocks, items and mobs that neither 1.12.2 nor your backports have become the nearest one or are left out. Install the backport that adds them.
+*   Without Caves & Cliffs Backport, the world stops at y 0 and y 255. With it, at y -64 and 319.
+*   Pack structures and pack terrain only appear in new chunks.
+
+***
+
+## The backports
+
+Core is the shared base of the backport family. Each backport adds one Minecraft update to 1.12.2:
+
+| Backport | Brings |
+| --- | --- |
+| [Update Aquatic](https://www.curseforge.com/minecraft/mc-mods/update-aquatic-backport) | 1.13 |
+| [Village & Pillage](https://www.curseforge.com/minecraft/mc-mods/villager-backport) | 1.14 |
+| [Buzzy Bees](https://www.curseforge.com/minecraft/mc-mods/buzzy-bees-backport) | 1.15 |
+| [Nether Update](https://www.curseforge.com/minecraft/mc-mods/nether-backport) | 1.16 |
+| [Caves & Cliffs](https://www.curseforge.com/minecraft/mc-mods/caves-cliffs-backport) | 1.17 and 1.18 |
+| [Wild Update](https://www.curseforge.com/minecraft/mc-mods/wild-update-backport) | 1.19 |
+| [Trails & Tales](https://www.curseforge.com/minecraft/mc-mods/trails-tales-backport) | 1.20 |
+| [Tricky Trials](https://www.curseforge.com/minecraft/mc-mods/trials-backport) | 1.21 |
+| [Game Drops](https://www.curseforge.com/minecraft/mc-mods/game-drops-backport) | the 26.x game drops |
+| [Dynamic Trees - Backport](https://www.curseforge.com/minecraft/mc-mods/dynamic-trees-backport) | the backports' trees for Dynamic Trees |
+
+What Core does for them:
+
+*   **One copy of each shared block**, so two backports never add the same block twice.
+*   **One settings screen** for all of them, with search.
+*   **The look follows the newest backport installed**: textures, menus, F3, loading screens and wording.
+*   **Biome Weights**: a slider for each backport biome, to make it more common, rarer or turn it off.
+*   **Data packs use their content.** A pack's mobs, blocks, paintings, mob variants, villager trades and structures appear once the backport that adds them is installed. Caves & Cliffs gives pack terrain its full height and adds pack biomes to its Customize World screen.
+*   **Ender pearl stasis chambers** work, with Tricky Trials or Game Drops and Update Aquatic's bubble columns.
+*   **Item frames** can be invisible or fixed, and go on floors and ceilings with Update Aquatic.
+*   **Dynamic Trees support**: each spot gets one tree, Dynamic Trees' or the backport's, never both.
+
+![Biome Weights on the settings Family page: Update Aquatic's oceans turned up and down](https://media.forgecdn.net/attachments/2339/78/image-png.png)
+
+***
+
 ## In game
 
-*   **Vanilla's textures and look follow the newest installed backport**: 1.14's Texture Update first, then each later version's retextures, menus, F3 text, loading screens and wording. Other mods' ores drawn on netherrack take the netherrack in use. Prefer 1.12.2's look? Turn off Modern Textures.
-*   **Waterlogging, built in** (new in 1.7.0): the backports' blocks and vanilla's stairs, slabs, fences, walls, panes, bars, trapdoors, signs, chests, ladders, rails and leaves hold water, as in 1.13. Fluidlogged API is no longer needed.
-*   **A new light engine** (new in 1.8.0): no more dark spots under large builds, unlit light sources from world generation or light seams at chunk borders. It takes over from Alfheim, Phosphor and Hesperus.
-*   **Resource packs made for 1.13 to 26.x work** (new in 1.8.0): textures, models, sounds, fonts and OptiFine connected textures are read in 1.12.2's layout.
-*   **Today's commands** (new in 1.8.0): `/effect give`, `/xp add`, `/tp ... facing`, `/tag`, `/team`, `/weather` with time units and more, beside 1.12.2's forms.
-*   **Simulation Distance and Chunk Updates** in Video Settings at every Look Version.
-*   **The debug stick**, as in 1.13: `/give @p backportcore:debug_stick`.
-*   **One copy of each shared block**, so the backports never add the same block twice.
-*   **Dynamic Trees support**: each spot gets one kind of tree, Dynamic Trees' or the backport's, never both.
-*   **Biome Weights** for every backport's biomes: a slider for each biome, on the settings Family page and on Create New World, to make it more common, rarer or turn it off. They apply in every world type, Caves & Cliffs worlds included, and only to newly generated chunks.
-*   **Smithing in JEI and HEI**, with Trails & Tales Backport installed: a Smithing page shows every armor trim pattern on every armor piece it fits, other mods' armor included, in every material, with 1.20's armor stand preview. Netherite upgrades get a page each.
+### Resource packs and looks
+
+*   **Resource packs made for 1.13 to 26.x work** (1.8.0): textures, models, sounds, fonts, and OptiFine connected textures.
+*   **Screen effects and core shaders** from current packs work (new in 1.9.0). Several effects show at once.
+*   **Item models** picked by custom model data or item definitions work (new in 1.9.0).
+*   **Modern textures**: vanilla's textures follow the newest backport installed. Other mods' ores drawn on netherrack take the netherrack in use. Turn off Modern Textures to keep 1.12.2's look.
+
+![The same view without and with a screen effect from Retro PS1 Shader by MairanGH (CC-BY-SA-4.0)](NEW:screen-effect-split)
 
 ![Netherrack, Netherending Ores' nether ores and quartz with 1.12.2's textures (left) and the modern ones (right)](https://media.forgecdn.net/attachments/2338/794/nether-textures-compare-jpg.jpg)
 
-![Biome Weights on the settings Family page: Update Aquatic's oceans turned up and down](https://media.forgecdn.net/attachments/2339/78/image-png.png)
+### World and play
+
+*   **A new light engine** (1.8.0): no more dark spots under large builds or light seams at chunk borders. It takes over from Alfheim, Phosphor and Hesperus, and steps aside for Pulsar Lighting Engine.
+*   **Waterlogging, built in** (1.7.0): stairs, slabs, fences, walls, panes, chests, ladders, rails, leaves and the backports' blocks hold water. Fluidlogged API is no longer needed.
+*   **Superflat structures** (new in 1.9.0): new superflat worlds get 26.4's structures in the same places for the same seed.
+*   **Crawling and a smooth camera** (1.8.0): a Crawl key, and the camera glides when you crouch, swim or crawl.
+*   **Torches, buttons and levers** go on glass, glowstone, ice, sea lanterns, beacons and leaves (new in 1.9.0).
+*   **Mobs walk through open doors**, and iron golems fight back outside their village (new in 1.9.0).
+*   **Today's commands**: `/execute`, `/data`, `/item`, `/loot`, `/bossbar`, `/place`, `/schedule`, `/effect give` and more, beside 1.12.2's forms.
+*   **The debug stick**, as in 1.13: `/give @p backportcore:debug_stick`.
+*   **Smithing in JEI and HEI** with Trails & Tales Backport: every armor trim on every armor piece, other mods' armor included.
+*   **The Farmer's Delight Legacy mods** accept the backports' campfires, berries, honey and woods.
 
 ![The world loading screen with its chunk map](https://media.forgecdn.net/attachments/description/1788299/description_96f157fd-e1aa-4adf-9557-379587df89e1.gif)
 
@@ -54,35 +135,35 @@ Each part has a section in [docs/API.md](https://github.com/ExiledRadio/Backport
 
 ### Worldgen and structures
 
-*   **Data-driven jigsaw structures**: today's `structure_set`, `structure`, `template_pool`, `processor_list`, `.nbt` templates and biome tags generate as they do in 26.x. Porting a modern structure mod is copying its `data/` folder into a 1.12.2 jar. Pack makers can drop the same files in `config/backportcore/structures/`. Guide: [PORTING_STRUCTURES.md](https://github.com/ExiledRadio/BackportCore/blob/main/docs/PORTING_STRUCTURES.md).
-*   **Today's jigsaw block**, with its edit screen, for building your own pools.
-*   **Modern placement**: structures spread the way today's game spreads them, placed chunk by chunk without loading neighbors, and fitted to the surface of vanilla, superflat, Open Terrain Generator, Biomes O' Plenty, RTG and 1.18-height terrain. `/locate structure` and `/locate biome` find them by today's ids.
+*   **Data-driven jigsaw structures**: today's `structure_set`, `structure`, `template_pool`, `processor_list`, `.nbt` templates and biome tags. Porting a modern structure mod is copying its `data/` folder into a 1.12.2 jar. Guide: [PORTING_STRUCTURES.md](https://github.com/ExiledRadio/BackportCore/blob/main/docs/PORTING_STRUCTURES.md).
+*   **Today's jigsaw block**, with its edit screen.
+*   **Modern placement**: structures spread as they do today, fitted to vanilla, superflat, Open Terrain Generator, Biomes O' Plenty, RTG and 1.18-height terrain. `/locate structure` and `/locate biome` take today's ids.
 *   **Biome weights** for your biomes, and terrain height lookups for every world generator above.
 
 ### Blocks, items and loot
 
-*   **Block shapes made of several boxes** (new in 1.6.0): collision, outline and crosshair like today's `VoxelShape`. Entities stand on each box and arrows fly through the gaps.
+*   **Block shapes made of several boxes**: collision, outline and crosshair like today's `VoxelShape`.
 
 ```java
 static final Shape DESK = Shapes.or(Shapes.pixels(0, 0, 0, 16, 2, 16), Shapes.pixels(4, 2, 4, 12, 14, 12));
 ```
 
-*   **Tags** (new in 1.6.0): `data/<ns>/tags/block|item|entity_type|fluid/*.json`, with today's format, merged across every jar.
-*   **Loot modifiers** (new in 1.6.0): change any loot table or drop, vanilla's or any mod's, from code or JSON.
+*   **Tags**: `data/<ns>/tags/block|item|entity_type|fluid/*.json`, today's format, merged across every jar.
+*   **Loot modifiers**: change any loot table or drop, vanilla's or any mod's, from code or JSON.
 
 ```java
 LootModifiers.register(new ResourceLocation(MOD_ID, "zombie_star"), LootTableList.ENTITIES_ZOMBIE,
         LootModifiers.addItem(new ItemStack(Items.NETHER_STAR), new RandomValueRange(1), 0.05F));
 ```
 
-*   **Waterlogging** for your blocks and vanilla's, built in and at every height, y -64 to 319 included (Fluidlogged API's when it is installed). New in 1.7.0: fill and drain events, and the `backportcore:waterloggable` and `backportcore:never_waterloggable` block tags.
-*   **An API-only jar** (new in 1.7.0): `com.exiledradio:backportcore-api`, to compile against.
-*   **Registries** for villager and wandering trader trades and for smithing table upgrades. Armor trims show on your armor with Trails & Tales Backport.
+*   **Waterlogging** for your blocks, with fill and drain events and the `backportcore:waterloggable` and `backportcore:never_waterloggable` block tags.
+*   **Registries** for villager and wandering trader trades and for smithing upgrades.
+*   **An API-only jar**, `com.exiledradio:backportcore-api`, to compile against.
 
 ### Entities and players
 
-*   **Today's attributes** (new in 1.6.0): scale, step height, gravity, jump strength, safe fall distance, burning time, block and entity reach and more, as real 1.12.2 attributes with today's ids. Items, potions and `/attribute` reach them.
-*   **Data attachments** (new in 1.6.0): saved, synced data on entities, players, tile entities, chunks and worlds, with no capability or packet of your own.
+*   **Today's attributes**: scale, step height, gravity, jump strength, safe fall distance, block and entity reach and more, with today's ids.
+*   **Data attachments**: saved, synced data on entities, players, tile entities, chunks and worlds, with no capability or packet of your own.
 
 ```java
 static final AttachmentType<Integer> MANA = Attachments.register(new ResourceLocation("mymod", "mana"),
@@ -94,10 +175,9 @@ MANA.update(player, m -> m + 1);
 
 ## For modpacks
 
-*   **Look Version**: make the whole game look and feel like a newer version, up to 26.4: menus, F3, loading screens, logos and wording.
-*   **Data files without code**: structures, tags and loot modifiers from `config/backportcore/structures/`.
-*   **CraftTweaker** support for recipes, trades and water colors.
-*   **One settings screen** for Core and every backport, with search.
+*   **Data packs for every world** from `config/backportcore/datapacks`, and world presets in `level-type` on servers.
+*   **Look Version**: make the whole game look like a newer version, up to 26.4.
+*   **CraftTweaker** support for recipes, trades, trims and water colors.
 *   **`Backport check` log lines** name the mod behind a crash, count block ids and point out conflicts.
 
 ## Why it's safe to depend on
@@ -105,11 +185,6 @@ MANA.update(player, m -> m + 1);
 *   Its self-test suite runs over 4,000 checks before each release.
 *   Its patches check the code they change first and step aside, with a log line, when another mod changed it.
 *   MIT licensed, source on GitHub, in 18 languages.
-
-## Which mods need it
-
-*   Every update backport: Update Aquatic, Village & Pillage, Buzzy Bees, Nether Update, Caves & Cliffs, Wild Update, Trails & Tales, Tricky Trials, Game Drops, and Dynamic Trees - Backport
-*   Your mod, if you use it
 
 ***
 
@@ -131,21 +206,17 @@ In 18 languages, config screen included: English, Spanish (Spain and Latin Ameri
 
 ***
 
-## Tested with
-
-Mods tested with the backports, with versions: [COMPATIBILITY.md](https://github.com/ExiledRadio/BackportCore/blob/main/docs/COMPATIBILITY.md). Report others in the Discord.
-
 ## Requirements
 
-*   Minecraft 1.12.2, Forge 14.23.5.2847 or newer
+*   Minecraft 1.12.2 with Forge 14.23.5.2847 or newer, or Cleanroom
 *   Optional: [Fluidlogged API](https://www.curseforge.com/minecraft/mc-mods/fluidlogged-api) 3.3.3 or newer. Waterlogging is built in; with Fluidlogged API installed, it does the waterlogging instead.
-*   Install both on the client and the server, beside the backports that use them
+*   Install it on the client and the server, beside the backports that use it. A server that only uses Core for data packs lets players join without it.
 
 **Recommended: [JustEnoughIDs](https://www.curseforge.com/minecraft/mc-mods/jeid) or [Roughly Enough IDs](https://www.curseforge.com/minecraft/mc-mods/reid).** Minecraft 1.12.2 has 4096 block ids, and the backports together register a lot of blocks and items. With several backports in a big pack the game can run out of ids and crash at startup ("Invalid id 4096 - maximum id range exceeded"). Either mod raises the limit.
 
 ## Install
 
-Drop `Backport-Core-1.7.0.jar` in `mods` on both sides. Delete any older version first (`Backport-Core-*.jar`, or the older `BackportCore-*.jar`), or the two copies will crash on startup with a duplicate mod id.
+Drop `Backport-Core-1.9.0.jar` in `mods`. Delete any older version first (`Backport-Core-*.jar`, or the older `BackportCore-*.jar`), or the two copies will crash on startup with a duplicate mod id. The backports' new versions all need Core 1.9.0.
 
 ## Troubleshooting: search your log for...
 
@@ -159,17 +230,21 @@ Search `logs/latest.log` or the crash report for `Backport check`, and send us t
 *   `generation (world type`: which mod generates the overworld, nether and end.
 *   `from mods that are not installed`: the world has blocks from mods that are gone.
 
-The full list is in the GitHub repository's `docs/TROUBLESHOOTING.md`.
+For a data pack that doesn't do what it should, run `/datapack report` and send us the file it writes. The full list is in the GitHub repository's `docs/TROUBLESHOOTING.md`.
 
 ***
 
-Also by me: [Village & Pillage Backport](https://www.curseforge.com/minecraft/mc-mods/villager-backport), all of 1.14 on 1.12.2, [Update Aquatic Backport](https://www.curseforge.com/minecraft/mc-mods/update-aquatic-backport), all of 1.13 on 1.12.2, [Buzzy Bees Backport](https://www.curseforge.com/minecraft/mc-mods/buzzy-bees-backport), all of 1.15 on 1.12.2, [Nether Update Backport](https://www.curseforge.com/minecraft/mc-mods/nether-backport), all of 1.16 on 1.12.2, [Caves & Cliffs Backport](https://www.curseforge.com/minecraft/mc-mods/caves-cliffs-backport), all of 1.17 and 1.18 on 1.12.2, [Wild Update Backport](https://www.curseforge.com/minecraft/mc-mods/wild-update-backport), all of 1.19 on 1.12.2, [Trails & Tales Backport](https://www.curseforge.com/minecraft/mc-mods/trails-tales-backport), all of 1.20 on 1.12.2, [Tricky Trials Backport](https://www.curseforge.com/minecraft/mc-mods/trials-backport), all of 1.21 on 1.12.2, [Game Drops Backport](https://www.curseforge.com/minecraft/mc-mods/game-drops-backport), the 26.x game drops on 1.12.2, [Enchantment Recipes](https://www.curseforge.com/minecraft/mc-mods/rlcraft-enchantment-recipes), which lets you craft enchanted books from mod materials, and [Villager Tomes](https://www.curseforge.com/minecraft/mc-mods/rlcraft-villager-tomes), which lets you teach a librarian the books you find.
+Also by me: [Enchantment Recipes](https://www.curseforge.com/minecraft/mc-mods/rlcraft-enchantment-recipes), which lets you craft enchanted books from mod materials, and [Villager Tomes](https://www.curseforge.com/minecraft/mc-mods/rlcraft-villager-tomes), which lets you teach a librarian the books you find. The backports are listed above.
 
 ## Credits
 
 **Original content: [Minecraft](https://www.minecraft.net), by [Mojang Studios](https://www.minecraft.net/en-us/about-minecraft).** Every feature this mod adds is from a later version of Minecraft. The textures, models, sounds, music and translations are Mojang's, taken from Minecraft's own game files, and remain theirs. The features' names and designs are Mojang's too.
 
 **How this mod differs from the original:** Minecraft's newer versions don't run on 1.12.2. This mod is a Forge mod for Minecraft 1.12.2 that reimplements those features on the older game, matching the newer versions as closely as it can. It is not a copy or port of another mod. Where 1.12.2 can't do something the same way, the description above says so.
+
+Data packs and resource packs belong to their authors. Core reads them; it doesn't include any.
+
+Packs shown in the pictures: [Tectonic](https://modrinth.com/datapack/tectonic) by Apollo (MIT), [Deeper Dark](https://modrinth.com/datapack/deeper_dark) by EMD123 (Apache-2.0), [Heaven Dimension](https://modrinth.com/datapack/heaven-dimension-fabric) by AnDragon (GPL-3.0), [LIMBO Dimension Datapack](https://modrinth.com/datapack/limbo-dimension-datapack) by Reppeti (CC-BY-4.0), [Bubblellaneous](https://modrinth.com/datapack/bubblellaneous) by bbfh (CC-BY-SA-4.0) and [Retro PS1 Shader](https://modrinth.com/resourcepack/retro-ps1-shader) by MairanGH (CC-BY-SA-4.0).
 
 This is an unofficial fan project, made under Mojang's [Minecraft Usage Guidelines](https://www.minecraft.net/en-us/usage-guidelines). Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 
