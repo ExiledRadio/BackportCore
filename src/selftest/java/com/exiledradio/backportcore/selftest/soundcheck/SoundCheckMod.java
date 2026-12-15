@@ -56,7 +56,7 @@ public final class SoundCheckMod {
     }
 
     public SoundCheckMod() {
-        if (FMLCommonHandler.instance().getSide().isClient()) {
+        if (FMLCommonHandler.instance().getSide().isClient() && !net.minecraftforge.fml.common.Loader.isModLoaded("backportcore_selftest")) {
             try {
                 Class.forName("com.exiledradio.backportcore.selftest.soundcheck.ClientSounds").getMethod("register").invoke(null);
             } catch (ReflectiveOperationException e) {
@@ -94,6 +94,10 @@ public final class SoundCheckMod {
     @SubscribeEvent
     public static void serverTick(TickEvent.ServerTickEvent event) {
         MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+        // In a dev run the whole self-test source set is loaded: the main suite runs and stops the server, not this.
+        if (net.minecraftforge.fml.common.Loader.isModLoaded("backportcore_selftest")) {
+            return;
+        }
         if (event.phase != TickEvent.Phase.END || server == null || !server.isDedicatedServer() || ++serverTicks != 60) {
             return;
         }
