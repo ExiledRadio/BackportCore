@@ -53,6 +53,7 @@ New superflat worlds only. Older ones keep their rules.
 
 ## Also new
 
+*   **Newer Sounds**: vanilla's sounds as in the versions of your installed backports: volumes, distances, pitches, new recordings, rain and thunder. With no backport installed nothing changes. Resource packs' and other mods' sounds stay as they are. Setting: Newer Sounds, under Look and Feel > Sounds and Music (on).
 *   Ender pearl stasis chambers work, as since 1.21.2: pearls keep their owner after a relog, teleport them from other dimensions and keep their chunks loaded. Needs Tricky Trials or Game Drops Backport, and Update Aquatic Backport for the bubble column.
 *   Item frames can be invisible or fixed, and two can share a block in a corner. Frames on floors and ceilings need Update Aquatic Backport.
 *   Torches, redstone torches, buttons and levers go on the sides of glass, stained glass, glowstone, ice, sea lanterns, beacons and leaves, as in 1.13. Setting: Attach to Full Blocks (on).
