@@ -1,8 +1,11 @@
 # 1.9.1
 
 *   Less memory used by worlds with many villages, trial chambers and other jigsaw structures. Every structure of a world is kept in
-    memory, and each saved piece read back its own copy of its pool element; pieces now share one. A long flight with four players
-    had grown memory by 1 GB that stayed after a restart.
+    memory, and each saved piece read back its own copy of its pool element; pieces now share one. After a two-hour flight with four
+    players and a restart: 213,903 pool elements down to 1,606, and the live heap 1,948 MB down to 1,766 MB.
+*   Fixed: with Multi-Core, a waterlogged block placed while land was generated next to chunks players have, or a data pack's biomes
+    filled in on that thread, sent its packet from the worldgen thread. FML's packet channel is not thread-safe, so this could break
+    other mods' packets. Both are now sent from the server thread (`WaterNetwork.sendChange`, `BiomeNetwork.send`).
 
 # 1.9.0 (in progress)
 

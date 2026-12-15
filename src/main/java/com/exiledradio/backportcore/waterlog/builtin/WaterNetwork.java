@@ -182,6 +182,14 @@ public final class WaterNetwork {
             return;
         }
         if (water) {
+            WorldServer server = (WorldServer) world;
+            if (!server.getMinecraftServer().isCallingFromMinecraftThread()) {
+                // Population on another thread (Multi-Core's worldgen thread): FML's packet channel and the player
+                // chunk map are the server thread's, so it sends this at its next tick.
+                BlockPos at = pos.toImmutable();
+                server.addScheduledTask(() -> send(world, at, true));
+                return;
+            }
             send(world, pos, true);
             return;
         }

@@ -1,3 +1,8 @@
+# 1.9.1
+
+*   Less memory used by worlds with many villages, trial chambers and other jigsaw structures.
+*   Fixed: with Multi-Core, new land with waterlogged blocks or data pack biomes could break mod packets.
+
 # 1.9.0
 
 **Data packs made for 1.13 to 26.x now work in 1.12.2.** Core 1.8.0 read only their structures and tags. A pack can now bring:

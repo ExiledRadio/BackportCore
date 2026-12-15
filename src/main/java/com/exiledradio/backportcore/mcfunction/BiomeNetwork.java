@@ -35,6 +35,12 @@ public final class BiomeNetwork {
 
     /** To every player who has the chunk. */
     public static void send(WorldServer world, Chunk chunk) {
+        if (!world.getMinecraftServer().isCallingFromMinecraftThread()) {
+            // A chunk generated on another thread (Multi-Core's worldgen thread): FML's packet channel, the player list
+            // and the player chunk map are the server thread's, so it sends this at its next tick.
+            world.addScheduledTask(() -> send(world, chunk));
+            return;
+        }
         PlayerChunkMap map = world.getPlayerChunkMap();
         for (net.minecraft.entity.player.EntityPlayer p : world.playerEntities) {
             if (p instanceof EntityPlayerMP && ((EntityPlayerMP) p).connection != null && map.isPlayerWatchingChunk((EntityPlayerMP) p, chunk.x, chunk.z)) {
