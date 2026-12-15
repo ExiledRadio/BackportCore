@@ -80,6 +80,12 @@ Since Core 1.8.0, resource packs made for 1.13 through 26.x work on 1.12.2. Sett
   pack to OptiFine, which lists the pack's own files. (`client.modernpacks.OptiFineProperties`)
 - **Sounds.** `sounds.json` events later versions renamed (`block.note_block.harp`, `block.ender_chest.open` ...) are
   read under 1.12.2's names, also inside `"type": "event"` references.
+  The backports' own sound files take the pack's vanilla file of the same sound: Caves & Cliffs' `music/game/an_ordinary_day`,
+  Otherside, Pigstep and the other newer discs and songs, and their block and mob sounds (azalea, candle, copper ...). Their
+  paths are vanilla's, except Core's copies under `modern/` and `shared/`, Village & Pillage's note block instruments
+  (`block/note_block/`, vanilla's `note/`) and the glow squid, pufferfish and squid squirt files 1.21.6 moved from `entity/`
+  to `mob/` (either is read). A pack's own file in the backport's namespace still wins, and pack order works as for
+  textures. 1.12.2 packs reach only the tracks and sounds 1.12.2 had, as before. (`client.modernpacks.BackportSounds`)
 
 - **Shaders.** `post_effect/` and `shaders/` run as described in `DATA_PACKS.md`, Screen effects and shaders.
 

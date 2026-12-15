@@ -9,6 +9,10 @@
 *   Resource packs made for 1.12.2 now retexture the backports' blocks through other mods' folders for the same blocks: Oldernity's Future
     MC barrel, smoker, loom, lectern, smithing table and composter show on Village & Pillage's (also Oe, Greenery, Deepslate, Blackstone
     and Leatherworks folders). A pack's own files for the backport still win, and pack order works as usual (`LegacyModFolders`).
+*   Modern resource packs now replace the backports' sounds too: a pack's `music/game/an_ordinary_day`, Otherside, Pigstep and the
+    other newer songs and discs, and its azalea, candle, copper and other newer block and mob sounds play for the backports', as its
+    textures already did. Before, only the tracks 1.12.2 already had were replaced. A pack's own file for the backport still wins,
+    and pack order works as usual (`BackportSounds`).
 
 # 1.9.0 (in progress)
 
