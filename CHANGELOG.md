@@ -1,23 +1,20 @@
 # 1.9.1
 
-*   Less memory used by worlds with many villages, trial chambers and other jigsaw structures. Every structure of a world is kept in
-    memory, and each saved piece read back its own copy of its pool element; pieces now share one. After a two-hour flight with four
-    players and a restart: 213,903 pool elements down to 1,606, and the live heap 1,948 MB down to 1,766 MB.
-*   Saved jigsaw pieces are shorter: position and pivot in one array, and no ground level delta when it is 0. 1.12 keeps the
-    saved data of every structure start in memory; a trial chamber piece went from 14 entries to 9. Pieces saved by 1.9.0 still load.
-    A world saved by 1.9.1 should not be opened with 1.9.0: jigsaw structures not built yet would be placed at the world origin.
-*   Fixed: with Multi-Core, a waterlogged block placed while land was generated next to chunks players have, or a data pack's biomes
-    filled in on that thread, sent its packet from the worldgen thread. FML's packet channel is not thread-safe, so this could break
-    other mods' packets. Both are now sent from the server thread (`WaterNetwork.sendChange`, `BiomeNetwork.send`).
-*   Resource packs made for 1.12.2 now retexture the backports' blocks through other mods' folders for the same blocks: Oldernity's Future
-    MC barrel, smoker, loom, lectern, smithing table and composter show on Village & Pillage's (also Oe, Greenery, Deepslate, Blackstone
-    and Leatherworks folders). A pack's own files for the backport still win, and pack order works as usual (`LegacyModFolders`).
-*   Modern resource packs now replace the backports' sounds too: a pack's `music/game/an_ordinary_day`, Otherside, Pigstep and the
-    other newer songs and discs, and its azalea, candle, copper and other newer block and mob sounds play for the backports', as its
-    textures already did. Before, only the tracks 1.12.2 already had were replaced. A pack's own file for the backport still wins,
-    and pack order works as usual (`BackportSounds`).
+*   Fixed: the game quit silently at launch on some launchers (GravitLauncher's), and crashed at launch with Essential installed.
+    Core no longer touches Mixin unless Alfheim or Phosphor is installed, and then uses Mixin's own loader (P127).
+*   Fixed: with Multi-Core, waterlogged blocks and data pack biomes made during worldgen sent their packets from the worldgen thread,
+    which could break other mods' packets. They are now sent from the server thread.
+*   Less memory for worlds with many jigsaw structures (villages, trial chambers). Saved pieces share their pool element, and are
+    saved shorter. A two-hour, four-player world after a restart: 213,903 pool elements down to 1,606.
+*   A world saved with 1.9.1 should not be opened with 1.9.0: jigsaw structures not built yet would be placed at the world origin.
+    Worlds saved with 1.9.0 load in 1.9.1.
+*   Resource packs made for 1.12.2 retexture the backports through other mods' folders for the same blocks: Future MC's barrel, smoker,
+    loom, lectern, smithing table and composter show on Village & Pillage's (also Oe, Greenery, Deepslate, Blackstone and Leatherworks).
+    A pack's own files for the backport still win.
+*   Modern resource packs replace the backports' sounds: newer songs and discs, and newer block and mob sounds. Before, only sounds
+    1.12.2 already had were replaced.
 
-# 1.9.0 (in progress)
+# 1.9.0
 
 *   **Data packs' world generation**: dimensions, dimension types, biomes, noise settings, density functions, surface rules, carvers, features and
     presets, in the forms of 1.18.2 to 26.4 (biomes and features of 1.16 and 1.17 too), generated as 26.4 does from the same seed
