@@ -146,27 +146,34 @@ public class JigsawPiece extends StructureComponent {
 
     @Override
     protected void writeStructureToNBT(NBTTagCompound tag) {
-        tag.setInteger("PosX", this.position.getX());
-        tag.setInteger("PosY", this.position.getY());
-        tag.setInteger("PosZ", this.position.getZ());
-        tag.setInteger("ground_level_delta", this.groundLevelDelta);
+        // 1.9.1: position and pivot in one array, and no ground level delta when it is 0. 1.12 keeps every saved start's
+        // NBT in memory (MapGenStructureData), and a world can hold hundreds of thousands of jigsaw pieces: 14 tag
+        // entries a trial chamber piece came to 9. The old keys are still read.
+        tag.setIntArray("P", new int[] {this.position.getX(), this.position.getY(), this.position.getZ(),
+                this.pivot.getX(), this.pivot.getY(), this.pivot.getZ()});
+        if (this.groundLevelDelta != 0) {
+            tag.setInteger("ground_level_delta", this.groundLevelDelta);
+        }
         tag.setString("pool_element", this.element == null ? "" : this.element.json.toString());
         tag.setString("rotation", this.pieceRotation.name());
-        tag.setInteger("PvX", this.pivot.getX());
-        tag.setInteger("PvY", this.pivot.getY());
-        tag.setInteger("PvZ", this.pivot.getZ());
     }
 
     @Override
     protected void readStructureFromNBT(NBTTagCompound tag, TemplateManager manager) {
-        this.position = new BlockPos(tag.getInteger("PosX"), tag.getInteger("PosY"), tag.getInteger("PosZ"));
+        int[] p = tag.getIntArray("P");
+        if (p.length == 6) {
+            this.position = new BlockPos(p[0], p[1], p[2]);
+            this.pivot = new BlockPos(p[3], p[4], p[5]);
+        } else {
+            this.position = new BlockPos(tag.getInteger("PosX"), tag.getInteger("PosY"), tag.getInteger("PosZ"));
+            this.pivot = new BlockPos(tag.getInteger("PvX"), tag.getInteger("PvY"), tag.getInteger("PvZ"));
+        }
         this.groundLevelDelta = tag.getInteger("ground_level_delta");
         try {
             this.pieceRotation = Rotation.valueOf(tag.getString("rotation"));
         } catch (IllegalArgumentException e) {
             this.pieceRotation = Rotation.NONE;
         }
-        this.pivot = new BlockPos(tag.getInteger("PvX"), tag.getInteger("PvY"), tag.getInteger("PvZ"));
         String json = tag.getString("pool_element");
         try {
             this.element = json.isEmpty() ? null : JigsawPools.element(json);

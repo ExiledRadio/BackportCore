@@ -335,6 +335,37 @@ final class DataStructureTests {
             // Laid out far from the ground: the ground at placement decides.
             BlockPos origin = at.up(ground + 20);
             JigsawPiece piece = new JigsawPiece(column, origin, 1, Rotation.NONE, column.box(origin, Rotation.NONE));
+            {
+                // 1.9.1's shorter saved piece: read back the same, and a piece saved by 1.9.0 (separate keys) too.
+                JigsawPiece turned = new JigsawPiece(column, origin, 0, Rotation.CLOCKWISE_90, column.box(origin, Rotation.CLOCKWISE_90));
+                for (JigsawPiece saved : new JigsawPiece[] {piece, turned}) {
+                    net.minecraft.nbt.NBTTagCompound tag = saved.createStructureBaseNBT();
+                    JigsawPiece back = new JigsawPiece();
+                    back.readStructureBaseNBT(world, tag);
+                    boolean same = back.position().equals(saved.position()) && back.pivot().equals(saved.pivot())
+                            && back.rotation() == saved.rotation() && back.groundLevelDelta() == saved.groundLevelDelta()
+                            && back.element().json().toString().equals(saved.element().json().toString()) && back.getBoundingBox().toString().equals(saved.getBoundingBox().toString());
+                    check("data structures: a saved jigsaw piece reads back the same (" + saved.rotation() + ")", same, tag);
+                    check("data structures: a saved jigsaw piece has 1.9.1's keys only (" + saved.rotation() + ")",
+                            tag.hasKey("P") && !tag.hasKey("PosX") && !tag.hasKey("PvX") && tag.getSize() == (saved.groundLevelDelta() == 0 ? 7 : 8),
+                            tag.getKeySet());
+                    net.minecraft.nbt.NBTTagCompound old = tag.copy();
+                    old.removeTag("P");
+                    old.setInteger("PosX", saved.position().getX());
+                    old.setInteger("PosY", saved.position().getY());
+                    old.setInteger("PosZ", saved.position().getZ());
+                    old.setInteger("PvX", saved.pivot().getX());
+                    old.setInteger("PvY", saved.pivot().getY());
+                    old.setInteger("PvZ", saved.pivot().getZ());
+                    old.setInteger("ground_level_delta", saved.groundLevelDelta());
+                    JigsawPiece fromOld = new JigsawPiece();
+                    fromOld.readStructureBaseNBT(world, old);
+                    check("data structures: a jigsaw piece saved by 1.9.0 reads the same (" + saved.rotation() + ")",
+                            fromOld.position().equals(saved.position()) && fromOld.pivot().equals(saved.pivot())
+                                    && fromOld.rotation() == saved.rotation() && fromOld.groundLevelDelta() == saved.groundLevelDelta()
+                                    && fromOld.element().json().toString().equals(saved.element().json().toString()), old);
+                }
+            }
             Map<BlockPos, IBlockState> was = new LinkedHashMap<BlockPos, IBlockState>();
             for (int y = top; y < ground + 12; y++) {
                 was.put(at.up(y), world.getBlockState(at.up(y)));

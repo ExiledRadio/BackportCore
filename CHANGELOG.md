@@ -3,6 +3,9 @@
 *   Less memory used by worlds with many villages, trial chambers and other jigsaw structures. Every structure of a world is kept in
     memory, and each saved piece read back its own copy of its pool element; pieces now share one. After a two-hour flight with four
     players and a restart: 213,903 pool elements down to 1,606, and the live heap 1,948 MB down to 1,766 MB.
+*   Saved jigsaw pieces are shorter: position and pivot in one array, and no ground level delta when it is 0. 1.12 keeps the
+    saved data of every structure start in memory; a trial chamber piece went from 14 entries to 9. Pieces saved by 1.9.0 still load.
+    A world saved by 1.9.1 should not be opened with 1.9.0: jigsaw structures not built yet would be placed at the world origin.
 *   Fixed: with Multi-Core, a waterlogged block placed while land was generated next to chunks players have, or a data pack's biomes
     filled in on that thread, sent its packet from the worldgen thread. FML's packet channel is not thread-safe, so this could break
     other mods' packets. Both are now sent from the server thread (`WaterNetwork.sendChange`, `BiomeNetwork.send`).
