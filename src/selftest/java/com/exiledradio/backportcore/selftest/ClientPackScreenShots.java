@@ -149,6 +149,47 @@ final class ClientPackScreenShots {
             join(mode);
             return;
         }
+        final int[] formats = {1, 2, 3, 46, 104, 9999};
+        add(null, () -> {
+            try {
+                for (int f : formats) {
+                    NewWorldPacksTests.pack(new File(this.mc.gameDir, "resourcepacks"), "bcst format " + f,
+                            "{\"pack\":{\"pack_format\":" + f + ",\"description\":\"Made for format " + f + "\"}}");
+                }
+            } catch (IOException e) {
+                failed("resource packs", e);
+            }
+            this.mc.displayGuiScreen(new net.minecraft.client.gui.GuiScreenResourcePacks(new GuiMainMenu()));
+            return true;
+        });
+        add("resource-packs", () -> {
+            net.minecraft.client.gui.GuiScreenResourcePacks s = (net.minecraft.client.gui.GuiScreenResourcePacks) this.mc.currentScreen;
+            int seen = 0;
+            for (net.minecraft.client.resources.ResourcePackListEntry e : new ArrayList<>(s.getAvailableResourcePacks())) {
+                if (!(e instanceof net.minecraft.client.resources.ResourcePackListEntryFound)) {
+                    continue;
+                }
+                String name = ((net.minecraft.client.resources.ResourcePackListEntryFound) e).getResourcePackEntry().getResourcePackName();
+                if (name.startsWith("bcst format")) {
+                    seen++;
+                    e.mousePressed(0, 0, 0, 0, 8, 8);
+                    check("resource pack " + name + " is selected without a question", this.mc.currentScreen == s
+                            && s.getSelectedResourcePacks().contains(e), this.mc.currentScreen);
+                }
+            }
+            check("every resource pack is listed", seen == formats.length, seen);
+            return true;
+        });
+        add(null, () -> {
+            try {
+                for (int f : formats) {
+                    FileUtils.deleteDirectory(new File(this.mc.gameDir, "resourcepacks/bcst format " + f));
+                }
+            } catch (IOException e) {
+                failed("resource packs", e);
+            }
+            return true;
+        });
         add(null, () -> {
             try {
                 FileUtils.deleteDirectory(new File(this.mc.gameDir, "saves/" + WORLD));
@@ -178,8 +219,8 @@ final class ClientPackScreenShots {
             try {
                 FileUtils.moveFileToDirectory(NewWorldPacksTests.worldZip(new File("packscreen_scratch")), this.temp, false);
                 FileUtils.deleteDirectory(new File("packscreen_scratch"));
-                NewWorldPacksTests.pack(this.temp, "Old Pack", "{\"pack\":{\"pack_format\":3,\"description\":\"Made for 1.12\"}}");
-                NewWorldPacksTests.pack(this.temp, "Some Structures", "{\"pack\":{\"pack_format\":61,\"description\":{\"text\":"
+                NewWorldPacksTests.pack(this.temp, "Broken Pack", "{nope");
+                NewWorldPacksTests.pack(this.temp, "Some Structures", "{\"pack\":{\"min_format\":[129,0],\"max_format\":[129,0],\"description\":{\"text\":"
                         + "\"A longer description that takes two lines and then some more\",\"color\":\"gold\"}}}");
                 BufferedImage image = new BufferedImage(64, 64, BufferedImage.TYPE_INT_RGB);
                 for (int i = 0; i < 64 * 64; i++) {
@@ -314,23 +355,23 @@ final class ClientPackScreenShots {
                     && screen().notes().get(0).startsWith("Not a data pack"), screen().notes());
             return true;
         });
-        add("hover-incompatible", () -> hover(screen().available, "file/Old Pack", 100));
+        add("hover-broken", () -> hover(screen().available, "file/Broken Pack", 100));
         add(null, () -> {
-            click(screen().available, "file/Old Pack", 8);
+            click(screen().available, "file/Broken Pack", 8);
             return true;
         });
         add("confirm", () -> {
-            check("an incompatible pack asks first", this.mc.currentScreen instanceof GuiYesNo && !this.mc.currentScreen.equals(this.create),
+            check("a broken pack asks first", this.mc.currentScreen instanceof GuiYesNo && !this.mc.currentScreen.equals(this.create),
                     this.mc.currentScreen);
             return true;
         });
         add(null, () -> {
             click(byId(this.mc.currentScreen, 1));
-            check("No leaves it off", !on("file/Old Pack"));
-            click(screen().available, "file/Old Pack", 8);
+            check("No leaves it off", !on("file/Broken Pack"));
+            click(screen().available, "file/Broken Pack", 8);
             click(byId(this.mc.currentScreen, 0));
-            check("Yes turns it on", on("file/Old Pack"));
-            click(screen().selected, "file/Old Pack", 8);
+            check("Yes turns it on", on("file/Broken Pack"));
+            click(screen().selected, "file/Broken Pack", 8);
             screen().setFilter("some struct");
             check("search finds by name", screen().selected.entries.size() == 1 && screen().available.entries.isEmpty(), screen().selected.entries.size());
             return true;

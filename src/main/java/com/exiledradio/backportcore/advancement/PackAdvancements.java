@@ -266,7 +266,10 @@ public final class PackAdvancements {
         JsonObject out = new JsonObject();
         for (String key : new String[] {"title", "description", "frame", "show_toast", "announce_to_chat", "hidden"}) {
             if (d.has(key)) {
-                out.add(key, d.get(key));
+                // 1.12.2's reader knows neither fallbacks nor today's styles.
+                boolean text = "title".equals(key) || "description".equals(key);
+                out.add(key, text ? new com.google.gson.JsonParser().parse(com.exiledradio.backportcore.mcfunction.text.Texts.toJson(
+                        com.exiledradio.backportcore.mcfunction.text.Texts.build(d.get(key)))) : d.get(key));
             }
         }
         if (d.has("background")) {

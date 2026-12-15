@@ -1,5 +1,17 @@
+assets/minecraft/models/block/comparator_lit.json
+assets/minecraft/models/block/comparator_lit_subtract.json
+assets/minecraft/models/block/comparator_unlit.json
+assets/minecraft/models/block/comparator_unlit_subtract.json
 assets/minecraft/models/block/lit_redstone_torch.json
 assets/minecraft/models/block/lit_redstone_torch_wall.json
+assets/minecraft/models/block/repeater_on_1tick.json
+assets/minecraft/models/block/repeater_on_2tick.json
+assets/minecraft/models/block/repeater_on_3tick.json
+assets/minecraft/models/block/repeater_on_4tick.json
+assets/minecraft/models/block/repeater_on_locked_1tick.json
+assets/minecraft/models/block/repeater_on_locked_2tick.json
+assets/minecraft/models/block/repeater_on_locked_3tick.json
+assets/minecraft/models/block/repeater_on_locked_4tick.json
 assets/minecraft/textures/blocks/nether_brick.png
 assets/minecraft/textures/blocks/red_nether_brick.png
 assets/minecraft/textures/blocks/redstone_torch_on.png

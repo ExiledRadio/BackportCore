@@ -43,11 +43,13 @@ import java.util.zip.ZipFile;
  */
 public final class NewWorldPacks {
 
-    /** How today's {@code PackCompatibility} would mark a pack, for the formats Core reads (1.13's on). */
+    /**
+     * How the screen marks a pack. Unlike today's {@code PackCompatibility} no format is too old or too new: Core is what
+     * makes other versions' packs work here, and reads one newer than it knows as the newest it does. Only a pack whose
+     * {@code pack.mcmeta} can't be read is marked.
+     */
     public enum Compatibility {
         COMPATIBLE("compatible"),
-        TOO_OLD("old"),
-        TOO_NEW("new"),
         UNKNOWN("unknown");
 
         /** The end of today's {@code pack.incompatible.<key>}. */
@@ -58,7 +60,6 @@ public final class NewWorldPacks {
         }
     }
 
-    private static final PackFormat OLDEST = PackFormat.of(4);
     private static final ExecutorService READER = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "Backport Core data pack reader");
         t.setDaemon(true);
@@ -304,20 +305,7 @@ public final class NewWorldPacks {
     // ---- what the screen says of a pack
 
     public static Compatibility compatibility(PackRepository.Pack p) {
-        if (p.metaProblem != null) {
-            return Compatibility.UNKNOWN;
-        }
-        PackFormat low = p.meta.baseFormat();
-        if (low == null) {
-            return Compatibility.COMPATIBLE; // no pack.mcmeta: Core works the format out
-        }
-        PackFormat high = low;
-        for (PackFormat f : new PackFormat[] {p.meta.packFormat, p.meta.supported == null ? null : p.meta.supported.max, p.meta.maxFormat}) {
-            if (f != null && f.isAfter(high)) {
-                high = f;
-            }
-        }
-        return OLDEST.isAfter(high) ? Compatibility.TOO_OLD : low.isAfter(PackFormats.newest()) ? Compatibility.TOO_NEW : Compatibility.COMPATIBLE;
+        return p.metaProblem != null ? Compatibility.UNKNOWN : Compatibility.COMPATIBLE;
     }
 
     /** @return the pack's file name, its name on today's screen */

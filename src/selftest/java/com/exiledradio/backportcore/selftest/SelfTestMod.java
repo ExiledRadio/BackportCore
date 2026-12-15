@@ -62,9 +62,18 @@ public final class SelfTestMod {
             ClientModernPackShots.register();
             return;
         }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientPackResourcesTests.active()) {
+            ClientPackResourcesTests.register();
+            return;
+        }
         if (FMLCommonHandler.instance().getSide().isClient() && ClientNetherrackShots.active()) {
             // Core 1.7.0's other mods' blocks on the modern netherrack, on their own.
             ClientNetherrackShots.register();
+            return;
+        }
+        if (FMLCommonHandler.instance().getSide().isClient() && ClientRedstoneShots.active()) {
+            // Repeaters, comparators and redstone torches, on their own.
+            ClientRedstoneShots.register();
             return;
         }
         if (FMLCommonHandler.instance().getSide().isClient() && ClientWaterPlaceTests.active()) {

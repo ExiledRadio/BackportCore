@@ -340,6 +340,9 @@ public final class PackReport {
         if (worldTag(rest)) {
             return "tags (when the world loads)";
         }
+        if (rest.startsWith("tags/worldgen/structure/")) {
+            return "tags (when the world opens)"; // structure.DataTags reads the world's files too
+        }
         if (rest.startsWith("enchantment/")) {
             // 1.9.0: values at once; a new enchantment is registered as the world opens.
             return "enchantments (new ones when the world opens)";

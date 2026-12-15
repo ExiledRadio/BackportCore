@@ -297,7 +297,7 @@ public final class ModernTileData {
         if (message instanceof NBTTagString) {
             String s = ((NBTTagString) message).getString();
             if (dataVersion < COMPONENTS_AS_NBT) { // a command's, 0, may be either
-                return readable(s) ? s : ITextComponent.Serializer.componentToJson(new TextComponentString(s));
+                return readable(s) ? com.exiledradio.backportcore.mcfunction.text.Texts.fallbacks(s) : ITextComponent.Serializer.componentToJson(new TextComponentString(s));
             }
             return ITextComponent.Serializer.componentToJson(new TextComponentString(s));
         }
@@ -305,7 +305,7 @@ public final class ModernTileData {
             // 1.21.5 wraps each entry of a list of mixed types as {"": entry}.
             return json(((NBTTagCompound) message).getTag(""), dataVersion);
         }
-        JsonElement e = toJson(message);
+        JsonElement e = com.exiledradio.backportcore.mcfunction.text.Texts.fallbacks(toJson(message));
         String s = e.toString();
         return readable(s) ? s : "\"\"";
     }

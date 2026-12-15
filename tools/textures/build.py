@@ -149,13 +149,19 @@ def png_bytes(im):
     return b.getvalue()
 
 
-def line_model(jar, template, tex):
-    """A line's block model (no parent) as a 1.12.2 model: its elements, every texture variable on the 1.12.2 texture."""
+def line_model(jar, template, tex, cur):
+    """A line's block model (no parent) as a 1.12.2 model: its elements, its textures under their 1.12.2 names
+    ('cur', {1.12.2 name: the line's}); a template's own variables are 'tex'."""
     m = json.loads(jar.read('assets/minecraft/models/block/%s.json' % template))
     if 'parent' in m:
         raise ValueError('%s has a parent; only parentless templates are copied' % template)
     variables = {f['texture'][1:] for e in m['elements'] for f in e['faces'].values()}
-    m['textures'] = dict({v: tex for v in variables}, particle='#' + sorted(variables)[0])
+    named = {k: v.split(':')[-1] for k, v in m.get('textures', {}).items()}
+    if variables <= set(named):
+        ours = {n: o for o, n in sorted(cur.items(), reverse=True)}
+        m['textures'] = {k: ours[v] for k, v in named.items()}
+        return (json.dumps(m, indent=4) + '\n').encode('utf-8')
+    m['textures'] = dict({v: tex for v in variables}, particle=tex)
     return (json.dumps(m, indent=4) + '\n').encode('utf-8')
 
 
@@ -197,7 +203,7 @@ def main(check):
             if meta is not None:
                 files[rel(o) + '.mcmeta'] = meta
             for model, template in MODELS.get(o, ()):
-                files['assets/minecraft/models/block/%s.json' % model] = line_model(jar, template, o)
+                files['assets/minecraft/models/block/%s.json' % model] = line_model(jar, template, o, cur)
             shown[o] = (h, animation(meta), line)
             report.append('%-5s %-48s <- %s %s%s' % (line, o, jar.version, n, ' (and its sprites)' if o in SHEETS else ''))
         for o, n in sorted(gone.items()):

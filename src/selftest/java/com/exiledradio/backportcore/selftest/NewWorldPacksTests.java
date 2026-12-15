@@ -287,7 +287,14 @@ final class NewWorldPacksTests {
         File old = pack(src, "old", meta(3));
         File future = pack(src, "future", meta(9999));
         File broken = pack(src, "broken", "{nope");
-        for (String id : new String[] {"bcst_m/worldgen/biome/hills/high", "minecraft/worldgen/biome/plains", "bcst_m/worldgen/feature/x"}) {
+        for (String id : new String[] {"bcst_m/worldgen/biome/hills/high", "minecraft/worldgen/biome/plains", "bcst_m/worldgen/feature/x",
+                // one of every kind a world's pack may hold, none of which needs the folder for every world
+                "bcst_m/tags/worldgen/structure/x", "bcst_m/tags/worldgen/feature/x", "bcst_m/tags/worldgen/biome/x", "bcst_m/tags/block/x",
+                "bcst_m/tags/item/x", "bcst_m/tags/entity_type/x", "bcst_m/tags/fluid/x", "bcst_m/tags/enchantment/x", "bcst_m/tags/damage_type/x",
+                "bcst_m/tags/function/x", "bcst_m/tags/dialog/x", "bcst_m/worldgen/structure/x", "bcst_m/worldgen/structure_set/x",
+                "bcst_m/worldgen/template_pool/x", "bcst_m/worldgen/processor_list/x", "bcst_m/dimension/x", "bcst_m/dimension_type/x",
+                "bcst_m/loot_table/x", "bcst_m/loot_modifiers/x", "bcst_m/recipe/x", "bcst_m/advancement/x", "bcst_m/predicate/x",
+                "bcst_m/item_modifier/x", "bcst_m/enchantment/x", "bcst_m/dialog/x"}) {
             write(new File(a, "data/" + id + ".json"), "{}");
         }
         NewWorldPacks packs = new NewWorldPacks();
@@ -313,6 +320,8 @@ final class NewWorldPacksTests {
         check("packscreen: a pack's biomes, new and changed", biomes.added.equals(Arrays.asList("bcst_m:hills/high"))
                 && biomes.changed.equals(Arrays.asList("minecraft:plains")), biomes.added + " / " + biomes.changed);
         check("packscreen: a pack without any", NewWorldPacks.Biomes.of(pb).isEmpty());
+        List<String> startup = com.exiledradio.backportcore.datapack.StartupOnly.of(pa);
+        check("packscreen: no kind of file needs a restart of the game", startup.isEmpty(), startup);
         String[][] presets = {{"cavesandcliffs", "", "normal"}, {"cavesandcliffs", "amplified", "amplified"},
                 {"cavesandcliffs", "{\"preset\":\"large_biomes\",\"moddedShare\":5}", "large_biomes"},
                 {"cavesandcliffs", "{\"regionSize\":3}", "normal"}, {"cavesandcliffs", "{nope", "normal"}, {"default", "amplified", "normal"}};
@@ -328,9 +337,9 @@ final class NewWorldPacksTests {
             }
             check("packscreen: the preset of " + p[0] + " " + p[1], ("minecraft:" + p[2]).equals(is), is);
         }
-        check("packscreen: compatibility", NewWorldPacks.compatibility(pa) == NewWorldPacks.Compatibility.COMPATIBLE
-                && NewWorldPacks.compatibility(packs.find("file/old")) == NewWorldPacks.Compatibility.TOO_OLD
-                && NewWorldPacks.compatibility(packs.find("file/future")) == NewWorldPacks.Compatibility.TOO_NEW
+        check("packscreen: only a broken pack is marked, no version is", NewWorldPacks.compatibility(pa) == NewWorldPacks.Compatibility.COMPATIBLE
+                && NewWorldPacks.compatibility(packs.find("file/old")) == NewWorldPacks.Compatibility.COMPATIBLE
+                && NewWorldPacks.compatibility(packs.find("file/future")) == NewWorldPacks.Compatibility.COMPATIBLE
                 && NewWorldPacks.compatibility(packs.find("file/broken")) == NewWorldPacks.Compatibility.UNKNOWN,
                 NewWorldPacks.compatibility(packs.find("file/broken")));
         check("packscreen: name and description", "a".equals(NewWorldPacks.name(pa))

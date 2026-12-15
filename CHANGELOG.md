@@ -13,6 +13,14 @@
     *   No block is added for it: the nearest installed one stands in for a block 1.12.2 and the installed backports lack.
     *   `dataPacks.worldGeneration` turns it off. `dataPacks.existingWorlds` lets a pack change the Overworld, the Nether or the End of a world that
         has chunks of it already.
+*   Data packs whose items need a resource pack that is not on are named in chat and in the log (`datapack.PackResources`), and a click gets the
+    resource pack and turns it on: from `resourcepacks`, from the data pack itself, or from Modrinth, by the data pack file's SHA-1.
+    `textures.dataPackResourcePacks`: ASK (default), ALWAYS or OFF. Nothing is asked or downloaded before the click.
+*   Structures of packs made for 1.18 to 26.2 have their ground (`terrain_adaptation`) in packs' dimensions again: up to 26.2 the game added it
+    to every noise setting itself, from 26.3 the setting names `beardifier`. A Deeper Dark ancient city hung in its cave.
+*   Advancement titles and descriptions, book pages and signs of packs show the `fallback` of a translation nothing has; they showed its key.
+*   `/tp` with `~` or `^` sends a player the offset, as today, so that one a function repeats each tick no longer holds them in place or makes the
+    view jump (P270). A player who is in a block already may move on in it (P271), as today: packs sink players through a floor that way.
 *   Players without Backport Core can join a server whose packs add enchantments, blocks or anything else: unmodded 1.12.2 clients, Forge and
     Cleanroom clients, and older Cores (`join.ClientViews`, P200-P203). They see the nearest vanilla blocks, items, mobs, sounds and pictures, and
     pack enchantments as lines on the item with its glint. What they hold, move, trade, enchant or rename stays the real thing on the server,

@@ -418,6 +418,11 @@ public final class PackItems {
         return id;
     }
 
+    /** @return whether a pack that is on defines {@code item_model} {@code id} */
+    static boolean defined(String id) {
+        return definitions.containsKey(id);
+    }
+
     /** @return the definition that draws the stack, or null when 1.12.2 does */
     @Nullable
     static Definition definition(ItemStack stack) {
