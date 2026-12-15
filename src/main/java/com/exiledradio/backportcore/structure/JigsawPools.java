@@ -290,9 +290,35 @@ public final class JigsawPools {
         }
     }
 
+    /**
+     * Elements read back from saved pieces, by their text. 1.12 keeps every structure start of a world in memory and reads
+     * them all on load, and a village or a trial chamber saves the same few pool elements in hundreds of pieces: parsed
+     * one by one, each piece held its own JSON tree and processor list (4 fliers, 2 hours: 1 GB more heap after a
+     * restart). Elements and processor lists are not changed once read, so pieces share them; at most 4096 are kept, the
+     * least recently read going first.
+     */
+    private static final Map<String, JigsawElement> SAVED = new java.util.LinkedHashMap<String, JigsawElement>(256, 0.75F, true) {
+        private static final long serialVersionUID = 1L;
+
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, JigsawElement> eldest) {
+            return size() > 4096;
+        }
+    };
+
     /** Reads an element saved with a piece: {@link JigsawElement#json()} as text. */
     static JigsawElement element(String text) {
-        return element(new JsonParser().parse(text).getAsJsonObject());
+        synchronized (SAVED) {
+            JigsawElement known = SAVED.get(text);
+            if (known != null) {
+                return known;
+            }
+        }
+        JigsawElement e = element(new JsonParser().parse(text).getAsJsonObject());
+        synchronized (SAVED) {
+            SAVED.put(text, e);
+        }
+        return e;
     }
 
     // ---- processor lists

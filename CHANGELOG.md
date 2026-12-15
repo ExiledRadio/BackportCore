@@ -1,3 +1,9 @@
+# 1.9.1
+
+*   Less memory used by worlds with many villages, trial chambers and other jigsaw structures. Every structure of a world is kept in
+    memory, and each saved piece read back its own copy of its pool element; pieces now share one. A long flight with four players
+    had grown memory by 1 GB that stayed after a restart.
+
 # 1.9.0 (in progress)
 
 *   **Data packs' world generation**: dimensions, dimension types, biomes, noise settings, density functions, surface rules, carvers, features and
