@@ -158,9 +158,24 @@ final class ServerSounds {
             this.player.connection = new NetHandlerPlayServer(world.getMinecraftServer(), new NetworkManager(EnumPacketDirection.SERVERBOUND), this.player) {
                 @Override
                 public void sendPacket(Packet<?> packet) {
-                    if (packet instanceof SPacketSoundEffect && ((SPacketSoundEffect) packet).getSound() == SoundEvents.ENTITY_LIGHTNING_THUNDER) {
-                        Listener.this.thunder++;
-                        Listener.this.volume = ((SPacketSoundEffect) packet).getVolume();
+                    // The packet's getters are client-only: read what it would send instead.
+                    if (packet instanceof SPacketSoundEffect) {
+                        net.minecraft.network.PacketBuffer buf = new net.minecraft.network.PacketBuffer(io.netty.buffer.Unpooled.buffer());
+                        try {
+                            ((SPacketSoundEffect) packet).writePacketData(buf);
+                        } catch (java.io.IOException e) {
+                            return;
+                        }
+                        int sound = buf.readVarInt();
+                        buf.readVarInt(); // category
+                        buf.readInt();
+                        buf.readInt();
+                        buf.readInt();
+                        float volume = buf.readFloat();
+                        if (net.minecraft.util.SoundEvent.REGISTRY.getObjectById(sound) == SoundEvents.ENTITY_LIGHTNING_THUNDER) {
+                            Listener.this.thunder++;
+                            Listener.this.volume = volume;
+                        }
                     }
                 }
             };
