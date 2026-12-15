@@ -78,7 +78,7 @@ final class ServerSounds {
 
         Heard(EntityPlayer except, SoundEvent sound, SoundCategory category, float volume, float pitch) {
             this.except = except;
-            this.sound = sound.getSoundName().toString();
+            this.sound = sound.getRegistryName().toString();
             this.category = category;
             this.volume = volume;
             this.pitch = pitch;
@@ -449,8 +449,8 @@ final class ServerSounds {
             // Tricky Trials' iron sounds are a setting of their own, not part of this switch.
             boolean iron = plate == Blocks.HEAVY_WEIGHTED_PRESSURE_PLATE && has("tr");
             is("the " + c[1] + " pressure plate sounds as " + (iron ? "Tricky Trials' iron" : tt ? "metal" : "wood"),
-                    iron ? type.getBreakSound().getSoundName().toString().equals("trickytrialsbackport:block.iron.break") : type == (tt ? SoundType.METAL : SoundType.WOOD),
-                    type.getBreakSound().getSoundName());
+                    iron ? type.getBreakSound().getRegistryName().toString().equals("trickytrialsbackport:block.iron.break") : type == (tt ? SoundType.METAL : SoundType.WOOD),
+                    type.getBreakSound().getRegistryName());
         }
 
         boolean nu = this.on && has("nu");
@@ -460,8 +460,8 @@ final class ServerSounds {
             boolean nether = nu && s.getValue(BlockStoneSlab.VARIANT) == BlockStoneSlab.EnumType.NETHERBRICK;
             SoundType type = s.getBlock().getSoundType(s, this.world, pos, null);
             is(s + " sounds as " + (nether ? "nether bricks" : "stone"),
-                    nether ? type.getBreakSound().getSoundName().toString().equals("netherupdatebackport:block.nether_bricks.break") : type == SoundType.STONE,
-                    type.getBreakSound().getSoundName());
+                    nether ? type.getBreakSound().getRegistryName().toString().equals("netherupdatebackport:block.nether_bricks.break") : type == SoundType.STONE,
+                    type.getBreakSound().getRegistryName());
         }
     }
 
