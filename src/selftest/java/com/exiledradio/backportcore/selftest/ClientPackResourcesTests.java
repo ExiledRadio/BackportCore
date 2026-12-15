@@ -62,6 +62,25 @@ public final class ClientPackResourcesTests {
         }
     }
 
+    /** Every item of Core's shows a name, not its key: the campfire showed tile.backportcore.campfire.name. */
+    private void named(String when) {
+        java.util.List<String> raw = new java.util.ArrayList<String>();
+        int n = 0;
+        for (net.minecraft.item.Item item : net.minecraft.item.Item.REGISTRY) {
+            if (item.getRegistryName() == null || !BackportCore.MOD_ID.equals(item.getRegistryName().getNamespace())) {
+                continue;
+            }
+            n++;
+            String name = new net.minecraft.item.ItemStack(item).getDisplayName();
+            if (name.startsWith("tile.") || name.startsWith("item.") || name.endsWith(".name")) {
+                raw.add(item.getRegistryName() + "=" + name);
+            }
+        }
+        BackportCore.LOGGER.info("PACKRES lang {}: campfire key in client table {}, {}", when,
+                net.minecraft.client.resources.I18n.hasKey("tile.backportcore.campfire.name"), net.minecraft.client.resources.I18n.format("tile.backportcore.campfire.name"));
+        check(when + ": all " + n + " of Core's items have names", raw.isEmpty(), raw);
+    }
+
     private static String[] names(String key) {
         String v = System.getenv("BACKPORTCORE_PACKRES_" + key);
         return v == null || v.isEmpty() ? new String[0] : v.split(",");
@@ -130,6 +149,7 @@ public final class ClientPackResourcesTests {
                 break;
             case 1:
                 if (!PackResourcesClient.lastSaid.isEmpty()) {
+                    named("before the packs");
                     String s = PackResourcesClient.lastSaid;
                     for (String n : names("NEED")) {
                         check("the message names " + n, s.contains(n), s);
@@ -174,6 +194,7 @@ public final class ClientPackResourcesTests {
                     BackportCore.LOGGER.info("PACKRES inventory {}", mc.player.inventory.mainInventory.stream().filter(s -> !s.isEmpty())
                             .map(s -> s.getDisplayName()).collect(java.util.stream.Collectors.toList()));
                     this.shot = "packres-on";
+                    named("with the packs on");
                 } else if (this.ticks == 70) {
                     mc.displayGuiScreen(null);
                     walk(mc, true);
