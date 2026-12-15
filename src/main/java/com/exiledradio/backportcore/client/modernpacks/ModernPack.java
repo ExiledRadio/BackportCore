@@ -302,6 +302,20 @@ public final class ModernPack extends net.minecraft.client.resources.AbstractRes
             String f = texture(ns, path);
             return f == null ? null : new Answer(f, 'r');
         }
+        if (path.startsWith("sounds/") && path.endsWith(".ogg") && !ns.equals("minecraft")) {
+            // A backport's sound: the pack's own file for it, else the pack's vanilla file of the same sound.
+            String f = find(ns, path);
+            if (f != null) {
+                return new Answer(f, 'r');
+            }
+            for (String vanilla : BackportSounds.vanillaNames(ns, path.substring("sounds/".length(), path.length() - ".ogg".length()))) {
+                f = find("minecraft", "sounds/" + vanilla + ".ogg");
+                if (f != null) {
+                    return new Answer(f, 'r');
+                }
+            }
+            return null;
+        }
         String f = find(ns, path);
         return f == null ? null : new Answer(f, 'r');
     }
