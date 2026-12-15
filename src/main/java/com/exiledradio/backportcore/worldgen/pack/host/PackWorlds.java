@@ -361,7 +361,8 @@ public final class PackWorlds {
             for (Map.Entry<String, JsonElement> e : known.entrySet()) {
                 had112.add(e.getKey());
             }
-            PackBiomes.open(biomes, new HashSet<String>(layers.packed("worldgen/biome")), had112, each, own);
+            PackBiomes.open(biomes, new HashSet<String>(layers.packed("worldgen/biome")), had112, each, own,
+                    com.exiledradio.backportcore.worldgen.BiomeNumbers.unusable(world));
         }
         data = layers;
         if (!now.entrySet().isEmpty()) {

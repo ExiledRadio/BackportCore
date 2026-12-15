@@ -292,7 +292,8 @@ final class ClientPackShots {
      * {@code in} a dimension to be in within a minute, {@code wait} ticks, {@code settle} for the chunks, {@code look} yaw
      * and pitch, {@code shot} a name, {@code world} a name for the checks, {@code relog}, {@code die} and respawn,
      * {@code visit} a dimension's number and a biome, {@code biome} the one to be in, {@code dump} and {@code same} a name for the biomes around, {@code back}
-     * to where a dump was, {@code resend} the chunks.
+     * to where a dump was, {@code resend} the chunks,
+     * {@code hud} a name for a picture with the HUD.
      * With a file {@code keep} there the last run's world is opened.
      */
     private void script() {
@@ -350,6 +351,20 @@ final class ClientPackShots {
                 });
             } else if (what.equals("world")) {
                 world(rest, "script");
+            } else if (what.equals("hud")) {
+                // A picture with the HUD, for maps.
+                add(null, () -> {
+                    this.mc.gameSettings.hideGUI = false;
+                    return true;
+                });
+                for (int i = 0; i < 4; i++) {
+                    add(null, () -> true);
+                }
+                add(rest, () -> true);
+                add(null, () -> {
+                    this.mc.gameSettings.hideGUI = true;
+                    return true;
+                });
             } else if (what.equals("visit")) {
                 visit(Integer.parseInt(rest.split(" ")[0]), rest.split(" ")[1]);
             } else if (what.equals("biome")) {
@@ -468,10 +483,12 @@ final class ClientPackShots {
     }
 
     /** Everything that asks a chunk for the biome the player stands in. */
-    private void biome(String id) {
+    private void biome(String wanted) {
         add(null, () -> {
             final BlockPos p = new BlockPos(this.mc.player);
             final net.minecraft.world.biome.Biome client = this.mc.world.getBiome(p);
+            // A nether place is under others: * is any of a pack.
+            final String id = wanted.equals("*") ? String.valueOf(client.getRegistryName()) : wanted;
             int number = net.minecraft.world.biome.Biome.getIdForBiome(client);
             int[] bytes = {-1, -1};
             bytes[0] = this.mc.world.getChunk(p).getBiomeArray()[(p.getZ() & 15) << 4 | p.getX() & 15] & 255;
@@ -485,7 +502,7 @@ final class ClientPackShots {
                 for (net.minecraft.entity.EnumCreatureType t : net.minecraft.entity.EnumCreatureType.values()) {
                     List<net.minecraft.world.biome.Biome.SpawnListEntry> can = w.getChunkProvider().getPossibleCreatures(t, p);
                     List<net.minecraft.world.biome.Biome.SpawnListEntry> should = b.getSpawnableList(t);
-                    same &= can != null && can.containsAll(should);
+                    same &= can != null && new HashSet<String>(strings(can)).containsAll(strings(should));
                     mobs.append(t).append(' ').append(can == null ? 0 : can.size()).append(" of ").append(should.size()).append(", ");
                 }
                 check(id + ": the mobs are the biome's", same, mobs);
@@ -506,12 +523,14 @@ final class ClientPackShots {
             }
             e.getLeft().addAll(lines);
             MinecraftForge.EVENT_BUS.post(e);
+            lines.addAll(e.getLeft());
             this.mc.gameSettings.showDebugInfo = was;
             String biome = "";
-            for (String l : e.getLeft()) {
-                if (l.startsWith("Biome")) {
+            for (String l : lines) {
+                if (l != null && l.startsWith("Biome:")) {
                     biome = l;
-                    f3 |= l.contains(id) || l.contains(client.getBiomeName());
+                    f3 |= l.toLowerCase(java.util.Locale.ROOT).contains(id.substring(id.indexOf(':') + 1).replace('_', ' '))
+                            || l.contains(id);
                 }
             }
             check(id + ": F3", f3, biome.isEmpty() ? lines : biome);
@@ -526,6 +545,15 @@ final class ClientPackShots {
                     looks == null ? null : hex(looks.color("visual/fog_color", "fog_color")), looks == null ? null : looks.effect("music") + " " + looks.attribute("audio/background_music"));
             return true;
         });
+    }
+
+    private static List<String> strings(List<?> in) {
+        List<String> out = new ArrayList<String>();
+        for (Object o : in) {
+            net.minecraft.world.biome.Biome.SpawnListEntry e = (net.minecraft.world.biome.Biome.SpawnListEntry) o;
+            out.add(e.entityClass.getName() + " " + e.itemWeight + " " + e.minGroupCount + " " + e.maxGroupCount);
+        }
+        return out;
     }
 
     private List<String> debugLines() throws ReflectiveOperationException {

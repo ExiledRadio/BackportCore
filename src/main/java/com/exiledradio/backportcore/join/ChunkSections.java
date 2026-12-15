@@ -78,7 +78,8 @@ final class ChunkSections {
                 }
             }
             return in.readableBytes() == 0;
-        } catch (IndexOutOfBoundsException e) {
+        } catch (RuntimeException e) {
+            // Read as the other light's layout (the Nether has no sky light), a byte can look like too long a number.
             return false;
         }
     }

@@ -176,6 +176,16 @@ public final class WorldEntries {
         return bits((ForgeRegistry<?>) registry).nextClearBit(com.exiledradio.backportcore.worldgen.WideBiomes.FIRST);
     }
 
+    /** @return the last number a registry has */
+    public static synchronized int highest(IForgeRegistry<?> registry) {
+        room(registry, 0);
+        try {
+            return max.getInt(registry);
+        } catch (IllegalAccessException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     /** How many more entries a registry has numbers for. */
     public static synchronized int room(IForgeRegistry<?> registry, int highest) {
         try {

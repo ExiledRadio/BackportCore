@@ -141,13 +141,22 @@ public final class WideBiomes {
 
     /** Forge's events. */
     public static final class Events {
+        private static final java.util.Map<Chunk, int[]> UNUSED = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<Chunk, int[]>());
+
         @SubscribeEvent
         public void onLoad(ChunkDataEvent.Load event) {
             int[] wide = event.getData().getIntArray(TAG);
             NBTTagCompound level = event.getData().getCompoundTag("Level");
             if (!on()) {
                 // Roughly Enough IDs came to the world since: they go where it keeps them, and it saves them from now on.
-                int[] ids = Chunk112.others() ? kept(wide, level.getByteArray("Biomes")) : null;
+                if (!Chunk112.others()) {
+                    // Neither works in this game (Just Enough IDs on Cleanroom): nothing sees them, and nothing is lost.
+                    if (wide.length == 256) {
+                        UNUSED.put(event.getChunk(), wide);
+                    }
+                    return;
+                }
+                int[] ids = kept(wide, level.getByteArray("Biomes"));
                 if (ids != null) {
                     Chunk112.change(event.getChunk(), ids);
                 }
@@ -165,10 +174,7 @@ public final class WideBiomes {
 
         @SubscribeEvent
         public void onSave(ChunkDataEvent.Save event) {
-            if (!on()) {
-                return;
-            }
-            int[] wide = ((Holder) (Object) event.getChunk()).backportcore$wide();
+            int[] wide = on() ? ((Holder) (Object) event.getChunk()).backportcore$wide() : UNUSED.get(event.getChunk());
             if (wide != null) {
                 event.getData().setIntArray(TAG, wide);
             }

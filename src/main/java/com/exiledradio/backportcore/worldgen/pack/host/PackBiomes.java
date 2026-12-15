@@ -88,9 +88,10 @@ public final class PackBiomes {
      * @param known the biomes the save knows: they have their numbers first
      * @param dimensions the biomes of each dimension: the overworld's, the nether's, the End's, then the others'
      * @param own 26.4's own biomes' files
+     * @param unusable those whose number this game has no room for: a similar one shows, and they keep it for a game that has
      */
     static synchronized void open(Map<String, JsonObject> files, Collection<String> changed, Collection<String> known,
-                                  List<? extends Collection<String>> dimensions, Map<String, JsonObject> own) {
+                                  List<? extends Collection<String>> dimensions, Map<String, JsonObject> own, Set<String> unusable) {
         Map<String, Biome> there = new HashMap<String, Biome>();
         for (String id : files.keySet()) {
             Biome b = counterpart(id);
@@ -108,6 +109,7 @@ public final class PackBiomes {
             room += before != null && ForgeRegistries.BIOMES.getValue(before.getRegistryName()) == before ? 1 : 0;
         }
         Set<String> in = fit(room, there.keySet(), known, dimensions);
+        in.removeAll(unusable);
         for (Map.Entry<String, JsonObject> e : files.entrySet()) {
             String id = e.getKey();
             Biome here = there.get(id);

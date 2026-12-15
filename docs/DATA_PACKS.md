@@ -162,8 +162,12 @@ A pack's dimensions, biomes and terrain generate as in 26.4, from the same seed.
   The chunk keeps them in a tag of its own (`backportcore_biomes`), and the most similar biome of a low number in the byte. `World.getBiome`
   and `Chunk.getBiome` answer the pack's. What reads `Chunk.getBiomeArray` sees the similar one, and so do players without Core, and
   everyone when Core is removed. When a mod writes another biome in the byte, that one counts. Worlds without such biomes save as ever.
+  The world's numbers past 255 are kept in `backportcore/biome_numbers.json`, not in `level.dat`: a game without Core can't read a
+  `level.dat` that has them, and so the world opens without Core, with the similar biomes. JourneyMap 5, which reads the bytes itself,
+  is shown the pack's biome.
 - With Roughly Enough IDs or Just Enough IDs, those store the biomes. A world keeps them when you add or remove one of these two
-  mods; its blocks too, but for those with numbers past 4095.
+  mods; its blocks too, but for those with numbers past 4095. Just Enough IDs does not work on Cleanroom (its mixins are not
+  applied): there the world opens with the similar biomes, and a biome that has a number past 255 keeps it for a game that can use it.
 - Features, carvers, biomes and tags that a later version renamed or dropped are found by packs made before it, and mean what they
   meant in the version the pack is for. A feature that can't be read is left out with a line in the log.
 - The templates and pools of 26.4's villages and pillager outposts, and 1.12.2's own templates under their later names, are

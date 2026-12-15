@@ -40,6 +40,7 @@ public final class WideBiomesCheck {
         WRONG.clear();
         sections();
         numbers(world);
+        list();
         return WRONG;
     }
 
@@ -81,6 +82,59 @@ public final class WideBiomesCheck {
         new WideBiomes.Events().onLoad(new ChunkDataEvent.Load(from, theirs));
         int[] got = WideBiomes.get(from);
         check("biomes past 255: taken from Roughly Enough IDs", got[8] == 308 && got[9] == 255 && got[200] == 2);
+    }
+
+    private static NBTTagCompound forge(Object... idsByName) {
+        NBTTagList ids = new NBTTagList();
+        for (int i = 0; i < idsByName.length; i += 2) {
+            NBTTagCompound one = new NBTTagCompound();
+            one.setString("K", (String) idsByName[i]);
+            one.setInteger("V", (Integer) idsByName[i + 1]);
+            ids.appendTag(one);
+        }
+        NBTTagCompound biomes = new NBTTagCompound();
+        biomes.setTag("ids", ids);
+        NBTTagCompound registries = new NBTTagCompound();
+        registries.setTag("minecraft:biomes", biomes);
+        NBTTagCompound fml = new NBTTagCompound();
+        fml.setTag("Registries", registries);
+        return fml;
+    }
+
+    private static NBTTagList ids(NBTTagCompound fml) {
+        return fml.getCompoundTag("Registries").getCompoundTag("minecraft:biomes").getTagList("ids", 10);
+    }
+
+    /** What level.dat says of them, and the file beside it. */
+    private static void list() {
+        java.io.File dir = new java.io.File("selftest-biome-numbers");
+        java.io.File file = new java.io.File(dir, "numbers.json");
+        file.delete();
+        NBTTagCompound none = forge("a:low", 3);
+        BiomeNumbers.write(none, file, true);
+        check("biome numbers: a world without any past 255 has no file", !file.exists() && none.equals(forge("a:low", 3)));
+        NBTTagCompound fml = forge("a:low", 3, "a:high", 300, "a:higher", 301);
+        BiomeNumbers.write(fml, file, true);
+        check("biome numbers: level.dat has only the low ones", fml.equals(forge("a:low", 3)) && file.isFile());
+        java.util.Map<String, Integer> known = new java.util.TreeMap<String, Integer>();
+        known.put("a:high", 300);
+        known.put("a:low", 400);
+        NBTTagList ids = ids(fml);
+        BiomeNumbers.join(ids, known, 65535);
+        check("biome numbers: they come back", ids.tagCount() == 2 && ids.getCompoundTagAt(1).getInteger("V") == 300);
+        NBTTagList small = ids(forge("a:low", 3, "a:high", 300));
+        known.clear();
+        BiomeNumbers.join(small, known, 255);
+        check("biome numbers: a game without room reads the low ones", small.tagCount() == 1 && known.get("a:high") == 300);
+        // The packs are gone, then another biome has the number: the world goes on.
+        BiomeNumbers.write(forge("a:low", 3, "b:new", 301), file, true);
+        NBTTagCompound all = forge("a:low", 3);
+        BiomeNumbers.read(all, file);
+        String text = ids(all).toString();
+        check("biome numbers: one that is gone keeps its number, another may have it (" + text + ")",
+                text.contains("a:high") && text.contains("b:new") && !text.contains("a:higher"));
+        file.delete();
+        dir.delete();
     }
 
     private static void sections() {
