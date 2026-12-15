@@ -109,6 +109,23 @@ final class ClientPackShots {
     private int keptDimension;
 
     private ClientPackShots() {
+        if (new File(DIR, "keep").isFile()) {
+            // The world of the last run, perhaps with other mods.
+            add(null, () -> {
+                this.mc.launchIntegratedServer(WORLD, WORLD, null);
+                return true;
+            });
+            add(null, this::inWorld);
+            add(null, () -> {
+                this.mc.gameSettings.hideGUI = true;
+                return true;
+            });
+            settle();
+            script();
+            add(null, this::leave);
+            add(null, this::closed);
+            return;
+        }
         add(null, () -> {
             try {
                 FileUtils.deleteDirectory(new File(this.mc.gameDir, "saves/" + WORLD));
@@ -273,7 +290,11 @@ final class ClientPackShots {
     /**
      * {@code config/backportcore/packshots/script.txt}, a step a line: {@code cmd} a command run as and at the player,
      * {@code in} a dimension to be in within a minute, {@code wait} ticks, {@code settle} for the chunks, {@code look} yaw
-     * and pitch, {@code shot} a name, {@code world} a name for the checks, {@code relog}, and {@code die} and respawn.
+     * and pitch, {@code shot} a name, {@code world} a name for the checks, {@code relog}, {@code die} and respawn,
+     * {@code visit} a dimension's number and a biome, {@code biome} the one to be in, {@code dump} and {@code same} a name for the biomes around, {@code back}
+     * to where a dump was, {@code resend} the chunks,
+     * {@code hud} a name for a picture with the HUD.
+     * With a file {@code keep} there the last run's world is opened.
      */
     private void script() {
         List<String> lines = new ArrayList<String>();
@@ -330,6 +351,79 @@ final class ClientPackShots {
                 });
             } else if (what.equals("world")) {
                 world(rest, "script");
+            } else if (what.equals("hud")) {
+                // A picture with the HUD, for maps.
+                add(null, () -> {
+                    this.mc.gameSettings.hideGUI = false;
+                    return true;
+                });
+                for (int i = 0; i < 4; i++) {
+                    add(null, () -> true);
+                }
+                add(rest, () -> true);
+                add(null, () -> {
+                    this.mc.gameSettings.hideGUI = true;
+                    return true;
+                });
+            } else if (what.equals("visit")) {
+                visit(Integer.parseInt(rest.split(" ")[0]), rest.split(" ")[1]);
+            } else if (what.equals("biome")) {
+                biome(rest);
+            } else if (what.equals("dump") || what.equals("same")) {
+                add(null, () -> {
+                    File f = new File("config/backportcore/packworld-" + rest + ".txt");
+                    try {
+                        final List<String> then = what.equals("dump") ? null : FileUtils.readLines(f, "UTF-8");
+                        List<String> now = onServer(() -> columns(then == null ? player().chunkCoordX - 6 : Integer.parseInt(then.get(0).split(" ")[0]),
+                                then == null ? player().chunkCoordZ - 6 : Integer.parseInt(then.get(0).split(" ")[1])));
+                        if (what.equals("dump")) {
+                            FileUtils.writeLines(f, "UTF-8", now);
+                            check("dump " + rest, true, new TreeSet<String>(now));
+                            return true;
+                        }
+                        java.util.Map<String, Integer> other = new java.util.TreeMap<String, Integer>();
+                        for (int i = 0; i < then.size(); i++) {
+                            if (!then.get(i).equals(now.get(i))) {
+                                other.merge(then.get(i) + " > " + now.get(i), 1, Integer::sum);
+                            }
+                        }
+                        check("the same biomes as in " + rest, other.isEmpty(), other + " of " + then.size());
+                    } catch (IOException e) {
+                        failed(what + " " + rest, e);
+                    }
+                    return true;
+                });
+            } else if (what.equals("back")) {
+                add(null, () -> {
+                    try {
+                        String[] w = FileUtils.readLines(new File("config/backportcore/packworld-" + rest + ".txt"), "UTF-8").get(0).split(" ");
+                        final int x = (Integer.parseInt(w[0]) + 6) * 16;
+                        final int z = (Integer.parseInt(w[1]) + 6) * 16;
+                        final String dim = w[2];
+                        onServer(() -> server().getCommandManager().executeCommand(server(), "execute in " + dim + " run tp " + player().getName() + " "
+                                + x + " 120 " + z));
+                    } catch (IOException e) {
+                        failed("back " + rest, e);
+                    }
+                    return true;
+                });
+                for (int i = 0; i < 6; i++) {
+                    add(null, () -> true);
+                }
+                add(null, () -> this.mc.player != null && this.mc.currentScreen == null);
+                settle();
+            } else if (what.equals("resend")) {
+                add(null, () -> onServer(() -> {
+                    WorldServer w = (WorldServer) player().world;
+                    for (int x = -3; x <= 3; x++) {
+                        for (int z = -3; z <= 3; z++) {
+                            player().connection.sendPacket(new net.minecraft.network.play.server.SPacketChunkData(
+                                    w.getChunk(player().chunkCoordX + x, player().chunkCoordZ + z), 65535));
+                        }
+                    }
+                    return true;
+                }));
+                settle();
             } else if (what.equals("relog")) {
                 add(null, () -> {
                     this.keptAt = new BlockPos(this.mc.player);
@@ -371,6 +465,113 @@ final class ClientPackShots {
                 failed("script line " + line, new IllegalArgumentException(what));
             }
         }
+    }
+
+    /** 13 by 13 chunks of the player's dimension, a column each 2 blocks, and where that is. */
+    private List<String> columns(int cx, int cz) {
+        List<String> out = new ArrayList<String>();
+        WorldServer w = (WorldServer) player().world;
+        int x0 = cx * 16;
+        int z0 = cz * 16;
+        out.add(cx + " " + cz + " " + dimension(player().dimension));
+        for (int x = 0; x < 208; x += 2) {
+            for (int z = 0; z < 208; z += 2) {
+                out.add(String.valueOf(w.getBiome(new BlockPos(x0 + x, 70, z0 + z)).getRegistryName()));
+            }
+        }
+        return out;
+    }
+
+    /** Everything that asks a chunk for the biome the player stands in. */
+    private void biome(String wanted) {
+        add(null, () -> {
+            final BlockPos p = new BlockPos(this.mc.player);
+            final net.minecraft.world.biome.Biome client = this.mc.world.getBiome(p);
+            // A nether place is under others: * is any of a pack.
+            final String id = wanted.equals("*") ? String.valueOf(client.getRegistryName()) : wanted;
+            int number = net.minecraft.world.biome.Biome.getIdForBiome(client);
+            int[] bytes = {-1, -1};
+            bytes[0] = this.mc.world.getChunk(p).getBiomeArray()[(p.getZ() & 15) << 4 | p.getX() & 15] & 255;
+            check(id + ": the client's biome here", id.equals(String.valueOf(client.getRegistryName())), client.getRegistryName() + " number " + number + " byte "
+                    + bytes[0] + " " + net.minecraft.world.biome.Biome.getBiome(bytes[0]).getRegistryName());
+            String server = onServer(() -> {
+                net.minecraft.world.biome.Biome b = player().world.getBiome(p);
+                WorldServer w = (WorldServer) player().world;
+                StringBuilder mobs = new StringBuilder();
+                boolean same = true;
+                for (net.minecraft.entity.EnumCreatureType t : net.minecraft.entity.EnumCreatureType.values()) {
+                    List<net.minecraft.world.biome.Biome.SpawnListEntry> can = w.getChunkProvider().getPossibleCreatures(t, p);
+                    List<net.minecraft.world.biome.Biome.SpawnListEntry> should = b.getSpawnableList(t);
+                    same &= can != null && new HashSet<String>(strings(can)).containsAll(strings(should));
+                    mobs.append(t).append(' ').append(can == null ? 0 : can.size()).append(" of ").append(should.size()).append(", ");
+                }
+                check(id + ": the mobs are the biome's", same, mobs);
+                return String.valueOf(b.getRegistryName());
+            });
+            check(id + ": the server's biome here", id.equals(server), server);
+            boolean f3 = false;
+            List<String> lines = new ArrayList<String>();
+            boolean was = this.mc.gameSettings.showDebugInfo;
+            this.mc.gameSettings.showDebugInfo = true;
+            net.minecraftforge.client.event.RenderGameOverlayEvent.Text e = new net.minecraftforge.client.event.RenderGameOverlayEvent.Text(
+                    new net.minecraftforge.client.event.RenderGameOverlayEvent(0.0F, new net.minecraft.client.gui.ScaledResolution(this.mc)),
+                    new ArrayList<String>(), new ArrayList<String>());
+            try {
+                lines.addAll(debugLines());
+            } catch (ReflectiveOperationException x) {
+                lines.add(x.toString());
+            }
+            e.getLeft().addAll(lines);
+            MinecraftForge.EVENT_BUS.post(e);
+            lines.addAll(e.getLeft());
+            this.mc.gameSettings.showDebugInfo = was;
+            String biome = "";
+            for (String l : lines) {
+                if (l != null && l.startsWith("Biome:")) {
+                    biome = l;
+                    f3 |= l.toLowerCase(java.util.Locale.ROOT).contains(id.substring(id.indexOf(':') + 1).replace('_', ' '))
+                            || l.contains(id);
+                }
+            }
+            check(id + ": F3", f3, biome.isEmpty() ? lines : biome);
+            com.exiledradio.backportcore.worldgen.pack.host.Looks looks = com.exiledradio.backportcore.worldgen.pack.host.PackBiomes.looks(client);
+            Vec3d sky = this.mc.world.getSkyColor(this.mc.player, 0.0F);
+            BlockPos top = this.mc.world.getHeight(p);
+            BackportCore.LOGGER.info("PACK WORLD COLORS {}: grass {} of {}, leaves {} of {}, water {} of {}, sky {} of {}, fog {} of {}, music {}", id,
+                    hex(BiomeColorHelper.getGrassColorAtPos(this.mc.world, top)), hex(client.getGrassColorAtPos(top)),
+                    hex(BiomeColorHelper.getFoliageColorAtPos(this.mc.world, top)), hex(client.getFoliageColorAtPos(top)),
+                    hex(BiomeColorHelper.getWaterColorAtPos(this.mc.world, top)), hex(client.getWaterColor()), hex(sky.x, sky.y, sky.z),
+                    looks == null ? null : hex(looks.color("visual/sky_color", "sky_color")), hex(this.red, this.green, this.blue),
+                    looks == null ? null : hex(looks.color("visual/fog_color", "fog_color")), looks == null ? null : looks.effect("music") + " " + looks.attribute("audio/background_music"));
+            return true;
+        });
+    }
+
+    private static List<String> strings(List<?> in) {
+        List<String> out = new ArrayList<String>();
+        for (Object o : in) {
+            net.minecraft.world.biome.Biome.SpawnListEntry e = (net.minecraft.world.biome.Biome.SpawnListEntry) o;
+            out.add(e.entityClass.getName() + " " + e.itemWeight + " " + e.minGroupCount + " " + e.maxGroupCount);
+        }
+        return out;
+    }
+
+    private List<String> debugLines() throws ReflectiveOperationException {
+        for (java.lang.reflect.Method m : net.minecraft.client.gui.GuiOverlayDebug.class.getDeclaredMethods()) {
+            if (m.getParameterCount() == 0 && m.getReturnType() == List.class) {
+                m.setAccessible(true);
+                @SuppressWarnings("unchecked")
+                List<String> out = (List<String>) m.invoke(new net.minecraft.client.gui.GuiOverlayDebug(this.mc));
+                boolean left = false;
+                for (String l : out) {
+                    left |= l.startsWith("XYZ") || l.startsWith("Biome");
+                }
+                if (left) {
+                    return out;
+                }
+            }
+        }
+        return new ArrayList<String>();
     }
 
     private static String dimension(int number) {
@@ -509,22 +710,27 @@ final class ClientPackShots {
             if (w.length < 2 || !w[0].equals(String.valueOf(dimension))) {
                 continue;
             }
-            add(null, () -> {
-                final Asker asker = new Asker(player());
-                long start = System.nanoTime();
-                onServer(() -> server().getCommandManager().executeCommand(asker, "locate biome " + w[1]));
-                Matcher m = PLACE.matcher(asker.said.toString());
-                boolean found = m.find();
-                check("/locate biome " + w[1], found, asker.said + " (" + (System.nanoTime() - start) / 1000000L + " ms)");
-                if (found) {
-                    place(dimension, Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)));
-                }
-                return true;
-            });
-            settle();
+            visit(dimension, w[1]);
             add("biome-" + NAMES[dimension + 1] + "-" + w[1].replace(':', '-'), () -> look(135.0F, 12.0F));
             world(NAMES[dimension + 1], w[1]);
         }
+    }
+
+    /** To the nearest place of a biome of the dimension the player is in. */
+    private void visit(int dimension, String biome) {
+        add(null, () -> {
+            final Asker asker = new Asker(player());
+            long start = System.nanoTime();
+            onServer(() -> server().getCommandManager().executeCommand(asker, "locate biome " + biome));
+            Matcher m = PLACE.matcher(asker.said.toString());
+            boolean found = m.find();
+            check("/locate biome " + biome, found, asker.said + " (" + (System.nanoTime() - start) / 1000000L + " ms)");
+            if (found) {
+                place(dimension, Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2)));
+            }
+            return true;
+        });
+        settle();
     }
 
     /** The checks that need no eyes, here. */

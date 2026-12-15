@@ -97,6 +97,7 @@ public final class PackWorlds {
         MinecraftForge.EVENT_BUS.register(new Later());
         MinecraftForge.EVENT_BUS.register(new WorldSpawn());
         MinecraftForge.EVENT_BUS.register(new Chunk112());
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.worldgen.WideBiomes.Events());
         PackBiomeProvider.locate();
     }
 
@@ -360,7 +361,8 @@ public final class PackWorlds {
             for (Map.Entry<String, JsonElement> e : known.entrySet()) {
                 had112.add(e.getKey());
             }
-            PackBiomes.open(biomes, new HashSet<String>(layers.packed("worldgen/biome")), had112, each, own);
+            PackBiomes.open(biomes, new HashSet<String>(layers.packed("worldgen/biome")), had112, each, own,
+                    com.exiledradio.backportcore.worldgen.BiomeNumbers.unusable(world));
         }
         data = layers;
         if (!now.entrySet().isEmpty()) {

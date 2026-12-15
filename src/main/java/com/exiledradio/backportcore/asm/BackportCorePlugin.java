@@ -110,6 +110,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             InsideBlocksTransformer.class.getName(),
             ElytraLookUpTransformer.class.getName(),
             GameEventSourcesTransformer.class.getName(),
+            WideBiomesTransformer.class.getName(),
             PistonTransformer.class.getName(),
             SleepTransformer.class.getName(),
             CursorShapesTransformer.class.getName(),

@@ -153,6 +153,7 @@ public final class BackportCore {
             com.exiledradio.backportcore.goat.client.GoatClient.preInit();
             // Data packs' biomes and dimensions: fog, sky, water, particles, sounds, music.
             com.exiledradio.backportcore.worldgen.pack.host.client.PackLooks.preInit();
+            com.exiledradio.backportcore.mcfunction.client.BiomeClient.init();
         }
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.freeze.FreezeEvents());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.entity.GolemStep());

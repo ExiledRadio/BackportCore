@@ -250,6 +250,8 @@ final class WorldPackTests {
         SelfTestRunner.then(5, "worldpacks rules", world -> {
             java.util.List<String> wrong = com.exiledradio.backportcore.worldgen.pack.host.PackRulesCheck.all();
             SelfTestRunner.check("worldpacks: biome numbers, old names and village templates", wrong.isEmpty(), wrong);
+            wrong = com.exiledradio.backportcore.worldgen.WideBiomesCheck.all(world);
+            SelfTestRunner.check("worldpacks: biome numbers past 255, and chunks Roughly Enough IDs saved", wrong.isEmpty(), wrong);
         });
         then(1, "worldpacks: a world pack's recipes and tags", world -> {
             check("worldpacks: P155 applied", "applied".equals(com.exiledradio.backportcore.asm.Asm.state("P155")),

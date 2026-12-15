@@ -7,6 +7,9 @@
         and timelines. Packs' biomes are known to `/locate biome`, `/fillbiome`, `/execute if biome`, predicates, loot and advancements.
     *   Packs' `world_preset` and `flat_level_generator_preset` are offered on Create New World, and to servers as `level-type`.
     *   Players with Core are told the dimensions and biomes of the server's packs as they join.
+    *   Room for 65,000 biomes: packs' get numbers past 255 without another mod (patch P260). Chunks keep a similar biome where this game looks,
+        for players without Core and for worlds that lose it. Worlds move to and from Roughly Enough IDs and Just Enough IDs with their biomes.
+        The numbers are kept in `backportcore/biome_numbers.json`, so `level.dat` stays readable for a game without Core.
     *   No block is added for it: the nearest installed one stands in for a block 1.12.2 and the installed backports lack.
     *   `dataPacks.worldGeneration` turns it off. `dataPacks.existingWorlds` lets a pack change the Overworld, the Nether or the End of a world that
         has chunks of it already.
