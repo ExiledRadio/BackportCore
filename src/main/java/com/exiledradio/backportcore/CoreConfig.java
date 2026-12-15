@@ -891,7 +891,7 @@ public final class CoreConfig {
 
         @Config.Comment({
                 "Some data packs give their items pictures that lie in a resource pack of their own. Without it those",
-                "items are purple and black.",
+                "items have missing textures.",
                 "ASK (default): when such a resource pack is not on, a chat message names the data pack, and a click in",
                 "it gets the resource pack and turns it on: from the resourcepacks folder, from the data pack itself,",
                 "or, for packs from Modrinth, as a download from there.",

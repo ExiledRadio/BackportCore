@@ -154,7 +154,7 @@ public final class PackResourcesClient {
         if (!fresh) {
             return;
         }
-        BackportCore.LOGGER.warn("Data packs whose resource pack is not on (their items are purple and black without it): {}", names(found));
+        BackportCore.LOGGER.warn("Data packs whose resource pack is not on (their items have missing textures without it): {}", names(found));
         if (mode == CoreConfig.PackResourceMode.ALWAYS) {
             get();
             return;

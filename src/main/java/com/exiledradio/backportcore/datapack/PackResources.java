@@ -25,7 +25,7 @@ import java.util.regex.Pattern;
 /**
  * Which of the world's data packs need a resource pack: those that give items a picture of their own
  * ({@code item_model} outside {@code minecraft}) and those with an {@code assets} folder next to their {@code data}. A
- * data pack has no field that says so, and without the resource pack its items are purple and black, in today's game
+ * data pack has no field that says so, and without the resource pack its items have missing textures, in today's game
  * too. The packs are read on a thread of their own after each load; the clients get the result and look whether a
  * resource pack that is on has the pictures ({@code client.PackResourcesClient}).
  *
