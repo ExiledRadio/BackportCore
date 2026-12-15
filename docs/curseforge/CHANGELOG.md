@@ -23,6 +23,14 @@ Pictures, models and sounds come from a resource pack, as in current Java. If a 
 *   On a server, players need none of its packs. **Players without Backport Core can join too**, even unmodded 1.12.2, if no other mod on the server needs the client. The other backports do. The message then says which mods to install.
 *   Large packs load fast: a server with 23 of them opens its world in a few seconds.
 
+## More than 255 biomes
+
+*   **Data packs can add up to 65,000 biomes**, with no other mod. With Roughly Enough IDs or Just Enough IDs installed, those mods hold the numbers instead.
+*   Worlds without such packs are saved as before. Worlds from 1.8.0 or a 1.9.0 test version open unchanged.
+*   Players without Backport Core 1.9.0 see the most similar 1.12.2 biome. So does a world opened after Core is removed, and chunks loaded while it was gone keep that biome.
+*   Just Enough IDs doesn't work on Cleanroom: there, pack biomes past 255 show as the most similar biome, and come back when Just Enough IDs is removed.
+*   JourneyMap 5 shows pack biomes past 255. Other minimaps show the most similar biome.
+
 ## What data packs can't do here
 
 *   Blocks, items and mobs that neither 1.12.2 nor your installed backports have become the nearest one or are left out. Structures a backport adds need that backport.
