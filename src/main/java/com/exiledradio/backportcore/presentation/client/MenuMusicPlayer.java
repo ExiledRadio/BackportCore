@@ -71,7 +71,10 @@ public final class MenuMusicPlayer {
             }
             Map<String, Sound> vanilla = new HashMap<String, Sound>();
             List<MenuMusic.Track> base = baseTracks(mc.getSoundHandler(), vanilla);
-            MenuMusic.Track pick = MenuMusic.pick(MenuMusic.pool(base, installed), RANDOM);
+            List<MenuMusic.Track> pool = new ArrayList<MenuMusic.Track>(MenuMusic.pool(base, installed));
+            // A track whose file isn't here (not fetched from Mojang yet) is left out of the pick.
+            pool.removeIf(t -> !vanilla.containsKey(t.soundName) && !fileExists(mc, t.soundName));
+            MenuMusic.Track pick = MenuMusic.pick(pool, RANDOM);
             if (pick == null) {
                 return;
             }
@@ -89,6 +92,16 @@ public final class MenuMusicPlayer {
             lastPick = pick.soundName;
         } catch (Exception e) {
             BackportCore.LOGGER.error("Presentation: menu music pick failed; vanilla's plays", e);
+        }
+    }
+
+    private static boolean fileExists(Minecraft mc, String soundName) {
+        ResourceLocation rl = new ResourceLocation(soundName);
+        try (net.minecraft.client.resources.IResource r = mc.getResourceManager().getResource(
+                new ResourceLocation(rl.getNamespace(), "sounds/" + rl.getPath() + ".ogg"))) {
+            return r != null;
+        } catch (java.io.IOException | RuntimeException e) {
+            return false;
         }
     }
 

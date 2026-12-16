@@ -105,6 +105,7 @@ public final class BackportCore {
             com.exiledradio.backportcore.client.ModernTextures.install();
             com.exiledradio.backportcore.client.modernpacks.ModernPacks.install();
             com.exiledradio.backportcore.presentation.client.VanillaAssetPack.install();
+            com.exiledradio.backportcore.sound.client.MojangAssets.install();
             com.exiledradio.backportcore.client.modernpacks.ModernNamesPack.install();
             com.exiledradio.backportcore.datapack.client.PackBannerPatterns.install();
             com.exiledradio.backportcore.presentation.versions.client.Look115Client.start();

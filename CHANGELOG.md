@@ -13,6 +13,10 @@
     A pack's own files for the backport still win.
 *   Modern resource packs replace the backports' sounds: newer songs and discs, and newer block and mob sounds. Before, only sounds
     1.12.2 already had were replaced.
+*   Core fetches the modern sounds and music the installed backports play from Mojang's own servers (the ones the launcher uses),
+    once per PC, in the background at the main menu, each file checked against Mojang's SHA-1 (`assets.download`, on). A launcher's
+    own assets folder is used when it already has the files. Until a file is here, its sound plays from the jar or as 1.12.2's.
+    Dedicated servers download nothing.
 
 # 1.9.0
 

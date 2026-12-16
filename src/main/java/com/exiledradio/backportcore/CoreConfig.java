@@ -99,7 +99,30 @@ public final class CoreConfig {
     @Config.Comment("1.18's Simulation Distance: how far from players the world keeps ticking.")
     public static final Simulation simulation = new Simulation();
 
+    @Setting.Feature(icon = "minecraft:jukebox")
+    @Config.LangKey("config.backportcore.assets")
+    @Config.Comment("Mojang's own sound and music files, fetched from Mojang's servers instead of shipped in the backports' jars.")
+    public static final Assets assets = new Assets();
+
     private CoreConfig() {
+    }
+
+    public static final class Assets {
+
+        @Config.Comment({
+                "Fetch the modern sounds and music the installed backports play from Mojang's own servers",
+                "(piston-meta.mojang.com and resources.download.minecraft.net, the ones the launcher uses), once",
+                "per PC, in the background at the main menu. Only the files the installed backports use are",
+                "fetched, each checked against Mojang's SHA-1, and kept in .backportcore/assets in the user folder",
+                "(%APPDATA% on Windows); a launcher's own assets folder is used when it already has a file. Files",
+                "not fetched yet are fetched at the next start; until then their sounds play as 1.12.2's. Dedicated",
+                "servers fetch nothing. Off: nothing is downloaded, and only the sounds in the jars play.",
+                "",
+                "Takes effect the next time the game starts."
+        })
+        @Setting.Client
+        @Config.RequiresMcRestart
+        public boolean download = true;
     }
 
     public static final class Simulation {
