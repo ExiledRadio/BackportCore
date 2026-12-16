@@ -496,8 +496,14 @@ public final class UndergroundBiomes {
                     continue;
                 }
                 int[] spans = spans(world, cx, cz);
-                entry.sendPacket(channel.getPacketFrom(new SpansMessage(world.provider.getDimension(), cx, cz,
-                        spans == null ? new int[0] : spans)));
+                SpansMessage message = new SpansMessage(world.provider.getDimension(), cx, cz, spans == null ? new int[0] : spans);
+                // One packet each: a sent FMLProxyPacket's buffer is released, so a shared one disconnected
+                // the second player watching the chunk (refCnt: 0).
+                for (net.minecraft.entity.player.EntityPlayer p : world.playerEntities) {
+                    if (p instanceof net.minecraft.entity.player.EntityPlayerMP && entry.containsPlayer((net.minecraft.entity.player.EntityPlayerMP) p)) {
+                        ((net.minecraft.entity.player.EntityPlayerMP) p).connection.sendPacket(channel.getPacketFrom(message));
+                    }
+                }
             }
         }
     }

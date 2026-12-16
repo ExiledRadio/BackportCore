@@ -119,7 +119,13 @@ public final class LightUpdates {
                 }
                 LightPacket packet = LightPacket.of(entry.getChunk(), e.getLongValue());
                 if (packet != null) {
-                    entry.sendPacket(channel.getPacketFrom(packet));
+                    // One packet each: a sent FMLProxyPacket's buffer is released, so a second player
+                    // given the same packet was disconnected (refCnt: 0) when two players watched a chunk.
+                    for (net.minecraft.entity.player.EntityPlayer p : this.world.playerEntities) {
+                        if (p instanceof net.minecraft.entity.player.EntityPlayerMP && entry.containsPlayer((net.minecraft.entity.player.EntityPlayerMP) p)) {
+                            ((net.minecraft.entity.player.EntityPlayerMP) p).connection.sendPacket(channel.getPacketFrom(packet));
+                        }
+                    }
                 }
             }
             this.changed.clear();
