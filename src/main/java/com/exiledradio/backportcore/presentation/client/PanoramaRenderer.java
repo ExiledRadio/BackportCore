@@ -169,10 +169,40 @@ public final class PanoramaRenderer {
         return c.custom && customOverlay != null ? customOverlay : Presentation.panoramaOverlay();
     }
 
-    /** @return the six faces drawn this launch */
+    /** Whether this launch's chosen faces loaded; null until first checked. */
+    @Nullable
+    private static Boolean facesLoad;
+
+    /** @return the six faces drawn this launch: 1.12.2's when the chosen ones cannot be loaded */
     public static ResourceLocation[] faces() {
         PanoramaChoice c = choice();
-        return c.faces != null ? c.faces : VANILLA;
+        if (c.faces == null) {
+            return VANILLA;
+        }
+        if (facesLoad == null) {
+            facesLoad = loads(c.faces);
+        }
+        return facesLoad ? c.faces : VANILLA;
+    }
+
+    /**
+     * Loads each face once, so a picture that cannot be read (a phone's small heap or a translated GL driver gave a
+     * null image, and 1.12.2's TextureManager turns that into a crash) shows 1.12.2's panorama instead.
+     */
+    private static boolean loads(ResourceLocation[] faces) {
+        net.minecraft.client.renderer.texture.TextureManager tm = Minecraft.getMinecraft().getTextureManager();
+        for (ResourceLocation face : faces) {
+            try {
+                if (tm.getTexture(face) == null && !tm.loadTexture(face, new net.minecraft.client.renderer.texture.SimpleTexture(face))) {
+                    com.exiledradio.backportcore.BackportCore.LOGGER.warn("Panorama: {} could not be loaded; 1.12.2's panorama is shown instead.", face);
+                    return false;
+                }
+            } catch (Throwable t) {
+                com.exiledradio.backportcore.BackportCore.LOGGER.warn("Panorama: {} could not be loaded ({}); 1.12.2's panorama is shown instead.", face, t.toString());
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Draws the panorama over the whole screen, advancing its clock by the real time since the last frame. */
