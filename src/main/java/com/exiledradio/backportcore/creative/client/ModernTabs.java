@@ -297,6 +297,16 @@ public final class ModernTabs {
         return out == null ? Collections.<ItemStack>emptyList() : out;
     }
 
+    /** @return every tab's stacks, tab after tab: the order today's search tab lists them in */
+    static List<ItemStack> all() {
+        list(Def.BUILDING_BLOCKS);
+        List<ItemStack> out = new ArrayList<ItemStack>();
+        for (List<ItemStack> tab : contents.values()) {
+            out.addAll(tab);
+        }
+        return out;
+    }
+
     /**
      * @return the first 1.19.3 tab that lists {@code item} (the search tab's tooltip names it, as 1.19.3 names the
      * tabs an item is in), or null when none does
@@ -536,7 +546,7 @@ public final class ModernTabs {
         return Def.INGREDIENTS;
     }
 
-    private static String identity(ItemStack s) {
+    static String identity(ItemStack s) {
         return s.getItem().getRegistryName() + "@" + s.getMetadata() + (s.hasTagCompound() ? s.getTagCompound().toString() : "");
     }
 

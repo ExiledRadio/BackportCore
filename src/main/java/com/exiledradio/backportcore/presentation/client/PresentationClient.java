@@ -41,6 +41,7 @@ public final class PresentationClient {
         MinecraftForge.EVENT_BUS.register(new DropSwing());
         MinecraftForge.EVENT_BUS.register(new BorderlessFullscreen.Events());
         MinecraftForge.EVENT_BUS.register(new CreativeOrder());
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.creative.client.SearchTab());
         MinecraftForge.EVENT_BUS.register(new DebugText.Events());
         MinecraftForge.EVENT_BUS.register(new GameMusic.Events());
         MinecraftForge.EVENT_BUS.register(new MusicClient());

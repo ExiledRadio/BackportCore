@@ -10,6 +10,7 @@
 *   Fixed: you could be forced to crawl after mining the block at your feet while pressed against a wall.
 *   Fixed: with the 1.20 creative menu off, the copper sword was in the Tools tab instead of Combat.
 *   Putting armor on in the inventory makes its sound, as in current Java. Only a right click did. Needs a backport of 1.19 or later.
+*   **Creative search works as in current Java** with 1.19.3's tabs: results are in the tabs' order instead of by item id, and `#` searches item tags (`#logs`), which the tooltips then show.
 
 # 1.9.0
 
