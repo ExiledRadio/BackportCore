@@ -6,6 +6,7 @@
 *   1.12.2 resource packs retexture the backports through other mods' folders, such as Future MC's barrel and smoker.
 *   Modern resource packs replace the backports' sounds and music too.
 *   A world saved with 1.9.1 should not be opened with 1.9.0.
+*   Fixed: in RLCraft and Dregora packs, new worlds had nothing below y 0 while Phosphor was installed.
 
 # 1.9.0
 

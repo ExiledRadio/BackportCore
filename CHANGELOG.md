@@ -13,6 +13,9 @@
     A pack's own files for the backport still win.
 *   Modern resource packs replace the backports' sounds: newer songs and discs, and newer block and mob sounds. Before, only sounds
     1.12.2 already had were replaced.
+*   Fixed: with Phosphor and a mixin loader other than MixinBooter or Cleanroom (RLCraft's and Dregora's FermiumBooter, MixinBootstrap,
+    Phosphor's own), Core could not switch Phosphor off, and Caves & Cliffs then kept the whole world at y 0-255. Phosphor's config
+    plugin now turns its mixins down itself (P127). FermiumBooter with Phosphor alone crashed at startup; with Core it no longer does.
 
 # 1.9.0
 

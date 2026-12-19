@@ -29,7 +29,8 @@ import java.util.zip.ZipFile;
  * <p>Runs in the coremod's constructor: every coremod is built before any of them queues its mixin configs. Nothing of
  * the mixin system is touched unless a mod jar holds one of those configs ({@link #installedConfigs}). Two ways,
  * by reflection (Core has no mixin dependency): MixinBooter's {@code Config.blacklist(name)} (Forge), and Cleanroom's
- * {@code Config.registerConfigModifier(modifier, name)} with a modifier that drops the config. If neither exists, or
+ * {@code Config.registerConfigModifier(modifier, name)} with a modifier that drops the config. If neither exists,
+ * {@link PhosphorOffTransformer} switches Phosphor off in its own config plugin. If that does not work either, or
  * a config was already read, their mixins apply as before and the engine steps aside at startup
  * ({@code light/LightEngine.init}); nothing crashes either way.
  *
@@ -43,6 +44,11 @@ public final class LightTakeover {
     /** The mixin configs switched off: only those of a mod that is installed. */
     public static final List<String> OFF = new ArrayList<String>();
 
+    static final String PHOSPHOR = "mixins.phosphor.json";
+
+    /** Configs of installed mods that this mixin version has no way to drop: {@link PhosphorOffTransformer}'s. */
+    static final List<String> LEFT_ON = new ArrayList<String>();
+
     private LightTakeover() {
     }
 
@@ -55,9 +61,11 @@ public final class LightTakeover {
             // mixin up, is the likely cause of a silent exit on a launcher that loads mixin on two class loaders
             // (1.9.0, GravitLauncher). With neither mod installed nothing of mixin is loaded at all. The mods folders are looked through by file, since the jars
             // join the class path one by one, in no set order, and a jar after this one is not there yet.
-            List<String> found = installedConfigs(new String[] {"mixins.alfheim.json", "mixins.phosphor.json"});
+            List<String> found = installedConfigs(new String[] {"mixins.alfheim.json", PHOSPHOR});
+            LEFT_ON.addAll(found);
             for (String config : found) {
                 if (off(config)) {
+                    LEFT_ON.remove(config);
                     OFF.add(config);
                 }
             }
