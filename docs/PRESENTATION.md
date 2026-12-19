@@ -305,9 +305,9 @@ change one version made stays made when only a later backport is installed:
   arrows (`resource_packs.png`, today's art); the red row, its two lines and the question for a pack made for another
   version; the search box from 1.19.4's look; Open Pack Folder and Done. Escape keeps the choice, as Done. The folder is
   watched, a change shows a second after it is still. Files dropped on the window are asked about, copied, and those that
-  are no pack named (`FileDrops`): through GLFW or SDL on Cleanroom; LWJGL 2 has no file drops, so on Forge Core takes them
-  from Windows itself (`WindowsFileDrops`); on macOS and Linux with Forge there are none and the gray line is
-  "(Place pack files here)". Tab, the arrows, Space or Enter and Shift with Up or Down work the rows as in 26.4; 1.12.2's
+  are no pack named (`FileDrops`): through GLFW or SDL on Cleanroom; LWJGL 2 has no file drops, so on Forge there
+  are none and the gray line is "(Place pack files here)" (1.9.0 took them from Windows with a message hook). Tab, the
+  arrows, Space or Enter and Shift with Up or Down work the rows as in 26.4; 1.12.2's
   buttons take no keyboard focus, so Tab goes round the search box and the lists only. Core's own: yellow lines for
   the one thing that still needs the global folder (a new banner pattern at Village & Pillage's loom) and files that are no pack.
   On 1.12.2's Create World (tabs off) the button is above More World Options, beside Game Rules when that is there.

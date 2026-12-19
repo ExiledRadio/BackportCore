@@ -21,8 +21,8 @@ import java.util.function.Consumer;
  * <ul>
  * <li>Cleanroom with GLFW (lwjglx): {@code glfwSetDropCallback}.</li>
  * <li>Cleanroom 0.7 and later with SDL (lwjgly): SDL's drop events, through {@code SDL_AddEventWatch}.</li>
- * <li>LWJGL 2 (Forge): the library has no file drops. On Windows the window takes them from Windows itself
- * ({@link WindowsFileDrops}); on macOS and Linux there is no way to, and the folder button stays.</li>
+ * <li>LWJGL 2 (Forge): the library has no file drops, and the folder button stays. Core 1.9.0 took them from Windows with
+ * a message hook ({@code SetWindowsHookEx}), which virus scanners may flag; do not bring it back.</li>
  * </ul>
  *
  * @since 1.9.0
@@ -93,10 +93,6 @@ public final class FileDrops {
         if (sdl) {
             state = "SDL";
             return new Sdl(loader, to);
-        }
-        if (System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).startsWith("windows")) {
-            state = "Windows";
-            return WindowsFileDrops.start(to);
         }
         state = "none: LWJGL 2 reports no dropped files here";
         return null;

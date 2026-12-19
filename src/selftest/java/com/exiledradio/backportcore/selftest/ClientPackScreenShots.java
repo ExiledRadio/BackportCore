@@ -287,8 +287,8 @@ final class ClientPackScreenShots {
                 s.key(Keyboard.KEY_TAB, false);
             }
             check("both are out, and Tab came round to the search box", !on("file/Some Structures"));
-            // Files dropped on the window, by the window library's own way.
-            try {
+            // Files dropped on the window, by the window library's own way. LWJGL 2 (Forge) has none: checked below.
+            if (!FileDrops.state.startsWith("none")) try {
                 File drop = new File("packscreen_drop");
                 FileUtils.deleteDirectory(drop);
                 File pack = NewWorldPacksTests.pack(drop, "Dropped \u00e9", "{\"pack\":{\"pack_format\":61,\"description\":\"dropped\"}}");
@@ -303,7 +303,7 @@ final class ClientPackScreenShots {
         });
         add(null, () -> this.mc.currentScreen instanceof GuiYesNo || ++this.waited > 10);
         add("drop-confirm", () -> {
-            check("dropped files are asked about (" + FileDrops.state + ")", this.mc.currentScreen instanceof GuiYesNo, this.mc.currentScreen);
+            check("dropped files are asked about, if the window takes any (" + FileDrops.state + ")", this.mc.currentScreen instanceof GuiYesNo != FileDrops.state.startsWith("none"), this.mc.currentScreen);
             return true;
         });
         add(null, () -> {
@@ -313,7 +313,7 @@ final class ClientPackScreenShots {
             return true;
         });
         add("drop-rejected", () -> {
-            check("what is no pack is named", this.mc.currentScreen instanceof DataPackScreen.Rejected, this.mc.currentScreen);
+            check("what is no pack is named, if the window takes files", FileDrops.state.startsWith("none") || this.mc.currentScreen instanceof DataPackScreen.Rejected, this.mc.currentScreen);
             return true;
         });
         add(null, () -> {
@@ -321,7 +321,7 @@ final class ClientPackScreenShots {
                 click(byId(this.mc.currentScreen, 0));
             }
             PackRepository.Pack p = screen().packs.find("file/Dropped \u00e9");
-            check("the dropped pack is in the list", p != null && screen().packs.available().contains(p), screen().packs.available());
+            check("the dropped pack is in the list, if the window takes files", FileDrops.state.startsWith("none") || p != null && screen().packs.available().contains(p), screen().packs.available());
             try {
                 FileUtils.deleteDirectory(new File("packscreen_drop"));
                 FileUtils.deleteDirectory(new File(this.temp, "Dropped \u00e9"));

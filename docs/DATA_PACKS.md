@@ -234,9 +234,10 @@ Resource packs' `post_effect/*.json` (1.21.2 to 26.4) and the shaders they name 
 - The shaders' own language (GLSL 1.50 and later) is used where the driver has it; otherwise they are translated to 1.12.2's
   (1.20). A shader the driver refuses is logged once and left out.
 - With an OptiFine shader pack on, core shaders are off and effects still show.
-- Vanilla's own shader files are not in Core. When a picked pack needs one it does not bring, Core downloads the Minecraft version the pack is
-  for, once, from Mojang's server (23 to 43 MB), checks its SHA-1, keeps the shader files in `backportcore/vanilla-shaders/` in the game
-  folder and deletes the rest. Until they are here, offline, or with `textures.downloadVanillaShaders` off, 1.12.2 draws what needs them.
+- Vanilla's own shader files are not in Core. When a picked pack needs one it does not bring, a chat message says so, and a click downloads
+  the Minecraft version the pack is for, once, from Mojang's server (23 to 43 MB). Core checks its SHA-1, keeps the shader files in
+  `backportcore/vanilla-shaders/` in the game folder and deletes the rest. Until they are here, 1.12.2 draws what needs them.
+  `textures.vanillaShaderFiles` can be `ALWAYS` (no question) or `OFF`. Core 1.9.0 downloaded them without asking.
 - Some data packs keep their items' pictures in a resource pack of their own; without it those items have missing textures, as in today's
   game. When such a resource pack is not on, Core names the data pack in chat and in the log, and a click gets the resource pack and turns
   it on: from `resourcepacks`, from the data pack itself when it has `assets/`, or from Modrinth, which is asked by the data pack file's

@@ -111,6 +111,19 @@ public final class ClientPackResourcesTests {
                 .get("filename").getAsString()), "");
         String none = "{\"files\":[{\"filename\":\"d\",\"primary\":true,\"file_type\":null}]}";
         check("no resource pack, no download", PackResourcesClient.choose(new JsonParser().parse(none).getAsJsonObject(), false) == null, "");
+        net.minecraft.nbt.NBTTagCompound root = new net.minecraft.nbt.NBTTagCompound();
+        net.minecraft.nbt.NBTTagList packs = new net.minecraft.nbt.NBTTagList();
+        for (String sha : new String[] {"../../project/x", "0c3ec587af28e5a785c0b4a7b8a30f9a8f78f838"}) {
+            net.minecraft.nbt.NBTTagCompound pack = new net.minecraft.nbt.NBTTagCompound();
+            pack.setString("name", "p");
+            pack.setString("file", "\\\\host\\share\\p.zip");
+            pack.setString("sha1", sha);
+            packs.appendTag(pack);
+        }
+        root.setTag("packs", packs);
+        PackResourcesClient.fromElsewhere(root);
+        check("a server's file paths and odd checksums are dropped, its checksum kept", !packs.getCompoundTagAt(0).hasKey("file")
+                && !packs.getCompoundTagAt(1).hasKey("file") && !packs.getCompoundTagAt(0).hasKey("sha1") && packs.getCompoundTagAt(1).hasKey("sha1"), root);
         check("file names cannot leave the folder", PackResourcesClient.clean("../..\\a:b").equals("_.._a_b.zip"), PackResourcesClient.clean("../..\\a:b"));
     }
 

@@ -18,8 +18,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Drops files on the game's own window with no mouse: the {@code WM_DROPFILES} Windows itself would post (LWJGL 2 and
- * GLFW), or SDL's drop events on SDL's queue.
+ * Drops files on the game's own window with no mouse: the {@code WM_DROPFILES} Windows itself would post (GLFW), or SDL's drop events on SDL's queue.
  */
 @SideOnly(Side.CLIENT)
 final class FileDropTest {

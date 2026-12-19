@@ -41,9 +41,10 @@ import java.util.zip.ZipOutputStream;
 
 /**
  * Vanilla's shader files of the versions packs are made for. None is in Core's jar. When a picked pack leans on one it
- * does not bring, that version's client is downloaded from Mojang's server, once, checked against the SHA-1 below, and
- * its shader files are kept in {@code backportcore/vanilla-shaders/<version>.zip} in the game folder; the client itself
- * is not. Until then, with {@code downloadVanillaShaders} off, or when it fails, 1.12.2 draws as it does.
+ * does not bring, the player is asked ({@link VanillaShaderPrompt}), and that version's client is downloaded from Mojang's
+ * server, once, checked against the SHA-1 below, and its shader files are kept in
+ * {@code backportcore/vanilla-shaders/<version>.zip} in the game folder; the client itself is not. Until then, with
+ * {@code vanillaShaderFiles} OFF, or when it fails, 1.12.2 draws as it does.
  *
  * @since 1.9.0
  */
@@ -67,6 +68,8 @@ final class VanillaShaders {
     private static Map<String, Set<String>> index;
     private static final Set<ChainFile.Era> COMING = Collections.synchronizedSet(EnumSet.noneOf(ChainFile.Era.class));
     private static final Set<ChainFile.Era> FAILED = Collections.synchronizedSet(EnumSet.noneOf(ChainFile.Era.class));
+    /** Needed, and the player has not said yes. */
+    private static final Set<ChainFile.Era> WAITING = Collections.synchronizedSet(EnumSet.noneOf(ChainFile.Era.class));
     private static boolean saidOff;
 
     private VanillaShaders() {
@@ -129,7 +132,7 @@ final class VanillaShaders {
 
     /** @return whether files are on their way or cannot be had, which the log has said: what fails for want of them needs no line of its own */
     static boolean away() {
-        return !COMING.isEmpty() || !FAILED.isEmpty() || saidOff;
+        return !COMING.isEmpty() || !FAILED.isEmpty() || !WAITING.isEmpty() || saidOff;
     }
 
     /** @return whether a picked pack changes a shader of vanilla's own effects: these are then worth fetching, else 1.12.2's do */
@@ -182,20 +185,62 @@ final class VanillaShaders {
     // ---- fetching
 
     private static void fetch(ChainFile.Era era) {
-        if (!CoreConfig.textures.downloadVanillaShaders) {
+        CoreConfig.PackResourceMode mode = CoreConfig.textures.vanillaShaderFiles;
+        if (mode == CoreConfig.PackResourceMode.OFF) {
             if (!saidOff) {
                 saidOff = true;
-                BackportCore.LOGGER.info("A resource pack leans on Minecraft {}'s own shader files. They are not downloaded (downloadVanillaShaders is "
-                        + "off), so 1.12.2 draws what needs them.", era.folder);
+                BackportCore.LOGGER.info("A resource pack leans on Minecraft {}'s own shader files. They are not downloaded (vanillaShaderFiles is "
+                        + "OFF), so 1.12.2 draws what needs them.", era.folder);
             }
             return;
         }
+        if (FAILED.contains(era) || COMING.contains(era)) {
+            return;
+        }
+        if (mode == CoreConfig.PackResourceMode.ASK) {
+            if (WAITING.add(era)) {
+                BackportCore.LOGGER.info("A resource pack leans on Minecraft {}'s own shader files. The player is asked in chat before they are "
+                        + "downloaded; until then 1.12.2 draws what needs them.", era.folder);
+            }
+            return;
+        }
+        download(era);
+    }
+
+    /** @return the versions the player is to be asked about */
+    static Set<ChainFile.Era> waiting() {
+        synchronized (WAITING) {
+            return WAITING.isEmpty() ? EnumSet.noneOf(ChainFile.Era.class) : EnumSet.copyOf(WAITING);
+        }
+    }
+
+    /** The player said yes, or no longer wants to be asked. @return whether anything is on its way for it */
+    static boolean allow() {
+        Set<ChainFile.Era> all = waiting();
+        WAITING.clear();
+        for (ChainFile.Era era : all) {
+            download(era);
+        }
+        return !all.isEmpty();
+    }
+
+    /** The packs were read again: they say anew what they need. */
+    static void forget() {
+        WAITING.clear();
+    }
+
+    /** @return the download's size in MB, as the settings and the log give it */
+    static int megabytes(ChainFile.Era era) {
+        return Integer.parseInt(client(era)[2]) / 1000000;
+    }
+
+    private static void download(ChainFile.Era era) {
         if (FAILED.contains(era) || !COMING.add(era)) {
             return;
         }
         String[] c = client(era);
         BackportCore.LOGGER.info("A resource pack leans on Minecraft {}'s own shader files: downloading that version from Mojang ({} MB, once).", era.folder,
-                Integer.parseInt(c[2]) / 1000000);
+                megabytes(era));
         Thread t = new Thread(() -> {
             boolean ok = false;
             try {
@@ -209,6 +254,7 @@ final class VanillaShaders {
                 FAILED.add(era);
             }
             COMING.remove(era);
+            VanillaShaderPrompt.done(era, ok);
             if (ok) {
                 BackportCore.LOGGER.info("Minecraft {}'s shader files are here.", era.folder);
                 Minecraft.getMinecraft().addScheduledTask(PostEffectsClient::reload);

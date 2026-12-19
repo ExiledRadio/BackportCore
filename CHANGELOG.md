@@ -19,6 +19,14 @@
 *   Fixed: a player pressed against a wall who mined the block at their feet could be forced to crawl in the open. The room to stand is now
     checked with the same small clearance as in 26.4.
 *   Fixed: with the 1.20 creative menu off, the copper sword was in the Tools tab. It is in Combat.
+*   Vanilla's shader files are downloaded from Mojang only after the player clicks a chat message (`textures.vanillaShaderFiles`: ASK, ALWAYS
+    or OFF, in place of `downloadVanillaShaders`; off there stays OFF).
+*   Files can no longer be dropped on the Data Packs screen on Forge, only on Cleanroom. It took a Windows message hook
+    (`SetWindowsHookEx`), which virus scanners may flag. The pack folder button does the same.
+*   Security: a data pack's file path sent by a server is ignored (`PackResourcesClient.fromElsewhere`). A hostile server could have made the
+    game open a network share, which can send a hash of the player's Windows login there.
+*   Fixed: loot, functions and data pack recipes that give wood blocks with bark on all sides (`oak_wood`, `stripped_oak_wood` and the other woods)
+    gave nothing. Core's table knew them only by a name 1.12.2 never had. They are now Update Aquatic's items.
 
 # 1.9.0
 

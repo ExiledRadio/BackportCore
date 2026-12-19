@@ -5,6 +5,10 @@
 *   Fixed: a silent exit at launch on some launchers (GravitLauncher), and a crash at launch with Essential.
 *   1.12.2 resource packs retexture the backports through other mods' folders, such as Future MC's barrel and smoker.
 *   Modern resource packs replace the backports' sounds and music too.
+*   Core asks in chat before it downloads Minecraft's own shader files for a resource pack. Setting: `vanillaShaderFiles` (Ask, Always or Off), in place of `downloadVanillaShaders`.
+*   On Forge, files can no longer be dropped on the Data Packs screen. Use Open Pack Folder instead. Cleanroom still takes dropped files.
+*   Fixed: a hostile server could make the game open a network path from its data pack message.
+*   Fixed: loot, functions and data pack recipes gave nothing for wood with bark on all sides, such as `oak_wood`.
 *   A world saved with 1.9.1 should not be opened with 1.9.0.
 *   Fixed: in RLCraft and Dregora packs, new worlds had nothing below y 0 while Phosphor was installed.
 *   Fixed: you could be forced to crawl after mining the block at your feet while pressed against a wall.

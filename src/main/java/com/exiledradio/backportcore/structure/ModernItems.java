@@ -80,7 +80,10 @@ public final class ModernItems {
         Legacy legacy = table().get(key);
         if (legacy != null) {
             Item item = registered(legacy.id);
-            return item == null ? ItemStack.EMPTY : new ItemStack(item, 1, legacy.meta);
+            if (item != null) {
+                return new ItemStack(item, 1, legacy.meta);
+            }
+            // The table's older name may be one 1.12.2 never had (oak_bark was a snapshot's): then it is a backport's.
         }
         Item item = registered(com.exiledradio.backportcore.util.ResourceIds.of(key));
         if (item == null) {

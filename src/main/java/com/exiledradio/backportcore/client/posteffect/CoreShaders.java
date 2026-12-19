@@ -151,6 +151,7 @@ public final class CoreShaders {
 
     /** Resources are read again. */
     public static void reload() {
+        VanillaShaders.forget();
         for (ShaderProgram p : PROGRAMS.values()) {
             p.delete();
         }

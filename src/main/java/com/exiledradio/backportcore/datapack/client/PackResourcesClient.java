@@ -114,7 +114,24 @@ public final class PackResourcesClient {
 
     /** From the network thread. */
     public static void receive(NBTTagCompound root) {
-        fromServer = root;
+        fromServer = fromElsewhere(root);
+    }
+
+    /**
+     * What another computer says, with nothing of it taken for a file of this one: a server could name any path, and one on
+     * a network share ({@code \\\\host\\share}) sends the player's Windows login there as soon as it is looked at. A
+     * SHA-1 that is none goes too, as it becomes part of a web address. Core's servers send no path.
+     */
+    public static NBTTagCompound fromElsewhere(NBTTagCompound root) {
+        NBTTagList l = root.getTagList("packs", Constants.NBT.TAG_COMPOUND);
+        for (int i = 0; i < l.tagCount(); i++) {
+            NBTTagCompound pack = l.getCompoundTagAt(i);
+            pack.removeTag("file");
+            if (!pack.getString("sha1").matches("[0-9a-f]{40}")) {
+                pack.removeTag("sha1");
+            }
+        }
+        return root;
     }
 
     @SubscribeEvent

@@ -45,7 +45,7 @@ import java.util.Map;
  * folder show up by themselves.
  *
  * <p>Packs dropped on the window are added after a question, and the keyboard picks and moves rows, as today. Where
- * the window cannot take files ({@link FileDrops}: LWJGL 2 on macOS and Linux) the line under the title is the
+ * the window cannot take files ({@link FileDrops}: LWJGL 2, so Forge) the line under the title is the
  * folder's. A pack from the folder for every world is marked so, and where the choice cannot do all of a pack
  * ({@link com.exiledradio.backportcore.datapack.StartupOnly}) that line says it instead, the files on hover.
  *
