@@ -7,6 +7,8 @@
 *   Modern resource packs replace the backports' sounds and music too.
 *   A world saved with 1.9.1 should not be opened with 1.9.0.
 *   Fixed: in RLCraft and Dregora packs, new worlds had nothing below y 0 while Phosphor was installed.
+*   Fixed: you could be forced to crawl after mining the block at your feet while pressed against a wall.
+*   Fixed: with the 1.20 creative menu off, the copper sword was in the Tools tab instead of Combat.
 
 # 1.9.0
 

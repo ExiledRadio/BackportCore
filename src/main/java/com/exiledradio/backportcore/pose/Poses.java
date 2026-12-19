@@ -58,6 +58,9 @@ public final class Poses {
     private static Boolean drawStandsDown;
     private static Method setSize;
 
+    /** How far into a wall a player may reach by rounding and still fit. */
+    private static final double CLEARANCE = 1.0E-7D;
+
     private Poses() {
     }
 
@@ -188,9 +191,14 @@ public final class Poses {
                 player.posX + half, player.posY + height(player, pose) * scale, player.posZ + half);
     }
 
-    /** @return true if nothing solid (blocks, boats, the world border) is in the player's box for this pose: 1.14's {@code isPoseClear} */
+    /**
+     * @return true if nothing solid (blocks, boats, the world border) is in the player's box for this pose: 1.14's
+     * {@code isPoseClear}. The box is a hair smaller, as in today's {@code canPlayerFitWithinBlocksAndEntitiesWhen}: the
+     * box rebuilt from the player's position can reach 1e-13 into a wall they press against, and with only the block at
+     * their feet mined away that made them crawl in the open.
+     */
     public static boolean fits(EntityPlayer player, Pose pose) {
-        return player.world.getCollisionBoxes(player, box(player, pose)).isEmpty();
+        return player.world.getCollisionBoxes(player, box(player, pose).shrink(CLEARANCE)).isEmpty();
     }
 
     // ------------------------------------------------------------------------------------------------
@@ -350,7 +358,7 @@ public final class Poses {
             state.resized = false;
         } else if (player.world.getCollisionBoxes(player, new AxisAlignedBB(player.posX - width / 2.0D, player.posY,
                 player.posZ - width / 2.0D, player.posX + width / 2.0D, player.posY + target.height * scale,
-                player.posZ + width / 2.0D)).isEmpty()) {
+                player.posZ + width / 2.0D).shrink(CLEARANCE)).isEmpty()) {
             // Vanilla's own size for the pose (1.65 sneaking), which the short crouch does not use.
             setSize(player, target.width, target.height);
             player.eyeHeight = player.getDefaultEyeHeight();

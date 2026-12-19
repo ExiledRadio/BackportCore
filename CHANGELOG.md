@@ -16,6 +16,9 @@
 *   Fixed: with Phosphor and a mixin loader other than MixinBooter or Cleanroom (RLCraft's and Dregora's FermiumBooter, MixinBootstrap,
     Phosphor's own), Core could not switch Phosphor off, and Caves & Cliffs then kept the whole world at y 0-255. Phosphor's config
     plugin now turns its mixins down itself (P127). FermiumBooter with Phosphor alone crashed at startup; with Core it no longer does.
+*   Fixed: a player pressed against a wall who mined the block at their feet could be forced to crawl in the open. The room to stand is now
+    checked with the same small clearance as in 26.4.
+*   Fixed: with the 1.20 creative menu off, the copper sword was in the Tools tab. It is in Combat.
 
 # 1.9.0
 

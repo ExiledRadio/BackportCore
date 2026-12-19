@@ -216,6 +216,20 @@ final class PoseTests {
             check("then room to stand: 0.6 x 1.8, eyes 1.62", Poses.get(r) == Pose.STANDING && sized(r, 0.6F, 1.8F, 1.62F), size(r));
         });
 
+        then(1, "pressed against a wall with the block at the feet mined", world -> {
+            fill(world, base.add(-2, 0, -2), base.add(14, 4, 2), Blocks.AIR.getDefaultState());
+            fill(world, base.add(5, 0, -2), base.add(5, 3, 2), Blocks.STONE.getDefaultState());
+            EntityPlayerMP p = player(world, "wall");
+            double wall = base.getX() + 5.0D;
+            p.setLocationAndAngles(wall - 0.6F / 2.0F + 1.0E-12D, base.getY(), base.getZ() + 0.5D, 0.0F, 0.0F);
+            p.onUpdateEntity();
+            check("against a wall: stands", Poses.get(p) == Pose.STANDING, size(p));
+            world.setBlockToAir(base.add(5, 0, 0));
+            p.onUpdateEntity();
+            check("against a wall, the block at the feet mined: still stands", Poses.get(p) == Pose.STANDING && p.height == 1.8F, size(p));
+            fill(world, base.add(5, 0, -2), base.add(5, 3, 2), Blocks.AIR.getDefaultState());
+        });
+
         then(1, "1.14's short crouch", world -> {
             rulesOn = true;
             crawlOn = true;

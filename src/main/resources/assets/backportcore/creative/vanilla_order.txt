@@ -992,7 +992,7 @@ minecraft:wooden_shovel TOOLS
 minecraft:wooden_pickaxe TOOLS
 minecraft:wooden_axe TOOLS
 minecraft:wooden_hoe TOOLS
-minecraft:copper_sword TOOLS new
+minecraft:copper_sword COMBAT new
 minecraft:copper_shovel TOOLS new
 minecraft:copper_pickaxe TOOLS new
 minecraft:copper_axe TOOLS new
