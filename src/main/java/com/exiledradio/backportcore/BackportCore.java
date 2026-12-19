@@ -161,6 +161,7 @@ public final class BackportCore {
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.entity.HangingRules());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.entity.LeadSync());
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.worn.Equippables());
+        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.worn.EquipSounds());
         com.exiledradio.backportcore.worn.AnimalGear.init();
         com.exiledradio.backportcore.settings.SettingsNetwork.init();
         com.exiledradio.backportcore.presentation.CommandUsageNetwork.init();

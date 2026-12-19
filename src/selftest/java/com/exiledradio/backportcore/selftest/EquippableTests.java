@@ -105,6 +105,36 @@ final class EquippableTests {
             p.inventory.clear();
             p.capabilities.isCreativeMode = creative;
         });
+        then(5, "equippable: sounds", world -> {
+            EntityPlayerMP p = net.minecraftforge.common.util.FakePlayerFactory.getMinecraft(world);
+            int ticks = p.ticksExisted;
+            p.ticksExisted = 100;
+            p.inventory.clear();
+            java.util.List<net.minecraft.util.SoundEvent> heard = new java.util.ArrayList<net.minecraft.util.SoundEvent>();
+            Object ear = new Object() {
+                @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+                public void sound(net.minecraftforge.event.entity.PlaySoundAtEntityEvent e) {
+                    heard.add(e.getSound());
+                }
+            };
+            MinecraftForge.EVENT_BUS.register(ear);
+            ItemStack iron = new ItemStack(Items.IRON_HELMET), worn = new ItemStack(Items.IRON_HELMET, 1, 5);
+            com.exiledradio.backportcore.worn.EquipSounds.putOn(p, ItemStack.EMPTY, iron);
+            check("equip sound: a helmet put on in the inventory", heard.equals(Collections.singletonList(net.minecraft.init.SoundEvents.ITEM_ARMOR_EQUIP_IRON)), heard);
+            heard.clear();
+            com.exiledradio.backportcore.worn.EquipSounds.putOn(p, iron, worn);
+            com.exiledradio.backportcore.worn.EquipSounds.putOn(p, iron, ItemStack.EMPTY);
+            check("equip sound: none for wear or taking it off", heard.isEmpty(), heard);
+            p.setHeldItem(EnumHand.MAIN_HAND, iron);
+            heard.clear();
+            p.setItemStackToSlot(EntityEquipmentSlot.HEAD, iron);
+            int own = heard.size();
+            com.exiledradio.backportcore.worn.EquipSounds.putOn(p, ItemStack.EMPTY, iron);
+            check("equip sound: a right click's is not played twice", own == 1 && heard.size() == 1, heard);
+            MinecraftForge.EVENT_BUS.unregister(ear);
+            p.inventory.clear();
+            p.ticksExisted = ticks;
+        });
         then(1, "equippable: glider", world -> {
             String chest = "{\"equippable\":{\"slot\":\"chest\"},\"glider\":{}}";
             check("glider: a chestplate glides", glides(world, with(Items.IRON_CHESTPLATE, chest)), "");

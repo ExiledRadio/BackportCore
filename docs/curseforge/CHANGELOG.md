@@ -9,6 +9,7 @@
 *   Fixed: in RLCraft and Dregora packs, new worlds had nothing below y 0 while Phosphor was installed.
 *   Fixed: you could be forced to crawl after mining the block at your feet while pressed against a wall.
 *   Fixed: with the 1.20 creative menu off, the copper sword was in the Tools tab instead of Combat.
+*   Putting armor on in the inventory makes its sound, as in current Java. Only a right click did. Needs a backport of 1.19 or later.
 
 # 1.9.0
 
