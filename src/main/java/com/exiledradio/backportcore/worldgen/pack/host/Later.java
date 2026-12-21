@@ -7,6 +7,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockBush;
 import net.minecraft.block.BlockDynamicLiquid;
 import net.minecraft.block.BlockLiquid;
+import net.minecraft.block.BlockSnow;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
@@ -146,7 +147,7 @@ public final class Later {
         return true;
     }
 
-    private static void over(WorldServer world, BlockPos pos) {
+    static void over(WorldServer world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
         if (block instanceof BlockLiquid) {
@@ -168,6 +169,12 @@ public final class Later {
         }
         if (block instanceof BlockBush) {
             if (!((BlockBush) block).canBlockStay(world, pos, state)) {
+                world.setBlockState(pos, Blocks.AIR.getDefaultState(), 2);
+            }
+        } else if (block instanceof BlockSnow) {
+            // By itself, as today's game looks these blocks over. 1.12.2's own check tells the neighbors, whose snow goes
+            // too and tells theirs: over a field of snow that ran the server out of stack.
+            if (!block.canPlaceBlockAt(world, pos)) {
                 world.setBlockState(pos, Blocks.AIR.getDefaultState(), 2);
             }
         } else {
