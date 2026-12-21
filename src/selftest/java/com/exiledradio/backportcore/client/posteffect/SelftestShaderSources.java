@@ -76,6 +76,28 @@ public final class SelftestShaderSources {
             String s = OwnShaderFiles.text(e, "shaders/" + id.getPath() + ".json");
             return s == null ? null : new JsonParser().parse(s).getAsJsonObject();
         };
+        // the game's effects as each version since 1.21.2 has them
+        for (ChainFile.Era era : ChainFile.Era.values()) {
+            for (String id : era.compareTo(ChainFile.Era.V1214) < 0 ? new String[0] : new String[] {"blur", "creeper", "entity_outline", "invert", "spider"}) {
+                try {
+                    ChainFile e = ChainFile.read("minecraft:" + id, new JsonParser().parse(OwnShaderFiles.text(era, "post_effect/" + id + ".json")).getAsJsonObject(),
+                            era.from, programs);
+                    for (ChainFile.Pass p : e.passes) {
+                        if (e.era != era || own(era, p.vertex.getPath() + ".vsh") == null || own(era, p.fragment.getPath() + ".fsh") == null
+                                || p.uniforms.isEmpty() && p.blocks.isEmpty() && !p.fragment.getPath().contains("sobel")) {
+                            bad.add(era.folder + " " + id + ": " + p.vertex + " " + p.fragment);
+                        }
+                    }
+                } catch (RuntimeException e) {
+                    bad.add(era.folder + " " + id + ": " + e);
+                }
+            }
+        }
+        String turned = OwnShaderFiles.upright("shaders/program/blit.vsh", "void main(){\n    texCoord.y = 1.0 - texCoord.y;\n}");
+        String flip = OwnShaderFiles.upright("shaders/program/flip.vsh", "void main(){\n}");
+        if (turned.contains("1.0 -") || !flip.contains("texCoord.y = 1.0 - texCoord.y;\n}")) {
+            bad.add("1.12.2's vertex shaders for a pack of 1.13: " + turned + flip);
+        }
         // a server has no files of the client's
         boolean client = own(ChainFile.Era.V1165, "program/blit.json") != null;
         for (int format : client ? new int[] {4, 7, 15, 34} : new int[0]) {

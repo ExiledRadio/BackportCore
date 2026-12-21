@@ -64,7 +64,7 @@ public final class PackEffects {
         }
     }
 
-    /** @return 26.4's effect {@code id} as Core has it, for a pack that changes a shader of such effects; else 1.12.2's own does */
+    /** @return the effect {@code id} of the pack's version as Core has it, for a pack since 1.21.2 that changes a shader of such effects; else 1.12.2's own does */
     @Nullable
     private static Source own(String id) {
         if (!id.startsWith("minecraft:")) {
@@ -73,8 +73,8 @@ public final class PackEffects {
         for (String f : ModernPacks.files("shaders/post/", "")) {
             Source of = f.startsWith("minecraft:") ? read(new ResourceLocation("minecraft", "shaders/post/" + f.substring("minecraft:".length())), true) : null;
             if (of != null && of.format > 34) { // before, the effects' own files were there
-                String s = OwnShaderFiles.text(ChainFile.Era.V264, "post_effect/" + id.substring("minecraft:".length()) + ".json");
-                return s == null ? null : new Source(s, -1);
+                String s = OwnShaderFiles.text(ChainFile.Era.of(of.format), "post_effect/" + id.substring("minecraft:".length()) + ".json");
+                return s == null ? null : new Source(s, of.format);
             }
         }
         return null;

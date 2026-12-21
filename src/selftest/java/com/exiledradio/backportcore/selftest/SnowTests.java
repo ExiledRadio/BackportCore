@@ -198,10 +198,15 @@ final class SnowTests {
                             world.getBlockState(top));
                     continue;
                 }
+                boolean snow = world.getBlockState(top).getBlock() == Blocks.SNOW_LAYER;
+                if (!snow && shore(world, x, box.minY, z)) { // a lake clears the air over its shore too, and the snow in it
+                    cut++;
+                    map.append('l');
+                    continue;
+                }
                 if (pumpkin || pillarTop) {
                     ownTops++;
                 }
-                boolean snow = world.getBlockState(top).getBlock() == Blocks.SNOW_LAYER;
                 if (snow) {
                     snowed++;
                 } else if (world.canSnowAt(top, true)) {
@@ -230,6 +235,15 @@ final class SnowTests {
         BackportCore.LOGGER.info("SNOW top view {} the pass at {} (* snow on grass, # on stone, P on the pumpkin; lower case bare; l cut by a later chunk):{}",
                 name, box, map);
         return new int[] {snowed, open, columns, interior, tops, cut, ownTops};
+    }
+
+    private static boolean shore(World world, int x, int y, int z) {
+        for (int i = 0; i < 9; i++) {
+            if (world.getBlockState(new BlockPos(x + i % 3 - 1, y, z + i / 3 - 1)).getMaterial().isLiquid()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static int frozen(World world, BlockPos pos) {

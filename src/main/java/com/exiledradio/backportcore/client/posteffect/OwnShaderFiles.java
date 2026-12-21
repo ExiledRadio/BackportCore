@@ -73,9 +73,17 @@ final class OwnShaderFiles {
             return null;
         }
         if (!TEXTS.containsKey(at)) {
-            TEXTS.put(at, read(at));
+            String s = read(at);
+            TEXTS.put(at, folder == null && s != null && path.endsWith(".vsh") ? upright(path, s) : s);
         }
         return TEXTS.get(at);
+    }
+
+    /** 1.12.2's vertex shaders turn the picture upside down on each pass; since 1.13 only {@code flip} does. Nothing else changed until 1.17. */
+    static String upright(String path, String text) {
+        String flip = "texCoord.y = 1.0 - texCoord.y;";
+        return text.contains(flip) ? text.replace(flip, "")
+                : path.endsWith("/flip.vsh") ? text.substring(0, text.lastIndexOf('}')) + "    " + flip + "\n}\n" : text;
     }
 
     @Nullable

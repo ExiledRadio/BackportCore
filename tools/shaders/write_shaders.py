@@ -1494,8 +1494,38 @@ def eye(source, behind, target, scale, offset, turn, scissor, rim):
                 SpiderConfig={'Scissor': scissor, 'Vignette': rim})
 
 
+WITH = {'box_blur': 'blur', 'entity_outline_box_blur': 'blur', 'blit': 'blit', 'invert': 'blit', 'entity_sobel': 'sobel', 'bits': 'sobel', 'color_convolve': 'sobel'}
+
+
+def of_version(p, v):
+    """26.4's step as version v writes it: another vertex shader before 26.4, settings without blocks to 1.21.5, a program's name in 1.21.4."""
+    p = dict(p)
+    name = p['fragment_shader'][len('minecraft:post/'):]
+    if v < V264 and p['vertex_shader'] == TRIANGLE:
+        p['vertex_shader'] = 'minecraft:core/screenquad' if v >= V12110 else 'minecraft:post/' + WITH[name]
+    if v > V1215:
+        return p
+    plain = [dict(u, values=u['value'] if isinstance(u['value'], list) else [u['value']]) for c in p.pop('uniforms', {}).values() for u in c]
+    if name == 'entity_outline_box_blur':                    # its width is in the shader
+        plain = [u for u in plain if u['name'] != 'Radius']
+    for u in plain:
+        del u['value']
+        if u['name'] == 'Radius' and u['values'] == [0.0]:   # the game sets it: the menu's blur
+            del u['values']
+        if v == V1214:
+            del u['type']
+    if v == V1214:
+        plain = [u for u in plain if 'values' in u]
+        del p['vertex_shader'], p['fragment_shader']
+        p['program'] = 'minecraft:post/' + {'entity_sobel': 'entity_outline', 'spiderclip': 'spider'}.get(name, name)
+    if plain:
+        p['uniforms'] = plain
+    return p
+
+
 def effect(name, targets, *steps):
-    data('post_effect/%s.json' % name, V264, V264, lambda v: {'targets': {t: {} for t in targets}, 'passes': [p for s in steps for p in (s if isinstance(s, list) else [s])]})
+    data('post_effect/%s.json' % name, V1214, V264, lambda v: {
+        'targets': {t: {} for t in targets}, 'passes': [of_version(p, v) for s in steps for p in (s if isinstance(s, list) else [s])]})
 
 
 effect('blur', ['swap'], *(blurred(MAIN, 'swap', MAIN, 0.0) for _ in range(3)))

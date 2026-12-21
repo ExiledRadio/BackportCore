@@ -330,6 +330,11 @@
 "shaders/program/spiderclip.fsh": "1.17"
 },
 "1.21.10": {
+"post_effect/blur.json": "1.21.10",
+"post_effect/creeper.json": "1.21.10",
+"post_effect/entity_outline.json": "1.21.10",
+"post_effect/invert.json": "1.21.10",
+"post_effect/spider.json": "1.21.10",
 "shaders/core/entity.fsh": "1.21.10",
 "shaders/core/entity.vsh": "1.21.10",
 "shaders/core/glint.fsh": "1.21.10",
@@ -393,6 +398,11 @@
 "shaders/post/spiderclip.fsh": "1.21.10"
 },
 "1.21.11": {
+"post_effect/blur.json": "1.21.10",
+"post_effect/creeper.json": "1.21.10",
+"post_effect/entity_outline.json": "1.21.10",
+"post_effect/invert.json": "1.21.10",
+"post_effect/spider.json": "1.21.10",
 "shaders/core/entity.fsh": "1.21.10",
 "shaders/core/entity.vsh": "1.21.10",
 "shaders/core/glint.fsh": "1.21.10",
@@ -457,6 +467,11 @@
 "shaders/post/spiderclip.fsh": "1.21.10"
 },
 "1.21.4": {
+"post_effect/blur.json": "1.21.4",
+"post_effect/creeper.json": "1.21.4",
+"post_effect/entity_outline.json": "1.21.4",
+"post_effect/invert.json": "1.21.4",
+"post_effect/spider.json": "1.21.4",
 "shaders/core/blit_screen.vsh": "1.21.1",
 "shaders/core/entity.fsh": "1.21.4",
 "shaders/core/entity.vsh": "1.21.4",
@@ -554,6 +569,11 @@
 "shaders/post/spiderclip.fsh": "1.21.4"
 },
 "1.21.5": {
+"post_effect/blur.json": "1.21.5",
+"post_effect/creeper.json": "1.21.5",
+"post_effect/entity_outline.json": "1.21.5",
+"post_effect/invert.json": "1.21.5",
+"post_effect/spider.json": "1.21.5",
 "shaders/core/blit_screen.vsh": "1.21.1",
 "shaders/core/entity.fsh": "1.21.4",
 "shaders/core/entity.vsh": "1.21.4",
@@ -616,6 +636,11 @@
 "shaders/post/spiderclip.fsh": "1.21.4"
 },
 "1.21.8": {
+"post_effect/blur.json": "1.21.8",
+"post_effect/creeper.json": "1.21.8",
+"post_effect/entity_outline.json": "1.21.8",
+"post_effect/invert.json": "1.21.8",
+"post_effect/spider.json": "1.21.8",
 "shaders/core/blit_screen.vsh": "1.21.1",
 "shaders/core/entity.fsh": "1.21.8",
 "shaders/core/entity.vsh": "1.21.8",
@@ -684,6 +709,11 @@
 "shaders/post/spiderclip.fsh": "1.21.8"
 },
 "26.1": {
+"post_effect/blur.json": "1.21.10",
+"post_effect/creeper.json": "1.21.10",
+"post_effect/entity_outline.json": "1.21.10",
+"post_effect/invert.json": "1.21.10",
+"post_effect/spider.json": "1.21.10",
 "shaders/core/entity.fsh": "26.1",
 "shaders/core/entity.vsh": "26.1",
 "shaders/core/glint.fsh": "1.21.10",
@@ -749,6 +779,11 @@
 "shaders/post/spiderclip.fsh": "1.21.10"
 },
 "26.2": {
+"post_effect/blur.json": "1.21.10",
+"post_effect/creeper.json": "1.21.10",
+"post_effect/entity_outline.json": "1.21.10",
+"post_effect/invert.json": "1.21.10",
+"post_effect/spider.json": "1.21.10",
 "shaders/core/entity.fsh": "26.1",
 "shaders/core/entity.vsh": "26.1",
 "shaders/core/glint.fsh": "1.21.10",
@@ -814,6 +849,11 @@
 "shaders/post/spiderclip.fsh": "1.21.10"
 },
 "26.3": {
+"post_effect/blur.json": "1.21.10",
+"post_effect/creeper.json": "1.21.10",
+"post_effect/entity_outline.json": "1.21.10",
+"post_effect/invert.json": "1.21.10",
+"post_effect/spider.json": "1.21.10",
 "shaders/core/clouds.fsh": "26.3",
 "shaders/core/clouds.vsh": "26.3",
 "shaders/core/entity.fsh": "26.3",
