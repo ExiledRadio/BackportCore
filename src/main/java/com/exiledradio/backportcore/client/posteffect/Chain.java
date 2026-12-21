@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.texture.SimpleTexture;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 
@@ -54,7 +55,7 @@ final class Chain {
             List<String> errors = new ArrayList<String>();
             Step s = new Step();
             s.pass = p;
-            s.pixels = file.era == ChainFile.Era.V1214;
+            s.pixels = file.era.compareTo(ChainFile.Era.V1214) <= 0;
             s.program = files.link(p.vertex, p.fragment, file.era, new String[] {"Position"}, Collections.<String, String>emptyMap(), errors);
             if (s.program == null) {
                 out.delete();
@@ -147,9 +148,9 @@ final class Chain {
             }
             GL11.glEnable(GL11.GL_TEXTURE_2D);
             Target.filter(i.bilinear);
-            p.sampler(i.sampler + "Sampler", unit);
+            p.sampler(i.uniform, unit);
             double[] size = {w, h};
-            sizes.put(i.sampler + "Size", size);
+            sizes.put(i.size, size);
             info.add(new ShaderValue("vec2", size));
             unit++;
         }
@@ -160,6 +161,12 @@ final class Chain {
         for (Map.Entry<String, List<ShaderValue>> e : s.pass.blocks.entrySet()) {
             p.block(e.getKey(), e.getValue());
         }
+        if (this.file.era.compareTo(ChainFile.Era.V1211) <= 0) {
+            sizes.put("Time", new double[] {System.nanoTime() / 1000000L % 1000L / 1000.0}); // 0 to 1 each second
+        }
+        if (this.id.equals("minecraft:blur") && this.file.era.compareTo(ChainFile.Era.V1215) <= 0) {
+            sizes.put("Radius", globals.values().get("MenuBlurRadius"));
+        }
         for (String name : p.plain().keySet()) {
             double[] v = s.pass.uniforms.get(name);
             boolean given = "ProjMat".equals(name) || sizes.containsKey(name) || globals.values().containsKey(name);
@@ -167,8 +174,21 @@ final class Chain {
                     : given ? globals.values().get(name) : v);
         }
         p.bindBlocks();
+        if (s.pass.clears) {
+            out.clear(0);
+        }
         out.bind();
+        if (s.pass.blend != null) {
+            int[] f = s.pass.blend.factors;
+            GL11.glEnable(GL11.GL_BLEND);
+            GL14.glBlendEquation(s.pass.blend.equation);
+            GL14.glBlendFuncSeparate(f[0], f[1], f[2], f[3]);
+        }
         draw(s.pixels ? out.width : 1.0F, s.pixels ? out.height : 1.0F);
+        if (s.pass.blend != null) {
+            GL14.glBlendEquation(GL14.GL_FUNC_ADD);
+            GL11.glDisable(GL11.GL_BLEND);
+        }
         for (Target t : filtered) {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, t.texture);
             t.restoreFilter();

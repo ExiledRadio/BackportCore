@@ -19,10 +19,14 @@
 *   Fixed: a player pressed against a wall who mined the block at their feet could be forced to crawl in the open. The room to stand is now
     checked with the same small clearance as in 26.4.
 *   Fixed: with the 1.20 creative menu off, the copper sword was in the Tools tab. It is in Combat.
-*   Vanilla's shader files are no longer downloaded: 1.9.0 fetched that version's client from Mojang. They are read from the version installed in
-    the launcher the game runs from (Mojang's, CurseForge's, Prism, MultiMC), checked by SHA-1. If it is not installed, a chat message names the
-    version to install (`textures.vanillaShaderFiles`, in place of `downloadVanillaShaders`; off there stays off). CurseForge's file policy of
-    December 16, 2026 allows no jar downloads from other places.
+*   Resource packs' shaders for every version from 1.13 to 26.4. A pack replaces some of its version's shader files and leans on the rest; Core
+    now has files of its own that do the same work (`assets/backportcore/shader_files`, written by `tools/shaders/write_shaders.py`), for 12
+    versions from 1.17 to 26.4; the files of 1.13 to 1.16 are 1.12.2's own. 1.9.0 downloaded Minecraft's client from Mojang for them.
+    `downloadVanillaShaders` is gone, and `backportcore/vanilla-shaders` in the game folder is no longer used.
+*   Screen effects in the older form (`shaders/post`, 1.13 to 1.21.1) replace `creeper`, `spider`, `invert`, `blur` and `entity_outline`, as
+    `post_effect` files already did.
+*   Fixed: packs for 1.20.2 to 1.20.6 got the shader files of 1.21.1, and packs without a version got those of 1.17.
+*   Fixed: without GLSL 1.50, shaders that read faces from a buffer (clouds since 1.21.6) were not translated.
 *   The dark title bar is gone (Core 1.4.5 to 1.9.0, Windows only). It read Windows' app mode from the registry, which the same policy forbids.
 *   Files can no longer be dropped on the Data Packs screen on Forge, only on Cleanroom. It took a Windows message hook
     (`SetWindowsHookEx`), which virus scanners may flag. The pack folder button does the same.

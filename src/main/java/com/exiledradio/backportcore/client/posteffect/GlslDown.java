@@ -138,7 +138,7 @@ final class GlslDown {
 
         // Functions by the sampler's type.
         Map<String, String> samplers = new LinkedHashMap<String, String>();
-        m = Pattern.compile("\\b(sampler\\w+)\\s+(\\w+)").matcher(s);
+        m = Pattern.compile("\\b([iu]?sampler\\w+)\\s+(\\w+)").matcher(s);
         while (m.find()) {
             samplers.put(m.group(2), m.group(1));
         }
@@ -146,7 +146,7 @@ final class GlslDown {
         out = new StringBuffer();
         while (m.find()) {
             String type = samplers.get(m.group(2));
-            String kind = type == null ? "2D" : type.replaceAll("^sampler", "").replace("Shadow", "");
+            String kind = type == null ? "2D" : type.replaceAll("^[iu]?sampler", "").replace("Shadow", "");
             String f = m.group(1);
             String now = "texture".equals(f) ? "texture" + kind : "textureLod".equals(f) ? "texture" + kind + "Lod"
                     : "texelFetch".equals(f) ? "texelFetch" + kind : "textureSize".equals(f) ? "textureSize" + kind

@@ -1,0 +1,4 @@
+{
+  "vertex": "core/blit_screen",
+  "fragment": "core/lightmap"
+}

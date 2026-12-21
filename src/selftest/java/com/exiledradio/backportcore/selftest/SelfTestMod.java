@@ -66,11 +66,6 @@ public final class SelfTestMod {
             ClientPackResourcesTests.register();
             return;
         }
-        if (FMLCommonHandler.instance().getSide().isClient() && ClientShaderPromptTests.active()) {
-            // Core 1.9.1's question before vanilla's shader files are downloaded, on its own.
-            ClientShaderPromptTests.register();
-            return;
-        }
         if (FMLCommonHandler.instance().getSide().isClient() && ClientNetherrackShots.active()) {
             // Core 1.7.0's other mods' blocks on the modern netherrack, on their own.
             ClientNetherrackShots.register();

@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.client.posteffect;
 
+import com.exiledradio.backportcore.client.modernpacks.ModernPacks;
+
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -18,8 +20,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Shader files as a pack of some version sees them: the resource packs' own, else vanilla's of that version
- * ({@link VanillaShaders}).
+ * Shader files as a pack of some version sees them: the resource packs' own, else Core's for that version
+ * ({@link OwnShaderFiles}).
  */
 final class ShaderFiles implements ChainFile.Json {
 
@@ -31,28 +33,27 @@ final class ShaderFiles implements ChainFile.Json {
         this.manager = manager;
     }
 
+    /** @return the file of a resource pack, or null */
     @Nullable
     String text(ResourceLocation file) {
-        try (IResource r = com.exiledradio.backportcore.client.modernpacks.ModernPacks.shaderFile(this.manager, file)) {
+        try (IResource r = ModernPacks.shaderFile(this.manager, file)) {
+            boolean shared = "minecraft".equals(file.getNamespace()) && (file.getPath().startsWith("shaders/program/") || file.getPath().startsWith("shaders/post/"));
+            if (shared && ModernPacks.viewNamed(r.getResourcePackName()) == null) {
+                return null; // 1.12.2 has files of these names too, in its own form
+            }
             return IOUtils.toString(r.getInputStream(), StandardCharsets.UTF_8);
         } catch (IOException | RuntimeException e) {
             return null;
         }
     }
 
-    /** @return the file: a resource pack's, else the version's */
+    /** @return the file: a resource pack's, else Core's for the version */
     @Nullable
     private String find(ResourceLocation file, ChainFile.Era era) {
-        return find(file, era, true);
-    }
-
-    /** @param needed false for a version only tried in case: its files are used if they are here already */
-    @Nullable
-    private String find(ResourceLocation file, ChainFile.Era era, boolean needed) {
         String s = text(file);
         this.ownInclude |= s != null && file.getPath().startsWith("shaders/include/");
         if (s == null && "minecraft".equals(file.getNamespace()) && file.getPath().startsWith("shaders/")) {
-            s = VanillaShaders.text(era, file.getPath(), needed);
+            s = OwnShaderFiles.text(era, file.getPath());
         }
         return s;
     }
@@ -65,7 +66,7 @@ final class ShaderFiles implements ChainFile.Json {
     }
 
     /**
-     * Links a pair. A pack for several versions may say one and lean on another's vanilla shaders: the pack's own
+     * Links a pair. A pack for several versions may say one and lean on another's shaders: the pack's own
      * version first, then the others, newest first.
      *
      * @param errors the first try's, when null comes back
@@ -95,20 +96,9 @@ final class ShaderFiles implements ChainFile.Json {
             }
         }
         List<String> tried = new ArrayList<String>();
-        List<String> lacking = new ArrayList<String>();
-        boolean asked = false;
         for (ChainFile.Era e : order) {
             List<String> why = new ArrayList<String>();
-            // another version's files are fetched only when the pack's own version has no such file and that one has
-            boolean needed = e == era || !lacking.isEmpty() && !asked && VanillaShaders.hasAll(e, lacking);
-            asked |= e != era && needed;
-            GlslSource.Files files = f -> {
-                String s = find(f, e, needed);
-                if (s == null && e == era && "minecraft".equals(f.getNamespace()) && !VanillaShaders.has(e, f.getPath())) {
-                    lacking.add(f.getPath());
-                }
-                return s;
-            };
+            GlslSource.Files files = f -> find(f, e);
             GlslSource v = GlslSource.load(new ResourceLocation(vertex.getNamespace(), "shaders/" + vertex.getPath() + ".vsh"), files, why);
             GlslSource f = v == null ? null : GlslSource.load(new ResourceLocation(fragment.getNamespace(), "shaders/" + fragment.getPath() + ".fsh"), files, why);
             if (f != null) {

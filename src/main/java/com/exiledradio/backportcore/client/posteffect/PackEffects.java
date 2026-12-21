@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.client.modernpacks.ModernPack;
 import com.exiledradio.backportcore.client.modernpacks.ModernPacks;
 import com.exiledradio.backportcore.util.ResourceIds;
 
+import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import net.minecraft.client.Minecraft;
@@ -27,8 +28,9 @@ import java.util.TreeSet;
 
 /**
  * Today's post effects ({@code assets/<ns>/post_effect/<path>.json} and the shaders they name) on 1.12.2's renderer:
- * {@code ShaderManager}'s chains, loaded when first asked for. The picked resource packs' files come first, then
- * vanilla's five, which Core brings.
+ * {@code ShaderManager}'s chains, loaded when first asked for. The picked resource packs' files come first: a
+ * {@code post_effect} file, or to 1.21.1 one in {@code shaders/post}, or only a shader of one of the game's five effects. Then
+ * the five themselves, which Core brings for packs.
  *
  * @since 1.9.0
  */
@@ -36,8 +38,11 @@ public final class PackEffects {
 
     /** Id to its chain, or null when it has none that works. */
     private static final Map<String, Chain> CHAINS = new HashMap<String, Chain>();
-    /** Id to whether a resource pack has it. */
-    private static final Map<String, Boolean> IN_PACK = new HashMap<String, Boolean>();
+    /** Id to a resource pack's file for it, or null. */
+    private static final Map<String, Source> SOURCES = new HashMap<String, Source>();
+    /** The game's own. */
+    private static final Set<String> FIVE = Collections.unmodifiableSet(new TreeSet<String>(java.util.Arrays.asList("minecraft:blur", "minecraft:creeper",
+            "minecraft:entity_outline", "minecraft:invert", "minecraft:spider")));
     private static final Frame FRAME = new Frame();
 
     private PackEffects() {
@@ -48,41 +53,121 @@ public final class PackEffects {
         return new ResourceLocation(r.getNamespace(), "post_effect/" + r.getPath() + ".json");
     }
 
-    /** @return 26.4's own effect {@code id}, if it is here; fetched only for a pack that changes such an effect */
+    /** An effect's file and the resource format it is for, or -1. */
+    private static final class Source {
+        final String text;
+        final int format;
+
+        Source(String text, int format) {
+            this.text = text;
+            this.format = format;
+        }
+    }
+
+    /** @return 26.4's effect {@code id} as Core has it, for a pack that changes a shader of such effects; else 1.12.2's own does */
     @Nullable
-    private static String vanilla(String id) {
-        return id.startsWith("minecraft:") ? VanillaShaders.text(ChainFile.Era.V264, "post_effect/" + id.substring("minecraft:".length()) + ".json",
-                VanillaShaders.wanted()) : null;
+    private static Source own(String id) {
+        if (!id.startsWith("minecraft:")) {
+            return null;
+        }
+        for (String f : ModernPacks.files("shaders/post/", "")) {
+            Source of = f.startsWith("minecraft:") ? read(new ResourceLocation("minecraft", "shaders/post/" + f.substring("minecraft:".length())), true) : null;
+            if (of != null && of.format > 34) { // before, the effects' own files were there
+                String s = OwnShaderFiles.text(ChainFile.Era.V264, "post_effect/" + id.substring("minecraft:".length()) + ".json");
+                return s == null ? null : new Source(s, -1);
+            }
+        }
+        return null;
     }
 
-    private static boolean there(ResourceLocation file) {
-        try (IResource ignored = ModernPacks.shaderFile(Minecraft.getMinecraft().getResourceManager(), file)) {
-            return true;
+    /** @return a pack's file, or null; {@code modern}: only of a pack made for a later version than 1.12.2 */
+    @Nullable
+    private static Source read(ResourceLocation file, boolean modern) {
+        try (IResource r = ModernPacks.shaderFile(Minecraft.getMinecraft().getResourceManager(), file)) {
+            ModernPack view = ModernPacks.viewNamed(r.getResourcePackName());
+            return view == null && modern ? null : new Source(IOUtils.toString(r.getInputStream(), StandardCharsets.UTF_8), view == null ? -1 : view.newestFormat());
         } catch (IOException | RuntimeException e) {
-            return false;
+            return null;
         }
     }
 
-    /** @return true when a resource pack (not Core) has this post effect */
-    public static boolean inPack(String id) {
-        Boolean in = IN_PACK.get(id);
-        if (in == null) {
-            in = there(file(id));
-            IN_PACK.put(id, in);
+    /** @return the chain of a pack for 1.13 to 1.21.1: its own, or that version's with a shader of the pack's in it */
+    @Nullable
+    private static Source old(String id) {
+        ResourceLocation r = ResourceIds.of(id);
+        Source s = read(new ResourceLocation(r.getNamespace(), "shaders/post/" + r.getPath() + ".json"), true);
+        if (s != null) {
+            try {
+                return ChainFile.old(new JsonParser().parse(s.text).getAsJsonObject()) && menu(id, s.format) ? s : null;
+            } catch (RuntimeException e) {
+                BackportCore.LOGGER.warn("A resource pack's shaders/post/{}.json does not read: {}", r.getPath(), e.toString());
+                return null;
+            }
         }
-        return in;
+        if (!FIVE.contains(id)) {
+            return null;
+        }
+        Set<String> changed = ModernPacks.files("shaders/program/", "");
+        for (String f : changed) {
+            Source of = f.startsWith("minecraft:") ? read(new ResourceLocation("minecraft", "shaders/program/" + f.substring("minecraft:".length())), true) : null;
+            if (of == null || of.format > 34 || !menu(id, of.format)) {
+                continue;
+            }
+            String text = OwnShaderFiles.text(ChainFile.Era.of(of.format), "shaders/post/" + r.getPath() + ".json");
+            if (text != null && uses(id, text, of.format, changed)) {
+                return new Source(text, of.format);
+            }
+        }
+        return null;
+    }
+
+    /** {@code blur} is behind menus since 1.20.5; before, nothing drew it. */
+    private static boolean menu(String id, int format) {
+        return !"minecraft:blur".equals(id) || ChainFile.Era.of(format).compareTo(ChainFile.Era.V1211) >= 0;
+    }
+
+    private static boolean uses(String id, String text, int format, Set<String> changed) {
+        try {
+            JsonObject root = new JsonParser().parse(text).getAsJsonObject();
+            ChainFile c = ChainFile.read(id, root, format, new ShaderFiles(Minecraft.getMinecraft().getResourceManager()));
+            for (com.google.gson.JsonElement p : root.getAsJsonArray("passes")) {
+                if (changed.contains("minecraft:" + p.getAsJsonObject().get("name").getAsString() + ".json")) {
+                    return true;
+                }
+            }
+            for (ChainFile.Pass p : c.passes) {
+                if (changed.contains(p.vertex.toString().replace(":program/", ":") + ".vsh") || changed.contains(p.fragment.toString().replace(":program/", ":") + ".fsh")) {
+                    return true;
+                }
+            }
+        } catch (RuntimeException e) {
+            BackportCore.LOGGER.debug("Post effect {}", id, e);
+        }
+        return false;
+    }
+
+    @Nullable
+    private static Source source(String id) {
+        if (!SOURCES.containsKey(id)) {
+            Source s = read(file(id), false);
+            SOURCES.put(id, s == null ? old(id) : s);
+        }
+        return SOURCES.get(id);
+    }
+
+    /** @return true when a resource pack (not Core) has this post effect, or a shader of it */
+    public static boolean inPack(String id) {
+        return source(id) != null;
     }
 
     public static boolean exists(String id) {
-        return inPack(id) || CHAINS.containsKey(id) || vanilla(id) != null;
+        return inPack(id) || CHAINS.containsKey(id) || own(id) != null;
     }
 
     /** @return the post effects of the picked packs, and vanilla's ({@code getAvailablePostEffects}) */
     public static Set<String> ids() {
         Set<String> out = new TreeSet<String>(ModernPacks.files("post_effect/", ".json"));
-        for (String v : new String[] {"blur", "creeper", "entity_outline", "invert", "spider"}) {
-            out.add("minecraft:" + v);
-        }
+        out.addAll(FIVE);
         return out;
     }
 
@@ -97,17 +182,11 @@ public final class PackEffects {
         try {
             ChainFile json;
             ShaderFiles files = new ShaderFiles(Minecraft.getMinecraft().getResourceManager());
-            if (!inPack(id)) {
-                String s = vanilla(id);
-                if (s == null) {
-                    throw new IOException("no pack has it");
-                }
-                json = ChainFile.read(new JsonParser().parse(s).getAsJsonObject(), -1, files);
-            } else try (IResource r = ModernPacks.shaderFile(Minecraft.getMinecraft().getResourceManager(), file(id))) {
-                ModernPack view = ModernPacks.viewNamed(r.getResourcePackName());
-                json = ChainFile.read(new JsonParser().parse(IOUtils.toString(r.getInputStream(), StandardCharsets.UTF_8)).getAsJsonObject(),
-                        view == null ? -1 : view.newestFormat(), files);
+            Source s = inPack(id) ? source(id) : own(id);
+            if (s == null) {
+                throw new IOException("no pack has it");
             }
+            json = ChainFile.read(id, new JsonParser().parse(s.text).getAsJsonObject(), s.format, files);
             Set<String> outside = json.external();
             outside.removeAll(targets);
             if (!outside.isEmpty()) {
@@ -118,9 +197,7 @@ public final class PackEffects {
                 BackportCore.LOGGER.info("Post effect {}: {} passes{}", id, json.passes.size(), ShaderProgram.direct() ? "" : ", in GLSL 1.20");
             }
         } catch (IOException | RuntimeException e) {
-            if (!VanillaShaders.away()) { // else it is tried again when they are here
-                BackportCore.LOGGER.warn("Failed to load post effect {}: {}", id, e.toString());
-            }
+            BackportCore.LOGGER.warn("Failed to load post effect {}: {}", id, e.toString());
         }
         GL20.glUseProgram(program);
         CHAINS.put(id, chain);
@@ -201,6 +278,6 @@ public final class PackEffects {
             }
         }
         CHAINS.clear();
-        IN_PACK.clear();
+        SOURCES.clear();
     }
 }

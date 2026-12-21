@@ -1,0 +1,4 @@
+{
+  "vertex": "rendertype_entity_cutout_no_cull",
+  "fragment": "rendertype_entity_cutout_no_cull"
+}

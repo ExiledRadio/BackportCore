@@ -902,18 +902,6 @@ public final class CoreConfig {
         public boolean modernResourcePacks = true;
 
         @Config.Comment({
-                "When a resource pack's shaders or screen effects lean on vanilla's own shader files of the version",
-                "the pack is for, they are read from that version in your launcher's folder and kept in",
-                "backportcore/vanilla-shaders. If the launcher doesn't have that version, a chat message says which one",
-                "to install. Nothing is downloaded. Without the files, 1.12.2 draws what needs them.",
-                "Off: they are not read, and there is no message.",
-                "",
-                "Client only; a server ignores it."
-        })
-        @Setting.Client
-        public boolean vanillaShaderFiles = true;
-
-        @Config.Comment({
                 "Some data packs give their items pictures that lie in a resource pack of their own. Without it those",
                 "items have missing textures.",
                 "ASK (default): when such a resource pack is not on, a chat message names the data pack, and a click in",

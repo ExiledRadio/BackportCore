@@ -67,7 +67,6 @@ public final class PresentationClient {
         MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.render.client.ImprovedTransparency());
         MinecraftForge.EVENT_BUS.register(new CopyClick());
         com.exiledradio.backportcore.datapack.client.PackResourcesClient.register();
-        com.exiledradio.backportcore.client.posteffect.VanillaShaderPrompt.register();
         MinecraftForge.EVENT_BUS.register(new MenuBackground.Events());
         MinecraftForge.EVENT_BUS.register(new HeaderFooterLayout.Events());
         MinecraftForge.EVENT_BUS.register(new CreditsAndAttributionScreen.Events());

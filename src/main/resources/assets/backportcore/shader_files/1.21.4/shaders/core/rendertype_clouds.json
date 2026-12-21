@@ -1,0 +1,4 @@
+{
+  "vertex": "core/rendertype_clouds",
+  "fragment": "core/rendertype_clouds"
+}

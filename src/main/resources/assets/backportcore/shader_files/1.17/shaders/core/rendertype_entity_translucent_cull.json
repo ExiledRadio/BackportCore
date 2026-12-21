@@ -1,0 +1,4 @@
+{
+  "vertex": "rendertype_entity_translucent_cull",
+  "fragment": "rendertype_entity_translucent_cull"
+}

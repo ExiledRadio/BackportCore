@@ -221,8 +221,9 @@ jukebox but hear nothing until it is played again, as in today's game. The sound
 
 ### Screen effects and shaders
 
-Resource packs' `post_effect/*.json` (1.21.2 to 26.4) and the shaders they name run on 1.12.2's renderer, and so do the
-`shaders/core` files of packs for 1.17 to 26.4.
+Resource packs' `post_effect/*.json` (1.21.2 to 26.4) and the shaders they name run on 1.12.2's renderer, and so do
+`shaders/post` files (1.13 to 1.21.1, for the game's own effects) and the `shaders/core` files of packs for 1.17 to 26.4.
+OptiFine and Iris shader packs are something else and not part of this.
 
 - `/posteffect add` takes any id the player's packs have. All of a player's effects show at once, in the order they were
   added, as in 26.3 and 26.4. `minecraft:end_of_frame` needs no command: a pack that has it always shows it.
@@ -234,11 +235,8 @@ Resource packs' `post_effect/*.json` (1.21.2 to 26.4) and the shaders they name 
 - The shaders' own language (GLSL 1.50 and later) is used where the driver has it; otherwise they are translated to 1.12.2's
   (1.20). A shader the driver refuses is logged once and left out.
 - With an OptiFine shader pack on, core shaders are off and effects still show.
-- Vanilla's own shader files are not in Core, and Core doesn't download them. When a picked pack needs one it does not bring, Core reads it
-  from the Minecraft version the pack is for, if that version is installed in the launcher the game runs from (Mojang's, CurseForge's, Prism,
-  MultiMC), and keeps the shader files in `backportcore/vanilla-shaders/` in the game folder. If it isn't installed, a chat message says which
-  version to install once. Until then, 1.12.2 draws what needs them. `textures.vanillaShaderFiles` turns this off. Core 1.9.0 downloaded that
-  version from Mojang.
+- A pack may leave out shader files it expects from its Minecraft version. Core has its own versions of them, written for Core to do the same
+  work, for 1.17 to 26.4. For 1.13 to 1.16 they are the ones 1.12.2 has. Nothing is downloaded.
 - Some data packs keep their items' pictures in a resource pack of their own; without it those items have missing textures, as in today's
   game. When such a resource pack is not on, Core names the data pack in chat and in the log, and a click gets the resource pack and turns
   it on: from `resourcepacks`, from the data pack itself when it has `assets/`, or from Modrinth, which is asked by the data pack file's

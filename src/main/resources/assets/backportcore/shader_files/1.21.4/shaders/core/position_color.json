@@ -1,0 +1,4 @@
+{
+  "vertex": "core/position_color",
+  "fragment": "core/position_color"
+}

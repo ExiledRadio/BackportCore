@@ -1,0 +1,4 @@
+{
+  "vertex": "core/rendertype_lightning",
+  "fragment": "core/rendertype_lightning"
+}

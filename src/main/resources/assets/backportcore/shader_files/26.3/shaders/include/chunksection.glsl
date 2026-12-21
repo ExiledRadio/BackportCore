@@ -1,0 +1,9 @@
+#ifndef BACKPORTCORE_CHUNKSECTION_GLSL
+#define BACKPORTCORE_CHUNKSECTION_GLSL
+
+layout(std140) uniform ChunkSection {
+    ivec3 ChunkPosition;
+    float ChunkVisibility;
+};
+
+#endif

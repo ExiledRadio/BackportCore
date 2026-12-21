@@ -114,7 +114,7 @@ The backports' modern sounds and music are Mojang's own files. From 1.9.1 they a
 
 *   **Resource packs made for 1.13 to 26.x work** (1.8.0): textures, models, sounds, fonts, and OptiFine connected textures.
 *   **Screen effects and core shaders** from current packs work (new in 1.9.0). Several effects show at once.
-*   **Vanilla's own shader files**: some packs need them. Core reads them from that Minecraft version in your launcher, or tells you in chat which version to install.
+*   **Shaders from 1.13 to 26.4** (1.9.1): Core brings its own versions of the shader files a pack leaves out. Nothing to download. These are resource pack shaders, not OptiFine or Iris shader packs.
 *   **Item models** picked by custom model data or item definitions work (new in 1.9.0).
 *   **Modern textures**: vanilla's textures follow the newest backport installed. Other mods' ores drawn on netherrack take the netherrack in use. Turn off Modern Textures to keep 1.12.2's look.
 

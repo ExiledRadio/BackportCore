@@ -1,0 +1,4 @@
+{
+  "vertex": "core/rendertype_text",
+  "fragment": "core/rendertype_text"
+}

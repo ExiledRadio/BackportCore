@@ -5,16 +5,13 @@ import com.google.gson.JsonParser;
 
 import net.minecraft.util.ResourceLocation;
 
-import java.io.File;
-import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
- * What of today's shaders can be checked without a driver, on a server: every version's files are whole (with the clients at hand),
+ * What of today's shaders can be checked without a driver, on a server: every version's files are whole,
  * and their translations hold nothing GLSL 1.20 has no word for. Run by {@code PostEffectTests}.
  */
 public final class SelftestShaderSources {
@@ -22,20 +19,8 @@ public final class SelftestShaderSources {
     private SelftestShaderSources() {
     }
 
-    private static final Map<ChainFile.Era, Map<String, String>> FILES = new HashMap<ChainFile.Era, Map<String, String>>();
-
-    /** The files of the clients in BACKPORTCORE_CLIENTS/minecraft-VERSION/client.jar. */
-    private static String vanilla(ChainFile.Era era, String path) {
-        if (!FILES.containsKey(era)) {
-            Map<String, String> files = null;
-            try {
-                files = VanillaShaders.of(new File(System.getenv("BACKPORTCORE_CLIENTS"), "minecraft-" + era.folder + "/client.jar"), era);
-            } catch (IOException e) {
-                files = null;
-            }
-            FILES.put(era, files);
-        }
-        return FILES.get(era) == null ? null : FILES.get(era).get("shaders/" + path);
+    private static String own(ChainFile.Era era, String path) {
+        return OwnShaderFiles.text(era, "shaders/" + path);
     }
 
     /** @return what is wrong; empty when all is well */
@@ -43,19 +28,19 @@ public final class SelftestShaderSources {
         List<String> bad = new ArrayList<String>();
         String[] core = {"C|terrain", "C|rendertype_solid", "M|entity", "M|rendertype_entity_solid", "M|particle", "M|position_tex", "M|text",
             "M|rendertype_text", "M|rendertype_lines"};
-        for (ChainFile.Era era : System.getenv("BACKPORTCORE_CLIENTS") == null ? new ChainFile.Era[0] : ChainFile.Era.values()) {
+        for (ChainFile.Era era : ChainFile.Era.values()) {
             int found = 0;
             for (String c : core) {
                 String name = c.substring(2);
                 CoreSource.Space space = c.charAt(0) == 'C' ? CoreSource.Space.CHUNK : CoreSource.Space.MODEL;
                 for (String ext : new String[] {".vsh", ".fsh"}) {
-                    if (vanilla(era, "core/" + name + ext) == null) {
+                    if (own(era, "core/" + name + ext) == null) {
                         continue;
                     }
                     found++;
                     List<String> why = new ArrayList<String>();
                     GlslSource s = GlslSource.load(new ResourceLocation("shaders/core/" + name + ext),
-                            f -> vanilla(era, f.getPath().substring("shaders/".length())), why);
+                            f -> own(era, f.getPath().substring("shaders/".length())), why);
                     if (s == null || !why.isEmpty()) {
                         bad.add(era.folder + " " + name + ext + ": " + why);
                         continue;
@@ -68,11 +53,12 @@ public final class SelftestShaderSources {
                     }
                 }
             }
-            if (found < 8) {
+            if (era != ChainFile.Era.V1165 && found < 8) {
                 bad.add(era.folder + ": only " + found + " files");
             }
         }
-        int[][] formats = {{15, 0}, {34, 1}, {46, 2}, {55, 3}, {64, 4}, {69, 5}, {75, 6}, {84, 7}, {88, 8}, {97, 9}, {104, 10}, {200, 10}};
+        int[][] formats = {{4, 0}, {6, 0}, {7, 1}, {8, 2}, {15, 2}, {22, 2}, {34, 3}, {46, 4}, {55, 5}, {64, 6}, {69, 7}, {75, 8}, {84, 9}, {88, 10}, {97, 11}, {104, 12},
+            {200, 12}};
         for (int[] f : formats) {
             if (ChainFile.Era.of(f[0]).ordinal() != f[1]) {
                 bad.add("format " + f[0] + " is " + ChainFile.Era.of(f[0]));
@@ -81,9 +67,37 @@ public final class SelftestShaderSources {
         JsonObject o = new JsonParser().parse("{\"targets\":{\"swap\":{}},\"passes\":[{\"vertex_shader\":\"minecraft:core/screentriangle\","
                 + "\"fragment_shader\":\"minecraft:post/invert\",\"inputs\":[{\"sampler_name\":\"In\",\"target\":\"minecraft:main\"}],"
                 + "\"output\":\"swap\",\"uniforms\":{\"InvertConfig\":[{\"name\":\"InverseAmount\",\"type\":\"float\",\"value\":0.8}]}}]}").getAsJsonObject();
-        ChainFile c = ChainFile.read(o, 104, (kind, id, e) -> null);
+        ChainFile c = ChainFile.read("x:y", o, 104, (kind, id, e) -> null);
         if (c.passes.size() != 1 || !c.external().equals(new HashMap<String, String>(Collections.singletonMap(ChainFile.MAIN, "")).keySet())) {
             bad.add("chain: " + c.passes.size() + " passes, outside " + c.external());
+        }
+        // a chain of each form packs to 1.21.1 have, with 1.12.2's programs or that version's
+        ChainFile.Json programs = (kind, id, e) -> {
+            String s = OwnShaderFiles.text(e, "shaders/" + id.getPath() + ".json");
+            return s == null ? null : new JsonParser().parse(s).getAsJsonObject();
+        };
+        // a server has no files of the client's
+        boolean client = own(ChainFile.Era.V1165, "program/blit.json") != null;
+        for (int format : client ? new int[] {4, 7, 15, 34} : new int[0]) {
+            for (String id : new String[] {"blur", "creeper", "entity_outline", "invert", "spider"}) {
+                String s = OwnShaderFiles.text(ChainFile.Era.of(format), "shaders/post/" + id + ".json");
+                try {
+                    ChainFile old = ChainFile.read("minecraft:" + id, new JsonParser().parse(s).getAsJsonObject(), format, programs);
+                    String outside = "entity_outline".equals(id) ? "[minecraft:entity_outline]" : "[" + ChainFile.MAIN + "]";
+                    if (old.passes.isEmpty() || !outside.equals(old.external().toString())) {
+                        bad.add("format " + format + " " + id + ": " + old.passes.size() + " passes, outside " + old.external());
+                    }
+                    for (ChainFile.Pass p : old.passes) {
+                        for (String f : new String[] {p.vertex.getPath() + ".vsh", p.fragment.getPath() + ".fsh"}) {
+                            if (own(old.era, f) == null) {
+                                bad.add("format " + format + " " + id + ": no " + f);
+                            }
+                        }
+                    }
+                } catch (RuntimeException e) {
+                    bad.add("format " + format + " " + id + ": " + e);
+                }
+            }
         }
         return bad;
     }

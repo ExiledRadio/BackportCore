@@ -177,14 +177,14 @@ public final class ClientPackFxTests {
                     this.stage = 2;
                     this.ticks = 0;
                     String what = System.getenv("BACKPORTCORE_PACKFX");
-                    if (what.contains("fetch")) {
-                        fetch();
-                    }
                     if (what.contains("songs")) {
                         songs();
                     }
                     if (what.contains("effects")) {
                         effects(mc);
+                    }
+                    if (what.contains("versions")) {
+                        versions();
                     }
                     if (what.contains("reload")) {
                         reload();
@@ -509,67 +509,73 @@ public final class ClientPackFxTests {
         });
     }
 
-    // ---- vanilla's shader files on their way
+    // ---- packs of every version (tools/shaders/version_packs.py)
 
-    private long lastFrame;
-    /** Nanoseconds of each frame while a download ran, walking in the world. */
-    private List<Long> gaps;
+    private static final String[] FOUR = {"blur", "creeper", "invert", "spider"};
 
-    private static boolean fetching() {
-        for (Thread t : Thread.getAllStackTraces().keySet()) {
-            if (t.getName().startsWith("Backport Core vanilla shaders")) {
-                return true;
+    /** Each {@code bc-*.zip} in the resource pack folder in turn, and none: the scene, the game's effects, an outline; errors by the log. */
+    private void versions() {
+        List<String> packs = new ArrayList<String>();
+        packs.add("");
+        File[] all = new File(Minecraft.getMinecraft().gameDir, "resourcepacks").listFiles();
+        for (File f : all == null ? new File[0] : all) {
+            if (f.getName().startsWith("bc-") && f.getName().endsWith(".zip")) {
+                packs.add(f.getName());
             }
         }
-        return false;
-    }
-
-    private static void forward(Minecraft mc, boolean down) {
-        net.minecraft.client.settings.KeyBinding.setKeyBindState(mc.gameSettings.keyBindForward.getKeyCode(), down);
-    }
-
-    /** Walks to and fro until the files are here or given up (at most 3 minutes), then says how the frames went. */
-    private void fetch() {
-        shoot("fetch-during");
-        final Vec3d[] from = new Vec3d[1];
-        final int[] n = new int[1];
-        final double[] far = new double[1];
-        then(1, mc -> {
-            BackportCore.LOGGER.info("PACKFX in the world, a download runs: {}", fetching());
-            com.exiledradio.backportcore.client.posteffect.CoreShaders.USED.clear();
-            from[0] = mc.player.getPositionVector();
-            mc.player.rotationPitch = 10.0F;
-            this.gaps = fetching() ? new ArrayList<Long>() : null;
-        });
-        Act[] wait = new Act[1];
-        wait[0] = mc -> {
-            far[0] = Math.max(far[0], mc.player.getPositionVector().distanceTo(from[0]));
-            if (fetching() && n[0]++ < 180) {
-                mc.player.rotationYaw = n[0] % 2 == 0 ? 0.0F : 180.0F;
-                forward(mc, true);
-                this.steps.addFirst(new Step(20, wait[0]));
-                return;
-            }
-            forward(mc, false);
-            List<Long> g = this.gaps;
-            this.gaps = null;
-            if (g == null || g.isEmpty()) {
-                return;
-            }
-            java.util.Collections.sort(g);
-            long worst = g.get(g.size() - 1) / 1000000;
-            check("playable while the files came", worst < 500 && far[0] > 1.0 && g.size() > 20, g.size() + " frames, median " + g.get(g.size() / 2) / 1000000
-                    + " ms, 99% " + g.get(g.size() * 99 / 100) / 1000000 + " ms, worst " + worst + " ms, walked " + far[0] + ", shaders meanwhile "
-                    + new ArrayList<String>(com.exiledradio.backportcore.client.posteffect.CoreShaders.USED));
-        };
-        then(1, wait[0]);
+        java.util.Collections.sort(packs);
         then(5, mc -> {
-            command(mc, "tp @p 0.5 4 0.5 0 10");
-            com.exiledradio.backportcore.client.posteffect.CoreShaders.USED.clear();
+            server(mc, m -> coreScene(m.getIntegratedServer().getWorld(0)));
+            mc.gameSettings.hideGUI = false;
+            mc.gameSettings.heldItemTooltips = false;
+            mc.gameSettings.clouds = 2;
         });
-        then(40, mc -> BackportCore.LOGGER.info("PACKFX USED after the files {}",
-                new ArrayList<String>(com.exiledradio.backportcore.client.posteffect.CoreShaders.USED)));
-        shoot("fetch-after");
+        for (String pack : packs) {
+            String name = pack.isEmpty() ? "none" : pack.substring(3, pack.length() - 4);
+            then(40, mc -> {
+                net.minecraft.client.resources.ResourcePackRepository r = mc.getResourcePackRepository();
+                r.updateRepositoryEntriesAll();
+                List<net.minecraft.client.resources.ResourcePackRepository.Entry> picked = new ArrayList<net.minecraft.client.resources.ResourcePackRepository.Entry>();
+                for (net.minecraft.client.resources.ResourcePackRepository.Entry e : r.getRepositoryEntriesAll()) {
+                    if (e.getResourcePackName().equals(pack)) {
+                        picked.add(e);
+                    }
+                }
+                check("pack " + name, picked.size() == (pack.isEmpty() ? 0 : 1), picked.size());
+                r.setRepositories(picked);
+                BackportCore.LOGGER.info("PACKFX VERSION {}", name);
+                mc.refreshResources();
+                mc.player.rotationYaw = 0.0F;
+                mc.player.rotationPitch = 0.0F;
+                command(mc, "posteffect clear @p");
+                com.exiledradio.backportcore.client.posteffect.CoreShaders.USED.clear();
+            });
+            then(40, mc -> { });
+            shoot("v-" + name + "-world");
+            then(2, mc -> mc.player.rotationPitch = -30.0F);
+            shoot("v-" + name + "-sky");
+            then(2, mc -> {
+                mc.player.rotationYaw = -60.0F;
+                mc.player.rotationPitch = 20.0F;
+            });
+            shoot("v-" + name + "-portal");
+            then(2, mc -> {
+                mc.player.rotationYaw = 0.0F;
+                mc.player.rotationPitch = 0.0F;
+                mc.displayGuiScreen(new GuiContainerCreative(mc.player));
+            });
+            shoot("v-" + name + "-gui");
+            then(2, mc -> mc.displayGuiScreen(null));
+            used(name);
+            for (String id : FOUR) {
+                then(2, mc -> {
+                    command(mc, "posteffect clear @p");
+                    command(mc, "posteffect add @p minecraft:" + id);
+                });
+                then(6, mc -> check(name + " " + id, applied().contains("minecraft:" + id), applied() + (PackEffects.inPack("minecraft:" + id) ? ", the pack's" : "")));
+                shoot("v-" + name + "-" + id);
+            }
+        }
     }
 
     // ---- core shaders
@@ -679,13 +685,6 @@ public final class ClientPackFxTests {
 
     @SubscribeEvent
     public void render(TickEvent.RenderTickEvent event) {
-        if (event.phase == TickEvent.Phase.END) {
-            long now = System.nanoTime();
-            if (this.gaps != null && this.shot == null) {
-                this.gaps.add(now - this.lastFrame);
-            }
-            this.lastFrame = now;
-        }
         if (event.phase != TickEvent.Phase.END || this.shot == null || ++this.frames < 4) {
             return;
         }

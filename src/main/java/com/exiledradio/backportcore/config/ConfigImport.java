@@ -63,28 +63,6 @@ public final class ConfigImport {
         }
     }
 
-    /**
-     * 1.9.0's {@code downloadVanillaShaders} became {@code vanillaShaderFiles} in 1.9.1, which downloads nothing. Off stays off.
-     */
-    public static void vanillaShaderFiles() {
-        File dir = Loader.instance().getConfigDir();
-        File file = dir == null ? null : new File(dir, BackportCore.MOD_ID + ".cfg");
-        if (file == null || !file.isFile()) {
-            return;
-        }
-        try {
-            Configuration config = new Configuration(file);
-            String textures = "general.textures";
-            if (config.hasCategory(textures) && config.getCategory(textures).containsKey("downloadVanillaShaders")
-                    && !config.getCategory(textures).containsKey("vanillaShaderFiles")
-                    && !config.getCategory(textures).get("downloadVanillaShaders").getBoolean(true)) {
-                CoreConfig.textures.vanillaShaderFiles = false;
-            }
-        } catch (RuntimeException e) {
-            BackportCore.LOGGER.warn("Couldn't read downloadVanillaShaders from {}; using the default.", file.getName(), e);
-        }
-    }
-
     private abstract static class Moved {
         final String file;
         final String category;

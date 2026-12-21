@@ -151,7 +151,6 @@ public final class CoreShaders {
 
     /** Resources are read again. */
     public static void reload() {
-        VanillaShaders.forget();
         for (ShaderProgram p : PROGRAMS.values()) {
             p.delete();
         }
@@ -232,7 +231,7 @@ public final class CoreShaders {
 
     private static boolean inVanilla(ChainFile.Era era, String name) {
         for (String s : new String[] {".fsh", ".vsh", ".json"}) {
-            if (VanillaShaders.has(era, "shaders/core/" + name + s)) {
+            if (OwnShaderFiles.has(era, "shaders/core/" + name + s)) {
                 return true;
             }
         }
@@ -269,7 +268,7 @@ public final class CoreShaders {
                     PROGRAMS.put(key, p);
                     return p;
                 }
-                if (!errors.isEmpty() && !VanillaShaders.away() && LOGGED.add(name)) {
+                if (!errors.isEmpty() && LOGGED.add(name)) {
                     BackportCore.LOGGER.warn("Core shader {} of a resource pack does not work here, so 1.12.2 draws {}: {}", name, key, errors);
                 }
             }
@@ -292,9 +291,15 @@ public final class CoreShaders {
                 if (o != null) {
                     vertex = part(o, "vertex", vertex);
                     fragment = part(o, "fragment", fragment);
-                    if (o.has("defines") && o.getAsJsonObject("defines").has("values")) {
-                        for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("defines").getAsJsonObject("values").entrySet()) {
+                    JsonObject more = o.has("defines") ? o.getAsJsonObject("defines") : new JsonObject();
+                    if (more.has("values")) {
+                        for (Map.Entry<String, JsonElement> e : more.getAsJsonObject("values").entrySet()) {
                             defines.put(e.getKey(), e.getValue().getAsString());
+                        }
+                    }
+                    if (more.has("flags")) {
+                        for (JsonElement e : more.getAsJsonArray("flags")) {
+                            defines.put(e.getAsString(), "");
                         }
                     }
                 }

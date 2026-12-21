@@ -192,7 +192,7 @@ public final class GlslSource {
     }
 
     /**
-     * The shader for a driver that runs its version: 26.3's Vulkan names by GL's, no binding numbers.
+     * The shader for a driver that runs its version (1.13 to 1.16's GLSL 1.10 and 1.20 in a compatibility one): 26.3's Vulkan names by GL's, no binding numbers.
      *
      * @param max      the newest {@code #version} the driver takes
      * @param separate true when it knows {@code GL_ARB_separate_shader_objects}
@@ -200,7 +200,7 @@ public final class GlslSource {
      */
     public String current(int max, boolean separate, boolean compatibility, Map<String, String> defines) {
         StringBuilder head = new StringBuilder("#version " + Math.min(Math.max(this.version, 150), max)
-                + (compatibility ? " compatibility" : this.profile()) + "\n");
+                + (compatibility || this.version < 130 ? " compatibility" : this.profile()) + "\n");
         head.append("#define gl_VertexIndex gl_VertexID\n#define gl_InstanceIndex gl_InstanceID\n");
         if (!this.text.contains("layout(packed")) {
             head.append("#define packed bc_packed\n"); // a name in 26.4, a word of GL's GLSL

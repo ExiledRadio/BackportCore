@@ -6,7 +6,7 @@
 *   1.12.2 resource packs retexture the backports through other mods' folders, such as Future MC's barrel and smoker.
 *   Modern resource packs replace the backports' sounds and music too.
 *   **Minecraft's modern sounds are no longer in Core's jar.** A chat message offers to download them from Mojang's server. Nothing is downloaded before you click. Until then, some sounds are silent or play as in 1.12.2. Setting: Mojang Sounds (Ask, Always or Off).
-*   Core no longer downloads a Minecraft version for its shader files. It reads them from your launcher if that version is installed there; if not, a chat message says which version to install. Setting: `vanillaShaderFiles`, in place of `downloadVanillaShaders`.
+*   **Resource packs' shaders from 1.13 to 26.4 work**, screen effects in the older format too. Core brings its own versions of the shader files such packs leave out, so it no longer downloads a Minecraft version for them. The setting `downloadVanillaShaders` is gone.
 *   The window's title bar no longer turns dark with Windows' dark mode on Forge.
 *   On Forge, files can no longer be dropped on the Data Packs screen. Use Open Pack Folder instead. Cleanroom still takes dropped files.
 *   Security: a hostile server could make the game open a network path from its data pack message. Fixed.
