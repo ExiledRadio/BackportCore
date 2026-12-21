@@ -27,6 +27,10 @@
     game open a network share, which can send a hash of the player's Windows login there.
 *   Fixed: loot, functions and data pack recipes that give wood blocks with bark on all sides (`oak_wood`, `stripped_oak_wood` and the other woods)
     gave nothing. Core's table knew them only by a name 1.12.2 never had. They are now Update Aquatic's items.
+*   Mojang's sound and music files are no longer in Core's jar (1,081 files). Core downloads them from Mojang's own servers after the player
+    clicks a chat message (`assets.sounds`: ASK, ALWAYS or OFF). Only files the installed backports use and do not bring themselves, each checked
+    against Mojang's SHA-1, kept in `backportcore/assets` in the game folder. The launcher's own assets folder is used when it already
+    has them. While a file is missing, its sound plays as 1.12.2's, or not at all where 1.12.2 has none. Dedicated servers download nothing.
 
 # 1.9.0
 

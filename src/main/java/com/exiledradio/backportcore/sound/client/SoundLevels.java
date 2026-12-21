@@ -95,6 +95,7 @@ public final class SoundLevels {
             list.addAll(e.getValue());
         }
         BEFORE.clear();
+        MissingSoundLog.report();
         String vanilla = vanillaPack();
         Map<ResourceLocation, Map<ResourceLocation, Integer>> far = new HashMap<ResourceLocation, Map<ResourceLocation, Integer>>();
         int changed = 0;
@@ -102,7 +103,7 @@ public final class SoundLevels {
         if (!events.isEmpty()) {
             Map<String, List<ModernSounds.Entry>> own = vanillaEntries(rm, vanilla, events);
             for (Map.Entry<String, List<ModernSounds.Entry>> e : own.entrySet()) {
-                if (change(new ResourceLocation(e.getKey()), e.getValue(), far)) {
+                if (change(rm, new ResourceLocation(e.getKey()), e.getValue(), far)) {
                     changed++;
                 }
             }
@@ -184,7 +185,8 @@ public final class SoundLevels {
         return out;
     }
 
-    private static boolean change(ResourceLocation event, List<ModernSounds.Entry> vanilla, Map<ResourceLocation, Map<ResourceLocation, Integer>> far) {
+    private static boolean change(IResourceManager rm, ResourceLocation event, List<ModernSounds.Entry> vanilla,
+            Map<ResourceLocation, Map<ResourceLocation, Integer>> far) {
         SoundEventAccessor accessor = Minecraft.getMinecraft().getSoundHandler().getAccessor(event);
         if (accessor == null) {
             return false;
@@ -202,6 +204,13 @@ public final class SoundLevels {
             }
         }
         List<ModernSounds.Entry> now = ModernSounds.entries(event.getPath(), vanilla);
+        // A newer file this PC lacks (a jar without it, and not fetched from Mojang yet): 1.12.2's sound, as with
+        // the newer sounds off.
+        for (ModernSounds.Entry e : now) {
+            if (!"minecraft".equals(e.file.getNamespace()) && packOf(rm, new ResourceLocation(e.file.getNamespace(), "sounds/" + e.file.getPath() + ".ogg")) == null) {
+                return false;
+            }
+        }
         BEFORE.put(accessor, new ArrayList<ISoundEventAccessor<Sound>>(list));
         List<ISoundEventAccessor<Sound>> rest = new ArrayList<ISoundEventAccessor<Sound>>(list.subList(vanilla.size(), list.size()));
         list.clear();

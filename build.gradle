@@ -118,6 +118,7 @@ def coremodManifest = {
 jar {
     baseName = release_jar_name
 	manifest coremodManifest
+	from 'LICENSE'
 }
 
 // The run tasks always run (a dev server is how the library is tested). Never cleanRunServer to force
@@ -230,6 +231,14 @@ if (project.hasProperty('selftest')) {
 			include 'com/exiledradio/backportcore/selftest/lightscenes/**'
 		}
 	}
+	// The question about Mojang's sounds, its answers and a join, in a real client that leaves the mouse alone: see
+	// selftest/soundask/SoundAskMod. `gradlew soundAskJar reobfSoundAskJar -Pselftest=all`.
+	task soundAskJar(type: Jar) {
+		classifier = 'soundask'
+		from(sourceSets.main.output) {
+			include 'com/exiledradio/backportcore/selftest/soundask/**'
+		}
+	}
 	// Trims on other mods' armor in a real instance: see selftest/trimshots/TrimShotsMod.
 	// `gradlew trimShotsJar reobfTrimShotsJar -Pselftest=all`.
 	task trimShotsJar(type: Jar) {
@@ -317,6 +326,7 @@ if (project.hasProperty('selftest')) {
 		packShotsJar { mappingType = 'SEARGE' }
 		packFxJar { mappingType = 'SEARGE' }
 		trimShotsJar { mappingType = 'SEARGE' }
+		soundAskJar { mappingType = 'SEARGE' }
 		lookShotsJar { mappingType = 'SEARGE' }
 		lightScenesJar { mappingType = 'SEARGE' }
 		monumentCheckJar { mappingType = 'SEARGE' }

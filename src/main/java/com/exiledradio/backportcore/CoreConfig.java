@@ -99,7 +99,30 @@ public final class CoreConfig {
     @Config.Comment("1.18's Simulation Distance: how far from players the world keeps ticking.")
     public static final Simulation simulation = new Simulation();
 
+    @Setting.Feature(icon = "minecraft:jukebox")
+    @Config.LangKey("config.backportcore.assets")
+    @Config.Comment("Mojang's own sound and music files, downloaded from Mojang's servers instead of shipped in the backports' jars.")
+    public static final Assets assets = new Assets();
+
     private CoreConfig() {
+    }
+
+    public static final class Assets {
+
+        @Config.Comment({
+                "The backports' modern sounds and music are Mojang's files and are not in Core's jar. They can be",
+                "downloaded once from Mojang's own servers (piston-meta.mojang.com and resources.download.minecraft.net,",
+                "the ones the launcher uses). Only the files the installed backports use and do not bring themselves are",
+                "downloaded, each checked against Mojang's SHA-1, and kept in backportcore/assets in the game folder. The",
+                "launcher's own assets folder is used when it already has a file. While a file is missing, its sound plays",
+                "as in 1.12.2, or not at all where 1.12.2 has none.",
+                "ASK (default): a chat message says so, and a click in it downloads them.",
+                "ALWAYS: they are downloaded without asking. OFF: no message and no download.",
+                "",
+                "Client only; a server ignores it and downloads nothing."
+        })
+        @Setting.Client
+        public PackResourceMode sounds = PackResourceMode.ASK;
     }
 
     public static final class Simulation {
@@ -905,7 +928,7 @@ public final class CoreConfig {
         public PackResourceMode dataPackResourcePacks = PackResourceMode.ASK;
     }
 
-    /** What happens when a data pack's resource pack is not on, or vanilla's shader files are missing. */
+    /** What happens when a data pack's resource pack is not on, or vanilla's shader or sound files are missing. */
     public enum PackResourceMode {
         ASK, ALWAYS, OFF
     }

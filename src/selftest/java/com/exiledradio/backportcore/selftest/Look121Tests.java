@@ -62,7 +62,7 @@ final class Look121Tests {
             check("1.21: every replaced asset is in the jar", assets);
             for (String p : new String[]{"look/1.21.2/textures/gui/sprites/hud/air.png", "look/1.21.2/textures/gui/sprites/hud/air_bursting.png",
                     "look/1.21.2/textures/gui/sprites/hud/air_empty.png", "look/1.21.11/textures/gui/title/mojangstudios.png",
-                    "look/1.21.11/vanilla_text/en_us.lang", "look/1.21.11/vanilla_text/de_de.lang", "sounds/ui/hud/hud_bubble.ogg", "sounds.json"}) {
+                    "look/1.21.11/vanilla_text/en_us.lang", "look/1.21.11/vanilla_text/de_de.lang", "sounds.json"}) {
                 check("1.21: " + p + " in the jar", resource(new ResourceLocation("backportcore", p)) != null);
             }
             List<String> en = read(new ResourceLocation("backportcore", "look/1.21.11/vanilla_text/en_us.lang"));
