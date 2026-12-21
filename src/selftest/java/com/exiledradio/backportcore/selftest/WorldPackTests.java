@@ -252,6 +252,10 @@ final class WorldPackTests {
             SelfTestRunner.check("worldpacks: biome numbers, old names and village templates", wrong.isEmpty(), wrong);
             wrong = com.exiledradio.backportcore.worldgen.WideBiomesCheck.all(world);
             SelfTestRunner.check("worldpacks: biome numbers past 255, and chunks Roughly Enough IDs saved", wrong.isEmpty(), wrong);
+            String kinds = com.exiledradio.backportcore.worldgen.pack.host.PackWorldCheck.waterKinds();
+            SelfTestRunner.check("worldpacks: pack mobs spawn only in a kind whose cap counts them", kinds == null, kinds);
+            String snow = com.exiledradio.backportcore.worldgen.pack.host.PackWorldCheck.snow(world);
+            SelfTestRunner.check("worldpacks: snow on ice in a new chunk goes one by one", snow == null, snow);
         });
         then(1, "worldpacks: a world pack's recipes and tags", world -> {
             check("worldpacks: P155 applied", "applied".equals(com.exiledradio.backportcore.asm.Asm.state("P155")),

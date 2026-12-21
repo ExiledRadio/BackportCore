@@ -19,6 +19,42 @@ public final class PackWorldCheck {
     private PackWorldCheck() {
     }
 
+    /** A new chunk's snow on ice goes one by one, never a whole field in one call. @return what is wrong, or null */
+    public static String snow(net.minecraft.world.WorldServer world) {
+        net.minecraft.util.math.BlockPos at = new net.minecraft.util.math.BlockPos(4000, 200, 4000);
+        for (net.minecraft.util.math.BlockPos p : net.minecraft.util.math.BlockPos.getAllInBox(at, at.add(4, 0, 4))) {
+            world.setBlockState(p, net.minecraft.init.Blocks.ICE.getDefaultState(), 2);
+            world.setBlockState(p.up(), net.minecraft.init.Blocks.SNOW_LAYER.getDefaultState(), 2);
+        }
+        Later.over(world, at.add(2, 1, 2));
+        int left = 0;
+        for (net.minecraft.util.math.BlockPos p : net.minecraft.util.math.BlockPos.getAllInBox(at, at.add(4, 0, 4))) {
+            left += world.getBlockState(p.up()).getBlock() == net.minecraft.init.Blocks.SNOW_LAYER ? 1 : 0;
+        }
+        boolean gone = world.isAirBlock(at.add(2, 1, 2));
+        for (net.minecraft.util.math.BlockPos p : net.minecraft.util.math.BlockPos.getAllInBox(at, at.add(4, 1, 4))) {
+            world.setBlockState(p, net.minecraft.init.Blocks.AIR.getDefaultState(), 2);
+        }
+        return gone && left == 24 ? null : left + " of 24 left, its own gone: " + gone;
+    }
+
+    /**
+     * Where a pack's mobs of today's water kinds go without a backport that has them: only where they count toward the cap.
+     *
+     * @return what is wrong, or null
+     */
+    public static String waterKinds() {
+        for (String kind : new String[] {"water_ambient", "minecraft:underground_water_creature", "axolotls"}) {
+            Object squid = WorldBiome.type(kind, net.minecraft.entity.passive.EntitySquid.class);
+            Object pig = WorldBiome.type(kind, net.minecraft.entity.passive.EntityPig.class);
+            if (squid != net.minecraft.entity.EnumCreatureType.WATER_CREATURE || pig != null) {
+                return kind + ": squid " + squid + ", pig " + pig;
+            }
+        }
+        return WorldBiome.type("minecraft:creature", net.minecraft.entity.passive.EntityPig.class) == net.minecraft.entity.EnumCreatureType.CREATURE
+                && WorldBiome.type("misc", net.minecraft.entity.passive.EntityPig.class) == null ? null : "the kinds 1.12.2 has";
+    }
+
     /** @return the first blocks that differ, or null */
     public static String compare(PackGenerator g, int chunkX, int chunkZ, int side) {
         ExecutorService one = Executors.newFixedThreadPool(4);

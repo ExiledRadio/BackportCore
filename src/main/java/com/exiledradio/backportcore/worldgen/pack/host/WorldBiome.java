@@ -11,6 +11,7 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeDecorator;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 
+import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -142,14 +143,14 @@ public final class WorldBiome extends Biome {
             return out;
         }
         for (Map.Entry<String, JsonElement> kind : kinds.entrySet()) {
-            EnumCreatureType type = type(kind.getKey());
             JsonElement list = kind.getValue();
-            if (type == null || !list.isJsonArray()) {
+            if (!list.isJsonArray()) {
                 continue;
             }
             for (JsonElement e : (JsonArray) list) {
                 SpawnListEntry entry = entry(e.getAsJsonObject());
-                if (entry != null) {
+                EnumCreatureType type = entry == null ? null : type(kind.getKey(), entry.entityClass);
+                if (type != null) {
                     List<SpawnListEntry> into = out.get(type);
                     if (into == null) {
                         into = new ArrayList<SpawnListEntry>();
@@ -162,17 +163,35 @@ public final class WorldBiome extends Biome {
         return out;
     }
 
-    private static EnumCreatureType type(String kind) {
+    /**
+     * This game's kind for a mob a file lists under one of today's. The kinds 1.12.2 lacks ({@code water_ambient},
+     * {@code underground_water_creature}, {@code axolotls}) are the backports' own, named with their mod's id in front
+     * ({@code UPDATEAQUATICBACKPORT_WATER_AMBIENT}).
+     *
+     * <p>A mob must count toward the cap of the kind it spawns in, or the cap never fills and it spawns without end: fish
+     * and glow squid did, listed with the squid. So for those three a mob its kind does not count goes with the water
+     * creatures if they count it, and is left out if not (axolotls: Caves &amp; Cliffs spawns them itself).
+     *
+     * @return the kind, or null to leave the mob out
+     */
+    @Nullable
+    static EnumCreatureType type(String kind, Class<? extends EntityLiving> mob) {
         String k = kind.substring(kind.indexOf(':') + 1);
         for (EnumCreatureType t : EnumCreatureType.values()) {
             if (t.name().equalsIgnoreCase(k)) {
                 return t;
             }
         }
-        if (k.equals("water_ambient") || k.equals("underground_water_creature") || k.equals("axolotls")) {
-            return EnumCreatureType.WATER_CREATURE;
+        if (!k.equals("water_ambient") && !k.equals("underground_water_creature") && !k.equals("axolotls")) {
+            return null;
         }
-        return null;
+        String end = "_" + k.toUpperCase(Locale.ROOT);
+        for (EnumCreatureType t : EnumCreatureType.values()) {
+            if (t.name().endsWith(end) && t.getCreatureClass().isAssignableFrom(mob)) {
+                return t;
+            }
+        }
+        return EnumCreatureType.WATER_CREATURE.getCreatureClass().isAssignableFrom(mob) ? EnumCreatureType.WATER_CREATURE : null;
     }
 
     private static final Map<String, Class<? extends EntityLiving>> KNOWN = new HashMap<String, Class<? extends EntityLiving>>();

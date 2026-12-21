@@ -4,6 +4,10 @@
     Core no longer touches Mixin unless Alfheim or Phosphor is installed, and then uses Mixin's own loader (P127).
 *   Fixed: with Multi-Core, waterlogged blocks and data pack biomes made during worldgen sent their packets from the worldgen thread,
     which could break other mods' packets. They are now sent from the server thread.
+*   Faster under water. The brightness of every floating speck was worked out again on each frame, a third of the frame's time there; it is
+    now kept for the tick (`LightShapes`). In a test ocean 370 frames a second became 560.
+*   Still water with nowhere to flow stays still when a block next to it changes (P272, `waterlog.CalmWater`), as since 1.13. It turned into
+    flowing water and back each time, and every client near redrew the chunk sections around it: growing kelp did that all the time.
 *   Less memory for worlds with many jigsaw structures (villages, trial chambers). Saved pieces share their pool element, and are
     saved shorter. A two-hour, four-player world after a restart: 213,903 pool elements down to 1,606.
 *   A world saved with 1.9.1 should not be opened with 1.9.0: jigsaw structures not built yet would be placed at the world origin.

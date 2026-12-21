@@ -282,7 +282,7 @@ final class ClientPresentationTests {
 
     /** 1.14's channels (the dummy 1.16 wants them): set, and allocated by the running paulscode library. */
     private static void soundChannels(Minecraft mc) {
-        check("client: 1.14's sound channels are set (247 + 8)", com.exiledradio.backportcore.presentation.client.SoundChannels.applied(),
+        check("client: 1.14's sound channels are set (119 + 8)", com.exiledradio.backportcore.presentation.client.SoundChannels.applied(),
                 paulscode.sound.SoundSystemConfig.getNumberNormalChannels() + " + " + paulscode.sound.SoundSystemConfig.getNumberStreamingChannels());
         try {
             Object manager = ReflectionHelper.getPrivateValue(net.minecraft.client.audio.SoundHandler.class, mc.getSoundHandler(), "sndManager", "field_147694_f");
