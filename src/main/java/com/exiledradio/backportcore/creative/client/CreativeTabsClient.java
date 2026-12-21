@@ -12,7 +12,6 @@ import net.minecraft.item.ItemMonsterPlacer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -46,8 +45,6 @@ public final class CreativeTabsClient {
      * file and the log: each placed stack marked, with the stack before it.
      */
     private static final String DUMP = "backportcore.creativeDump";
-    /** With {@code -Dbackportcore.creativeDump.exit=true} the client then closes. */
-    private static final String DUMP_EXIT = "backportcore.creativeDump.exit";
 
     private static final double NONE = Double.NaN;
 
@@ -562,9 +559,6 @@ public final class CreativeTabsClient {
             BackportCore.LOGGER.info("Creative tabs: wrote every vanilla tab's list to {}", out.getAbsolutePath());
         } catch (Exception e) {
             BackportCore.LOGGER.error("Creative tabs: could not write {}", out.getAbsolutePath(), e);
-        }
-        if (Boolean.getBoolean(DUMP_EXIT)) {
-            FMLCommonHandler.instance().exitJava(0, false);
         }
     }
 

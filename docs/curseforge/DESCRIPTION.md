@@ -18,8 +18,6 @@ Players: install it when a mod you use needs it, or to use modern data packs and
 
 > 💬 **[Join the Discord](https://discord.gg/kxQvMDJBTN)** for bug reports, questions and release pings.
 >
-> ☕ [Support the backports on Ko-fi](https://ko-fi.com/exiledradio).
->
 > 🧩 [Tested mods and known conflicts](https://github.com/ExiledRadio/BackportCore/blob/main/docs/COMPATIBILITY.md): what works with the backports, by version.
 
 ***
@@ -43,11 +41,11 @@ Data packs made for 1.13 to 26.x work in 1.12.2. A pack can bring:
 
 ### Using them
 
-*   **Data Packs** is a new button on Create New World. Pick packs, set their order, search, or drop files on the window.
+*   **Data Packs** is a new button on Create New World. Pick packs, set their order, search, or open the pack folder. On Cleanroom you can also drop files on the window.
 *   For every world, put packs in `config/backportcore/datapacks`. For one world, put them in its `datapacks` folder. Folders, `.zip` and `.jar` all work.
 *   World presets from packs show under World Type.
 *   `/reload`, `/datapack list`, `enable` and `disable` work. `/datapack report` lists what was read and what wasn't.
-*   **One-click resource packs.** When a data pack needs a resource pack for its pictures, models or sounds, a chat message says so. One click gets it from Modrinth and turns it on.
+*   **One-click resource packs.** When a data pack needs a resource pack for its pictures, models or sounds, a chat message says so. One click gets it through Modrinth's API and turns it on. Nothing is downloaded before the click.
 *   **Join without Core.** On a server, players need none of its packs, and players without Backport Core can join too, even on unmodded 1.12.2, if no other mod on the server needs the client.
 *   Big packs load fast: a server with 23 of them opens its world in a few seconds.
 
@@ -97,12 +95,26 @@ What Core does for them:
 
 ***
 
+## Modern sounds
+
+The backports' modern sounds and music are Mojang's own files. From 1.9.1 they aren't in Core's jar.
+
+*   In your first world, a chat message offers to download them, with the size. Nothing is downloaded before you click.
+*   They come from Mojang's own server, `resources.download.minecraft.net`. Each file is checked, and they are kept in `backportcore/assets` in the game folder.
+*   If your launcher already has a sound, Core uses that copy.
+*   Until you download them, some blocks, mobs and songs are silent or sound as in 1.12.2.
+*   `[Don't ask again]` turns the message off. The setting is Mojang Sounds: Ask, Always or Off.
+*   Servers download nothing.
+
+***
+
 ## In game
 
 ### Resource packs and looks
 
 *   **Resource packs made for 1.13 to 26.x work** (1.8.0): textures, models, sounds, fonts, and OptiFine connected textures.
 *   **Screen effects and core shaders** from current packs work (new in 1.9.0). Several effects show at once.
+*   **Vanilla's own shader files**: some packs need them. Core reads them from that Minecraft version in your launcher, or tells you in chat which version to install.
 *   **Item models** picked by custom model data or item definitions work (new in 1.9.0).
 *   **Modern textures**: vanilla's textures follow the newest backport installed. Other mods' ores drawn on netherrack take the netherrack in use. Turn off Modern Textures to keep 1.12.2's look.
 
@@ -216,7 +228,7 @@ In 18 languages, config screen included: English, Spanish (Spain and Latin Ameri
 
 ## Install
 
-Drop `Backport-Core-1.9.0.jar` in `mods`. Delete any older version first (`Backport-Core-*.jar`, or the older `BackportCore-*.jar`), or the two copies will crash on startup with a duplicate mod id. The backports' new versions all need Core 1.9.0.
+Drop `Backport-Core-1.9.1.jar` in `mods`. Delete any older version first (`Backport-Core-*.jar`, or the older `BackportCore-*.jar`), or the two copies will crash on startup with a duplicate mod id. The backports' current versions need Core 1.9.0 or newer.
 
 ## Troubleshooting: search your log for...
 
@@ -238,16 +250,20 @@ Also by me: [Enchantment Recipes](https://www.curseforge.com/minecraft/mc-mods/r
 
 ## Credits
 
-**Original content: [Minecraft](https://www.minecraft.net), by [Mojang Studios](https://www.minecraft.net/en-us/about-minecraft).** Every feature this mod adds is from a later version of Minecraft. The textures, models, sounds, music and translations are Mojang's, taken from Minecraft's own game files, and remain theirs. The features' names and designs are Mojang's too.
+**Original content: [Minecraft](https://www.minecraft.net), by [Mojang Studios](https://www.minecraft.net/en-us/about-minecraft).** Every feature this mod adds is from a later version of Minecraft. The textures, models, structures and translations in the mod are Mojang's or based on Mojang's, and remain theirs. The sounds and music are Mojang's too: they aren't in Core's jar, and each player gets them from Mojang's server. The features' names and designs are Mojang's too.
 
 **How this mod differs from the original:** Minecraft's newer versions don't run on 1.12.2. This mod is a Forge mod for Minecraft 1.12.2 that reimplements those features on the older game, matching the newer versions as closely as it can. It is not a copy or port of another mod. Where 1.12.2 can't do something the same way, the description above says so.
 
 Data packs and resource packs belong to their authors. Core reads them; it doesn't include any.
 
-Packs shown in the pictures: [Tectonic](https://modrinth.com/datapack/tectonic) by Apollo (MIT), [Deeper Dark](https://modrinth.com/datapack/deeper_dark) by EMD123 (Apache-2.0), [Heaven Dimension](https://modrinth.com/datapack/heaven-dimension-fabric) by AnDragon (GPL-3.0), [LIMBO Dimension Datapack](https://modrinth.com/datapack/limbo-dimension-datapack) by Reppeti (CC-BY-4.0), [Bubblellaneous](https://modrinth.com/datapack/bubblellaneous) by bbfh (CC-BY-SA-4.0) and [Retro PS1 Shader](https://modrinth.com/resourcepack/retro-ps1-shader) by MairanGH (CC-BY-SA-4.0).
+Packs shown in the pictures: Tectonic by Apollo (MIT), Deeper Dark by EMD123 (Apache-2.0), Heaven Dimension by AnDragon (GPL-3.0), LIMBO Dimension Datapack by Reppeti ([CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/)), Bubblellaneous by bbfh ([CC-BY-SA-4.0](https://creativecommons.org/licenses/by-sa/4.0/)) and Retro PS1 Shader by MairanGH (CC-BY-SA-4.0).
 
 This is an unofficial fan project, made under Mojang's [Minecraft Usage Guidelines](https://www.minecraft.net/en-us/usage-guidelines). Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.
 
 The mod's own code is MIT licensed.
 
 Source: [https://github.com/ExiledRadio/BackportCore](https://github.com/ExiledRadio/BackportCore)
+
+***
+
+☕ [Support the backports on Ko-fi](https://ko-fi.com/exiledradio)

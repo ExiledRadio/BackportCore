@@ -903,16 +903,15 @@ public final class CoreConfig {
 
         @Config.Comment({
                 "When a resource pack's shaders or screen effects lean on vanilla's own shader files of the version",
-                "the pack is for, that version can be downloaded once from Mojang's server (23 to 43 MB). It is checked,",
-                "its shader files are kept in backportcore/vanilla-shaders, and the rest is deleted. While they are",
-                "missing, 1.12.2 draws what needs them. Packs that bring all their files need no download.",
-                "ASK (default): a chat message says so, and a click in it downloads them.",
-                "ALWAYS: they are downloaded without asking. OFF: no message and no download.",
+                "the pack is for, they are read from that version in your launcher's folder and kept in",
+                "backportcore/vanilla-shaders. If the launcher doesn't have that version, a chat message says which one",
+                "to install. Nothing is downloaded. Without the files, 1.12.2 draws what needs them.",
+                "Off: they are not read, and there is no message.",
                 "",
                 "Client only; a server ignores it."
         })
         @Setting.Client
-        public PackResourceMode vanillaShaderFiles = PackResourceMode.ASK;
+        public boolean vanillaShaderFiles = true;
 
         @Config.Comment({
                 "Some data packs give their items pictures that lie in a resource pack of their own. Without it those",

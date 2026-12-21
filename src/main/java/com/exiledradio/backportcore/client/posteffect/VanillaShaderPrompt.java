@@ -5,12 +5,7 @@ import com.exiledradio.backportcore.CoreConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
-import net.minecraft.util.text.TextFormatting;
-import net.minecraft.util.text.event.ClickEvent;
-import net.minecraft.util.text.event.HoverEvent;
-import net.minecraftforge.client.event.ClientChatEvent;
 import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -23,18 +18,16 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Asks in chat, once per version until other resource packs are picked, before {@link VanillaShaders} downloads anything: a click in the message
- * starts it. With {@code textures.vanillaShaderFiles} ALWAYS there is no question, with OFF no download.
+ * Says in chat, once per version until other resource packs are picked, that a pack needs a newer Minecraft's shader files
+ * and that installing that version in the launcher supplies them ({@link VanillaShaders}). Core downloads nothing for it.
  *
  * @since 1.9.1
  */
 @SideOnly(Side.CLIENT)
 public final class VanillaShaderPrompt {
 
-    /** What the click "runs"; it never leaves the client (Forge raises its chat event before a clicked command is sent). */
-    public static final String GET = "/backportcore:get-vanilla-shaders";
     private static final String TEXT = "backportcore.resourcepack.shaders.";
-    /** In the world this long before the question: a pack's shaders are tried one after another as things are drawn. */
+    /** In the world this long before the message: a pack's shaders are tried one after another as things are drawn. */
     private static final int WAIT = 60;
 
     /** For the client self-test: the last line put in chat. */
@@ -68,47 +61,19 @@ public final class VanillaShaderPrompt {
         if (need.isEmpty()) {
             return;
         }
-        CoreConfig.PackResourceMode mode = CoreConfig.textures.vanillaShaderFiles;
-        if (mode == CoreConfig.PackResourceMode.ALWAYS) {
-            VanillaShaders.allow();
-            return;
-        }
         if (!this.packs.equals(mc.gameSettings.resourcePacks)) {
             this.packs = new ArrayList<String>(mc.gameSettings.resourcePacks);
             this.told.clear();
         }
-        if (mode == CoreConfig.PackResourceMode.OFF || !this.told.addAll(need)) {
+        if (!CoreConfig.textures.vanillaShaderFiles || !this.told.addAll(need)) {
             return;
         }
         StringBuilder versions = new StringBuilder();
-        int size = 0;
         for (ChainFile.Era era : need) {
             versions.append(versions.length() == 0 ? "" : ", ").append(era.folder);
-            size += VanillaShaders.megabytes(era);
         }
-        ITextComponent click = new TextComponentTranslation(TEXT + "get");
-        click.getStyle().setColor(TextFormatting.GREEN).setUnderlined(true)
-                .setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, GET))
-                .setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, new TextComponentTranslation(TEXT + "get.info", size)));
-        say(new TextComponentTranslation(TEXT + "missing", versions.toString()).appendText(" ").appendSibling(click));
-    }
-
-    @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public void onChat(ClientChatEvent event) {
-        if (GET.equals(event.getMessage())) {
-            event.setMessage("");
-            if (CoreConfig.textures.vanillaShaderFiles != CoreConfig.PackResourceMode.OFF && VanillaShaders.allow()) {
-                say(new TextComponentTranslation(TEXT + "getting"));
-            }
-        }
-    }
-
-    /** From the download's thread. */
-    static void done(ChainFile.Era era, boolean ok) {
-        if (CoreConfig.textures.vanillaShaderFiles != CoreConfig.PackResourceMode.ASK) {
-            return; // the log says it
-        }
-        Minecraft.getMinecraft().addScheduledTask(() -> say(new TextComponentTranslation(TEXT + (ok ? "done" : "failed"), era.folder)));
+        say(new TextComponentTranslation(TEXT + "missing", versions.toString()).appendText(" ")
+                .appendSibling(new TextComponentTranslation(TEXT + "install", versions.toString())));
     }
 
     private static void say(ITextComponent text) {

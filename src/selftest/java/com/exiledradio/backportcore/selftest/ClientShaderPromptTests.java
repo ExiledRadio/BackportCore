@@ -5,7 +5,6 @@ import com.exiledradio.backportcore.client.posteffect.VanillaShaderPrompt;
 import com.exiledradio.backportcore.datapack.client.PackResourcesClient;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.resources.ResourcePackRepository;
 import net.minecraft.nbt.NBTTagCompound;
@@ -30,8 +29,8 @@ import java.util.zip.ZipOutputStream;
 
 /**
  * Dev only, environment variable {@code BACKPORTCORE_SHADERASK} with {@code runClient -Pselftest=all}: a resource pack for
- * 1.21.1 with half a core shader of its own. {@link VanillaShaderPrompt} must ask, nothing may come before the click, and
- * the files after it. Downloads Minecraft 1.21.1 from Mojang (27 MB).
+ * 1.21.1 with half a core shader of its own. When the launcher the run uses has 1.21.1, its files must be read from there with
+ * no message; when it does not, {@link VanillaShaderPrompt} must name the version and nothing may be made.
  */
 @SideOnly(Side.CLIENT)
 public final class ClientShaderPromptTests {
@@ -148,31 +147,20 @@ public final class ClientShaderPromptTests {
                 next();
                 break;
             case 1:
-                if (!VanillaShaderPrompt.lastSaid.isEmpty()) {
-                    check("the question names the version", VanillaShaderPrompt.lastSaid.contains("1.21.1"), VanillaShaderPrompt.lastSaid);
-                    mc.displayGuiScreen(new GuiChat());
-                    next();
-                } else if (this.ticks > 2400) {
-                    check("a question came", false, this.ticks);
-                    this.stage = 4;
-                }
-                break;
-            case 2:
-                if (this.ticks == 100) {
-                    check("nothing was downloaded before the click", files() == 0, files());
-                    this.shot = "shaderask-question";
-                } else if (this.ticks > 102) {
-                    mc.currentScreen.sendChatMessage(VanillaShaderPrompt.GET, false);
-                    next();
-                }
-                break;
-            case 3:
-                if (files() > 0 && new File(FILES, "1.21.1.zip").isFile() && this.ticks % 100 == 0 || this.ticks > 3600) {
-                    check("the shader files came, and nothing else stayed", files() == 1 && new File(FILES, "1.21.1.zip").length() < 2000000,
+                if (new File(FILES, "1.21.1.zip").isFile() && this.ticks % 100 == 0) {
+                    check("the launcher's shader files were read, and nothing else stayed", files() == 1 && new File(FILES, "1.21.1.zip").length() < 2000000,
                             java.util.Arrays.toString(FILES.list()) + " " + new File(FILES, "1.21.1.zip").length());
-                    check("the last line says so", VanillaShaderPrompt.lastSaid.contains("1.21.1"), VanillaShaderPrompt.lastSaid);
-                    this.shot = "shaderask-done";
-                    next();
+                    check("without a message", VanillaShaderPrompt.lastSaid.isEmpty(), VanillaShaderPrompt.lastSaid);
+                    this.shot = "shaderask-read";
+                    this.stage = 4;
+                } else if (!VanillaShaderPrompt.lastSaid.isEmpty()) {
+                    check("the message names the version", VanillaShaderPrompt.lastSaid.contains("1.21.1"), VanillaShaderPrompt.lastSaid);
+                    check("nothing was made", files() == 0, files());
+                    this.shot = "shaderask-message";
+                    this.stage = 4;
+                } else if (this.ticks > 2400) {
+                    check("the files or a message came", false, this.ticks);
+                    this.stage = 4;
                 }
                 break;
             case 4:

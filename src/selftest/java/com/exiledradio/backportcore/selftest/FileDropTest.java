@@ -1,7 +1,6 @@
 package com.exiledradio.backportcore.selftest;
 
 import com.exiledradio.backportcore.datapack.client.FileDrops;
-import com.exiledradio.backportcore.presentation.client.DarkTitleBar;
 
 import com.sun.jna.Function;
 import com.sun.jna.Memory;
@@ -49,7 +48,7 @@ final class FileDropTest {
         at.setInt(16, 1);
         at.write(20, b, 0, b.length);
         call("kernel32", "GlobalUnlock").invokeInt(new Object[] {handle});
-        call("user32", "PostMessageW").invokeInt(new Object[] {new Pointer(DarkTitleBar.windowHandle()), 0x233, handle, null});
+        call("user32", "PostMessageW").invokeInt(new Object[] {new Pointer(GameWindow.hwnd()), 0x233, handle, null});
     }
 
     private static Function call(String library, String name) {

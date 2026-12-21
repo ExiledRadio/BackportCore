@@ -19,8 +19,11 @@
 *   Fixed: a player pressed against a wall who mined the block at their feet could be forced to crawl in the open. The room to stand is now
     checked with the same small clearance as in 26.4.
 *   Fixed: with the 1.20 creative menu off, the copper sword was in the Tools tab. It is in Combat.
-*   Vanilla's shader files are downloaded from Mojang only after the player clicks a chat message (`textures.vanillaShaderFiles`: ASK, ALWAYS
-    or OFF, in place of `downloadVanillaShaders`; off there stays OFF).
+*   Vanilla's shader files are no longer downloaded: 1.9.0 fetched that version's client from Mojang. They are read from the version installed in
+    the launcher the game runs from (Mojang's, CurseForge's, Prism, MultiMC), checked by SHA-1. If it is not installed, a chat message names the
+    version to install (`textures.vanillaShaderFiles`, in place of `downloadVanillaShaders`; off there stays off). CurseForge's file policy of
+    December 16, 2026 allows no jar downloads from other places.
+*   The dark title bar is gone (Core 1.4.5 to 1.9.0, Windows only). It read Windows' app mode from the registry, which the same policy forbids.
 *   Files can no longer be dropped on the Data Packs screen on Forge, only on Cleanroom. It took a Windows message hook
     (`SetWindowsHookEx`), which virus scanners may flag. The pack folder button does the same.
 *   Security: a data pack's file path sent by a server is ignored (`PackResourcesClient.fromElsewhere`). A hostile server could have made the

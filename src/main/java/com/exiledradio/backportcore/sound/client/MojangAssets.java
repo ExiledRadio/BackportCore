@@ -2,9 +2,6 @@ package com.exiledradio.backportcore.sound.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParser;
 
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.client.event.GuiOpenEvent;
@@ -30,7 +27,6 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -51,13 +47,13 @@ import java.util.zip.ZipFile;
  * backports' jars (since Core 1.9.1).
  *
  * <p>{@code /backportcore/mojang_sounds.txt} (written by {@code tools/mojang_sounds/generate.py}) lists every sound
- * file of the family that is one of Mojang's, byte for byte: the release whose asset index lists it, its SHA-1 and
- * size, and the backport's name for it ({@code namespace/path under sounds/}). The releases are pinned per Core
+ * file of the family that is one of Mojang's, byte for byte: the release it is from, its SHA-1 and size, and the
+ * backport's name for it ({@code namespace/path under sounds/}). The releases are pinned per Core
  * release, so a Minecraft update never changes a sound. At the first screen a background thread looks which files of
  * the installed mods neither their jars, this game folder nor the launcher's {@code assets/objects} hold. For those the
  * player is asked ({@link MojangSoundPrompt}); nothing is sent or downloaded before the click, unless
- * {@code assets.sounds} is ALWAYS. The download reads Mojang's version list, each pinned release's JSON and asset index,
- * and gets the files from {@code resources.download.minecraft.net}, several at a time, each checked against its SHA-1.
+ * {@code assets.sounds} is ALWAYS. The files come from {@code resources.download.minecraft.net}, where a file's
+ * address is its SHA-1: no address is read from a server. Several come at a time, each checked against its SHA-1.
  * They go to {@code backportcore/assets} in the game folder. {@link MojangSoundPack} serves the files under the
  * backports' names; a file that is missing leaves the sound to 1.12.2's own.
  *
@@ -69,21 +65,17 @@ import java.util.zip.ZipFile;
 @SideOnly(Side.CLIENT)
 public final class MojangAssets {
 
-    static final String HOST = "resources.download.minecraft.net";
-    /** The only servers anything here talks to. */
-    private static final Set<String> HOSTS = new HashSet<String>(Arrays.asList(HOST, "piston-meta.mojang.com"));
-    private static final String MANIFEST = "https://piston-meta.mojang.com/mc/game/version_manifest_v2.json";
+    /** Mojang's sound files, by SHA-1: the only address anything here talks to. */
+    private static final String SERVER = "https://resources.download.minecraft.net/";
     private static final String LIST = "/backportcore/mojang_sounds.txt";
     private static final int THREADS = 6;
 
     /** One file of the list. */
     static final class Row {
-        final String version;
         final String hash;
         final long size;
 
-        Row(String version, String hash, long size) {
-            this.version = version;
+        Row(String hash, long size) {
             this.hash = hash;
             this.size = size;
         }
@@ -170,7 +162,7 @@ public final class MojangAssets {
                 int slash = p[3].indexOf('/');
                 String ns = p[3].substring(0, slash);
                 if (mods.contains(ns)) {
-                    out.put(ns + ":sounds/" + p[3].substring(slash + 1), new Row(p[0], p[1], Long.parseLong(p[2])));
+                    out.put(ns + ":sounds/" + p[3].substring(slash + 1), new Row(p[1], Long.parseLong(p[2])));
                 }
             }
         } catch (IOException | RuntimeException e) {
@@ -181,18 +173,19 @@ public final class MojangAssets {
 
     /** The running launcher's {@code assets/objects}: read, never written. */
     private static List<File> findObjectDirs() {
-        if (!"false".equals(System.getProperty("backportcore.assetsReuse"))) {
-            try {
-                File assets = (File) ReflectionHelper.findField(Minecraft.class, "fileAssets", "field_110446_Y").get(Minecraft.getMinecraft());
-                File objects = assets == null ? null : new File(assets, "objects");
-                if (objects != null && objects.isDirectory()) {
-                    return Collections.singletonList(objects.getAbsoluteFile());
-                }
-            } catch (Exception | LinkageError ignored) {
-                // Unusual launchers: the cache alone.
-            }
+        File assets = "false".equals(System.getProperty("backportcore.assetsReuse")) ? null : launcherAssets();
+        File objects = assets == null ? null : new File(assets, "objects");
+        return objects != null && objects.isDirectory() ? Collections.singletonList(objects.getAbsoluteFile()) : Collections.<File>emptyList();
+    }
+
+    /** @return the assets folder the launcher started the game with, or null with an unusual launcher */
+    @Nullable
+    public static File launcherAssets() {
+        try {
+            return (File) ReflectionHelper.findField(Minecraft.class, "fileAssets", "field_110446_Y").get(Minecraft.getMinecraft());
+        } catch (Exception | LinkageError e) {
+            return null;
         }
-        return Collections.emptyList();
     }
 
     /** Once per start: looks what is missing. Reads this PC only. */
@@ -314,30 +307,12 @@ public final class MojangAssets {
 
     /** @return whether every file came */
     private static boolean run(Map<String, Row> need) {
-        Map<String, Set<String>> listed;
-        try {
-            listed = indexes(need);
-        } catch (IOException | RuntimeException e) {
-            BackportCore.LOGGER.info("Mojang sounds: Mojang's servers can't be reached ({}); {} files are still missing, "
-                    + "and their sounds play as 1.12.2 has them", e.toString(), need.size());
-            return false;
-        }
-        List<Row> todo = new ArrayList<Row>();
-        int unlisted = 0;
-        for (Row row : need.values()) {
-            Set<String> hashes = listed.get(row.version);
-            if (hashes != null && hashes.contains(row.hash)) {
-                todo.add(row);
-            } else {
-                unlisted++;
-            }
-        }
         AtomicInteger done = new AtomicInteger();
         AtomicInteger failed = new AtomicInteger();
         AtomicLong bytes = new AtomicLong();
         long began = System.nanoTime();
         ExecutorService pool = Executors.newFixedThreadPool(THREADS, MojangAssets::thread);
-        for (Row row : todo) {
+        for (Row row : need.values()) {
             pool.execute(() -> {
                 try {
                     download(row);
@@ -345,7 +320,7 @@ public final class MojangAssets {
                     bytes.addAndGet(row.size);
                 } catch (IOException | RuntimeException e) {
                     if (failed.incrementAndGet() == 1) {
-                        BackportCore.LOGGER.debug("Mojang sounds: {} failed ({})", row.hash, e.toString());
+                        BackportCore.LOGGER.info("Mojang sounds: a file could not be downloaded ({})", e.toString());
                     }
                 }
             });
@@ -356,16 +331,13 @@ public final class MojangAssets {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        BackportCore.LOGGER.info("Mojang sounds: downloaded {} files ({} MB) in {} s from {} (Minecraft {}'s asset indexes, "
-                        + "piston-meta.mojang.com) into {}; {} failed{}",
-                done.get(), String.format(Locale.ROOT, "%.1f", bytes.get() / 1e6), (System.nanoTime() - began) / 1_000_000_000L,
-                HOST, String.join(", ", listed.keySet()), cache, failed.get(),
-                unlisted > 0 ? "; " + unlisted + " not in Mojang's indexes" : "");
+        BackportCore.LOGGER.info("Mojang sounds: downloaded {} files ({} MB) in {} s from {} into {}; {} failed", done.get(),
+                String.format(Locale.ROOT, "%.1f", bytes.get() / 1e6), (System.nanoTime() - began) / 1_000_000_000L, SERVER, cache, failed.get());
         if (done.get() > 0 && missed) {
             reloadPending = true;
             Minecraft.getMinecraft().addScheduledTask(MojangAssets::reloadSounds);
         }
-        return failed.get() == 0 && unlisted == 0;
+        return failed.get() == 0;
     }
 
     /** The sounds read again, as F3 + T does, so the files just downloaded play now. */
@@ -382,56 +354,6 @@ public final class MojangAssets {
         BackportCore.LOGGER.info("Mojang sounds: sounds read again with the downloaded files");
     }
 
-    /** @return each pinned release that the needed files name, to the hashes its asset index lists */
-    private static Map<String, Set<String>> indexes(Map<String, Row> need) throws IOException {
-        Set<String> versions = new HashSet<String>();
-        for (Row r : need.values()) {
-            versions.add(r.version);
-        }
-        JsonObject manifest = json(get(MANIFEST));
-        Map<String, Set<String>> out = new LinkedHashMap<String, Set<String>>();
-        for (JsonElement v : manifest.getAsJsonArray("versions")) {
-            JsonObject o = v.getAsJsonObject();
-            String id = o.get("id").getAsString();
-            if (!versions.contains(id)) {
-                continue;
-            }
-            byte[] meta = get(o.get("url").getAsString());
-            check(meta, o.get("sha1").getAsString(), id + ".json");
-            JsonObject index = json(meta).getAsJsonObject("assetIndex");
-            byte[] idx = index(index.get("id").getAsString(), index.get("sha1").getAsString(), index.get("url").getAsString());
-            Set<String> hashes = new HashSet<String>();
-            for (Map.Entry<String, JsonElement> e : json(idx).getAsJsonObject("objects").entrySet()) {
-                hashes.add(e.getValue().getAsJsonObject().get("hash").getAsString());
-            }
-            out.put(id, hashes);
-        }
-        return out;
-    }
-
-    /** An asset index: the cache's or a launcher's copy when its SHA-1 matches, else Mojang's, kept in the cache. */
-    private static byte[] index(String id, String sha1, String url) throws IOException {
-        List<File> places = new ArrayList<File>();
-        places.add(new File(cache, "indexes" + File.separator + id + ".json"));
-        for (File objects : objectDirs) {
-            places.add(new File(objects.getParentFile(), "indexes" + File.separator + id + ".json"));
-        }
-        for (File f : places) {
-            if (f.isFile()) {
-                byte[] b = Files.readAllBytes(f.toPath());
-                if (sha1(b).equals(sha1)) {
-                    return b;
-                }
-            }
-        }
-        byte[] b = get(url);
-        check(b, sha1, "asset index " + id);
-        File f = places.get(0);
-        f.getParentFile().mkdirs();
-        Files.write(f.toPath(), b);
-        return b;
-    }
-
     private static void download(Row row) throws IOException {
         File target = new File(cache, "objects" + File.separator + row.hash.substring(0, 2) + File.separator + row.hash);
         target.getParentFile().mkdirs();
@@ -442,7 +364,7 @@ public final class MojangAssets {
         } catch (Exception e) {
             throw new IOException(e);
         }
-        HttpURLConnection c = open("https://" + HOST + "/" + row.hash.substring(0, 2) + "/" + row.hash);
+        HttpURLConnection c = open(SERVER + row.hash.substring(0, 2) + "/" + row.hash);
         try (InputStream in = c.getInputStream(); OutputStream out = Files.newOutputStream(part.toPath())) {
             byte[] buf = new byte[16384];
             int n;
@@ -465,11 +387,7 @@ public final class MojangAssets {
     }
 
     private static HttpURLConnection open(String url) throws IOException {
-        URL u = new URL(url);
-        if (!"https".equals(u.getProtocol()) || !HOSTS.contains(u.getHost())) {
-            throw new IOException("not one of Mojang's servers: " + u.getHost());
-        }
-        HttpURLConnection c = (HttpURLConnection) u.openConnection(Minecraft.getMinecraft().getProxy());
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(Minecraft.getMinecraft().getProxy());
         c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(10_000);
         c.setReadTimeout(20_000);
@@ -480,39 +398,6 @@ public final class MojangAssets {
             throw new IOException("HTTP " + code + " for " + url);
         }
         return c;
-    }
-
-    private static byte[] get(String url) throws IOException {
-        HttpURLConnection c = open(url);
-        try (InputStream in = c.getInputStream()) {
-            java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-            byte[] buf = new byte[16384];
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                out.write(buf, 0, n);
-            }
-            return out.toByteArray();
-        } finally {
-            c.disconnect();
-        }
-    }
-
-    private static JsonObject json(byte[] b) {
-        return new JsonParser().parse(new String(b, StandardCharsets.UTF_8)).getAsJsonObject();
-    }
-
-    private static void check(byte[] b, String sha1, String what) throws IOException {
-        if (!sha1(b).equals(sha1)) {
-            throw new IOException(what + " does not match its SHA-1");
-        }
-    }
-
-    private static String sha1(byte[] b) {
-        try {
-            return hex(MessageDigest.getInstance("SHA-1").digest(b));
-        } catch (Exception e) {
-            throw new IllegalStateException(e);
-        }
     }
 
     private static String hex(byte[] d) {

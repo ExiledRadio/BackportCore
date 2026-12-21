@@ -64,8 +64,7 @@ public final class ConfigImport {
     }
 
     /**
-     * 1.9.0's {@code downloadVanillaShaders} (on or off) became {@code vanillaShaderFiles} (ASK, ALWAYS, OFF) in 1.9.1. Off
-     * stays OFF. On was the default, so it says nothing about what the player wants: they are asked.
+     * 1.9.0's {@code downloadVanillaShaders} became {@code vanillaShaderFiles} in 1.9.1, which downloads nothing. Off stays off.
      */
     public static void vanillaShaderFiles() {
         File dir = Loader.instance().getConfigDir();
@@ -79,7 +78,7 @@ public final class ConfigImport {
             if (config.hasCategory(textures) && config.getCategory(textures).containsKey("downloadVanillaShaders")
                     && !config.getCategory(textures).containsKey("vanillaShaderFiles")
                     && !config.getCategory(textures).get("downloadVanillaShaders").getBoolean(true)) {
-                CoreConfig.textures.vanillaShaderFiles = CoreConfig.PackResourceMode.OFF;
+                CoreConfig.textures.vanillaShaderFiles = false;
             }
         } catch (RuntimeException e) {
             BackportCore.LOGGER.warn("Couldn't read downloadVanillaShaders from {}; using the default.", file.getName(), e);
