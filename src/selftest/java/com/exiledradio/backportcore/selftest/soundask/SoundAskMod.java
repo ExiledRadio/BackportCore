@@ -216,6 +216,14 @@ public final class SoundAskMod {
                 if (this.ticks % 20 == 10 && this.ticks / 20 < PLAY.length) {
                     play(mc, PLAY[this.ticks / 20]);
                 }
+                // The sound thread starts it some ticks later: looked at each tick until the next one.
+                if (playing != null && mc.getSoundHandler().isSoundPlaying(playing)) {
+                    say("plays " + playingName + ": true");
+                    playing = null;
+                } else if (playing != null && this.ticks % 20 == 8) {
+                    say("plays " + playingName + ": false");
+                    playing = null;
+                }
                 if (this.ticks > Math.max(STAY, 20 * PLAY.length + 20)) {
                     say("in the world at the end: " + (mc.world != null) + ", another player seen: " + (this.others > 0));
                     quit(mc);
@@ -230,14 +238,17 @@ public final class SoundAskMod {
         return net.minecraft.client.resources.I18n.format("backportcore.mojangsounds." + key);
     }
 
+    private static PositionedSoundRecord playing;
+    private static String playingName;
+
     private static void play(Minecraft mc, String event) {
         SoundEvent e = ForgeRegistries.SOUND_EVENTS.getValue(new ResourceLocation(event));
         if (e == null) {
             return;
         }
-        PositionedSoundRecord r = PositionedSoundRecord.getMasterRecord(e, 1.0F);
-        mc.getSoundHandler().playSound(r);
-        say("plays " + event + ": " + mc.getSoundHandler().isSoundPlaying(r));
+        playing = PositionedSoundRecord.getMasterRecord(e, 1.0F);
+        playingName = event;
+        mc.getSoundHandler().playSound(playing);
     }
 
     /** Clicks the part of a chat line that runs the command, as the chat screen does. */

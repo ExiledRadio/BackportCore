@@ -69,6 +69,8 @@ public final class MojangAssets {
     private static final String SERVER = "https://resources.download.minecraft.net/";
     private static final String LIST = "/backportcore/mojang_sounds.txt";
     private static final int THREADS = 6;
+    /** This many failures with no file between them: the connection is gone, and the rest is not tried. */
+    private static final int GIVE_UP = 12;
 
     /** One file of the list. */
     static final class Row {
@@ -309,16 +311,23 @@ public final class MojangAssets {
     private static boolean run(Map<String, Row> need) {
         AtomicInteger done = new AtomicInteger();
         AtomicInteger failed = new AtomicInteger();
+        AtomicInteger inARow = new AtomicInteger();
         AtomicLong bytes = new AtomicLong();
         long began = System.nanoTime();
         ExecutorService pool = Executors.newFixedThreadPool(THREADS, MojangAssets::thread);
         for (Row row : need.values()) {
             pool.execute(() -> {
+                if (inARow.get() >= GIVE_UP) {
+                    failed.incrementAndGet();
+                    return;
+                }
                 try {
                     download(row);
+                    inARow.set(0);
                     done.incrementAndGet();
                     bytes.addAndGet(row.size);
                 } catch (IOException | RuntimeException e) {
+                    inARow.incrementAndGet();
                     if (failed.incrementAndGet() == 1) {
                         BackportCore.LOGGER.info("Mojang sounds: a file could not be downloaded ({})", e.toString());
                     }
