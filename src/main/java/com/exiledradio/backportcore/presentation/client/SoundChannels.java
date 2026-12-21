@@ -20,6 +20,11 @@ import paulscode.sound.SoundSystemConfig;
  * sources (255 with OpenAL Soft) and splits them as {@code ChannelAccess}/{@code Library.init} do: the square root,
  * clamped to 2..8, for streaming, the rest, clamped to 8..255, for sounds. That is 8 and 247.
  *
+ * <p>Not all of them here. 1.14 makes a source when a sound needs one and gives it back; paulscode makes every channel's
+ * source as it starts and keeps it, so 247 and 8 left nothing for mods that make their own. Immersive Vehicles, refused
+ * a source ten times, goes silent until the game restarts. So half of the 255 stay free: 119 for sounds, still four
+ * times 1.12.2's.
+ *
  * <p>Applied while the newest installed version is 1.14 or later, before the sound system starts (Forge's
  * {@link SoundSetupEvent}, after every mod's pre-init). A version registered later than that gets it at Core's init,
  * which restarts a sound system already running.
@@ -27,8 +32,8 @@ import paulscode.sound.SoundSystemConfig;
 @SideOnly(Side.CLIENT)
 public final class SoundChannels {
 
-    /** 1.14's split of OpenAL Soft's 255 sources. */
-    public static final int NORMAL = 247;
+    /** Of OpenAL Soft's 255 sources; the other 128 are for mods that play sounds by themselves. */
+    public static final int NORMAL = 119;
     public static final int STREAMING = 8;
 
     private SoundChannels() {
@@ -50,7 +55,7 @@ public final class SoundChannels {
         }
         SoundSystemConfig.setNumberNormalChannels(NORMAL);
         SoundSystemConfig.setNumberStreamingChannels(STREAMING);
-        BackportCore.LOGGER.info("Sound: 1.14's channels ({} for sounds, {} streamed) for {}", NORMAL, STREAMING, Presentation.newest());
+        BackportCore.LOGGER.info("Sound: more channels, as since 1.14 ({} for sounds, {} streamed) for {}", NORMAL, STREAMING, Presentation.newest());
         return true;
     }
 
