@@ -1,5 +1,6 @@
 # 1.9.1
 
+*   Higher FPS under water, and near growing kelp.
 *   Less memory used by worlds with many villages, trial chambers and other jigsaw structures.
 *   Fixed: with Multi-Core, new land with waterlogged blocks or data pack biomes could break mod packets.
 *   Fixed: a silent exit at launch on some launchers (GravitLauncher), and a crash at launch with Essential.

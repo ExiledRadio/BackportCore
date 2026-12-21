@@ -58,6 +58,7 @@ public final class LightEngineClient {
 
     @SubscribeEvent
     public void tick(TickEvent.ClientTickEvent event) {
+        LightShapes.forget();
         if (event.phase == TickEvent.Phase.START) {
             WorldClient world = Minecraft.getMinecraft().world;
             if (world != this.seen) {

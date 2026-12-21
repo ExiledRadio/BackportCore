@@ -127,6 +127,7 @@ public final class SelfTestRunner {
                     case "patches": PatchTests.schedule(); break;
                     case "builtinwater": scheduleBuiltinWater(); break;
                     case "builtinwaterreload": BuiltinWaterTests.scheduleReload(); break;
+                    case "calmwater": CalmWaterTests.schedule(); break;
                     case "waterbench": WaterBenchTests.schedule(); break;
                     case "poses": PoseTests.schedule(); CrawlTests.schedule(); SwimTests.schedule(); MechanicsTests.schedule(); break;
                     case "swim": PoseTests.schedule(); CrawlTests.schedule(); SwimTests.schedule(); break;
@@ -207,6 +208,7 @@ public final class SelfTestRunner {
         }
         scheduleFluidloggedWater(true, true);
         scheduleBuiltinWater();
+        CalmWaterTests.schedule();
         DuplicateTests.schedule();
         StructureTests.schedule();
         DataStructureTests.schedule();
