@@ -18,6 +18,13 @@ import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL15;
+import org.lwjgl.opengl.GL20;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.opengl.GLContext;
+
 import java.io.IOException;
 import java.lang.reflect.Field;
 
@@ -208,6 +215,7 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
         Framebuffer main = this.mc.getFramebuffer();
         GlStateManager.clear(16640);
         main.bindFramebuffer(true);
+        plainState();
         GlStateManager.matrixMode(5889);
         GlStateManager.loadIdentity();
         GlStateManager.ortho(0.0D, resolution.getScaledWidth_double(), resolution.getScaledHeight_double(), 0.0D, 1000.0D, 3000.0D);
@@ -230,6 +238,72 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
         this.mc.updateDisplay();
         savingFrames++;
         Thread.yield();
+    }
+
+    private static boolean stateTold;
+
+    /**
+     * The texture state a GUI frame starts from, for a frame drawn outside the game loop: the menu's last in-world frame
+     * may leave behind what the next world frame would set over, and "Saving world" comes before any. Unit 0 active, its
+     * texture on and unbound, the light map's unit off, both texture matrices plain, no program, no vertex buffer or array.
+     * GL itself is read and set, then GlStateManager, so its cache agrees. What was off is told once.
+     */
+    static void plainState() {
+        StringBuilder off = new StringBuilder();
+        try {
+            int unit = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+            if (unit != OpenGlHelper.defaultTexUnit) {
+                off.append(" active texture unit ").append(unit - GL13.GL_TEXTURE0).append(';');
+            }
+            OpenGlHelper.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+            GlStateManager.setActiveTexture(OpenGlHelper.lightmapTexUnit);
+            if (GL11.glIsEnabled(GL11.GL_TEXTURE_2D)) {
+                off.append(" light map texture on;");
+            }
+            GL11.glDisable(GL11.GL_TEXTURE_2D);
+            GlStateManager.disableTexture2D();
+            plainTextureMatrix(off, "light map");
+            OpenGlHelper.setActiveTexture(OpenGlHelper.defaultTexUnit);
+            GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
+            plainTextureMatrix(off, "texture");
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+            GlStateManager.enableTexture2D();
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, 0);
+            GlStateManager.bindTexture(0);
+            if (GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM) != 0) {
+                off.append(" program ").append(GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM)).append(" in use;");
+                OpenGlHelper.glUseProgram(0);
+            }
+            if (GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING) != 0) {
+                off.append(" vertex buffer bound;");
+                OpenGlHelper.glBindBuffer(OpenGlHelper.GL_ARRAY_BUFFER, 0);
+            }
+            if (GLContext.getCapabilities().OpenGL30 && GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING) != 0) {
+                off.append(" vertex array bound;");
+                GL30.glBindVertexArray(0);
+            }
+        } catch (RuntimeException e) {
+            off.append(" (not all read: ").append(e).append(')');
+        }
+        if (off.length() > 0 && !stateTold) {
+            stateTold = true;
+            BackportCore.LOGGER.warn("Saving world: the last frame left GL state a GUI frame does not start from, now plain:{} (said once)", off);
+        }
+    }
+
+    /** Sets the active unit's texture matrix back to the identity, noting it if it was not. */
+    private static void plainTextureMatrix(StringBuilder off, String what) {
+        java.nio.FloatBuffer m = org.lwjgl.BufferUtils.createFloatBuffer(16);
+        GL11.glGetFloat(GL11.GL_TEXTURE_MATRIX, m);
+        for (int i = 0; i < 16; i++) {
+            if (m.get(i) != (i % 5 == 0 ? 1.0F : 0.0F)) {
+                off.append(' ').append(what).append(" matrix moved;");
+                break;
+            }
+        }
+        GlStateManager.matrixMode(GL11.GL_TEXTURE);
+        GlStateManager.loadIdentity();
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
     }
 
     @Override
