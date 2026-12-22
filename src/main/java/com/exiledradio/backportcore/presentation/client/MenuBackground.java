@@ -157,9 +157,13 @@ public final class MenuBackground {
         drawScreen(Minecraft.getMinecraft().currentScreen);
     }
 
-    /** {@code GuiScreen.drawWorldBackground}'s {@code drawGradientRect}: the gradient, or 1.20.5's in-world background. */
+    /**
+     * {@code GuiScreen.drawWorldBackground}'s {@code drawGradientRect}: the gradient, or 1.20.5's in-world background.
+     * Only for the screen that is open: a screen a mod draws itself over the HUD (Axiom's Alt menu, never the open one)
+     * keeps the gradient, as on its own version, since the blur and the depth stamped after it hid all it then drew.
+     */
     static void worldGradient(GuiScreen screen, int left, int top, int right, int bottom, int from, int to) {
-        if (active() && !transparent(screen)) {
+        if (active() && !transparent(screen) && screen == Minecraft.getMinecraft().currentScreen) {
             drawScreen(screen);
             return;
         }
