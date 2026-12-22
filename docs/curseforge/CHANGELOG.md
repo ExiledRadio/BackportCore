@@ -1,3 +1,8 @@
+# 1.9.2
+
+*   **With JEI or HEI, the potion effects beside the inventory no longer push JEI's items aside.** While JEI's item list is shown they are drawn as icons only (hover one for its name and time), as JEI does in today's Minecraft.
+*   New setting, Status Effects Beside Inventories (Look & Feel page): Auto, Right, Right with icons only, Left (1.12.2's place) or Hidden.
+
 # 1.9.1
 
 *   Higher FPS under water, and near growing kelp.

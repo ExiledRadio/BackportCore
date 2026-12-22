@@ -30,7 +30,9 @@ import java.util.UUID;
  * With four effects on, the survival inventory at the window's width, at a width where only compact (32 wide, icon
  * only) backgrounds fit, and at one where none fit: every background on screen, right of the inventory, compact when
  * narrow, and (with JEI or HEI on the class path: {@code -PwithMods=<jei jar>}) none of JEI's drawn items under one.
- * With the inventory look off, 1.12.2's left column and no area for JEI. Screenshots {@code effects-<case>[-jei].png}.
+ * With JEI's list shown the column is compact, as modern JEI has vanilla's. With the inventory look off, 1.12.2's left
+ * column, its area handed to JEI for the bookmarks. Then each {@code lookAndFeel.inventoryEffects}
+ * placement: RIGHT (full width even beside JEI), COMPACT, LEFT and HIDDEN. Screenshots {@code effects-<case>[-jei].png}.
  */
 final class ClientEffectsTests {
 
@@ -40,6 +42,7 @@ final class ClientEffectsTests {
     private static int wait;
     private static boolean added;
     private static boolean lookWas;
+    private static CoreConfig.InventoryEffectsPlacement placementWas;
     private static int drawnAt;
 
     private ClientEffectsTests() {
@@ -71,7 +74,9 @@ final class ClientEffectsTests {
                     Presentation.version("26.3");
                 }
                 lookWas = CoreConfig.lookAndFeel.inventory;
+                placementWas = CoreConfig.lookAndFeel.inventoryEffects;
                 CoreConfig.lookAndFeel.inventory = true;
+                CoreConfig.lookAndFeel.inventoryEffects = CoreConfig.InventoryEffectsPlacement.AUTO;
                 // 1.12.2 draws no effects while the recipe book is open.
                 mc.player.getRecipeBook().setGuiOpen(false);
                 mc.playerController.setGameType(GameType.SURVIVAL);
@@ -98,8 +103,14 @@ final class ClientEffectsTests {
                 GuiInventory gui = (GuiInventory) mc.currentScreen;
                 int room = gui.width - (gui.getGuiLeft() + gui.getXSize() + 2);
                 int[] a = checkPanel(mc, gui, "window width " + gui.width, 4);
-                check("effects: " + (room >= 120 ? "fitted to the text (room " + room + ")" : "compact (room " + room + ")"), a.length == 16
-                        && (room >= 120 ? a[2] > 32 : a[2] == 32 && a[6] == 32 && a[10] == 32 && a[14] == 32), Arrays.toString(a));
+                boolean jei = Loader.isModLoaded("jei");
+                if (jei) {
+                    check("effects: JEI handed Core its item list, and it is shown", InventoryEffects.itemListShown != null
+                            && InventoryEffects.itemListShown.getAsBoolean(), InventoryEffects.itemListShown);
+                }
+                boolean compact = jei || room < 120;
+                check("effects: " + (jei ? "compact beside JEI's item list (room " + room + ")" : room >= 120 ? "fitted to the text (room " + room + ")"
+                        : "compact (room " + room + ")"), a.length == 16 && (compact ? allCompact(a) : a[2] > 32), Arrays.toString(a));
                 List<Rectangle> drawn = jeiDrawn(gui, a, "wide", true);
                 shot(mc, "wide");
                 // A width with room for 32 to 119 pixels right of the inventory: only the compact form fits.
@@ -130,7 +141,7 @@ final class ClientEffectsTests {
                 int[] a = InventoryEffects.areas(gui);
                 check("effects: none under 32 pixels of room, and no area for JEI", a.length == 0 && InventoryEffects.lastBackgrounds.length == 0
                         && !InventoryEffects.canSeeEffects(gui), Arrays.toString(a));
-                // The inventory look off: 1.12.2's column left of a shifted inventory, which JEI 1.12 already knows.
+                // The inventory look off: 1.12.2's column left of the inventory, kept clear by JEI 1.12's bookmarks.
                 CoreConfig.lookAndFeel.inventory = false;
                 mc.displayGuiScreen(new GuiInventory(mc.player));
                 drawnAt = InventoryEffects.drawn;
@@ -140,15 +151,89 @@ final class ClientEffectsTests {
             }
             case 5: {
                 GuiInventory gui = (GuiInventory) mc.currentScreen;
-                check("effects, look off: 1.12.2's own draw, and no area of Core's for JEI", !VanillaRevisions.effectsBesideInventory()
-                        && InventoryEffects.areas(gui).length == 0 && InventoryEffects.drawn == drawnAt, InventoryEffects.drawn - drawnAt);
+                check("effects, look off: 1.12.2's own draw", !VanillaRevisions.effectsBesideInventory() && InventoryEffects.drawn == drawnAt,
+                        InventoryEffects.drawn - drawnAt);
+                checkLeft(gui, "look off");
                 shot(mc, "lookoff");
+                CoreConfig.lookAndFeel.inventory = true;
+                reopen(mc, CoreConfig.InventoryEffectsPlacement.RIGHT);
+                step = 6;
+                return;
+            }
+            case 6: {
+                GuiInventory gui = (GuiInventory) mc.currentScreen;
+                int room = gui.width - (gui.getGuiLeft() + gui.getXSize() + 2);
+                int[] a = checkPanel(mc, gui, "RIGHT", 4);
+                check("effects, RIGHT: names wherever they fit, even beside JEI's list (room " + room + ")", room < 120 ? allCompact(a) : a[2] > 32,
+                        Arrays.toString(a));
+                jeiDrawn(gui, a, "RIGHT", false);
+                shot(mc, "right");
+                reopen(mc, CoreConfig.InventoryEffectsPlacement.COMPACT);
+                step = 7;
+                return;
+            }
+            case 7: {
+                GuiInventory gui = (GuiInventory) mc.currentScreen;
+                int[] a = checkPanel(mc, gui, "COMPACT", 4);
+                check("effects, COMPACT: icons only", allCompact(a), Arrays.toString(a));
+                jeiDrawn(gui, a, "COMPACT", false);
+                shot(mc, "compact");
+                reopen(mc, CoreConfig.InventoryEffectsPlacement.LEFT);
+                step = 8;
+                return;
+            }
+            case 8: {
+                GuiInventory gui = (GuiInventory) mc.currentScreen;
+                check("effects, LEFT: 1.12.2's own draw in the newer look", VanillaRevisions.effectsBesideInventory() && InventoryEffects.drawn == drawnAt,
+                        InventoryEffects.drawn - drawnAt);
+                checkLeft(gui, "LEFT");
+                shot(mc, "left");
+                reopen(mc, CoreConfig.InventoryEffectsPlacement.HIDDEN);
+                step = 9;
+                return;
+            }
+            case 9: {
+                GuiInventory gui = (GuiInventory) mc.currentScreen;
+                check("effects, HIDDEN: none drawn, no area, the inventory centered", InventoryEffects.drawn == drawnAt
+                        && InventoryEffects.areas(gui).length == 0 && gui.getGuiLeft() == (gui.width - gui.getXSize()) / 2,
+                        (InventoryEffects.drawn - drawnAt) + " " + Arrays.toString(InventoryEffects.areas(gui)) + " left " + gui.getGuiLeft());
+                shot(mc, "hidden");
                 finish(mc);
                 return;
             }
             default:
                 finish(mc);
         }
+    }
+
+    /** Sets the placement and opens a new inventory, 20 ticks before the next step. */
+    private static void reopen(Minecraft mc, CoreConfig.InventoryEffectsPlacement placement) {
+        CoreConfig.lookAndFeel.inventoryEffects = placement;
+        mc.displayGuiScreen(new GuiInventory(mc.player));
+        drawnAt = InventoryEffects.drawn;
+        wait = 20;
+    }
+
+    private static boolean allCompact(int[] a) {
+        boolean all = a.length > 0;
+        for (int i = 0; i < a.length; i += 4) {
+            all &= a[i + 2] == 32;
+        }
+        return all;
+    }
+
+    /**
+     * 1.12.2's column: the four backgrounds 140 wide from {@code guiLeft - 124}, all handed to JEI. (1.12.2's survival
+     * inventory stays centered: its recipe book places it after the shift. The creative inventory moves right.)
+     */
+    private static void checkLeft(GuiInventory gui, String what) {
+        int[] a = InventoryEffects.areas(gui);
+        boolean left = a.length == 16;
+        for (int i = 0; left && i < a.length; i += 4) {
+            left = a[i] == gui.getGuiLeft() - 124 && a[i + 2] == 140 && a[i + 1] == gui.getGuiTop() + i / 4 * 33;
+        }
+        check("effects, " + what + ": 1.12.2's column left of the inventory, its area handed to JEI", left,
+                Arrays.toString(a) + " left " + gui.getGuiLeft());
     }
 
     /** The panel against the screen: drawn where {@code areas} says, on screen, right of the inventory. */
@@ -238,6 +323,9 @@ final class ClientEffectsTests {
 
     private static void finish(Minecraft mc) {
         CoreConfig.lookAndFeel.inventory = lookWas;
+        if (placementWas != null) {
+            CoreConfig.lookAndFeel.inventoryEffects = placementWas;
+        }
         if (added) {
             try {
                 java.lang.reflect.Field f = Presentation.class.getDeclaredField("VERSIONS");
