@@ -1159,7 +1159,10 @@ public final class DataStructures {
     /** {@code JigsawStructure.findGenerationPoint} and {@code JigsawPlacement.addPieces} up to the stub. */
     @Nullable
     static Choice stub(JigsawDef def, World world, int chunkX, int chunkZ, Random random, Probe probe) {
-        int height = def.startHeight.sample(random, terrain(world));
+        HeightProviders.Context terrain = terrain(world);
+        // Counted from the ground it is no height of the world: three blocks down is not moved up with today's deep ones.
+        int height = def.startHeight.sample(random, def.heightmap == null ? terrain
+                : new HeightProviders.Context(terrain.minY, terrain.height, terrain.seaLevel, true));
         HeightProviders.Context ctx = context(world);
         BlockPos position = new BlockPos(chunkX << 4, height, chunkZ << 4);
         Map<String, String> aliases = def.aliases.resolve(world.getSeed(), position);
