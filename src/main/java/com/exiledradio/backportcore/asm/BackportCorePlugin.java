@@ -93,6 +93,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             EntityBoxTransformer.class.getName(),
             CreatorModTransformer.class.getName(),
             PackAdvancementsTransformer.class.getName(),
+            AdvancementVisibilityTransformer.class.getName(),
             RecipeOrderTransformer.class.getName(),
             WorldRecipeBookTransformer.class.getName(),
             CreativeTabsTransformer.class.getName(),
