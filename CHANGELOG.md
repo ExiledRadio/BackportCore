@@ -1,3 +1,9 @@
+# 1.9.2
+
+*   Fixed: in a data pack's world with Dynamic Trees, the pack's trees stood in Dynamic Trees'. Where its biome list grows its own
+    (`cancelvanilla`), a pack's trees and big mushrooms now place nothing, its cacti too unless `vanillaCactusWorldGen` is on, and its huge
+    fungi where Dynamic Trees - Backport grows the Nether's forests. Biomes Dynamic Trees leaves alone keep the pack's trees. New chunks only.
+
 # 1.9.1
 
 *   Fixed: the game quit silently at launch on some launchers (GravitLauncher's), and crashed at launch with Essential installed.

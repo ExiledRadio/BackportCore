@@ -1,3 +1,7 @@
+# 1.9.2
+
+*   Fixed: data pack trees grew inside Dynamic Trees' trees. Only new chunks change.
+
 # 1.9.1
 
 *   Higher FPS under water, and near growing kelp.
