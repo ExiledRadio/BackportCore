@@ -8,7 +8,7 @@
 
 # Backport Core
 
-**Modern Minecraft for 1.12.2: data packs, resource packs and the library behind every update backport.**
+**Modern data packs and resource packs on 1.12.2, and the library behind every update backport.**
 
 Data packs made for 1.13 to 26.x work in 1.12.2 with Core installed. So do resource packs made for 1.13 to 26.x. Core also runs the update backports, from Update Aquatic (1.13) to Game Drops (26.x), and gives mod authors today's structures, tags, block shapes, attributes and saved data on 1.12.2.
 
@@ -22,7 +22,7 @@ Players: install it when a mod you use needs it, or to use modern data packs and
 
 ***
 
-## Data packs (new in 1.9.0)
+## Data packs from 1.13 to 26.x
 
 Data packs made for 1.13 to 26.x work in 1.12.2. A pack can bring:
 
@@ -33,11 +33,11 @@ Data packs made for 1.13 to 26.x work in 1.12.2. A pack can bring:
 *   **Custom items** with their own models, worn armor and wings, gliding, and gear for mobs.
 *   **Songs, paintings, armor trims, banner patterns and mob variants.** Any item can play a pack's song in a jukebox.
 
-![Tectonic by Apollo (MIT) reshapes terrain in a new 1.12.2 world](NEW:dp-overworld-biomes)
+![Tectonic by Apollo (MIT) reshapes terrain in a new 1.12.2 world](https://media.forgecdn.net/attachments/2460/976/dp-overworld-biomes-jpg.jpg)
 
-![The sky dimension from Heaven Dimension by AnDragon (GPL-3.0)](NEW:dp-dimension)
+![The sky dimension from Heaven Dimension by AnDragon (GPL-3.0)](https://media.forgecdn.net/attachments/2460/977/dp-dimension-jpg.jpg)
 
-![An ancient village from Deeper Dark by EMD123 (Apache-2.0), with night vision](NEW:dp-structure)
+![An ancient village from Deeper Dark by EMD123 (Apache-2.0), with night vision](https://media.forgecdn.net/attachments/2460/978/dp-structure-jpg.jpg)
 
 ### Using them
 
@@ -49,11 +49,11 @@ Data packs made for 1.13 to 26.x work in 1.12.2. A pack can bring:
 *   **Join without Core.** On a server, players need none of its packs, and players without Backport Core can join too, even on unmodded 1.12.2, if no other mod on the server needs the client.
 *   Big packs load fast: a server with 23 of them opens its world in a few seconds.
 
-![The Data Packs screen with Tectonic, Deeper Dark, Heaven Dimension and LIMBO selected](NEW:dp-data-packs-screen)
+![The Data Packs screen with Tectonic, Deeper Dark, Heaven Dimension and LIMBO selected](https://media.forgecdn.net/attachments/2460/979/dp-data-packs-screen-jpg.jpg)
 
-![Caves & Cliffs' Customize World screen with biomes from Deeper Dark, Heaven Dimension and LIMBO turned on](NEW:dp-customize-world)
+![Caves & Cliffs' Customize World screen with biomes from Deeper Dark, Heaven Dimension and LIMBO turned on](https://media.forgecdn.net/attachments/2460/980/dp-customize-world-jpg.jpg)
 
-![Bubblellaneous by bbfh (CC-BY-SA-4.0) asks for its resource pack: one click gets it](NEW:dp-resource-pack-message)
+![Bubblellaneous by bbfh (CC-BY-SA-4.0) asks for its resource pack: one click gets it](https://media.forgecdn.net/attachments/2460/981/dp-resource-pack-message-jpg.jpg)
 
 ### What they can't do here
 
@@ -118,7 +118,7 @@ The backports' modern sounds and music are Mojang's own files. From 1.9.1 they a
 *   **Item models** picked by custom model data or item definitions work (new in 1.9.0).
 *   **Modern textures**: vanilla's textures follow the newest backport installed. Other mods' ores drawn on netherrack take the netherrack in use. Turn off Modern Textures to keep 1.12.2's look.
 
-![The same view without and with a screen effect from Retro PS1 Shader by MairanGH (CC-BY-SA-4.0)](NEW:screen-effect-split)
+![The same view without and with a screen effect from Retro PS1 Shader by MairanGH (CC-BY-SA-4.0)](https://media.forgecdn.net/attachments/2460/982/screen-effect-split-jpg.jpg)
 
 ![Netherrack, Netherending Ores' nether ores and quartz with 1.12.2's textures (left) and the modern ones (right)](https://media.forgecdn.net/attachments/2338/794/nether-textures-compare-jpg.jpg)
 
@@ -228,7 +228,7 @@ In 18 languages, config screen included: English, Spanish (Spain and Latin Ameri
 
 ## Install
 
-Drop `Backport-Core-1.9.1.jar` in `mods`. Delete any older version first (`Backport-Core-*.jar`, or the older `BackportCore-*.jar`), or the two copies will crash on startup with a duplicate mod id. The backports' current versions need Core 1.9.0 or newer.
+Drop `Backport-Core-1.9.2.jar` in `mods`. Delete any older version first (`Backport-Core-*.jar`, or the older `BackportCore-*.jar`), or the two copies will crash on startup with a duplicate mod id. The backports' newest versions need Core 1.9.1.
 
 ## Troubleshooting: search your log for...
 
