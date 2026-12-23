@@ -48,6 +48,8 @@ public abstract class Tag<T> {
         final List<String> missing = new ArrayList<String>();
         /** The {@link Tags#generation()} it was read at. */
         int generation = -1;
+        /** The tags being read that this one leads back to: without their entries it is not whole, so it is not kept. */
+        final Set<String> loops = new LinkedHashSet<String>();
 
         void addWhole(T value) {
             this.whole.add(value);
@@ -177,10 +179,10 @@ public abstract class Tag<T> {
         }
         String key = this.registry + " #" + this.id;
         if (!visiting.add(key)) {
-            BackportCore.LOGGER.error("Tag #{} ({}) includes itself: {}.", this.id, this.registry, visiting);
             Contents<T> cycle = new Contents<T>();
             cycle.failed = true;
             cycle.missing.add("#" + this.id + " (a loop)");
+            cycle.loops.add(key);
             return cycle;
         }
         try {
@@ -188,8 +190,11 @@ public abstract class Tag<T> {
         } finally {
             visiting.remove(key);
         }
-        c.generation = gen;
-        this.contents = c;
+        c.loops.remove(key);
+        if (c.loops.isEmpty()) {
+            c.generation = gen;
+            this.contents = c;
+        }
         return c;
     }
 
@@ -205,8 +210,12 @@ public abstract class Tag<T> {
                 Tag<T> other = Tags.get(this.registry, e.id);
                 Contents<T> oc = other.contents(visiting);
                 found = oc.defined;
+                out.loops.addAll(oc.loops);
                 if (found) {
                     out.addAll(oc);
+                } else if (e.required && !oc.loops.isEmpty()) {
+                    // Two names of one thing may name each other when they need not be there (#c:foods/soup and #c:foods/soups).
+                    BackportCore.LOGGER.error("Tag #{} ({}) includes itself: {}.", e.id, this.registry, visiting);
                 }
             } else {
                 try {
