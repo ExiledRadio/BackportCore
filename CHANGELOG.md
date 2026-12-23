@@ -5,7 +5,8 @@
     fungi where Dynamic Trees - Backport grows the Nether's forests. Biomes Dynamic Trees leaves alone keep the pack's trees. New chunks only.
 *   Mojang's sounds are downloaded when the game starts, without asking. The setting is now `assets.downloadSounds` (ALWAYS, ASK or OFF;
     default ALWAYS) in place of `assets.sounds`, whose ASK every config had saved; an OFF there is kept. A download that fails at the main
-    menu is tried again in the world, and chat says so if it fails there too.
+    menu is tried again in the world, and chat says so if it fails there too. A downloaded file is opened when it plays, not when the
+    sounds load: reading 3,562 new files' sounds again took 15 s with the game standing still.
 
 # 1.9.1
 

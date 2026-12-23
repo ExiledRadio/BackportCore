@@ -99,7 +99,7 @@ What Core does for them:
 
 The backports' modern sounds and music are Mojang's own files. From 1.9.1 they aren't in Core's jar.
 
-*   Core downloads them by itself when the game starts, only once. It gets only the sounds your installed backports need.
+*   Core downloads them by itself when the game starts, only once. It gets only the sounds your installed backports need. With every backport installed that is about 210 MB, much of it music.
 *   They come from Mojang's own server, `resources.download.minecraft.net`. Each file is checked, and they are kept in `backportcore/assets` in the game folder.
 *   If your launcher already has a sound, Core uses that copy.
 *   Until they are there (no internet, for example), some blocks, mobs and songs are silent or sound as in 1.12.2.

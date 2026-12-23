@@ -1,6 +1,6 @@
 # 1.9.2
 
-*   **Modern sounds now download by themselves.** The game gets them from Mojang's server when it starts, only once. You no longer have to click a chat message. If you turned the download off, it stays off. Setting: Mojang Sounds (Always, Ask or Off).
+*   **Modern sounds now download by themselves.** The game gets them from Mojang's server when it starts, only once. (About 210 MB with every backport installed.) You no longer have to click a chat message. If you turned the download off, it stays off. Setting: Mojang Sounds (Always, Ask or Off).
 *   Fixed: data pack trees grew inside Dynamic Trees' trees. Only new chunks change.
 
 # 1.9.1

@@ -361,10 +361,11 @@ public final class MojangAssets {
         }
         reloadPending = false;
         missed = false;
+        long began = System.nanoTime();
         MissingSoundLog.clear();
         mc.getSoundHandler().onResourceManagerReload(mc.getResourceManager());
         SoundLevels.refresh();
-        BackportCore.LOGGER.info("Mojang sounds: sounds read again with the downloaded files");
+        BackportCore.LOGGER.info("Mojang sounds: sounds read again with the downloaded files in {} ms", (System.nanoTime() - began) / 1_000_000L);
     }
 
     private static void download(Row row) throws IOException {
@@ -421,8 +422,61 @@ public final class MojangAssets {
         return s.toString();
     }
 
-    /** For {@link MojangSoundPack}: opens a cached file. */
-    static InputStream open(File f) throws IOException {
-        return new FileInputStream(f);
+    /**
+     * For {@link MojangSoundPack}: a cached file, opened at the first read. When the sounds load, the game asks for a stream of every
+     * file of every sound, thousands of them, only to see that it is there, and closes it unread; opening them all took a
+     * freshly downloaded set 15 s with the game standing still (a virus scanner looks at each new file as it is opened).
+     */
+    static InputStream open(File f) {
+        return new OnRead(f);
+    }
+
+    private static final class OnRead extends InputStream {
+
+        private final File file;
+        private InputStream in;
+        private boolean closed;
+
+        OnRead(File file) {
+            this.file = file;
+        }
+
+        private InputStream in() throws IOException {
+            if (this.closed) {
+                throw new IOException("Stream closed");
+            }
+            if (this.in == null) {
+                this.in = new FileInputStream(this.file);
+            }
+            return this.in;
+        }
+
+        @Override
+        public int read() throws IOException {
+            return in().read();
+        }
+
+        @Override
+        public int read(byte[] b, int off, int len) throws IOException {
+            return in().read(b, off, len);
+        }
+
+        @Override
+        public long skip(long n) throws IOException {
+            return in().skip(n);
+        }
+
+        @Override
+        public int available() throws IOException {
+            return in().available();
+        }
+
+        @Override
+        public void close() throws IOException {
+            this.closed = true;
+            if (this.in != null) {
+                this.in.close();
+            }
+        }
     }
 }
