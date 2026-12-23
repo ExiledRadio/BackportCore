@@ -4,6 +4,9 @@
 *   Fixed: data pack trees grew inside Dynamic Trees' trees. Only new chunks change.
 *   **With JEI or HEI, the potion effects beside the inventory no longer push JEI's items aside.** While JEI's item list is shown they are drawn as icons only (hover one for its name and time), as JEI does in today's Minecraft.
 *   New setting, Status Effects Beside Inventories (Look & Feel page): Auto, Right, Right with icons only, Left (1.12.2's place) or Hidden.
+*   Fixed: other mods' animals and monsters didn't spawn in data pack worlds, sea creatures above all. They spawn in the data packs' biomes as in the 1.12.2 biome most like them.
+*   Fixed: at a render distance of 2 or 3, entering a world took a minute longer than it should: the loading screen waited for chunks that never come.
+*   Animals and other sounds of the world are no longer heard behind the loading screen.
 
 # 1.9.1
 

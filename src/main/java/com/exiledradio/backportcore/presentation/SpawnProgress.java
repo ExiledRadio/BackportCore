@@ -83,6 +83,9 @@ public final class SpawnProgress {
     private static volatile boolean playerStage;
     /** True once the first player has joined in the player stage: {@link #center} is then the player's chunk. */
     private static volatile boolean playerJoined;
+    /** That player, on the server, while recording. */
+    @Nullable
+    private static volatile EntityPlayerMP joined;
     /** The dimension the grid shows: the overworld, or the joining player's. */
     private static volatile int dimension;
     private static volatile long stageEnds;
@@ -108,6 +111,7 @@ public final class SpawnProgress {
         worldMade = false;
         playerStage = false;
         playerJoined = false;
+        joined = null;
         dimension = 0;
         prepared = SPAWN_RADIUS;
         last = null;
@@ -147,6 +151,7 @@ public final class SpawnProgress {
         }
         active = false;
         playerStage = false;
+        joined = null;
         CHUNKS.clear();
     }
 
@@ -180,7 +185,40 @@ public final class SpawnProgress {
         if (!isPlayerStage()) {
             return true;
         }
-        return playerJoined && fullAround(PLAYER_RADIUS) == (PLAYER_RADIUS * 2 + 1) * (PLAYER_RADIUS * 2 + 1);
+        return playerJoined && fullAround(PLAYER_RADIUS) >= fullable();
+    }
+
+    /**
+     * Whether a chunk near the joining player gets done at all. The server loads the square of its view radius around the
+     * player's chunk and no more, and 1.12.2 populates a chunk once those to its south and east are there: the last row
+     * there never is (short of other loading). And its idea of the player's chunk is a cast to int, one further than the
+     * client's in the first block of a chunk at negative coordinates. Both matter at a view radius of 3 only.
+     *
+     * @param edge 1 for a chunk that is sent to the player, 2 for one that is {@link LoadingStatus#FULL} (its neighbors done too)
+     */
+    public static boolean comes(int x, int z, int edge) {
+        EntityPlayerMP player = joined;
+        if (player == null) {
+            return true;
+        }
+        // PlayerChunkMap.addPlayer, which runs just after the join event, sets the managed position.
+        boolean managed = player.managedPosX != 0.0D || player.managedPosZ != 0.0D;
+        int px = (int) (managed ? player.managedPosX : player.posX) >> 4;
+        int pz = (int) (managed ? player.managedPosZ : player.posZ) >> 4;
+        int r = MathHelper.clamp(player.server.getPlayerList().getViewDistance(), 3, 32);
+        return x >= px - r + edge - 1 && x <= px + r - edge && z >= pz - r + edge - 1 && z <= pz + r - edge;
+    }
+
+    /** @return how many chunks of the joining player's 7 by 7 can become full: 49 but at a short render distance */
+    private static int fullable() {
+        ChunkPos c = center;
+        int n = 0;
+        for (int dx = -PLAYER_RADIUS; dx <= PLAYER_RADIUS; dx++) {
+            for (int dz = -PLAYER_RADIUS; dz <= PLAYER_RADIUS; dz++) {
+                n += c == null || comes(c.x + dx, c.z + dz, 2) ? 1 : 0;
+            }
+        }
+        return n;
     }
 
     /**
@@ -267,7 +305,7 @@ public final class SpawnProgress {
         int r = prepared;
         if (r < 0) {
             // LevelLoadProgressTracker: the server's start weighs 10, each of the player's 49 chunks 1.
-            int player = (PLAYER_RADIUS * 2 + 1) * (PLAYER_RADIUS * 2 + 1);
+            int player = fullable();
             if (!playerStage) {
                 return 0;
             }
@@ -424,6 +462,7 @@ public final class SpawnProgress {
                 dimension = world.provider.getDimension();
                 center = new ChunkPos(MathHelper.floor(entity.posX) >> 4, MathHelper.floor(entity.posZ) >> 4);
                 stageEnds = System.currentTimeMillis() + JOINED_WAIT_MS;
+                joined = (EntityPlayerMP) entity;
                 playerJoined = true;
             }
         }

@@ -55,6 +55,127 @@ public final class PackWorldCheck {
                 && WorldBiome.type("misc", net.minecraft.entity.passive.EntityPig.class) == null ? null : "the kinds 1.12.2 has";
     }
 
+    /** For {@link #otherMobs}: another mod's sea animal. */
+    public static final class Eel extends net.minecraft.entity.passive.EntitySquid {
+        public Eel(World world) {
+            super(world);
+        }
+    }
+
+    /** Another mod's mobs in the biomes the packs make: the sea's in every ocean, none on land, none twice. */
+    public static String otherMobs() {
+        net.minecraft.util.ResourceLocation name = new net.minecraft.util.ResourceLocation("sea_test", "eel");
+        if (net.minecraftforge.fml.common.registry.EntityRegistry.getEntry(Eel.class) == null) {
+            net.minecraftforge.registries.ForgeRegistry<net.minecraftforge.fml.common.registry.EntityEntry> all =
+                    (net.minecraftforge.registries.ForgeRegistry<net.minecraftforge.fml.common.registry.EntityEntry>)
+                            net.minecraftforge.fml.common.registry.ForgeRegistries.ENTITIES;
+            all.unfreeze();
+            all.register(new net.minecraftforge.fml.common.registry.EntityEntry(Eel.class, "eel").setRegistryName(name));
+            all.freeze();
+        }
+        net.minecraft.entity.EnumCreatureType water = net.minecraft.entity.EnumCreatureType.WATER_CREATURE;
+        net.minecraft.world.biome.Biome.SpawnListEntry eel = new net.minecraft.world.biome.Biome.SpawnListEntry(Eel.class, 7, 1, 2);
+        net.minecraft.world.biome.Biome[] seas = {net.minecraft.init.Biomes.OCEAN, net.minecraft.init.Biomes.DEEP_OCEAN};
+        for (net.minecraft.world.biome.Biome b : seas) {
+            b.getSpawnableList(water).add(eel);
+        }
+        try {
+            com.google.gson.JsonObject squid = new com.google.gson.JsonParser().parse("{\"temperature\":0.5,\"downfall\":0.5,\"spawners\":"
+                    + "{\"water_creature\":[{\"type\":\"minecraft:squid\",\"weight\":1,\"minCount\":1,\"maxCount\":4}]}}").getAsJsonObject();
+            java.util.Map<net.minecraft.entity.EnumCreatureType, java.util.List<net.minecraft.world.biome.Biome.SpawnListEntry>> file = WorldBiome.mobs(squid);
+            String got = "" + OtherMobs.added(java.util.Arrays.asList(seas), file);
+            if (!got.equals("{WATER_CREATURE=[" + eel + "]}")) {
+                return "two seas that both have it: " + got;
+            }
+            file.get(water).add(eel);
+            if (!OtherMobs.added(java.util.Arrays.asList(seas), file).isEmpty()) {
+                return "a pack that lists it itself: again";
+            }
+            if (!OtherMobs.added(java.util.Collections.singletonList(net.minecraft.init.Biomes.PLAINS), file).isEmpty()) {
+                return "plains";
+            }
+            if (!OtherMobs.from("minecraft:ocean", squid).contains(net.minecraft.init.Biomes.OCEAN)) {
+                return "ocean: " + OtherMobs.from("minecraft:ocean", squid);
+            }
+            return null;
+        } finally {
+            for (net.minecraft.world.biome.Biome b : seas) {
+                b.getSpawnableList(water).remove(eel);
+            }
+        }
+    }
+
+    /**
+     * In a world the packs make: every ocean but the frozen one gets a mob another mod put in the ocean, no land biome does.
+     *
+     * @return what is wrong, or null
+     */
+    public static String otherMobs(PackGenerator g, StringBuilder said) {
+        String wrong = otherMobs();
+        if (wrong != null) {
+            return wrong;
+        }
+        net.minecraft.entity.EnumCreatureType water = net.minecraft.entity.EnumCreatureType.WATER_CREATURE;
+        net.minecraft.world.biome.Biome.SpawnListEntry eel = new net.minecraft.world.biome.Biome.SpawnListEntry(Eel.class, 7, 1, 2);
+        net.minecraft.world.biome.Biome[] seas = {net.minecraft.init.Biomes.OCEAN, net.minecraft.init.Biomes.DEEP_OCEAN};
+        for (net.minecraft.world.biome.Biome b : seas) {
+            b.getSpawnableList(water).add(eel);
+        }
+        java.util.Set<String> oceans = PackWorlds.tag("worldgen/biome", "minecraft:is_ocean");
+        int with = 0;
+        int others = 0;
+        try {
+            for (com.exiledradio.backportcore.worldgen.pack.biome.PackBiome b : g.level.possible()) {
+                java.util.List<net.minecraft.world.biome.Biome.SpawnListEntry> list = OtherMobs.with(b).get(water);
+                boolean has = list != null && list.contains(eel);
+                if (has != (oceans.contains(b.id) && !b.id.equals("minecraft:frozen_ocean"))) {
+                    return b.id + (has ? " has it" : " lacks it") + ", from " + OtherMobs.from(b.id, b.json);
+                }
+                with += has ? 1 : 0;
+                others += !has && !OtherMobs.from(b.id, b.json).isEmpty() ? 1 : 0;
+            }
+            // What the game's own spawner asks (WorldEntitySpawner), at an ocean of this world.
+            g.mobs.clear();
+            net.minecraft.world.WorldServer w = g.world;
+            net.minecraft.util.math.BlockPos at = null;
+            for (int r = 0; r < 400 && at == null; r++) {
+                for (int i = -r; i <= r && at == null; i++) {
+                    for (int[] p : new int[][] {{i, -r}, {i, r}, {-r, i}, {r, i}}) {
+                        if (g.level.biome(p[0] * 64, 60, p[1] * 64).id.equals("minecraft:ocean")) {
+                            at = new net.minecraft.util.math.BlockPos(p[0] * 64, 60, p[1] * 64);
+                        }
+                    }
+                }
+            }
+            if (at == null) {
+                said.append("no ocean near; ");
+            } else {
+                int drawn = 0;
+                for (int i = 0; i < 1000; i++) {
+                    net.minecraft.world.biome.Biome.SpawnListEntry e = w.getSpawnListEntryForTypeAt(water, at);
+                    if (e != null && e.entityClass == Eel.class) {
+                        drawn++;
+                        if (!w.canCreatureTypeSpawnHere(water, e, at)) {
+                            return "the spawner turns it down at " + at;
+                        }
+                    }
+                }
+                if (drawn == 0) {
+                    return "never drawn at " + at + " in 1000";
+                }
+                said.append("drawn ").append(drawn).append(" of 1000 times at ").append(at).append("; ");
+            }
+        } finally {
+            g.mobs.clear();
+            for (net.minecraft.world.biome.Biome b : seas) {
+                b.getSpawnableList(water).remove(eel);
+            }
+        }
+        said.append(with).append(" oceans have it; ").append(others).append(" of the other ").append(g.level.possible().size() - with)
+                .append(" biomes take from one of this game's");
+        return null;
+    }
+
     /** @return the first blocks that differ, or null */
     public static String compare(PackGenerator g, int chunkX, int chunkZ, int side) {
         ExecutorService one = Executors.newFixedThreadPool(4);

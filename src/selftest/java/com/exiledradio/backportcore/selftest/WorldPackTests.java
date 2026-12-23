@@ -254,6 +254,8 @@ final class WorldPackTests {
             SelfTestRunner.check("worldpacks: biome numbers past 255, and chunks Roughly Enough IDs saved", wrong.isEmpty(), wrong);
             String kinds = com.exiledradio.backportcore.worldgen.pack.host.PackWorldCheck.waterKinds();
             SelfTestRunner.check("worldpacks: pack mobs spawn only in a kind whose cap counts them", kinds == null, kinds);
+            String others = com.exiledradio.backportcore.worldgen.pack.host.PackWorldCheck.otherMobs();
+            SelfTestRunner.check("worldpacks: other mods' mobs join a pack biome's", others == null, others);
             String snow = com.exiledradio.backportcore.worldgen.pack.host.PackWorldCheck.snow(world);
             SelfTestRunner.check("worldpacks: snow on ice in a new chunk goes one by one", snow == null, snow);
         });

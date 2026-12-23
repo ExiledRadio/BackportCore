@@ -288,6 +288,21 @@ public final class PackBiomes {
         return found;
     }
 
+    /** This game's own biome, or a backport's, most like a pack's; null without any. */
+    @Nullable
+    static synchronized Biome like(JsonObject file) {
+        Map<String, JsonObject> from = new HashMap<String, JsonObject>();
+        for (Map.Entry<String, JsonObject> e : choices.entrySet()) {
+            // Lush caves have an ocean's climate: water is told by its tag, never by likeness.
+            if (counterpart(e.getKey()) != null && !PackWorlds.tag("worldgen/biome", "minecraft:is_ocean").contains(e.getKey())
+                    && !PackWorlds.tag("worldgen/biome", "minecraft:is_river").contains(e.getKey())) {
+                from.put(e.getKey(), e.getValue());
+            }
+        }
+        String like = LikeBiome.find(file, from);
+        return like == null ? null : counterpart(like);
+    }
+
     private static Object[] climate(JsonObject file) {
         Looks looks = new Looks(file);
         float t = file.get("temperature").getAsFloat();
