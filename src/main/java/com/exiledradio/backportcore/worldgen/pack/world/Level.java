@@ -28,6 +28,8 @@ public final class Level {
     public final int minY;
     public final int height;
     final Decorator decorator;
+    /** What another mod grows in this world, or null. Set by the host before the first chunk. */
+    public volatile com.exiledradio.backportcore.worldgen.pack.feature.Region.Grower grower;
     private final Source source;
     /** Null where there is no noise in it. */
     private final Settings settings;

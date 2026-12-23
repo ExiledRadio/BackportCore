@@ -23,6 +23,21 @@ public abstract class Region {
     private static final Set<String> ALONE = new HashSet<String>(Arrays.asList("trapped_chest", "ender_chest", "blast_furnace",
             "trial_spawner", "calibrated_sculk_sensor", "structure_block", "test_block", "test_instance_block"));
 
+    /** Something else in the game that grows a kind of plant itself, so a pack's own would stand in it. */
+    public interface Grower {
+        /** One of the constants here. */
+        boolean grows(int plant, PackBiome biome);
+    }
+
+    public static final int TREE = 0;
+    public static final int CACTUS = 1;
+    public static final int FUNGUS = 2;
+
+    /** Null for nothing. */
+    protected Grower grower;
+    /** While a tree that comes with its own roots is placed: nothing else grows one of those. */
+    boolean rooted;
+
     /** What is above and below the world: air, but not the same block. */
     private static final State VOID = State.of("minecraft:void_air");
     /** The heights the dimension's generator counts from. */
@@ -221,6 +236,11 @@ public abstract class Region {
 
     public final PackBiome biome(int x, int y, int z) {
         return this.biomes.at(x, y, z);
+    }
+
+    /** Whether another mod grows this kind of plant at a place, so that the pack's isn't placed. */
+    final boolean grown(int plant, Pos p) {
+        return this.grower != null && !this.rooted && this.grower.grows(plant, this.biome(p));
     }
 
     public final PackBiome biome(Pos p) {

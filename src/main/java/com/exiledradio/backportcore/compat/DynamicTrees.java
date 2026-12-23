@@ -23,6 +23,8 @@ import java.util.Random;
  *       dynamic ones, and the backport's trees were cancelled where its biome decorated a chunk whose corner was
  *       Dynamic Trees'. Core re-answers the TREE, BIG_SHROOM and CACTUS events by the decorating biome
  *       ({@link DynamicTreesLink#decorate}).</li>
+ *   <li>Data packs' worlds put their trees in while a chunk is made, with no event: they ask {@link #replacesTrees},
+ *       {@link #replacesCactus} and {@link #replacesFungi} by the biome a tree stands in.</li>
  *   <li>A backport that places trees itself, outside those events, asks {@link #replacesTrees}.</li>
  *   <li>Structures' trees (villages, camps) are Dynamic Trees' where it grows that tree ({@link #grow}).</li>
  *   <li>Where Dynamic Trees has the tree but refuses the spot (its soil, no room), worldgen places nothing, as Dynamic
@@ -102,6 +104,38 @@ public final class DynamicTrees {
      */
     public static boolean replacesCactus(World world, BlockPos pos) {
         return linked && world != null && replacesCactus(world, world.getBiome(pos));
+    }
+
+    /**
+     * @return whether Dynamic Trees - Backport grows this biome's huge fungi itself, on every floor of the crimson and
+     * warped forests of a Nether Dynamic Trees grows trees in
+     */
+    public static boolean replacesFungi(World world, Biome biome) {
+        if (!linked || world == null || world.isRemote || biome == null || biome.getRegistryName() == null
+                || world.provider.getDimensionType() != net.minecraft.world.DimensionType.NETHER) {
+            return false;
+        }
+        String name = biome.getRegistryName().toString();
+        String wood = name.equals("netherupdatebackport:crimson_forest") ? "crimson" : name.equals("netherupdatebackport:warped_forest") ? "warped" : null;
+        try {
+            // Its first versions grew them where Nether Update Backport's stood, and none where that placed none.
+            return wood != null && FungusForests.THERE && DynamicTreesLink.active(world) && DynamicTreesLink.has("dtbackport:" + wood);
+        } catch (LinkageError | RuntimeException e) {
+            return false;
+        }
+    }
+
+    private static final class FungusForests {
+        static final boolean THERE = there();
+
+        private static boolean there() {
+            try {
+                Class.forName("com.exiledradio.dtbackport.FungusForests", false, DynamicTrees.class.getClassLoader());
+                return true;
+            } catch (ClassNotFoundException | LinkageError e) {
+                return false;
+            }
+        }
     }
 
     /** {@link #replacesCactus(World, BlockPos)} for a biome. */

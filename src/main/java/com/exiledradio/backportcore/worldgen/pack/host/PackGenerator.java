@@ -140,6 +140,7 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         }
         this.workers = pool;
         level.features.templates = new PackTemplates();
+        level.grower = DynamicGrower.of(world);
         boolean built = world.getWorldInfo().isMapFeaturesEnabled();
         // Half of its sections, as most of the ground is: how many may wait at all. What they do take is counted.
         long size = 128L * level.height * 4L + 10000L;

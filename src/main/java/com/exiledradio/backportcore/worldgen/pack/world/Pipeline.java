@@ -255,6 +255,7 @@ public final class Pipeline {
             super(level.ground().heights(), level.minY, level.height, level.seaLevel(), level.seed, level.features.blocks, level.features.fluids,
                     level.ground().biomes(), x, z, level.ground().region(x, z));
             this.around = around;
+            this.grower = level.grower;
         }
 
         private Proto proto(int x, int z) {

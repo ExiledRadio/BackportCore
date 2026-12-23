@@ -39,6 +39,9 @@ final class Mushroom extends Feature {
 
     @Override
     public boolean place(Region r, Rng random, Pos at) {
+        if (r.grown(Region.TREE, at)) {
+            return false;
+        }
         int height = random.nextInt(3) + 4;
         if (random.nextInt(12) == 0) {
             height *= 2;

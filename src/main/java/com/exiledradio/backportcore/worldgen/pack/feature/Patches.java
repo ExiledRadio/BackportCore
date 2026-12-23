@@ -226,7 +226,7 @@ final class Patches {
                     if (r.fluidIn(below, "minecraft:lava") || !below.solid()) {
                         return false;
                     }
-                    if (this.tree.place(r, random, p)) {
+                    if (this.tree(r, random, p)) {
                         for (int y = at.y; y < at.y + i; y++) {
                             this.around(r, random, at.at(y));
                         }
@@ -235,6 +235,16 @@ final class Patches {
                 }
             }
             return false;
+        }
+
+        private boolean tree(Region r, Rng random, Pos p) {
+            boolean before = r.rooted;
+            r.rooted = true;
+            try {
+                return this.tree.place(r, random, p);
+            } finally {
+                r.rooted = before;
+            }
         }
 
         private boolean fits(Region r, Pos p) {

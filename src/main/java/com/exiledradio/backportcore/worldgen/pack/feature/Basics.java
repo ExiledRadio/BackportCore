@@ -15,6 +15,7 @@ import java.util.List;
 
 /** Features that place other features, and the plain ones: one block, a disk, a column, a pile, a spring. */
 final class Basics {
+    private static final String CACTUS = "minecraft:cactus";
 
     private Basics() {
     }
@@ -152,7 +153,7 @@ final class Basics {
             @Override
             public boolean place(Region r, Rng random, Pos at) {
                 State s = chooser.find(r, random, at);
-                if (s == null || !Survival.can(r, s, at)) {
+                if (s == null || !Survival.can(r, s, at) || s.is(CACTUS) && r.grown(Region.CACTUS, at)) {
                     return false;
                 }
                 if (Plants.isTall(s)) {
@@ -251,7 +252,11 @@ final class Basics {
                 Pos p = at;
                 for (int i = 0; i < n; i++) {
                     for (int j = 0; j < tall[i]; j++) {
-                        r.set(p, choosers[i].get(r, random, p));
+                        State s = choosers[i].get(r, random, p);
+                        if (p == at && s.is(CACTUS) && r.grown(Region.CACTUS, at)) {
+                            return false;
+                        }
+                        r.set(p, s);
                         p = p.to(dir);
                     }
                 }

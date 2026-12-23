@@ -49,7 +49,7 @@ final class Fungus extends Feature {
 
     @Override
     public boolean place(Region r, Rng random, Pos at) {
-        if (!r.get(at.down()).is(this.soil.block)) {
+        if (!r.get(at.down()).is(this.soil.block) || !this.planted && r.grown(Region.FUNGUS, at)) {
             return false;
         }
         int height = random.between(4, 13);

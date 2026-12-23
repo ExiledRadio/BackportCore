@@ -65,6 +65,9 @@ final class Tree extends Feature {
 
     @Override
     public boolean place(Region r, Rng random, Pos at) {
+        if (r.grown(Region.TREE, at)) {
+            return false;
+        }
         Growth g = new Growth(r, random, this);
         if (!this.grow(g, at) || g.logs.isEmpty() && g.leaves.isEmpty()) {
             return false;
