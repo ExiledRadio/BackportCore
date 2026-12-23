@@ -1,6 +1,9 @@
 # 1.9.2
 
 *   Fixed: data pack trees grew inside Dynamic Trees' trees. Only new chunks change.
+*   Fixed: other mods' animals and monsters didn't spawn in data pack worlds, sea creatures above all. They spawn in the data packs' biomes as in the 1.12.2 biome most like them.
+*   Fixed: at a render distance of 2 or 3, entering a world took a minute longer than it should: the loading screen waited for chunks that never come.
+*   Animals and other sounds of the world are no longer heard behind the loading screen.
 
 # 1.9.1
 

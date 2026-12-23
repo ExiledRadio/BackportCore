@@ -73,7 +73,7 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
     private static final int AHEAD = 4;
 
     public final PackDimension dimension;
-    private final WorldServer world;
+    final WorldServer world;
     final Level level;
     /** The ids of the biomes this dimension can have. */
     private final Set<String> possible = new java.util.HashSet<String>();
@@ -102,7 +102,7 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
     private final Set<String> failed = new HashSet<String>();
     /** Waterlogged blocks of chunks not in the world yet. */
     private final Map<Long, List<BlockPos>> water = new HashMap<Long, List<BlockPos>>();
-    private final Map<String, Map<EnumCreatureType, List<Biome.SpawnListEntry>>> mobs =
+    final Map<String, Map<EnumCreatureType, List<Biome.SpawnListEntry>>> mobs =
             new HashMap<String, Map<EnumCreatureType, List<Biome.SpawnListEntry>>>();
     /** For the benchmark. */
     public long chunks;
@@ -452,6 +452,9 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         boolean village = this.structures != null && this.structures.build(this.rand, x, z);
         if (this.level.mobs() && TerrainGen.populate(this, this.world, this.rand, x, z, village, PopulateChunkEvent.Populate.EventType.ANIMALS)) {
             Biome biome = this.world.getBiome(new BlockPos(x * 16 + 16, 0, z * 16 + 16));
+            if (biome instanceof WorldBiome) {
+                ((WorldBiome) biome).withOthers();
+            }
             WorldEntitySpawner.performWorldGenSpawning(this.world, biome, x * 16 + 8, z * 16 + 8, 16, 16, this.rand);
         }
         ForgeEventFactory.onChunkPopulate(false, this, this.world, this.rand, x, z, village);
@@ -472,7 +475,7 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         PackBiome biome = this.level.biome(pos.getX(), pos.getY(), pos.getZ());
         Map<EnumCreatureType, List<Biome.SpawnListEntry>> kinds = this.mobs.get(biome.id);
         if (kinds == null) {
-            kinds = WorldBiome.mobs(biome.json);
+            kinds = OtherMobs.with(biome);
             this.mobs.put(biome.id, kinds);
         }
         List<Biome.SpawnListEntry> list = kinds.get(type);

@@ -79,6 +79,7 @@ final class BackportTextures {
         ENTITY_ALIASES.put("entity/copper_golem/weathered_copper_golem_eyes", "entity/copper_golem/copper_golem_eyes_weathered");
         ENTITY_ALIASES.put("entity/cow/brown_mooshroom", "entity/cow/mooshroom_brown");
         ENTITY_ALIASES.put("entity/cow/cold_cow", "entity/cow/cow_cold");
+        ENTITY_ALIASES.put("entity/cow/red_mooshroom", "entity/cow/mooshroom_red");
         ENTITY_ALIASES.put("entity/cow/temperate_cow", "entity/cow/cow_temperate");
         ENTITY_ALIASES.put("entity/cow/warm_cow", "entity/cow/cow_warm");
         ENTITY_ALIASES.put("entity/dolphin", "entity/dolphin/dolphin");

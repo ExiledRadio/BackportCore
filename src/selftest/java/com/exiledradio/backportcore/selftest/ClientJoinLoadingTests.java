@@ -65,6 +65,12 @@ final class ClientJoinLoadingTests {
      */
     private static final long SLOW_MS = "slow".equals(System.getenv("BACKPORTCORE_JOINLOADTEST")) ? 50000L : 0L;
     private static final long SLOW_HIT_MS = 42000L;
+    /**
+     * {@code BACKPORTCORE_JOINLOADTEST=short}: render distance 2. The server then loads the 7 by 7 and no more, and never
+     * finishes (or sends) its south and east edge: the screen waited a minute for those.
+     */
+    private static final boolean SHORT = "short".equals(System.getenv("BACKPORTCORE_JOINLOADTEST"));
+    private static int distanceBefore;
     private static long launchedAt;
 
     static void register() {
@@ -131,6 +137,7 @@ final class ClientJoinLoadingTests {
                     break;
                 case 2:
                     if (ticks >= 10) {
+                        mc.gameSettings.renderDistanceChunks = distanceBefore;
                         SpawnProgress.testRadius = null;
                         mc.loadWorld(null);
                         mc.displayGuiScreen(new GuiMainMenu());
@@ -159,6 +166,10 @@ final class ClientJoinLoadingTests {
         hitShielded = false;
         healthAfterHit = -1.0F;
         launchedAt = Minecraft.getSystemTime();
+        distanceBefore = mc.gameSettings.renderDistanceChunks;
+        if (SHORT) {
+            mc.gameSettings.renderDistanceChunks = 2;
+        }
         JoinLoadingScreen.testHoldUntil = SLOW_MS > 0L ? launchedAt + SLOW_MS : 0L;
         mc.launchIntegratedServer(WORLD, WORLD, new WorldSettings(20261202L, GameType.CREATIVE, true, false, WorldType.DEFAULT));
         // The server has started, having prepared nothing: 1.21.9's 10 of 59 for its start, the screen still up.
@@ -202,7 +213,7 @@ final class ClientJoinLoadingTests {
                 + "%, " + JoinLoadingScreen.shownAtClose + " cells (" + JoinLoadingScreen.outsideAtClose + " outside 11x11), grid steps "
                 + WorldLoadingScreen.fillSteps + (JoinLoadingScreen.timedOut ? ", timed out" : "")
                 + (JoinLoadingScreen.sectionGraceUsed ? ", section not built" : "") + "; player ticks held: client "
-                + JoinLoadingScreen.playerTicksHeld + ", server " + JoinShield.ticksHeld + "; void hit shielded " + hitShielded
+                + JoinLoadingScreen.playerTicksHeld + " (sounds " + JoinLoadingScreen.soundsHeld + "), server " + JoinShield.ticksHeld + "; void hit shielded " + hitShielded
                 + ", health after " + healthAfterHit + ", damage cancelled " + JoinShield.damageCancelled;
         BackportCore.LOGGER.info("CLIENT SELFTEST join screen: {}", what);
         check("client join: the screen stayed up through the join", JoinLoadingScreen.opened == 1 && JoinLoadingScreen.framesInWorld > 0, what);
@@ -220,10 +231,10 @@ final class ClientJoinLoadingTests {
                 hitShielded && healthAfterHit == mc.player.getMaxHealth() && JoinShield.damageCancelled > 0, what);
         check("client join: the grid moved to the player's chunk", player.equals(JoinLoadingScreen.centerAtClose), what);
         check("client join: the player's 7 by 7 was full, at 100%",
-                JoinLoadingScreen.fullAtClose == 49 && JoinLoadingScreen.percentAtClose == 100, what);
+                JoinLoadingScreen.fullAtClose >= (SHORT ? 16 : 49) && JoinLoadingScreen.percentAtClose == 100, what);
         // 1.21.9 draws only the chunks its player ticket generates: a square, not 1.12.2's nearest-first disc.
         check("client join: the grid is a square around the player (11 by 11, nothing outside)",
-                JoinLoadingScreen.outsideAtClose == 0 && JoinLoadingScreen.shownAtClose >= 81 && JoinLoadingScreen.shownAtClose <= 121, what);
+                JoinLoadingScreen.outsideAtClose == 0 && JoinLoadingScreen.shownAtClose >= (SHORT ? 49 : 81) && JoinLoadingScreen.shownAtClose <= 121, what);
         check("client join: the grid filled chunk by chunk", WorldLoadingScreen.fillSteps >= 5, what);
         check("client join: the player stage ended with the screen", !SpawnProgress.isActive(), "active " + SpawnProgress.isActive());
     }

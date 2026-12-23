@@ -145,6 +145,10 @@ final class PackWorldTests {
             int from = 60 + 8 * (int) (world.getTotalWorldTime() / 20L % 10000L);
             String wrong = PackWorldCheck.compare(g, from, -40, 3);
             SelfTestRunner.check("packworlds: " + d.id + " chunks hold the engine's blocks", wrong == null, wrong);
+            StringBuilder said = new StringBuilder();
+            wrong = PackWorldCheck.otherMobs(g, said);
+            SelfTestRunner.check("packworlds: " + d.id + " other mods' sea mobs are in its oceans", wrong == null, wrong);
+            BackportCore.LOGGER.info("SELFTEST packworlds {} other mods' mobs: {}", d.id, said);
             DimensionManager.keepDimensionLoaded(d.number, true);
             try {
                 long t = System.nanoTime();

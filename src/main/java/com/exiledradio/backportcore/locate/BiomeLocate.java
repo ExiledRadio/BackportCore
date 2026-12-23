@@ -207,7 +207,7 @@ public final class BiomeLocate {
     private static final Map<String, Boolean> FAMILY = new HashMap<String, Boolean>();
 
     /** Whether a mod is one of the family's backports: Core itself, or a mod that needs Core. */
-    static synchronized boolean family(String modId) {
+    public static synchronized boolean family(String modId) {
         Boolean known = FAMILY.get(modId);
         if (known == null) {
             known = BackportCore.MOD_ID.equals(modId) || needsCore(modId);

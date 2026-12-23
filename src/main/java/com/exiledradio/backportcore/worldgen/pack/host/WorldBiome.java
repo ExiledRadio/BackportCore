@@ -29,6 +29,8 @@ public final class WorldBiome extends Biome {
     private int water;
     private String grassModifier = "none";
     private float chance = 0.1F;
+    private JsonObject file;
+    private boolean others;
 
     WorldBiome(String id, JsonObject json) {
         super(properties(id, json));
@@ -87,6 +89,19 @@ public final class WorldBiome extends Biome {
             this.getSpawnableList(e.getKey()).addAll(e.getValue());
         }
         this.chance = chance(json);
+        this.file = json;
+        this.others = false;
+    }
+
+    /** Adds the mobs other mods bring ({@link OtherMobs}), for a new chunk's first animals; once the world's tags are known. */
+    void withOthers() {
+        if (this.others) {
+            return;
+        }
+        this.others = true;
+        for (Map.Entry<EnumCreatureType, List<SpawnListEntry>> e : OtherMobs.added(this.id, this.file, mobs(this.file)).entrySet()) {
+            this.getSpawnableList(e.getKey()).addAll(e.getValue());
+        }
     }
 
     Looks looks() {

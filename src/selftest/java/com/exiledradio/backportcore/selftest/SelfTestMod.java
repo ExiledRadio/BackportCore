@@ -93,6 +93,7 @@ public final class SelfTestMod {
         }
         if (FMLCommonHandler.instance().getSide().isClient() && ClientJoinLoadingTests.active()) {
             // The world-loading screen through the join, on its own.
+            HandsOff.start();
             ClientJoinLoadingTests.register();
             return;
         }
