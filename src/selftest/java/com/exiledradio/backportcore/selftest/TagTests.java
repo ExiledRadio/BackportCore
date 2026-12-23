@@ -167,6 +167,11 @@ final class TagTests {
                     && !Tags.block("bcst_tags:uses_broken").failed());
             check("tags: a loop fails, without overflowing", (Tags.block("bcst_tags:loop_a").failed() || Tags.block("bcst_tags:loop_b").failed())
                     && Tags.block("bcst_tags:loop_a").isEmpty() && Tags.block("bcst_tags:loop_b").isEmpty());
+            boolean both = true;
+            for (String n : new String[] {"bcst_tags:name", "bcst_tags:names"}) {
+                both &= Tags.block(n).contains(Blocks.STONE) && Tags.block(n).contains(Blocks.DIRT) && !Tags.block(n).failed();
+            }
+            check("tags: two names that name each other, one of them only if it is there, hold the same", both);
             BlockTag props = Tags.block("bcst_tags:props");
             check("tags: [properties] and @metadata narrow block entries",
                     props.contains(Blocks.STONE.getDefaultState().withProperty(BlockStone.VARIANT, BlockStone.EnumType.GRANITE))

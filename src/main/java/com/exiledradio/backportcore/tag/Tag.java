@@ -50,6 +50,8 @@ public abstract class Tag<T> {
         int generation = -1;
         /** The tags being read that this one leads back to: without their entries it is not whole, so it is not kept. */
         final Set<String> loops = new LinkedHashSet<String>();
+        /** Those of them it leads back to by required entries alone: only such a loop is a mistake. */
+        final Set<String> required = new LinkedHashSet<String>();
 
         void addWhole(T value) {
             this.whole.add(value);
@@ -180,9 +182,9 @@ public abstract class Tag<T> {
         String key = this.registry + " #" + this.id;
         if (!visiting.add(key)) {
             Contents<T> cycle = new Contents<T>();
-            cycle.failed = true;
-            cycle.missing.add("#" + this.id + " (a loop)");
+            cycle.defined = true;
             cycle.loops.add(key);
+            cycle.required.add(key);
             return cycle;
         }
         try {
@@ -191,6 +193,11 @@ public abstract class Tag<T> {
             visiting.remove(key);
         }
         c.loops.remove(key);
+        if (c.required.remove(key)) {
+            BackportCore.LOGGER.error("Tag #{} ({}) includes itself.", this.id, this.registry);
+            c.failed = true;
+            c.missing.add("#" + this.id + " (a loop)");
+        }
         if (c.loops.isEmpty()) {
             c.generation = gen;
             this.contents = c;
@@ -210,12 +217,13 @@ public abstract class Tag<T> {
                 Tag<T> other = Tags.get(this.registry, e.id);
                 Contents<T> oc = other.contents(visiting);
                 found = oc.defined;
+                // Two names of one thing may name each other when one need not be there (#c:foods/soup and #c:foods/soups).
                 out.loops.addAll(oc.loops);
+                if (e.required) {
+                    out.required.addAll(oc.required);
+                }
                 if (found) {
                     out.addAll(oc);
-                } else if (e.required && !oc.loops.isEmpty()) {
-                    // Two names of one thing may name each other when they need not be there (#c:foods/soup and #c:foods/soups).
-                    BackportCore.LOGGER.error("Tag #{} ({}) includes itself: {}.", e.id, this.registry, visiting);
                 }
             } else {
                 try {
