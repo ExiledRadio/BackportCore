@@ -50,9 +50,9 @@ import java.util.zip.ZipFile;
  * file of the family that is one of Mojang's, byte for byte: the release it is from, its SHA-1 and size, and the
  * backport's name for it ({@code namespace/path under sounds/}). The releases are pinned per Core
  * release, so a Minecraft update never changes a sound. At the first screen a background thread looks which files of
- * the installed mods neither their jars, this game folder nor the launcher's {@code assets/objects} hold. For those the
- * player is asked ({@link MojangSoundPrompt}); nothing is sent or downloaded before the click, unless
- * {@code assets.sounds} is ALWAYS. The files come from {@code resources.download.minecraft.net}, where a file's
+ * the installed mods neither their jars, this game folder nor the launcher's {@code assets/objects} hold. Those are
+ * downloaded at once, or with {@code assets.downloadSounds} ASK after the player's click ({@link MojangSoundPrompt}); with
+ * OFF nothing is sent or downloaded. The files come from {@code resources.download.minecraft.net}, where a file's
  * address is its SHA-1: no address is read from a server. Several come at a time, each checked against its SHA-1.
  * They go to {@code backportcore/assets} in the game folder. {@link MojangSoundPack} serves the files under the
  * backports' names; a file that is missing leaves the sound to 1.12.2's own.
@@ -225,9 +225,9 @@ public final class MojangAssets {
         }
         waiting = Collections.unmodifiableList(new ArrayList<Row>(need.values()));
         BackportCore.LOGGER.info("Mojang sounds: {} files in the backports' jars, {} on this PC, {} missing ({} MB){}", jars, have, need.size(), megabytes(),
-                need.isEmpty() ? "" : CoreConfig.assets.sounds == CoreConfig.PackResourceMode.OFF ? ". They are not downloaded (assets.sounds is OFF)"
-                        : CoreConfig.assets.sounds == CoreConfig.PackResourceMode.ASK ? ". The player is asked in chat before they are downloaded" : "");
-        if (CoreConfig.assets.sounds == CoreConfig.PackResourceMode.ALWAYS) {
+                need.isEmpty() ? "" : CoreConfig.assets.downloadSounds == CoreConfig.PackResourceMode.OFF ? ". They are not downloaded (assets.downloadSounds is OFF)"
+                        : CoreConfig.assets.downloadSounds == CoreConfig.PackResourceMode.ASK ? ". The player is asked in chat before they are downloaded" : "");
+        if (CoreConfig.assets.downloadSounds == CoreConfig.PackResourceMode.ALWAYS) {
             allow();
         }
     }
@@ -262,7 +262,11 @@ public final class MojangAssets {
         return out;
     }
 
-    /** @return how many files the player is to be asked about */
+    static boolean running() {
+        return running;
+    }
+
+    /** @return how many files are missing and not on their way */
     static int missing() {
         return running ? 0 : waiting.size();
     }

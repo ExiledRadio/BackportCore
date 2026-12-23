@@ -40,7 +40,8 @@ import java.util.TreeMap;
 
 /**
  * Beside a release jar in a real client, hands off: waits for Core's question about Mojang's sounds, clicks an answer
- * ({@code -Dsoundask.click=get|never|none}) as the chat screen does, and says which sounds have a file. In a flat world, or on
+ * ({@code -Dsoundask.click=get|never|none}) as the chat screen does, or with {@code auto} waits for the
+ * download that asks nothing, and says which sounds have a file. In a flat world, or on
  * a server ({@code -Dsoundask.server=host:port}). It never holds or moves the mouse: the game's mouse helper does nothing.
  */
 @Mod(modid = "soundask", name = "Sound question check", version = "1", clientSideOnly = true, acceptableRemoteVersions = "*")
@@ -165,6 +166,10 @@ public final class SoundAskMod {
                 next(2);
                 break;
             case 2:
+                if (CLICK.equals("auto")) {
+                    automatic(mc);
+                    break;
+                }
                 if (!MojangSoundPrompt.lastSaid.isEmpty()) {
                     say("asked: " + MojangSoundPrompt.lastSaid);
                     say("files before the answer: " + files(new File(mc.gameDir, "backportcore/assets")));
@@ -172,7 +177,7 @@ public final class SoundAskMod {
                     this.shot = "soundask-question";
                     next(3);
                 } else if (this.ticks > 400) {
-                    say("not asked; assets.sounds=" + CoreConfig.assets.sounds);
+                    say("not asked; assets.downloadSounds=" + CoreConfig.assets.downloadSounds);
                     count(mc, "now");
                     next(5);
                 }
@@ -199,7 +204,7 @@ public final class SoundAskMod {
                 break;
             case 4:
                 if (CLICK.equals("never") && this.ticks > 60) {
-                    say("assets.sounds=" + CoreConfig.assets.sounds + ", files: " + files(new File(mc.gameDir, "backportcore/assets")));
+                    say("assets.downloadSounds=" + CoreConfig.assets.downloadSounds + ", files: " + files(new File(mc.gameDir, "backportcore/assets")));
                     next(5);
                 } else if (CLICK.equals("get")) {
                     String key = MojangSoundPrompt.lastSaid;
@@ -231,6 +236,25 @@ public final class SoundAskMod {
                 break;
             default:
                 break;
+        }
+    }
+
+    private String heard = "";
+
+    /** The download that starts by itself: every line it puts in chat, until it ends or 20 s pass with none. */
+    private void automatic(Minecraft mc) {
+        String now = MojangSoundPrompt.lastSaid;
+        if (!now.equals(this.heard)) {
+            this.heard = now;
+            say("chat: " + now);
+        }
+        boolean ended = now.equals(I("done")) || now.equals(I("failed.always"));
+        if (ended && this.ticks > 60 || now.isEmpty() && this.ticks > 400 || this.ticks > 12000) {
+            say((ended ? "ended" : now.isEmpty() ? "nothing said" : "FAIL did not end") + "; assets.downloadSounds=" + CoreConfig.assets.downloadSounds
+                    + ", files: " + files(new File(mc.gameDir, "backportcore/assets")));
+            count(mc, "now");
+            this.shot = "soundask-auto";
+            next(5);
         }
     }
 

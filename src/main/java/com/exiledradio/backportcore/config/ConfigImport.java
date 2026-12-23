@@ -63,6 +63,31 @@ public final class ConfigImport {
         }
     }
 
+    /**
+     * Until 1.9.1 the sound download asked first, in a setting named {@code sounds} that every config then had written as ASK.
+     * Its successor {@code downloadSounds} is on by default; who had turned the download off keeps it off. Before Forge reads
+     * the config, like {@link #importOnce()}.
+     */
+    public static void keepSoundsOff() {
+        File dir = Loader.instance().getConfigDir();
+        File file = dir == null ? null : new File(dir, BackportCore.MOD_ID + ".cfg");
+        if (file == null || !file.isFile()) {
+            return;
+        }
+        try {
+            Configuration config = new Configuration(file); // read only
+            String category = "general.assets";
+            if (config.hasCategory(category) && !config.getCategory(category).containsKey("downloadSounds")
+                    && config.getCategory(category).containsKey("sounds")
+                    && "OFF".equals(config.getCategory(category).get("sounds").getString())) {
+                CoreConfig.assets.downloadSounds = CoreConfig.PackResourceMode.OFF;
+                BackportCore.LOGGER.info("Mojang sounds: the download was turned off before 1.9.2 and stays off (assets.downloadSounds)");
+            }
+        } catch (RuntimeException e) {
+            BackportCore.LOGGER.warn("Couldn't read {}'s old sound setting; using the default.", file.getName(), e);
+        }
+    }
+
     private abstract static class Moved {
         final String file;
         final String category;

@@ -3,6 +3,9 @@
 *   Fixed: in a data pack's world with Dynamic Trees, the pack's trees stood in Dynamic Trees'. Where its biome list grows its own
     (`cancelvanilla`), a pack's trees and big mushrooms now place nothing, its cacti too unless `vanillaCactusWorldGen` is on, and its huge
     fungi where Dynamic Trees - Backport grows the Nether's forests. Biomes Dynamic Trees leaves alone keep the pack's trees. New chunks only.
+*   Mojang's sounds are downloaded when the game starts, without asking. The setting is now `assets.downloadSounds` (ALWAYS, ASK or OFF;
+    default ALWAYS) in place of `assets.sounds`, whose ASK every config had saved; an OFF there is kept. A download that fails at the main
+    menu is tried again in the world, and chat says so if it fails there too.
 
 # 1.9.1
 
