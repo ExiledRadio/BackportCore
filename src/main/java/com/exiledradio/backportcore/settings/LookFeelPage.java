@@ -62,6 +62,7 @@ public final class LookFeelPage {
         core("debug", "debug", LookArea.DEBUG);
         core("toasts", "toasts", LookArea.TOASTS);
         core("inventory", "inventory", LookArea.INVENTORY);
+        KNOWN.put("backportcore/lookandfeel/inventoryEffects", "inventory");
         core("music", "music", LookArea.MUSIC);
         core("sky", "world", LookArea.SKY);
         core("wording", "world", LookArea.WORDING);

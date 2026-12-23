@@ -577,6 +577,20 @@ public final class CoreConfig {
         NEARBY
     }
 
+    /** Where the active status effects show beside an inventory ({@code lookAndFeel.inventoryEffects}). */
+    public enum InventoryEffectsPlacement {
+        /** The inventory look's place; from 1.18's, compact while JEI's or HEI's item list is shown. */
+        AUTO,
+        /** Right of the inventory (1.18 on), full width wherever it fits. */
+        RIGHT,
+        /** Right of the inventory, 32 wide, icon only. */
+        COMPACT,
+        /** 1.12.2's column left of the inventory. */
+        LEFT,
+        /** None. */
+        HIDDEN
+    }
+
     public static final class Rendering {
 
         @Config.Comment({
@@ -734,6 +748,21 @@ public final class CoreConfig {
         })
         @Setting.Client
         public boolean inventoryPlayer = true;
+
+        @Config.Comment({
+                "Where the active status effects show beside an inventory:",
+                "  AUTO - where the inventory look puts them: right of the inventory from the 1.18 look on,",
+                "    icons only while JEI's or HEI's item list is shown (as modern JEI does); else 1.12.2's",
+                "    column on the left,",
+                "  RIGHT - right of the inventory, with names wherever they fit, even beside JEI's list,",
+                "  COMPACT - right of the inventory, icons only; hover one for its name and time,",
+                "  LEFT - 1.12.2's column left of the inventory (the creative inventory moves right for it),",
+                "  HIDDEN - none; the inventory stays centered.",
+                "",
+                "Client only; a server ignores it. Takes effect when an inventory next opens."
+        })
+        @Setting.Client
+        public InventoryEffectsPlacement inventoryEffects = InventoryEffectsPlacement.AUTO;
 
         @Config.Comment("The newer menu music, in-game music and music options. Off: 1.12.2's.")
         @Setting.Client

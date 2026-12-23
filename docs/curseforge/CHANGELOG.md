@@ -2,6 +2,8 @@
 
 *   **Modern sounds now download by themselves.** The game gets them from Mojang's server when it starts, only once. (About 210 MB with every backport installed.) You no longer have to click a chat message. If you turned the download off, it stays off. Setting: Mojang Sounds (Always, Ask or Off).
 *   Fixed: data pack trees grew inside Dynamic Trees' trees. Only new chunks change.
+*   **With JEI or HEI, the potion effects beside the inventory no longer push JEI's items aside.** While JEI's item list is shown they are drawn as icons only (hover one for its name and time), as JEI does in today's Minecraft.
+*   New setting, Status Effects Beside Inventories (Look & Feel page): Auto, Right, Right with icons only, Left (1.12.2's place) or Hidden.
 
 # 1.9.1
 

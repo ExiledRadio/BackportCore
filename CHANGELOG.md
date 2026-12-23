@@ -7,6 +7,16 @@
     default ALWAYS) in place of `assets.sounds`, whose ASK every config had saved; an OFF there is kept. A download that fails at the main
     menu is tried again in the world, and chat says so if it fails there too. A downloaded file is opened when it plays, not when the
     sounds load: reading 3,562 new files' sounds again took 15 s with the game standing still.
+*   The active effects beside an inventory go compact (32 wide, icon only, name and time on hover) while JEI's or HEI's item list is
+    shown, as modern JEI has vanilla do (`compactInventoryEffects`, by Forge's `ScreenEvent.RenderInventoryMobEffects`). The wide
+    backgrounds right of the inventory left holes in JEI's list, often most of its first rows. `compat/InventoryEffectsJei` hands
+    Core the list's state (`InventoryEffects.itemListShown`, from `IIngredientListOverlay.getVisibleIngredients`) and JEI the compact
+    backgrounds as extra areas, so the list's layout never depends on itself (modern JEI's `InventoryEffectRendererGuiHandler`).
+*   1.12.2's effect column left of the inventory (the 1.12.2 inventory look) is handed to JEI as extra areas too, so JEI 1.12's
+    bookmarks keep clear of it.
+*   Setting `lookAndFeel.inventoryEffects` (Look & Feel page, inventory section): AUTO (above), RIGHT (full width even beside
+    JEI's list), COMPACT (always icon only), LEFT (1.12.2's column, and the creative inventory moved right for it, in any look) or HIDDEN (none; the inventory
+    stays centered). Client self-test `ClientEffectsTests` covers each.
 
 # 1.9.1
 

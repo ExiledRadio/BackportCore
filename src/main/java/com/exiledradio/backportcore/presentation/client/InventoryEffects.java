@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
@@ -38,6 +39,11 @@ import java.util.List;
  * supplies them, else the effect background of {@code container/inventory.png} (whichever texture layer drew it)
  * sliced as the sprites are; the icons are {@code inventory.png}'s, and Forge's {@code Potion.renderInventoryEffect}
  * still runs for mods' own effects.
+ *
+ * <p>Core's {@code lookAndFeel.inventoryEffects} picks the place ({@link CoreConfig.InventoryEffectsPlacement}). On
+ * AUTO the column is compact (icons only) while JEI's or HEI's item list is shown, as modern JEI makes vanilla's
+ * ({@code compactInventoryEffects}, by Forge's {@code ScreenEvent.RenderInventoryMobEffects}), and JEI keeps its list
+ * clear of the compact backgrounds; on LEFT and in 1.12.2's look, of 1.12.2's column, so its bookmarks do.
  */
 @SideOnly(Side.CLIENT)
 public final class InventoryEffects {
@@ -56,13 +62,72 @@ public final class InventoryEffects {
     /** For the client self-test: the last frame's compact tooltip, or null. */
     public static volatile List<String> lastTooltip;
 
+    /** JEI's or HEI's item list is on screen; set by {@code compat/InventoryEffectsJei} when JEI's runtime starts. */
+    public static volatile java.util.function.BooleanSupplier itemListShown;
+
     private InventoryEffects() {
+    }
+
+    private static CoreConfig.InventoryEffectsPlacement placement() {
+        CoreConfig.InventoryEffectsPlacement p = CoreConfig.lookAndFeel.inventoryEffects;
+        return p == null ? CoreConfig.InventoryEffectsPlacement.AUTO : p;
+    }
+
+    /** The column right of the inventory, 1.18's place: on AUTO from the 1.18 look on, or chosen. */
+    public static boolean right() {
+        switch (placement()) {
+            case RIGHT:
+            case COMPACT:
+                return true;
+            case AUTO:
+                return VanillaRevisions.effectsBesideInventory();
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * 1.12.2's column left of the inventory, for which the creative inventory moves right (the survival one's recipe book
+     * centers it again): on AUTO before the 1.18 look, or chosen.
+     */
+    public static boolean left() {
+        CoreConfig.InventoryEffectsPlacement p = placement();
+        return p == CoreConfig.InventoryEffectsPlacement.LEFT
+                || p == CoreConfig.InventoryEffectsPlacement.AUTO && !VanillaRevisions.effectsBesideInventory();
+    }
+
+    /** JEI (or HEI) is installed and AUTO may draw the right column compact for its item list. */
+    private static boolean compactForJei() {
+        return placement() == CoreConfig.InventoryEffectsPlacement.AUTO && itemListShown != null;
+    }
+
+    /** The right column is icons only this frame: COMPACT, or AUTO beside JEI's shown item list. */
+    static boolean compact() {
+        if (placement() == CoreConfig.InventoryEffectsPlacement.COMPACT) {
+            return true;
+        }
+        if (!compactForJei()) {
+            return false;
+        }
+        try {
+            return itemListShown.getAsBoolean();
+        } catch (LinkageError e) {
+            // A JEI older than its 4.16 API.
+            itemListShown = null;
+            return false;
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     /** P57: {@code InventoryEffectRenderer.drawScreen}'s {@code drawActivePotionEffects()}. */
     public static void draw(InventoryEffectRenderer gui) {
-        if (!VanillaRevisions.effectsBesideInventory()) {
+        if (left()) {
             drawVanilla(gui);
+            return;
+        }
+        if (!right()) {
+            lastBackgrounds = new int[0];
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
@@ -99,9 +164,12 @@ public final class InventoryEffects {
         return shown;
     }
 
-    /** 1.21.11: as wide as the text, at most the room less 7; 1.18: 120 when 120 fit; both 32 (compact) under 120. */
-    static int maxWidth(int available) {
-        return available >= 120 ? (VanillaRevisions.effectsFitText() ? available - 7 : 120) : 32;
+    /**
+     * 1.21.11: as wide as the text, at most the room less 7; 1.18: 120 when 120 fit; both 32 (compact) under 120, or
+     * when {@code compact} (Forge's {@code RenderInventoryMobEffects.setCompact}, which modern JEI sets).
+     */
+    static int maxWidth(int available, boolean compact) {
+        return available >= 120 && !compact ? (VanillaRevisions.effectsFitText() ? available - 7 : 120) : 32;
     }
 
     /** One effect's background width within {@link #maxWidth}: 26.3's {@code extractBackground}. */
@@ -115,13 +183,21 @@ public final class InventoryEffects {
     }
 
     /**
-     * Where this screen draws its effects this frame: x, y, width and height (32) of each background, nothing when it
-     * draws none. JEI's and HEI's item list keeps clear of these ({@code compat/InventoryEffectsJei}), as modern JEI
-     * does of vanilla's.
+     * Where this screen draws its effects: x, y, width and height (32) of each background, nothing when it draws none.
+     * JEI's and HEI's item list and bookmarks keep clear of these ({@code compat/InventoryEffectsJei}), as modern JEI
+     * does of vanilla's. Where AUTO compacts the column for JEI these are the compact backgrounds whether or not they
+     * are compact this frame, as modern JEI's {@code InventoryEffectRendererGuiHandler} measures them: the list's
+     * layout then never depends on itself.
      */
     public static int[] areas(InventoryEffectRenderer gui) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (!VanillaRevisions.effectsBesideInventory() || mc.player == null || !drawsEffects(gui)) {
+        if (mc.player == null || !drawsEffects(gui)) {
+            return new int[0];
+        }
+        if (left()) {
+            return leftAreas(gui, mc);
+        }
+        if (!right()) {
             return new int[0];
         }
         int x = gui.getGuiLeft() + gui.getXSize() + 2;
@@ -131,12 +207,30 @@ public final class InventoryEffects {
             return new int[0];
         }
         int step = shown.size() > 5 ? 132 / (shown.size() - 1) : 33;
-        int maxWidth = maxWidth(available);
+        int maxWidth = maxWidth(available, compactForJei() || placement() == CoreConfig.InventoryEffectsPlacement.COMPACT);
         int[] areas = new int[shown.size() * 4];
         for (int i = 0; i < shown.size(); i++) {
             areas[i * 4] = x;
             areas[i * 4 + 1] = gui.getGuiTop() + i * step;
             areas[i * 4 + 2] = width(mc.fontRenderer, shown.get(i), maxWidth);
+            areas[i * 4 + 3] = 32;
+        }
+        return areas;
+    }
+
+    /** 1.12.2's {@code drawActivePotionEffects}: 140 by 32 from {@code guiLeft - 124}, spaced by all active effects. */
+    private static int[] leftAreas(InventoryEffectRenderer gui, Minecraft mc) {
+        Collection<PotionEffect> active = mc.player.getActivePotionEffects();
+        List<PotionEffect> shown = shown(mc);
+        if (shown.isEmpty()) {
+            return new int[0];
+        }
+        int step = active.size() > 5 ? 132 / (active.size() - 1) : 33;
+        int[] areas = new int[shown.size() * 4];
+        for (int i = 0; i < shown.size(); i++) {
+            areas[i * 4] = gui.getGuiLeft() - 124;
+            areas[i * 4 + 1] = gui.getGuiTop() + i * step;
+            areas[i * 4 + 2] = 140;
             areas[i * 4 + 3] = 32;
         }
         return areas;
@@ -169,7 +263,7 @@ public final class InventoryEffects {
             step = 132 / (shown.size() - 1);
         }
         boolean fit = VanillaRevisions.effectsFitText();
-        int maxWidth = maxWidth(available);
+        int maxWidth = maxWidth(available, compact());
         FontRenderer font = mc.fontRenderer;
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.disableLighting();
@@ -271,10 +365,13 @@ public final class InventoryEffects {
 
     /** Forge's handler; registered by Core's client init. */
     public static final class Events {
-        /** From 1.18 the inventory no longer moves right for the effects (Forge's own way to keep it centered). */
+        /**
+         * From 1.18 the inventory no longer moves right for the effects (Forge's own way to keep it centered); only
+         * 1.12.2's left column moves it.
+         */
         @SubscribeEvent
         public void onShift(GuiScreenEvent.PotionShiftEvent event) {
-            if (VanillaRevisions.effectsBesideInventory()) {
+            if (!left()) {
                 event.setCanceled(true);
             }
         }
