@@ -55,7 +55,7 @@ final class ClientLocateTests {
             {"/locate structure minecraft:end_city", "Could not find a structure of type \"minecraft:end_city\" nearby"},
             {"/locate structure minecraft:fortress", "Could not find a structure of type \"minecraft:fortress\" nearby"},
             {"/locate structure #minecraft:monument", "There is no structure with type \"#minecraft:monument\""},
-            {"/locate Monument", "Usage: /locate structure <structure>"},
+            {"/locate Monument", "Usage: /locate (biome|poi|structure) ..."},
     };
 
     static final List<String> CHAT = new ArrayList<String>();
@@ -140,11 +140,11 @@ final class ClientLocateTests {
     }
 
     private static void tab(Minecraft mc) {
-        TabCompleter completer = ReflectionHelper.getPrivateValue(GuiChat.class, (GuiChat) mc.currentScreen, "tabCompleter");
+        TabCompleter completer = ReflectionHelper.getPrivateValue(GuiChat.class, (GuiChat) mc.currentScreen, "tabCompleter", "field_184096_i");
         completer.complete();
     }
 
     private static GuiTextField field(Minecraft mc) {
-        return ReflectionHelper.getPrivateValue(GuiChat.class, (GuiChat) mc.currentScreen, "inputField");
+        return ReflectionHelper.getPrivateValue(GuiChat.class, (GuiChat) mc.currentScreen, "inputField", "field_146415_a");
     }
 }

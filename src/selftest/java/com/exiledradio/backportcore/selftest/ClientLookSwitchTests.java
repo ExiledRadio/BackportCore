@@ -199,9 +199,17 @@ final class ClientLookSwitchTests {
                 Presentation.loadingRevision() == LoadingRevision.CLASSIC && !PanoramaRenderer.modern() && !VanillaRevisions.whiteButtonText()
                         && !VanillaRevisions.titleFadeIn() && !VanillaRevisions.anaglyphRemoved()
                         && VanillaRevisions.startup() == VanillaRevisions.Startup.NONE);
-        check("client look: off, no newer options on the screens", Presentation.optionsOn(OptionScreen.VIDEO).isEmpty()
-                && Presentation.optionsOn(OptionScreen.CHAT).isEmpty() && Presentation.optionsOn(OptionScreen.OPTIONS).isEmpty(),
-                Presentation.optionsOn(OptionScreen.CHAT).size());
+        // Simulation Distance and Chunk Updates are performance settings, shown at every look (1.7.0).
+        java.util.List<String> left = new java.util.ArrayList<String>();
+        for (OptionScreen s : new OptionScreen[] {OptionScreen.VIDEO, OptionScreen.CHAT, OptionScreen.OPTIONS}) {
+            for (com.exiledradio.backportcore.presentation.option.PresentationOption o : Presentation.optionsOn(s)) {
+                left.add(s + " " + o.id());
+            }
+        }
+        java.util.List<String> kept = java.util.Arrays.asList(OptionScreen.VIDEO + " " + Presentation.SIMULATION_DISTANCE.id(),
+                OptionScreen.VIDEO + " " + Presentation.PRIORITIZE_CHUNK_UPDATES.id());
+        check("client look: off, only the two performance settings stay on the screens",
+                left.size() == kept.size() && left.containsAll(kept), left);
         check("client look: off, no F3 text, fog or music steps", com.exiledradio.backportcore.presentation.client.DebugText.steps().steps().isEmpty()
                 && com.exiledradio.backportcore.presentation.client.FogPipeline.steps().steps().isEmpty()
                 && com.exiledradio.backportcore.presentation.client.GameMusic.steps().steps().isEmpty());

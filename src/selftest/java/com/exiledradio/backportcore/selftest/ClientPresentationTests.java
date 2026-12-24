@@ -500,16 +500,20 @@ final class ClientPresentationTests {
         for (String p : new String[] {"P12", "P13", "P14", "P15", "P16", "P17", "P18", "P22", "P23", "P24", "P25", "P100"}) {
             check("client: " + p + " applied", "applied".equals(Asm.state(p)), Asm.state(p));
         }
-        com.exiledradio.backportcore.CoreConfig.BlockUpdates mode = com.exiledradio.backportcore.CoreConfig.rendering.blockUpdates;
+        // The Chunk Updates option is the setting in force at every look (1.7.0); the config follows it.
+        com.exiledradio.backportcore.presentation.option.CycleOption updates = com.exiledradio.backportcore.presentation.Presentation.PRIORITIZE_CHUNK_UPDATES;
+        String mode = updates.get();
         try {
             for (com.exiledradio.backportcore.CoreConfig.BlockUpdates m : com.exiledradio.backportcore.CoreConfig.BlockUpdates.values()) {
-                com.exiledradio.backportcore.CoreConfig.rendering.blockUpdates = m;
+                updates.set(m.name().toLowerCase(java.util.Locale.ROOT));
+                check("client: P17 " + m + ": the config follows the option", com.exiledradio.backportcore.CoreConfig.rendering.blockUpdates == m,
+                        com.exiledradio.backportcore.CoreConfig.rendering.blockUpdates);
                 double d = com.exiledradio.backportcore.render.client.ChunkRebuildHooks.nearbyDistanceSq(768.0D);
                 check("client: P17 " + m + ": near-camera distance rule " + (m == com.exiledradio.backportcore.CoreConfig.BlockUpdates.NEARBY ? "kept" : "off"),
                         m == com.exiledradio.backportcore.CoreConfig.BlockUpdates.NEARBY ? d == 768.0D : d <= 0.0D, d);
             }
         } finally {
-            com.exiledradio.backportcore.CoreConfig.rendering.blockUpdates = mode;
+            updates.set(mode);
         }
         check("client: the vanilla asset pack is in", com.exiledradio.backportcore.presentation.client.VanillaAssetPack.isInstalled());
         net.minecraft.client.resources.IResource logo = mc.getResourceManager().getResource(new net.minecraft.util.ResourceLocation("textures/gui/title/minecraft.png"));
