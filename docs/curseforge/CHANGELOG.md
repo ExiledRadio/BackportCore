@@ -5,9 +5,10 @@
 *   New setting, Status Effects Beside Inventories (Look & Feel page): Auto, Right, Right with icons only, Left (1.12.2's place) or Hidden.
 *   **Add data packs by pasting**: copy the files in your file manager and press Ctrl+V on the Data Packs screen. On Cleanroom you can still drop them on the window.
 *   The dark title bar is back (Windows only), now as a setting: Dark Title Bar (Look & Feel page). It is off by default.
-*   Fixed: the game froze when a sound's file was missing or could not be opened. That sound is now skipped.
+*   Fixed: modern sounds could not be downloaded on an old Java 8, such as the one that comes with the old Minecraft launcher.
 *   Fixed: JourneyMap 6 broke in every world with several backports installed.
 *   Fixed: JourneyMap 6 showed blank or garbled faces for horses, villagers and many other mobs.
+*   Fixed: the game froze when a sound's file was missing or could not be opened. That sound is now skipped.
 *   Fixed: other mods' animals and monsters didn't spawn in data pack worlds, sea creatures above all. They spawn in the data packs' biomes as in the 1.12.2 biome most like them.
 *   Fixed: at a render distance of 2 or 3, entering a world took a minute longer than it should: the loading screen waited for chunks that never come.
 *   Fixed: data pack trees grew inside Dynamic Trees' trees. Only new chunks change.
