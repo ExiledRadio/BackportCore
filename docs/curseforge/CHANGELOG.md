@@ -3,6 +3,8 @@
 *   **Modern sounds now download by themselves.** The game gets them from Mojang's server when it starts, only once. (About 210 MB with every backport installed.) You no longer have to click a chat message. If you turned the download off, it stays off. Setting: Mojang Sounds (Always, Ask or Off).
 *   **With JEI or HEI, the potion effects beside the inventory no longer push JEI's items aside.** While JEI's item list is shown they are drawn as icons only (hover one for its name and time), as JEI does in today's Minecraft.
 *   New setting, Status Effects Beside Inventories (Look & Feel page): Auto, Right, Right with icons only, Left (1.12.2's place) or Hidden.
+*   **Add data packs by pasting**: copy the files in your file manager and press Ctrl+V on the Data Packs screen. On Cleanroom you can still drop them on the window.
+*   The dark title bar is back (Windows only), now as a setting: Dark Title Bar (Look & Feel page). It is off by default.
 *   Fixed: the game froze when a sound's file was missing or could not be opened. That sound is now skipped.
 *   Fixed: other mods' animals and monsters didn't spawn in data pack worlds, sea creatures above all. They spawn in the data packs' biomes as in the 1.12.2 biome most like them.
 *   Fixed: at a render distance of 2 or 3, entering a world took a minute longer than it should: the loading screen waited for chunks that never come.

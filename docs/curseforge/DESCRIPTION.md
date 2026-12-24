@@ -41,7 +41,7 @@ Data packs made for 1.13 to 26.x work in 1.12.2. A pack can bring:
 
 ### Using them
 
-*   **Data Packs** is a new button on Create New World. Pick packs, set their order, search, or open the pack folder. On Cleanroom you can also drop files on the window.
+*   **Data Packs** is a new button on Create New World. Pick packs, set their order, search, or open the pack folder. To add packs, copy the files and press Ctrl+V on the screen. On Cleanroom you can also drop them on the window.
 *   For every world, put packs in `config/backportcore/datapacks`. For one world, put them in its `datapacks` folder. Folders, `.zip` and `.jar` all work.
 *   World presets from packs show under World Type.
 *   `/reload`, `/datapack list`, `enable` and `disable` work. `/datapack report` lists what was read and what wasn't.
