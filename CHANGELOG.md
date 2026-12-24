@@ -13,6 +13,8 @@
 *   Fixed: a mod's entity search in a box wider than anything loaded froze the game (P336).
 *   Fixed: the game froze when a sound's file could not be opened (P273): the sound thread read it for ever, and the next sound waited
     for that thread. Such a sound is now skipped, with a line in the log.
+*   Fixed: JourneyMap 6 failed in every world with several backports installed, which add map markers (P274): it cut their icons out of vanilla's
+    sheet of 16, failed at start-up, and then built its minimap without end.
 *   Fixed: without Mojang's newer sounds downloaded, no music started under water, in swamps and in the deep dark, and the wait for the
     next track began again each time: Core "played" music whose files are not there. 1.12.2's music plays there until they are.
 *   Since 1.21.6 the next track starts while the game is paused too (Music Frequency). Before, only the track playing went on.

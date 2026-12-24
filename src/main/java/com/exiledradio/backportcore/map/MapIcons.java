@@ -69,6 +69,17 @@ public final class MapIcons {
         return SPRITES.get(type);
     }
 
+    /** P274: the types drawn from vanilla's sheet of 16, for a mod that cuts its icons out of it. Public for the patch only. */
+    public static synchronized MapDecoration.Type[] onSheet() {
+        java.util.List<MapDecoration.Type> on = new java.util.ArrayList<MapDecoration.Type>();
+        for (MapDecoration.Type type : MapDecoration.Type.values()) {
+            if (type.ordinal() < 16 && !SPRITES.containsKey(type)) {
+                on.add(type);
+            }
+        }
+        return on.toArray(new MapDecoration.Type[0]);
+    }
+
     /** Client only. Internal. */
     public static void setRenderer(Renderer r) {
         renderer = r;

@@ -246,6 +246,38 @@ final class PatchTests {
                 broken.delete();
             }
         });
+        then(1, "P274: JourneyMap cuts only the markers on vanilla's sheet", world -> {
+            // Its code, as short as it can be: the sheet's name, then every type.
+            org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS);
+            String type = "net/minecraft/world/storage/MapDecoration$Type";
+            w.visit(org.objectweb.asm.Opcodes.V1_8, org.objectweb.asm.Opcodes.ACC_PUBLIC, "journeymap/client/texture/TextureCache", null, "java/lang/Object", null);
+            org.objectweb.asm.MethodVisitor v = w.visitMethod(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_STATIC, "cut", "()[L" + type + ";", null, null);
+            v.visitCode();
+            v.visitLdcInsn("textures/map/map_icons.png");
+            v.visitInsn(org.objectweb.asm.Opcodes.POP);
+            v.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKESTATIC, type, "values", "()[L" + type + ";", false);
+            v.visitInsn(org.objectweb.asm.Opcodes.ARETURN);
+            v.visitMaxs(0, 0);
+            v.visitEnd();
+            w.visitEnd();
+            String map = "journeymap.client.texture.TextureCache";
+            byte[] out = new com.exiledradio.backportcore.asm.JourneyMapMarkersTransformer().transform(map, map, w.toByteArray());
+            Object[] cut;
+            try {
+                cut = (Object[]) new ClassLoader(PatchTests.class.getClassLoader()) {
+                    Class<?> of(byte[] b) {
+                        return defineClass(map, b, 0, b.length);
+                    }
+                }.of(out).getMethod("cut").invoke(null);
+            } catch (ReflectiveOperationException | LinkageError e) {
+                check("P274: the patched code runs", false, e);
+                return;
+            }
+            net.minecraft.world.storage.MapDecoration.Type own = com.exiledradio.backportcore.map.MapIcons.get("plains_village", com.exiledradio.backportcore.map.MapIcons.LIGHT_GRAY);
+            java.util.List<Object> got = java.util.Arrays.asList(cut);
+            check("P274: vanilla's ten markers", got.containsAll(java.util.Arrays.asList(net.minecraft.world.storage.MapDecoration.Type.values()).subList(0, 10)), got);
+            check("P274: none of the backports'", !got.contains(own) && got.size() <= 16, got);
+        });
         then(1, "P90: spawn rules checked before the mob is built", world -> {
             check("P90 applied when WorldEntitySpawner loaded", "applied".equals(Asm.state("P90")), Asm.state("P90"));
             Biome.SpawnListEntry giant = new Biome.SpawnListEntry(net.minecraft.entity.monster.EntityGiantZombie.class, 1, 1, 1);
@@ -517,6 +549,7 @@ final class PatchTests {
             case "P51": cls = "QuitShortcutsTransformer"; break;
             case "P52": cls = "SoundDeviceTransformer"; break;
             case "P273": cls = "UnopenedSoundTransformer"; break;
+            case "P274": cls = "JourneyMapMarkersTransformer"; break;
             case "P57": case "P58": case "P59": case "P60": cls = "ScreenPatchesTransformer"; break;
             case "P65": cls = "LightmapTransformer"; break;
             case "P66": case "P94": cls = "RecipeToastTransformer"; break;
