@@ -18,13 +18,35 @@ public final class PresentationClient {
     private PresentationClient() {
     }
 
+    /** Asks for {@code lookAndFeel.darkTitleBar} once a second. {@link DarkTitleBar} is first loaded when it is on. */
+    public static final class TitleBar {
+        private DarkTitleBar bar;
+        private int ticks;
+
+        @SubscribeEvent
+        public void onTick(TickEvent.ClientTickEvent event) {
+            if (event.phase != TickEvent.Phase.END || ++this.ticks % 20 != 1) {
+                return;
+            }
+            boolean dark = com.exiledradio.backportcore.CoreConfig.lookAndFeel.darkTitleBar;
+            if (this.bar == null && dark) {
+                this.bar = new DarkTitleBar();
+            }
+            if (this.bar != null) {
+                this.bar.update(dark);
+            }
+        }
+    }
+
     public static void init() {
         // Core's own version-feel pieces' client code (1.4.7), before any backport's.
         com.exiledradio.backportcore.presentation.versions.client.CoreLooksClient.init();
         com.exiledradio.backportcore.locator.client.LocatorBarClient.init();
         MinecraftForge.EVENT_BUS.register(new Events());
         MinecraftForge.EVENT_BUS.register(new LookFeelClient());
-        MinecraftForge.EVENT_BUS.register(new DarkTitleBar());
+        if (System.getProperty("os.name", "").startsWith("Windows")) {
+            MinecraftForge.EVENT_BUS.register(new TitleBar());
+        }
         MinecraftForge.EVENT_BUS.register(new OptionsInjector());
         MinecraftForge.EVENT_BUS.register(new MenuMusicPlayer());
         MinecraftForge.EVENT_BUS.register(new FogPipeline.Events());

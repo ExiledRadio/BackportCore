@@ -1,15 +1,12 @@
 package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
-import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 
 import com.sun.jna.Function;
 import com.sun.jna.NativeLibrary;
 import com.sun.jna.Pointer;
 import com.sun.jna.ptr.IntByReference;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -19,13 +16,13 @@ import java.lang.reflect.Method;
 /**
  * A dark title bar for the game's window on Windows ({@code lookAndFeel.darkTitleBar}, off by default), as 26.3's window
  * has in Windows' dark mode. The player picks it: Core does not read Windows' own choice, which is in the registry, and
- * CurseForge's Code and File Safety Policy forbids reading that. While the setting was never on, nothing here calls Windows.
- * Checked once a second, as borderless fullscreen makes a new window on LWJGL 2.
+ * CurseForge's Code and File Safety Policy forbids reading that. While the setting was never on, this
+ * class is not loaded and nothing calls Windows. On, it makes two calls: {@code DwmSetWindowAttribute} for the color and
+ * {@code SetWindowPos} to draw the frame again.
  */
 @SideOnly(Side.CLIENT)
 public final class DarkTitleBar {
 
-    private static final boolean WINDOWS = System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("win");
     /** {@code DWMWA_USE_IMMERSIVE_DARK_MODE}: 20 from Windows 10 20H1, 19 before. */
     private static final int ATTRIBUTE = 20, ATTRIBUTE_OLD = 19;
     /** Keeps size, place, order and focus; only the frame is drawn again. */
@@ -33,18 +30,13 @@ public final class DarkTitleBar {
 
     /** The window Core made dark; 0 for none. */
     private long dark;
-    private int ticks;
     private boolean broken;
     /** For the client self-test: the window that is dark now, 0 for none. */
     public static volatile long darkWindow;
 
-    @SubscribeEvent
-    public void onTick(TickEvent.ClientTickEvent event) {
-        if (!WINDOWS || this.broken || event.phase != TickEvent.Phase.END || ++this.ticks % 20 != 1) {
-            return;
-        }
-        boolean want = CoreConfig.lookAndFeel.darkTitleBar;
-        if (!want && this.dark == 0L) {
+    /** Once a second ({@link PresentationClient.TitleBar}), as borderless fullscreen makes a new window on LWJGL 2. */
+    void update(boolean want) {
+        if (this.broken || !want && this.dark == 0L) {
             return;
         }
         try {
