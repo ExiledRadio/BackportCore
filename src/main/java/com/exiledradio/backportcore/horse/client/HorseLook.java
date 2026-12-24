@@ -158,6 +158,7 @@ public final class HorseLook {
 
     private static final Map<Class<?>, Kind> BY_ENTITY = new IdentityHashMap<Class<?>, Kind>();
     private static final Map<Kind, ModernHorseRender> MODERN = new LinkedHashMap<Kind, ModernHorseRender>();
+    private static final Map<Kind, ModernHorseRender> FACES = new java.util.EnumMap<Kind, ModernHorseRender>(Kind.class);
     /** The kinds another mod draws, with why. */
     private static final Map<Kind, String> FOREIGN = new LinkedHashMap<Kind, String>();
     /** Layer counts last checked on each vanilla renderer. */
@@ -365,9 +366,28 @@ public final class HorseLook {
         }
     }
 
+    /**
+     * @param own the renderer in the map for it, unwrapped
+     * @return for a map mod (P275): a renderer with the newer horse's face alone as its model, when the newer look
+     *         draws this one; null otherwise
+     */
+    @Nullable
+    static Render<?> face(Entity entity, @Nullable Render<?> own) {
+        Kind kind = BY_ENTITY.get(entity.getClass());
+        if (!built || kind == null || own == null || own.getClass() != kind.vanilla || FOREIGN.containsKey(kind) || !active()) {
+            return null;
+        }
+        ModernHorseRender face = FACES.get(kind);
+        if (face == null) {
+            face = MODERN.get(kind).face();
+            FACES.put(kind, face);
+        }
+        return face;
+    }
+
     /** Game Drops Backport's baby wrapper (or another family wrapper) around vanilla's renderer. */
     @Nullable
-    private static Render<?> unwrap(@Nullable Render<?> render) {
+    static Render<?> unwrap(@Nullable Render<?> render) {
         if (render != null && render.getClass().getSimpleName().equals("BabyWrapper")) {
             try {
                 Object inner = render.getClass().getMethod("vanilla").invoke(render);

@@ -15,6 +15,8 @@
     for that thread. Such a sound is now skipped, with a line in the log.
 *   Fixed: JourneyMap 6 failed in every world with several backports installed, which add map markers (P274): it cut their icons out of vanilla's
     sheet of 16, failed at start-up, and then built its minimap without end.
+*   Fixed: JourneyMap 6 showed blank pins for animals and zombies with Game Drops and for villagers with Village & Pillage, and scraps
+    for the faces of horses, wolves and mooshrooms (P275). It is given the renderer, model and texture that have the face.
 *   Fixed: without Mojang's newer sounds downloaded, no music started under water, in swamps and in the deep dark, and the wait for the
     next track began again each time: Core "played" music whose files are not there. 1.12.2's music plays there until they are.
 *   Since 1.21.6 the next track starts while the game is paused too (Music Frequency). Before, only the track playing went on.

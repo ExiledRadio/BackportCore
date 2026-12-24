@@ -104,6 +104,16 @@ public class ModernHorseModel extends ModelBase {
         this.ridingParts = new ModelRenderer[] {leftSaddleLine, rightSaddleLine};
     }
 
+    /** Leaves the head and neck without the tack, seen from the side, as this model's only part. Never drawn after. */
+    ModernHorseModel faceOnly() {
+        this.headParts.childModels.removeAll(java.util.Arrays.asList(this.saddleParts));
+        this.headParts.childModels.removeAll(java.util.Arrays.asList(this.ridingParts));
+        this.headParts.rotateAngleY = (float) (Math.PI / 2);
+        this.boxList.clear();
+        this.boxList.add(this.headParts);
+        return this;
+    }
+
     /** The horse's ears; a donkey's and a mule's are longer ({@link ModernChestedHorseModel}). */
     protected void addEarModels(ModelRenderer headParts) {
         ModelRenderer leftEar = new ModelRenderer(this, 19, 16);

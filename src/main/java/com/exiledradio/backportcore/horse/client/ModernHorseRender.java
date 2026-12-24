@@ -48,6 +48,13 @@ public class ModernHorseRender extends RenderLiving<AbstractHorse> {
         }
     }
 
+    /** @return one with the horse's or donkey's head and neck alone as its model, for {@link MapFaces} */
+    ModernHorseRender face() {
+        ModernHorseModel model = this.getMainModel() instanceof ModernChestedHorseModel
+                ? new ModernChestedHorseModel(0.0F) : new ModernHorseModel(0.0F);
+        return new ModernHorseRender(this.renderManager, model.faceOnly(), this.scale, this.fixed);
+    }
+
     @Override
     protected void preRenderCallback(AbstractHorse entity, float partialTickTime) {
         GlStateManager.scale(this.scale, this.scale, this.scale);

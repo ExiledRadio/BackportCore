@@ -278,6 +278,36 @@ final class PatchTests {
             check("P274: vanilla's ten markers", got.containsAll(java.util.Arrays.asList(net.minecraft.world.storage.MapDecoration.Type.values()).subList(0, 10)), got);
             check("P274: none of the backports'", !got.contains(own) && got.size() <= 16, got);
         });
+        then(1, "P275: JourneyMap asks Core for the renderer with the face", world -> {
+            String manager = "net/minecraft/client/renderer/entity/RenderManager";
+            String desc = "(Lnet/minecraft/entity/Entity;)Lnet/minecraft/client/renderer/entity/Render;";
+            for (String name : new String[] {"journeymap.client.render.draw.MobIconCache", "journeymap.client.model.entity.EntityHelper",
+                    "journeymap.client.render.draw.Other"}) {
+                org.objectweb.asm.ClassWriter w = new org.objectweb.asm.ClassWriter(org.objectweb.asm.ClassWriter.COMPUTE_MAXS);
+                w.visit(org.objectweb.asm.Opcodes.V1_8, org.objectweb.asm.Opcodes.ACC_PUBLIC, name.replace('.', '/'), null, "java/lang/Object", null);
+                org.objectweb.asm.MethodVisitor v = w.visitMethod(org.objectweb.asm.Opcodes.ACC_PUBLIC | org.objectweb.asm.Opcodes.ACC_STATIC,
+                        "of", "(L" + manager + ";" + desc.substring(1), null, null);
+                v.visitCode();
+                v.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 0);
+                v.visitVarInsn(org.objectweb.asm.Opcodes.ALOAD, 1);
+                v.visitMethodInsn(org.objectweb.asm.Opcodes.INVOKEVIRTUAL, manager, "func_78713_a", desc, false);
+                v.visitInsn(org.objectweb.asm.Opcodes.ARETURN);
+                v.visitMaxs(0, 0);
+                v.visitEnd();
+                w.visitEnd();
+                org.objectweb.asm.tree.ClassNode node = new org.objectweb.asm.tree.ClassNode();
+                new org.objectweb.asm.ClassReader(new com.exiledradio.backportcore.asm.JourneyMapFacesTransformer()
+                        .transform(name, name, w.toByteArray())).accept(node, 0);
+                String called = null;
+                for (org.objectweb.asm.tree.AbstractInsnNode n = node.methods.get(0).instructions.getFirst(); n != null; n = n.getNext()) {
+                    if (n instanceof org.objectweb.asm.tree.MethodInsnNode) {
+                        called = ((org.objectweb.asm.tree.MethodInsnNode) n).name;
+                    }
+                }
+                String want = name.endsWith("Cache") ? "face" : name.endsWith("Helper") ? "renderer" : "func_78713_a";
+                check("P275: " + name.substring(name.lastIndexOf('.') + 1), want.equals(called), called);
+            }
+        });
         then(1, "P90: spawn rules checked before the mob is built", world -> {
             check("P90 applied when WorldEntitySpawner loaded", "applied".equals(Asm.state("P90")), Asm.state("P90"));
             Biome.SpawnListEntry giant = new Biome.SpawnListEntry(net.minecraft.entity.monster.EntityGiantZombie.class, 1, 1, 1);
@@ -550,6 +580,7 @@ final class PatchTests {
             case "P52": cls = "SoundDeviceTransformer"; break;
             case "P273": cls = "UnopenedSoundTransformer"; break;
             case "P274": cls = "JourneyMapMarkersTransformer"; break;
+            case "P275": cls = "JourneyMapFacesTransformer"; break;
             case "P57": case "P58": case "P59": case "P60": cls = "ScreenPatchesTransformer"; break;
             case "P65": cls = "LightmapTransformer"; break;
             case "P66": case "P94": cls = "RecipeToastTransformer"; break;
