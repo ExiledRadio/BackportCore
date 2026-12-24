@@ -1,5 +1,7 @@
 # 1.9.2
 
+*   Fixed: the game froze when a sound's file could not be opened (P273): the sound thread read it for ever, and the next sound waited
+    for that thread. Such a sound is now skipped, with a line in the log.
 *   Fixed: in a data pack's world with Dynamic Trees, the pack's trees stood in Dynamic Trees'. Where its biome list grows its own
     (`cancelvanilla`), a pack's trees and big mushrooms now place nothing, its cacti too unless `vanillaCactusWorldGen` is on, and its huge
     fungi where Dynamic Trees - Backport grows the Nether's forests. Biomes Dynamic Trees leaves alone keep the pack's trees. New chunks only.
