@@ -45,8 +45,8 @@ import java.util.Map;
  * folder show up by themselves.
  *
  * <p>Packs dropped on the window are added after a question, and the keyboard picks and moves rows, as today. Where
- * the window cannot take files ({@link FileDrops}: LWJGL 2, so Forge) the line under the title is the
- * folder's. A pack from the folder for every world is marked so, and where the choice cannot do all of a pack
+ * the window cannot take files ({@link FileDrops}: LWJGL 2, so Forge) files copied in the file
+ * manager are pasted with Ctrl+V ({@link ClipboardFiles}), and the line under the title says so. A pack from the folder for every world is marked so, and where the choice cannot do all of a pack
  * ({@link com.exiledradio.backportcore.datapack.StartupOnly}) that line says it instead, the files on hover.
  *
  * @since 1.9.0
@@ -236,6 +236,26 @@ public final class DataPackScreen extends GuiScreen {
         }, I18n.format("pack.dropConfirm"), names(files), 0));
     }
 
+    /**
+     * Files copied in the file manager, as if dropped: Forge's window takes no dropped files.
+     *
+     * @return false when no files were copied; the search box then pastes text
+     */
+    public boolean pasteFiles() {
+        List<File> files;
+        try {
+            files = ClipboardFiles.read();
+        } catch (Exception | LinkageError e) {
+            BackportCore.LOGGER.warn("The copied files could not be read: {}", e.toString());
+            return false;
+        }
+        if (files.isEmpty()) {
+            return false;
+        }
+        filesDropped(files);
+        return true;
+    }
+
     private void addDropped(List<File> files) {
         List<File> wrong;
         try {
@@ -328,6 +348,8 @@ public final class DataPackScreen extends GuiScreen {
         if (keyCode == Keyboard.KEY_ESCAPE) {
             // Escape keeps the choice, as Done does.
             this.mc.displayGuiScreen(this.parent);
+        } else if (isKeyComboCtrlV(keyCode) && pasteFiles()) {
+            return;
         } else if (key(keyCode, isShiftKeyDown())) {
             return;
         } else if (this.search != null && this.search.textboxKeyTyped(typedChar, keyCode)) {
@@ -498,7 +520,8 @@ public final class DataPackScreen extends GuiScreen {
         drawCenteredString(this.fontRenderer, I18n.format("dataPack.title"), this.width / 2, 4, 0xFFFFFF);
         List<String> lines = wrappedNotes();
         if (lines.isEmpty()) {
-            drawCenteredString(this.fontRenderer, I18n.format(FileDrops.listening() ? "pack.dropInfo" : "pack.folderInfo"), this.width / 2, 17, 0x808080);
+            drawCenteredString(this.fontRenderer, FileDrops.listening() ? I18n.format("pack.dropInfo")
+                    : I18n.format("backportcore.dataPacks.pasteInfo", Minecraft.IS_RUNNING_ON_MAC ? "Cmd" : "Ctrl"), this.width / 2, 17, 0x808080);
         }
         for (int i = 0; i < lines.size(); i++) {
             drawCenteredString(this.fontRenderer, lines.get(i), this.width / 2, 17 + i * 10, YELLOW);

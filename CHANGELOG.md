@@ -1,5 +1,16 @@
 # 1.9.2
 
+*   Forge: files copied in the file manager are added to the Data Packs screen with Ctrl+V (Cmd+V on a Mac). They are read with Java's own
+    clipboard; the Windows message hook of 1.9.0 stays gone. Cleanroom still takes dropped files too.
+*   New setting `lookAndFeel.darkTitleBar` (off by default, Windows only): a dark title bar on the game's window. It is the player's choice;
+    1.4.5 to 1.9.0 read Windows' app mode from the registry, which CurseForge's policy forbids.
+*   Fixed: thousands of advancements under one root ended in a StackOverflowError as a world loaded (P360).
+*   Fixed: data pack tags that name each other optionally were refused as a loop.
+*   Fixed: an edited structure pack was only read after a restart; `/place structure` finds structures that no set names; a negative start
+    height counted from the ground is kept.
+*   Fixed: the saving screen could show a GUI's pictures in place of the panorama.
+*   Fixed: a screen that a mod draws over the HUD was only blurred, without its gradient.
+*   Fixed: a mod's entity search in a box wider than anything loaded froze the game (P336).
 *   Fixed: the game froze when a sound's file could not be opened (P273): the sound thread read it for ever, and the next sound waited
     for that thread. Such a sound is now skipped, with a line in the log.
 *   Fixed: in a data pack's world with Dynamic Trees, the pack's trees stood in Dynamic Trees'. Where its biome list grows its own

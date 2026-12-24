@@ -717,6 +717,13 @@ public final class CoreConfig {
         @Setting.Client
         public boolean menus = true;
 
+        @Config.Comment({
+                "A dark title bar on the game's window, as 26.3's has in Windows' dark mode. Off: as Windows draws it.",
+                "Windows only. Client only; a server ignores it."
+        })
+        @Setting.Client
+        public boolean darkTitleBar = false;
+
         @Config.Comment("The newer options screens (Accessibility, Mouse, Controls, Key Binds) and the options on them. Off: 1.12.2's.")
         @Setting.Client
         public boolean optionsScreens = true;

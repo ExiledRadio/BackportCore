@@ -21,7 +21,7 @@ import java.util.function.Consumer;
  * <ul>
  * <li>Cleanroom with GLFW (lwjglx): {@code glfwSetDropCallback}.</li>
  * <li>Cleanroom 0.7 and later with SDL (lwjgly): SDL's drop events, through {@code SDL_AddEventWatch}.</li>
- * <li>LWJGL 2 (Forge): the library has no file drops, and the folder button stays. Core 1.9.0 took them from Windows with
+ * <li>LWJGL 2 (Forge): the library has no file drops, and the screen takes copied files with Ctrl+V ({@link ClipboardFiles}). Core 1.9.0 took them from Windows with
  * a message hook ({@code SetWindowsHookEx}), which virus scanners may flag; do not bring it back.</li>
  * </ul>
  *

@@ -4,6 +4,7 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.datapack.NewWorldPacks;
 import com.exiledradio.backportcore.datapack.PackRepository;
+import com.exiledradio.backportcore.datapack.client.ClipboardFiles;
 import com.exiledradio.backportcore.datapack.client.DataPackScreen;
 import com.exiledradio.backportcore.datapack.client.FileDrops;
 import com.exiledradio.backportcore.datapack.client.NewWorldPacksClient;
@@ -287,14 +288,18 @@ final class ClientPackScreenShots {
                 s.key(Keyboard.KEY_TAB, false);
             }
             check("both are out, and Tab came round to the search box", !on("file/Some Structures"));
-            // Files dropped on the window, by the window library's own way. LWJGL 2 (Forge) has none: checked below.
-            if (!FileDrops.state.startsWith("none")) try {
+            // Files dropped on the window, by the window library's own way; LWJGL 2 (Forge) has none, there they are pasted.
+            try {
                 File drop = new File("packscreen_drop");
                 FileUtils.deleteDirectory(drop);
                 File pack = NewWorldPacksTests.pack(drop, "Dropped \u00e9", "{\"pack\":{\"pack_format\":61,\"description\":\"dropped\"}}");
                 File text = new File(drop, "words.txt");
                 FileUtils.write(text, "no pack", StandardCharsets.UTF_8);
-                FileDropTest.drop(pack.getAbsoluteFile(), text.getAbsoluteFile());
+                if (FileDrops.state.startsWith("none")) {
+                    paste(s, pack.getAbsoluteFile(), text.getAbsoluteFile());
+                } else {
+                    FileDropTest.drop(pack.getAbsoluteFile(), text.getAbsoluteFile());
+                }
             } catch (Throwable t) {
                 failed("files dropped on the window (" + FileDrops.state + ")", t);
             }
@@ -303,7 +308,7 @@ final class ClientPackScreenShots {
         });
         add(null, () -> this.mc.currentScreen instanceof GuiYesNo || ++this.waited > 10);
         add("drop-confirm", () -> {
-            check("dropped files are asked about, if the window takes any (" + FileDrops.state + ")", this.mc.currentScreen instanceof GuiYesNo != FileDrops.state.startsWith("none"), this.mc.currentScreen);
+            check("dropped or pasted files are asked about (" + FileDrops.state + ")", this.mc.currentScreen instanceof GuiYesNo, this.mc.currentScreen);
             return true;
         });
         add(null, () -> {
@@ -313,7 +318,7 @@ final class ClientPackScreenShots {
             return true;
         });
         add("drop-rejected", () -> {
-            check("what is no pack is named, if the window takes files", FileDrops.state.startsWith("none") || this.mc.currentScreen instanceof DataPackScreen.Rejected, this.mc.currentScreen);
+            check("what is no pack is named", this.mc.currentScreen instanceof DataPackScreen.Rejected, this.mc.currentScreen);
             return true;
         });
         add(null, () -> {
@@ -321,7 +326,7 @@ final class ClientPackScreenShots {
                 click(byId(this.mc.currentScreen, 0));
             }
             PackRepository.Pack p = screen().packs.find("file/Dropped \u00e9");
-            check("the dropped pack is in the list, if the window takes files", FileDrops.state.startsWith("none") || p != null && screen().packs.available().contains(p), screen().packs.available());
+            check("the dropped pack is in the list", p != null && screen().packs.available().contains(p), screen().packs.available());
             try {
                 FileUtils.deleteDirectory(new File("packscreen_drop"));
                 FileUtils.deleteDirectory(new File(this.temp, "Dropped \u00e9"));
@@ -733,5 +738,45 @@ final class ClientPackScreenShots {
         this.shot = null;
         this.mouseX = -1;
         this.ticks = 0;
+    }
+
+    /** Pastes from a clipboard of the test's own: the player's is never touched. First text, which is the search box's. */
+    private void paste(DataPackScreen screen, File... files) {
+        java.util.concurrent.Callable<java.awt.datatransfer.Transferable> before = ClipboardFiles.source;
+        try {
+            ClipboardFiles.source = () -> new java.awt.datatransfer.StringSelection("words");
+            check("copied text is not taken for files", !screen.pasteFiles());
+            ClipboardFiles.source = () -> {
+                throw new IllegalStateException("another program has the clipboard open");
+            };
+            check("a clipboard in use does no harm", !screen.pasteFiles());
+            ClipboardFiles.source = () -> new CopiedFiles(files);
+            check("copied files are taken", screen.pasteFiles());
+        } finally {
+            ClipboardFiles.source = before;
+        }
+    }
+
+    private static final class CopiedFiles implements java.awt.datatransfer.Transferable {
+        private final File[] files;
+
+        CopiedFiles(File... files) {
+            this.files = files;
+        }
+
+        @Override
+        public java.awt.datatransfer.DataFlavor[] getTransferDataFlavors() {
+            return new java.awt.datatransfer.DataFlavor[] {java.awt.datatransfer.DataFlavor.javaFileListFlavor};
+        }
+
+        @Override
+        public boolean isDataFlavorSupported(java.awt.datatransfer.DataFlavor flavor) {
+            return java.awt.datatransfer.DataFlavor.javaFileListFlavor.equals(flavor);
+        }
+
+        @Override
+        public Object getTransferData(java.awt.datatransfer.DataFlavor flavor) {
+            return java.util.Arrays.asList(this.files);
+        }
     }
 }

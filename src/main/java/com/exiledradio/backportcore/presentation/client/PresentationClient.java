@@ -24,6 +24,7 @@ public final class PresentationClient {
         com.exiledradio.backportcore.locator.client.LocatorBarClient.init();
         MinecraftForge.EVENT_BUS.register(new Events());
         MinecraftForge.EVENT_BUS.register(new LookFeelClient());
+        MinecraftForge.EVENT_BUS.register(new DarkTitleBar());
         MinecraftForge.EVENT_BUS.register(new OptionsInjector());
         MinecraftForge.EVENT_BUS.register(new MenuMusicPlayer());
         MinecraftForge.EVENT_BUS.register(new FogPipeline.Events());
