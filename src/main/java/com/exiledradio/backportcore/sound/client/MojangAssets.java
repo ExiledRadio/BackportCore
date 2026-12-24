@@ -13,6 +13,8 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 import javax.annotation.Nullable;
+import javax.net.ssl.HttpsURLConnection;
+import javax.net.ssl.SSLSocketFactory;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
@@ -71,6 +73,8 @@ public final class MojangAssets {
     private static final int THREADS = 6;
     /** This many failures with no file between them: the connection is gone, and the rest is not tried. */
     private static final int GIVE_UP = 12;
+    /** One lost connection among thousands of files is no reason to ask the player again. */
+    private static final int TRIES = 3;
 
     /** One file of the list. */
     static final class Row {
@@ -326,7 +330,7 @@ public final class MojangAssets {
                     return;
                 }
                 try {
-                    download(row);
+                    fetch(row, done);
                     inARow.set(0);
                     done.incrementAndGet();
                     bytes.addAndGet(row.size);
@@ -368,6 +372,20 @@ public final class MojangAssets {
         BackportCore.LOGGER.info("Mojang sounds: sounds read again with the downloaded files in {} ms", (System.nanoTime() - began) / 1_000_000L);
     }
 
+    /** Tries a file again while others come; with none in yet, the connection is what is wrong. */
+    private static void fetch(Row row, AtomicInteger done) throws IOException {
+        for (int left = TRIES - 1;; left--) {
+            try {
+                download(row);
+                return;
+            } catch (IOException e) {
+                if (left == 0 || done.get() == 0) {
+                    throw e;
+                }
+            }
+        }
+    }
+
     private static void download(Row row) throws IOException {
         File target = new File(cache, "objects" + File.separator + row.hash.substring(0, 2) + File.separator + row.hash);
         target.getParentFile().mkdirs();
@@ -402,6 +420,10 @@ public final class MojangAssets {
 
     private static HttpURLConnection open(String url) throws IOException {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection(Minecraft.getMinecraft().getProxy());
+        SSLSocketFactory trust = MojangTrust.factory();
+        if (trust != null && c instanceof HttpsURLConnection) {
+            ((HttpsURLConnection) c).setSSLSocketFactory(trust);
+        }
         c.setInstanceFollowRedirects(false);
         c.setConnectTimeout(10_000);
         c.setReadTimeout(20_000);

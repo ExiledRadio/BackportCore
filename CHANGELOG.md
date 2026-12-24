@@ -23,6 +23,9 @@
     default ALWAYS) in place of `assets.sounds`, whose ASK every config had saved; an OFF there is kept. A download that fails at the main
     menu is tried again in the world, and chat says so if it fails there too. A downloaded file is opened when it plays, not when the
     sounds load: reading 3,562 new files' sounds again took 15 s with the game standing still.
+*   Fixed: with an old Java 8 (8u51 of older launchers) no sound was downloaded at all: it does not know the authority that signs the
+    certificate of Mojang's server (DigiCert Global Root G2). Core brings that one, for this download only. A file whose connection
+    is lost is tried three times.
 *   The active effects beside an inventory go compact (32 wide, icon only, name and time on hover) while JEI's or HEI's item list is
     shown, as modern JEI has vanilla do (`compactInventoryEffects`, by Forge's `ScreenEvent.RenderInventoryMobEffects`). The wide
     backgrounds right of the inventory left holes in JEI's list, often most of its first rows. `compat/InventoryEffectsJei` hands
