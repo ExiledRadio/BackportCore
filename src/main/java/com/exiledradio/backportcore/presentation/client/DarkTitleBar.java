@@ -18,15 +18,15 @@ import java.lang.reflect.Method;
  * has in Windows' dark mode. The player picks it: Core does not read Windows' own choice, which is in the registry, and
  * CurseForge's Code and File Safety Policy forbids reading that. While the setting was never on, this
  * class is not loaded and nothing calls Windows. On, it makes two calls: {@code DwmSetWindowAttribute} for the color and
- * {@code SetWindowPos} to draw the frame again.
+ * {@code SendMessage} to draw the frame again.
  */
 @SideOnly(Side.CLIENT)
 public final class DarkTitleBar {
 
     /** {@code DWMWA_USE_IMMERSIVE_DARK_MODE}: 20 from Windows 10 20H1, 19 before. */
     private static final int ATTRIBUTE = 20, ATTRIBUTE_OLD = 19;
-    /** Keeps size, place, order and focus; only the frame is drawn again. */
-    private static final int SWP_FLAGS = 0x0001 | 0x0002 | 0x0004 | 0x0010 | 0x0020;
+    /** Asks a window to draw its frame as the active one's or not; it changes nothing else. */
+    private static final int WM_NCACTIVATE = 0x86;
 
     /** The window Core made dark; 0 for none. */
     private long dark;
@@ -67,9 +67,11 @@ public final class DarkTitleBar {
             BackportCore.LOGGER.info("This Windows has no dark title bars (0x{}).", Integer.toHexString(result));
             return;
         }
-        // Draw the frame now rather than when the window is next chosen.
-        NativeLibrary.getInstance("user32").getFunction("SetWindowPos", Function.ALT_CONVENTION)
-                .invokeInt(new Object[] {window, null, 0, 0, 0, 0, SWP_FLAGS});
+        // Windows 10 keeps the old color until the frame is drawn the other way and back (SetWindowPos does not do it).
+        Function send = NativeLibrary.getInstance("user32").getFunction("SendMessageW", Function.ALT_CONVENTION);
+        long active = org.lwjgl.opengl.Display.isActive() ? 1L : 0L;
+        send.invokePointer(new Object[] {window, WM_NCACTIVATE, new Pointer(1L - active), Pointer.NULL});
+        send.invokePointer(new Object[] {window, WM_NCACTIVATE, new Pointer(active), Pointer.NULL});
     }
 
     private static Method glfwWindow;
