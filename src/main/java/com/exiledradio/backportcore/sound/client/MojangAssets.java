@@ -4,10 +4,12 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiIngameMenu;
 import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -30,6 +32,7 @@ import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -56,6 +59,7 @@ import java.util.zip.ZipFile;
  * downloaded at once, or with {@code assets.downloadSounds} ASK after the player's click ({@link MojangSoundPrompt}); with
  * OFF nothing is sent or downloaded. The files come from {@code resources.download.minecraft.net}, where a file's
  * address is its SHA-1: no address is read from a server. Several come at a time, each checked against its SHA-1.
+ * Music and discs, more than half of the size in few files, come last: the other sounds play as soon as they are in.
  * They go to {@code backportcore/assets} in the game folder. {@link MojangSoundPack} serves the files under the
  * backports' names; a file that is missing leaves the sound to 1.12.2's own.
  *
@@ -80,10 +84,12 @@ public final class MojangAssets {
     static final class Row {
         final String hash;
         final long size;
+        final boolean music;
 
-        Row(String hash, long size) {
+        Row(String hash, long size, boolean music) {
             this.hash = hash;
             this.size = size;
+            this.music = music;
         }
     }
 
@@ -99,6 +105,8 @@ public final class MojangAssets {
     /** A lookup asked for a listed file the PC lacked: the sounds are read again once the files are in. */
     static volatile boolean missed;
     private static volatile boolean reloadPending;
+    /** The music is in: the sounds are read again, which stops the game for some seconds, once a menu is open. */
+    private static volatile boolean musicPending;
 
     private MojangAssets() {
     }
@@ -124,6 +132,17 @@ public final class MojangAssets {
                 return;
             }
             start();
+        }
+
+        @SubscribeEvent
+        public void onTick(TickEvent.ClientTickEvent event) {
+            if (musicPending && event.phase == TickEvent.Phase.END) {
+                Minecraft mc = Minecraft.getMinecraft();
+                if (mc.world == null || mc.currentScreen instanceof GuiIngameMenu) {
+                    reloadPending = true;
+                    reloadSounds();
+                }
+            }
         }
     }
 
@@ -168,7 +187,8 @@ public final class MojangAssets {
                 int slash = p[3].indexOf('/');
                 String ns = p[3].substring(0, slash);
                 if (mods.contains(ns)) {
-                    out.put(ns + ":sounds/" + p[3].substring(slash + 1), new Row(p[1], Long.parseLong(p[2])));
+                    String path = p[3].substring(slash);
+                    out.put(ns + ":sounds" + path, new Row(p[1], Long.parseLong(p[2]), path.contains("/music/") || path.contains("/records/")));
                 }
             }
         } catch (IOException | RuntimeException e) {
@@ -224,10 +244,15 @@ public final class MojangAssets {
             } else if (file(e.getValue()) != null) {
                 have++;
             } else {
-                need.put(e.getValue().hash, e.getValue());
+                Row same = need.get(e.getValue().hash);
+                if (same == null || same.music) {
+                    need.put(e.getValue().hash, e.getValue());
+                }
             }
         }
-        waiting = Collections.unmodifiableList(new ArrayList<Row>(need.values()));
+        List<Row> order = new ArrayList<Row>(need.values());
+        order.sort(Comparator.<Row, Boolean>comparing(row -> row.music).thenComparingLong(row -> row.size));
+        waiting = Collections.unmodifiableList(order);
         BackportCore.LOGGER.info("Mojang sounds: {} files in the backports' jars, {} on this PC, {} missing ({} MB){}", jars, have, need.size(), megabytes(),
                 need.isEmpty() ? "" : CoreConfig.assets.downloadSounds == CoreConfig.PackResourceMode.OFF ? ". They are not downloaded (assets.downloadSounds is OFF)"
                         : CoreConfig.assets.downloadSounds == CoreConfig.PackResourceMode.ASK ? ". The player is asked in chat before they are downloaded" : "");
@@ -290,10 +315,7 @@ public final class MojangAssets {
             return false;
         }
         running = true;
-        Map<String, Row> need = new LinkedHashMap<String, Row>();
-        for (Row r : waiting) {
-            need.put(r.hash, r);
-        }
+        List<Row> need = waiting;
         thread(() -> {
             boolean ok = false;
             try {
@@ -302,7 +324,7 @@ public final class MojangAssets {
                 BackportCore.LOGGER.warn("Mojang sounds: the download stopped", e);
             } finally {
                 List<Row> left = new ArrayList<Row>();
-                for (Row r : need.values()) {
+                for (Row r : need) {
                     if (file(r) == null) {
                         left.add(r);
                     }
@@ -315,15 +337,52 @@ public final class MojangAssets {
         return true;
     }
 
-    /** @return whether every file came */
-    private static boolean run(Map<String, Row> need) {
+    /** The music after everything else. @return whether every file came */
+    private static boolean run(List<Row> need) {
+        List<Row> sounds = new ArrayList<Row>();
+        List<Row> music = new ArrayList<Row>();
+        for (Row r : need) {
+            (r.music ? music : sounds).add(r);
+        }
+        AtomicInteger inARow = new AtomicInteger();
+        boolean ok = sounds.isEmpty() || run(sounds, "sounds", inARow);
+        if (music.isEmpty()) {
+            readAgain();
+            return ok;
+        }
+        if (sounds.isEmpty()) {
+            ok = run(music, "music files", inARow);
+            readAgain();
+            return ok;
+        }
+        readAgain();
+        if (ok) {
+            MojangSoundPrompt.done(true);
+        }
+        if (inARow.get() >= GIVE_UP) {
+            return false;
+        }
+        boolean all = run(music, "music files", inARow);
+        musicPending = missed;
+        return ok && all;
+    }
+
+    /** What came plays now, if a sound was asked for while its file was not here. */
+    private static void readAgain() {
+        if (missed) {
+            reloadPending = true;
+            Minecraft.getMinecraft().addScheduledTask(MojangAssets::reloadSounds);
+        }
+    }
+
+    /** @return whether every one of these files came */
+    private static boolean run(List<Row> files, String what, AtomicInteger inARow) {
         AtomicInteger done = new AtomicInteger();
         AtomicInteger failed = new AtomicInteger();
-        AtomicInteger inARow = new AtomicInteger();
         AtomicLong bytes = new AtomicLong();
         long began = System.nanoTime();
         ExecutorService pool = Executors.newFixedThreadPool(THREADS, MojangAssets::thread);
-        for (Row row : need.values()) {
+        for (Row row : files) {
             pool.execute(() -> {
                 if (inARow.get() >= GIVE_UP) {
                     failed.incrementAndGet();
@@ -348,12 +407,8 @@ public final class MojangAssets {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
-        BackportCore.LOGGER.info("Mojang sounds: downloaded {} files ({} MB) in {} s from {} into {}; {} failed", done.get(),
+        BackportCore.LOGGER.info("Mojang sounds: downloaded {} {} ({} MB) in {} s from {} into {}; {} failed", done.get(), what,
                 String.format(Locale.ROOT, "%.1f", bytes.get() / 1e6), (System.nanoTime() - began) / 1_000_000_000L, SERVER, cache, failed.get());
-        if (done.get() > 0 && missed) {
-            reloadPending = true;
-            Minecraft.getMinecraft().addScheduledTask(MojangAssets::reloadSounds);
-        }
         return failed.get() == 0;
     }
 
@@ -364,6 +419,7 @@ public final class MojangAssets {
             return;
         }
         reloadPending = false;
+        musicPending = false;
         missed = false;
         long began = System.nanoTime();
         MissingSoundLog.clear();

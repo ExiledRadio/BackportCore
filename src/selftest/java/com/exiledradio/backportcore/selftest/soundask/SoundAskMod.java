@@ -41,7 +41,9 @@ import java.util.TreeMap;
 /**
  * Beside a release jar in a real client, hands off: waits for Core's question about Mojang's sounds, clicks an answer
  * ({@code -Dsoundask.click=get|never|none}) as the chat screen does, or with {@code auto} waits for the
- * download that asks nothing, and says which sounds have a file. In a flat world, or on
+ * download that asks nothing, and says which sounds have a file. The music comes after the other sounds: with
+ * {@code -Dsoundask.disc=<sound>} it waits for that too, and tries the disc before and with the game menu open.
+ * {@code -Dsoundask.proxy=<port>} sends the game's downloads through a proxy on this PC, a slow one for one. In a flat world, or on
  * a server ({@code -Dsoundask.server=host:port}). It never holds or moves the mouse: the game's mouse helper does nothing.
  */
 @Mod(modid = "soundask", name = "Sound question check", version = "1", clientSideOnly = true, acceptableRemoteVersions = "*")
@@ -54,6 +56,8 @@ public final class SoundAskMod {
     private static final String[] PLAY = {"backportcore:entity.goat.ambient", "netherupdatebackport:entity.hoglin.ambient",
         "trickytrialsbackport:block.tuff.break", "wildupdatebackport:block.mangrove_roots.break", "minecraft:entity.cow.ambient"};
 
+    private static final String DISC = System.getProperty("soundask.disc", "");
+
     private int stage;
     private int ticks;
     private int others;
@@ -64,6 +68,20 @@ public final class SoundAskMod {
         MinecraftForge.EVENT_BUS.register(this);
         Minecraft.getMinecraft().mouseHelper = new Still();
         say("the mouse is left alone");
+        Integer proxy = Integer.getInteger("soundask.proxy");
+        if (proxy != null) {
+            try {
+                for (java.lang.reflect.Field f : Minecraft.class.getDeclaredFields()) {
+                    if (f.getType() == java.net.Proxy.class) {
+                        f.setAccessible(true);
+                        f.set(Minecraft.getMinecraft(), new java.net.Proxy(java.net.Proxy.Type.HTTP, new java.net.InetSocketAddress("127.0.0.1", proxy)));
+                        say("downloads go through port " + proxy);
+                    }
+                }
+            } catch (IllegalAccessException e) {
+                say("FAIL " + e);
+            }
+        }
     }
 
     /** Never holds the mouse, never moves it, never hears it. */
@@ -230,13 +248,57 @@ public final class SoundAskMod {
                     playing = null;
                 }
                 if (this.ticks > Math.max(STAY, 20 * PLAY.length + 20)) {
+                    if (!DISC.isEmpty()) {
+                        say("music still on its way: " + downloading());
+                        next(6);
+                        break;
+                    }
                     say("in the world at the end: " + (mc.world != null) + ", another player seen: " + (this.others > 0));
+                    quit(mc);
+                }
+                break;
+            case 6:
+                if (downloading() && this.ticks < 12000) {
+                    this.ticks = Math.min(this.ticks, 11000);
+                    break;
+                }
+                say("music is in, files: " + files(new File(mc.gameDir, "backportcore/assets")) + ", " + DISC + " has a file: " + has(mc, DISC));
+                next(7);
+                break;
+            case 7:
+                if (this.ticks < 100) {
+                    break;
+                }
+                say("5 s on, no menu open: " + DISC + " has a file: " + has(mc, DISC));
+                mc.displayGuiScreen(new net.minecraft.client.gui.GuiIngameMenu());
+                next(8);
+                break;
+            case 8:
+                if (this.ticks == 40) {
+                    say("game menu open: " + DISC + " has a file: " + has(mc, DISC));
+                    count(mc, "at the end");
+                    mc.displayGuiScreen(null);
+                } else if (this.ticks == 60) {
+                    play(mc, DISC);
+                } else if (this.ticks > 60 && (mc.getSoundHandler().isSoundPlaying(playing) || this.ticks > 160)) {
+                    say("plays " + DISC + ": " + mc.getSoundHandler().isSoundPlaying(playing));
                     quit(mc);
                 }
                 break;
             default:
                 break;
         }
+    }
+
+    private static boolean has(Minecraft mc, String event) {
+        SoundEventAccessor a = mc.getSoundHandler().getAccessor(new ResourceLocation(event));
+        return a != null && a.getWeight() > 0;
+    }
+
+    private static boolean downloading() throws Exception {
+        java.lang.reflect.Method m = Class.forName("com.exiledradio.backportcore.sound.client.MojangAssets").getDeclaredMethod("running");
+        m.setAccessible(true);
+        return (Boolean) m.invoke(null);
     }
 
     private String heard = "";
