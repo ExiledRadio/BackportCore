@@ -1,4 +1,12 @@
 {
+  "selftest.music_lacking": {
+    "sounds": [
+      "backportcore_selftest:not_here"
+    ]
+  },
+  "selftest.music_silent": {
+    "sounds": []
+  },
   "selftest.far": {
     "sounds": [
       {

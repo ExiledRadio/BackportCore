@@ -65,6 +65,7 @@ final class ClientPresentationTests {
 
     static int debugEdits;
     static int musicAsks;
+    static net.minecraft.util.SoundEvent musicPick;
     static int skyAsks;
     static int cloudAsks;
 
@@ -75,7 +76,12 @@ final class ClientPresentationTests {
             debugEdits++;
         });
         com.exiledradio.backportcore.presentation.client.DebugText.add("1.14", "selftest older", lines -> lines.left.add("selftest older line"));
-        com.exiledradio.backportcore.presentation.client.GameMusic.add("1.16", "selftest music", s -> musicAsks++);
+        com.exiledradio.backportcore.presentation.client.GameMusic.add("1.16", "selftest music", s -> {
+            musicAsks++;
+            if (musicPick != null) {
+                s.choose(new com.exiledradio.backportcore.presentation.client.GameMusic.Track(musicPick, 1, 2, false));
+            }
+        });
         com.exiledradio.backportcore.presentation.client.FogPipeline.add("1.16", "selftest sky and clouds",
                 new com.exiledradio.backportcore.presentation.client.FogPipeline.Step() {
                     @Override
@@ -548,6 +554,7 @@ final class ClientPresentationTests {
         check("client: Core's in-game music ticker is in place (a step is registered)", mc.getMusicTicker() instanceof com.exiledradio.backportcore.presentation.client.GameMusic.CoreTicker,
                 mc.getMusicTicker().getClass().getName());
         check("client: the music step is asked every tick, even at the menu", musicAsks > 100, musicAsks);
+        missingMusic(mc);
         check("client: the menu music still comes from the pool through Core's ticker", MenuMusicPlayer.lastPick != null);
         List<String> tip = com.exiledradio.backportcore.presentation.client.OptionTooltips.lines("one\\ntwo");
         check("client: a tooltip keeps its line breaks", tip.size() == 2 && "two".equals(tip.get(1)), tip);
@@ -559,6 +566,22 @@ final class ClientPresentationTests {
         }
         check("client: the debug text runs oldest version first", debugSteps.equals(java.util.Arrays.asList("1.14 selftest older", "1.16 selftest line")),
                 com.exiledradio.backportcore.presentation.client.DebugText.steps().names(Presentation.newest()));
+    }
+
+    /** A step's track without any file on this PC leaves the track before it; one silent on purpose is taken. */
+    private static void missingMusic(Minecraft mc) {
+        net.minecraft.util.ResourceLocation lacking = new net.minecraft.util.ResourceLocation("backportcore_selftest", "selftest.music_lacking");
+        net.minecraft.util.ResourceLocation silent = new net.minecraft.util.ResourceLocation("backportcore_selftest", "selftest.music_silent");
+        com.exiledradio.backportcore.presentation.client.GameMusic.Track before =
+                com.exiledradio.backportcore.presentation.client.GameMusic.situational(mc, null);
+        musicPick = new net.minecraft.util.SoundEvent(lacking);
+        com.exiledradio.backportcore.presentation.client.GameMusic.Track t = com.exiledradio.backportcore.presentation.client.GameMusic.situational(mc, null);
+        check("client: music whose files are missing gives way to the track before it", t.name().equals(before.name()) && t.minDelay == before.minDelay
+                && !t.replaceCurrent, before + " -> " + t);
+        musicPick = new net.minecraft.util.SoundEvent(silent);
+        t = com.exiledradio.backportcore.presentation.client.GameMusic.situational(mc, null);
+        check("client: music listed with no sounds (1.16's warped forest) stays silent", t.name().equals(silent), t);
+        musicPick = null;
     }
 
     private static void multiplayerWarning(Minecraft mc) throws Exception {

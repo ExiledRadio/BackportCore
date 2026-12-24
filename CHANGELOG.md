@@ -13,6 +13,9 @@
 *   Fixed: a mod's entity search in a box wider than anything loaded froze the game (P336).
 *   Fixed: the game froze when a sound's file could not be opened (P273): the sound thread read it for ever, and the next sound waited
     for that thread. Such a sound is now skipped, with a line in the log.
+*   Fixed: without Mojang's newer sounds downloaded, no music started under water, in swamps and in the deep dark, and the wait for the
+    next track began again each time: Core "played" music whose files are not there. 1.12.2's music plays there until they are.
+*   Since 1.21.6 the next track starts while the game is paused too (Music Frequency). Before, only the track playing went on.
 *   Fixed: in a data pack's world with Dynamic Trees, the pack's trees stood in Dynamic Trees'. Where its biome list grows its own
     (`cancelvanilla`), a pack's trees and big mushrooms now place nothing, its cacti too unless `vanillaCactusWorldGen` is on, and its huge
     fungi where Dynamic Trees - Backport grows the Nether's forests. Biomes Dynamic Trees leaves alone keep the pack's trees. New chunks only.

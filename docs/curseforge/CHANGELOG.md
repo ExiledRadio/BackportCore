@@ -13,6 +13,8 @@
 *   Fixed: a mod's search for mobs in a huge area could freeze the game.
 *   Fixed: the "Saving world" screen could show the wrong pictures as its background.
 *   Data packs: tags that optionally name each other work, an edited structure pack is read when you open a world instead of after a restart, and /place structure also finds structures that don't generate by themselves.
+*   Fixed: no music played under water, in swamps or in the deep dark while Minecraft's newer sounds were not downloaded. The 1.12.2 music plays there now.
+*   With Game Drops, the next song also starts while the game is paused, as in 1.21.6.
 *   Animals and other sounds of the world are no longer heard behind the loading screen.
 
 # 1.9.1

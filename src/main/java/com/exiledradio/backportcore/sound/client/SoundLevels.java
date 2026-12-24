@@ -61,7 +61,40 @@ public final class SoundLevels {
     /** Event, then file, to the distance its version's {@code sounds.json} gives (only those other than 16). */
     private static volatile Map<ResourceLocation, Map<ResourceLocation, Integer>> distances = Collections.emptyMap();
 
+    /** Events asked about ({@link #filesMissing}) since the sounds were last read. */
+    private static final Map<ResourceLocation, Boolean> MISSING = new java.util.concurrent.ConcurrentHashMap<ResourceLocation, Boolean>();
+
     private SoundLevels() {
+    }
+
+    /**
+     * @return true when this event has nothing to play only because none of its files is on this PC. An event listed
+     *         with no sounds at all is silent on purpose (1.16's warped forest music) and is not one.
+     */
+    public static boolean filesMissing(ResourceLocation event) {
+        Boolean known = MISSING.get(event);
+        if (known == null) {
+            SoundEventAccessor accessor = Minecraft.getMinecraft().getSoundHandler().getAccessor(event);
+            known = accessor != null && list(accessor).isEmpty() && listsSounds(event);
+            MISSING.put(event, known);
+        }
+        return known;
+    }
+
+    private static boolean listsSounds(ResourceLocation event) {
+        try {
+            for (IResource file : Minecraft.getMinecraft().getResourceManager().getAllResources(new ResourceLocation(event.getNamespace(), "sounds.json"))) {
+                try (IResource r = file; Reader in = new InputStreamReader(r.getInputStream(), StandardCharsets.UTF_8)) {
+                    JsonObject root = new JsonParser().parse(in).getAsJsonObject();
+                    if (root.has(event.getPath()) && !read(root.getAsJsonObject(event.getPath())).isEmpty()) {
+                        return true;
+                    }
+                }
+            }
+        } catch (IOException | RuntimeException e) {
+            BackportCore.LOGGER.debug("Modern sounds: {} could not be looked up ({})", event, e.toString());
+        }
+        return false;
     }
 
     /** From Core's init: after the sound handler's own reload, and after {@code SoundDistances}. */
@@ -95,6 +128,7 @@ public final class SoundLevels {
             list.addAll(e.getValue());
         }
         BEFORE.clear();
+        MISSING.clear();
         MissingSoundLog.report();
         String vanilla = vanillaPack();
         Map<ResourceLocation, Map<ResourceLocation, Integer>> far = new HashMap<ResourceLocation, Map<ResourceLocation, Integer>>();

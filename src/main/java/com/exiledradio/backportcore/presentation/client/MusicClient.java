@@ -38,7 +38,8 @@ import java.util.Random;
  *
  * <ul>
  *   <li>Music Frequency: the wait between tracks ({@link #delay}, used by {@code GameMusic.CoreTicker}).</li>
- *   <li>Music keeps playing while the game is paused: 1.12.2 pauses every sound; the music channels are let go on.</li>
+ *   <li>Music keeps playing while the game is paused, and the next track starts: 1.12.2 pauses every sound and its
+ *       music ticker; the music channels are let go on, and Core's ticker runs.</li>
  *   <li>Music Toast: the playing track's name at the top left ({@code NowPlayingToast}), for five seconds when a
  *       track starts and/or the whole time the pause menu is open. Drawn with 1.21.6's sprites when a backport
  *       supplies them ({@code textures/gui/sprites/toast/now_playing.png}, {@code icon/music_notes.png}); names
@@ -88,6 +89,8 @@ public final class MusicClient {
     private ISound lastTrack;
     private long toastStart = -1L;
     private boolean draggingVolume;
+    /** While paused: a music channel, to the ticks it has made no sound. */
+    private final Map<String, Integer> silentTicks = new HashMap<String, Integer>();
 
     // ---- Music Frequency ----
 
@@ -114,9 +117,44 @@ public final class MusicClient {
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.isGamePaused()) {
             resumeMusic(mc.getSoundHandler());
+            if (mc.getMusicTicker() instanceof GameMusic.CoreTicker) {
+                removeFinished(mc.getSoundHandler());
+                mc.getMusicTicker().update();
+            }
+        } else {
+            this.silentTicks.clear();
         }
         if (this.draggingVolume && !Mouse.isButtonDown(0)) {
             this.draggingVolume = false;
+        }
+    }
+
+    /**
+     * 1.21.6's {@code SoundEngine.tickMusicWhenPaused}: a track that ended is let go of. 1.12.2 does that in
+     * {@code SoundManager.updateAllSounds}, which stands still while paused, and until then counts the track as
+     * playing. A track just started is silent for a moment too, so it goes after a second of silence.
+     */
+    private void removeFinished(SoundHandler handler) {
+        try {
+            SoundManager manager = ObfuscationReflectionHelper.getPrivateValue(SoundHandler.class, handler, "field_147694_f");
+            Map<String, ISound> playing = ObfuscationReflectionHelper.getPrivateValue(SoundManager.class, manager, "field_148629_h");
+            Map<String, Integer> stopTimes = ObfuscationReflectionHelper.getPrivateValue(SoundManager.class, manager, "field_148624_n");
+            com.google.common.collect.Multimap<SoundCategory, String> categories =
+                    ObfuscationReflectionHelper.getPrivateValue(SoundManager.class, manager, "field_188776_k");
+            Object system = ObfuscationReflectionHelper.getPrivateValue(SoundManager.class, manager, "field_148620_e");
+            for (String channel : categories.get(SoundCategory.MUSIC).toArray(new String[0])) {
+                if (((paulscode.sound.SoundSystem) system).playing(channel)) {
+                    this.silentTicks.remove(channel);
+                } else if (this.silentTicks.merge(channel, 1, Integer::sum) >= 20) {
+                    this.silentTicks.remove(channel);
+                    playing.remove(channel);
+                    stopTimes.remove(channel);
+                    categories.remove(SoundCategory.MUSIC, channel);
+                    ((paulscode.sound.SoundSystem) system).removeSource(channel);
+                }
+            }
+        } catch (RuntimeException e) {
+            BackportCore.LOGGER.debug("Presentation: a finished track could not be let go of while paused", e);
         }
     }
 

@@ -138,7 +138,13 @@ public final class GameMusic {
         MusicTicker.MusicType vanilla = mc.getAmbientMusicType();
         Situation s = new Situation(mc, vanilla, legacy(vanilla), ticker);
         for (Step step : STEPS.steps()) {
+            Track before = s.choice;
             step.choose(s);
+            // Its files are not on this PC (not downloaded yet): "playing" it is silence, then another ten minutes'
+            // wait. The track before this step plays, cutting off another only where the step's would.
+            if (s.choice.event != before.event && com.exiledradio.backportcore.sound.client.SoundLevels.filesMissing(s.choice.name())) {
+                s.choice = new Track(before.event, before.minDelay, before.maxDelay, before.replaceCurrent && s.choice.replaceCurrent);
+            }
         }
         com.exiledradio.backportcore.worldgen.pack.host.client.PackSounds.music(s);
         lastChoice = s.choice.toString();
