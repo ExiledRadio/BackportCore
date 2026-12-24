@@ -228,6 +228,24 @@ final class PatchTests {
                 world.setBlockState(p, Blocks.AIR.getDefaultState(), 2);
             }
         });
+        then(1, "P273: a sound file that cannot be opened is skipped", world -> {
+            // The sound thread's own steps (LibraryLWJGLOpenAL.loadSound): initialize, readAll, cleanup.
+            if (paulscode.sound.SoundSystemConfig.getLogger() == null) {
+                // A server has none, and the codec logs through it.
+                paulscode.sound.SoundSystemConfig.setLogger(new paulscode.sound.SoundSystemLogger());
+            }
+            java.io.File broken = new java.io.File("p273-broken.ogg").getAbsoluteFile();
+            try {
+                java.nio.file.Files.write(broken.toPath(), new byte[20000]);
+                unopened("a missing file", new java.io.File("no-such-sound.ogg").getAbsoluteFile());
+                check("P273 applied when CodecJOrbis loaded", "applied".equals(Asm.state("P273")), Asm.state("P273"));
+                unopened("a damaged file", broken);
+            } catch (Exception e) {
+                check("P273: the test ran", false, e);
+            } finally {
+                broken.delete();
+            }
+        });
         then(1, "P90: spawn rules checked before the mob is built", world -> {
             check("P90 applied when WorldEntitySpawner loaded", "applied".equals(Asm.state("P90")), Asm.state("P90"));
             Biome.SpawnListEntry giant = new Biome.SpawnListEntry(net.minecraft.entity.monster.EntityGiantZombie.class, 1, 1, 1);
@@ -406,6 +424,28 @@ final class PatchTests {
         });
     }
 
+    private static void unopened(String what, java.io.File file) throws Exception {
+        final paulscode.sound.ICodec codec = (paulscode.sound.ICodec) Class.forName("paulscode.sound.codecs.CodecJOrbis").newInstance();
+        final java.net.URL url = file.toURI().toURL();
+        final Object[] end = {"still reading"};
+        final boolean[] opened = {true};
+        Thread t = new Thread(() -> {
+            try {
+                opened[0] = codec.initialize(url);
+                Object sound = codec.readAll();
+                codec.cleanup();
+                end[0] = sound;
+            } catch (Throwable e) {
+                end[0] = e;
+            }
+        }, "P273 test");
+        t.setDaemon(true);
+        t.start();
+        t.join(5000L);
+        check("control: " + what + " does not open", !opened[0], "");
+        check(what + " ends with no sound and no error (the sound thread looped for ever, and the game froze)", !t.isAlive() && end[0] == null, end[0]);
+    }
+
     private static boolean isTransformerRegistered() {
         for (IClassTransformer t : Launch.classLoader.getTransformers()) {
             if (t.toString().contains("com.exiledradio.backportcore.asm.") || t.getClass().getName().contains("com.exiledradio.backportcore.asm.")) {
@@ -476,6 +516,7 @@ final class PatchTests {
             case "P50": cls = "NotificationTimeTransformer"; break;
             case "P51": cls = "QuitShortcutsTransformer"; break;
             case "P52": cls = "SoundDeviceTransformer"; break;
+            case "P273": cls = "UnopenedSoundTransformer"; break;
             case "P57": case "P58": case "P59": case "P60": cls = "ScreenPatchesTransformer"; break;
             case "P65": cls = "LightmapTransformer"; break;
             case "P66": case "P94": cls = "RecipeToastTransformer"; break;

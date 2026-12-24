@@ -6,6 +6,7 @@
 *   New setting, Status Effects Beside Inventories (Look & Feel page): Auto, Right, Right with icons only, Left (1.12.2's place) or Hidden.
 *   Fixed: other mods' animals and monsters didn't spawn in data pack worlds, sea creatures above all. They spawn in the data packs' biomes as in the 1.12.2 biome most like them.
 *   Fixed: at a render distance of 2 or 3, entering a world took a minute longer than it should: the loading screen waited for chunks that never come.
+*   Fixed: the game froze when a sound's file was missing or could not be opened. That sound is now skipped.
 *   Animals and other sounds of the world are no longer heard behind the loading screen.
 
 # 1.9.1
