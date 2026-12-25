@@ -63,7 +63,7 @@ public final class Family {
             new Member("updateaquaticbackport", "1.13", "update-aquatic-backport", 0x4FC9B8, 1788248, "1.6.2"),
             new Member("villagerbackport", "1.14", "village-and-pillage-backport", 0xE8B04A, 1671232, "2.11.1"),
             new Member("buzzybeesbackport", "1.15", "buzzy-bees-backport", 0xF2C94C, 1788311, "1.4.3"),
-            new Member("netherupdatebackport", "1.16", "nether-update-backport", 0xE8703A, 1790727, "1.5.1"),
+            new Member("netherupdatebackport", "1.16", "nether-update-backport", 0xE8703A, 1790727, "1.5.2"),
             new Member("cavesandcliffsbackport", "1.17", "caves-and-cliffs-backport", 0xA678F0, 1788326, "1.5.2"),
             new Member("wildupdatebackport", "1.19", "wild-update-backport", 0x7CC85A, 1788320, "1.4.3"),
             new Member("trailsandtalesbackport", "1.20", "trails-and-tales-backport", 0xF29AC0, 1788323, "1.3.0"),
