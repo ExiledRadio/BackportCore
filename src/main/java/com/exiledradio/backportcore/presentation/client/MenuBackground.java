@@ -112,6 +112,7 @@ public final class MenuBackground {
     private static int blurHeight;
     private static boolean blurFailed;
 
+    private static final java.nio.FloatBuffer MATRIX = org.lwjgl.BufferUtils.createFloatBuffer(16);
     private static Method gradient;
     private static Method containerBackground;
     private static Method overlayBackground;
@@ -181,6 +182,13 @@ public final class MenuBackground {
     /** {@code GuiSlot.drawScreen}'s {@code drawContainerBackground(tessellator)}. */
     static void listBackground(GuiSlot slot, Tessellator tessellator) {
         if (!active()) {
+            vanillaContainerBackground(slot, tessellator);
+            return;
+        }
+        if (moved() && ownContainerBackground(slot.getClass())) {
+            // A pane a mod draws at a place of its own with a background of its own (JourneyMap 6's right-click menu, its
+            // list at 0, 0 under a translation): not a list screen, so all of it stays the mod's.
+            restore();
             vanillaContainerBackground(slot, tessellator);
             return;
         }
@@ -486,16 +494,28 @@ public final class MenuBackground {
         blurFailed = false;
     }
 
+    /** Reads the model view matrix into {@link #MATRIX}. @return true if what is drawn now is moved or scaled on the screen */
+    private static boolean moved() {
+        MATRIX.clear();
+        GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, MATRIX);
+        return Math.abs(MATRIX.get(12)) > 0.01F || Math.abs(MATRIX.get(13)) > 0.01F
+                || Math.abs(MATRIX.get(0) - 1.0F) > 0.001F || Math.abs(MATRIX.get(5) - 1.0F) > 0.001F;
+    }
+
     private static void beginScissor(Minecraft mc, GuiSlot slot) {
         scissor = false;
         if (GL11.glIsEnabled(GL11.GL_SCISSOR_TEST)) {
             return; // the screen clips already; 1.12.2's own drawing is left to it
         }
         int scale = new ScaledResolution(mc).getScaleFactor();
-        int x = slot.left * scale;
-        int y = mc.displayHeight - slot.bottom * scale;
+        // glScissor counts window pixels, so where the list is drawn under a translation or a scale is worked in.
+        moved();
+        int left = Math.round((MATRIX.get(12) + slot.left * MATRIX.get(0)) * scale);
+        int right = Math.round((MATRIX.get(12) + slot.right * MATRIX.get(0)) * scale);
+        int top = Math.round((MATRIX.get(13) + slot.top * MATRIX.get(5)) * scale);
+        int bottom = Math.round((MATRIX.get(13) + slot.bottom * MATRIX.get(5)) * scale);
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
-        GL11.glScissor(x, y, Math.max(0, (slot.right - slot.left) * scale), Math.max(0, (slot.bottom - slot.top) * scale));
+        GL11.glScissor(left, mc.displayHeight - bottom, Math.max(0, right - left), Math.max(0, bottom - top));
         scissor = true;
     }
 
