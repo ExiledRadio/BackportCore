@@ -250,10 +250,10 @@ change one version made stays made when only a later backport is installed:
   drawing stays while it asks a question.
 
   **A pack's own start screen is never covered** (`PackScreen`): with any value of `config/splash.properties` changed from Forge's (colors,
-  textures, `enabled=false`), Mojang's logo, Forge's picture or the font in the folder it names (`resources`), either picture in a chosen
-  resource pack, or a mod that changes Forge's screen (CustomLoadingScreen, Splash Animation, Modern Splash and others, told by their
+  textures, `enabled=false`), Mojang's logo, Forge's picture or the font in the folder it names (`resources`),
+  or a mod that changes Forge's screen (CustomLoadingScreen, Splash Animation, Modern Splash and others, told by their
   transformers, or by Forge's own screen never drawing), Core draws neither the start nor the startup screen above, on no load; the log says why. RLCraft and Dregora do the first. An error
-  is logged once and leaves Forge's bars. Font, anvil and licenses: `licenses/start_screen.txt` in the jar; `tools/startfont` makes the font's texture.
+  is logged once and leaves Forge's bars. Font, anvil and licenses: `licenses/start_screen.txt` in the jar; `tools/startfont` makes the font's texture. Texture packs do not count: 1.12.2 never takes its start screen from them, and packs for newer versions bring Mojang's logo.
 * **Title screen**: 1.13's fade-in on the first start (panorama at once, the rest over the next second); 1.14's
   Accessibility button (with an icon registered).
 * **Video Settings**: 1.13 removes 3D Anaglyph (off) and numbers GUI Scale (Auto, 1, 2 ... up to what the window

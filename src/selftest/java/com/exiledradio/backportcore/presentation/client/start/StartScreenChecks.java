@@ -76,11 +76,11 @@ public final class StartScreenChecks {
         }
         File rp = new File(dir, "packs");
         put(rp, "resourcepacks/Logo [1.12]/assets/minecraft/textures/gui/title/mojang.png", "x");
-        put(rp, "resourcepacks/Font/assets/minecraft/textures/font/ascii.png", "x");
-        put(rp, "options.txt", "lang:en_us\nresourcePacks:[\"Font\"]\n");
-        c.check("start: a texture pack's font, and a pack not chosen, change nothing", PackScreen.reason(rp, none) == null, PackScreen.reason(rp, none));
-        put(rp, "options.txt", "resourcePacks:[\"Font\",\"Logo [1.12]\"]\n");
-        c.check("start: a chosen pack with its own logo keeps it", PackScreen.reason(rp, none) != null, PackScreen.reason(rp, none));
+        put(rp, "resourcepacks/Logo [1.12]/assets/minecraft/textures/gui/title/mojangstudios.png", "x");
+        put(rp, "resourcepacks/Logo [1.12]/assets/fml/textures/gui/forge.png", "x");
+        put(rp, "resourcepacks/Logo [1.12]/assets/minecraft/textures/font/ascii.png", "x");
+        put(rp, "options.txt", "resourcePacks:[\"Logo [1.12]\"]\n");
+        c.check("start: a texture pack with logos and a font (Faithful) is not a start screen", PackScreen.reason(rp, none) == null, PackScreen.reason(rp, none));
         for (String t : new String[] {"$wrapper.alexiil.mc.mod.load.coremod.ClsTransformer", "gkappa.modernsplash.asm.ReplaceSplashTransformer",
                 "some.mod.SimpleLoadingScreenTransformer"}) {
             c.check("start: " + t + " is a mod's screen", PackScreen.reason(plain, Collections.singletonList(t)) != null, t);

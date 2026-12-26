@@ -2,7 +2,6 @@ package com.exiledradio.backportcore.presentation.client.start;
 
 import com.exiledradio.backportcore.asm.StartScreenTransformer;
 
-import com.google.gson.JsonParser;
 import net.minecraft.client.Minecraft;
 import net.minecraft.launchwrapper.IClassTransformer;
 import net.minecraft.launchwrapper.Launch;
@@ -18,14 +17,11 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 import java.util.Properties;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.zip.ZipFile;
 
 /**
@@ -117,13 +113,8 @@ public final class PackScreen {
         if (found != null) {
             return resources.getName() + "/" + found;
         }
-        for (String pack : enabledPacks(new File(gameDir, "options.txt"))) {
-            // Most texture packs have a font, which Forge's screen does not take from them.
-            found = first(new File(gameDir, "resourcepacks/" + pack), LOGOS);
-            if (found != null) {
-                return "resource pack " + pack + ": " + found;
-            }
-        }
+        // Texture packs are not asked: neither Forge 1.12.2 nor the game takes its start screen from them, and those for
+        // newer versions (Faithful) bring Mojang's logo without meaning a start screen of their own.
         return null;
     }
 
@@ -158,21 +149,5 @@ public final class PackScreen {
             }
         }
         return null;
-    }
-
-    /** The names in the game options' {@code resourcePacks:["a.zip","b"]}. */
-    private static List<String> enabledPacks(File options) throws IOException {
-        List<String> out = new ArrayList<String>();
-        if (options.isFile()) {
-            for (String line : new String(Files.readAllBytes(options.toPath()), StandardCharsets.UTF_8).split("\r?\n")) {
-                if (line.startsWith("resourcePacks:")) {
-                    Matcher m = Pattern.compile("\"((?:[^\"\\\\]|\\\\.)*)\"").matcher(line);
-                    while (m.find()) {
-                        out.add(new JsonParser().parse(m.group()).getAsString());
-                    }
-                }
-            }
-        }
-        return out;
     }
 }
