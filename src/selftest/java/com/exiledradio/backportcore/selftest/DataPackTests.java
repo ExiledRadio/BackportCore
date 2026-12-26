@@ -303,6 +303,11 @@ final class DataPackTests {
                     && chest.get(0).getCount() == 5, chest);
 
             // A mod's own tables and functions (Tricky Trials' trial tables).
+            net.minecraft.item.ItemStack grown = com.exiledradio.backportcore.loot.ModernLoot.modify(new com.google.gson.JsonParser().parse("[{\"function\":\"minecraft:set_count\",\"count\":0},"
+                    + "{\"function\":\"minecraft:set_name\",\"name\":\"Kept\"},{\"function\":\"minecraft:set_count\",\"count\":3,\"add\":true}]"),
+                    new net.minecraft.item.ItemStack(net.minecraft.init.Items.DIAMOND), ws, null, null, null);
+            check("loot: a count of none so far can still grow, and keeps its name", grown.getCount() == 3
+                    && grown.getItem() == net.minecraft.init.Items.DIAMOND && "Kept".equals(grown.getDisplayName()), grown);
             com.exiledradio.backportcore.loot.ModernLoot.registerTableSource(id -> "bcst:own".equals(id) ? new com.google.gson.JsonParser().parse(
                     "{\"pools\":[{\"rolls\":1,\"entries\":[{\"type\":\"minecraft:item\",\"name\":\"minecraft:arrow\",\"functions\":["
                     + "{\"function\":\"minecraft:set_count\",\"count\":80},{\"function\":\"minecraft:set_potion\",\"id\":\"minecraft:strong_slowness\"},"

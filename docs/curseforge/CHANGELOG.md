@@ -1,3 +1,10 @@
+# 1.9.3
+
+*   Fixed: Thaumcraft 6's Thaumonomicon showed no icons or lines on its pages.
+*   Fixed: JourneyMap 6's right-click menu was an empty black box.
+*   Fixed: Looting gave nothing extra for a data pack's mob drops when the drop started at none.
+*   The modern sound effects are downloaded first and play as soon as they are in. The music follows, and starts the next time you open the game menu or leave the world.
+
 # 1.9.2
 
 *   **Modern sounds now download by themselves.** The game gets them from Mojang's server when it starts, only once. (About 210 MB with every backport installed.) You no longer have to click a chat message. If you turned the download off, it stays off. Setting: Mojang Sounds (Always, Ask or Off).

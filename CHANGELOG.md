@@ -1,3 +1,15 @@
+# 1.9.3
+
+*   Fixed: Thaumcraft 6's Thaumonomicon was empty over its background with any backport that brings 1.20.5's menus. The menu blur turned
+    the depth test off and left it off; the book draws its map over the stored depth (`GL_GEQUAL` at z -200). The background now leaves
+    the depth test as it found it.
+*   Fixed: JourneyMap 6's right-click menu was an empty black box. A list that a mod draws under a translation, with a background of its
+    own, is no longer clipped and covered as a list screen is.
+*   Fixed: a loot count of 0 ended the item's functions, so Looting (`looting_enchant`, `enchanted_count_increase`) and an added
+    `set_count` never raised it in a data pack's table ("0 to 1, and more with Looting").
+*   Mojang's sounds: the effects are downloaded first and read as soon as they are in; the music, about half of the size, comes last and
+    is read once the game menu is open or no world is.
+
 # 1.9.2
 
 *   Forge: files copied in the file manager are added to the Data Packs screen with Ctrl+V (Cmd+V on a Mac). They are read with Java's own

@@ -1191,7 +1191,7 @@ public final class ModernLoot {
             if (!f.isJsonObject()) {
                 // 26.3 writes an item modifier file's id in place of a function
                 stack = f.isJsonPrimitive() ? referenceFunction(f.getAsString(), stack, ctx) : stack;
-                if (stack == null || stack.isEmpty()) {
+                if (stack == null || stack == ItemStack.EMPTY) {
                     return null;
                 }
                 continue;
@@ -1200,12 +1200,30 @@ public final class ModernLoot {
             if (!conditions(fn, ctx)) {
                 continue;
             }
-            stack = function(fn, stack, ctx);
-            if (stack == null || stack.isEmpty()) {
+            stack = stack.isEmpty() && dresses(fn) ? dressed(fn, stack, ctx) : function(fn, stack, ctx);
+            if (stack == null || stack == ItemStack.EMPTY) {
                 return null;
             }
         }
         return stack;
+    }
+
+    /** Whether a function is about what the item is, not how many: a count of none so far is not the end ("0 to 1, and more with Looting"). */
+    private static boolean dresses(JsonObject fn) {
+        String n = name(string(fn, "function", string(fn, "type", "")));
+        return n.startsWith("set_") && !n.equals("set_count") || n.startsWith("enchant_") || n.startsWith("copy_") || n.equals("furnace_smelt")
+                || n.equals("exploration_map") || n.equals("fill_player_head") || n.equals("toggle_tooltips");
+    }
+
+    /** 1.12.2 takes a stack of none for air: the function sees one of it, and there are none again after. */
+    @Nullable
+    private static ItemStack dressed(JsonObject fn, ItemStack stack, Context ctx) {
+        stack.setCount(1);
+        ItemStack out = function(fn, stack, ctx);
+        if (out != null && out != ItemStack.EMPTY) {
+            out.setCount(0);
+        }
+        return out;
     }
 
     /**
