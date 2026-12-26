@@ -38,6 +38,8 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 ## Different from newer Minecraft
 
 - Only new chunks change.
+- Hills and seas are the normal overworld's. 1.12.2 starts players some blocks off the start point, so near a shore that can be in
+  the water.
 - `minecraft/tags/worldgen/world_preset/normal.json` puts the world type in the list, as today.
 
 ---

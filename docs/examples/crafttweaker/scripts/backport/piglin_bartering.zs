@@ -1,6 +1,6 @@
 // Needs LootTweaker too. Nether Update Backport's bartering is a loot table.
 #modloaded netherupdatebackport loottweaker
-import loottweaker.vanilla.loot.LootTables;
+import loottweaker.LootTweaker;
 
-val barter = LootTables.getTable("netherupdatebackport:gameplay/piglin_bartering").getPool("barter");
+val barter = LootTweaker.getTable("netherupdatebackport:gameplay/piglin_bartering").getPool("barter");
 barter.addItemEntry(<minecraft:diamond>, 20);

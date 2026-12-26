@@ -183,9 +183,9 @@ These are loot tables, so use LootTweaker.
 | Backport mobs' drops | `<modid>:entities/*` |
 
 ```zenscript
-import loottweaker.vanilla.loot.LootTables;
+import loottweaker.LootTweaker;
 
-val barter = LootTables.getTable("netherupdatebackport:gameplay/piglin_bartering").getPool("barter");
+val barter = LootTweaker.getTable("netherupdatebackport:gameplay/piglin_bartering").getPool("barter");
 barter.removeEntry("gravel_16");
 barter.addItemEntry(<minecraft:gold_nugget>, 20);
 ```

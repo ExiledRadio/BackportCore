@@ -50,4 +50,4 @@ that line off and register the class yourself after the check.
 All of Core's API: [docs/API.md](https://github.com/ExiledRadio/BackportCore/blob/main/docs/API.md).
 
 ---
-Tested on @T@. [All examples](../README.md)
+Tested on Backport Core 1.9.2, in a game with every backport. [All examples](../README.md)

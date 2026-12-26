@@ -16,7 +16,7 @@ On a server, only the server needs it.
 
 ## See that it works
 
-Use a water bucket on a lever: the water stays around it. Use one on spruce stairs: the water goes beside them.
+Sneak and use a water bucket on a lever: the lever sits in the water. Do the same on spruce stairs: the water goes beside them.
 
 ## Make it your own
 

@@ -23,7 +23,7 @@ generators for new versions work here too, such as the ones on [misode.github.io
 | add to loot and keep the rest | [loot-modifiers](loot-modifiers/) | | [zip](zips/loot-modifiers.zip) |
 | add advancements with rewards | [advancements](advancements/) | | [zip](zips/advancements.zip) |
 | run commands from files | [functions](functions/) | | [zip](zips/functions.zip) |
-| make a menu with buttons and text boxes | [dialog](dialog/) | | [zip](zips/dialog.zip) |
+| make a menu with buttons and text boxes | [dialog](dialog/) | a server: in single player it shows as chat | [zip](zips/dialog.zip) |
 | add a music disc | [music-disc](music-disc/) | | [zip](zips/music-disc.zip) |
 | add an armor trim | [armor-trim](armor-trim/) | Trails & Tales Backport | [zip](zips/armor-trim.zip) |
 | add a painting | [painting](painting/) | Tricky Trials Backport | [zip](zips/painting.zip) |
@@ -62,6 +62,7 @@ trades, loot, player data, tags, creative tab order.
 - **Names** of packs, folders and files are lower case, with no spaces. Rename our `my...` names, so two packs don't use the same one.
 - **Item and block names** in packs are today's (`minecraft:oak_planks`). Commands in chat and CraftTweaker use 1.12.2's.
 - Use several examples at once if you like. They don't get in each other's way.
+- **Tested.** Every example was tried in one game on Backport Core 1.9.2 with the backports of December 2026, on Forge.
 
 What a pack can't do: add a whole new block, item or mob. That needs a mod.
 
