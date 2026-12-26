@@ -44,6 +44,8 @@ public final class MojangSoundPrompt {
     private static volatile boolean announced;
     /** ALWAYS: whether this start's second try, in the world, has been made. */
     private static volatile boolean retried;
+    /** Whether the effects are in: the music still comes then, without another "downloading" and "ready". */
+    private static volatile boolean ready;
 
     private boolean told;
     private int ticks;
@@ -85,12 +87,12 @@ public final class MojangSoundPrompt {
     private static void always() {
         if (!MojangAssets.running() && MojangAssets.missing() > 0 && !retried) {
             retried = true; // before the thread can end
-            boolean said = announced;
-            announced = true;
+            boolean said = announced || ready;
+            announced = !ready;
             if (MojangAssets.allow() && !said) {
                 say(new TextComponentTranslation(TEXT + "getting"));
             }
-        } else if (MojangAssets.running() && !announced) {
+        } else if (MojangAssets.running() && !announced && !ready) {
             announced = true;
             say(new TextComponentTranslation(TEXT + "getting"));
         }
@@ -108,6 +110,7 @@ public final class MojangSoundPrompt {
         if (GET.equals(event.getMessage())) {
             event.setMessage("");
             announced = true;
+            ready = false;
             if (MojangAssets.allow()) {
                 say(new TextComponentTranslation(TEXT + "getting"));
             }
@@ -122,6 +125,7 @@ public final class MojangSoundPrompt {
     /** From the download's thread. */
     static void done(boolean ok) {
         Minecraft.getMinecraft().addScheduledTask(() -> {
+            ready |= ok;
             boolean always = CoreConfig.assets.downloadSounds == CoreConfig.PackResourceMode.ALWAYS;
             if (!ok && always && !retried) {
                 return; // tried again in the world, and told then
