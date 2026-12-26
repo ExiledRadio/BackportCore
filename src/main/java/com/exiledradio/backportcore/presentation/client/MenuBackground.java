@@ -248,6 +248,7 @@ public final class MenuBackground {
             return;
         }
         drawnThisFrame = true;
+        boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         Minecraft mc = Minecraft.getMinecraft();
         ScaledResolution res = new ScaledResolution(mc);
         int width = screen != null ? screen.width : res.getScaledWidth();
@@ -264,7 +265,7 @@ public final class MenuBackground {
         }
         blur(mc, mc.getRenderPartialTicks());
         tile(mc.world == null ? MENU : INWORLD_MENU, MENU_COLOR, 0, top, width, height - top, 0, 0);
-        stampDepth(width, height);
+        stampDepth(width, height, depth);
         if (mc.world == null) {
             menuFrames++;
         } else {
@@ -277,10 +278,13 @@ public final class MenuBackground {
      * the depth buffer against it: 1.12.2's advancements tab masks its inner area at z -400 with {@code GL_GEQUAL} and
      * tiles its background with {@code GL_LEQUAL}, which only fails outside the window if z 0 is stored there. The blur
      * clears main's depth and the tile draws with the depth test off, so without this the tab background spilled over the
-     * whole screen. Color writes stay off; the depth test is left as it was. Since Core 1.8.1.
+     * whole screen. Color writes stay off. Since Core 1.8.1.
+     *
+     * @param depth whether the depth test was on before the background: it is left so, as the gradient leaves it. The
+     *     blur turns it off, and Thaumcraft's Thaumonomicon, which draws its map at z -200 over the stored z 0 with
+     *     {@code GL_GEQUAL}, then stored no depth of its own and lost every icon and line on it
      */
-    private static void stampDepth(int width, int height) {
-        boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+    private static void stampDepth(int width, int height, boolean depth) {
         GlStateManager.colorMask(false, false, false, false);
         GlStateManager.enableDepth();
         GlStateManager.depthMask(true);
@@ -289,7 +293,9 @@ public final class MenuBackground {
         GlStateManager.depthFunc(GL11.GL_LEQUAL);
         GlStateManager.colorMask(true, true, true, true);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        if (!depth) {
+        if (depth) {
+            GlStateManager.enableDepth();
+        } else {
             GlStateManager.disableDepth();
         }
     }
