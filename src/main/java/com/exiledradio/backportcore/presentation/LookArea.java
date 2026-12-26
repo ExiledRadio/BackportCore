@@ -14,8 +14,8 @@ public enum LookArea {
 
     /** The world-loading screens: 1.13's percentage, 1.14's chunk grid, 1.16's "Reading world data...", 1.20.5's and 1.21.9's. */
     LOADING("loadingScreens", "1.13", "1.14", "1.16", "1.20.5", "1.21", "1.21.9"),
-    /** The startup screen drawn when resources load (1.14's Mojang bar, 1.16's Mojang Studios). */
-    STARTUP("startupScreen", "1.14", "1.16", "1.17"),
+    /** The startup screen: the start as each version's Forge shows it, and when resources load (1.14's Mojang bar, 1.16's Mojang Studios). */
+    STARTUP("startupScreen", "1.13", "1.14", "1.16", "1.17", "1.20", "1.21.5"),
     /** The title screen: panorama, its overlay and motion, the logo, the fade-in and the Accessibility button. */
     TITLE("titleScreen", "1.13", "1.14", "1.19.4", "1.20", "1.20.5"),
     /** The splash text list. */

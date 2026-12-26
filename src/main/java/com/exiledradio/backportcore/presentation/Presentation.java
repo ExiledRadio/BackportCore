@@ -622,6 +622,13 @@ public final class Presentation {
         return asked != null && asked.compareTo(installed) > 0 ? asked : installed;
     }
 
+    /** @return the newest version installed or asked for by a mod, whatever the settings: kept for the next start's screen */
+    public static synchronized GameVersion startTop() {
+        GameVersion asked = REQUESTED_LOOKS.isEmpty() ? null : REQUESTED_LOOKS.last();
+        GameVersion installed = installedNewest();
+        return asked != null && asked.compareTo(installed) > 0 ? asked : installed;
+    }
+
     /** For the self-tests: forgets every {@link #requestLook(String)} call. */
     public static synchronized void clearRequestedLooksForTests() {
         REQUESTED_LOOKS.clear();

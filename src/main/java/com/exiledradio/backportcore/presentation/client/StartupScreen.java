@@ -2,6 +2,8 @@ package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
+import com.exiledradio.backportcore.presentation.client.start.ForgeStartScreen;
+import com.exiledradio.backportcore.presentation.client.start.PackScreen;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
@@ -27,8 +29,9 @@ import org.lwjgl.opengl.GL14;
  *
  * <p>It runs at the end of every resource load after Core's init: the last one of the game's start (so the game
  * fades from it into the title screen, as 1.14's does) and every later one (F3+T, the resource packs screen).
- * 1.12.2 loads resources in one blocking call and Forge shows its own loading screen during the start, so the
- * screen appears as the load finishes, with the bar full, not during the load.
+ * 1.12.2 loads resources in one blocking call, so the screen appears as the load finishes, with the bar full, not
+ * during the load. What shows during the start before it is {@link ForgeStartScreen}'s. With a pack's own start screen
+ * ({@link PackScreen}) it never shows.
  *
  * <p>Its two seconds count from the first frame drawn after the load, not from the load's end: at the game's start
  * the other mods' load-complete work (JEI's start, often many seconds in a big pack) runs after Core's, behind
@@ -52,7 +55,7 @@ public final class StartupScreen implements IResourceManagerReloadListener {
 
     @Override
     public void onResourceManagerReload(IResourceManager manager) {
-        if (VanillaRevisions.startup() != VanillaRevisions.Startup.NONE) {
+        if (VanillaRevisions.startup() != VanillaRevisions.Startup.NONE && !PackScreen.own()) {
             pending = true;
         }
     }
@@ -87,6 +90,9 @@ public final class StartupScreen implements IResourceManagerReloadListener {
             if (event.phase == TickEvent.Phase.END && fadeOutStart >= 0) {
                 draw(Minecraft.getMinecraft());
             }
+            if (!showing()) {
+                ForgeStartScreen.finished();
+            }
         }
     }
 
@@ -95,6 +101,13 @@ public final class StartupScreen implements IResourceManagerReloadListener {
         float f = (Minecraft.getSystemTime() - fadeOutStart) / 1000.0F;
         if (rev == VanillaRevisions.Startup.NONE || f >= 2.0F) {
             fadeOutStart = -1L;
+            return;
+        }
+        if (ForgeStartScreen.endsAsWindow()) {
+            // 1.20.1's Forge draws its loading window here, not the game's screen.
+            ForgeStartScreen.drawEnd(mc, 1.0F - MathHelper.clamp(f - 1.0F, 0.0F, 1.0F));
+            frames++;
+            lastDrawn = rev;
             return;
         }
         ScaledResolution sr = new ScaledResolution(mc);
@@ -161,6 +174,7 @@ public final class StartupScreen implements IResourceManagerReloadListener {
         }
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         GlStateManager.enableDepth();
+        ForgeStartScreen.drawText(mc);
         frames++;
         lastDrawn = rev;
     }

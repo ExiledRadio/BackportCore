@@ -705,6 +705,14 @@ public final class CoreConfig {
         @Setting.Client
         public boolean startupScreen = true;
 
+        @Config.Comment({
+                "While the game starts, show what Forge shows in the Minecraft version the game looks like (from 1.20.1 its",
+                "red window with the memory bar and the anvil), with this start's own numbers. Off: Forge 1.12.2's bars.",
+                "Needs Startup Screen on, and Forge's own splash (config/splash.properties)."
+        })
+        @Setting.Client
+        public boolean forgeStartScreen = true;
+
         @Config.Comment("The newer title screen: panorama, logo, fade-in and Accessibility button. Off: 1.12.2's.")
         @Setting.Client
         public boolean titleScreen = true;

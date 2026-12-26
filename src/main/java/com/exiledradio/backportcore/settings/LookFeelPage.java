@@ -53,6 +53,7 @@ public final class LookFeelPage {
     static {
         core("loadingScreens", "loading", LookArea.LOADING);
         core("startupScreen", "loading", LookArea.STARTUP);
+        KNOWN.put("backportcore/lookandfeel/forgeStartScreen", "loading");
         core("titleScreen", "title", LookArea.TITLE);
         core("splashes", "title", LookArea.SPLASHES);
         core("menus", "menus", LookArea.MENUS);

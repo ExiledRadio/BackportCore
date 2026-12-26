@@ -1,0 +1,152 @@
+package com.exiledradio.backportcore.presentation.client.start;
+
+import com.exiledradio.backportcore.presentation.GameVersion;
+
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
+/** The start screen's rules that need no game window; in its package, for the classes only it uses. Run by {@code StartScreenTests}. */
+public final class StartScreenChecks {
+
+    /** Where a result goes: the self-tests' own {@code check}. */
+    public interface Check {
+        void check(String what, boolean ok, Object got);
+    }
+
+    private StartScreenChecks() {
+    }
+
+    public static void eras(Check c) {
+        String[][] want = {{"1.12.2", "FORGE_1_12"}, {"1.13", "MOJANG_1_13"}, {"1.14", "TEXT_1_14"}, {"1.15.2", "TEXT_1_14"}, {"1.16.4", "TEXT_1_16"},
+                {"1.17", "MOJANG_1_17"}, {"1.19.4", "MOJANG_1_17"}, {"1.20", "WINDOW_1_20"}, {"1.20.5", "WINDOW_1_20"}, {"1.21.4", "WINDOW_1_20"},
+                {"1.21.5", "WINDOW_1_21_5"}, {"1.21.11", "WINDOW_1_21_5"}, {"26.4", "WINDOW_1_21_5"}};
+        for (String[] w : want) {
+            StartEra got = StartEra.forVersion(GameVersion.parse(w[0]));
+            c.check("start: " + w[0] + " looks as its Forge does", got.name().equals(w[1]), got);
+        }
+    }
+
+    /** @param dir a folder of the test's own */
+    public static void look(Check c, File dir) throws Exception {
+        List<String> none = Collections.<String>emptyList();
+        StartLook empty = StartLook.read(new File(dir, "not-there"));
+        c.check("start: without files it is on, bright, and not known yet", empty.enabled() && !empty.dark() && !empty.known() && empty.version(null) == null, empty.version(null));
+        c.check("start: the first start goes by the family's mods", "1.20.5".equals(String.valueOf(empty.version(Arrays.asList("minecraft",
+                "trailsandtalesbackport", "netherupdatebackport")))) && GameVersion.BASE.equals(empty.version(none)), empty.version(none));
+        StartLook saved = written(dir, "", "backportcore:start_top:1.21.11\nbackportcore:monochrome_logo:true\n");
+        c.check("start: the last start's version is used, and the dark logo", saved.known() && saved.dark() && "1.21.11".equals(String.valueOf(saved.version(null))), saved.version(null));
+        StartLook capped = written(dir, "lookandfeel {\n    S:newestLook=1.16\n}\n", "backportcore:start_top:1.21.11\n");
+        c.check("start: Newest Look caps it", "1.16".equals(String.valueOf(capped.version(null))), capped.version(null));
+        StartLook latest = written(dir, "lookandfeel {\n    S:newestLook=LATEST\n}\n\npresentation {\n    S:lookVersion=1.20.1\n}\n", "backportcore:start_top:1.16.4\n");
+        c.check("start: a pack's lookVersion raises it, LATEST caps nothing", "1.20.1".equals(String.valueOf(latest.version(null))), latest.version(null));
+        for (String off : new String[] {"newerLook", "startupScreen", "forgeStartScreen"}) {
+            StartLook l = written(dir, "lookandfeel {\n    B:" + off + "=false\n}\n", "backportcore:start_top:26.4\n");
+            c.check("start: " + off + " off leaves Forge's bars", !l.enabled() && GameVersion.BASE.equals(l.version(null)), l.version(null));
+        }
+        StartLook elsewhere = written(dir, "other {\n    B:startupScreen=false\n}\n", "backportcore:start_top:nonsense\n");
+        c.check("start: another category's setting and a broken version are passed over", elsewhere.enabled() && !elsewhere.known(), elsewhere.version(null));
+    }
+
+    /** A pack's own start screen is told from Forge's. @param dir a folder of the test's own */
+    public static void packs(Check c, File dir) throws Exception {
+        List<String> none = Collections.<String>emptyList();
+        String standard = "background=0xFFFFFF\nmemoryGood=0x78CB34\nfont=0x0\nbarBackground=0xffffff\nbarBorder=0xC0C0C0\nmemoryLow=0xE42F2F\nrotate=false\n"
+                + "memoryWarn=0xE6E84A\nshowMemory=true\nbar=0xCB3D35\nenabled=true\nresourcePackPath=resources\nlogoOffset=0\n"
+                + "forgeTexture=fml\\:textures/gui/forge.png\nfontTexture=textures/font/ascii.png\n";
+        File plain = new File(dir, "plain");
+        c.check("start: no files at all is Forge's screen", PackScreen.reason(new File(dir, "not-there"), none) == null, null);
+        put(plain, "config/splash.properties", standard);
+        c.check("start: Forge's own splash.properties is Forge's screen", PackScreen.reason(plain, none) == null, PackScreen.reason(plain, none));
+        String[][] changes = {{"background=0xFFFFFF", "background=0x001020"}, {"fml\\:textures/gui/forge.png", "fml\\:textures/gui/dragon2f.gif"},
+                {"enabled=true", "enabled=false"}, {"bar=0xCB3D35", "bar=red"}, {"textures/font/ascii.png", "textures/font/mine.png"}, {"logoOffset=0", "logoOffset=20"}};
+        for (String[] ch : changes) {
+            File changed = new File(dir, "changed");
+            put(changed, "config/splash.properties", standard.replace(ch[0], ch[1]));
+            c.check("start: " + ch[1] + " is the pack's screen", PackScreen.reason(changed, none) != null, PackScreen.reason(changed, none));
+        }
+        for (String path : new String[] {"assets/minecraft/textures/gui/title/mojang.png", "assets/fml/textures/gui/forge.png", "assets/minecraft/textures/font/ascii.png"}) {
+            File own = new File(dir, "own-" + path.hashCode());
+            put(own, "resources/" + path, "x");
+            c.check("start: resources/" + path + " is the pack's screen", PackScreen.reason(own, none) != null, PackScreen.reason(own, none));
+        }
+        File rp = new File(dir, "packs");
+        put(rp, "resourcepacks/Logo [1.12]/assets/minecraft/textures/gui/title/mojang.png", "x");
+        put(rp, "resourcepacks/Font/assets/minecraft/textures/font/ascii.png", "x");
+        put(rp, "options.txt", "lang:en_us\nresourcePacks:[\"Font\"]\n");
+        c.check("start: a texture pack's font, and a pack not chosen, change nothing", PackScreen.reason(rp, none) == null, PackScreen.reason(rp, none));
+        put(rp, "options.txt", "resourcePacks:[\"Font\",\"Logo [1.12]\"]\n");
+        c.check("start: a chosen pack with its own logo keeps it", PackScreen.reason(rp, none) != null, PackScreen.reason(rp, none));
+        for (String t : new String[] {"$wrapper.alexiil.mc.mod.load.coremod.ClsTransformer", "gkappa.modernsplash.asm.ReplaceSplashTransformer",
+                "some.mod.SimpleLoadingScreenTransformer"}) {
+            c.check("start: " + t + " is a mod's screen", PackScreen.reason(plain, Collections.singletonList(t)) != null, t);
+        }
+        String own = PackScreen.reason(plain, Arrays.asList("$wrapper.com.exiledradio.backportcore.asm.StartScreenTransformer", "com.cleanroommc.fugue.SplashFix",
+                "$wrapper.git.jbredwards.fluidlogged_api.Transformer"));
+        c.check("start: other transformers are not", own == null, own);
+    }
+
+    private static void put(File dir, String path, String text) throws Exception {
+        File f = new File(dir, path);
+        f.getParentFile().mkdirs();
+        Files.write(f.toPath(), text.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static StartLook written(File dir, String config, String options) throws Exception {
+        File sub = new File(dir, "backportcore");
+        sub.mkdirs();
+        Files.write(new File(dir, "backportcore.cfg").toPath(), config.getBytes(StandardCharsets.UTF_8));
+        Files.write(new File(sub, "options.txt").toPath(), options.getBytes(StandardCharsets.UTF_8));
+        return StartLook.read(dir);
+    }
+
+    public static void progress(Check c) {
+        StartProgress p = new StartProgress();
+        p.update(Collections.<StartProgress.Bar>emptyList(), 0L);
+        c.check("start: no bars, no progress", p.current() == null && p.whole() == 0F && !p.game() && p.lines().isEmpty(), p.whole());
+        p.update(Arrays.asList(bar("Loading", "Constructing Mods", 1, 7), bar("Construction", "Backport Core", 5, 10)), 10L);
+        c.check("start: a bar counts inside the step around it", Math.abs(p.whole() - 0.4F / 7F) < 0.001F && !p.game(), p.whole());
+        c.check("start: the innermost bar is the one shown", "Construction".equals(p.current().title) && p.current().part() == 0.5F, p.current().title);
+        c.check("start: the log has the step, then the mod", p.lines().size() == 2 && "Construction: Backport Core".equals(p.lines().get(0).text)
+                && "Constructing Mods".equals(p.lines().get(1).text), p.lines().get(0).text);
+        p.update(Arrays.asList(bar("Loading", "Constructing Mods", 1, 7), bar("Construction", "Backport Core", 5, 10)), 20L);
+        c.check("start: nothing new, no new line", p.lines().size() == 2 && p.lines().get(0).time == 10L, p.lines().size());
+        p.update(Arrays.asList(bar("Loading", "Initializing Minecraft Engine", 3, 7)), 30L);
+        c.check("start: the game's part begins with Forge's third step", p.game() && p.gamePart() == 0F, p.gamePart());
+        float before = p.whole();
+        p.update(Arrays.asList(bar("Loading", "Initializing Minecraft Engine", 3, 7), bar("Empty", "", 0, 0)), 40L);
+        c.check("start: it never goes back, and a bar without steps is no error", p.whole() >= before && p.current().part() == 0F, p.whole());
+        p.done();
+        c.check("start: loaded is full", p.whole() == 1F && p.gamePart() == 1F && p.current() == null, p.gamePart());
+        String cut = StartProgress.ascii("\u00a7aGreen \u4e2d" + String.join("", Collections.nCopies(50, "x")), 20);
+        c.check("start: text is cut to letters the font has", cut.length() == 20 && cut.startsWith("Green x") && cut.endsWith("~"), cut);
+    }
+
+    private static StartProgress.Bar bar(String title, String message, int step, int steps) {
+        return new StartProgress.Bar(title, message, step, steps);
+    }
+
+    public static void pictures(Check c) throws Exception {
+        for (String v : new String[] {"1.13", "1.14", "1.16", "1.19", "1.21.11"}) {
+            String path = StartDrawer.logoOf(GameVersion.parse(v));
+            boolean there = StartScreenChecks.class.getResource(path) != null || v.equals("1.13"); // 1.13's is the game's, not on a server
+            c.check("start: the logo for " + v + " is there", there, path);
+        }
+        BufferedImage anvil = StartDrawer.image("/assets/backportcore/textures/gui/start/forge_anvil.png");
+        BufferedImage font = StartDrawer.image("/assets/backportcore/textures/gui/start/monocraft.png");
+        c.check("start: the anvil has 32 pictures and the font its size", anvil.getWidth() == 128 && anvil.getHeight() == 4096 && font.getWidth() == 256
+                && font.getHeight() == 128, anvil.getHeight());
+        BufferedImage two = new BufferedImage(512, 512, BufferedImage.TYPE_INT_ARGB);
+        two.setRGB(0, 0, 0xFFFFFFFF);
+        two.setRGB(0, 256, 0xFF0000FF);
+        BufferedImage wide = StartDrawer.sideBySide(two);
+        c.check("start: the logo's lower half goes to the right of the upper", wide.getWidth() == 512 && wide.getHeight() == 128
+                && wide.getRGB(0, 0) == 0x3F3F3F3F && wide.getRGB(256, 0) == 0x3F00003F && wide.getRGB(1, 1) == 0, Integer.toHexString(wide.getRGB(256, 0)));
+        c.check("start: GUI scale as the game's", StartDrawer.scale(1920, 1080, 0) == 4 && StartDrawer.scale(1920, 1080, 2) == 2
+                && StartDrawer.scale(854, 480, 0) == 2 && StartDrawer.scale(200, 100, 3) == 1, StartDrawer.scale(1920, 1080, 0));
+    }
+}

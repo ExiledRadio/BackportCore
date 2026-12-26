@@ -1,3 +1,12 @@
+# Unreleased (after 1.9.3)
+
+*   The start of the game looks as the Forge of the version it looks like shows it (P361, `presentation.client.start`): 1.20.1 to 1.21.4's
+    red window with the memory bar, progress bars, log and anvil, 1.21.5's without the logo, 1.17's plain Mojang Studios screen, 1.14's and
+    1.16's lines of text, 1.13's white screen. Real memory, steps, mods and versions. Setting `lookAndFeel.forgeStartScreen`; a 1.12.2 look
+    keeps Forge's bars. The look is saved for the next start, so a backport added or removed shows from the second start on.
+*   A pack's or mod's own start screen is never covered (`PackScreen`): a changed `config/splash.properties`, a replaced logo, Forge picture or
+    font, or a splash mod turns off Core's start and its Mojang screen after a load, which earlier versions showed after the pack's.
+
 # 1.9.3
 
 *   Fixed: Thaumcraft 6's Thaumonomicon was empty over its background with any backport that brings 1.20.5's menus. The menu blur turned

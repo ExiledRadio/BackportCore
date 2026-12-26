@@ -67,6 +67,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             WeatherRadiusTransformer.class.getName(),
             ChunkFadeTransformer.class.getName(),
             TitleLogoTransformer.class.getName(),
+            StartScreenTransformer.class.getName(),
             DebugBindsTransformer.class.getName(),
             MenuBackgroundTransformer.class.getName(),
             EyeHeightTransformer.class.getName(),

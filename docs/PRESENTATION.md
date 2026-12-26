@@ -227,6 +227,33 @@ change one version made stays made when only a later backport is installed:
   ends (the game's last one at startup, F3+T, resource packs), covering the screen with the bar full for one
   second, then fading for one second over what is beneath. Its logo is the newest `startupLogo` (Core's own for
   each version since 1.4.7).
+* **The start with Forge** (after 1.9.3, `client.start`, P361): while the mods and the game load, the screen that version's Forge
+  shows, over Forge 1.12.2's bars (setting `lookAndFeel.forgeStartScreen`), read from Forge's own source:
+
+  | Look | Screen | Read in Forge |
+  |---|---|---|
+  | 1.12.2 | Forge 1.12.2's bars, untouched | |
+  | 1.13 | white with Mojang's logo, no text (Forge's bars are commented out) | 25.0.223 |
+  | 1.14, 1.15 | small text on white and the memory in use; the logo and red bar join once the resources load | 28.2.30, 31.2.62 |
+  | 1.16 | the same on red, Mojang Studios | 36.2.42 |
+  | 1.17 to 1.19.4 | Mojang Studios only (Forge's text is commented out) | 37.1.1 to 45.4.5 |
+  | 1.20 to 1.21.4 | the window with the memory bar, progress bars, log, version and anvil; the logo and "Minecraft Progress" join once the game itself loads; it fades into the title screen | 47.4.0 to 54.1.22 |
+  | 1.21.5 on | that window without the logo while the mods load, then the plain Mojang Studios screen | 55.1.18 to 68.0.2 |
+
+  Forge 46 for 1.20 itself still had 1.19.4's; 1.20 follows 1.20.1. The numbers are this start's: Java's memory, the bars of
+  `ProgressManager` (the innermost bar's title and progress, the log from their messages), `1.12.2-` and the running Forge's version, the
+  number of loaded mods. "The game itself loads" is Forge's third step, after pre-init. Forge's April 1 squirrel is left out.
+  `ForgeStartScreen.frame()` runs on Forge's splash thread, in its context, so nothing there may use `GlStateManager`, the texture
+  manager, `Presentation` or `CoreConfig`: `StartLook` reads the settings from the files, and the newest installed version is the one the
+  last start saved (`backportcore:start_top` in `options.txt`). So after a backport is added or removed the old look shows for one more
+  start, and on the first start Forge's bars show until Forge has listed the mods. Cleanroom's own
+  drawing stays while it asks a question.
+
+  **A pack's own start screen is never covered** (`PackScreen`): with any value of `config/splash.properties` changed from Forge's (colors,
+  textures, `enabled=false`), Mojang's logo, Forge's picture or the font in the folder it names (`resources`), either picture in a chosen
+  resource pack, or a mod that changes Forge's screen (CustomLoadingScreen, Splash Animation, Modern Splash and others, told by their
+  transformers, or by Forge's own screen never drawing), Core draws neither the start nor the startup screen above, on no load; the log says why. RLCraft and Dregora do the first. An error
+  is logged once and leaves Forge's bars. Font, anvil and licenses: `licenses/start_screen.txt` in the jar; `tools/startfont` makes the font's texture.
 * **Title screen**: 1.13's fade-in on the first start (panorama at once, the rest over the next second); 1.14's
   Accessibility button (with an icon registered).
 * **Video Settings**: 1.13 removes 3D Anaglyph (off) and numbers GUI Scale (Auto, 1, 2 ... up to what the window
@@ -619,8 +646,7 @@ change one version made stays made when only a later backport is installed:
   remote server.
 * Allow Cursor Changes (LWJGL 2 has no system cursors), and slider arrow keys (1.12.2's screens have no keyboard
   focus).
-* Forge's own loading screen during the game's start stays Forge's; Core's startup screen shows as each load
-  ends. 1.12.2 loads resources in one blocking call, so the bar cannot move during a reload.
+* 1.12.2 loads resources in one blocking call, so the bar cannot move during a reload.
 * The world list's search bar (1.13.1): its list, title and focus are private to `GuiWorldSelection`, so it
   would mean replacing the screen.
 * Raw Input (LWJGL 2): no 1.12.2 counterpart.

@@ -128,6 +128,7 @@ public final class PresentationClient {
         if (HighContrastPack.active()) {
             HighContrastPack.reloadTextures();
         }
+        com.exiledradio.backportcore.presentation.client.start.ForgeStartScreen.loadComplete();
         // The game's last resource load ran before the mods: the startup screen fades from here into the title.
         StartupScreen.INSTANCE.onResourceManagerReload(mc.getResourceManager());
     }

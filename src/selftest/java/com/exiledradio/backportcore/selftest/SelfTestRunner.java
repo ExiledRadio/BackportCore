@@ -133,7 +133,7 @@ public final class SelfTestRunner {
                     case "swim": PoseTests.schedule(); CrawlTests.schedule(); SwimTests.schedule(); break;
                     case "requests": RequestTests.schedule(); TtRequestTests.schedule(); GdRequestTests.schedule(); GdWorldgenTests.schedule(); break;
                     case "look113": CoreLook113To115Tests.schedule(); break;
-                    case "lookfeel": LookFeelTests.schedule(); Look116118Tests.schedule(); Look119120Tests.schedule(); Look121Tests.schedule(); break;
+                    case "lookfeel": LookFeelTests.schedule(); Look116118Tests.schedule(); Look119120Tests.schedule(); Look121Tests.schedule(); StartScreenTests.schedule(); break;
                     case "looksettings": LookSwitchTests.schedule(); break;
                     case "corefeel": CoreFeelTests.schedule(); break;
                     case "legacyjars": CoreFeelTests.scheduleLegacy(); break;
@@ -297,6 +297,7 @@ public final class SelfTestRunner {
         Look116118Tests.schedule();
         Look121Tests.schedule();
         Look119120Tests.schedule();
+        StartScreenTests.schedule();
         LookSwitchTests.schedule();
         CoreFeelTests.schedule();
         TextureLayerTests.schedule();
