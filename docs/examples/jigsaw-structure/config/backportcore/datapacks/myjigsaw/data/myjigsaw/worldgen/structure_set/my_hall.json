@@ -1,0 +1,16 @@
+{
+  "structures": [
+    {
+      "structure": "myjigsaw:my_hall",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 16,
+    "separation": 5,
+    "salt": 20461907,
+    "spread_type": "linear",
+    "frequency": 1.0
+  }
+}

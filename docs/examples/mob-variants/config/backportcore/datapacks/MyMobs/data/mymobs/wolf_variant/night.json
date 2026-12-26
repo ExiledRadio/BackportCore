@@ -1,0 +1,19 @@
+{
+  "assets": {
+    "wild": "mymobs:entity/wolf/night",
+    "tame": "mymobs:entity/wolf/night_tame",
+    "angry": "mymobs:entity/wolf/night_angry"
+  },
+  "spawn_conditions": [
+    {
+      "priority": 2,
+      "condition": {
+        "type": "minecraft:biome",
+        "biomes": [
+          "minecraft:plains",
+          "minecraft:forest"
+        ]
+      }
+    }
+  ]
+}

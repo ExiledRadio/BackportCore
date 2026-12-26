@@ -1,0 +1,16 @@
+{
+  "spawners": [
+    {
+      "comment": "knights in every other melee spawner of a trial chamber",
+      "replace": "minecraft:trial_chamber/melee/*",
+      "configs": [
+        {
+          "normal": "mytrials:knight/normal",
+          "ominous": "mytrials:knight/ominous",
+          "weight": 1
+        }
+      ],
+      "keep_weight": 1
+    }
+  ]
+}

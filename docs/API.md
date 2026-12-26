@@ -1,12 +1,27 @@
 # Backport Core API
 
+**Your own mod?** The [example mod](examples/example-mod/) builds by itself against the released jar and shows the main parts, one class each.
+
 For the backports that depend on this library. Everything is plain static Java; no events to post. The interfaces
 to implement are `Waterloggable`, `AgeLockable`, for player poses `PoseRules` and `PlayerMovement`, and for chunk
 generators the sources under Terrain and Structures. Package root: `com.exiledradio.backportcore`.
 
 ## Depending on it
 
-In the backport's `build.gradle`:
+**From your own mod**, get the released jar through CurseMaven, as the [example mod](examples/example-mod/build.gradle) does:
+
+```gradle
+repositories {
+    maven { url 'https://cursemaven.com' }
+}
+dependencies {
+    deobfCompile 'curse.maven:backport-core-1788299:10586695'   // 1.9.2; needs stable_39 mappings
+}
+```
+
+The last number is the file's id: the end of its address on CurseForge.
+
+**The backports themselves** build against a dev jar made in this repo. In the backport's `build.gradle`:
 
 ```gradle
 repositories {

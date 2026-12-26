@@ -1,5 +1,7 @@
 # Look Versions: pick the version your pack looks like
 
+**Ready-made config:** [modpack-settings](examples/modpack-settings/).
+
 Backport Core 1.5.0 can make a 1.12.2 pack look like a newer Minecraft version, even with no backport of that version
 installed. The title screen and its panorama, menus, options screens, loading and saving screens, splashes, F3 and
 wording change. Blocks, items and mobs do not: content still comes only from the backports you install.

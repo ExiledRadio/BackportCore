@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "#myrecipes:sweet",
+    "#myrecipes:sweet"
+  ],
+  "result": {
+    "id": "minecraft:cookie",
+    "count": 3
+  }
+}

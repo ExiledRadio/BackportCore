@@ -1,5 +1,7 @@
 # Waterlogging in Backport Core
 
+**Examples:** [waterlogging-tags](examples/waterlogging-tags/) (no code), [example-mod](examples/example-mod/) (Java).
+
 Backport Core 1.7.0 has 1.13's waterlogging built in: a block can hold a water source, water flows out of it, and
 buckets, dispensers, pistons, sponges, glass bottles, lily pads and mob pathfinding treat it as current Java does.
 It works in every world and at every height (y -64 to 319 in Caves & Cliffs Backport's extended worlds).

@@ -1,0 +1,11 @@
+{
+  "type": "backportcore:add_table",
+  "conditions": [
+    {
+      "condition": "backportcore:table_id",
+      "table_id": "minecraft:chests/*"
+    }
+  ],
+  "table": "mymodifiers:bonus",
+  "rolls": 1
+}

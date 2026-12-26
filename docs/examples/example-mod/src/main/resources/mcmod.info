@@ -1,0 +1,9 @@
+[{
+  "modid": "backportexample",
+  "name": "Backport Example",
+  "description": "Shows how to use Backport Core from your own mod.",
+  "version": "${version}",
+  "mcversion": "1.12.2",
+  "authorList": ["Your name"],
+  "requiredMods": ["backportcore"]
+}]

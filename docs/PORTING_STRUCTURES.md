@@ -1,5 +1,7 @@
 # Porting modern structure mods to 1.12.2
 
+**Making your own structure?** Start with [structure](examples/structure/), [jigsaw-structure](examples/jigsaw-structure/).
+
 Backport Core 1.4.5 generates jigsaw structures from today's data files: structure sets, structures, template
 pools, processor lists, `.nbt` templates and biome tags. A structure mod built on jigsaw structures (most structure
 mods since 1.16) ports to 1.12.2 mostly by copying its `data/` folder. This guide covers how to do it, how to check

@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "key": {
+    "#": "minecraft:coal",
+    "D": "minecraft:diamond"
+  },
+  "pattern": [
+    "###",
+    "#D#",
+    "###"
+  ],
+  "result": {
+    "id": "minecraft:paper",
+    "count": 1,
+    "components": {
+      "minecraft:item_name": {
+        "text": "Music Disc",
+        "color": "aqua"
+      },
+      "minecraft:item_model": "mydiscs:night_walk_disc",
+      "minecraft:max_stack_size": 1,
+      "minecraft:jukebox_playable": "mydiscs:night_walk"
+    }
+  }
+}

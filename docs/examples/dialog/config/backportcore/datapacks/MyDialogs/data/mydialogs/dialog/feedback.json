@@ -1,0 +1,42 @@
+{
+  "type": "minecraft:confirmation",
+  "title": {
+    "text": "Feedback"
+  },
+  "inputs": [
+    {
+      "type": "minecraft:text",
+      "key": "words",
+      "label": {
+        "text": "What should change?"
+      },
+      "width": 240,
+      "max_length": 100
+    },
+    {
+      "type": "minecraft:number_range",
+      "key": "stars",
+      "label": {
+        "text": "Stars"
+      },
+      "start": 1,
+      "end": 5,
+      "step": 1,
+      "initial": 4
+    }
+  ],
+  "yes": {
+    "label": {
+      "text": "Send"
+    },
+    "action": {
+      "type": "minecraft:dynamic/run_command",
+      "template": "/me gives $(stars) stars: $(words)"
+    }
+  },
+  "no": {
+    "label": {
+      "text": "Cancel"
+    }
+  }
+}

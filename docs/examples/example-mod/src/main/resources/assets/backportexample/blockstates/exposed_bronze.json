@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "normal": {
+      "model": "backportexample:exposed_bronze"
+    }
+  }
+}

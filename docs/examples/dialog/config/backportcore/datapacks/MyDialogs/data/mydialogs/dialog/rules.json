@@ -1,0 +1,32 @@
+{
+  "type": "minecraft:confirmation",
+  "title": {
+    "text": "Rules"
+  },
+  "body": [
+    {
+      "type": "minecraft:plain_message",
+      "contents": {
+        "text": "Be kind.\nNo griefing."
+      }
+    }
+  ],
+  "yes": {
+    "label": {
+      "text": "I agree"
+    },
+    "action": {
+      "type": "minecraft:run_command",
+      "command": "/me agrees to the rules"
+    }
+  },
+  "no": {
+    "label": {
+      "text": "Back"
+    },
+    "action": {
+      "type": "minecraft:show_dialog",
+      "dialog": "mydialogs:menu"
+    }
+  }
+}

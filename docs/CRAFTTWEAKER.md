@@ -1,5 +1,7 @@
 # CraftTweaker
 
+**Ready-made scripts:** [crafttweaker](examples/crafttweaker/).
+
 CraftTweaker 4.1 (1.12.2) can change the backports' own recipe lists through `mods.backport.*`. Crafting, furnace,
 ore dictionary and brewing recipes already work through CraftTweaker's own handlers.
 

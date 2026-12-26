@@ -1,5 +1,7 @@
 # Modern resource packs
 
+**Ready-made packs to start from:** [resource-pack](examples/resource-pack/), [custom-items](examples/custom-items/), [screen-effect](examples/screen-effect/).
+
 Since Core 1.8.0, resource packs made for 1.13 through 26.x work on 1.12.2. Setting `textures.modernResourcePacks`
 (on by default; takes effect at the next start). Code: `client.modernpacks`.
 
