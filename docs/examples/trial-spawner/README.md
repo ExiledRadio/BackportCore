@@ -42,4 +42,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - `chambers.json` is the backport's own. In newer Minecraft you would replace the chamber's building blocks instead.
 
 ---
-Tested on Backport Core 1.9.2 with Tricky Trials Backport 1.4.2. [All examples](../README.md)
+Tested on Backport Core 1.9.2 with Tricky Trials Backport 1.4.2 (the ominous set not yet). [All examples](../README.md)

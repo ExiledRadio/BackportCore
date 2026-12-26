@@ -62,7 +62,7 @@ trades, loot, player data, tags, creative tab order.
 - **Names** of packs, folders and files are lower case, with no spaces. Rename our `my...` names, so two packs don't use the same one.
 - **Item and block names** in packs are today's (`minecraft:oak_planks`). Commands in chat and CraftTweaker use 1.12.2's.
 - Use several examples at once if you like. They don't get in each other's way.
-- **Tested.** Every example was tried in one game on Backport Core 1.9.2 with the backports of December 2026, on Forge.
+- **Tested.** Every example was tried in the game on Backport Core 1.9.2 with the backports of December 2026, on Forge. A page says so where a part wasn't tried.
 
 What a pack can't do: add a whole new block, item or mob. That needs a mod.
 

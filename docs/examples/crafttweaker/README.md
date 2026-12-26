@@ -39,4 +39,5 @@ Every handler has `add`, `remove` and `removeAll`. To see an item's name, hold i
 [The full list, with all parameters](../../CRAFTTWEAKER.md).
 
 ---
-Tested on Backport Core 1.9.2 with every backport installed, CraftTweaker 4.1.20.704 and LootTweaker 0.3.1. [All examples](../README.md)
+Tested on Backport Core 1.9.2 with every backport installed, CraftTweaker 4.1.20.704 and LootTweaker 0.3.1. Not tried by hand: the fletching table and water
+colors. [All examples](../README.md)

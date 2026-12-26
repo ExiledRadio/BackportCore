@@ -38,4 +38,4 @@ You can change all of it in the game too: Mods > Backport Core > Config. Then co
 For your own title screen picture: [title-panorama](../title-panorama/).
 
 ---
-Tested on Backport Core 1.9.2. [All examples](../README.md)
+Tested on Backport Core 1.9.2. Not measured: the biome weights. [All examples](../README.md)
