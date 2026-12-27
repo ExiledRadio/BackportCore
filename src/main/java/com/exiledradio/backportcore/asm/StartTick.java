@@ -41,6 +41,15 @@ public final class StartTick {
         drawing = r;
     }
 
+    private static int asked;
+
+    /** From places passed millions of times: looks at the clock only each 128th time. Another thread's count does no harm. */
+    public static void pollOften() {
+        if (drawing != null && (++asked & 127) == 0) {
+            poll();
+        }
+    }
+
     /** From anywhere on the way: draws if it is time to. */
     public static void poll() {
         Runnable r = drawing;

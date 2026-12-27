@@ -30,8 +30,8 @@ public final class StartTickTransformer implements IClassTransformer {
         if ("net.minecraftforge.fml.client.SplashProgress".equals(transformedName)) {
             return splash(basicClass);
         }
-        if ("net.minecraftforge.fml.common.discovery.ASMDataTable$ModContainerPredicate".equals(transformedName)) {
-            return annotations(basicClass);
+        if (often(transformedName)) {
+            return ask(basicClass);
         }
         if ("net.minecraft.util.ResourceLocation".equals(transformedName) || "net.minecraft.item.ItemStack".equals(transformedName)
                 || "net.minecraftforge.fml.common.discovery.asm.ASMModParser".equals(transformedName)) {
@@ -51,12 +51,29 @@ public final class StartTickTransformer implements IClassTransformer {
         return basicClass;
     }
 
-    /** Forge asks this of every annotation of every mod, for each mod: seconds without a class loaded, in a large pack. */
-    private static byte[] annotations(byte[] bytes) {
+    /**
+     * Work that goes on for up to seconds in a large pack without a class loaded: Forge's question to every annotation for
+     * each mod, the states of a block with many properties, the places of the pictures on the texture map, and the sorting
+     * for the search in the creative menu. Their method asks at its start.
+     */
+    private static boolean often(String name) {
+        return "net.minecraftforge.fml.common.discovery.ASMDataTable$ModContainerPredicate".equals(name)
+                || "net.minecraft.block.state.BlockStateContainer$StateImplementation".equals(name)
+                || "net.minecraft.client.renderer.texture.Stitcher$Slot".equals(name)
+                || "net.minecraft.client.util.SuffixArray$1".equals(name);
+    }
+
+    /** What the game asks of a state or a comparison all the time later on stays as it is. */
+    private static boolean building(MethodNode m) {
+        return m.name.equals("apply") && m.desc.contains("ASMData;") || Asm.named(m.name, "buildPropertyValueTable", "func_177235_a")
+                || Asm.named(m.name, "addSlot", "func_94182_a") || m.name.equals("compare") && m.desc.equals("(II)I");
+    }
+
+    private static byte[] ask(byte[] bytes) {
         ClassNode node = Asm.read(bytes);
         for (MethodNode m : node.methods) {
-            if ("apply".equals(m.name) && m.desc.contains("ASMData;")) {
-                m.instructions.insert(new MethodInsnNode(Opcodes.INVOKESTATIC, TICK, "poll", "()V", false));
+            if (building(m)) {
+                m.instructions.insert(new MethodInsnNode(Opcodes.INVOKESTATIC, TICK, m.name.equals("compare") ? "pollOften" : "poll", "()V", false));
             }
         }
         return Asm.write(node);
