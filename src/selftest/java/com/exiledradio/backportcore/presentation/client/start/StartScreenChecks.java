@@ -63,12 +63,18 @@ public final class StartScreenChecks {
         put(plain, "config/splash.properties", standard);
         c.check("start: Forge's own splash.properties is Forge's screen", PackScreen.reason(plain, none) == null, PackScreen.reason(plain, none));
         String[][] changes = {{"background=0xFFFFFF", "background=0x001020"}, {"fml\\:textures/gui/forge.png", "fml\\:textures/gui/dragon2f.gif"},
-                {"enabled=true", "enabled=false"}, {"bar=0xCB3D35", "bar=red"}, {"textures/font/ascii.png", "textures/font/mine.png"}, {"logoOffset=0", "logoOffset=20"}};
+                {"bar=0xCB3D35", "bar=red"}, {"textures/font/ascii.png", "textures/font/mine.png"}, {"logoOffset=0", "logoOffset=20"}};
         for (String[] ch : changes) {
             File changed = new File(dir, "changed");
             put(changed, "config/splash.properties", standard.replace(ch[0], ch[1]));
             c.check("start: " + ch[1] + " is the pack's screen", PackScreen.reason(changed, none) != null, PackScreen.reason(changed, none));
         }
+        File off = new File(dir, "off");
+        put(off, "config/splash.properties", standard.replace("enabled=true", "enabled=false"));
+        c.check("start: Forge's screen turned off (Android launchers) is not a pack's screen", PackScreen.off(off) && !PackScreen.off(plain)
+                && PackScreen.reason(off, none) == null, PackScreen.reason(off, none));
+        put(off, "config/splash.properties", standard.replace("enabled=true", "enabled=false").replace("background=0xFFFFFF", "background=0x001020"));
+        c.check("start: turned off with a pack's colors is the pack's screen", PackScreen.reason(off, none) != null, PackScreen.reason(off, none));
         for (String path : new String[] {"assets/minecraft/textures/gui/title/mojang.png", "assets/fml/textures/gui/forge.png", "assets/minecraft/textures/font/ascii.png"}) {
             File own = new File(dir, "own-" + path.hashCode());
             put(own, "resources/" + path, "x");

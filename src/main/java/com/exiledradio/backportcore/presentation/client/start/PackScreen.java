@@ -31,8 +31,8 @@ import java.util.zip.ZipFile;
  */
 public final class PackScreen {
 
-    /** Forge 1.12.2's and Cleanroom's own values. */
-    private static final String[][] DEFAULTS = {{"enabled", "true"}, {"rotate", "false"}, {"showMemory", "true"}, {"logoOffset", "0"},
+    /** Forge 1.12.2's and Cleanroom's own values. "enabled" is not asked: off is no screen of anyone's ({@link #off}). */
+    private static final String[][] DEFAULTS = {{"rotate", "false"}, {"showMemory", "true"}, {"logoOffset", "0"},
             {"background", "0xFFFFFF"}, {"font", "0x0"}, {"barBorder", "0xC0C0C0"}, {"bar", "0xCB3D35"}, {"barBackground", "0xFFFFFF"},
             {"memoryGood", "0x78CB34"}, {"memoryWarn", "0xE6E84A"}, {"memoryLow", "0xE42F2F"}, {"fontTexture", "textures/font/ascii.png"},
             {"forgeTexture", "fml:textures/gui/forge.png"}};
@@ -60,8 +60,9 @@ public final class PackScreen {
                 for (IClassTransformer t : new ArrayList<IClassTransformer>(Launch.classLoader.getTransformers())) {
                     transformers.add(t.getClass().getName());
                 }
-                why = StartScreenTransformer.foreign != null ? "drawn by " + StartScreenTransformer.foreign : reason(Minecraft.getMinecraft().gameDir, transformers);
-                if (why == null && !ForgeStartScreen.called && !FMLClientHandler.instance().hasOptifine()) {
+                File gameDir = Minecraft.getMinecraft().gameDir;
+                why = StartScreenTransformer.foreign != null ? "drawn by " + StartScreenTransformer.foreign : reason(gameDir, transformers);
+                if (why == null && !ForgeStartScreen.called && !FMLClientHandler.instance().hasOptifine() && !off(gameDir)) {
                     // Forge's is on (OptiFine turns it off) and yet drew nothing: a mod put its own in its place.
                     why = "Forge's never drew";
                 }
@@ -92,13 +93,7 @@ public final class PackScreen {
                 return "the mod with " + name;
             }
         }
-        Properties p = new Properties();
-        File file = new File(gameDir, "config/splash.properties");
-        if (file.isFile()) {
-            try (Reader r = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
-                p.load(r);
-            }
-        }
+        Properties p = settings(gameDir);
         for (String[] d : DEFAULTS) {
             String set = p.getProperty(d[0]);
             if (set != null && !same(set.trim(), d[1])) {
@@ -116,6 +111,25 @@ public final class PackScreen {
         // Texture packs are not asked: neither Forge 1.12.2 nor the game takes its start screen from them, and those for
         // newer versions (Faithful) bring Mojang's logo without meaning a start screen of their own.
         return null;
+    }
+
+    /**
+     * @return true when Forge's screen is turned off, which says nothing about whose screen shows: the Android launchers
+     *         (PojavLauncher and those made from it) write it before every start
+     */
+    static boolean off(File gameDir) throws IOException {
+        return "false".equalsIgnoreCase(settings(gameDir).getProperty("enabled", "true").trim());
+    }
+
+    private static Properties settings(File gameDir) throws IOException {
+        Properties p = new Properties();
+        File file = new File(gameDir, "config/splash.properties");
+        if (file.isFile()) {
+            try (Reader r = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
+                p.load(r);
+            }
+        }
+        return p;
     }
 
     private static boolean same(String set, String standard) {

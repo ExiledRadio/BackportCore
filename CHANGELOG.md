@@ -4,6 +4,8 @@
     (`client.EatingStages`, `StagePainter`), so a potion or food keeps the pack's look while it is used. A pack with stages of its own keeps them.
 *   Fixed: with F3 open the game could close (NullPointerException in `World.countEntities`): the mob counts are taken from a copy of the
     server's list (`presentation.client.MobCounts`).
+*   Fixed: with Forge's start screen turned off (`enabled=false` in `config/splash.properties`, which PojavLauncher writes before every
+    start) the Mojang screen after loading did not show: `PackScreen` took it for a pack's own start screen.
 
 # 1.9.4
 
