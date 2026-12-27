@@ -43,6 +43,7 @@ public final class MainThreadStart {
     private static final int WARM = 3;
 
     private static boolean decided;
+    private static String why = "";
     private static boolean on;
     private static boolean paused;
     private static boolean busy;
@@ -91,7 +92,9 @@ public final class MainThreadStart {
             guard.started();
             guard = null;
         }
-        if (frames > 0) {
+        if (frames == 0) {
+            LOGGER.info("The start's window did not show on this Android launcher: {}.", why.isEmpty() ? "Forge gave no step to draw at" : why);
+        } else {
             LOGGER.info("The start's window was drawn by the game's thread, {} pictures of {} ms.", frames, String.format(java.util.Locale.ROOT, "%.1f", cost / 1.0e6));
         }
     }
@@ -110,11 +113,14 @@ public final class MainThreadStart {
             }
             decided = true;
             Minecraft mc = Minecraft.getMinecraft();
-            if (!mc.isCallingFromMinecraftThread() || !PackScreen.off(mc.gameDir) || !StartLook.read(new File(mc.gameDir, "config")).enabled()) {
+            why = !mc.isCallingFromMinecraftThread() ? "another thread loads the game" : !PackScreen.off(mc.gameDir) ? "Forge's own screen is on"
+                    : !StartLook.read(new File(mc.gameDir, "config")).enabled() ? "turned off in the settings" : "";
+            if (!why.isEmpty()) {
                 return;
             }
             guard = new StartGuard(new File(mc.gameDir, "config/backportcore/start_window.txt"), BackportCore.VERSION);
             if (!guard.begin()) {
+                why = "the game did not get past it before";
                 LOGGER.info("The start's window stays off: the game did not get past it before. Delete config/backportcore/start_window.txt to try again.");
                 return;
             }
@@ -123,6 +129,7 @@ public final class MainThreadStart {
             on = true;
         } catch (Throwable t) {
             decided = true;
+            why = "it could not be prepared, " + t;
             LOGGER.warn("The start's window could not be prepared.", t);
         }
     }
@@ -154,11 +161,13 @@ public final class MainThreadStart {
             }
             if (ForgeStartScreen.nothing()) {
                 on = false;
+                why = ForgeStartScreen.noneWhy;
                 StartTick.drawWith(null);
             }
         } catch (Throwable t) {
             on = false;
             StartTick.drawWith(null);
+            why = "it could not be drawn, " + t;
             LOGGER.warn("The start's window could not be drawn by the game's thread.", t);
         } finally {
             busy = false;

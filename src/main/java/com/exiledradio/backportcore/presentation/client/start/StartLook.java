@@ -7,9 +7,17 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Scanner;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipFile;
 
 /**
  * Which look the start of the game has, known before any mod is made: the settings are read from Core's files, and the
@@ -121,6 +129,36 @@ final class StartLook {
             }
         }
         return GameVersion.BASE;
+    }
+
+    private static final Pattern MOD_ID = Pattern.compile("\"modid\"\\s*:\\s*\"([a-z0-9_]+)\"");
+
+    /** @return the ids of the mods in the folder's jars with "backport" in their name, as their mcmod.info has them */
+    static Collection<String> inFolder(File mods) {
+        List<String> ids = new ArrayList<String>();
+        for (File folder : new File[] {mods, new File(mods, "1.12.2")}) {
+            File[] files = folder.listFiles();
+            for (File f : files == null ? new File[0] : files) {
+                String name = f.getName().toLowerCase(Locale.ROOT);
+                if (!name.contains("backport") || !name.endsWith(".jar")) {
+                    continue;
+                }
+                try (ZipFile zip = new ZipFile(f)) {
+                    ZipEntry info = zip.getEntry("mcmod.info");
+                    if (info != null) {
+                        try (Scanner in = new Scanner(zip.getInputStream(info), "UTF-8").useDelimiter("\\A")) {
+                            Matcher m = MOD_ID.matcher(in.hasNext() ? in.next() : "");
+                            while (m.find()) {
+                                ids.add(m.group(1));
+                            }
+                        }
+                    }
+                } catch (IOException e) {
+                    // Forge says so itself when it gets there.
+                }
+            }
+        }
+        return ids;
     }
 
     @Nullable

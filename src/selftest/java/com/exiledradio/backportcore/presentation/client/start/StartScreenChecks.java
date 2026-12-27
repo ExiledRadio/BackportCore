@@ -145,6 +145,20 @@ public final class StartScreenChecks {
         f.delete();
     }
 
+    /** A first start: what is installed is read from the jars while Forge has no list yet. */
+    public static void folder(Check c, java.io.File mods) throws Exception {
+        mods.mkdirs();
+        java.io.File jar = new java.io.File(mods, "Backport-Test.jar");
+        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(jar))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("mcmod.info"));
+            out.write("[{\"modid\": \"trickytrialsbackport\", \"dependencies\": [\"backportcore\"]}]".getBytes("UTF-8"));
+        }
+        java.nio.file.Files.write(new java.io.File(mods, "a-backport-broken.jar").toPath(), new byte[] {1, 2});
+        java.util.Collection<String> ids = StartLook.inFolder(mods);
+        c.check("start folder: the backports in the jars, and a broken one is passed over", ids.size() == 1 && ids.contains("trickytrialsbackport"), ids);
+        c.check("start folder: none without the folder", StartLook.inFolder(new java.io.File(mods, "nothing")).isEmpty(), "");
+    }
+
     private static boolean start(java.io.File f, String version, boolean through) {
         StartGuard g = new StartGuard(f, version);
         boolean shown = g.begin();
