@@ -48,7 +48,7 @@ public final class EntityExtras {
     private static final Field SIZE = field(Explosion.class, "size", "field_77280_f");
 
     /** Mobs whose lead is still only data. */
-    private static final Set<EntityLiving> TIED = Collections.newSetFromMap(new WeakHashMap<EntityLiving, Boolean>());
+    private static final Set<EntityLiving> TIED = Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<EntityLiving, Boolean>()));
 
     private EntityExtras() {
     }

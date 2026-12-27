@@ -174,31 +174,31 @@ import java.util.function.Predicate;
 public final class GameEventEmitters {
 
     /** Per living entity: the whole blocks walked so far, and whether it was in water, as of last tick. */
-    private static final Map<Entity, int[]> WALKED = new WeakHashMap<Entity, int[]>();
+    private static final Map<Entity, int[]> WALKED = Collections.synchronizedMap(new WeakHashMap<Entity, int[]>());
 
     /** Right-clicked blocks this tick, compared at the tick's end. */
     private static final List<Click> CLICKS = new ArrayList<Click>();
 
     /** Per player: the last block they right-clicked, for container events. */
-    private static final Map<EntityPlayer, BlockPos> LAST_CLICK = new WeakHashMap<EntityPlayer, BlockPos>();
+    private static final Map<EntityPlayer, BlockPos> LAST_CLICK = Collections.synchronizedMap(new WeakHashMap<EntityPlayer, BlockPos>());
 
     /** Pistons that moved this tick. */
     private static final Set<BlockPos> PISTONS = new HashSet<BlockPos>();
 
     /** Creepers that have started to swell. */
-    private static final Set<Entity> SWELLING = Collections.newSetFromMap(new WeakHashMap<Entity, Boolean>());
+    private static final Set<Entity> SWELLING = Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<Entity, Boolean>()));
 
     /** Wolves shaking themselves dry (1.20's entity_action). */
-    private static final Set<Entity> SHAKING = Collections.newSetFromMap(new WeakHashMap<Entity, Boolean>());
+    private static final Set<Entity> SHAKING = Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<Entity, Boolean>()));
 
     /** {@code EntityWolf.isShaking}, private. */
     private static java.lang.reflect.Field wolfShaking;
 
     /** Lightning bolts already emitted. */
-    private static final Set<Entity> BOLTS = Collections.newSetFromMap(new WeakHashMap<Entity, Boolean>());
+    private static final Set<Entity> BOLTS = Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<Entity, Boolean>()));
 
     /** Per world: blocks a Forge place or break event covered this tick (a right-clicked block swapped otherwise is a block change). */
-    private static final Map<World, Set<BlockPos>> HANDLED = new WeakHashMap<World, Set<BlockPos>>();
+    private static final Map<World, Set<BlockPos>> HANDLED = Collections.synchronizedMap(new WeakHashMap<World, Set<BlockPos>>());
 
     /** Entities that joined a world this tick and may have been placed by a used item (a cushion, a modded boat). */
     private static final List<Entity> JOINED = new ArrayList<Entity>();
@@ -207,19 +207,19 @@ public final class GameEventEmitters {
     private static final List<Hit> HITS = new ArrayList<Hit>();
 
     /** Mobs a spawner is spawning ({@code LivingSpawnEvent.SpecialSpawn}), until they join the world. */
-    private static final Set<Entity> FROM_SPAWNERS = Collections.newSetFromMap(new WeakHashMap<Entity, Boolean>());
+    private static final Set<Entity> FROM_SPAWNERS = Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<Entity, Boolean>()));
 
     /** Witches drinking a potion (1.20.2's drink as they finish). */
-    private static final Set<Entity> DRINKING = Collections.newSetFromMap(new WeakHashMap<Entity, Boolean>());
+    private static final Set<Entity> DRINKING = Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<Entity, Boolean>()));
 
     /** Per rabbit: its carrot timer as of last tick (0 until it eats). */
-    private static final Map<Entity, int[]> CARROTS = new WeakHashMap<Entity, int[]>();
+    private static final Map<Entity, int[]> CARROTS = Collections.synchronizedMap(new WeakHashMap<Entity, int[]>());
 
     /** Per entity eating chorus fruit: where it stood the tick it finishes (the teleport's origin). */
-    private static final Map<Entity, Vec3d> CHORUS = new WeakHashMap<Entity, Vec3d>();
+    private static final Map<Entity, Vec3d> CHORUS = Collections.synchronizedMap(new WeakHashMap<Entity, Vec3d>());
 
     /** Players a lethal hit landed on while holding a totem, with the totems in their hands before it. */
-    private static final Map<EntityPlayerMP, Integer> TOTEMS = new WeakHashMap<EntityPlayerMP, Integer>();
+    private static final Map<EntityPlayerMP, Integer> TOTEMS = Collections.synchronizedMap(new WeakHashMap<EntityPlayerMP, Integer>());
 
     /** Fire next to where a water potion broke, checked at the tick's end (1.20.2's extinguishing). */
     private static final List<Object[]> DOUSED = new ArrayList<Object[]>();

@@ -149,8 +149,8 @@ public final class NativeTriggers {
     public static final class Events {
 
         /** What each hit dealt before armor, until 1.12.2 says what it took. */
-        private final Map<EntityLivingBase, Float> dealt = new WeakHashMap<EntityLivingBase, Float>();
-        private final Map<EntityPlayerMP, Listener> listening = new WeakHashMap<EntityPlayerMP, Listener>();
+        private final Map<EntityLivingBase, Float> dealt = java.util.Collections.synchronizedMap(new WeakHashMap<EntityLivingBase, Float>());
+        private final Map<EntityPlayerMP, Listener> listening = java.util.Collections.synchronizedMap(new WeakHashMap<EntityPlayerMP, Listener>());
 
         // -- kills and hurts
 
@@ -257,7 +257,7 @@ public final class NativeTriggers {
         }
 
         /** Players whose effects changed: tested once the change is done, at the end of their tick. */
-        private final java.util.Set<EntityPlayerMP> effectsChanged = java.util.Collections.newSetFromMap(new WeakHashMap<EntityPlayerMP, Boolean>());
+        private final java.util.Set<EntityPlayerMP> effectsChanged = java.util.Collections.newSetFromMap(java.util.Collections.synchronizedMap(new WeakHashMap<EntityPlayerMP, Boolean>()));
 
         @SubscribeEvent(priority = EventPriority.LOWEST)
         public void onEffectAdded(PotionEvent.PotionAddedEvent event) {

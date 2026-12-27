@@ -179,7 +179,7 @@ public final class ModernTriggers {
 
     /** What Core knows of a living bolt. */
     private static final class Bolt {
-        final Set<Entity> struck = Collections.newSetFromMap(new WeakHashMap<Entity, Boolean>());
+        final Set<Entity> struck = Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<Entity, Boolean>()));
         final List<Entity> hitNow = new ArrayList<Entity>();
         @Nullable
         EntityPlayerMP cause;
@@ -198,7 +198,7 @@ public final class ModernTriggers {
         }
     }
 
-    private static final Map<EntityLightningBolt, Bolt> BOLTS = new WeakHashMap<EntityLightningBolt, Bolt>();
+    private static final Map<EntityLightningBolt, Bolt> BOLTS = Collections.synchronizedMap(new WeakHashMap<EntityLightningBolt, Bolt>());
 
     private static Bolt bolt(EntityLightningBolt bolt) {
         Bolt b = BOLTS.get(bolt);
@@ -214,11 +214,11 @@ public final class ModernTriggers {
     public static final class Events {
 
         /** Bucket uses waiting a tick: the player, the hand's slot and the inventory as it was. */
-        private final Map<EntityPlayerMP, ItemStack[]> buckets = new WeakHashMap<EntityPlayerMP, ItemStack[]>();
-        private final Map<EntityPlayerMP, Vec3d> falling = new WeakHashMap<EntityPlayerMP, Vec3d>();
-        private final Map<EntityPlayerMP, Vec3d> lava = new WeakHashMap<EntityPlayerMP, Vec3d>();
+        private final Map<EntityPlayerMP, ItemStack[]> buckets = Collections.synchronizedMap(new WeakHashMap<EntityPlayerMP, ItemStack[]>());
+        private final Map<EntityPlayerMP, Vec3d> falling = Collections.synchronizedMap(new WeakHashMap<EntityPlayerMP, Vec3d>());
+        private final Map<EntityPlayerMP, Vec3d> lava = Collections.synchronizedMap(new WeakHashMap<EntityPlayerMP, Vec3d>());
         /** A loot container a player just used, and its table. */
-        private final Map<EntityPlayerMP, Object[]> opening = new WeakHashMap<EntityPlayerMP, Object[]>();
+        private final Map<EntityPlayerMP, Object[]> opening = Collections.synchronizedMap(new WeakHashMap<EntityPlayerMP, Object[]>());
 
         // -- lightning_strike, channeled_lightning
 

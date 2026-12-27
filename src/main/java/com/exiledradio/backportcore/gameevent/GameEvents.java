@@ -45,7 +45,7 @@ import java.util.function.BooleanSupplier;
  */
 public final class GameEvents {
 
-    private static final Map<World, Dispatcher> WORLDS = new WeakHashMap<World, Dispatcher>();
+    private static final Map<World, Dispatcher> WORLDS = Collections.synchronizedMap(new WeakHashMap<World, Dispatcher>());
     private static final List<Requirement> REQUIRED = new ArrayList<Requirement>();
 
     private GameEvents() {

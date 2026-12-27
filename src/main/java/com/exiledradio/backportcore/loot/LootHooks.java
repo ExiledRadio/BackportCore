@@ -47,7 +47,7 @@ import java.util.WeakHashMap;
 final class LootHooks {
 
     /** Mobs whose death loot a wrapped table already modified, until their drop event. */
-    private static final Set<Entity> TABLE_RAN = Collections.newSetFromMap(new WeakHashMap<Entity, Boolean>());
+    private static final Set<Entity> TABLE_RAN = Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<Entity, Boolean>()));
     private static boolean loggedOwnClass;
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

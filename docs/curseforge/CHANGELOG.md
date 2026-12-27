@@ -8,6 +8,7 @@
 *   Fixed: other mods' dimensions with a light of their own, such as the Erebus, were far too dark with the modern lighting. They have the brightness their mod gives them again.
 *   Fixed: Hardcore Darkness had no effect on the light with the modern lighting. Its settings work again, also per dimension.
 *   Fixed: swimming and crawling looked wrong with Mo' Bends.
+*   Fixed: with Entity Threading, the world could stop for good: mobs froze and no new land loaded. This covers every backport.
 
 # 1.9.3
 

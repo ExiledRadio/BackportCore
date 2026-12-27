@@ -63,11 +63,11 @@ public final class EnchantmentEvents {
 
     private static final String SEEN = "bc_ench_shot";
     private static final ThreadLocal<EntityLivingBase> VICTIM = new ThreadLocal<EntityLivingBase>();
-    private static final Map<Entity, ItemStack> WEAPONS = new WeakHashMap<Entity, ItemStack>();
-    private static final Map<Entity, BlockPos> LAST_POS = new WeakHashMap<Entity, BlockPos>();
+    private static final Map<Entity, ItemStack> WEAPONS = java.util.Collections.synchronizedMap(new WeakHashMap<Entity, ItemStack>());
+    private static final Map<Entity, BlockPos> LAST_POS = java.util.Collections.synchronizedMap(new WeakHashMap<Entity, BlockPos>());
     /** Attribute modifiers Core put on an entity, by slot (attributes) and for location effects. */
     private static final Map<EntityLivingBase, Map<String, Map<UUID, IAttributeInstance>>> APPLIED =
-            new WeakHashMap<EntityLivingBase, Map<String, Map<UUID, IAttributeInstance>>>();
+            java.util.Collections.synchronizedMap(new WeakHashMap<EntityLivingBase, Map<String, Map<UUID, IAttributeInstance>>>());
 
     /** Called after a load. */
     static void reloaded() {
