@@ -254,6 +254,11 @@ change one version made stays made when only a later backport is installed:
   or a mod that changes Forge's screen (CustomLoadingScreen, Splash Animation, Modern Splash and others, told by their
   transformers, or by Forge's own screen never drawing), Core draws neither the start nor the startup screen above, on no load; the log says why. RLCraft and Dregora do the first. An error
   is logged once and leaves Forge's bars. Font, anvil and licenses: `licenses/start_screen.txt` in the jar; `tools/startfont` makes the font's texture. Texture packs do not count: 1.12.2 never takes its start screen from them, and packs for newer versions bring Mojang's logo.
+* **The start on Android** (P470, `client.start.MainThreadStart`): the launchers turn Forge's screen off, which draws from a second graphics
+  context. There the game's thread draws the same window itself. `StartTick.poll` is called for every class loaded, every ResourceLocation and
+  ItemStack made and every mod class Forge reads; it draws when 20 ms are over (longer when a picture is dear). Rules: nothing drawn from
+  `poll` may load a class of the game (the first pictures come from Forge's steps), and all graphics state is put back. On a PC:
+  `-Dbackportcore.startWindow=main` with `enabled=false` in `config/splash.properties`.
 * **Title screen**: 1.13's fade-in on the first start (panorama at once, the rest over the next second); 1.14's
   Accessibility button (with an icon registered).
 * **Video Settings**: 1.13 removes 3D Anaglyph (off) and numbers GUI Scale (Auto, 1, 2 ... up to what the window

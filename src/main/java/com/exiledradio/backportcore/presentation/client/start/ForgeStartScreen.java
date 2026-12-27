@@ -77,7 +77,28 @@ public final class ForgeStartScreen {
         }
     }
 
-    private static void draw() throws Exception {
+    /** From {@link MainThreadStart}: the bars and the anvil never jump, however long the game was busy in between. */
+    static void easeMotion() {
+        DRAWER.ease();
+    }
+
+    /** One picture from the game's thread. @return true when there is one to show */
+    static boolean mainFrame() {
+        called = true;
+        boolean[] drew = new boolean[1];
+        guarded(() -> drew[0] = draw());
+        return drew[0] && !broken;
+    }
+
+    /** @return true when there is nothing more to draw: it failed, or the screen is a pack's own or an old Forge's */
+    static boolean nothing() {
+        return broken || none;
+    }
+
+    private static boolean none;
+
+    /** @return true when Core drew it */
+    private static boolean draw() throws Exception {
         long now = System.currentTimeMillis();
         Minecraft mc = Minecraft.getMinecraft();
         if (look == null) {
@@ -85,16 +106,19 @@ public final class ForgeStartScreen {
             PROGRESS.say(cleanroom() == null ? "Forge loading " + ForgeVersion.getVersion() : "Cleanroom loading " + cleanroom(), now);
         }
         if (!look.enabled() || PackScreen.own() || asking()) {
-            return;
+            none = true;
+            return false;
         }
         PROGRESS.update(bars(), now);
         GameVersion version = look.version(look.known() ? null : mods());
         StartEra era = version == null ? StartEra.FORGE_1_12 : StartEra.forVersion(version);
         if (era == StartEra.FORGE_1_12) {
-            return;
+            none = version != null;
+            return false;
         }
         DRAWER.start(era, version, look.dark(), Display.getWidth(), Display.getHeight(), mc.gameSettings.guiScale, PROGRESS, forgeText(), now);
         drawn = true;
+        return true;
     }
 
     /** @return the ids of the installed mods, or null while Forge is still looking for them */

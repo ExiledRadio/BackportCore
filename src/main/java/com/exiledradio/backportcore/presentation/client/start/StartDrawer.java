@@ -54,12 +54,57 @@ final class StartDrawer {
     private String windowMemory = "";
     private String textMemory = "";
 
+    // ---- Motion for pictures that come unevenly (MainThreadStart) ----
+
+    private static final int EASED = 3;
+    private boolean eased;
+    private long motionAt;
+    private long anvilTime;
+    private float toward;
+    private final float[] easedPart = new float[EASED];
+    private final String[] easedTitle = new String[EASED];
+
+    void ease() {
+        this.eased = true;
+    }
+
+    private void motion(long now) {
+        // After a long gap the anvil goes on from where it was, one picture further.
+        long passed = Math.max(0L, Math.min(50L, now - this.motionAt));
+        this.motionAt = now;
+        this.anvilTime += passed;
+        this.toward = 1F - (float) Math.exp(-passed / 90.0);
+    }
+
+    /** @return the bar's filling on its way to {@code part}; a bar with a new title starts where it is */
+    private float eased(int bar, String title, float part) {
+        if (!this.eased) {
+            return part;
+        }
+        if (!title.equals(this.easedTitle[bar]) || part < this.easedPart[bar]) {
+            this.easedTitle[bar] = title;
+            this.easedPart[bar] = part;
+        }
+        return this.easedPart[bar] += (part - this.easedPart[bar]) * this.toward;
+    }
+
+    /** Everything the later pictures need, so none of them has to read a file. */
+    private void loadAll(GameVersion version) throws IOException {
+        loadFont();
+        loadLogo(version, true);
+        loadLogo(version, false);
+    }
+
     // ---- What a version shows ----
 
     /** The start itself, while the mods and the game load. */
     void start(StartEra era, GameVersion version, boolean dark, int w, int h, int guiScale, StartProgress p, String forge, long now)
             throws IOException {
         boolean game = p.game();
+        if (this.eased) {
+            motion(now);
+            loadAll(version);
+        }
         switch (era) {
             case MOJANG_1_13:
                 mojang(era, version, false, w, h, scale(w, h, guiScale), -1F);
@@ -113,7 +158,7 @@ final class StartDrawer {
         if (this.anvil == 0) {
             this.anvil = upload(image(TEXTURES + "forge_anvil.png"), false);
         }
-        float frame = now / 50L % ANVIL_FRAMES;
+        float frame = (this.eased ? this.anvilTime : now) / 50L % ANVIL_FRAMES;
         int base = HEIGHT - this.descent - this.lineHeight;
         texture(this.anvil, WIDTH - ANVIL, base - ANVIL, WIDTH, base, 0F, frame / ANVIL_FRAMES, 1F, (frame + 1F) / ANVIL_FRAMES, white, fade);
 
@@ -139,16 +184,16 @@ final class StartDrawer {
         // Forge writes the color's bytes in the other order, so a full memory is blue, not red.
         int rgb = memoryColor();
         int x = (WIDTH - BAR_WIDTH) / 2;
-        bar(x, 10, this.memory, (rgb & 255) << 16 | rgb & 0xFF00 | rgb >> 16 & 255, 1F, fade);
+        bar(x, 10, eased(2, "", this.memory), (rgb & 255) << 16 | rgb & 0xFF00 | rgb >> 16 & 255, 1F, fade);
         string(this.windowMemory, WIDTH / 2 - width(this.windowMemory) / 2, 10 + 18, white, fade);
 
         StartProgress.Bar current = p.current();
         int row = 0;
         if (current != null && !(withLogo && "Loading".equals(current.title))) {
-            progress(row++, StartProgress.ascii(current.title, 34), current.part(), fade);
+            progress(row++, StartProgress.ascii(current.title, 34), eased(0, current.title, current.part()), fade);
         }
         if (withLogo) {
-            progress(row, "Minecraft Progress", p.gamePart(), fade);
+            progress(row, "Minecraft Progress", eased(1, "", p.gamePart()), fade);
             if (this.logoSince < 0L) {
                 this.logoSince = now;
             }

@@ -40,6 +40,7 @@ final class StructureNames {
 
     /** @param in the file, gzipped; not closed */
     StructureNames(InputStream in) throws IOException {
+        com.exiledradio.backportcore.asm.StartTick.poll();
         this.in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(in), 1 << 15));
         if (this.in.readByte() != NBT.TAG_COMPOUND) {
             throw new IOException("Root tag must be a named compound tag");

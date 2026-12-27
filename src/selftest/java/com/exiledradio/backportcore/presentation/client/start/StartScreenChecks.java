@@ -132,6 +132,28 @@ public final class StartScreenChecks {
         c.check("start: text is cut to letters the font has", cut.length() == 20 && cut.startsWith("Green x") && cut.endsWith("~"), cut);
     }
 
+    /** The note that turns the game's thread's window off when the game does not get past it. */
+    public static void guard(Check c) throws Exception {
+        java.io.File f = java.io.File.createTempFile("startguard", ".txt");
+        f.delete();
+        c.check("start guard: a first start shows it, one that gets through leaves nothing", start(f, "1", true) && !f.exists(), f.exists());
+        c.check("start guard: two starts that end early still show it", start(f, "1", false) && start(f, "1", false), "");
+        c.check("start guard: the third goes without", !start(f, "1", true), "");
+        c.check("start guard: that one got through, so it stays off", !start(f, "1", true) && !start(f, "1", true), "");
+        c.check("start guard: a new version tries again", start(f, "2", false) && start(f, "2", false) && !start(f, "2", false), "");
+        c.check("start guard: when the start without it ended early too, something else is to blame", start(f, "2", true) && !f.exists(), f.exists());
+        f.delete();
+    }
+
+    private static boolean start(java.io.File f, String version, boolean through) {
+        StartGuard g = new StartGuard(f, version);
+        boolean shown = g.begin();
+        if (through) {
+            g.started();
+        }
+        return shown;
+    }
+
     private static StartProgress.Bar bar(String title, String message, int step, int steps) {
         return new StartProgress.Bar(title, message, step, steps);
     }

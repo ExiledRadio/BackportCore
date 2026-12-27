@@ -21,6 +21,7 @@ final class StartScreenTests {
                 StartScreenChecks.look(c, new File("selftest-start"));
                 StartScreenChecks.packs(c, new File("selftest-start/packs"));
                 StartScreenChecks.progress(c);
+                StartScreenChecks.guard(c);
                 StartScreenChecks.pictures(c);
             } catch (Exception e) {
                 check("start: the checks ran", false, e);
