@@ -1,4 +1,4 @@
-# Unreleased (after 1.9.3)
+# 1.9.4
 
 *   The start of the game looks as the Forge of the version it looks like shows it (P361, `presentation.client.start`): 1.20.1 to 1.21.4's
     red window with the memory bar, progress bars, log and anvil, 1.21.5's without the logo, 1.17's plain Mojang Studios screen, 1.14's and

@@ -1,4 +1,4 @@
-# Unreleased (after 1.9.3)
+# 1.9.4
 
 *   **The game's loading screen now matches the version you play.** With Trails & Tales or Tricky Trials it is the red window with the memory bar and the anvil that today's Forge shows, with your own mods, memory and progress. Older looks get what Forge showed back then. Forge's old bars stay with a 1.12.2 look, or turn it off: Forge Start Screen (Look & Feel page).
 *   **Modpacks keep their own loading screen**, such as RLCraft's dragon. The Mojang screen no longer shows after it either.

@@ -228,7 +228,7 @@ In 18 languages, config screen included: English, Spanish (Spain and Latin Ameri
 
 ## Install
 
-Drop `Backport-Core-1.9.3.jar` in `mods`. Delete any older version first (`Backport-Core-*.jar`, or the older `BackportCore-*.jar`), or the two copies will crash on startup with a duplicate mod id. The backports' newest versions need Core 1.9.1.
+Drop `Backport-Core-1.9.4.jar` in `mods`. Delete any older version first (`Backport-Core-*.jar`, or the older `BackportCore-*.jar`), or the two copies will crash on startup with a duplicate mod id. The backports' newest versions need Core 1.9.1.
 
 ## Troubleshooting: search your log for...
 

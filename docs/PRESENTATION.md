@@ -227,7 +227,7 @@ change one version made stays made when only a later backport is installed:
   ends (the game's last one at startup, F3+T, resource packs), covering the screen with the bar full for one
   second, then fading for one second over what is beneath. Its logo is the newest `startupLogo` (Core's own for
   each version since 1.4.7).
-* **The start with Forge** (after 1.9.3, `client.start`, P361): while the mods and the game load, the screen that version's Forge
+* **The start with Forge** (1.9.4, `client.start`, P361): while the mods and the game load, the screen that version's Forge
   shows, over Forge 1.12.2's bars (setting `lookAndFeel.forgeStartScreen`), read from Forge's own source:
 
   | Look | Screen | Read in Forge |
