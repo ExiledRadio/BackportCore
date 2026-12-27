@@ -6,6 +6,8 @@
     keeps Forge's bars. The look is saved for the next start, so a backport added or removed shows from the second start on.
 *   A pack's or mod's own start screen is never covered (`PackScreen`): a changed `config/splash.properties`, a replaced logo, Forge picture or
     font, or a splash mod turns off Core's start and its Mojang screen after a load, which earlier versions showed after the pack's.
+*   Fixed: with Multi-Core Chunks the game could close while exploring (ConcurrentModificationException in `DeferredPlacement.flush`): world
+    generators on its worldgen thread queue placements while the server works through them. The queue has a lock now.
 
 # 1.9.3
 

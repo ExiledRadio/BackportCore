@@ -27,6 +27,8 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 final class GdWorldgenTests {
 
     private static final ResourceLocation ID = new ResourceLocation("backportcore", "selftest_deferred");
+    /** Never registered: its entries only wait. */
+    private static final ResourceLocation ID_FAR = new ResourceLocation("backportcore", "selftest_deferred_far");
     private static int ran;
 
     private GdWorldgenTests() {
@@ -38,6 +40,21 @@ final class GdWorldgenTests {
                 world.getChunk(cx + dx, cz + dz);
             }
         }
+    }
+
+    /** Takes the far entries out again, through the queue's saved form. */
+    private static void clear(WorldServer world) {
+        DeferredPlacement.Queue q = (DeferredPlacement.Queue) world.getPerWorldStorage()
+                .getOrLoadData(DeferredPlacement.Queue.class, "backportcore_deferred");
+        NBTTagCompound tag = q.writeToNBT(new NBTTagCompound());
+        net.minecraft.nbt.NBTTagList kept = new net.minecraft.nbt.NBTTagList();
+        for (net.minecraft.nbt.NBTBase e : tag.getTagList("Entries", 10)) {
+            if (!ID_FAR.toString().equals(((NBTTagCompound) e).getString("Id"))) {
+                kept.appendTag(e);
+            }
+        }
+        tag.setTag("Entries", kept);
+        q.readFromNBT(tag);
     }
 
     static void schedule() {
@@ -109,6 +126,49 @@ final class GdWorldgenTests {
             check("saved entry round-trips (id, box, data)", ID.toString().equals(back.getString("Id"))
                     && Arrays.equals(new int[] {1, 2, 3, 4, 5, 6}, back.getIntArray("Box"))
                     && back.getCompoundTag("Data").getLong("Seed") == 42L, back);
+        });
+
+        then(1, "GD sulfur gaps: generators on another thread queue while the server flushes", world -> {
+            // Multi-Core's worldgen thread: 1.9.3 threw ConcurrentModificationException in flush (RLCraft Dregora).
+            int before = DeferredPlacement.pending(world), each = 4000;
+            java.util.concurrent.atomic.AtomicReference<Throwable> failed = new java.util.concurrent.atomic.AtomicReference<>();
+            Thread[] threads = new Thread[2];
+            for (int t = 0; t < threads.length; t++) {
+                int z = 900000 + t * 4000;
+                threads[t] = new Thread(() -> {
+                    try {
+                        for (int i = 0; i < each; i++) {
+                            BlockPos at = new BlockPos(900000 + i * 16, 60, z);
+                            DeferredPlacement.queue(world, ID_FAR, at, at, new NBTTagCompound());
+                        }
+                    } catch (Throwable e) {
+                        failed.set(e);
+                    }
+                }, "selftest queue " + t);
+            }
+            for (Thread t : threads) {
+                t.start();
+            }
+            try {
+                while (threads[0].isAlive() || threads[1].isAlive()) {
+                    DeferredPlacement.flush(world);
+                }
+                DeferredPlacement.flush(world);
+            } catch (Throwable e) {
+                failed.set(e);
+            }
+            try {
+                for (Thread t : threads) {
+                    t.join();
+                }
+            } catch (InterruptedException e) {
+                failed.set(e);
+            }
+            check("no thread failed", failed.get() == null, failed.get());
+            int waiting = DeferredPlacement.pending(world) - before;
+            check("no entry was lost", waiting == each * threads.length, waiting);
+            clear(world);
+            check("the test's entries are gone again", DeferredPlacement.pending(world) == before, DeferredPlacement.pending(world));
         });
 
         then(1, "GD sulfur gaps: underground biomes", world -> {

@@ -74,16 +74,24 @@ public final class DeferredPlacement {
         BlockPos hi = new BlockPos(Math.max(min.getX(), max.getX()), Math.max(min.getY(), max.getY()), Math.max(min.getZ(), max.getZ()));
         Queue q = queue((WorldServer) world);
         Entry e = new Entry(id, lo, hi, data.copy());
-        q.add(e);
-        for (long key : e.chunks()) {
-            q.touched.add(key);
+        synchronized (q) {
+            q.add(e);
+            for (long key : e.chunks()) {
+                q.touched.add(key);
+            }
         }
         q.markDirty();
     }
 
     /** @return how many entries wait in a world (tests, the integrator's checks) */
     public static int pending(World world) {
-        return world instanceof WorldServer ? queue((WorldServer) world).entries.size() : 0;
+        if (!(world instanceof WorldServer)) {
+            return 0;
+        }
+        Queue q = queue((WorldServer) world);
+        synchronized (q) {
+            return q.entries.size();
+        }
     }
 
     /**
@@ -114,26 +122,40 @@ public final class DeferredPlacement {
     public static int flush(WorldServer world) {
         Queue q = queue(world);
         Set<Entry> candidates = new LinkedHashSet<Entry>();
-        if (q.touched.isEmpty()) {
-            return 0;
-        }
-        for (long key : q.touched) {
-            List<Entry> list = q.byChunk.get(key);
-            if (list != null) {
-                candidates.addAll(list);
+        // The queue's lock: a world generator may queue on another thread (Multi-Core's worldgen thread). Never held
+        // while a placement runs (it writes the world, which may wait for that thread).
+        synchronized (q) {
+            if (q.touched.isEmpty()) {
+                return 0;
             }
+            for (long key : q.touched) {
+                List<Entry> list = q.byChunk.get(key);
+                if (list != null) {
+                    candidates.addAll(list);
+                }
+            }
+            q.touched.clear();
         }
-        q.touched.clear();
         int ran = 0;
         for (Entry e : candidates) {
-            if (!q.entries.contains(e) || !ready(world, e.min.getX(), e.min.getZ(), e.max.getX(), e.max.getZ())) {
+            synchronized (q) {
+                if (!q.entries.contains(e)) {
+                    continue;
+                }
+            }
+            if (!ready(world, e.min.getX(), e.min.getZ(), e.max.getX(), e.max.getZ())) {
                 continue;
             }
             Handler h = HANDLERS.get(e.id);
             if (h == null) {
                 continue;
             }
-            q.remove(e);
+            synchronized (q) {
+                if (!q.entries.contains(e)) {
+                    continue;
+                }
+                q.remove(e);
+            }
             q.markDirty();
             try {
                 h.place(world, e.min, e.max, e.data);
@@ -147,12 +169,15 @@ public final class DeferredPlacement {
 
     private static Queue queue(WorldServer world) {
         MapStorage storage = world.getPerWorldStorage();
-        Queue q = (Queue) storage.getOrLoadData(Queue.class, NAME);
-        if (q == null) {
-            q = new Queue(NAME);
-            storage.setData(NAME, q);
+        // One queue per world, also when a generator on another thread and the server ask for the first time together.
+        synchronized (storage) {
+            Queue q = (Queue) storage.getOrLoadData(Queue.class, NAME);
+            if (q == null) {
+                q = new Queue(NAME);
+                storage.setData(NAME, q);
+            }
+            return q;
         }
-        return q;
     }
 
     static long key(int cx, int cz) {
@@ -165,12 +190,14 @@ public final class DeferredPlacement {
             return;
         }
         Queue q = queue((WorldServer) world);
-        if (q.entries.isEmpty()) {
-            return;
-        }
-        for (int dx = 0; dx <= 1; dx++) {
-            for (int dz = 0; dz <= 1; dz++) {
-                q.touched.add(key(cx + dx, cz + dz));
+        synchronized (q) {
+            if (q.entries.isEmpty()) {
+                return;
+            }
+            for (int dx = 0; dx <= 1; dx++) {
+                for (int dz = 0; dz <= 1; dz++) {
+                    q.touched.add(key(cx + dx, cz + dz));
+                }
             }
         }
     }
@@ -200,7 +227,10 @@ public final class DeferredPlacement {
         }
     }
 
-    /** One dimension's queue. Public for {@code MapStorage}, which makes it by reflection. */
+    /**
+     * One dimension's queue. Public for {@code MapStorage}, which makes it by reflection. Its collections are used
+     * under its own lock (generators may queue off the server thread).
+     */
     public static final class Queue extends WorldSavedData {
         final Set<Entry> entries = new LinkedHashSet<Entry>();
         final Map<Long, List<Entry>> byChunk = new HashMap<Long, List<Entry>>();
@@ -237,7 +267,7 @@ public final class DeferredPlacement {
         }
 
         @Override
-        public void readFromNBT(NBTTagCompound tag) {
+        public synchronized void readFromNBT(NBTTagCompound tag) {
             this.entries.clear();
             this.byChunk.clear();
             NBTTagList list = tag.getTagList("Entries", 10);
@@ -255,7 +285,7 @@ public final class DeferredPlacement {
         }
 
         @Override
-        public NBTTagCompound writeToNBT(NBTTagCompound tag) {
+        public synchronized NBTTagCompound writeToNBT(NBTTagCompound tag) {
             NBTTagList list = new NBTTagList();
             for (Entry e : this.entries) {
                 NBTTagCompound t = new NBTTagCompound();
