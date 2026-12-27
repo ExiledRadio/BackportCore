@@ -1,3 +1,8 @@
+# 1.9.5
+
+*   Eating Animation (its 1.12.2 port): the stages of food and drinks are drawn from the resource pack's own picture of the item
+    (`client.EatingStages`, `StagePainter`), so a potion or food keeps the pack's look while it is used. A pack with stages of its own keeps them.
+
 # 1.9.4
 
 *   The start of the game looks as the Forge of the version it looks like shows it (P361, `presentation.client.start`): 1.20.1 to 1.21.4's

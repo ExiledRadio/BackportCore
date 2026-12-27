@@ -61,6 +61,9 @@ public final class ModernTextures {
         apply(active);
         // Above every mod's own pack: their textures drawn on 1.12.2's netherrack, on the modern one (Core 1.7.0).
         ModdedBaseTextures.install(defaultPacks());
+        if (net.minecraftforge.fml.common.Loader.isModLoaded(EatingStages.MOD)) {
+            EatingStages.install(defaultPacks());
+        }
         MinecraftForge.EVENT_BUS.register(new ModernTextures.Listener());
         MinecraftForge.EVENT_BUS.register(new TexturesPackEntry.Events());
         BackportCore.LOGGER.info("Texture Update: {} ({} texture layers, {} classic textures).",

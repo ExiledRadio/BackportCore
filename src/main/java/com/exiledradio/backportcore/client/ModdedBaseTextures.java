@@ -124,7 +124,7 @@ public final class ModdedBaseTextures {
     }
 
     /** @return every look of a vanilla texture: 1.12.2's, then each texture layer's that has it */
-    private static List<BufferedImage> looks(Minecraft mc, ResourceLocation base) {
+    static List<BufferedImage> looks(Minecraft mc, ResourceLocation base) {
         List<BufferedImage> out = new java.util.ArrayList<BufferedImage>();
         try (InputStream in = mc.getResourcePackRepository().rprDefaultResourcePack.getInputStream(base)) {
             out.add(BasePainter.argb(ImageIO.read(in)));
@@ -146,7 +146,7 @@ public final class ModdedBaseTextures {
         return out;
     }
 
-    private static boolean same(BufferedImage a, BufferedImage b) {
+    static boolean same(BufferedImage a, BufferedImage b) {
         if (a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight()) {
             return false;
         }
