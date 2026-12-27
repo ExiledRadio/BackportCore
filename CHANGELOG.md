@@ -2,6 +2,8 @@
 
 *   Eating Animation (its 1.12.2 port): the stages of food and drinks are drawn from the resource pack's own picture of the item
     (`client.EatingStages`, `StagePainter`), so a potion or food keeps the pack's look while it is used. A pack with stages of its own keeps them.
+*   Fixed: with F3 open the game could close (NullPointerException in `World.countEntities`): the mob counts are taken from a copy of the
+    server's list (`presentation.client.MobCounts`).
 
 # 1.9.4
 

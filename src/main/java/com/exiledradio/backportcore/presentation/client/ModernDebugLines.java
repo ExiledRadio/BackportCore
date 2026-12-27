@@ -95,7 +95,7 @@ public final class ModernDebugLines {
         StringBuilder s = new StringBuilder("SC: ").append(m.group(1));
         for (String[] c : CATEGORIES) {
             EnumCreatureType type = type(c[0]);
-            s.append(", ").append(c[1]).append(": ").append(type == null ? 0 : world.countEntities(type, true));
+            s.append(", ").append(c[1]).append(": ").append(type == null ? 0 : MobCounts.count(world, type));
         }
         return s.toString();
     }

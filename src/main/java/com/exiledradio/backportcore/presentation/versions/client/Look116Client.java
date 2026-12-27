@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.presentation.versions.client;
 
+import com.exiledradio.backportcore.presentation.client.MobCounts;
 import com.exiledradio.backportcore.presentation.Contribution;
 import com.exiledradio.backportcore.presentation.LegacyCopies;
 import com.exiledradio.backportcore.presentation.LookArea;
@@ -146,7 +147,7 @@ public final class Look116Client {
             StringBuilder s = new StringBuilder("SC: ").append(chunks);
             for (EnumCreatureType type : new EnumCreatureType[] {EnumCreatureType.MONSTER, EnumCreatureType.CREATURE,
                     EnumCreatureType.AMBIENT, EnumCreatureType.WATER_CREATURE}) {
-                s.append(", ").append(Character.toUpperCase(type.name().charAt(0))).append(": ").append(world.countEntities(type, true));
+                s.append(", ").append(Character.toUpperCase(type.name().charAt(0))).append(": ").append(MobCounts.count(world, type));
             }
             return s.toString();
         } catch (Exception e) {
