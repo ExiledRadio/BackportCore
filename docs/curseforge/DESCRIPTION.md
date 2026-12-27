@@ -45,7 +45,7 @@ Data packs made for 1.13 to 26.x work in 1.12.2. A pack can bring:
 *   For every world, put packs in `config/backportcore/datapacks`. For one world, put them in its `datapacks` folder. Folders, `.zip` and `.jar` all work.
 *   World presets from packs show under World Type.
 *   `/reload`, `/datapack list`, `enable` and `disable` work. `/datapack report` lists what was read and what wasn't.
-*   **One-click resource packs.** When a data pack needs a resource pack for its pictures, models or sounds, a chat message says so. One click gets it through Modrinth's API and turns it on. Nothing is downloaded before the click.
+*   **Resource packs come by themselves.** When a data pack needs a resource pack for its pictures, models or sounds, the game gets it through Modrinth's API and turns it on (1.9.4). A setting makes it ask first, or turns it off.
 *   **Join without Core.** On a server, players need none of its packs, and players without Backport Core can join too, even on unmodded 1.12.2, if no other mod on the server needs the client.
 *   Big packs load fast: a server with 23 of them opens its world in a few seconds.
 
@@ -53,7 +53,7 @@ Data packs made for 1.13 to 26.x work in 1.12.2. A pack can bring:
 
 ![Caves & Cliffs' Customize World screen with biomes from Deeper Dark, Heaven Dimension and LIMBO turned on](https://media.forgecdn.net/attachments/2460/980/dp-customize-world-jpg.jpg)
 
-![Bubblellaneous by bbfh (CC-BY-SA-4.0) asks for its resource pack: one click gets it](https://media.forgecdn.net/attachments/2460/981/dp-resource-pack-message-jpg.jpg)
+![Bubblellaneous by bbfh (CC-BY-SA-4.0) asks for its resource pack: with the setting on Ask, one click gets it](https://media.forgecdn.net/attachments/2460/981/dp-resource-pack-message-jpg.jpg)
 
 ### What they can't do here
 

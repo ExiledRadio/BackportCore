@@ -83,8 +83,16 @@ public final class ConfigImport {
                 CoreConfig.assets.downloadSounds = CoreConfig.PackResourceMode.OFF;
                 BackportCore.LOGGER.info("Mojang sounds: the download was turned off before 1.9.2 and stays off (assets.downloadSounds)");
             }
+            // The same for data packs' resource packs: dataPackResourcePacks, ASK in every config, until 1.9.3.
+            category = "general.textures";
+            if (config.hasCategory(category) && !config.getCategory(category).containsKey("downloadResourcePacks")
+                    && config.getCategory(category).containsKey("dataPackResourcePacks")
+                    && "OFF".equals(config.getCategory(category).get("dataPackResourcePacks").getString())) {
+                CoreConfig.textures.downloadResourcePacks = CoreConfig.PackResourceMode.OFF;
+                BackportCore.LOGGER.info("Data packs' resource packs: turned off before 1.9.4 and stay off (textures.downloadResourcePacks)");
+            }
         } catch (RuntimeException e) {
-            BackportCore.LOGGER.warn("Couldn't read {}'s old sound setting; using the default.", file.getName(), e);
+            BackportCore.LOGGER.warn("Couldn't read {}'s old download settings; using the defaults.", file.getName(), e);
         }
     }
 

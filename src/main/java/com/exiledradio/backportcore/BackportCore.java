@@ -342,6 +342,8 @@ public final class BackportCore {
         DuplicateBlocks.removeGenerators();
         // The backports' biomes to Realistic Terrain Generation, before it locks its list at load complete.
         com.exiledradio.backportcore.terrain.RtgBiomes.postInit();
+        // The backports' items get EMC in ProjectE.
+        com.exiledradio.backportcore.compat.ProjectEValues.postInit();
     }
 
     /** Every mod has loaded: the backports' vanilla text and assets go into the client's languages and textures. */
@@ -400,6 +402,8 @@ public final class BackportCore {
     public void serverAboutToStart(FMLServerAboutToStartEvent event) {
         SpawnProgress.start();
         com.exiledradio.backportcore.recipe.RecipeOrder.reset();
+        // Smithing and stonecutter recipes for ProjectE, which works out its values when the server starts.
+        com.exiledradio.backportcore.compat.ProjectEValues.tableRecipes();
         // Again, for a mod that registers tile entities late.
         com.exiledradio.backportcore.util.VanillaTileEntityIds.check("as the server starts");
         com.exiledradio.backportcore.util.PatchCheck.check();
@@ -476,6 +480,7 @@ public final class BackportCore {
     /** Also starts {@code -Dbackportcore.seeddump=<folder>}: the overworld's seed-parity dump (a dev tool). */
     @Mod.EventHandler
     public void serverStarted(FMLServerStartedEvent event) {
+        com.exiledradio.backportcore.compat.ProjectEValues.serverStarted();
         // With nothing prepared (1.21.9), a singleplayer world goes on to the chunks around the joining player.
         SpawnProgress.finish(!event.getSide().isServer());
         // RLCraft Dregora's biome quests, in a world of another world type (compat/dregora/).

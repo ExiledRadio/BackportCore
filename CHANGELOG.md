@@ -13,6 +13,11 @@
 *   Hardcore Darkness: 26.1's lightmap steps aside while it is on (`ModernLightmap.hardcoreDarkness`), as its changes are inside `updateLightmap`.
 *   Mo' Bends: swimmers, crawlers and riptide spins are drawn by Core, as without it (P437, `pose.client.MoBendsPoses`). A swimmer at the surface
     counts as in the water until the feet are out (`Swimming.wet`).
+*   ProjectE: EMC for the backports' items (`compat.ProjectEValues`), from ProjectE 1.21.1's defaults (`compat/projecte_emc.txt`). Recipes give
+    the rest, now with those of the smithing table and Village & Pillage's saws.
+*   A data pack's resource packs come from Modrinth without a click: setting `textures.downloadResourcePacks` (Always, Ask, Off; Always is the
+    default) in place of `dataPackResourcePacks`, whose Off is kept. A server's entry decides for its own packs, as in 1.12.2. A pack that the
+    player turned off is only offered (`backportcore/resource-packs.txt`).
 
 # 1.9.3
 

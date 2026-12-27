@@ -34,6 +34,9 @@ usually work too.
 - **Village Names** (1.12.2-4.4.13 and 5.0): its Modern Villager Trades rewrites Village & Pillage Backport's trade
   lists, which can duplicate or erase trades, and a villager left with no trades won't open. Fixed in Village & Pillage
   Backport's next version. Until then, set `Modern Villager Trades` to `false` in Village Names' `general.cfg`.
+  Its skin tones, extra biome clothes and outfits for other mods' jobs show from Village & Pillage Backport 2.11.2 on.
+- **ProjectE** (1.12.2-PE1.4.1, and forks with the same API): the backports' items have EMC from today's ProjectE (Core
+  1.9.4). Ores, raw metals and a few finds (budding amethyst, trial keys, treasure maps) have none, as in today's.
 
 ## Performance
 

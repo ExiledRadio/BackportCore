@@ -238,10 +238,10 @@ OptiFine and Iris shader packs are something else and not part of this.
 - A pack may leave out shader files it expects from its Minecraft version. Core has its own versions of them, written for Core to do the same
   work, for 1.17 to 26.4. For 1.13 to 1.16 they are the ones 1.12.2 has. Nothing is downloaded.
 - Some data packs keep their items' pictures in a resource pack of their own; without it those items have missing textures, as in today's
-  game. When such a resource pack is not on, Core names the data pack in chat and in the log, and a click gets the resource pack and turns
-  it on: from `resourcepacks`, from the data pack itself when it has `assets/`, or from Modrinth, which is asked by the data pack file's
-  SHA-1 for the resource pack of that version. Nothing is asked or downloaded before the click; `textures.dataPackResourcePacks` can be
-  `ALWAYS` or `OFF`. Core sees the need in `item_model` components and `assets/`; a pack that only uses `custom_model_data` is not noticed.
+  game. When such a resource pack is not on, Core gets it and turns it on: from `resourcepacks`, from the data pack itself when it has
+  `assets/`, or from Modrinth, which is asked by the data pack file's SHA-1 for the resource pack of that version. Each is turned on once:
+  if you turn it off again, a chat message with a click offers it instead. On a server, your Server Resource Packs setting for that server
+  counts (Enabled gets it, Prompt asks, Disabled does nothing). `textures.downloadResourcePacks` can be `ASK` or `OFF`. Core sees the need in `item_model` components and `assets/`; a pack that only uses `custom_model_data` is not noticed.
 - Not drawn: `transparency` (1.12.2 has no Fabulous graphics). Clouds of 1.21.6 and later packs need a driver with GLSL 1.50.
   Clouds of 1.21.2 to 1.21.5 packs fade by the render distance, as those versions drew them.
 - F3 lists the effects that show ("Post Effects", off until turned on in Debug Options).

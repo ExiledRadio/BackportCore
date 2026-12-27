@@ -1,0 +1,131 @@
+# EMC for ProjectE (compat/ProjectEValues). Only the backports' items; everything they craft, ProjectE works out itself.
+# From ProjectE 1.21.1-PE1.1.0's defaults. What came after 1.21.1 has the value of the nearest thing in that list.
+# value <emc> <today's name, or a registry name>...
+# make <count> <output> = <count> <input> + ...   (ore:<name> is an Ore Dictionary name)
+
+value 1 azalea_leaves bush cherry_leaves crimson_roots dead_brain_coral dead_brain_coral_fan dead_bubble_coral dead_bubble_coral_fan dead_fire_coral dead_fire_coral_fan dead_horn_coral dead_horn_coral_fan dead_tube_coral dead_tube_coral_fan firefly_bush flowering_azalea_leaves gamedropsbackport:brittle_ice gamedropsbackport:ice_ball gamedropsbackport:ice_crystal gamedropsbackport:icicle kelp mangrove_leaves nether_sprouts orange_poplar_leaves pale_hanging_moss pale_oak_leaves red_poplar_leaves red_shrub seagrass short_dry_grass tall_dry_grass warped_roots yellow_poplar_leaves
+value 2 cobbled_deepslate
+value 4 basalt blackstone cinnabar dead_brain_coral_block dead_bubble_coral_block dead_fire_coral_block dead_horn_coral_block dead_tube_coral_block mangrove_roots pink_petals sculk_vein tuff wildflowers
+value 8 bamboo_planks cherry_planks crimson_planks glow_lichen mangrove_planks pale_oak_planks poplar_planks twisting_vines warped_planks weeping_vines
+value 12 moss_block pale_moss_block
+value 16 backportcore:sea_pickle brain_coral brain_coral_fan bubble_coral bubble_coral_fan cactus_flower closed_eyeblossom cornflower fire_coral fire_coral_fan glow_berries horn_coral horn_coral_fan lily_of_the_valley open_eyeblossom pointed_dripstone resin_clump sulfur_spike sweet_berries torchflower tube_coral tube_coral_fan wither_rose
+value 24 small_dripleaf
+value 32 acacia_wood amethyst_shard azalea bamboo big_dripleaf birch_wood blue_egg brown_egg calcite cherry_log cherry_sapling cherry_wood crimson_fungus crimson_hyphae crimson_stem dark_oak_wood flowering_azalea jungle_wood mangrove_log mangrove_propagule mangrove_wood oak_wood pale_oak_log pale_oak_sapling pale_oak_wood pitcher_plant poplar_log poplar_sapling poplar_wood shelf_mushroom spruce_wood stripped_cherry_log stripped_cherry_wood stripped_crimson_hyphae stripped_crimson_stem stripped_mangrove_log stripped_mangrove_wood stripped_pale_oak_log stripped_pale_oak_wood stripped_poplar_log stripped_poplar_wood stripped_warped_hyphae stripped_warped_stem warped_fungus warped_hyphae warped_stem
+value 48 armadillo_scute honey_bottle
+value 64 brain_coral_block bubble_coral_block fire_coral_block horn_coral_block spore_blossom tube_coral_block
+value 96 goat_horn scute
+value 192 disc_fragment_5 echo_shard phantom_membrane turtle_egg
+value 216 angler_pottery_sherd archer_pottery_sherd arms_up_pottery_sherd blade_pottery_sherd brewer_pottery_sherd burn_pottery_sherd danger_pottery_sherd explorer_pottery_sherd flow_pottery_sherd friend_pottery_sherd guster_pottery_sherd heart_pottery_sherd heartbreak_pottery_sherd howl_pottery_sherd miner_pottery_sherd mourner_pottery_sherd plenty_pottery_sherd prize_pottery_sherd scrape_pottery_sherd sheaf_pottery_sherd shelter_pottery_sherd skull_pottery_sherd snort_pottery_sherd
+value 256 piglin_head
+value 512 piglin_banner_pattern
+value 768 crying_obsidian
+value 1024 nautilus_shell
+value 2048 gamedropsbackport:music_disc_flurry music_disc_bounce music_disc_lava_chicken music_disc_tears sniffer_egg
+value 6144 music_disc_otherside
+value 7497 netherite_upgrade_smithing_template
+value 7533 snout_armor_trim_smithing_template
+value 8040 sculk_catalyst
+value 8192 music_disc_creator_music_box music_disc_pigstep
+value 10176 bolt_armor_trim_smithing_template host_armor_trim_smithing_template music_disc_relic raiser_armor_trim_smithing_template shaper_armor_trim_smithing_template wayfinder_armor_trim_smithing_template
+value 10310 rib_armor_trim_smithing_template
+value 12224 guster_banner_pattern music_disc_precipice
+value 12271 coast_armor_trim_smithing_template
+value 12288 netherite_scrap
+value 16398 trident
+value 18588 spire_armor_trim_smithing_template
+value 19677 ward_armor_trim_smithing_template
+value 20480 flow_banner_pattern
+value 22116 tide_armor_trim_smithing_template
+value 23017 eye_armor_trim_smithing_template
+value 30528 flow_armor_trim_smithing_template
+value 32768 heart_of_the_sea
+value 39465 silence_armor_trim_smithing_template
+value 40960 heavy_core music_disc_creator
+value 42641 wild_armor_trim_smithing_template
+value 51917 vex_armor_trim_smithing_template
+value 53898 dune_armor_trim_smithing_template
+value 57345 sentry_armor_trim_smithing_template
+
+make 1 rooted_dirt = 1 dirt + 1 hanging_roots
+make 1 mud = 1 dirt
+make 1 crimson_nylium = 2 netherrack
+make 1 warped_nylium = 2 netherrack
+make 1 carved_pumpkin = 1 pumpkin
+make 1 torchflower_seeds = 1 torchflower
+make 1 pitcher_pod = 1 pitcher_plant
+make 1 stripped_bamboo_block = 1 bamboo_block
+make 1 globe_banner_pattern = 3 ore:gemEmerald
+make 3 skull_banner_pattern = 3 paper + 1 nether_star + -4 soul_sand
+make 1 suspicious_gravel = 1 gravel
+make 1 suspicious_sand = 1 sand
+make 1 bell = 7 ore:ingotGold
+make 3 honeycomb = 1 honey_bottle
+make 1 powder_snow_bucket = 1 bucket + 4 snow_block
+make 1 glow_ink_sac = 1 ink_sac + 1 ore:dustGlowstone
+make 1 hanging_roots = 1 ore:stickWood
+make 1 suspicious_stew = 1 bowl + 1 brown_mushroom + 1 red_mushroom + 1 poppy
+make 1 pufferfish_bucket = 1 water_bucket + 1 pufferfish
+make 1 salmon_bucket = 1 water_bucket + 1 salmon
+make 1 cod_bucket = 1 water_bucket + 1 cod
+make 1 tropical_fish_bucket = 1 water_bucket + 1 tropical_fish
+make 1 soul_soil = 1 soul_sand
+make 1 warped_wart_block = 1 nether_wart_block
+make 1 shroomlight = 1 glowstone_dust + 1 red_mushroom
+make 3 ochre_froglight = 1 magma_cream
+make 3 pearlescent_froglight = 1 magma_cream
+make 3 verdant_froglight = 1 magma_cream
+make 1 sculk = 4 sculk_vein
+make 1 sculk_sensor = 4 comparator + 4 repeater + 1 sculk
+make 1 sculk_shrieker = 4 sculk_catalyst
+make 1 copper_golem_statue = 1 copper_block
+make 1 copper_horse_armor = 8 copper_ingot
+make 1 copper_nautilus_armor = 8 copper_ingot
+make 1 iron_nautilus_armor = 8 ore:ingotIron
+make 1 golden_nautilus_armor = 8 ore:ingotGold
+make 1 diamond_nautilus_armor = 8 ore:gemDiamond
+
+make 1 exposed_chiseled_copper = 1 chiseled_copper
+make 1 exposed_copper = 1 copper_block
+make 1 exposed_copper_bars = 1 copper_bars
+make 1 exposed_copper_bulb = 1 copper_bulb
+make 1 exposed_copper_chain = 1 copper_chain
+make 1 exposed_copper_chest = 1 copper_chest
+make 1 exposed_copper_door = 1 copper_door
+make 1 exposed_copper_golem_statue = 1 copper_golem_statue
+make 1 exposed_copper_grate = 1 copper_grate
+make 1 exposed_copper_lantern = 1 copper_lantern
+make 1 exposed_copper_trapdoor = 1 copper_trapdoor
+make 1 exposed_cut_copper = 1 cut_copper
+make 1 exposed_cut_copper_slab = 1 cut_copper_slab
+make 1 exposed_cut_copper_stairs = 1 cut_copper_stairs
+make 1 exposed_lightning_rod = 1 lightning_rod
+make 1 weathered_chiseled_copper = 1 exposed_chiseled_copper
+make 1 weathered_copper = 1 exposed_copper
+make 1 weathered_copper_bars = 1 exposed_copper_bars
+make 1 weathered_copper_bulb = 1 exposed_copper_bulb
+make 1 weathered_copper_chain = 1 exposed_copper_chain
+make 1 weathered_copper_chest = 1 exposed_copper_chest
+make 1 weathered_copper_door = 1 exposed_copper_door
+make 1 weathered_copper_golem_statue = 1 exposed_copper_golem_statue
+make 1 weathered_copper_grate = 1 exposed_copper_grate
+make 1 weathered_copper_lantern = 1 exposed_copper_lantern
+make 1 weathered_copper_trapdoor = 1 exposed_copper_trapdoor
+make 1 weathered_cut_copper = 1 exposed_cut_copper
+make 1 weathered_cut_copper_slab = 1 exposed_cut_copper_slab
+make 1 weathered_cut_copper_stairs = 1 exposed_cut_copper_stairs
+make 1 weathered_lightning_rod = 1 exposed_lightning_rod
+make 1 oxidized_chiseled_copper = 1 weathered_chiseled_copper
+make 1 oxidized_copper = 1 weathered_copper
+make 1 oxidized_copper_bars = 1 weathered_copper_bars
+make 1 oxidized_copper_bulb = 1 weathered_copper_bulb
+make 1 oxidized_copper_chain = 1 weathered_copper_chain
+make 1 oxidized_copper_chest = 1 weathered_copper_chest
+make 1 oxidized_copper_door = 1 weathered_copper_door
+make 1 oxidized_copper_golem_statue = 1 weathered_copper_golem_statue
+make 1 oxidized_copper_grate = 1 weathered_copper_grate
+make 1 oxidized_copper_lantern = 1 weathered_copper_lantern
+make 1 oxidized_copper_trapdoor = 1 weathered_copper_trapdoor
+make 1 oxidized_cut_copper = 1 weathered_cut_copper
+make 1 oxidized_cut_copper_slab = 1 weathered_cut_copper_slab
+make 1 oxidized_cut_copper_stairs = 1 weathered_cut_copper_stairs
+make 1 oxidized_lightning_rod = 1 weathered_lightning_rod

@@ -124,6 +124,10 @@ public final class ClientPackResourcesTests {
         PackResourcesClient.fromElsewhere(root);
         check("a server's file paths and odd checksums are dropped, its checksum kept", !packs.getCompoundTagAt(0).hasKey("file")
                 && !packs.getCompoundTagAt(1).hasKey("file") && !packs.getCompoundTagAt(0).hasKey("sha1") && packs.getCompoundTagAt(1).hasKey("sha1"), root);
+        check("on a server its Server Resource Packs setting counts", PackResourcesClient.forServer(net.minecraft.client.multiplayer.ServerData.ServerResourceMode.ENABLED)
+                == com.exiledradio.backportcore.CoreConfig.PackResourceMode.ALWAYS
+                && PackResourcesClient.forServer(net.minecraft.client.multiplayer.ServerData.ServerResourceMode.PROMPT) == com.exiledradio.backportcore.CoreConfig.PackResourceMode.ASK
+                && PackResourcesClient.forServer(net.minecraft.client.multiplayer.ServerData.ServerResourceMode.DISABLED) == com.exiledradio.backportcore.CoreConfig.PackResourceMode.OFF, "");
         check("file names cannot leave the folder", PackResourcesClient.clean("../..\\a:b").equals("_.._a_b.zip"), PackResourcesClient.clean("../..\\a:b"));
     }
 
@@ -151,6 +155,7 @@ public final class ClientPackResourcesTests {
                 }
                 if (mc.currentScreen instanceof GuiMainMenu && this.ticks > 60) {
                     parts();
+                    com.exiledradio.backportcore.CoreConfig.textures.downloadResourcePacks = com.exiledradio.backportcore.CoreConfig.PackResourceMode.ASK;
                     File save = new File(mc.gameDir, "saves/" + WORLD);
                     FileUtils.deleteDirectory(save);
                     FileUtils.copyDirectory(new File(System.getenv("BACKPORTCORE_PACKRES")), new File(save, "datapacks"));

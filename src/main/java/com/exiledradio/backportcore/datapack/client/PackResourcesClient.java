@@ -53,10 +53,13 @@ import java.util.zip.ZipFile;
 
 /**
  * Tells the player once per world which of its data packs need a resource pack that is not on ({@link PackResources}),
- * in chat and in the log, with a click that gets them: one that lies in {@code resourcepacks} is turned on; a data pack
- * with assets of its own is copied there; for the rest, Modrinth is asked by the data pack file's SHA-1 which resource
- * pack belongs to that very version, and that file is downloaded, checked and turned on. Nothing is asked or downloaded
- * before the click, unless the setting {@code textures.dataPackResourcePacks} says to always do it.
+ * and gets them: one that lies in {@code resourcepacks} is turned on; a data pack with assets of its own is copied
+ * there; for the rest, Modrinth is asked by the data pack file's SHA-1 which resource pack belongs to that very version,
+ * and that file is downloaded, checked and turned on.
+ *
+ * <p>By default without asking ({@code textures.downloadResourcePacks}), once for each data pack: one the player turned
+ * off again is offered in chat with a click instead. On a server the player's Server Resource Packs setting for it
+ * decides, as for the pack a server sends itself.
  *
  * @since 1.9.0
  */
@@ -89,6 +92,11 @@ public final class PackResourcesClient {
             this.own = t.getBoolean("own");
             this.models = PackResources.names(t, "model");
             this.assets = PackResources.names(t, "asset");
+        }
+
+        /** This very data pack: its name and its file's checksum, in one line. */
+        String key() {
+            return this.name.replaceAll("\\s+", " ") + " " + this.sha1;
         }
     }
 
@@ -158,7 +166,7 @@ public final class PackResourcesClient {
             return;
         }
         this.looked = now;
-        CoreConfig.PackResourceMode mode = CoreConfig.textures.dataPackResourcePacks;
+        CoreConfig.PackResourceMode mode = mode(mc);
         if (mode == CoreConfig.PackResourceMode.OFF || !CoreConfig.textures.modernResourcePacks) {
             return;
         }
@@ -173,9 +181,41 @@ public final class PackResourcesClient {
         }
         BackportCore.LOGGER.warn("Data packs whose resource pack is not on (their items have missing textures without it): {}", names(found));
         if (mode == CoreConfig.PackResourceMode.ALWAYS) {
-            get();
-            return;
+            Set<String> before = gotBefore();
+            List<Need> fresher = new ArrayList<Need>();
+            for (Need n : found) {
+                if (!before.contains(n.key())) {
+                    fresher.add(n);
+                }
+            }
+            if (!fresher.isEmpty()) {
+                get(fresher);
+                return;
+            }
         }
+        offer(found);
+    }
+
+    /** The setting; on a server that of the player for its resource packs, where ours says to always get them. */
+    private static CoreConfig.PackResourceMode mode(Minecraft mc) {
+        CoreConfig.PackResourceMode mode = CoreConfig.textures.downloadResourcePacks;
+        if (mode != CoreConfig.PackResourceMode.ALWAYS || mc.isIntegratedServerRunning()) {
+            return mode;
+        }
+        net.minecraft.client.multiplayer.ServerData server = mc.getCurrentServerData();
+        return server == null ? CoreConfig.PackResourceMode.ASK : forServer(server.getResourceMode());
+    }
+
+    /** @return what a server's data packs get by the player's Server Resource Packs setting for it */
+    public static CoreConfig.PackResourceMode forServer(net.minecraft.client.multiplayer.ServerData.ServerResourceMode theirs) {
+        switch (theirs) {
+            case ENABLED: return CoreConfig.PackResourceMode.ALWAYS;
+            case DISABLED: return CoreConfig.PackResourceMode.OFF;
+            default: return CoreConfig.PackResourceMode.ASK;
+        }
+    }
+
+    private static void offer(List<Need> found) {
         ITextComponent click = new TextComponentTranslation("backportcore.packresources.get");
         click.getStyle().setColor(TextFormatting.GREEN).setUnderlined(true)
                 .setClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, GET))
@@ -187,7 +227,7 @@ public final class PackResourcesClient {
     public void onChat(ClientChatEvent event) {
         if (GET.equals(event.getMessage())) {
             event.setMessage("");
-            get();
+            get(this.needs);
         }
     }
 
@@ -225,27 +265,65 @@ public final class PackResourcesClient {
         return out;
     }
 
+    // ---- those Core turned on once
+
+    /** The data packs whose resource pack Core has turned on before: if one is off now, the player wanted that. */
+    private static File memory() {
+        return new File(Minecraft.getMinecraft().gameDir, "backportcore/resource-packs.txt");
+    }
+
+    private static Set<String> gotBefore() {
+        Set<String> out = new java.util.TreeSet<String>();
+        try {
+            if (memory().isFile()) {
+                out.addAll(Files.readAllLines(memory().toPath(), StandardCharsets.UTF_8));
+            }
+        } catch (IOException e) {
+            BackportCore.LOGGER.warn("Could not read {}: {}", memory(), e.toString());
+        }
+        return out;
+    }
+
+    private static void remember(Set<String> had) {
+        Set<String> all = gotBefore();
+        if (!all.addAll(had)) {
+            return;
+        }
+        try {
+            Files.createDirectories(memory().getParentFile().toPath());
+            Files.write(memory().toPath(), all, StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            BackportCore.LOGGER.warn("Could not write {}: {}", memory(), e.toString());
+        }
+    }
+
     // ---- getting them
 
-    private void get() {
+    private void get(List<Need> which) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (this.busy || this.needs.isEmpty()) {
+        if (this.busy || which.isEmpty()) {
             return;
         }
         this.busy = true;
-        List<Need> all = new ArrayList<Need>(this.needs);
+        List<Need> all = new ArrayList<Need>(which);
+        List<Need> left = new ArrayList<Need>(this.needs);
+        left.removeAll(all);
         File folder = mc.getResourcePackRepository().getDirResourcepacks();
         say(new TextComponentTranslation("backportcore.packresources.getting"));
         Thread t = new Thread(() -> {
             List<String> on = new ArrayList<String>();
             List<Need> not = new ArrayList<Need>();
+            Set<String> had = new java.util.TreeSet<String>();
             for (Need n : all) {
                 try {
                     String file = find(n, folder);
                     if (file == null) {
                         not.add(n);
-                    } else if (!on.contains(file)) {
-                        on.add(file);
+                    } else {
+                        had.add(n.key());
+                        if (!on.contains(file)) {
+                            on.add(file);
+                        }
                     }
                 } catch (Exception e) {
                     BackportCore.LOGGER.warn("Data pack {}: its resource pack could not be had ({}).", n.name, e.toString());
@@ -263,7 +341,9 @@ public final class PackResourcesClient {
                         say(new TextComponentTranslation("backportcore.packresources.notFound", names(not)));
                         BackportCore.LOGGER.warn("No resource pack found for the data packs {}; look on the pack's own page.", names(not));
                     }
-                    this.needs = not;
+                    remember(had);
+                    left.addAll(not);
+                    this.needs = left;
                 } finally {
                     this.busy = false;
                 }

@@ -948,15 +948,17 @@ public final class CoreConfig {
         @Config.Comment({
                 "Some data packs give their items pictures that lie in a resource pack of their own. Without it those",
                 "items have missing textures.",
-                "ASK (default): when such a resource pack is not on, a chat message names the data pack, and a click in",
-                "it gets the resource pack and turns it on: from the resourcepacks folder, from the data pack itself,",
-                "or, for packs from Modrinth, as a download from there.",
-                "ALWAYS: the same without asking. OFF: no message; the server's log still names the packs.",
+                "ALWAYS (default): when such a resource pack is not on, it is found and turned on: from the resourcepacks",
+                "folder, from the data pack itself, or, for packs from Modrinth, as a download from there. Once you turn",
+                "it off yourself, a chat message asks instead. On a server, your Server Resource Packs setting for that",
+                "server counts: Enabled gets it, Prompt asks, Disabled does nothing.",
+                "ASK: a chat message names the data pack, and a click in it gets the resource pack.",
+                "OFF: no message; the server's log still names the packs.",
                 "",
                 "Client only; a server ignores it."
         })
         @Setting.Client
-        public PackResourceMode dataPackResourcePacks = PackResourceMode.ASK;
+        public PackResourceMode downloadResourcePacks = PackResourceMode.ALWAYS;
     }
 
     /** What happens when a data pack's resource pack is not on, or vanilla's shader or sound files are missing. */
