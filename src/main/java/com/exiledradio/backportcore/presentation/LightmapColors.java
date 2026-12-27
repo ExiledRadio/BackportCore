@@ -264,4 +264,22 @@ public final class LightmapColors {
     private static float mix(float a, float b, float t) {
         return a + (b - a) * t;
     }
+
+    /**
+     * Whether another mod's dimension lights its dark itself: its {@code WorldProvider} fills the light table with other
+     * values than 1.12.2's own (the Erebus, a cave world without sky light, never goes below a tenth). 26.1's formula has
+     * no such table and would leave it nearly black, so 1.12.2's lightmap, which that mod was made for, stays.
+     */
+    public static boolean ownLight(int dimension, String provider, float[] table) {
+        if (dimension >= -1 && dimension <= 1 || provider.startsWith("com.exiledradio.")) {
+            return false;
+        }
+        for (int i = 0; i < table.length && i < 16; i++) {
+            float dark = 1.0F - i / 15.0F;
+            if (Math.abs(table[i] - (1.0F - dark) / (dark * 3.0F + 1.0F)) > 0.001F) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

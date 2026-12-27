@@ -35,7 +35,7 @@ public final class Poses {
 
     /** Mods that resize players or add swimming of their own: with one installed the engine stands down. */
     private static final String[] RESIZERS = {"aquaacrobatics", "morph", "metamorph", "chiseled_me"};
-    /** Mods that draw players their own way: with one installed only the drawing stands down. */
+    /** Mods that draw players their own way: with one installed only the drawing stands down (but see {@code client.MoBendsPoses}). */
     private static final String[] REDRAWERS = {"mobends"};
 
     /** Eye height base in the swimming pose: 1.12.2 returns 0.4 for a 0.6-tall player, and this less 0.08 sneaking. */

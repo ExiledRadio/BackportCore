@@ -52,7 +52,8 @@ import java.lang.reflect.Method;
  * <h2>Steps aside</h2>
  * With an OptiFine shader pack loaded (its shaders read their own light), and where OptiFine's Custom Colors has a
  * lightmap for the dimension ({@code lightmap/world*.png}, which replaces the formula outright): one log line each, and
- * 1.12.2's method (OptiFine's) runs.
+ * 1.12.2's method (OptiFine's) runs. The same in another mod's dimension with a light table of its own
+ * ({@link LightmapColors#ownLight}), and while Hardcore Darkness is on ({@link #hardcoreDarkness}).
  */
 @SideOnly(Side.CLIENT)
 public final class ModernLightmap {
@@ -76,6 +77,9 @@ public final class ModernLightmap {
     private static Field lightMapPacks;
     private static Field lightmapMinDimension;
     private static String steppedAside;
+
+    private static Boolean hardcoreDarkness;
+    private static Method hardcoreDarknessEnabled;
 
     private static Boolean wildDarkness;
     private static Method darknessFactor;
@@ -198,14 +202,44 @@ public final class ModernLightmap {
 
     // ---- OptiFine ----
 
-    /** @return true (logged once per reason) while OptiFine's shaders or its custom lightmap for this dimension own it */
+    /** @return true (logged once per reason) while OptiFine's shaders, its lightmap for this dimension or the dimension's own light table own it */
     private static boolean stepAside(WorldClient world) {
-        String why = optifineReason(world);
+        WorldProvider provider = world.provider;
+        String why = LightmapColors.ownLight(provider.getDimension(), provider.getClass().getName(), provider.getLightBrightnessTable())
+                ? "dimension " + provider.getDimension() + " (" + provider.getClass().getName() + ") has a light table of its own"
+                : hardcoreDarkness() ? "Hardcore Darkness sets the light" : optifineReason(world);
         if (why != null && !why.equals(steppedAside)) {
-            BackportCore.LOGGER.info("26.1's lightmap steps aside: {}; 1.12.2's lightmap (OptiFine's) is drawn.", why);
+            BackportCore.LOGGER.info("26.1's lightmap steps aside: {}; 1.12.2's lightmap (or OptiFine's) is drawn.", why);
         }
         steppedAside = why;
         return why != null;
+    }
+
+    /**
+     * Hardcore Darkness changes 1.12.2's constants inside {@code updateLightmap}, which this class returns from before
+     * they are reached: no minimum light of its settings showed.
+     *
+     * @return whether it is on (its {@code enabled}: off in a dimension on its blacklist)
+     */
+    public static boolean hardcoreDarkness() {
+        if (hardcoreDarkness == null) {
+            hardcoreDarkness = Boolean.FALSE;
+            if (net.minecraftforge.fml.common.Loader.isModLoaded("hardcoredarkness")) {
+                try {
+                    hardcoreDarknessEnabled = Class.forName("lumien.hardcoredarkness.handler.AsmHandler").getMethod("enabled");
+                    hardcoreDarkness = Boolean.TRUE;
+                } catch (Throwable t) {
+                    BackportCore.LOGGER.warn("26.1's lightmap: Hardcore Darkness could not be read ({}).", t.toString());
+                }
+            }
+        }
+        try {
+            return hardcoreDarkness && (Boolean) hardcoreDarknessEnabled.invoke(null);
+        } catch (Throwable t) {
+            hardcoreDarkness = Boolean.FALSE;
+            BackportCore.LOGGER.warn("26.1's lightmap: Hardcore Darkness could not be read ({}).", t.toString());
+            return false;
+        }
     }
 
     private static String optifineReason(WorldClient world) {

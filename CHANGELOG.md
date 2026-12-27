@@ -8,6 +8,11 @@
     font, or a splash mod turns off Core's start and its Mojang screen after a load, which earlier versions showed after the pack's.
 *   Fixed: with Multi-Core Chunks the game could close while exploring (ConcurrentModificationException in `DeferredPlacement.flush`): world
     generators on its worldgen thread queue placements while the server works through them. The queue has a lock now.
+*   Other mods' dimensions with a light table of their own (the Erebus) keep 1.12.2's lightmap (`LightmapColors.ownLight`): 26.1's formula has no
+    such table and left them nearly black.
+*   Hardcore Darkness: 26.1's lightmap steps aside while it is on (`ModernLightmap.hardcoreDarkness`), as its changes are inside `updateLightmap`.
+*   Mo' Bends: swimmers, crawlers and riptide spins are drawn by Core, as without it (P437, `pose.client.MoBendsPoses`). A swimmer at the surface
+    counts as in the water until the feet are out (`Swimming.wet`).
 
 # 1.9.3
 

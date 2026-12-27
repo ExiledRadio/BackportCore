@@ -153,7 +153,7 @@ public final class PoseClient {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public void preRenderPlayer(RenderPlayerEvent.Pre event) {
         EntityPlayer player = event.getEntityPlayer();
-        boolean posed = Poses.drawn();
+        boolean posed = Poses.drawn() || MoBendsPoses.draws(player, event.getPartialRenderTick());
         Frame frame = new Frame(player, posed ? Poses.get(player) : Pose.STANDING,
                 posed ? Poses.swimAmount(player, event.getPartialRenderTick()) : 0.0F);
         if (posed && frame.pose == Pose.SNEAKING && !player.isSneaking() && Poses.shortCrouch(player)) {
@@ -201,6 +201,7 @@ public final class PoseClient {
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void postRenderPlayer(RenderPlayerEvent.Post event) {
+        MoBendsPoses.putBack();
         Frame top = FRAMES.peekLast();
         if (top != null && top.player == event.getEntityPlayer()) {
             FRAMES.removeLast();
@@ -214,6 +215,7 @@ public final class PoseClient {
     public void renderTick(TickEvent.RenderTickEvent event) {
         if (event.phase == TickEvent.Phase.START) {
             // A render another mod cancelled after we saw its Pre never posts a Post.
+            MoBendsPoses.putBack();
             for (Frame frame : FRAMES) {
                 if (frame.forcedSneak) {
                     setSneak(frame.player, false);

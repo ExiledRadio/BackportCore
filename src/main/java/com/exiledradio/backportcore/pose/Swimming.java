@@ -4,12 +4,15 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 import com.google.common.collect.MapMaker;
 
+import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.potion.Potion;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent;
 import net.minecraftforge.fml.common.FMLCommonHandler;
@@ -61,6 +64,32 @@ public final class Swimming {
     /** Client: the connected server's {@code movement.swimming}; null while not connected. */
     private static volatile Boolean serverSwitch;
 
+    /** @return whether a player is in water, for swimming */
+    public static boolean inWater(EntityPlayer player) {
+        return wet(player);
+    }
+
+    /**
+     * 1.12.2 looks for water 0.4 above the feet, which in the 0.6 tall swimming box is its middle: a swimmer at the surface
+     * counted as out of the water with the feet still in it, and stood up. Since 1.13 the feet decide.
+     */
+    private static boolean wet(EntityPlayer player) {
+        return player.isInWater() || SWIMMING.contains(player) && feetInWater(player);
+    }
+
+    private static boolean feetInWater(EntityPlayer player) {
+        double feet = player.getEntityBoundingBox().minY + 0.001D;
+        BlockPos pos = new BlockPos(player.posX, feet, player.posZ);
+        IBlockState state = player.world.getBlockState(pos);
+        if (state.getMaterial() != Material.WATER) {
+            return false;
+        }
+        if (!(state.getBlock() instanceof BlockLiquid) || player.world.getBlockState(pos.up()).getMaterial() == Material.WATER) {
+            return true;
+        }
+        return feet < pos.getY() + 1.0D - BlockLiquid.getLiquidHeightPercent(state.getValue(BlockLiquid.LEVEL));
+    }
+
     private static Boolean legacy;
     private static Potion dolphinsGrace;
     private static Potion slowFalling;
@@ -73,7 +102,7 @@ public final class Swimming {
 
         @Override
         public void tick(EntityPlayer player) {
-            boolean can = allowed(player) && player.isSprinting() && player.isInWater() && !player.isRiding()
+            boolean can = allowed(player) && player.isSprinting() && wet(player) && !player.isRiding()
                     && !player.capabilities.isFlying && !player.isSpectator();
             boolean now = SWIMMING.contains(player) ? can : can && eyesInWater(player);
             if (now) {

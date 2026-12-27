@@ -167,6 +167,20 @@ final class LookFeelTests {
         check("lightmap: every cell within 1/255 of lightmap.fsh (9 cases, 256 cells)", worst <= 1, worst + " " + where);
         check("lightmap: opaque", opaque);
 
+        // Another mod's dimension with a light table of its own (the Erebus: nothing darker than a tenth).
+        float[] plain = new float[16];
+        float[] brighter = new float[16];
+        for (int i = 0; i < 16; i++) {
+            float gone = 1.0F - i / 15.0F;
+            plain[i] = (1.0F - gone) / (gone * 3.0F + 1.0F);
+            brighter[i] = plain[i] * 0.9F + 0.1F;
+        }
+        check("lightmap: a mod's dimension with its own light table keeps 1.12.2's",
+                LightmapColors.ownLight(66, "erebus.world.WorldProviderErebus", brighter));
+        check("lightmap: one with 1.12.2's table gets 26.1's", !LightmapColors.ownLight(66, "some.mod.Provider", plain));
+        check("lightmap: so do the Nether and data packs' dimensions", !LightmapColors.ownLight(-1, "net.minecraft.world.WorldProviderHell", brighter)
+                && !LightmapColors.ownLight(66, "com.exiledradio.backportcore.worldgen.pack.host.PackProvider", brighter));
+
         // New in Town has 0.3 and #4d4d4d side by side.
         LightmapColors.Inputs old = new LightmapColors.Inputs();
         LightmapColors.overworld(old, 18000F, 0F, 0F, false);

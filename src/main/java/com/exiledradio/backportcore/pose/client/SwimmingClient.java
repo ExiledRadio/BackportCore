@@ -74,7 +74,7 @@ public final class SwimmingClient {
         }
         MovementInput input = event.getMovementInput();
         // Crawling's sneaking speed is PoseClient's; a swimmer is not slowed by sneak.
-        if (Poses.get(player) == Pose.SWIMMING && player.isInWater()) {
+        if (Poses.get(player) == Pose.SWIMMING && Swimming.inWater(player)) {
             if (input.sneak) {
                 input.moveStrafe = (float) ((double) input.moveStrafe / SNEAK_SPEED);
                 input.moveForward = (float) ((double) input.moveForward / SNEAK_SPEED);
@@ -115,7 +115,7 @@ public final class SwimmingClient {
         float forward = handSlowed ? forwardInput * USE_SPEED : forwardInput;
         int timer = handSlowed ? 0 : sprintTimerBefore;
         boolean canSwim = Swimming.canSwim(player);
-        boolean inWater = player.isInWater();
+        boolean inWater = Swimming.inWater(player);
         boolean hasFood = (float) player.getFoodStats().getFoodLevel() > 6.0F || player.capabilities.allowFlying;
         boolean blind = player.isPotionActive(MobEffects.BLINDNESS);
         boolean sprintKey = mc.gameSettings.keyBindSprint.isKeyDown();
