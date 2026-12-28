@@ -1,3 +1,10 @@
+# 1.9.5
+
+*   Fixed: in a world hosted from a player's own game (such as Open to LAN), another mod's message to several players could disconnect the friends ("refCnt: 0"). The mods that do this no longer kick anyone.
+*   Fixed: foods and drinks lost the resource pack's look while eaten, with Eating Animation.
+*   Fixed: the game could crash with the F3 screen open.
+*   Fixed: on PojavLauncher and similar, the Mojang screen after loading did not show.
+
 # 1.9.4
 
 *   **The game's loading screen now matches the version you play.** With Trails & Tales or Tricky Trials it is the red window with the memory bar and the anvil that today's Forge shows, with your own mods, memory and progress. Older looks get what Forge showed back then. Forge's old bars stay with a 1.12.2 look, or turn it off: Forge Start Screen (Look & Feel page).

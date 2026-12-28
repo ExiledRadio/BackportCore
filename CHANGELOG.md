@@ -6,6 +6,8 @@
     server's list (`presentation.client.MobCounts`).
 *   Fixed: with Forge's start screen turned off (`enabled=false` in `config/splash.properties`, which PojavLauncher writes before every
     start) the Mojang screen after loading did not show: `PackScreen` took it for a pack's own start screen.
+*   A mod's packet given to several players at once no longer disconnects friends in a world hosted from a player's own game ("refCnt: 0"):
+    the host gets a copy (P471, `join.HostPackets`), so the host's game frees its own and not the one the others share.
 
 # 1.9.4
 
