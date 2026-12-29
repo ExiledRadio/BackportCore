@@ -292,36 +292,7 @@ public final class WaterHooks {
             return state;
         }
         if (had) {
-            if ((flags & BuiltinWater.DRY) == 0 && holder && Holders.canHold(state, world, pos)) {
-                if (!world.isRemote) {
-                    // The holder changed state, maybe with no neighbor update (a trapdoor opens with block flag 2):
-                    // its water looks again for the faces it may now flow out of, as 26.3's water ticks on a shape change.
-                    WaterTicks.schedule(world, pos);
-                    if (world.getBlockState(pos) != state) {
-                        recheckNeighborWater(world, pos, state);
-                    }
-                }
-                return state;
-            }
-            if (local) {
-                store.predict(pos, false);
-            } else {
-                store.set(pos, false);
-            }
-            pend(world, pos, false, flags);
-            if (world.captureBlockSnapshots && !world.isRemote) {
-                // A placement Forge may undo: its BlockSnapshot carries no water, so remember it for the restore.
-                synchronized (SNAPSHOT_DRY) {
-                    SNAPSHOT_DRY.add(new Pending(world, pos.toImmutable(), true, flags));
-                    snapshotCount = SNAPSHOT_DRY.size();
-                }
-            }
-            if ((local || !world.isRemote && !Population.active()) && (flags & BuiltinWater.DRY) == 0
-                    && state.getMaterial() == Material.AIR) {
-                // Air set by world generation is air, as a feature's setBlock of air is (no destroyBlock leaving water).
-                return ((flags & 1) != 0 ? Blocks.FLOWING_WATER : Blocks.WATER).getDefaultState();
-            }
-            return state;
+            return overWater(world, pos, state, flags, store, holder, local);
         }
         if (world.isRemote && !local || world.provider.doesWaterVaporize()) {
             return state;
@@ -353,6 +324,41 @@ public final class WaterHooks {
             pend(world, pos, true, flags);
         } else {
             placedDry(world, pos);
+        }
+        return state;
+    }
+
+    /** A block set where water is kept: it keeps the water, or the water goes and air becomes water again. */
+    private static IBlockState overWater(World world, BlockPos pos, IBlockState state, int flags, ChunkWater store, boolean holder,
+            boolean local) {
+        if ((flags & BuiltinWater.DRY) == 0 && holder && Holders.canHold(state, world, pos)) {
+            if (!world.isRemote) {
+                // The holder changed state, maybe with no neighbor update (a trapdoor opens with block flag 2):
+                // its water looks again for the faces it may now flow out of, as 26.3's water ticks on a shape change.
+                WaterTicks.schedule(world, pos);
+                if (world.getBlockState(pos) != state) {
+                    recheckNeighborWater(world, pos, state);
+                }
+            }
+            return state;
+        }
+        if (local) {
+            store.predict(pos, false);
+        } else {
+            store.set(pos, false);
+        }
+        pend(world, pos, false, flags);
+        if (world.captureBlockSnapshots && !world.isRemote) {
+            // A placement Forge may undo: its BlockSnapshot carries no water, so remember it for the restore.
+            synchronized (SNAPSHOT_DRY) {
+                SNAPSHOT_DRY.add(new Pending(world, pos.toImmutable(), true, flags));
+                snapshotCount = SNAPSHOT_DRY.size();
+            }
+        }
+        if ((local || !world.isRemote && !Population.active()) && (flags & BuiltinWater.DRY) == 0
+                && state.getMaterial() == Material.AIR) {
+            // Air set by world generation is air, as a feature's setBlock of air is (no destroyBlock leaving water).
+            return ((flags & 1) != 0 ? Blocks.FLOWING_WATER : Blocks.WATER).getDefaultState();
         }
         return state;
     }

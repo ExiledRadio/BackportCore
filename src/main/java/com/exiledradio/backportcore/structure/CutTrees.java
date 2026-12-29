@@ -172,6 +172,25 @@ public final class CutTrees {
                 }
             }
         }
+        spread(queue, kind, dist, sx, sy, sz);
+
+        List<BlockPos> cut = new ArrayList<BlockPos>();
+        for (int y = cMinY; y <= cMaxY; ++y) {
+            for (int z = built.minZ - REACH; z <= built.maxZ + REACH; ++z) {
+                for (int x = built.minX - REACH; x <= built.maxX + REACH; ++x) {
+                    int i = (x - x0) + sx * ((z - z0) + sz * (y - y0));
+                    if (kind[i] == DECAYABLE_LEAF && dist[i] > REACH) {
+                        cut.add(new BlockPos(x, y, z));
+                    }
+                }
+            }
+        }
+        remove(world, cut);
+        return cut.size();
+    }
+
+    /** Carries the distance from the logs on through the leaves. */
+    private static void spread(ArrayDeque<Integer> queue, byte[] kind, byte[] dist, int sx, int sy, int sz) {
         while (!queue.isEmpty()) {
             int i = queue.poll();
             int d = dist[i];
@@ -188,18 +207,10 @@ public final class CutTrees {
             visit(queue, kind, dist, y > 0 ? i - sx * sz : -1, d);
             visit(queue, kind, dist, y < sy - 1 ? i + sx * sz : -1, d);
         }
+    }
 
-        List<BlockPos> cut = new ArrayList<BlockPos>();
-        for (int y = cMinY; y <= cMaxY; ++y) {
-            for (int z = built.minZ - REACH; z <= built.maxZ + REACH; ++z) {
-                for (int x = built.minX - REACH; x <= built.maxX + REACH; ++x) {
-                    int i = (x - x0) + sx * ((z - z0) + sz * (y - y0));
-                    if (kind[i] == DECAYABLE_LEAF && dist[i] > REACH) {
-                        cut.add(new BlockPos(x, y, z));
-                    }
-                }
-            }
-        }
+    /** Takes the leaves out, and the snow that lay on them. */
+    private static void remove(World world, List<BlockPos> cut) {
         for (BlockPos pos : cut) {
             world.setBlockState(pos, Blocks.AIR.getDefaultState(), 2);
             BlockPos above = pos.up();
@@ -207,7 +218,6 @@ public final class CutTrees {
                 world.setBlockState(above, Blocks.AIR.getDefaultState(), 2);
             }
         }
-        return cut.size();
     }
 
     private static void visit(ArrayDeque<Integer> queue, byte[] kind, byte[] dist, int j, int d) {

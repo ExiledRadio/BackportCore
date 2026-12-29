@@ -50,21 +50,8 @@ final class FeatureTests {
                 return (world, pos) -> !not.test(world, pos);
             }
             case "minecraft:all_of":
-            case "minecraft:any_of": {
-                List<Test> all = new ArrayList<Test>();
-                for (JsonElement e : o.getAsJsonArray("predicates")) {
-                    all.add(test(e));
-                }
-                boolean any = type.endsWith("any_of");
-                return (world, pos) -> {
-                    for (Test t : all) {
-                        if (t.test(world, pos) == any) {
-                            return any;
-                        }
-                    }
-                    return !any;
-                };
-            }
+            case "minecraft:any_of":
+                return several(o, type.endsWith("any_of"));
             case "minecraft:matching_blocks": {
                 Blocky blocks = blocks(o.get("blocks"));
                 return at(offset, (world, pos) -> blocks.holds(world.getBlockState(pos)));
@@ -73,18 +60,8 @@ final class FeatureTests {
                 Blocky blocks = blocks(new JsonPrimitive("#" + DataFeatures.strip(o.get("tag").getAsString())));
                 return at(offset, (world, pos) -> blocks.holds(world.getBlockState(pos)));
             }
-            case "minecraft:matching_fluids": {
-                Set<String> fluids = new HashSet<String>();
-                for (JsonElement e : o.get("fluids").isJsonArray() ? o.getAsJsonArray("fluids") : DataFeatures.single(o.get("fluids"))) {
-                    fluids.add(ResourceIds.full(DataFeatures.strip(e.getAsString())).replace("flowing_", ""));
-                }
-                return at(offset, (world, pos) -> {
-                    Material m = world.getBlockState(pos).getMaterial();
-                    String fluid = m == Material.LAVA ? "minecraft:lava"
-                            : m == Material.WATER || Waterlogging.hasWaterSource(world, pos) ? "minecraft:water" : "minecraft:empty";
-                    return fluids.contains(fluid);
-                });
-            }
+            case "minecraft:matching_fluids":
+                return fluids(o, offset);
             case "minecraft:matching_biomes": {
                 Set<String> biomes = DataTags.biomes(o.get("biomes"));
                 return (world, pos) -> {
@@ -124,22 +101,56 @@ final class FeatureTests {
                     return pos.getY() >= min.resolve(c) && pos.getY() <= max.resolve(c);
                 };
             }
-            case "minecraft:volume_match": {
-                BlockPos min = new BlockPos(offset(o.get("min")));
-                BlockPos max = new BlockPos(offset(o.get("max")));
-                Test match = test(o.get("match"));
-                return (world, pos) -> {
-                    for (BlockPos p : BlockPos.getAllInBox(min, max)) {
-                        if (!match.test(world, pos.add(p))) {
-                            return false;
-                        }
-                    }
-                    return true;
-                };
-            }
+            case "minecraft:volume_match":
+                return volume(o);
             default:
                 throw new DataFeatures.Unsupported("block predicate " + type + " is not read");
         }
+    }
+
+    /** One of the listed fluids, water in a block included. */
+    private static Test fluids(JsonObject o, Vec3i offset) {
+        Set<String> fluids = new HashSet<String>();
+        for (JsonElement e : o.get("fluids").isJsonArray() ? o.getAsJsonArray("fluids") : DataFeatures.single(o.get("fluids"))) {
+            fluids.add(ResourceIds.full(DataFeatures.strip(e.getAsString())).replace("flowing_", ""));
+        }
+        return at(offset, (world, pos) -> {
+            Material m = world.getBlockState(pos).getMaterial();
+            String fluid = m == Material.LAVA ? "minecraft:lava"
+                    : m == Material.WATER || Waterlogging.hasWaterSource(world, pos) ? "minecraft:water" : "minecraft:empty";
+            return fluids.contains(fluid);
+        });
+    }
+
+    /** All of the tests, or any of them. */
+    private static Test several(JsonObject o, boolean any) {
+        List<Test> all = new ArrayList<Test>();
+        for (JsonElement e : o.getAsJsonArray("predicates")) {
+            all.add(test(e));
+        }
+        return (world, pos) -> {
+            for (Test t : all) {
+                if (t.test(world, pos) == any) {
+                    return any;
+                }
+            }
+            return !any;
+        };
+    }
+
+    /** The same test in every block of a box. */
+    private static Test volume(JsonObject o) {
+        BlockPos min = new BlockPos(offset(o.get("min")));
+        BlockPos max = new BlockPos(offset(o.get("max")));
+        Test match = test(o.get("match"));
+        return (world, pos) -> {
+            for (BlockPos p : BlockPos.getAllInBox(min, max)) {
+                if (!match.test(world, pos.add(p))) {
+                    return false;
+                }
+            }
+            return true;
+        };
     }
 
     /** A test on the block at an offset; false in a chunk that isn't there yet, so nothing loads one. */

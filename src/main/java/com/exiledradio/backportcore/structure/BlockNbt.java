@@ -471,6 +471,18 @@ public final class BlockNbt {
                 out.setTag("RecipesUsed", smelted(forge.getTagList(SMELTED, Constants.NBT.TAG_COMPOUND)));
             }
         }
+        ownFields(te, raw, forge, out);
+        if (raw.hasKey("Bees", Constants.NBT.TAG_LIST)) {
+            bees(raw, out);
+        }
+        if (raw.hasKey("LastOutput", Constants.NBT.TAG_STRING)) {
+            out.setTag("LastOutput", TextNbt.text(raw.getString("LastOutput")));
+        }
+        return out;
+    }
+
+    /** The fields only one kind of block entity has. */
+    private static void ownFields(TileEntity te, NBTTagCompound raw, NBTTagCompound forge, NBTTagCompound out) {
         if (te instanceof TileEntitySign) {
             sign(raw, out);
         } else if (te instanceof TileEntityBeacon) {
@@ -526,13 +538,6 @@ public final class BlockNbt {
             }
             out.setTag("blockState", state);
         }
-        if (raw.hasKey("Bees", Constants.NBT.TAG_LIST)) {
-            bees(raw, out);
-        }
-        if (raw.hasKey("LastOutput", Constants.NBT.TAG_STRING)) {
-            out.setTag("LastOutput", TextNbt.text(raw.getString("LastOutput")));
-        }
-        return out;
     }
 
     private static String today(String id, int meta) {

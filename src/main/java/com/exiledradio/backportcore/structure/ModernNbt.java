@@ -132,17 +132,7 @@ public final class ModernNbt {
             t.setTag("Items", t.getCompoundTag("Items").getTag("Items")); // a backport's slots (chiseled bookshelf)
         }
         ItemNbt.convertItems(t, notes);
-        if (t.hasKey("Lock", Constants.NBT.TAG_STRING)) {
-            String lock = t.getString("Lock");
-            t.removeTag("Lock");
-            if (!lock.isEmpty()) {
-                NBTTagCompound components = new NBTTagCompound();
-                components.setString("minecraft:custom_name", lock);
-                NBTTagCompound predicate = new NBTTagCompound();
-                predicate.setTag("components", components);
-                t.setTag("lock", predicate);
-            }
-        }
+        lock(t);
         if (t.hasKey("LootTable", Constants.NBT.TAG_STRING)) {
             t.setString("LootTable", ModernPalette.modernLootTable(t.getString("LootTable")));
         }
@@ -157,18 +147,9 @@ public final class ModernNbt {
                     t.removeTag("Patterns");
                 }
                 break;
-            case "minecraft:skull": {
-                NBTBase profile = profile(t.hasKey("Owner", Constants.NBT.TAG_COMPOUND) ? t.getCompoundTag("Owner") : null,
-                        t.getString("ExtraType"));
-                t.removeTag("SkullType");
-                t.removeTag("Rot");
-                t.removeTag("Owner");
-                t.removeTag("ExtraType");
-                if (profile != null) {
-                    t.setTag("profile", profile);
-                }
+            case "minecraft:skull":
+                skull(t);
                 break;
-            }
             case "minecraft:mob_spawner":
                 spawner(t, notes);
                 break;
@@ -216,6 +197,34 @@ public final class ModernNbt {
         // Today's tag is written with its id first; NBT compounds keep no order, so only the id is set here.
         t.setString("id", id);
         return t;
+    }
+
+    /** 1.12.2's lock is the name of the key; today's is a test of the item. */
+    private static void lock(NBTTagCompound t) {
+        if (t.hasKey("Lock", Constants.NBT.TAG_STRING)) {
+            String lock = t.getString("Lock");
+            t.removeTag("Lock");
+            if (!lock.isEmpty()) {
+                NBTTagCompound components = new NBTTagCompound();
+                components.setString("minecraft:custom_name", lock);
+                NBTTagCompound predicate = new NBTTagCompound();
+                predicate.setTag("components", components);
+                t.setTag("lock", predicate);
+            }
+        }
+    }
+
+    /** A head's owner as today's {@code profile}. */
+    private static void skull(NBTTagCompound t) {
+        NBTBase profile = profile(t.hasKey("Owner", Constants.NBT.TAG_COMPOUND) ? t.getCompoundTag("Owner") : null,
+                t.getString("ExtraType"));
+        t.removeTag("SkullType");
+        t.removeTag("Rot");
+        t.removeTag("Owner");
+        t.removeTag("ExtraType");
+        if (profile != null) {
+            t.setTag("profile", profile);
+        }
     }
 
     @Nullable

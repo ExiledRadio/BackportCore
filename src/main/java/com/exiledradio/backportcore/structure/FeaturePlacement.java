@@ -47,15 +47,8 @@ final class FeaturePlacement {
             case "minecraft:biome":
                 // Asks if the biome holds the feature, which only a biome's own list can answer.
                 return filter((world, random, pos) -> true);
-            case "minecraft:surface_relative_threshold_filter": {
-                String map = o.get("heightmap").getAsString();
-                long min = o.has("min_inclusive") ? o.get("min_inclusive").getAsInt() : Integer.MIN_VALUE;
-                long max = o.has("max_inclusive") ? o.get("max_inclusive").getAsInt() : Integer.MAX_VALUE;
-                return filter((world, random, pos) -> {
-                    long surface = height(world, map, pos);
-                    return surface + min <= pos.getY() && pos.getY() <= surface + max;
-                });
-            }
+            case "minecraft:surface_relative_threshold_filter":
+                return nearSurface(o);
             case "minecraft:surface_water_depth_filter": {
                 int max = o.get("max_water_depth").getAsInt();
                 return filter((world, random, pos) -> height(world, "WORLD_SURFACE", pos) - height(world, "OCEAN_FLOOR", pos) <= max);
@@ -68,34 +61,8 @@ final class FeaturePlacement {
                     }
                 };
             }
-            case "minecraft:environment_scan": {
-                EnumFacing way = DataFeatures.direction(o.get("direction_of_search"));
-                FeatureTests.Test target = FeatureTests.test(o.get("target_condition"));
-                FeatureTests.Test allowed = o.has("allowed_search_condition") ? FeatureTests.test(o.get("allowed_search_condition")) : (world, pos) -> true;
-                int steps = o.get("max_steps").getAsInt();
-                return (world, random, origin, out) -> {
-                    BlockPos pos = origin;
-                    if (!allowed.test(world, pos)) {
-                        return;
-                    }
-                    for (int i = 0; i < steps; i++) {
-                        if (target.test(world, pos)) {
-                            out.accept(pos);
-                            return;
-                        }
-                        pos = pos.offset(way);
-                        if (world.isOutsideBuildHeight(pos)) {
-                            return;
-                        }
-                        if (!allowed.test(world, pos)) {
-                            break;
-                        }
-                    }
-                    if (target.test(world, pos)) {
-                        out.accept(pos);
-                    }
-                };
-            }
+            case "minecraft:environment_scan":
+                return scan(o);
             case "minecraft:heightmap": {
                 String map = o.get("heightmap").getAsString();
                 return (world, random, pos, out) -> {
@@ -146,22 +113,67 @@ final class FeaturePlacement {
                 }
                 return (world, random, pos, out) -> all.get(random.nextInt(all.size())).modify(world, random, pos, out);
             }
-            case "minecraft:fixed_placement": {
-                List<BlockPos> all = new ArrayList<BlockPos>();
-                for (JsonElement e : o.getAsJsonArray("positions")) {
-                    all.add(new BlockPos(FeatureTests.offset(e)));
-                }
-                return (world, random, pos, out) -> {
-                    for (BlockPos p : all) {
-                        if (p.getX() >> 4 == pos.getX() >> 4 && p.getZ() >> 4 == pos.getZ() >> 4) {
-                            out.accept(p);
-                        }
-                    }
-                };
-            }
+            case "minecraft:fixed_placement":
+                return fixed(o);
             default:
                 throw new DataFeatures.Unsupported("placement " + type + " is not read");
         }
+    }
+
+    /** Walks up or down until the wanted block is found. */
+    private static Modifier scan(JsonObject o) {
+        EnumFacing way = DataFeatures.direction(o.get("direction_of_search"));
+        FeatureTests.Test target = FeatureTests.test(o.get("target_condition"));
+        FeatureTests.Test allowed = o.has("allowed_search_condition") ? FeatureTests.test(o.get("allowed_search_condition")) : (world, pos) -> true;
+        int steps = o.get("max_steps").getAsInt();
+        return (world, random, origin, out) -> {
+            BlockPos pos = origin;
+            if (!allowed.test(world, pos)) {
+                return;
+            }
+            for (int i = 0; i < steps; i++) {
+                if (target.test(world, pos)) {
+                    out.accept(pos);
+                    return;
+                }
+                pos = pos.offset(way);
+                if (world.isOutsideBuildHeight(pos)) {
+                    return;
+                }
+                if (!allowed.test(world, pos)) {
+                    break;
+                }
+            }
+            if (target.test(world, pos)) {
+                out.accept(pos);
+            }
+        };
+    }
+
+    /** The listed positions that lie in the chunk. */
+    private static Modifier fixed(JsonObject o) {
+        List<BlockPos> all = new ArrayList<BlockPos>();
+        for (JsonElement e : o.getAsJsonArray("positions")) {
+            all.add(new BlockPos(FeatureTests.offset(e)));
+        }
+        return (world, random, pos, out) -> {
+            for (BlockPos p : all) {
+                if (p.getX() >> 4 == pos.getX() >> 4 && p.getZ() >> 4 == pos.getZ() >> 4) {
+                    out.accept(p);
+                }
+            }
+        };
+    }
+
+    /** Between two heights measured from the surface. */
+    private static Modifier nearSurface(JsonObject o) {
+        String map = o.get("heightmap").getAsString();
+        long min = o.has("min_inclusive") ? o.get("min_inclusive").getAsInt() : Integer.MIN_VALUE;
+        long max = o.has("max_inclusive") ? o.get("max_inclusive").getAsInt() : Integer.MAX_VALUE;
+        return filter((world, random, pos) -> {
+            long surface = height(world, map, pos);
+            return surface + min <= pos.getY() && pos.getY() <= surface + max;
+        });
     }
 
     private static Modifier cuboid(DataFeatures.Ints xz, DataFeatures.Ints tall, boolean edges, boolean inside) {

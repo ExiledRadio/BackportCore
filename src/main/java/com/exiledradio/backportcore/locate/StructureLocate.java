@@ -594,11 +594,7 @@ public final class StructureLocate {
         }
 
         if (!placements.isEmpty()) {
-            StructureClaims claims = skipClaimed ? StructureClaims.of(world) : null;
-            Found ring = searchGrids(world.getSeed(), from, placements, placementIds, best, bestDistance, rings, claims);
-            if (ring != null && claims != null && claim && ring.chunk != null) {
-                claims.claim(ring.id, ring.chunk.x, ring.chunk.z);
-            }
+            Found ring = inGrids(world, from, placements, placementIds, best, bestDistance, rings, skipClaimed, claim);
             if (ring != null) {
                 return ring;
             }
@@ -625,6 +621,18 @@ public final class StructureLocate {
             throw why;
         }
         return null;
+    }
+
+    /** The nearest start of the grids that beats the best so far, claimed if asked. */
+    @Nullable
+    private static Found inGrids(WorldServer world, BlockPos from, List<Placement> placements, List<Set<String>> placementIds,
+            @Nullable Found best, double bestDistance, int rings, boolean skipClaimed, boolean claim) {
+        StructureClaims claims = skipClaimed ? StructureClaims.of(world) : null;
+        Found ring = searchGrids(world.getSeed(), from, placements, placementIds, best, bestDistance, rings, claims);
+        if (ring != null && claims != null && claim && ring.chunk != null) {
+            claims.claim(ring.id, ring.chunk.x, ring.chunk.z);
+        }
+        return ring;
     }
 
     /** Sorts ids by how they are found: with the grid of their set, or by a finder of their own. */

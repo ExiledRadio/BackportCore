@@ -390,15 +390,9 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
             int connectorY = at.getY() - parentMinY;
             int surfaceY = Integer.MIN_VALUE;
             ResourceLocation poolId = new ResourceLocation(pool(connector.pool));
-            JigsawPools.Pool pool = JigsawPools.pool(poolId);
-            if (pool == null || (pool.size() == 0 && !poolId.equals(JigsawPools.EMPTY))) {
-                BackportCore.LOGGER.warn("Empty or non-existent pool: {}", poolId);
-                continue;
-            }
-            ResourceLocation fallbackId = pool.fallback();
-            JigsawPools.Pool fallback = JigsawPools.pool(fallbackId);
-            if (fallback == null || (fallback.size() == 0 && !fallbackId.equals(JigsawPools.EMPTY))) {
-                BackportCore.LOGGER.warn("Empty or non-existent fallback pool: {}", fallbackId);
+            JigsawPools.Pool pool = usable(poolId, "pool");
+            JigsawPools.Pool fallback = pool == null ? null : usable(pool.fallback(), "fallback pool");
+            if (fallback == null) {
                 continue;
             }
             Space free;
@@ -410,11 +404,7 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
             } else {
                 free = outerFree;
             }
-            List<JigsawElement> candidates = new ArrayList<JigsawElement>();
-            if (depth != this.maxDepth) {
-                candidates.addAll(shuffled(pool.elements(), random));
-            }
-            candidates.addAll(shuffled(fallback.elements(), random));
+            List<JigsawElement> candidates = candidates(pool, fallback, depth, random);
             int placementPriority = this.priorities ? connector.placementPriority : 0;
 
             for (JigsawElement candidate : candidates) {
@@ -424,22 +414,7 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
                 boolean nameless = this.namelessFeatures && candidate instanceof JigsawElement.Feature;
                 for (Rotation r : shuffled(Arrays.asList(Rotation.values()), random)) {
                     List<JigsawElement.Connector> theirs = shuffledJoints(candidate, BlockPos.ORIGIN, r, random);
-                    int expandTo = 0;
-                    if (this.expansionHack) {
-                        StructureBoundingBox hackBox = candidate.box(BlockPos.ORIGIN, r);
-                        if (hackBox.getYSize() <= 16) {
-                            for (JigsawElement.Connector j : theirs) {
-                                if (!hackBox.isVecInside(j.pos.offset(j.front))) {
-                                    continue;
-                                }
-                                JigsawPools.Pool child = JigsawPools.pool(new ResourceLocation(pool(j.pool)));
-                                int size = child == null ? 0 : child.maxSize();
-                                JigsawPools.Pool childFallback = child == null ? null : JigsawPools.pool(child.fallback());
-                                int fallbackSize = childFallback == null ? 0 : childFallback.maxSize();
-                                expandTo = Math.max(expandTo, Math.max(size, fallbackSize));
-                            }
-                        }
-                    }
+                    int expandTo = this.expansionHack ? expansion(candidate, r, theirs) : 0;
                     for (JigsawElement.Connector their : theirs) {
                         if (!canAttach(connector, their, nameless)) {
                             continue;
@@ -495,6 +470,46 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
                 }
             }
         }
+    }
+
+    /** The pool's pieces in a random order, then the fallback's; past the last level only the fallback's. */
+    private List<JigsawElement> candidates(JigsawPools.Pool pool, JigsawPools.Pool fallback, int depth, Random random) {
+        List<JigsawElement> candidates = new ArrayList<JigsawElement>();
+        if (depth != this.maxDepth) {
+            candidates.addAll(shuffled(pool.elements(), random));
+        }
+        candidates.addAll(shuffled(fallback.elements(), random));
+        return candidates;
+    }
+
+    /** A pool that can be drawn from; null, with a line in the log, for one that is missing or empty by mistake. */
+    @Nullable
+    private static JigsawPools.Pool usable(ResourceLocation id, String kind) {
+        JigsawPools.Pool pool = JigsawPools.pool(id);
+        if (pool == null || (pool.size() == 0 && !id.equals(JigsawPools.EMPTY))) {
+            BackportCore.LOGGER.warn("Empty or non-existent {}: {}", kind, id);
+            return null;
+        }
+        return pool;
+    }
+
+    /** How much room a small piece needs for the largest piece its own inner connectors may bring. */
+    private int expansion(JigsawElement candidate, Rotation r, List<JigsawElement.Connector> theirs) {
+        int expandTo = 0;
+        StructureBoundingBox hackBox = candidate.box(BlockPos.ORIGIN, r);
+        if (hackBox.getYSize() <= 16) {
+            for (JigsawElement.Connector j : theirs) {
+                if (!hackBox.isVecInside(j.pos.offset(j.front))) {
+                    continue;
+                }
+                JigsawPools.Pool child = JigsawPools.pool(new ResourceLocation(pool(j.pool)));
+                int size = child == null ? 0 : child.maxSize();
+                JigsawPools.Pool childFallback = child == null ? null : JigsawPools.pool(child.fallback());
+                int fallbackSize = childFallback == null ? 0 : childFallback.maxSize();
+                expandTo = Math.max(expandTo, Math.max(size, fallbackSize));
+            }
+        }
+        return expandTo;
     }
 
     private int ground(BlockPos at) {

@@ -57,23 +57,45 @@ public final class Survival {
                 return s.yes("hanging") ? center(r, r.get(x, y + 1, z), Dir.DOWN) : center(below, Dir.UP);
             case "spore_blossom":
                 return center(r, r.get(x, y + 1, z), Dir.DOWN) && !r.get(x, y, z).isWater();
-            case "lever": {
-                String face = s.get("face");
-                int out = face.equals("ceiling") ? Dir.DOWN : face.equals("floor") ? Dir.UP : Dir.of(s.get("facing"));
-                return at(r, x, y, z, Dir.back(out)).sturdy(out);
-            }
-            case "bell": {
-                String how = s.get("attachment");
-                if (how.equals("ceiling")) {
-                    return center(r, r.get(x, y + 1, z), Dir.DOWN);
-                }
-                int to = how.equals("floor") ? Dir.DOWN : Dir.of(s.get("facing"));
-                return at(r, x, y, z, to).sturdy(Dir.back(to));
-            }
+            case "lever":
+                return lever(r, s, x, y, z);
+            case "bell":
+                return bell(r, s, x, y, z);
             case "wire":
                 return below.sturdy(Dir.UP) || below.is("minecraft:hopper");
             case "door":
                 return s.get("half").equals("lower") ? below.sturdy(Dir.UP) : below.block.equals(s.block);
+            case "bubbles":
+                return below.block.equals(s.block) || r.in(below, "enables_bubble_column_push_up") || r.in(below, "enables_bubble_column_drag_down");
+            case "faces":
+                return faces(r, s, x, y, z);
+            case "snow":
+                return !r.in(below, "cannot_support_snow_layer") && (r.in(below, "support_override_snow_layer") || below.fullTop()
+                        || below.block.equals(s.block) && below.get("layers").equals("8"));
+            case "speleothem":
+                return speleothem(r, s, x, y, z);
+            case "farmland": {
+                State top = r.get(x, y + 1, z);
+                return !top.solid() || r.in(top, "maintains_farmland");
+            }
+            case "path": {
+                State top = r.get(x, y + 1, z);
+                return !top.solid() || top.block.endsWith("_fence_gate");
+            }
+            case "fire":
+                return fire(r, below, x, y, z);
+            case "scaffolding":
+                return scaffold(r, x, y, z) < 7;
+            case "piston_head":
+                return false;
+            default:
+                return plant(rule, r, s, below, x, y, z);
+        }
+    }
+
+    /** What grows, each by its own rule. */
+    private static boolean plant(String rule, Region r, State s, State below, int x, int y, int z) {
+        switch (rule) {
             case "crop":
                 return light(r, x, y, z) && r.in(below, "supports_crops");
             case "pitcher_crop":
@@ -82,42 +104,17 @@ public final class Survival {
                 }
                 return light(r, x, y, z) && r.in(below, "supports_crops");
             case "cactus":
-                for (int dir : Dir.AROUND) {
-                    State side = at(r, x, y, z, dir);
-                    if (side.solid() || side.isLava()) {
-                        return false;
-                    }
-                }
-                State over = r.get(x, y + 1, z);
-                return (below.block.equals(s.block) || r.in(below, "supports_cactus")) && !over.water && !over.lava;
+                return cactus(r, s, below, x, y, z);
             case "cactus_flower":
                 return r.in(below, "support_override_cactus_flower") || below.sturdyCenter(Dir.UP);
             case "sugar_cane":
-                if (below.block.equals(s.block)) {
-                    return true;
-                }
-                if (r.in(below, "supports_sugar_cane")) {
-                    for (int dir : Dir.AROUND) {
-                        State side = at(r, x, y - 1, z, dir);
-                        if (r.fluidIn(side, "minecraft:supports_sugar_cane_adjacently") || r.in(side, "supports_sugar_cane_adjacently")) {
-                            return true;
-                        }
-                    }
-                }
-                return false;
+                return sugarCane(r, s, below, x, y, z);
             case "big_dripleaf":
                 return below.block.equals(s.block) || below.is("minecraft:big_dripleaf_stem") || r.in(below, "supports_big_dripleaf");
-            case "big_dripleaf_stem": {
-                State top = r.get(x, y + 1, z);
-                return (below.block.equals(s.block) || r.in(below, "supports_big_dripleaf")) && (top.block.equals(s.block) || top.is("minecraft:big_dripleaf"));
-            }
+            case "big_dripleaf_stem":
+                return bigDripleafStem(r, s, below, x, y, z);
             case "small_dripleaf":
-                if (s.get("half").equals("upper")) {
-                    return lowerHalf(r, s, x, y, z);
-                }
-                return r.in(below, "supports_small_dripleaf") || r.get(x, y, z).isWater() && r.get(x, y, z).source() && r.in(below, "supports_vegetation");
-            case "bubbles":
-                return below.block.equals(s.block) || r.in(below, "enables_bubble_column_push_up") || r.in(below, "enables_bubble_column_drag_down");
+                return smallDripleaf(r, s, below, x, y, z);
             case "chorus_flower":
                 return chorusFlower(r, below, x, y, z);
             case "chorus_plant":
@@ -134,18 +131,6 @@ public final class Survival {
             }
             case "moss_carpet":
                 return s.yes("bottom") ? !below.air : below.block.equals(s.block) && below.yes("bottom");
-            case "faces": {
-                boolean any = false;
-                for (int dir = 0; dir < 6; dir++) {
-                    if (s.yes(SIDES[dir])) {
-                        if (!holds(r, x, y, z, dir)) {
-                            return false;
-                        }
-                        any = true;
-                    }
-                }
-                return any;
-            }
             case "vine":
                 return vine(r, s, x, y, z);
             case "lily_pad": {
@@ -157,46 +142,113 @@ public final class Survival {
                 return below.someTop() || below.sturdy(Dir.UP);
             case "seagrass":
                 return below.sturdy(Dir.UP) && !r.in(below, "cannot_support_seagrass");
-            case "tall_seagrass": {
-                if (s.get("half").equals("upper")) {
-                    return lowerHalf(r, s, x, y, z);
-                }
-                State here = r.get(x, y, z);
-                return below.sturdy(Dir.UP) && !r.in(below, "cannot_support_seagrass") && here.isWater() && here.fluidAmount == 8;
-            }
-            case "snow":
-                return !r.in(below, "cannot_support_snow_layer") && (r.in(below, "support_override_snow_layer") || below.fullTop()
-                        || below.block.equals(s.block) && below.get("layers").equals("8"));
-            case "speleothem": {
-                int tip = Dir.of(s.get("vertical_direction"));
-                State behind = at(r, x, y, z, Dir.back(tip));
-                return behind.sturdy(tip) || behind.block.equals(s.block) && s.get("vertical_direction").equals(behind.get("vertical_direction"));
-            }
-            case "farmland": {
-                State top = r.get(x, y + 1, z);
-                return !top.solid() || r.in(top, "maintains_farmland");
-            }
-            case "path": {
-                State top = r.get(x, y + 1, z);
-                return !top.solid() || top.block.endsWith("_fence_gate");
-            }
-            case "fire":
-                if (below.sturdy(Dir.UP)) {
-                    return true;
-                }
-                for (int dir = 0; dir < 6; dir++) {
-                    if (at(r, x, y, z, dir).burns()) {
-                        return true;
-                    }
-                }
-                return false;
-            case "scaffolding":
-                return scaffold(r, x, y, z) < 7;
-            case "piston_head":
-                return false;
+            case "tall_seagrass":
+                return tallSeagrass(r, s, below, x, y, z);
             default:
                 throw new IllegalStateException("what " + s.block + " stands on: " + rule);
         }
+    }
+
+    /** On its ground with nothing solid beside it and no liquid above. */
+    private static boolean cactus(Region r, State s, State below, int x, int y, int z) {
+        for (int dir : Dir.AROUND) {
+            State side = at(r, x, y, z, dir);
+            if (side.solid() || side.isLava()) {
+                return false;
+            }
+        }
+        State over = r.get(x, y + 1, z);
+        return (below.block.equals(s.block) || r.in(below, "supports_cactus")) && !over.water && !over.lava;
+    }
+
+    /** On itself, or on its ground beside water. */
+    private static boolean sugarCane(Region r, State s, State below, int x, int y, int z) {
+        if (below.block.equals(s.block)) {
+            return true;
+        }
+        if (r.in(below, "supports_sugar_cane")) {
+            for (int dir : Dir.AROUND) {
+                State side = at(r, x, y - 1, z, dir);
+                if (r.fluidIn(side, "minecraft:supports_sugar_cane_adjacently") || r.in(side, "supports_sugar_cane_adjacently")) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    /** A block that clings: every side it shows holds, and it shows one. */
+    private static boolean faces(Region r, State s, int x, int y, int z) {
+        boolean any = false;
+        for (int dir = 0; dir < 6; dir++) {
+            if (s.yes(SIDES[dir])) {
+                if (!holds(r, x, y, z, dir)) {
+                    return false;
+                }
+                any = true;
+            }
+        }
+        return any;
+    }
+
+    /** On firm ground, or beside something that burns. */
+    private static boolean fire(Region r, State below, int x, int y, int z) {
+        if (below.sturdy(Dir.UP)) {
+            return true;
+        }
+        for (int dir = 0; dir < 6; dir++) {
+            if (at(r, x, y, z, dir).burns()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Where a bell hangs or stands. */
+    private static boolean bell(Region r, State s, int x, int y, int z) {
+        String how = s.get("attachment");
+        if (how.equals("ceiling")) {
+            return center(r, r.get(x, y + 1, z), Dir.DOWN);
+        }
+        int to = how.equals("floor") ? Dir.DOWN : Dir.of(s.get("facing"));
+        return at(r, x, y, z, to).sturdy(Dir.back(to));
+    }
+
+    /** The side a lever or button is on. */
+    private static boolean lever(Region r, State s, int x, int y, int z) {
+        String face = s.get("face");
+        int out = face.equals("ceiling") ? Dir.DOWN : face.equals("floor") ? Dir.UP : Dir.of(s.get("facing"));
+        return at(r, x, y, z, Dir.back(out)).sturdy(out);
+    }
+
+    /** In full water on firm ground; its upper half on its lower. */
+    private static boolean tallSeagrass(Region r, State s, State below, int x, int y, int z) {
+        if (s.get("half").equals("upper")) {
+            return lowerHalf(r, s, x, y, z);
+        }
+        State here = r.get(x, y, z);
+        return below.sturdy(Dir.UP) && !r.in(below, "cannot_support_seagrass") && here.isWater() && here.fluidAmount == 8;
+    }
+
+    /** On clay or moss, or on dirt under still water. */
+    private static boolean smallDripleaf(Region r, State s, State below, int x, int y, int z) {
+        if (s.get("half").equals("upper")) {
+            return lowerHalf(r, s, x, y, z);
+        }
+        return r.in(below, "supports_small_dripleaf") || r.get(x, y, z).isWater() && r.get(x, y, z).source() && r.in(below, "supports_vegetation");
+    }
+
+    /** Behind its tip: firm, or another that points the same way. */
+    private static boolean speleothem(Region r, State s, int x, int y, int z) {
+        int tip = Dir.of(s.get("vertical_direction"));
+        State behind = at(r, x, y, z, Dir.back(tip));
+        return behind.sturdy(tip) || behind.block.equals(s.block) && s.get("vertical_direction").equals(behind.get("vertical_direction"));
+    }
+
+    /** Between its ground and its leaf. */
+    private static boolean bigDripleafStem(Region r, State s, State below, int x, int y, int z) {
+        State top = r.get(x, y + 1, z);
+        return (below.block.equals(s.block) || r.in(below, "supports_big_dripleaf")) && (top.block.equals(s.block) || top.is("minecraft:big_dripleaf"));
     }
 
     static State at(Region r, int x, int y, int z, int dir) {

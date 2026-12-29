@@ -390,34 +390,13 @@ public final class PackWorlds {
             }
         }
         JsonObject known = object(saved, "biomes");
-        for (Map.Entry<String, JsonElement> e : known.entrySet()) {
-            if (!biomes.containsKey(e.getKey())) {
-                JsonElement f = layers.json("biome", e.getKey());
-                biomes.put(e.getKey(), (f == null ? e.getValue() : f).getAsJsonObject());
-            }
-        }
+        savedBiomes(layers, known, biomes);
         if (!now.entrySet().isEmpty() || saved != null) {
-            Map<String, JsonObject> own = new LinkedHashMap<String, JsonObject>();
-            for (String id : Vanilla.get().ids("worldgen/biome")) {
-                own.put(id, layers.json("biome", id).getAsJsonObject());
-            }
-            List<String> had112 = new ArrayList<String>();
-            for (Map.Entry<String, JsonElement> e : known.entrySet()) {
-                had112.add(e.getKey());
-            }
-            PackBiomes.open(biomes, new HashSet<String>(layers.packed("worldgen/biome")), had112, each, own,
-                    BiomeNumbers.unusable(world));
+            openBiomes(world, layers, biomes, known, each);
         }
         data = layers;
         if (!now.entrySet().isEmpty()) {
-            Map<String, Tags> kinds = new HashMap<String, Tags>();
-            for (String kind : new String[] {"worldgen/biome", "worldgen/structure"}) {
-                kinds.put(kind, new Tags(layers, kind));
-            }
-            tags = kinds;
-            PLACEMENTS.clear();
-            active = layers;
-            DataTags.clear();
+            use(layers);
         }
         if (now.entrySet().isEmpty() && saved == null && named == null) {
             return;
@@ -438,12 +417,7 @@ public final class PackWorlds {
         for (Map.Entry<String, JsonObject> e : biomes.entrySet()) {
             if (!missed.containsKey(e.getKey()) && PackBiomes.biome(e.getKey()) instanceof WorldBiome) {
                 // What a world without the pack needs to go on showing it.
-                JsonObject few = new JsonObject();
-                for (String key : new String[] {"temperature", "downfall", "has_precipitation", "precipitation", "effects"}) {
-                    if (e.getValue().has(key)) {
-                        few.add(key, e.getValue().get(key));
-                    }
-                }
+                JsonObject few = fewFields(e.getValue());
                 kept.add(e.getKey(), few);
                 made++;
             }
@@ -459,6 +433,53 @@ public final class PackWorlds {
         }
         state = out;
         stateFile = file;
+    }
+
+    /** Gives the packs' biomes their numbers. */
+    private static void openBiomes(File world, Layers layers, Map<String, JsonObject> biomes, JsonObject known, List<List<String>> each) {
+        Map<String, JsonObject> own = new LinkedHashMap<String, JsonObject>();
+        for (String id : Vanilla.get().ids("worldgen/biome")) {
+            own.put(id, layers.json("biome", id).getAsJsonObject());
+        }
+        List<String> had112 = new ArrayList<String>();
+        for (Map.Entry<String, JsonElement> e : known.entrySet()) {
+            had112.add(e.getKey());
+        }
+        PackBiomes.open(biomes, new HashSet<String>(layers.packed("worldgen/biome")), had112, each, own,
+                BiomeNumbers.unusable(world));
+    }
+
+    /** From here on the world is made from these layers. */
+    private static void use(Layers layers) {
+        Map<String, Tags> kinds = new HashMap<String, Tags>();
+        for (String kind : new String[] {"worldgen/biome", "worldgen/structure"}) {
+            kinds.put(kind, new Tags(layers, kind));
+        }
+        tags = kinds;
+        PLACEMENTS.clear();
+        active = layers;
+        DataTags.clear();
+    }
+
+    /** The fields a biome keeps in the save. */
+    private static JsonObject fewFields(JsonObject biome) {
+        JsonObject few = new JsonObject();
+        for (String key : new String[] {"temperature", "downfall", "has_precipitation", "precipitation", "effects"}) {
+            if (biome.has(key)) {
+                few.add(key, biome.get(key));
+            }
+        }
+        return few;
+    }
+
+    /** The biomes the save knows and no dimension names any more. */
+    private static void savedBiomes(Layers layers, JsonObject known, Map<String, JsonObject> biomes) {
+        for (Map.Entry<String, JsonElement> e : known.entrySet()) {
+            if (!biomes.containsKey(e.getKey())) {
+                JsonElement f = layers.json("biome", e.getKey());
+                biomes.put(e.getKey(), (f == null ? e.getValue() : f).getAsJsonObject());
+            }
+        }
     }
 
     /** What worldgen.json says of the open world, and where that file is. */

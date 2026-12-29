@@ -208,98 +208,19 @@ public final class Rules {
         final Surface s = this.s;
         String type = ResourceIds.full(o.get("type").getAsString());
         if (type.equals("minecraft:biome")) {
-            final List<String> ids = this.biomes.tags.list(o.get("biome_is"));
-            // A chunk whose biomes are all in the list, or none of them, is settled without asking block by block.
-            final Map<PackBiome, Boolean> known = new IdentityHashMap<PackBiome, Boolean>();
-            return new BlockTest() {
-                private int chunk = -1;
-                private boolean settled;
-                private boolean answer;
-
-                private boolean listed(PackBiome b) {
-                    Boolean is = known.get(b);
-                    if (is == null) {
-                        is = ids.contains(b.id);
-                        known.put(b, is);
-                    }
-                    return is;
-                }
-
-                @Override
-                boolean find() {
-                    if (this.chunk != s.chunk) {
-                        this.chunk = s.chunk;
-                        boolean any = false;
-                        boolean every = true;
-                        for (PackBiome b : s.here) {
-                            boolean is = this.listed(b);
-                            any |= is;
-                            every &= is;
-                        }
-                        this.settled = any == every;
-                        this.answer = any;
-                    }
-                    return this.settled ? this.answer : this.listed(s.biome());
-                }
-            };
+            return this.inBiomes(o);
         }
         if (type.equals("minecraft:noise_threshold")) {
-            String noise = ResourceIds.full(o.get("noise").getAsString());
-            boolean deep = flag(o, "is_3d");
-            Surface.Heard heard = this.noises.get(noise + deep);
-            if (heard == null) {
-                heard = s.new Heard(noise, deep);
-                this.noises.put(noise + deep, heard);
-            }
-            final Surface.Heard h = heard;
-            final double min = o.get("min_threshold").getAsDouble();
-            final double max = o.get("max_threshold").getAsDouble();
-            return new Test() {
-                @Override
-                boolean get() {
-                    double v = h.get();
-                    return v >= min && v <= max;
-                }
-            };
+            return this.noiseThreshold(o);
         }
         if (type.equals("minecraft:vertical_gradient")) {
-            final int low = this.y(o.get("true_at_and_below"));
-            final int high = this.y(o.get("false_at_and_above"));
-            final Rng.Positional random = s.seeds.blocks(ResourceIds.full(o.get("random_name").getAsString()));
-            return new BlockTest() {
-                @Override
-                boolean find() {
-                    if (s.y <= low) {
-                        return true;
-                    }
-                    if (s.y >= high) {
-                        return false;
-                    }
-                    return (double) random.floatAt(s.x, s.y, s.z) < ModernMath.map((double) s.y, (double) low, (double) high, 1.0D, 0.0D);
-                }
-            };
+            return this.gradient(o);
         }
         if (type.equals("minecraft:y_above")) {
-            final int y = this.y(o.get("anchor"));
-            final int times = whole(o, "surface_depth_multiplier");
-            final boolean stone = flag(o, "add_stone_depth");
-            return new Test() {
-                @Override
-                boolean get() {
-                    return s.y + (stone ? s.above : 0) >= y + s.depth * times;
-                }
-            };
+            return this.yAbove(o);
         }
         if (type.equals("minecraft:water")) {
-            final int offset = whole(o, "offset");
-            final int times = whole(o, "surface_depth_multiplier");
-            final boolean stone = flag(o, "add_stone_depth");
-            return new Test() {
-                @Override
-                boolean get() {
-                    return s.fluid == Integer.MIN_VALUE || s.y + (stone ? s.above : 0) >= s.fluid + offset + s.depth * times;
-                }
-            };
+            return this.aboveWater(o);
         }
         if (type.equals("minecraft:stone_depth")) {
             final int offset = whole(o, "offset");
@@ -356,5 +277,114 @@ public final class Rules {
             };
         }
         throw new IllegalArgumentException("no such material condition: " + type);
+    }
+
+    /** In one of the biomes, or biomes of a tag. */
+    private Test inBiomes(final JsonObject o) {
+        final Surface s = this.s;
+        final List<String> ids = this.biomes.tags.list(o.get("biome_is"));
+        // A chunk whose biomes are all in the list, or none of them, is settled without asking block by block.
+        final Map<PackBiome, Boolean> known = new IdentityHashMap<PackBiome, Boolean>();
+        return new BlockTest() {
+            private int chunk = -1;
+            private boolean settled;
+            private boolean answer;
+
+            private boolean listed(PackBiome b) {
+                Boolean is = known.get(b);
+                if (is == null) {
+                    is = ids.contains(b.id);
+                    known.put(b, is);
+                }
+                return is;
+            }
+
+            @Override
+            boolean find() {
+                if (this.chunk != s.chunk) {
+                    this.chunk = s.chunk;
+                    boolean any = false;
+                    boolean every = true;
+                    for (PackBiome b : s.here) {
+                        boolean is = this.listed(b);
+                        any |= is;
+                        every &= is;
+                    }
+                    this.settled = any == every;
+                    this.answer = any;
+                }
+                return this.settled ? this.answer : this.listed(s.biome());
+            }
+        };
+    }
+
+    /** Where a noise is between two values. */
+    private Test noiseThreshold(final JsonObject o) {
+        final Surface s = this.s;
+        String noise = ResourceIds.full(o.get("noise").getAsString());
+        boolean deep = flag(o, "is_3d");
+        Surface.Heard heard = this.noises.get(noise + deep);
+        if (heard == null) {
+            heard = s.new Heard(noise, deep);
+            this.noises.put(noise + deep, heard);
+        }
+        final Surface.Heard h = heard;
+        final double min = o.get("min_threshold").getAsDouble();
+        final double max = o.get("max_threshold").getAsDouble();
+        return new Test() {
+            @Override
+            boolean get() {
+                double v = h.get();
+                return v >= min && v <= max;
+            }
+        };
+    }
+
+    /** Always below one height, never above another, and by chance between. */
+    private Test gradient(final JsonObject o) {
+        final Surface s = this.s;
+        final int low = this.y(o.get("true_at_and_below"));
+        final int high = this.y(o.get("false_at_and_above"));
+        final Rng.Positional random = s.seeds.blocks(ResourceIds.full(o.get("random_name").getAsString()));
+        return new BlockTest() {
+            @Override
+            boolean find() {
+                if (s.y <= low) {
+                    return true;
+                }
+                if (s.y >= high) {
+                    return false;
+                }
+                return (double) random.floatAt(s.x, s.y, s.z) < ModernMath.map((double) s.y, (double) low, (double) high, 1.0D, 0.0D);
+            }
+        };
+    }
+
+    /** Above a height, with the depth of the surface added. */
+    private Test yAbove(final JsonObject o) {
+        final Surface s = this.s;
+        final int y = this.y(o.get("anchor"));
+        final int times = whole(o, "surface_depth_multiplier");
+        final boolean stone = flag(o, "add_stone_depth");
+        return new Test() {
+            @Override
+            boolean get() {
+                return s.y + (stone ? s.above : 0) >= y + s.depth * times;
+            }
+        };
+    }
+
+    /** Above the water, or where there is none. */
+    private Test aboveWater(final JsonObject o) {
+        final Surface s = this.s;
+        final int offset = whole(o, "offset");
+        final int times = whole(o, "surface_depth_multiplier");
+        final boolean stone = flag(o, "add_stone_depth");
+        return new Test() {
+            @Override
+            boolean get() {
+                return s.fluid == Integer.MIN_VALUE || s.y + (stone ? s.above : 0) >= s.fluid + offset + s.depth * times;
+            }
+        };
     }
 }

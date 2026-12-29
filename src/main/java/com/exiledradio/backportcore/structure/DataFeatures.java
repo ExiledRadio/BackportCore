@@ -194,33 +194,7 @@ public final class DataFeatures {
             throw new IllegalArgumentException("it includes itself");
         }
         if (json.isJsonPrimitive()) {
-            String id = ResourceIds.full(json.getAsString());
-            JigsawPools.FeaturePlacer placer = JigsawPools.placer(id);
-            if (placer != null) {
-                return (world, random, pos) -> {
-                    placer.place(world, pos, random, json);
-                    return true;
-                };
-            }
-            JsonObject file = JigsawPools.featureFile("worldgen/feature", id);
-            if (file == null) {
-                file = JigsawPools.featureFile("worldgen/configured_feature", id);
-            }
-            if (file == null && VANILLA.containsKey(id)) {
-                file = new JsonParser().parse(VANILLA.get(id).replace('\'', '"')).getAsJsonObject();
-            }
-            if (file != null) {
-                try {
-                    return configured(file, depth + 1);
-                } catch (Unsupported e) {
-                    Feature own = legacy(id);
-                    if (own == null) {
-                        throw e;
-                    }
-                    return own;
-                }
-            }
-            return legacy(id);
+            return byId(json, depth);
         }
         JsonObject root = json.getAsJsonObject();
         String type = ResourceIds.full(root.get("type").getAsString());
@@ -270,23 +244,8 @@ public final class DataFeatures {
                     return true;
                 };
             }
-            case "minecraft:random_selector": {
-                List<Feature> all = new ArrayList<Feature>();
-                List<Float> chances = new ArrayList<Float>();
-                for (JsonElement e : o.getAsJsonArray("features")) {
-                    all.add(need(e.getAsJsonObject().get("feature"), depth));
-                    chances.add(e.getAsJsonObject().get("chance").getAsFloat());
-                }
-                Feature fallback = need(o.get("default"), depth);
-                return (world, random, pos) -> {
-                    for (int i = 0; i < all.size(); i++) {
-                        if (random.nextFloat() < chances.get(i)) {
-                            return all.get(i).place(world, random, pos);
-                        }
-                    }
-                    return fallback.place(world, random, pos);
-                };
-            }
+            case "minecraft:random_selector":
+                return randomSelector(o, depth);
             case "minecraft:simple_random_selector": {
                 List<Feature> all = list(o.get("features"), depth);
                 return (world, random, pos) -> all.get(random.nextInt(all.size())).place(world, random, pos);
@@ -306,6 +265,57 @@ public final class DataFeatures {
             default:
                 throw new Unsupported("features of type " + type + " are not read");
         }
+    }
+
+    /** A feature by its name: a mod's own, a data pack's file, vanilla's, or the nearest 1.12.2 has. */
+    @Nullable
+    private static Feature byId(JsonElement json, int depth) {
+        String id = ResourceIds.full(json.getAsString());
+        JigsawPools.FeaturePlacer placer = JigsawPools.placer(id);
+        if (placer != null) {
+            return (world, random, pos) -> {
+                placer.place(world, pos, random, json);
+                return true;
+            };
+        }
+        JsonObject file = JigsawPools.featureFile("worldgen/feature", id);
+        if (file == null) {
+            file = JigsawPools.featureFile("worldgen/configured_feature", id);
+        }
+        if (file == null && VANILLA.containsKey(id)) {
+            file = new JsonParser().parse(VANILLA.get(id).replace('\'', '"')).getAsJsonObject();
+        }
+        if (file != null) {
+            try {
+                return configured(file, depth + 1);
+            } catch (Unsupported e) {
+                Feature own = legacy(id);
+                if (own == null) {
+                    throw e;
+                }
+                return own;
+            }
+        }
+        return legacy(id);
+    }
+
+    /** The first feature whose chance comes up, or the default. */
+    private static Feature randomSelector(JsonObject o, int depth) {
+        List<Feature> all = new ArrayList<Feature>();
+        List<Float> chances = new ArrayList<Float>();
+        for (JsonElement e : o.getAsJsonArray("features")) {
+            all.add(need(e.getAsJsonObject().get("feature"), depth));
+            chances.add(e.getAsJsonObject().get("chance").getAsFloat());
+        }
+        Feature fallback = need(o.get("default"), depth);
+        return (world, random, pos) -> {
+            for (int i = 0; i < all.size(); i++) {
+                if (random.nextFloat() < chances.get(i)) {
+                    return all.get(i).place(world, random, pos);
+                }
+            }
+            return fallback.place(world, random, pos);
+        };
     }
 
     /** 1.12.2's own generator for a configured feature's id (a tree). */
