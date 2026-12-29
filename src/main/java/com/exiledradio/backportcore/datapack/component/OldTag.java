@@ -77,7 +77,7 @@ final class OldTag {
         }
         if (tag.hasKey("custom_potion_effects", Constants.NBT.TAG_LIST)) {
             // 1.20.2's name and shape.
-            tag.setTag("CustomPotionEffects", StandardComponents.effects(Nbt.toJson(tag.getTag("custom_potion_effects"))));
+            tag.setTag("CustomPotionEffects", PotionComponents.effects(Nbt.toJson(tag.getTag("custom_potion_effects"))));
             tag.removeTag("custom_potion_effects");
         }
         if (tag.hasKey("effects", Constants.NBT.TAG_LIST)) {
@@ -162,7 +162,7 @@ final class OldTag {
             NBTTagCompound e = in.getCompoundTagAt(i);
             NBTTagCompound n = new NBTTagCompound();
             if (e.hasKey("id", Constants.NBT.TAG_STRING)) {
-                Enchantment ench = StandardComponents.enchantment(e.getString("id"));
+                Enchantment ench = EnchantmentComponents.enchantment(e.getString("id"));
                 if (ench == null) {
                     Components.report("enchantment " + e.getString("id"));
                     continue;

@@ -2,7 +2,7 @@ package com.exiledradio.backportcore.mcfunction.nbt;
 
 import com.exiledradio.backportcore.boat.BoatLeash;
 import com.exiledradio.backportcore.boat.Boats;
-import com.exiledradio.backportcore.datapack.component.StandardComponents;
+import com.exiledradio.backportcore.datapack.component.AttributeComponents;
 import com.exiledradio.backportcore.mcfunction.cmd.WorldCommands;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.structure.ModernExport;
@@ -811,7 +811,7 @@ final class EntityFields {
         for (int i = 0; i < legacy.tagCount(); i++) {
             NBTTagCompound a = legacy.getCompoundTagAt(i);
             NBTTagCompound m = new NBTTagCompound();
-            m.setString("id", StandardComponents.modernAttribute(a.getString("Name")));
+            m.setString("id", AttributeComponents.modernAttribute(a.getString("Name")));
             m.setDouble("base", a.getDouble("Base"));
             NBTTagList in = a.getTagList("Modifiers", 10);
             if (in.tagCount() > 0) {

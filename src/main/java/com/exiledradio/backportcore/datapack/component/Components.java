@@ -420,7 +420,7 @@ public final class Components {
 
     /** @return today's id of a registered trim pattern or material: a family mod's copy of a vanilla one under {@code minecraft:} */
     public static String trimId(ResourceLocation registered) {
-        return StandardComponents.vanillaTrim(registered.toString());
+        return TrimComponents.vanillaTrim(registered.toString());
     }
 
     /** @return the kept component {@code id} as it lies in the {@link #BAG} (one tag lookup), or null */
