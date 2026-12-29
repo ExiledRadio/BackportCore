@@ -20,7 +20,7 @@ Cliffs alone has 1.13's command suggestions and 1.16's F3 + F4). `installed()` l
 before the backports' of the same version (`Contribution.isCore()`, `Presentation.coreContribution(version)`). An
 option added to Core's contribution is marked `ownedByCore()`. Option ids stay the backports'
 (`updateaquaticbackport:auto_suggestions`), so saved values carry over. Backports keep music, panoramas and pieces tied
-to their content. What moved: `docs/CORE_FEEL.md`.
+to their content.
 
 An older backport jar that still registers its copy: its option with the id of one Core owns follows Core's
 (`PresentationOption.mirror`, `canonical()`: one button, one value); its F3 text, fog or music step of the same version
@@ -90,7 +90,7 @@ Contribution v = Presentation.version("1.14");   // the release your backport br
 ```
 
 Then add your version's pieces to `v`. Every method is chainable; leave out what your version did not change, and
-what Core already has of it (`docs/CORE_FEEL.md`): Core makes the same calls on its own contributions.
+what Core already has of it (`presentation/versions/CoreLooks` and the `Look...` classes beside it): Core makes the same calls on its own contributions.
 
 | Piece | Call | Notes |
 |---|---|---|
@@ -107,7 +107,7 @@ what Core already has of it (`docs/CORE_FEEL.md`): Core makes the same calls on 
 | Vanilla text | `v.vanillaText(new ResourceLocation("modid", "vanilla_text"))` | `assets/modid/vanilla_text/<code>.lang`, vanilla's keys only. Composed into `minecraft:lang/<code>.lang`, oldest version first, so the newest wording wins whatever the mod load order. Keep vanilla keys out of the mod's own `lang/`. |
 | Title Accessibility icon (1.14) | `v.titleAccessibilityIcon(rl)` | Vanilla's 32 by 64 `accessibility.png`. The button shows from 1.14 with the newest icon. |
 | Multiplayer warning (1.15.2) | `v.multiplayerWarning("multiplayerWarning.header", "multiplayerWarning.message", "multiplayerWarning.check")` | Shown before the server list from the title screen until dismissed for good (`backportcore:skip_multiplayer_warning`). The wording is whatever the newest version's text says. |
-| Creative order | `v.creativeOrder(new ResourceLocation("modid", "creative_order.txt"))` | One `modid:name` or `modid:name@meta` per line; every tab is sorted by the newest file, unnamed items after. No backport uses it: their items' places come from `creative.CreativePlacement` (`docs/CREATIVE_TABS.md`), and 26.3's order is Core's own (below); a file here would sort over both. |
+| Creative order | `v.creativeOrder(new ResourceLocation("modid", "creative_order.txt"))` | One `modid:name` or `modid:name@meta` per line; every tab is sorted by the newest file, unnamed items after. No backport uses it: their items' places come from `creative.CreativePlacement`, and 26.3's order is Core's own (below); a file here would sort over both. |
 | Command suggestions (1.13) | `v.commandSuggestions(autoSuggest)`, `v.commandSuggestionLook(look)` | Turns on 1.13's suggestion list in the chat box (`presentation.client.ChatSuggestions`). `autoSuggest` is the version's "Command Suggestions" `ToggleOption`, registered with `option` too; off, the list shows on Tab. `SuggestionLook` is the list's colors and rows, plain data, so a later version can draw it its own way (1.13.2's by default). |
 | Option polish | `option.tooltip("options.x.tooltip")`, `option.alsoOn(OptionScreen.VIDEO)`, `slider.zeroKey("options.off")`, `slider.wholeLabel("options.chat.delay", "options.chat.delay_none")` | 1.16's tooltips (wrapped at 200 pixels), one option on two screens (one value), "OFF" at zero, and labels that are one sentence. |
 | Option polish (Core 1.4.4) | `toggle.valueTooltips("x.on.tooltip", "x.off.tooltip")`, `toggle.defaultFollows(() -> ...)`, `option.availableWhen(() -> ...)` | A tooltip for each value of a toggle; a default that follows the installed versions until the player sets it (nothing saved till then); an option shown only while the game can honor it. |
@@ -267,11 +267,11 @@ change one version made stays made when only a later backport is installed:
 * **Creative tabs** (1.19.3, `creative.client.ModernTabs`, P47): the creative menu's first page shows 1.19.3's tabs
   (Building Blocks, Colored Blocks, Natural Blocks, Functional Blocks, Redstone Blocks, Tools & Utilities, Combat,
   Food & Drinks, Ingredients, Spawn Eggs, Operator Utilities with Controls' Operator Items Tab), each listing 1.19.3's
-  items in 1.19.3's order (26.3's from 26.3), other mods' tabs on the pages after (`docs/CREATIVE_TABS.md`). The tab
+  items in 1.19.3's order (26.3's from 26.3), other mods' tabs on the pages after. The tab
   sprites are 1.19.3's `textures/gui/container/creative_inventory/tabs.png` (26-pixel tabs), Core's own 1.19.3 piece
   since 1.4.7 (Wild Update's before).
 * **Creative order on 1.12.2's tabs** (26.3, `creative.client.ModernOrder`): every vanilla tab in 26.3's creative order, 1.12.2's tabs
-  reading 26.3's (`docs/CREATIVE_TABS.md`). Before 26.3, 1.12.2's order with the backports' items by their neighbors.
+  reading 26.3's. Before 26.3, 1.12.2's order with the backports' items by their neighbors.
 * **Spawn eggs** (1.21.5, `client.SpawnEggModels`): with the textures part at 1.21.5 or later, `minecraft:spawn_egg` draws
   each mob's own egg (`item/<mob>_spawn_egg`, 26.3's, untinted) from the modern pack's `modern-1.21.5` layer
   (`tools/textures/eggs.py`): 1.12.2's mobs by their names today (`zombie_pigman` lays `zombified_piglin_spawn_egg`), a
@@ -551,7 +551,7 @@ change one version made stays made when only a later backport is installed:
   1.20.2's F3 + 1, 2 and 3 have none.
 * **Narrator Hotkey** (1.20.2, P32): Core's own option `backportcore:narrator_hotkey`, last on Accessibility Settings, on
   by default; off, Ctrl + B (Cmd + B) no longer toggles the narrator.
-* **The options rows 26.3 has** (Core 1.4.5; `docs/SCREEN_AUDIT.md` items 12, 14, 15, 16 and 22). Each is Core's own
+* **The options rows 26.3 has** (Core 1.4.5). Each is Core's own
   option, from the version that added it, with vanilla's labels and tooltips (Core's lang, 18 languages):
   * **Accessibility onboarding** (1.19.4, `AccessibilityOnboarding`): the first title screen at 1.19.4's look or later
     is 26.3's `AccessibilityOnboardingScreen` instead, once (`backportcore:onboard_accessibility` in Core's options file;
@@ -686,11 +686,11 @@ said hello on login (`CommandUsageNetwork`, a server running Core), or from Forg
 
 ## Testing
 
-`gradlew runServer -Pselftest` (delete `eclipse/world` first) checks the registry, the panorama choice, the
+`gradlew runServer -Pselftest=all` (delete `eclipse/world` first) checks the registry, the panorama choice, the
 spawn-area grid of the server's own start, option values, defaults, splashes, music, F3 keys and the step
 order, with a dummy "1.14" and "1.16" from the self-test mod (Core's own pieces hidden for the registry checks,
-`Presentation.hideCoreForTests`). `gradlew runClient -Pselftest` checks the
+`Presentation.hideCoreForTests`). `gradlew runClient -Pselftest=all` checks the
 client side in a dev client (logs `CLIENT SELFTEST DONE pass=N fail=M`, then closes): the patches at the title
 screen, the dummy panorama drawn, the splash and music pools, the defaults, every options screen opened in
 code, the F3 hook, and a world created to see the loading screen draw 1.16's revision. No clicks or keys are
-sent to the window. `docs/PRESENTATION_CHECKLIST.md` lists what to look at in game.
+sent to the window.

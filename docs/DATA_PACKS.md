@@ -34,8 +34,8 @@ The same as in 26.4, plus a little more:
 `/datapack enable` and `/datapack disable` read a world pack's recipes, tags and templates again too.
 
 `/datapack list`, `/datapack enable <pack>`, `/datapack disable <pack>` and `/datapack report [pack]` work as on later
-versions. The report (`backportcore/datapack-report.txt`) lists every file of every pack as read, not read yet (with
-the part of the plan that will read it), hidden by a filter, or not data.
+versions. The report (`backportcore/datapack-report.txt`) lists every file of every pack as read, not read,
+hidden by a filter, in an overlay for another version, or not data.
 
 ### Choosing packs for a new world
 
