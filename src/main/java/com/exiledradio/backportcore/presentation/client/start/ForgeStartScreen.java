@@ -84,12 +84,24 @@ public final class ForgeStartScreen {
         DRAWER.ease();
     }
 
+    /** The last picture did not arrive in the window, so it must not be shown. */
+    static boolean lost;
+
     /** One picture from the game's thread. @return true when there is one to show */
     static boolean mainFrame() {
         called = true;
+        lost = false;
         boolean[] drew = new boolean[1];
-        guarded(() -> drew[0] = draw());
-        return drew[0] && !broken;
+        guarded(() -> {
+            // The game may be anywhere in its own work: what could keep a picture from the window is off.
+            GL11.glColorMask(true, true, true, true);
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            GL11.glDisable(GL11.GL_STENCIL_TEST);
+            GL11.glDisable(GL11.GL_COLOR_LOGIC_OP);
+            drew[0] = draw();
+            lost = drew[0] && !DRAWER.arrived(Display.getWidth(), Display.getHeight());
+        });
+        return drew[0] && !broken && !lost;
     }
 
     /** @return true when there is nothing more to draw: it failed, or the screen is a pack's own or an old Forge's */

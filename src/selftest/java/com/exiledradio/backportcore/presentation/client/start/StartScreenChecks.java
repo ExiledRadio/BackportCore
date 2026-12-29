@@ -22,6 +22,20 @@ public final class StartScreenChecks {
     }
 
     public static void eras(Check c) {
+        for (String[] v : new String[][] {{"FCL_NATIVEDIR", "true"}, {"POJAV_RENDERER", "true"}, {"MOJO_X", "true"}, {"MOD_ANDROID_RUNTIME", "true"}, {"PATH", "false"}, {"JAVA_HOME", "false"}}) {
+            c.check("start: " + v[0] + (v[1].equals("true") ? " is" : " is not") + " an Android launcher's", String.valueOf(com.exiledradio.backportcore.asm.StartTick.ofAndroid(v[0])).equals(v[1]), v[1]);
+        }
+        c.check("start: a mark read back in a phone's fewer shades is the mark, another is not", StartDrawer.near(0xF800F8, 0xFF00FF) && !StartDrawer.near(0xEF323D, 0xFF00FF)
+                && !StartDrawer.near(0xBE0003, 0xEF323D), "");
+        BufferedImage logo = new BufferedImage(200, 200, BufferedImage.TYPE_INT_ARGB);
+        c.check("start: an empty logo has no place to look at", StartDrawer.solid(logo) == null, "");
+        for (int y = 40; y < 60; y++) {
+            for (int x = 100; x < 140; x++) {
+                logo.setRGB(x, y, 0xFFFFFFFF);
+            }
+        }
+        float[] at = StartDrawer.solid(logo);
+        c.check("start: the place to look at is within the logo's white", at != null && at[0] * 200 > 100 && at[0] * 200 < 140 && at[1] * 100 > 40 && at[1] * 100 < 60, java.util.Arrays.toString(at));
         String[][] want = {{"1.12.2", "FORGE_1_12"}, {"1.13", "MOJANG_1_13"}, {"1.14", "TEXT_1_14"}, {"1.15.2", "TEXT_1_14"}, {"1.16.4", "TEXT_1_16"},
                 {"1.17", "MOJANG_1_17"}, {"1.19.4", "MOJANG_1_17"}, {"1.20", "WINDOW_1_20"}, {"1.20.5", "WINDOW_1_20"}, {"1.21.4", "WINDOW_1_20"},
                 {"1.21.5", "WINDOW_1_21_5"}, {"1.21.11", "WINDOW_1_21_5"}, {"26.4", "WINDOW_1_21_5"}};

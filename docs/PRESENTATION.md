@@ -257,7 +257,9 @@ change one version made stays made when only a later backport is installed:
 * **The start on Android** (P470, `client.start.MainThreadStart`): the launchers turn Forge's screen off, which draws from a second graphics
   context. There the game's thread draws the same window itself. `StartTick.poll` is called for every class loaded, every ResourceLocation and
   ItemStack made and every mod class Forge reads; it draws when 20 ms are over (longer when a picture is dear). Rules: nothing drawn from
-  `poll` may load a class of the game (the first pictures come from Forge's steps), and all graphics state is put back. On a PC:
+  `poll` may load a class of the game (the first pictures come from Forge's steps), and all graphics state is put back. A phone's window
+  holds nothing of the last picture once it is shown, so a picture is only shown when `StartDrawer.arrived` has read a mark of it back
+  from the window, and none is drawn while a display list is recorded. On a PC:
   `-Dbackportcore.startWindow=main` with `enabled=false` in `config/splash.properties`.
 * **Title screen**: 1.13's fade-in on the first start (panorama at once, the rest over the next second); 1.14's
   Accessibility button (with an icon registered).

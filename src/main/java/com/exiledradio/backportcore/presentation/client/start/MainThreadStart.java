@@ -39,6 +39,8 @@ public final class MainThreadStart {
     private static final int COST = 5;
     private static final int FRAMEBUFFER = 36160;
     private static final int FRAMEBUFFER_BINDING = 36006;
+    /** So many pictures in a row that did not arrive, and the window is left as it is. */
+    private static final int LOST = 40;
     /** Pictures from Forge's own steps before any come from elsewhere. */
     private static final int WARM = 3;
 
@@ -54,6 +56,8 @@ public final class MainThreadStart {
     /** When the last picture was done and how many there were; also for the tests. */
     static volatile long last;
     static volatile int frames;
+    private static int lost;
+    private static int lostNow;
 
     private MainThreadStart() {
     }
@@ -95,7 +99,8 @@ public final class MainThreadStart {
         if (frames == 0) {
             LOGGER.info("The start's window did not show on this Android launcher: {}.", why.isEmpty() ? "Forge gave no step to draw at" : why);
         } else {
-            LOGGER.info("The start's window was drawn by the game's thread, {} pictures of {} ms.", frames, String.format(java.util.Locale.ROOT, "%.1f", cost / 1.0e6));
+            LOGGER.info("The start's window was drawn by the game's thread, {} pictures of {} ms{}.", frames, String.format(java.util.Locale.ROOT, "%.1f", cost / 1.0e6),
+                    lost == 0 ? "" : "; " + lost + " did not arrive and were not shown");
         }
     }
 
@@ -153,11 +158,17 @@ public final class MainThreadStart {
                 cost = frames == 0 ? 0L : frames < WARM ? done - now : (cost * 7 + done - now) / 8;
                 interval = Math.max(SHORTEST, Math.min(LONGEST, cost * COST));
                 last = done;
+                lostNow = 0;
                 if (++frames == WARM) {
                     StartTick.drawWith(MainThreadStart::passing);
                 }
             } else {
                 last = now;
+                if (ForgeStartScreen.lost && ++lost > 0 && ++lostNow >= LOST) {
+                    on = false;
+                    why = "the graphics took none of its pictures";
+                    StartTick.drawWith(null);
+                }
             }
             if (ForgeStartScreen.nothing()) {
                 on = false;
@@ -174,8 +185,18 @@ public final class MainThreadStart {
         }
     }
 
-    /** One picture. Everything it changes of the graphics' state is put back: the game may be in the middle of its own. */
+    /**
+     * One picture. Everything it changes of the graphics' state is put back: the game may be in the middle of its own.
+     *
+     * <p>A phone's window holds nothing of the last picture once it is shown. Showing it again without a whole new one in
+     * it gives whatever the graphics drew last, such as pieces of the launcher's buttons all over (Fold Craft Launcher).
+     * So nothing is drawn while a list of drawing calls is recorded, which would take them, and a picture is only shown
+     * once {@link StartDrawer#arrived} has seen it in the window.
+     */
     private static boolean draw() {
+        if (GL11.glGetInteger(GL11.GL_LIST_INDEX) != 0) {
+            return false;
+        }
         boolean buffers = OpenGlHelper.framebufferSupported;
         boolean shaders = OpenGlHelper.shadersSupported;
         int buffer = buffers ? GL11.glGetInteger(FRAMEBUFFER_BINDING) : 0;
@@ -191,6 +212,7 @@ public final class MainThreadStart {
             GL13.glActiveTexture(GL13.GL_TEXTURE0);
         }
         int texture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        boolean light = light(false);
         boolean drew;
         try {
             drew = ForgeStartScreen.mainFrame();
@@ -199,6 +221,9 @@ public final class MainThreadStart {
             }
         } finally {
             GL11.glBindTexture(GL11.GL_TEXTURE_2D, texture);
+            if (light) {
+                light(true);
+            }
             if (unit != GL13.GL_TEXTURE0) {
                 GL13.glActiveTexture(unit);
             }
@@ -210,6 +235,19 @@ public final class MainThreadStart {
             }
         }
         return drew;
+    }
+
+    /** Turns the light's texture on or off, which would darken the picture. @return whether it was on */
+    private static boolean light(boolean on) {
+        GL13.glActiveTexture(GL13.GL_TEXTURE1);
+        boolean was = GL11.glIsEnabled(GL11.GL_TEXTURE_2D);
+        if (on) {
+            GL11.glEnable(GL11.GL_TEXTURE_2D);
+        } else if (was) {
+            GL11.glDisable(GL11.GL_TEXTURE_2D);
+        }
+        GL13.glActiveTexture(GL13.GL_TEXTURE0);
+        return was;
     }
 
     private static boolean wholeUpdate;

@@ -7,7 +7,7 @@ package com.exiledradio.backportcore.asm;
 public final class StartTick {
 
     /**
-     * True on the Android launchers (PojavLauncher, MojoLauncher and those made from them). They turn Forge's own start
+     * True on the Android launchers (PojavLauncher, MojoLauncher, Fold Craft Launcher and those made from them). They turn Forge's own start
      * screen off, as their graphics have one context only. {@code -Dbackportcore.startWindow=main} acts as one, for tests.
      */
     public static final boolean ANDROID = android();
@@ -27,7 +27,7 @@ public final class StartTick {
                 return true;
             }
             for (String name : System.getenv().keySet()) {
-                if (name.startsWith("POJAV") || name.startsWith("MOJO_") || name.equals("MOD_ANDROID_RUNTIME")) {
+                if (ofAndroid(name)) {
                     return true;
                 }
             }
@@ -35,6 +35,11 @@ public final class StartTick {
             // Then it stays as it is.
         }
         return false;
+    }
+
+    /** @return whether an Android launcher sets this environment variable; {@code FCL_} is Fold Craft Launcher's */
+    public static boolean ofAndroid(String name) {
+        return name.startsWith("POJAV") || name.startsWith("MOJO_") || name.startsWith("FCL_") || name.equals("MOD_ANDROID_RUNTIME");
     }
 
     public static void drawWith(Runnable r) {

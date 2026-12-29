@@ -6,7 +6,7 @@
     server's list (`presentation.client.MobCounts`).
 *   Fixed: with Forge's start screen turned off (`enabled=false` in `config/splash.properties`, which PojavLauncher writes before every
     start) the Mojang screen after loading did not show: `PackScreen` took it for a pack's own start screen.
-*   Android launchers (PojavLauncher, MojoLauncher): the start's window shows there too (P470, `MainThreadStart`). They have one graphics
+*   Android launchers (PojavLauncher, MojoLauncher, Fold Craft Launcher): the start's window shows there too (P470, `MainThreadStart`). They have one graphics
     context, so the game's own thread draws it, between two classes, resources or Forge steps; the bars and anvil never jump (`StartDrawer.ease`).
     Two starts in a row that end early turn it off for one start, and for good if that one gets through (`StartGuard`).
 

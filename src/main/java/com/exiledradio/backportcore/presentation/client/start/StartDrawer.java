@@ -95,12 +95,99 @@ final class StartDrawer {
         loadLogo(version, false);
     }
 
+    // ---- Whether a picture is in the window (MainThreadStart) ----
+
+    private static final int[] MARKS = {0xFF00FF, 0x00FF00, 0x0000FF, 0xFFFF00, 0x00FFFF};
+    private static final int RELOADS = 5;
+    private final java.nio.ByteBuffer pixel = BufferUtils.createByteBuffer(64);
+    private int mark;
+    private int reloads;
+    private int ground = RED;
+    /** A place of the logo that is white all around, as parts of its left half; null for a logo without one. */
+    private float[] solid;
+    /** Where that place is in the last picture, from the window's lower left, or below 0. */
+    private int solidX = -1;
+    private int solidY = -1;
+
+    /**
+     * Draws a mark into the lower left corner after all else, another color each time, and reads it back. Then the corner
+     * is covered again. When the logo is not where it was drawn, its texture is made anew for the next picture.
+     *
+     * @return whether what was drawn is in the window
+     */
+    boolean arrived(int w, int h) {
+        this.mark = (this.mark + 1) % MARKS.length;
+        GL11.glViewport(0, 0, w, h);
+        ortho(w, h);
+        fill(0, h - 4, 4, h, MARKS[this.mark], 1F);
+        if (!near(read(1, 1), MARKS[this.mark])) {
+            return false;
+        }
+        if (this.solidX >= 0 && this.solidY >= 0 && this.solidX < w && this.solidY < h && !near(read(this.solidX, this.solidY), 0xFFFFFF)
+                && this.reloads < RELOADS) {
+            this.reloads++;
+            // Not deleted: the names may be another's by now.
+            this.logo = this.smallLogo = this.font = this.anvil = 0;
+            this.glyphs = null;
+            this.logoPath = null;
+        }
+        fill(0, h - 4, 4, h, this.ground, 1F);
+        return true;
+    }
+
+    private int read(int x, int y) {
+        this.pixel.clear();
+        GL11.glReadPixels(x, y, 1, 1, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, this.pixel);
+        return (this.pixel.get(0) & 255) << 16 | (this.pixel.get(1) & 255) << 8 | this.pixel.get(2) & 255;
+    }
+
+    /** A phone's window may keep fewer shades than were drawn. */
+    static boolean near(int a, int b) {
+        for (int c = 0; c < 24; c += 8) {
+            if (Math.abs((a >> c & 255) - (b >> c & 255)) > 40) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** @return a place in the left half (the upper one of the file) with nothing but the logo's white around it, in parts of that half */
+    static float[] solid(BufferedImage img) {
+        int w = img.getWidth();
+        int h = img.getHeight() / 2;
+        int r = Math.max(1, w / 100);
+        for (int y = r; y < h - r; y += r) {
+            next:
+            for (int x = r; x < w - r; x += r) {
+                for (int i = -r; i <= r; i++) {
+                    for (int j = -r; j <= r; j++) {
+                        int argb = img.getRGB(x + i, y + j);
+                        if (argb >>> 24 < 250 || !near(argb, 0xFFFFFF)) {
+                            continue next;
+                        }
+                    }
+                }
+                return new float[] {(x + 0.5F) / w, (y + 0.5F) / h};
+            }
+        }
+        return null;
+    }
+
+    /** The logo's left half was drawn into this part of the window, in pixels from the upper left. */
+    private void logoAt(double x, double y, double width, double height, int h) {
+        if (this.solid != null) {
+            this.solidX = (int) (x + this.solid[0] * width);
+            this.solidY = h - 1 - (int) (y + this.solid[1] * height);
+        }
+    }
+
     // ---- What a version shows ----
 
     /** The start itself, while the mods and the game load. */
     void start(StartEra era, GameVersion version, boolean dark, int w, int h, int guiScale, StartProgress p, String forge, long now)
             throws IOException {
         boolean game = p.game();
+        this.solidX = this.solidY = -1;
         if (this.eased) {
             motion(now);
             loadAll(version);
@@ -200,6 +287,9 @@ final class StartDrawer {
             loadLogo(version, true);
             texture(this.smallLogo, (WIDTH - 512) / 2, 96, (WIDTH + 512) / 2, 96 + 128, 0F, 0F, 1F, 1F, white,
                     Math.min((now - this.logoSince) / 50L * 10L, 255L) / 255F * fade);
+            if (now - this.logoSince > 1500L && fade >= 1F) {
+                logoAt(left + (WIDTH - 512) / 2 * scale, top + 96 * scale, 256 * scale, 128 * scale, h);
+            }
         }
         GL11.glViewport(0, 0, w, h);
     }
@@ -282,6 +372,7 @@ final class StartDrawer {
         float in = 0.0625F / 120F;
         texture(this.logo, cx - half, top, cx, top + (int) unit, -in, 0F, 1F - in, 0.5F, 0xFFFFFF, 1F);
         texture(this.logo, cx, top, cx + half, top + (int) unit, in, 0.5F, 1F + in, 1F, 0xFFFFFF, 1F);
+        logoAt((cx - half + in * half) * (double) scale, top * (double) scale, half * (double) scale, (int) unit * (double) scale, h);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         int x1 = gw / 2 - half;
         int x2 = gw / 2 + half;
@@ -299,11 +390,12 @@ final class StartDrawer {
 
     // ---- Pieces ----
 
-    private static void background(StartEra era, boolean dark, int w, int h, float fade) {
+    private void background(StartEra era, boolean dark, int w, int h, float fade) {
         GL11.glViewport(0, 0, w, h);
         ortho(w, h);
         boolean white = era == StartEra.MOJANG_1_13 || era == StartEra.TEXT_1_14;
-        fill(0, 0, w, h, white ? 0xFFFFFF : dark ? 0x000000 : RED, fade);
+        this.ground = white ? 0xFFFFFF : dark ? 0x000000 : RED;
+        fill(0, 0, w, h, this.ground, fade);
     }
 
     private static void ortho(double w, double h) {
@@ -456,6 +548,9 @@ final class StartDrawer {
 
     private void loadLogo(GameVersion version, boolean small) throws IOException {
         String path = logoOf(version);
+        if (this.eased && !path.equals(this.logoPath)) {
+            this.solid = version.isAtLeast("1.16") ? solid(image(path)) : null;
+        }
         if (!path.equals(this.logoPath)) {
             delete(this.logo);
             delete(this.smallLogo);
