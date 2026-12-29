@@ -1,5 +1,11 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.Presentation;
 
@@ -12,11 +18,6 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
-
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 
 /**
  * 26.3's Right Click Emulation ({@link Presentation#CTRL_CLICK_RIGHT_CLICK}, macOS only; SDL's
@@ -31,6 +32,9 @@ import java.lang.reflect.Method;
  */
 @SideOnly(Side.CLIENT)
 public final class RightClickEmulation {
+
+    /** 1.12.2's key code of a mouse button is the button less this. */
+    private static final int MOUSE_KEYS = 100;
 
     private static final int LEFT = 0;
     private static final int RIGHT = 1;
@@ -60,10 +64,10 @@ public final class RightClickEmulation {
         }
         event.setCanceled(true);
         Minecraft mc = Minecraft.getMinecraft();
-        KeyBinding.setKeyBindState(RIGHT - 100, down);
+        KeyBinding.setKeyBindState(RIGHT - MOUSE_KEYS, down);
         if (mc.currentScreen == null) {
             if (down) {
-                KeyBinding.onTick(RIGHT - 100);
+                KeyBinding.onTick(RIGHT - MOUSE_KEYS);
                 if (!mc.inGameHasFocus) {
                     mc.setIngameFocus();
                 }

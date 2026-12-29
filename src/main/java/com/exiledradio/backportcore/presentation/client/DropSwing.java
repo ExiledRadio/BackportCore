@@ -1,5 +1,8 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 
 import net.minecraft.client.Minecraft;
@@ -11,8 +14,6 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
 
 /**
  * The arm swings when you drop an item, as in today's game.
@@ -32,6 +33,9 @@ import org.lwjgl.input.Mouse;
 @SideOnly(Side.CLIENT)
 public final class DropSwing {
 
+    /** 1.12.2's key code of a mouse button is the button less this. */
+    private static final int MOUSE_KEYS = 100;
+
     /** For the client self-test: swings started by a drop. */
     private static volatile int swings;
 
@@ -46,7 +50,7 @@ public final class DropSwing {
     public void onMouse(InputEvent.MouseInputEvent event) {
         int button = Mouse.getEventButton();
         if (button >= 0 && Mouse.getEventButtonState()) {
-            dropKey(button - 100);
+            dropKey(button - MOUSE_KEYS);
         }
     }
 

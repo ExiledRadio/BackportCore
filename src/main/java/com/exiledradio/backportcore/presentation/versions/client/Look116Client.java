@@ -1,13 +1,20 @@
 package com.exiledradio.backportcore.presentation.versions.client;
 
-import com.exiledradio.backportcore.presentation.client.MobCounts;
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.opengl.GL11;
+
+import java.lang.reflect.Field;
+import java.util.Set;
+
 import com.exiledradio.backportcore.presentation.Contribution;
 import com.exiledradio.backportcore.presentation.LegacyCopies;
 import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.client.DebugText;
+import com.exiledradio.backportcore.presentation.client.MobCounts;
 import com.exiledradio.backportcore.presentation.client.PresentationHooks;
 import com.exiledradio.backportcore.presentation.versions.Look116;
+
 import net.minecraft.block.Block;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -38,10 +45,6 @@ import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
-import org.lwjgl.input.Keyboard;
-
-import java.lang.reflect.Field;
-import java.util.Set;
 
 /**
  * The client side of {@code versions.Look116}: 1.16's look and feel that Backport Core owns since 1.4.7 (moved out of
@@ -290,7 +293,7 @@ public final class Look116Client {
         mc.getTextureManager().bindTexture(NAUSEA);
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
-        buffer.begin(7, DefaultVertexFormats.POSITION_TEX);
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
         buffer.pos(x, y + h, -90.0).tex(0.0, 1.0).endVertex();
         buffer.pos(x + w, y + h, -90.0).tex(1.0, 1.0).endVertex();
         buffer.pos(x + w, y, -90.0).tex(1.0, 0.0).endVertex();

@@ -1,5 +1,12 @@
 package com.exiledradio.backportcore.locator.client;
 
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+import javax.annotation.Nullable;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.hud.HudCompat;
 import com.exiledradio.backportcore.locator.LocatorBar;
@@ -27,12 +34,6 @@ import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import javax.annotation.Nullable;
-import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * 1.21.6's locator bar, the client's half ({@code LocatorBarRenderer}, {@code Gui.nextContextualInfoState}): while the
@@ -218,7 +219,7 @@ public final class LocatorBarClient {
         font.drawString(text, x - 1, y, 0);
         font.drawString(text, x, y + 1, 0);
         font.drawString(text, x, y - 1, 0);
-        font.drawString(text, x, y, 8453920);
+        font.drawString(text, x, y, 0x80FF20);
     }
 
     /** @return the dots drawn */

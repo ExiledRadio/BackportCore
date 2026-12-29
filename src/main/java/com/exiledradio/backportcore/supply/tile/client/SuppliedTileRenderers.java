@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.supply.tile.client;
 
+import org.lwjgl.opengl.GL11;
+
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
@@ -54,7 +56,7 @@ public final class SuppliedTileRenderers {
     }
 
     private static void destroyTexture(boolean begin, float sx, float sy) {
-        GlStateManager.matrixMode(5890);
+        GlStateManager.matrixMode(GL11.GL_TEXTURE);
         if (begin) {
             GlStateManager.pushMatrix();
             GlStateManager.scale(sx, sy, 1.0F);
@@ -62,7 +64,7 @@ public final class SuppliedTileRenderers {
         } else {
             GlStateManager.popMatrix();
         }
-        GlStateManager.matrixMode(5888);
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
     }
 
     // ---- copper chests
@@ -134,7 +136,7 @@ public final class SuppliedTileRenderers {
 
     static void drawChest(ChestModel model, EnumFacing facing, float open, double x, double y, double z) {
         GlStateManager.enableDepth();
-        GlStateManager.depthFunc(515);
+        GlStateManager.depthFunc(GL11.GL_LEQUAL);
         GlStateManager.depthMask(true);
         GlStateManager.pushMatrix();
         GlStateManager.enableRescaleNormal();

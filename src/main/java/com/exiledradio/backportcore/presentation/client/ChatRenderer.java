@@ -1,5 +1,12 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import java.lang.reflect.Field;
+import java.util.Deque;
+import java.util.List;
+import java.util.concurrent.ConcurrentLinkedDeque;
+
+import javax.annotation.Nullable;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.Presentation;
 
@@ -25,12 +32,6 @@ import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-import javax.annotation.Nullable;
-import java.lang.reflect.Field;
-import java.util.Deque;
-import java.util.List;
-import java.util.concurrent.ConcurrentLinkedDeque;
-
 /**
  * The chat as the newest installed version draws it, through patches P13 and P14: 1.12.2's {@code GuiNewChat} with
  * 1.14's Text Background Opacity (the background no longer follows the text's opacity) and Text Background
@@ -43,6 +44,8 @@ import java.util.concurrent.ConcurrentLinkedDeque;
 @SideOnly(Side.CLIENT)
 public final class ChatRenderer {
 
+    /** A new line fades out over this long. */
+    private static final int SHOWN_TICKS = 200;
     private static Field drawnLines;
     private static Field scrollPos;
     private static Field isScrolled;
@@ -91,7 +94,7 @@ public final class ChatRenderer {
 
     /** 1.16.5's {@code getTimeFactor}. */
     private static double timeFactor(int age) {
-        double d = 1.0 - age / 200.0;
+        double d = 1.0 - age / (double) SHOWN_TICKS;
         d = MathHelper.clamp(d * 10.0, 0.0, 1.0);
         return d * d;
     }
@@ -143,7 +146,7 @@ public final class ChatRenderer {
                 continue;
             }
             int age = updateCounter - line.getUpdatedCounter();
-            if (age < 200 || open) {
+            if (age < SHOWN_TICKS || open) {
                 double fade = open ? 1.0 : timeFactor(age);
                 int text = (int) (255.0 * fade * textOpacity);
                 int back = (int) (255.0 * fade * backOpacity);
@@ -178,9 +181,9 @@ public final class ChatRenderer {
             int size = page * page / all;
             if (all != page) {
                 int alpha = top > 0 ? 170 : 96;
-                int color = scrolled ? 13382451 : 3355562;
+                int color = scrolled ? 0xCC3333 : 0x3333AA;
                 Gui.drawRect(0, -top, 2, -top - size, color + (alpha << 24));
-                Gui.drawRect(2, -top, 1, -top - size, 13421772 + (alpha << 24));
+                Gui.drawRect(2, -top, 1, -top - size, 0xCCCCCC + (alpha << 24));
             }
         }
         GlStateManager.popMatrix();

@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.presentation.client;
 
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.opengl.GL11;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
@@ -81,6 +82,11 @@ public final class CreateWorldTabs {
 
     /** For the self-test: frames drawn, and the last tooltip shown. */
     private static volatile int frames;
+
+    /** The Game and More tabs are one column this wide, the World tab a grid of two; both are laid out for this height. */
+    private static final int COLUMN_WIDTH = 210;
+    private static final int GRID_WIDTH = 310;
+    private static final int CONTENT_HEIGHT = 117;
 
     private static boolean broken;
 
@@ -356,19 +362,19 @@ public final class CreateWorldTabs {
         GuiButton mode = button(btnGameMode, gui);
         GuiButton cheats = button(btnAllowCommands, gui);
         boolean game = st.tab == GAME;
-        int gx = (int) (0.5F * (w - 210));
-        int gy = top + (int) (TAB_ALIGN_Y * (area - 117));
+        int gx = (int) (0.5F * (w - COLUMN_WIDTH));
+        int gy = top + (int) (TAB_ALIGN_Y * (area - CONTENT_HEIGHT));
         int labelled = Math.max(font.getStringWidth(I18n.format("selectWorld.enterName")), 208);
-        st.nameLabelX = gx + (int) (0.5F * (210 - labelled));
+        st.nameLabelX = gx + (int) (0.5F * (COLUMN_WIDTH - labelled));
         st.nameLabelY = gy;
         st.nameBoxX = st.nameLabelX;
         st.nameBoxY = gy + 13;
         box((GuiTextField) get(nameField, gui), game, st.nameBoxX, st.nameBoxY, 208);
-        place(mode, gx, gy + 41, 210, game);
+        place(mode, gx, gy + 41, COLUMN_WIDTH, game);
         mode.enabled = !debug;
-        place(st.difficultyButton, gx, gy + 69, 210, game);
+        place(st.difficultyButton, gx, gy + 69, COLUMN_WIDTH, game);
         st.difficultyButton.enabled = !isHardcore;
-        place(cheats, gx, gy + 97, 210, game);
+        place(cheats, gx, gy + 97, COLUMN_WIDTH, game);
         cheats.enabled = !isHardcore && !debug;
     }
 
@@ -380,8 +386,8 @@ public final class CreateWorldTabs {
         GuiButton type = button(btnMapType, gui);
         GuiButton customize = button(btnCustomizeType, gui);
         boolean world = st.tab == WORLD;
-        int wx = (int) (0.5F * (w - 310));
-        int wy = top + (int) (TAB_ALIGN_Y * (area - 117));
+        int wx = (int) (0.5F * (w - GRID_WIDTH));
+        int wy = top + (int) (TAB_ALIGN_Y * (area - CONTENT_HEIGHT));
         place(type, wx, wy, 150, world);
         place(customize, wx + 160, wy, 150, world);
         customize.enabled = !debug && worldType(gui).isCustomizable();
@@ -390,9 +396,9 @@ public final class CreateWorldTabs {
         box((GuiTextField) get(seedField, gui), world, wx, wy + 41, 308);
         // SwitchGrid: a spacer row, then each switch 4 below the last, 44 wide at the right.
         st.switchY = wy + 69 + 4;
-        place(features, wx + 310 - 44, st.switchY, 44, world);
+        place(features, wx + GRID_WIDTH - 44, st.switchY, 44, world);
         features.enabled = !debug && worldType(gui) != WorldType.CUSTOMIZED;
-        place(bonus, wx + 310 - 44, st.switchY + 24, 44, world);
+        place(bonus, wx + GRID_WIDTH - 44, st.switchY + 24, 44, world);
         bonus.enabled = !isHardcore && !debug;
     }
 
@@ -414,14 +420,14 @@ public final class CreateWorldTabs {
         for (GuiButton b : others) {
             height += 8 + b.height;
         }
-        int mx = (int) (0.5F * (gui.width - 210));
+        int mx = (int) (0.5F * (gui.width - COLUMN_WIDTH));
         int y = top + (int) (TAB_ALIGN_Y * (area - height));
         if (st.gameRules != null) {
-            place(st.gameRules, mx, y, 210, more);
+            place(st.gameRules, mx, y, COLUMN_WIDTH, more);
             y += 28;
         }
         if (st.dataPacks != null) {
-            place(st.dataPacks, mx, y, 210, more);
+            place(st.dataPacks, mx, y, COLUMN_WIDTH, more);
             y += 28;
         }
         for (GuiButton b : others) {
@@ -430,7 +436,7 @@ public final class CreateWorldTabs {
                 if (was != null) {
                     b.visible = was;
                 }
-                b.x = mx + (int) (0.5F * (210 - b.width));
+                b.x = mx + (int) (0.5F * (COLUMN_WIDTH - b.width));
                 b.y = y;
             } else if (b.visible) {
                 st.hidden.put(b, Boolean.TRUE);
@@ -633,7 +639,7 @@ public final class CreateWorldTabs {
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
-        buffer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
         double u0 = x / 32.0;
         double v0 = y / 32.0;
         double u1 = (x + width) / 32.0;

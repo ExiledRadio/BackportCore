@@ -1,5 +1,12 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.GL11;
+
+import java.io.IOException;
+import java.util.Collections;
+import java.util.List;
+
 import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
@@ -17,12 +24,6 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.GL11;
-
-import java.io.IOException;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * The multiplayer warning ({@code SafetyScreen} over {@code WarningScreen}) before the server list, in the newest
@@ -247,7 +248,7 @@ public final class MultiplayerWarningScreen extends GuiScreen {
                     drawCenteredString(mc.fontRenderer, "✔", this.x + 10, this.y + 6, 0xFFFFFF);
                 }
             }
-            drawString(mc.fontRenderer, this.displayString, this.x + 24, this.y + (this.height - 8) / 2, 14737632);
+            drawString(mc.fontRenderer, this.displayString, this.x + 24, this.y + (this.height - 8) / 2, 0xE0E0E0);
         }
     }
 }

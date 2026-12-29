@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import java.util.List;
+
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 import com.exiledradio.backportcore.presentation.option.OptionStore;
 
@@ -13,8 +15,6 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import java.util.List;
 
 /**
  * 26.3's GUI Scale for the debug overlay (Debug Options' footer, {@code Options.debugGuiScale}): Unchanged (-1) draws F3
@@ -134,8 +134,8 @@ public final class DebugScale {
             if (msg == null) {
                 continue;
             }
-            Gui.drawRect(1, top - 1, 2 + font.getStringWidth(msg) + 1, top + font.FONT_HEIGHT - 1, -1873784752);
-            font.drawString(msg, 2, top, 14737632);
+            Gui.drawRect(1, top - 1, 2 + font.getStringWidth(msg) + 1, top + font.FONT_HEIGHT - 1, 0x90505050);
+            font.drawString(msg, 2, top, 0xE0E0E0);
             top += font.FONT_HEIGHT;
         }
         top = 2;
@@ -145,8 +145,8 @@ public final class DebugScale {
             }
             int w = font.getStringWidth(msg);
             int x = width - 2 - w;
-            Gui.drawRect(x - 1, top - 1, x + w + 1, top + font.FONT_HEIGHT - 1, -1873784752);
-            font.drawString(msg, x, top, 14737632);
+            Gui.drawRect(x - 1, top - 1, x + w + 1, top + font.FONT_HEIGHT - 1, 0x90505050);
+            font.drawString(msg, x, top, 0xE0E0E0);
             top += font.FONT_HEIGHT;
         }
     }

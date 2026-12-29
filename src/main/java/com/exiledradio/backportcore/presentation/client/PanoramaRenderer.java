@@ -1,5 +1,19 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
+import org.lwjgl.util.glu.Project;
+
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
+import java.lang.ref.WeakReference;
+import java.util.List;
+import java.util.Random;
+
+import javax.annotation.Nullable;
+import javax.imageio.ImageIO;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.presentation.LookArea;
@@ -28,18 +42,6 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
-import org.lwjgl.util.glu.Project;
-
-import javax.annotation.Nullable;
-import javax.imageio.ImageIO;
-import java.awt.image.BufferedImage;
-import java.io.File;
-import java.io.IOException;
-import java.lang.ref.WeakReference;
-import java.util.List;
-import java.util.Random;
 
 /**
  * The title screen's panorama as 1.13 and later draw it ({@code RenderSkyboxCube} and {@code RenderSkybox} in
@@ -321,17 +323,17 @@ public final class PanoramaRenderer {
             blurTarget.framebufferClear();
             blurTarget.bindFramebuffer(true);
             render(menu);
-            GlStateManager.matrixMode(5889);
+            GlStateManager.matrixMode(GL11.GL_PROJECTION);
             GlStateManager.pushMatrix();
-            GlStateManager.matrixMode(5888);
+            GlStateManager.matrixMode(GL11.GL_MODELVIEW);
             GlStateManager.pushMatrix();
             blur.render(mc.getRenderPartialTicks());
             OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, previous);
             GlStateManager.viewport(0, 0, w, h);
             blurTarget.framebufferRenderExt(w, h, true);
-            GlStateManager.matrixMode(5889);
+            GlStateManager.matrixMode(GL11.GL_PROJECTION);
             GlStateManager.popMatrix();
-            GlStateManager.matrixMode(5888);
+            GlStateManager.matrixMode(GL11.GL_MODELVIEW);
             GlStateManager.popMatrix();
             GlStateManager.enableTexture2D();
             GlStateManager.disableDepth();
@@ -391,11 +393,11 @@ public final class PanoramaRenderer {
     static void drawCube(Minecraft mc, ResourceLocation[] faces, float pitch, float yaw, float alpha) {
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
-        GlStateManager.matrixMode(5889);
+        GlStateManager.matrixMode(GL11.GL_PROJECTION);
         GlStateManager.pushMatrix();
         GlStateManager.loadIdentity();
         Project.gluPerspective(85.0F, (float) mc.displayWidth / (float) Math.max(1, mc.displayHeight), 0.05F, 10.0F);
-        GlStateManager.matrixMode(5888);
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
         GlStateManager.pushMatrix();
         GlStateManager.loadIdentity();
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
@@ -415,7 +417,7 @@ public final class PanoramaRenderer {
             GlStateManager.rotate(yaw, 0.0F, 1.0F, 0.0F);
             for (int face = 0; face < 6; ++face) {
                 mc.getTextureManager().bindTexture(faces[face]);
-                buffer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+                buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
                 int a = Math.round(255.0F * alpha) / (pass + 1);
                 switch (face) {
                     case 0:
@@ -462,9 +464,9 @@ public final class PanoramaRenderer {
         }
         buffer.setTranslation(0.0D, 0.0D, 0.0D);
         GlStateManager.colorMask(true, true, true, true);
-        GlStateManager.matrixMode(5889);
+        GlStateManager.matrixMode(GL11.GL_PROJECTION);
         GlStateManager.popMatrix();
-        GlStateManager.matrixMode(5888);
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
         GlStateManager.popMatrix();
         GlStateManager.depthMask(true);
         GlStateManager.enableCull();

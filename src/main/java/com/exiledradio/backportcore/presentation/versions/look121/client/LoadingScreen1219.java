@@ -1,5 +1,9 @@
 package com.exiledradio.backportcore.presentation.versions.look121.client;
 
+import org.lwjgl.opengl.GL11;
+
+import javax.annotation.Nullable;
+
 import com.exiledradio.backportcore.presentation.LoadingStatus;
 import com.exiledradio.backportcore.presentation.SpawnProgress;
 import com.exiledradio.backportcore.presentation.client.LoadingScreens;
@@ -16,8 +20,6 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.client.resources.I18n;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import javax.annotation.Nullable;
 
 /**
  * 1.21.9's world-loading screen ({@code LevelLoadingScreen}), Backport Core's {@code SPAWN_VIEW_1_21_9} revision:
@@ -77,7 +79,7 @@ public final class LoadingScreen1219 implements LoadingScreens.Drawer {
         GlStateManager.disableBlend();
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
-        buffer.begin(7, DefaultVertexFormats.POSITION_COLOR);
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
         for (int gx = 0; gx < side; gx++) {
             for (int gz = 0; gz < side; gz++) {
                 int rgb = color(SpawnProgress.status(gx - radius, gz - radius));
