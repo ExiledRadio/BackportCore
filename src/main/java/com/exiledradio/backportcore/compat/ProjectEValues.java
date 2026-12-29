@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.smithing.SmithingTemplates;
 import com.exiledradio.backportcore.smithing.SmithingUpgrades;
 import com.exiledradio.backportcore.structure.ModernItems;
 import com.exiledradio.backportcore.util.ModOwner;
+import com.exiledradio.backportcore.util.ResourceIds;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
@@ -253,7 +254,7 @@ public final class ProjectEValues {
     }
 
     private static List<ItemStack> named(Map<String, List<ItemStack>> ours, String name) {
-        List<ItemStack> stacks = ours.get(name.indexOf(':') < 0 ? "minecraft:" + name : name);
+        List<ItemStack> stacks = ours.get(ResourceIds.full(name));
         return stacks == null ? new ArrayList<ItemStack>() : stacks;
     }
 

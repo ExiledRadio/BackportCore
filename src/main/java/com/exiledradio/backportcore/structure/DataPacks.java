@@ -16,11 +16,11 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 
+import org.apache.commons.io.IOUtils;
+
 import javax.annotation.Nullable;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -201,7 +201,7 @@ public final class DataPacks {
                 for (String n : names) {
                     if (n.startsWith(base + "data/")) {
                         try (InputStream in = zip.getInputStream(zip.getEntry(n))) {
-                            this.files.put(n.substring(base.length()), readAll(in));
+                            this.files.put(n.substring(base.length()), IOUtils.toByteArray(in));
                         }
                     }
                 }
@@ -227,16 +227,6 @@ public final class DataPacks {
             Collections.sort(out);
             return out;
         }
-    }
-
-    static byte[] readAll(InputStream in) throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int n;
-        while ((n = in.read(buf)) > 0) {
-            out.write(buf, 0, n);
-        }
-        return out.toByteArray();
     }
 
     /** A data pack with overlays: the overlays' files over the base's, the last overlay on top. */

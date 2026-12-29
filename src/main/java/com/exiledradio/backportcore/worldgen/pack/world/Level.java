@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.world;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.biome.BiomeSet;
 import com.exiledradio.backportcore.worldgen.pack.biome.ChunkBiomes;
 import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
@@ -62,7 +63,7 @@ public final class Level {
         this.height = height;
         this.biomes = new BiomeSet(data);
         this.features = new Features(data);
-        String type = Fns.id(generator.get("type").getAsString());
+        String type = ResourceIds.full(generator.get("type").getAsString());
         if (type.equals("minecraft:noise")) {
             this.settings = Settings.read(generator.get("settings"), data);
             this.source = Source.read(biomes(generator), this.biomes, data);

@@ -12,6 +12,7 @@ import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.structure.Structures;
 import com.exiledradio.backportcore.tag.Tags;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -570,7 +571,7 @@ public final class ModernLoot {
 
     /** @return 1.12.2's stack for an item id as a pack of this format names it (count 1), or EMPTY */
     public static ItemStack item(String id, @Nullable PackFormat format) {
-        String name = id.indexOf(':') < 0 ? "minecraft:" + id : id;
+        String name = ResourceIds.full(id);
         Entry today = format == null ? Catalog.item(name) : Catalog.at(format).item(name);
         if (today != null) {
             ItemStack s = Tags.modernStack(today.id);
@@ -586,7 +587,7 @@ public final class ModernLoot {
 
     @Nullable
     static Enchantment enchantment(String id) {
-        String name = id.indexOf(':') < 0 ? "minecraft:" + id : id;
+        String name = ResourceIds.full(id);
         if ("minecraft:sweeping_edge".equals(name)) {
             name = "minecraft:sweeping";
         }
@@ -1125,7 +1126,7 @@ public final class ModernLoot {
     }
 
     private static boolean isLooting(String id) {
-        return "minecraft:looting".equals(id.indexOf(':') < 0 ? "minecraft:" + id : id);
+        return "minecraft:looting".equals(ResourceIds.full(id));
     }
 
     /** {@code entity_properties}: today's entity predicate ({@link com.exiledradio.backportcore.predicate.ModernPredicates#entity}). */
@@ -1604,7 +1605,7 @@ public final class ModernLoot {
         JsonObject e = effects.get(ctx.random.nextInt(effects.size())).getAsJsonObject();
         JsonObject effect = new JsonObject();
         String id = string(e, "type", "");
-        Potion p = Potion.getPotionFromResourceLocation(id.indexOf(':') < 0 ? "minecraft:" + id : id);
+        Potion p = Potion.getPotionFromResourceLocation(ResourceIds.full(id));
         // Seconds, made ticks unless the effect is instant (saturation), as SetStewEffectFunction does.
         int seconds = intOf(e.get("duration"), ctx, 8);
         effect.addProperty("id", id);
@@ -1745,7 +1746,7 @@ public final class ModernLoot {
     /** @return a potion by today's id: 1.12.2's, else a family member's of the same name; null for neither */
     @Nullable
     public static PotionType potion(String id) {
-        String name = id.indexOf(':') < 0 ? "minecraft:" + id : id;
+        String name = ResourceIds.full(id);
         // The registry gives "empty" for a name it lacks, never null.
         ResourceLocation key = location(name);
         PotionType p = PotionType.REGISTRY.containsKey(key) ? PotionType.REGISTRY.getObject(key) : null;
@@ -1771,7 +1772,7 @@ public final class ModernLoot {
      */
     @Nullable
     public static ItemStack withPotion(ItemStack stack, String id) {
-        String name = id.indexOf(':') < 0 ? "minecraft:" + id : id;
+        String name = ResourceIds.full(id);
         PotionType type = potion(name);
         List<PotionEffect> effects = type == null ? effectsOnly(name) : null;
         if (type == null && effects == null) {

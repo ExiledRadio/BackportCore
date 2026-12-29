@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.gen;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.density.Anchor;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.noise.M;
@@ -78,7 +79,7 @@ public final class Numbers {
     }
 
     private static String type(JsonObject o) {
-        String id = Fns.id(o.get("type").getAsString());
+        String id = ResourceIds.full(o.get("type").getAsString());
         return id.substring(id.indexOf(':') + 1);
     }
 

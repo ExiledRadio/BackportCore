@@ -15,6 +15,7 @@ import com.exiledradio.backportcore.mcfunction.Source;
 import com.exiledradio.backportcore.mcfunction.arg.Dimensions;
 import com.exiledradio.backportcore.mcfunction.arg.Ids;
 import com.exiledradio.backportcore.mcfunction.arg.Misc;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
@@ -105,20 +106,16 @@ public final class TimeCommands {
     }
 
     private static Timeline read(JsonObject o) {
-        String clock = o.has("clock") ? full(o.get("clock").getAsString()) : OVERWORLD;
+        String clock = o.has("clock") ? ResourceIds.full(o.get("clock").getAsString()) : OVERWORLD;
         Timeline t = new Timeline(clock, o.has("period_ticks") ? o.get("period_ticks").getAsInt() : 0);
         if (o.has("time_markers") && o.get("time_markers").isJsonObject()) {
             for (Map.Entry<String, JsonElement> m : o.getAsJsonObject("time_markers").entrySet()) {
                 JsonElement v = m.getValue();
                 int ticks = v.isJsonObject() ? v.getAsJsonObject().get("ticks").getAsInt() : v.getAsInt();
-                t.markers.put(full(m.getKey()), ticks);
+                t.markers.put(ResourceIds.full(m.getKey()), ticks);
             }
         }
         return t;
-    }
-
-    static String full(String id) {
-        return id.indexOf(':') < 0 ? "minecraft:" + id : id;
     }
 
     /** A time marker of this clock: its ticks and period, from any timeline that has it. */
@@ -217,7 +214,7 @@ public final class TimeCommands {
     }
 
     static String clockArg(CommandContext<Source> ctx) throws CommandSyntaxException {
-        String id = full(Ids.id(ctx, "clock").toString());
+        String id = ResourceIds.full(Ids.id(ctx, "clock").toString());
         if (!id.equals(OVERWORLD) && !id.equals(THE_END) && PackFiles.find(new String[] {"world_clock"}, id) == null) {
             throw UNKNOWN_CLOCK.create(id);
         }
@@ -257,7 +254,7 @@ public final class TimeCommands {
     private static <T extends ArgumentBuilder<Source, T>> T clockNodes(T node, ArgumentBuilder<Source, ?> set, ArgumentBuilder<Source, ?> query,
             ClockGetter clock) {
         set.then(argument("time", Misc.time(0)).executes(ctx -> setTotal(ctx, clock.get(ctx), ctx.getArgument("time", Integer.class))))
-                .then(argument("timemarker", Ids.id()).executes(ctx -> setMarker(ctx, clock.get(ctx), full(Ids.id(ctx, "timemarker").toString()))));
+                .then(argument("timemarker", Ids.id()).executes(ctx -> setMarker(ctx, clock.get(ctx), ResourceIds.full(Ids.id(ctx, "timemarker").toString()))));
         query.then(literal("time").executes(ctx -> {
             String c = clock.get(ctx);
             int t = wrap(ticks(ctx.getSource().server));
@@ -328,7 +325,7 @@ public final class TimeCommands {
     }
 
     private static int queryTimeline(CommandContext<Source> ctx, String clock, boolean repetitions) throws CommandSyntaxException {
-        String id = full(Ids.id(ctx, "timeline").toString());
+        String id = ResourceIds.full(Ids.id(ctx, "timeline").toString());
         Timeline t = timeline(id);
         if (t == null) {
             throw UNKNOWN_TIMELINE.create(id);

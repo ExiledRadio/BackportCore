@@ -516,7 +516,7 @@ public final class BlockNbt {
             IBlockState s = Block.getBlockById(raw.getInteger("blockId")).getStateFromMeta(raw.getInteger("blockData"));
             Map<String, String> props = new LinkedHashMap<String, String>();
             NBTTagCompound state = new NBTTagCompound();
-            state.setString("Name", ModernPalette.full(Flattening.parse(ModernExport.modernStateText(s, s), props)));
+            state.setString("Name", ResourceIds.full(Flattening.parse(ModernExport.modernStateText(s, s), props)));
             if (!props.isEmpty()) {
                 NBTTagCompound p = new NBTTagCompound();
                 for (Map.Entry<String, String> e : props.entrySet()) {
@@ -537,7 +537,7 @@ public final class BlockNbt {
 
     private static String today(String id, int meta) {
         Item item = Item.getByNameOrId(id);
-        return item == null ? id : ModernPalette.full(ModernItems.todayName(item, meta));
+        return item == null ? id : ResourceIds.full(ModernItems.todayName(item, meta));
     }
 
     /** The items and mobs in a vault's or trial spawner's data under today's names. */

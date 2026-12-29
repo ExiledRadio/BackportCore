@@ -353,7 +353,7 @@ public final class PlaceCommands {
     /** The 1.12.2 biome that answers to today's id: by registry name first, then by the id Core gives it. */
     @Nullable
     public static Biome biome(String today) {
-        String full = today.indexOf(':') < 0 ? "minecraft:" + today : today;
+        String full = ResourceIds.full(today);
         Biome named = ForgeRegistries.BIOMES.getValue(ResourceIds.of(full));
         if (named != null && ForgeRegistries.BIOMES.containsKey(ResourceIds.of(full))) {
             return named;

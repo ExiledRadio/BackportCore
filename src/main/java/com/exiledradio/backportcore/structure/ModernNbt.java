@@ -132,7 +132,7 @@ public final class ModernNbt {
      */
     @Nullable
     static NBTTagCompound blockEntity(String modernBlock, NBTTagCompound legacy, ModernExport.Notes notes) {
-        String legacyId = ModernPalette.full(legacy.getString("id"));
+        String legacyId = ResourceIds.full(legacy.getString("id"));
         String id = blockEntityId(modernBlock, legacyId);
         if (id == null) {
             return null;
@@ -497,7 +497,7 @@ public final class ModernNbt {
     static NBTTagCompound item(NBTTagCompound legacy, ModernExport.Notes notes) {
         String legacyId = legacy.getString("id");
         int count = legacy.getByte("Count");
-        if (legacyId.isEmpty() || count <= 0 || "minecraft:air".equals(ModernPalette.full(legacyId))) {
+        if (legacyId.isEmpty() || count <= 0 || "minecraft:air".equals(ResourceIds.full(legacyId))) {
             return null;
         }
         Item item = Item.getByNameOrId(legacyId);
@@ -560,7 +560,7 @@ public final class ModernNbt {
         String path = rl.getPath();
         if ("spawn_egg".equals(path)) {
             NBTTagCompound entityTag = tag.getCompoundTag("EntityTag");
-            String entity = ModernPalette.full(entityTag.getString("id"));
+            String entity = ResourceIds.full(entityTag.getString("id"));
             String renamed = ENTITY_RENAMES.containsKey(entity) ? ENTITY_RENAMES.get(entity) : entity;
             entityTag.removeTag("id");
             if (entityTag.getKeySet().isEmpty()) {
@@ -625,7 +625,7 @@ public final class ModernNbt {
         if (tag.hasKey("Potion", Constants.NBT.TAG_STRING) || tag.hasKey("CustomPotionColor")) {
             NBTTagCompound potion = new NBTTagCompound();
             if (tag.hasKey("Potion", Constants.NBT.TAG_STRING)) {
-                String name = ModernPalette.full(tag.getString("Potion"));
+                String name = ResourceIds.full(tag.getString("Potion"));
                 if (ModernIds.has("potion", name)) {
                     potion.setString("potion", name);
                 }
@@ -723,7 +723,7 @@ public final class ModernNbt {
 
     /** @return today's id of a 1.12.2 entity id ({@code villager_golem} is {@code iron_golem}) */
     static String entityId(String legacy) {
-        String id = ModernPalette.full(legacy);
+        String id = ResourceIds.full(legacy);
         return ENTITY_RENAMES.containsKey(id) ? ENTITY_RENAMES.get(id) : id;
     }
 
@@ -734,7 +734,7 @@ public final class ModernNbt {
             // Nothing 1.12.2 could spawn again either (an entity saved without its id).
             return null;
         }
-        String legacyId = ModernPalette.full(legacy.getString("id"));
+        String legacyId = ResourceIds.full(legacy.getString("id"));
         String id = ENTITY_RENAMES.containsKey(legacyId) ? ENTITY_RENAMES.get(legacyId) : legacyId;
         if ("minecraft:oak_boat".equals(id) && legacy.hasKey("Type", Constants.NBT.TAG_STRING)) {
             String wood = legacy.getString("Type");
@@ -1122,7 +1122,7 @@ public final class ModernNbt {
         if (stack.hasKey("Count") || !stack.hasKey("id", Constants.NBT.TAG_STRING)) {
             return;
         }
-        String modern = ModernPalette.full(stack.getString("id"));
+        String modern = ResourceIds.full(stack.getString("id"));
         ItemStack s = ModernItems.stack(modern);
         int count = stack.hasKey("count") ? stack.getInteger("count") : 1;
         stack.setByte("Count", (byte) count);

@@ -140,7 +140,7 @@ public final class DataStructures {
                     ? TerrainAdaptation.Kind.valueOf(s.get("terrain_adaptation").getAsString().toUpperCase(Locale.ROOT))
                     : TerrainAdaptation.Kind.NONE;
             this.startPool = new ResourceLocation(s.get("start_pool").getAsString());
-            this.startJigsawName = s.has("start_jigsaw_name") ? ModernJigsaw.full(s.get("start_jigsaw_name").getAsString()) : null;
+            this.startJigsawName = s.has("start_jigsaw_name") ? ResourceIds.full(s.get("start_jigsaw_name").getAsString()) : null;
             this.size = s.get("size").getAsInt();
             if (this.size < 0 || this.size > 20) {
                 throw new IllegalArgumentException("size " + this.size + " is outside 0 to 20");
@@ -726,7 +726,7 @@ public final class DataStructures {
             return null;
         }
         JsonObject s = json.getAsJsonObject();
-        String type = ModernPalette.full(s.has("type") ? s.get("type").getAsString() : "");
+        String type = ResourceIds.full(s.has("type") ? s.get("type").getAsString() : "");
         if (!"minecraft:jigsaw".equals(type)) {
             skip(full + (elsewhere ? ": the pack's " + type + " keeps the generator a backport or 1.12.2 has (only a jigsaw structure replaces one)"
                     : ": structure type " + type + " is not data-driven"));
@@ -1190,7 +1190,7 @@ public final class DataStructures {
         BlockPos position = new BlockPos(chunkX << 4, height, chunkZ << 4);
         Map<String, String> aliases = def.aliases.resolve(world.getSeed(), position);
         Rotation rotation = Rotation.values()[random.nextInt(Rotation.values().length)];
-        String poolName = ModernJigsaw.full(def.startPool.toString());
+        String poolName = ResourceIds.full(def.startPool.toString());
         String aliased = aliases.get(poolName);
         // 26.3 takes the alias's pool where it exists, else the start pool itself.
         JigsawPools.Pool pool = aliased == null ? null : JigsawPools.pool(new ResourceLocation(aliased));
@@ -1690,7 +1690,7 @@ public final class DataStructures {
                 List<Biome.SpawnListEntry> list = new ArrayList<Biome.SpawnListEntry>();
                 for (JsonElement s : c.getAsJsonArray("spawns")) {
                     JsonObject so = s.getAsJsonObject();
-                    String mob = ModernPalette.full(so.get("type").getAsString());
+                    String mob = ResourceIds.full(so.get("type").getAsString());
                     // Renamed (vindicator), mapped by a backport, or a family mod's own (drowned).
                     EntityEntry entry = EntityTypeTag.legacy(mob);
                     Class<?> cls = entry == null ? null : entry.getEntityClass();

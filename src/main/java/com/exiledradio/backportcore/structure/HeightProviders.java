@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
@@ -142,7 +143,7 @@ public final class HeightProviders {
             return constant(Anchor.read(json));
         }
         JsonObject o = json.getAsJsonObject();
-        String type = ModernPalette.full(o.get("type").getAsString());
+        String type = ResourceIds.full(o.get("type").getAsString());
         switch (type) {
             case "minecraft:constant":
                 return constant(Anchor.read(o.get("value")));

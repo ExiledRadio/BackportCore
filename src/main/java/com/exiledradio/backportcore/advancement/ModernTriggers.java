@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.advancement;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.predicate.ModernPredicates;
 import com.exiledradio.backportcore.settings.Family;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
@@ -69,12 +70,12 @@ public final class ModernTriggers {
 
     /** Triggers with only a player (and 1.13-1.15's location): {@code voluntary_exile}, {@code hero_of_the_village}, {@code avoid_vibration}. */
     public static void player(EntityPlayerMP player, String trigger) {
-        T.fire(player, full(trigger), i -> i.where(player));
+        T.fire(player, ResourceIds.full(trigger), i -> i.where(player));
     }
 
     /** {@code shot_crossbow}, {@code filled_bucket}: the item. */
     public static void item(EntityPlayerMP player, String trigger, ItemStack stack) {
-        T.fire(player, full(trigger), i -> i.only("item") && i.item("item", stack));
+        T.fire(player, ResourceIds.full(trigger), i -> i.only("item") && i.item("item", stack));
     }
 
     /** {@code filled_bucket}: the filled bucket. */
@@ -101,13 +102,13 @@ public final class ModernTriggers {
 
     /** Kill triggers ({@code kill_mob_near_sculk_catalyst}): the entity killed and the killing blow. */
     public static void killed(EntityPlayerMP player, String trigger, Entity killed, DamageSource source) {
-        T.fire(player, full(trigger), i -> i.only("entity", "killing_blow")
+        T.fire(player, ResourceIds.full(trigger), i -> i.only("entity", "killing_blow")
                 && i.entity("entity", killed, player) && i.damage("killing_blow", source, player));
     }
 
     /** Item-on-location triggers ({@code allay_drop_item_on_block}): where, and the item. */
     public static void itemOnLocation(EntityPlayerMP player, String trigger, BlockPos pos, ItemStack stack) {
-        T.fire(player, full(trigger), i -> i.only("location", "item")
+        T.fire(player, ResourceIds.full(trigger), i -> i.only("location", "item")
                 && i.location("location", player, player.world, pos, stack) && i.item("item", stack));
     }
 
@@ -119,7 +120,7 @@ public final class ModernTriggers {
 
     /** Distance triggers ({@code ride_entity_in_lava}): where it started and how far. */
     public static void travelled(EntityPlayerMP player, String trigger, Vec3d start) {
-        T.fire(player, full(trigger), i -> i.only("start_position", "distance") && fromStart(i, player, start));
+        T.fire(player, ResourceIds.full(trigger), i -> i.only("start_position", "distance") && fromStart(i, player, start));
     }
 
     /** {@code fall_after_explosion}: where the explosion hit, how far the fall went, and what exploded. */
@@ -141,14 +142,14 @@ public final class ModernTriggers {
 
     /** {@code recipe_crafted}-style triggers ({@code crafter_recipe_crafted}): the recipe and what went in. */
     public static void recipeCrafted(EntityPlayerMP player, String trigger, @Nullable String recipe, List<ItemStack> inputs) {
-        T.fire(player, full(trigger), i -> ModernTrigger.Events.crafted(i, recipe == null ? "" : recipe, inputs));
+        T.fire(player, ResourceIds.full(trigger), i -> ModernTrigger.Events.crafted(i, recipe == null ? "" : recipe, inputs));
     }
 
     /** {@code player_generates_container_loot}: the loot table a player opened (brushed blocks, a backport's containers). */
     public static void containerLoot(EntityPlayerMP player, String table) {
-        String id = full(table);
+        String id = ResourceIds.full(table);
         T.fire(player, "minecraft:player_generates_container_loot", i -> i.only("loot_table")
-                && i.conditions.has("loot_table") && sameTable(id, full(i.conditions.get("loot_table").getAsString())));
+                && i.conditions.has("loot_table") && sameTable(id, ResourceIds.full(i.conditions.get("loot_table").getAsString())));
     }
 
     /** A backport's own copy of today's table ({@code trailsandtalesbackport:archaeology/desert_well}) is today's. */
@@ -173,10 +174,6 @@ public final class ModernTriggers {
                 && ModernPredicates.location(i.conditions.getAsJsonObject("start_position"), player.world, new BlockPos(start), i.format))
                 && (!i.conditions.has("distance") || i.conditions.get("distance").isJsonObject()
                 && ModernPredicates.distance(i.conditions.getAsJsonObject("distance"), start, new Vec3d(player.posX, player.posY, player.posZ)));
-    }
-
-    private static String full(String id) {
-        return id.indexOf(':') < 0 ? "minecraft:" + id : id;
     }
 
     // ---- lightning

@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.advancement;
 
 import com.exiledradio.backportcore.predicate.ModernPredicates;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -263,8 +264,8 @@ public final class NativeTriggers {
                 String from = dimension(event.fromDim);
                 String to = dimension(event.toDim);
                 T.fire(player, "minecraft:changed_dimension", i -> i.only("from", "to")
-                        && (!i.conditions.has("from") || from.equals(full(i.conditions.get("from").getAsString())))
-                        && (!i.conditions.has("to") || to.equals(full(i.conditions.get("to").getAsString()))));
+                        && (!i.conditions.has("from") || from.equals(ResourceIds.full(i.conditions.get("from").getAsString())))
+                        && (!i.conditions.has("to") || to.equals(ResourceIds.full(i.conditions.get("to").getAsString()))));
             }
         }
 
@@ -439,11 +440,7 @@ public final class NativeTriggers {
             default:
                 DimensionType type = DimensionManager.isDimensionRegistered(id)
                         ? DimensionManager.getProviderType(id) : null;
-                return type == null ? "dim" + id : full(type.getName());
+                return type == null ? "dim" + id : ResourceIds.full(type.getName());
         }
-    }
-
-    private static String full(String id) {
-        return id.indexOf(':') < 0 ? "minecraft:" + id : id;
     }
 }

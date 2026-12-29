@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.gen;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.block.BlockSet;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.google.gson.JsonArray;
@@ -29,7 +30,7 @@ public final class Tags {
 
     /** What a tag holds, in order. An unknown tag holds nothing. */
     public synchronized Set<String> get(String id) {
-        return this.get(Fns.id(id), new HashSet<String>());
+        return this.get(ResourceIds.full(id), new HashSet<String>());
     }
 
     private Set<String> get(String id, Set<String> open) {
@@ -51,9 +52,9 @@ public final class Tags {
                 for (JsonElement v : values) {
                     String name = v.isJsonObject() ? v.getAsJsonObject().get("id").getAsString() : v.getAsString();
                     if (name.startsWith("#")) {
-                        out.addAll(this.get(Fns.id(name.substring(1)), open));
+                        out.addAll(this.get(ResourceIds.full(name.substring(1)), open));
                     } else {
-                        out.add(Fns.id(name));
+                        out.add(ResourceIds.full(name));
                     }
                 }
             }
@@ -65,7 +66,7 @@ public final class Tags {
 
     /** A tag of blocks, quick to ask. */
     public synchronized BlockSet blocks(String tag) {
-        String id = Fns.id(tag);
+        String id = ResourceIds.full(tag);
         BlockSet out = this.sets.get(id);
         if (out == null) {
             out = new BlockSet(this.get(id));
@@ -93,7 +94,7 @@ public final class Tags {
         if (name.startsWith("#")) {
             out.addAll(this.get(name.substring(1)));
         } else {
-            out.add(Fns.id(name));
+            out.add(ResourceIds.full(name));
         }
     }
 }

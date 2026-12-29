@@ -17,9 +17,10 @@ import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 
+import org.apache.commons.io.IOUtils;
+
 import javax.annotation.Nullable;
 import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
@@ -550,7 +551,7 @@ public final class PackRepository {
                 return null;
             }
             try (InputStream in = kept.getInputStream(e)) {
-                return new ByteArrayInputStream(readAll(in));
+                return new ByteArrayInputStream(IOUtils.toByteArray(in));
             }
         }
         ZipFile zip = new ZipFile(f);
@@ -561,21 +562,11 @@ public final class PackRepository {
         }
         byte[] bytes;
         try (InputStream in = zip.getInputStream(e)) {
-            bytes = readAll(in);
+            bytes = IOUtils.toByteArray(in);
         } finally {
             zip.close();
         }
         return new ByteArrayInputStream(bytes);
-    }
-
-    private static byte[] readAll(InputStream in) throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int n;
-        while ((n = in.read(buf)) > 0) {
-            out.write(buf, 0, n);
-        }
-        return out.toByteArray();
     }
 
     /** Lists a pack's files from its root; a mod jar's only under {@code data/}. */

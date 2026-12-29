@@ -106,7 +106,7 @@ public final class JigsawPools {
      * ({@link DataFeatures}); one that has neither is left empty.
      */
     public static synchronized void feature(String idOrType, FeaturePlacer placer) {
-        FEATURES.put(ModernPalette.full(idOrType), placer);
+        FEATURES.put(ResourceIds.full(idOrType), placer);
     }
 
     /**
@@ -115,14 +115,14 @@ public final class JigsawPools {
      */
     @Nullable
     public static synchronized FeaturePlacer placer(String idOrType) {
-        return FEATURES.get(ModernPalette.full(idOrType));
+        return FEATURES.get(ResourceIds.full(idOrType));
     }
 
     @Nullable
     static synchronized FeaturePlacer featurePlacer(JsonElement feature) {
         String key = feature.isJsonPrimitive() ? feature.getAsString()
                 : feature.isJsonObject() && feature.getAsJsonObject().has("type") ? feature.getAsJsonObject().get("type").getAsString() : "";
-        return FEATURES.get(ModernPalette.full(key));
+        return FEATURES.get(ResourceIds.full(key));
     }
 
     /** Places an element's feature: the one registered for it, else the one the files write ({@link DataFeatures}). */
@@ -265,7 +265,7 @@ public final class JigsawPools {
 
     /** Reads a pool element as a pool file (or a saved piece) writes it. */
     public static JigsawElement element(JsonObject json) {
-        String type = ModernPalette.full(json.has("element_type") ? json.get("element_type").getAsString() : "minecraft:single_pool_element");
+        String type = ResourceIds.full(json.has("element_type") ? json.get("element_type").getAsString() : "minecraft:single_pool_element");
         String projection = json.has("projection") ? json.get("projection").getAsString() : "rigid";
         switch (type) {
             case "minecraft:single_pool_element":

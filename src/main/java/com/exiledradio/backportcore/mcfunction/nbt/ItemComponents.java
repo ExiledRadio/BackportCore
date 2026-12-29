@@ -35,7 +35,7 @@ public interface ItemComponents {
     /** @return true when the stack has the component with that value (for item predicates {@code [damage=5]}) */
     default boolean has(NBTTagCompound legacyTag, int damage, boolean damageable, String component, @Nullable NBTBase value) {
         NBTTagCompound mine = fromLegacy(legacyTag, damage, damageable);
-        String key = component.indexOf(':') < 0 ? "minecraft:" + component : component;
+        String key = ResourceIds.full(component);
         if (!mine.hasKey(key)) {
             return false;
         }
@@ -87,7 +87,7 @@ public interface ItemComponents {
             for (String raw : components.getKeySet()) {
                 boolean remove = raw.startsWith("!");
                 String key = remove ? raw.substring(1) : raw;
-                String k = key.indexOf(':') < 0 ? "minecraft:" + key : key;
+                String k = ResourceIds.full(key);
                 NBTBase v = components.getTag(raw);
                 if (remove) {
                     continue;
@@ -191,7 +191,7 @@ public interface ItemComponents {
         }
 
         static String legacyEnchantment(String id) {
-            String full = id.indexOf(':') < 0 ? "minecraft:" + id : id;
+            String full = ResourceIds.full(id);
             return "minecraft:sweeping_edge".equals(full) ? "minecraft:sweeping" : full;
         }
 

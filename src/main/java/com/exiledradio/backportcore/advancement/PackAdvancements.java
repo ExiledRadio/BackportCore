@@ -149,7 +149,7 @@ public final class PackAdvancements {
             try {
                 JsonObject legacy = convert(f.json.getAsJsonObject(), f.format, notes);
                 if (legacy.has("parent") && legacy.get("parent").isJsonPrimitive()) {
-                    ResourceLocation to = renamed.get(full(legacy.get("parent").getAsString()));
+                    ResourceLocation to = renamed.get(ResourceIds.full(legacy.get("parent").getAsString()));
                     if (to != null) {
                         legacy.addProperty("parent", to.toString());
                     }
@@ -231,7 +231,7 @@ public final class PackAdvancements {
             wanted.add(e.getKey().toString());
             JsonElement j = e.getValue();
             if (j.isJsonObject() && j.getAsJsonObject().has("parent") && j.getAsJsonObject().get("parent").isJsonPrimitive()) {
-                wanted.add(full(j.getAsJsonObject().get("parent").getAsString()));
+                wanted.add(ResourceIds.full(j.getAsJsonObject().get("parent").getAsString()));
             }
         }
         Map<String, ResourceLocation> out = new HashMap<String, ResourceLocation>();
@@ -396,7 +396,7 @@ public final class PackAdvancements {
     }
 
     private static JsonObject criterion(String name, JsonObject c, @Nullable PackFormat format, List<String> notes) {
-        String trigger = full(ModernLoot.string(c, "trigger", ""));
+        String trigger = ResourceIds.full(ModernLoot.string(c, "trigger", ""));
         JsonObject conditions = singleConditions(c.has("conditions") && c.get("conditions").isJsonObject() ? c.getAsJsonObject("conditions") : new JsonObject());
         try {
             JsonObject out = new JsonObject();
@@ -561,10 +561,10 @@ public final class PackAdvancements {
             case EFFECTS: {
                 JsonObject out = new JsonObject();
                 for (Map.Entry<String, JsonElement> e : v.getAsJsonObject().entrySet()) {
-                    if (Potion.getPotionFromResourceLocation(full(e.getKey())) == null) {
+                    if (Potion.getPotionFromResourceLocation(ResourceIds.full(e.getKey())) == null) {
                         throw new Unread("no effect " + e.getKey());
                     }
-                    out.add(full(e.getKey()), e.getValue());
+                    out.add(ResourceIds.full(e.getKey()), e.getValue());
                 }
                 return out;
             }
@@ -764,7 +764,7 @@ public final class PackAdvancements {
                 case "tags": // 1.19.4: [{"id": "minecraft:is_projectile", "expected": true}]
                     for (JsonElement t : e.getValue().getAsJsonArray()) {
                         JsonObject to = t.getAsJsonObject();
-                        String flag = DAMAGE_TAGS.get(full(to.get("id").getAsString()));
+                        String flag = DAMAGE_TAGS.get(ResourceIds.full(to.get("id").getAsString()));
                         if (flag == null) {
                             throw new Unread("damage tag " + to.get("id").getAsString());
                         }
@@ -780,12 +780,8 @@ public final class PackAdvancements {
 
     // ---- ids
 
-    private static String full(String id) {
-        return id.indexOf(':') < 0 ? "minecraft:" + id : id;
-    }
-
     private static String dimension(String id) {
-        switch (full(id)) {
+        switch (ResourceIds.full(id)) {
             case "minecraft:overworld":
                 return "overworld";
             case "minecraft:the_nether":
@@ -793,7 +789,7 @@ public final class PackAdvancements {
             case "minecraft:the_end":
                 return "the_end";
             default:
-                PackDimension pack = PackWorlds.dimension(full(id));
+                PackDimension pack = PackWorlds.dimension(ResourceIds.full(id));
                 if (pack != null) {
                     return pack.slot().getName();
                 }
@@ -802,7 +798,7 @@ public final class PackAdvancements {
     }
 
     private static String biome(String id) {
-        String want = full(id);
+        String want = ResourceIds.full(id);
         for (Biome b : ForgeRegistries.BIOMES) {
             if (want.equals(BiomeLocate.id(b))) {
                 return String.valueOf(b.getRegistryName());
@@ -827,7 +823,7 @@ public final class PackAdvancements {
     }
 
     static String potion(String id) {
-        ResourceLocation rl = new ResourceLocation(full(id));
+        ResourceLocation rl = new ResourceLocation(ResourceIds.full(id));
         if (PotionType.REGISTRY.containsKey(rl)) {
             return rl.toString();
         }
@@ -843,7 +839,7 @@ public final class PackAdvancements {
 
     /** @return 1.12.2's state for today's block id, as the pack's release names it */
     private static IBlockState block(String id, @Nullable PackFormat format) {
-        String name = full(id);
+        String name = ResourceIds.full(id);
         Entry today = format == null ? Catalog.block(name) : Catalog.at(format).block(name);
         ModernPalette.Resolved r = ModernPalette.resolveUpToDate(today == null ? name : today.id, Collections.<String, String>emptyMap());
         if (r.state == null || r.via != null && r.via.startsWith("stand-in")) {

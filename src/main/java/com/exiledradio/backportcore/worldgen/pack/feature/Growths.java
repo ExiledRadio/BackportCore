@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.feature;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.block.BlockSet;
 import com.exiledradio.backportcore.worldgen.pack.block.Dir;
 import com.exiledradio.backportcore.worldgen.pack.block.Pos;
@@ -19,7 +20,7 @@ final class Growths extends Feature {
     private final BlockSet on;
 
     private Growths(JsonObject o, Features f) {
-        this.block = o.has("block") ? Fns.id(o.get("block").getAsString()) : "minecraft:glow_lichen";
+        this.block = o.has("block") ? ResourceIds.full(o.get("block").getAsString()) : "minecraft:glow_lichen";
         this.faces = new Faces(this.block);
         this.spreads = o.has("chance_of_spreading") ? o.get("chance_of_spreading").getAsFloat() : 0.5F;
         this.on = Caves.blocks(o.get("can_be_placed_on"), f);

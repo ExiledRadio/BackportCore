@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.feature;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
 import com.exiledradio.backportcore.worldgen.pack.block.Pos;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
@@ -60,7 +61,7 @@ public final class Features {
 
     /** A {@code type} without {@code minecraft:}. */
     static String type(JsonObject o) {
-        String id = Fns.id(o.get("type").getAsString());
+        String id = ResourceIds.full(o.get("type").getAsString());
         return id.startsWith("minecraft:") ? id.substring(10) : id;
     }
 
@@ -78,7 +79,7 @@ public final class Features {
     }
 
     public synchronized Placed placed(String name) {
-        String id = Fns.id(name);
+        String id = ResourceIds.full(name);
         Placed out = this.placedById.get(id);
         if (out == null) {
             try {
@@ -148,7 +149,7 @@ public final class Features {
     }
 
     public synchronized Feature feature(String name) {
-        String id = Fns.id(name);
+        String id = ResourceIds.full(name);
         Feature out = this.featuresById.get(id);
         if (out == null) {
             try {
@@ -167,7 +168,7 @@ public final class Features {
     }
 
     synchronized Chooser chooser(String name) {
-        String id = Fns.id(name);
+        String id = ResourceIds.full(name);
         Chooser out = this.choosersById.get(id);
         if (out == null) {
             try {

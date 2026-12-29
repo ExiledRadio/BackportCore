@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.terrain.TerrainHeights;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -131,7 +132,7 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
 
     /** @return {@code pool} as a full name, through the aliases */
     public String pool(String pool) {
-        String full = full(pool);
+        String full = ResourceIds.full(pool);
         String to = this.aliases.get(full);
         return to == null ? full : to;
     }
@@ -214,9 +215,9 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
                 .expansionHack(false)
                 .surface(terrain != null ? terrain::height : (x, z) -> world.getHeight(x, z));
         BlockPos anchor = null;
-        String wanted = full(target);
+        String wanted = ResourceIds.full(target);
         for (JigsawElement.Connector c : placer.shuffledJoints(element, position, rotation, random)) {
-            if (wanted.equals(full(c.name))) {
+            if (wanted.equals(ResourceIds.full(c.name))) {
                 anchor = c.pos;
                 break;
             }
@@ -356,9 +357,9 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
     static BlockPos namedJoint(JigsawElement element, BlockPos pos, Rotation rotation, Random random, String name) {
         List<JigsawElement.Connector> out = shuffled(element.connectors(pos, rotation), random);
         out.sort(HIGHEST_SELECTION_PRIORITY_FIRST);
-        String full = full(name);
+        String full = ResourceIds.full(name);
         for (JigsawElement.Connector c : out) {
-            if (full.equals(full(c.name))) {
+            if (full.equals(ResourceIds.full(c.name))) {
                 return c.pos;
             }
         }
@@ -507,10 +508,6 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
         return out;
     }
 
-    static String full(String name) {
-        return name.indexOf(':') < 0 ? "minecraft:" + name : name;
-    }
-
     // ---- pool aliases
 
     /**
@@ -597,7 +594,7 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
         }
 
         static Binding read(JsonObject o) {
-            String type = full(o.get("type").getAsString());
+            String type = ResourceIds.full(o.get("type").getAsString());
             List<String> targets = new ArrayList<String>();
             List<Integer> weights = new ArrayList<Integer>();
             List<List<Binding>> groups = new ArrayList<List<Binding>>();
@@ -646,7 +643,7 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
 
         /** {@code ImmutableMap.Builder.put} then {@code build}: a key given twice is an error in vanilla too. */
         private static void put(Map<String, String> out, String alias, String target) {
-            if (out.put(full(alias), full(target)) != null) {
+            if (out.put(ResourceIds.full(alias), ResourceIds.full(target)) != null) {
                 throw new IllegalStateException("Pool alias " + alias + " is bound twice");
             }
         }

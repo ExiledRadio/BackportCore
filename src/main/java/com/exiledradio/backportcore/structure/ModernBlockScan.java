@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFolders;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -257,7 +258,7 @@ public final class ModernBlockScan {
             for (int i = 0; i < palette.size() && i < file.placed.length; i++) {
                 if (file.placed[i] > 0) {
                     StructureNames.Entry e = palette.get(i);
-                    add(names, Flattening.upgrade(ModernPalette.full(e.name), e.props, file.dataVersion), file.placed[i]);
+                    add(names, Flattening.upgrade(ResourceIds.full(e.name), e.props, file.dataVersion), file.placed[i]);
                 }
             }
         }
@@ -265,7 +266,7 @@ public final class ModernBlockScan {
             if (!finalState.isEmpty()) {
                 Map<String, String> props = new LinkedHashMap<String, String>();
                 String name = Flattening.parse(finalState.trim(), props);
-                add(names, Flattening.upgrade(ModernPalette.full(name), props, file.dataVersion), 1);
+                add(names, Flattening.upgrade(ResourceIds.full(name), props, file.dataVersion), 1);
             }
         }
     }
@@ -281,7 +282,7 @@ public final class ModernBlockScan {
             for (Map.Entry<String, JsonElement> c : o.entrySet()) {
                 if ("output_state".equals(c.getKey()) && (c.getValue().isJsonObject() || c.getValue().isJsonPrimitive())
                         && ModernProcessors.state(c.getValue()).has("Name")) {
-                    String name = ModernPalette.full(ModernProcessors.state(c.getValue()).get("Name").getAsString());
+                    String name = ResourceIds.full(ModernProcessors.state(c.getValue()).get("Name").getAsString());
                     add(names, Flattening.upgrade(name, new HashMap<String, String>(), Integer.MAX_VALUE), 1);
                 } else {
                     json(c.getValue(), names);

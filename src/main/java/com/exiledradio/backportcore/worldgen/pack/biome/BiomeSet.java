@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.biome;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.gen.PackData;
 import com.exiledradio.backportcore.worldgen.pack.gen.Tags;
@@ -47,7 +48,7 @@ public final class BiomeSet {
     }
 
     public synchronized PackBiome get(String name) {
-        String id = Fns.id(name);
+        String id = ResourceIds.full(name);
         PackBiome b = this.known.get(id);
         if (b == null) {
             JsonElement json = this.data.json("biome", id);

@@ -161,7 +161,7 @@ public final class ModernEnchantments {
             return null;
         }
         String name = id.startsWith("#") ? id.substring(1) : id;
-        name = name.indexOf(':') < 0 ? "minecraft:" + name : name;
+        name = ResourceIds.full(name);
         if ("minecraft:sweeping_edge".equals(name)) {
             name = "minecraft:sweeping";
         }
@@ -873,7 +873,7 @@ public final class ModernEnchantments {
 
     /** @return true if a data pack (not a mod jar) has a copy of this enchantment tag or of a tag it includes */
     private static boolean touched(String tag, Set<String> visiting) {
-        String id = tag.indexOf(':') < 0 ? "minecraft:" + tag : tag;
+        String id = ResourceIds.full(tag);
         if (!visiting.add(id)) {
             return false;
         }

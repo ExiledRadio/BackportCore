@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.material;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.biome.BiomeSet;
 import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
@@ -73,7 +74,7 @@ public final class Rules {
 
     public Rule rule(JsonElement json) {
         if (json.isJsonPrimitive()) {
-            String id = Fns.id(json.getAsString());
+            String id = ResourceIds.full(json.getAsString());
             Rule known = this.rules.get(id);
             if (known == null) {
                 JsonElement file = this.data.json("material_rule", id);
@@ -87,7 +88,7 @@ public final class Rules {
             return known;
         }
         JsonObject o = json.getAsJsonObject();
-        String type = Fns.id(o.get("type").getAsString());
+        String type = ResourceIds.full(o.get("type").getAsString());
         if (type.equals("minecraft:block")) {
             final State state = State.read(o.get("result_state"));
             return new Rule() {
@@ -172,7 +173,7 @@ public final class Rules {
 
     private Test test(JsonElement json) {
         if (json.isJsonPrimitive()) {
-            String id = Fns.id(json.getAsString());
+            String id = ResourceIds.full(json.getAsString());
             Test known = this.tests.get(id);
             if (known == null) {
                 JsonElement file = this.data.json("material_condition", id);
@@ -205,7 +206,7 @@ public final class Rules {
 
     private Test make(final JsonObject o) {
         final Surface s = this.s;
-        String type = Fns.id(o.get("type").getAsString());
+        String type = ResourceIds.full(o.get("type").getAsString());
         if (type.equals("minecraft:biome")) {
             final List<String> ids = this.biomes.tags.list(o.get("biome_is"));
             // A chunk whose biomes are all in the list, or none of them, is settled without asking block by block.
@@ -243,7 +244,7 @@ public final class Rules {
             };
         }
         if (type.equals("minecraft:noise_threshold")) {
-            String noise = Fns.id(o.get("noise").getAsString());
+            String noise = ResourceIds.full(o.get("noise").getAsString());
             boolean deep = flag(o, "is_3d");
             Surface.Heard heard = this.noises.get(noise + deep);
             if (heard == null) {
@@ -264,7 +265,7 @@ public final class Rules {
         if (type.equals("minecraft:vertical_gradient")) {
             final int low = this.y(o.get("true_at_and_below"));
             final int high = this.y(o.get("false_at_and_above"));
-            final Rng.Positional random = s.seeds.blocks(Fns.id(o.get("random_name").getAsString()));
+            final Rng.Positional random = s.seeds.blocks(ResourceIds.full(o.get("random_name").getAsString()));
             return new BlockTest() {
                 @Override
                 boolean find() {

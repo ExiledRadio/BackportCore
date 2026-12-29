@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.block.BlockJigsaw;
 import com.exiledradio.backportcore.block.CoreBlocks;
 import com.exiledradio.backportcore.duplicate.DuplicateBlocks;
 import com.exiledradio.backportcore.util.BlockStates;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDoublePlant;
@@ -433,7 +434,7 @@ public final class ModernExport {
         Map<String, String> props = new LinkedHashMap<String, String>();
         String name = Flattening.parse(legacyText.trim(), props);
         Block block = Block.getBlockFromName(name);
-        if (block == null || (block == Blocks.AIR && !"minecraft:air".equals(ModernPalette.full(name)))) {
+        if (block == null || (block == Blocks.AIR && !"minecraft:air".equals(ResourceIds.full(name)))) {
             return legacyText;
         }
         IBlockState state = block.getDefaultState();
@@ -651,8 +652,8 @@ public final class ModernExport {
                 String want = String.valueOf(tile.getTag(key));
                 String have = String.valueOf(back.tile.getTag(key));
                 if ("Item".equals(key)) {
-                    want = ModernPalette.full(tile.getString(key));
-                    have = ModernPalette.full(back.tile.getString(key));
+                    want = ResourceIds.full(tile.getString(key));
+                    have = ResourceIds.full(back.tile.getString(key));
                 }
                 if (!numeric(want).equals(numeric(have))) {
                     return back.state + " with " + key + " " + have + " (was " + want + ")";

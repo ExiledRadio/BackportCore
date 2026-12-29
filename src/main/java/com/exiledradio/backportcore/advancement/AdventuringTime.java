@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.locate.BiomeLocate;
 import com.exiledradio.backportcore.presentation.GameVersion;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.terrain.ModernGeneration;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.UndergroundBiomes;
 
 import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
@@ -341,7 +342,7 @@ public final class AdventuringTime {
         @Override
         public Instance deserializeInstance(JsonObject json, JsonDeserializationContext context) {
             String biome = JsonUtils.getString(json, "biome");
-            return new Instance(biome.indexOf(':') < 0 ? "minecraft:" + biome : biome);
+            return new Instance(ResourceIds.full(biome));
         }
 
         /** Grants every criterion of this player's whose biome is {@code id}. */

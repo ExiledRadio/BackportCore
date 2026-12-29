@@ -4,6 +4,7 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.structure.RegistryMark;
 import com.exiledradio.backportcore.structure.ScatteredPlacement;
 import com.exiledradio.backportcore.structure.ScatteredStructure;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.FlatWorlds;
 import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 
@@ -430,7 +431,7 @@ public final class StructureLocate {
     public static String normalize(String id) {
         boolean tag = id.startsWith("#");
         String bare = (tag ? id.substring(1) : id).toLowerCase(Locale.ROOT);
-        String full = bare.indexOf(':') < 0 ? "minecraft:" + bare : bare;
+        String full = ResourceIds.full(bare);
         return tag ? "#" + full : full;
     }
 

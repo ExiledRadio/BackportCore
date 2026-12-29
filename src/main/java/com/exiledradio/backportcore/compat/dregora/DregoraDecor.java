@@ -1,7 +1,8 @@
 package com.exiledradio.backportcore.compat.dregora;
 
+import org.apache.commons.io.IOUtils;
+
 import java.io.BufferedReader;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -129,13 +130,7 @@ final class DregoraDecor {
         String dir = objectPath.substring(0, objectPath.lastIndexOf('/') + 1);
         String path = normalize(dir + relative.replace('\\', '/'));
         try (InputStream in = Bo4.open(path)) {
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            byte[] buf = new byte[4096];
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                out.write(buf, 0, n);
-            }
-            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+            return IOUtils.toString(in, StandardCharsets.UTF_8);
         } catch (IOException e) {
             return null;
         }

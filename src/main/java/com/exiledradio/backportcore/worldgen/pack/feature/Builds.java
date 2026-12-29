@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.feature;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.block.Dir;
 import com.exiledradio.backportcore.worldgen.pack.block.Pos;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
@@ -63,7 +64,7 @@ final class Builds {
             for (JsonElement e : o.getAsJsonArray("templates")) {
                 JsonObject data = e.getAsJsonObject().getAsJsonObject("data");
                 // One template can be listed twice with other turns, so each has a key of its own.
-                String key = n++ + " " + Fns.id(data.get("id").getAsString());
+                String key = n++ + " " + ResourceIds.full(data.get("id").getAsString());
                 this.templates.add(key, e.getAsJsonObject());
                 this.turns.put(key, data.has("rotations") ? turns(data.getAsJsonArray("rotations")) : new int[] {0, 1, 2, 3});
             }
@@ -103,10 +104,10 @@ final class Builds {
         Fossil(JsonObject o, Features f) {
             this.f = f;
             for (JsonElement e : o.getAsJsonArray("fossil_structures")) {
-                this.bones.add(Fns.id(e.getAsString()));
+                this.bones.add(ResourceIds.full(e.getAsString()));
             }
             for (JsonElement e : o.getAsJsonArray("overlay_structures")) {
-                this.ores.add(Fns.id(e.getAsString()));
+                this.ores.add(ResourceIds.full(e.getAsString()));
             }
             this.boneProcessors = Processor.list(o.get("fossil_processors"), f);
             this.oreProcessors = Processor.list(o.get("overlay_processors"), f);

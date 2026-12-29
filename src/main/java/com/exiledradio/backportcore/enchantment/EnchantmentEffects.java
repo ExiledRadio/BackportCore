@@ -7,6 +7,7 @@ import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.tag.EntityTypeTag;
 import com.exiledradio.backportcore.tag.Tags;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -330,7 +331,7 @@ public final class EnchantmentEffects {
             once("mob effect tag " + id);
             return;
         }
-        Potion p = AllEffects.effect(new ResourceLocation(id.indexOf(':') < 0 ? "minecraft:" + id : id).getPath());
+        Potion p = AllEffects.effect(new ResourceLocation(ResourceIds.full(id)).getPath());
         if (p == null) {
             p = ForgeRegistries.POTIONS.getValue(new ResourceLocation(id));
         }
@@ -625,7 +626,7 @@ public final class EnchantmentEffects {
                 }
                 continue;
             }
-            for (IBlockState s : ModernPalette.legacyStates(id.indexOf(':') < 0 ? "minecraft:" + id : id)) {
+            for (IBlockState s : ModernPalette.legacyStates(ResourceIds.full(id))) {
                 if (s.getBlock() == state.getBlock()) {
                     return true;
                 }

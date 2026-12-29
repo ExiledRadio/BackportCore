@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.smithing;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.tweak.RecipeTweaks;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -514,7 +515,7 @@ public final class ArmorTrims {
             return null;
         }
         String id = bag.getString(PROVIDES_MATERIAL).trim().toLowerCase(Locale.ROOT);
-        return id.isEmpty() ? null : id.indexOf(':') < 0 ? "minecraft:" + id : id;
+        return id.isEmpty() ? null : ResourceIds.full(id);
     }
 
     /**

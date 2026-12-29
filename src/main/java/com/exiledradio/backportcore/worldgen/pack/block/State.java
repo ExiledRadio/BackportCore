@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.block;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
@@ -88,7 +89,7 @@ public final class State {
 
     /** A block with some properties given; the rest are the block's own. */
     public static State of(String block, Map<String, String> given) {
-        String id = block.indexOf(':') < 0 ? "minecraft:" + block : block;
+        String id = ResourceIds.full(block);
         Map<String, String> own = BlockTable.defaults(id);
         TreeMap<String, String> props = new TreeMap<String, String>(own);
         for (Map.Entry<String, String> e : given.entrySet()) {

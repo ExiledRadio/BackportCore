@@ -250,7 +250,7 @@ public final class ModernItems {
 
     static String normalize(String name) {
         String n = name.trim().toLowerCase(Locale.ROOT);
-        return n.indexOf(':') < 0 ? "minecraft:" + n : n;
+        return ResourceIds.full(n);
     }
 
     @Nullable

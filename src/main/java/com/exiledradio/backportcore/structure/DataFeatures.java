@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.mcfunction.cmd.PlaceCommands;
 import com.exiledradio.backportcore.tag.BlockTag;
 import com.exiledradio.backportcore.tag.Tags;
 import com.exiledradio.backportcore.terrain.WorldHeights;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 
 import com.google.gson.JsonArray;
@@ -173,7 +174,7 @@ public final class DataFeatures {
     private static Feature find(JsonElement feature) {
         // JigsawPools' lock, which its own clearCache holds when it calls ours.
         synchronized (JigsawPools.class) {
-            String key = feature.isJsonPrimitive() ? ModernPalette.full(feature.getAsString()) : feature.toString();
+            String key = feature.isJsonPrimitive() ? ResourceIds.full(feature.getAsString()) : feature.toString();
             Feature known = PLACED.get(key);
             if (known != null || NONE.contains(key)) {
                 return known;
@@ -202,7 +203,7 @@ public final class DataFeatures {
             throw new IllegalArgumentException("it includes itself");
         }
         if (json.isJsonPrimitive()) {
-            String id = ModernPalette.full(json.getAsString());
+            String id = ResourceIds.full(json.getAsString());
             JsonObject file = JigsawPools.featureFile("worldgen/placed_feature", id);
             return file == null ? configured(json, depth + 1) : placed(file, depth + 1);
         }
@@ -243,7 +244,7 @@ public final class DataFeatures {
             throw new IllegalArgumentException("it includes itself");
         }
         if (json.isJsonPrimitive()) {
-            String id = ModernPalette.full(json.getAsString());
+            String id = ResourceIds.full(json.getAsString());
             JigsawPools.FeaturePlacer placer = JigsawPools.placer(id);
             if (placer != null) {
                 return (world, random, pos) -> {
@@ -272,7 +273,7 @@ public final class DataFeatures {
             return legacy(id);
         }
         JsonObject root = json.getAsJsonObject();
-        String type = ModernPalette.full(root.get("type").getAsString());
+        String type = ResourceIds.full(root.get("type").getAsString());
         JigsawPools.FeaturePlacer byType = JigsawPools.placer(type);
         if (byType != null) {
             return (world, random, pos) -> {
@@ -546,7 +547,7 @@ public final class DataFeatures {
     // ---- placement
 
     private static Modifier modifier(JsonObject o) {
-        String type = ModernPalette.full(o.get("type").getAsString());
+        String type = ResourceIds.full(o.get("type").getAsString());
         switch (type) {
             case "minecraft:block_predicate_filter": {
                 Test test = test(o.get("predicate"));
@@ -743,7 +744,7 @@ public final class DataFeatures {
 
     private static Test test(JsonElement json) {
         JsonObject o = json.getAsJsonObject();
-        String type = ModernPalette.full(o.get("type").getAsString());
+        String type = ResourceIds.full(o.get("type").getAsString());
         Vec3i offset = o.has("offset") ? offset(o.get("offset")) : Vec3i.NULL_VECTOR;
         switch (type) {
             case "minecraft:true":
@@ -779,7 +780,7 @@ public final class DataFeatures {
             case "minecraft:matching_fluids": {
                 Set<String> fluids = new HashSet<String>();
                 for (JsonElement e : o.get("fluids").isJsonArray() ? o.getAsJsonArray("fluids") : single(o.get("fluids"))) {
-                    fluids.add(ModernPalette.full(strip(e.getAsString())).replace("flowing_", ""));
+                    fluids.add(ResourceIds.full(strip(e.getAsString())).replace("flowing_", ""));
                 }
                 return at(offset, (world, pos) -> {
                     Material m = world.getBlockState(pos).getMaterial();
@@ -875,10 +876,10 @@ public final class DataFeatures {
         }
         String id = json.getAsString();
         if (id.startsWith("#")) {
-            BlockTag tag = Tags.block(ModernPalette.full(strip(id)));
+            BlockTag tag = Tags.block(ResourceIds.full(strip(id)));
             return state -> tag.contains(still(state));
         }
-        String name = ModernPalette.full(id);
+        String name = ResourceIds.full(id);
         return state -> ModernProcessors.sameBlock(state, name);
     }
 
@@ -898,7 +899,7 @@ public final class DataFeatures {
             return (world, random, pos) -> block;
         }
         JsonObject o = json.getAsJsonObject();
-        String type = ModernPalette.full(o.get("type").getAsString());
+        String type = ResourceIds.full(o.get("type").getAsString());
         // 26.3 shortened every name.
         switch (type.replace("_block_state_provider", "").replace("_state_provider", "").replace("_block_provider", "")
                 .replace("_provider", "")) {
@@ -987,7 +988,7 @@ public final class DataFeatures {
 
     private static Named named(JsonElement json) {
         JsonObject state = ModernProcessors.state(json);
-        String name = ModernPalette.full(ModernProcessors.stateName(state));
+        String name = ResourceIds.full(ModernProcessors.stateName(state));
         Map<String, String> props = new LinkedHashMap<String, String>();
         JsonObject p = state.has("Properties") ? state.getAsJsonObject("Properties") : null;
         if (p != null) {
@@ -1007,7 +1008,7 @@ public final class DataFeatures {
             return random -> value;
         }
         JsonObject root = json.getAsJsonObject();
-        String type = ModernPalette.full(root.get("type").getAsString());
+        String type = ResourceIds.full(root.get("type").getAsString());
         JsonObject o = root.has("value") && root.get("value").isJsonObject() ? root.getAsJsonObject("value") : root;
         if ("minecraft:constant".equals(type)) {
             int value = o.get("value").getAsInt();

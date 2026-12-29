@@ -11,6 +11,7 @@ import com.exiledradio.backportcore.structure.DataPlacement;
 import com.exiledradio.backportcore.structure.DataTags;
 import com.exiledradio.backportcore.structure.DecorationRegion;
 import com.exiledradio.backportcore.terrain.WorldHeights;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.BiomeNumbers;
 import com.exiledradio.backportcore.worldgen.UndergroundBiomes;
 import com.exiledradio.backportcore.worldgen.WideBiomes;
@@ -367,7 +368,7 @@ public final class PackWorlds {
         if (packed) {
             BackportCore.LOGGER.info("This world is made from the data packs' preset {}.", preset);
             for (Map.Entry<String, JsonElement> e : stems.entrySet()) {
-                names.add(Fns.id(e.getKey()));
+                names.add(ResourceIds.full(e.getKey()));
             }
         } else if (on && preset != null && stems.entrySet().isEmpty()) {
             BackportCore.LOGGER.error("No data pack has the world preset \"{}\"; the world is made without it.", preset);
@@ -515,7 +516,7 @@ public final class PackWorlds {
         if (vanilla >= 0 && !chosen) {
             File folder = vanilla == 0 ? world : new File(world, "DIM" + VANILLA_NUMBERS[vanilla]);
             boolean packs = ofPreset || reach.pack != null || layers.packed("dimension").contains(name)
-                    || t != null && t.isJsonPrimitive() && layers.packed("dimension_type").contains(Fns.id(t.getAsString()));
+                    || t != null && t.isJsonPrimitive() && layers.packed("dimension_type").contains(ResourceIds.full(t.getAsString()));
             if (!packs) {
                 return;
             }
@@ -576,7 +577,7 @@ public final class PackWorlds {
         }
         String id = e.isJsonObject() ? e.getAsJsonObject().get("id").getAsString() : e.getAsString();
         boolean tag = id.startsWith("#");
-        String key = Fns.id(tag ? id.substring(1) : id);
+        String key = ResourceIds.full(tag ? id.substring(1) : id);
         if (!seen.add((tag ? "#" : "") + key)) {
             return;
         }

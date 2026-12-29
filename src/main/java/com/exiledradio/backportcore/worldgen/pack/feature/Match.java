@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.feature;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.block.BlockSet;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
@@ -29,7 +30,7 @@ abstract class Match {
         }
         if (type.equals("tag_match") || type.equals("block_match") || type.equals("random_block_match")) {
             final BlockSet set = type.equals("tag_match") ? f.blocks.blocks(o.get("tag").getAsString())
-                    : new BlockSet(Collections.singleton(Fns.id(o.get("block").getAsString())));
+                    : new BlockSet(Collections.singleton(ResourceIds.full(o.get("block").getAsString())));
             return new Match() {
                 @Override
                 boolean test(State s, int y, Rng random) {

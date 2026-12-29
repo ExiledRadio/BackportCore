@@ -12,6 +12,7 @@ import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.structure.WorldFiles;
 import com.exiledradio.backportcore.tag.Tags;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -116,7 +117,7 @@ public final class PackLootTables {
             cacheGeneration = generation;
             cacheWorld = world;
         }
-        String key = id.indexOf(':') < 0 ? "minecraft:" + id : id;
+        String key = ResourceIds.full(id);
         Object hit = CACHE.get(key);
         if (hit == null) {
             hit = read(key);

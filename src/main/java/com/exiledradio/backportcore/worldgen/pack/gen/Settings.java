@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.gen;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
 import com.exiledradio.backportcore.worldgen.pack.density.Fn;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
@@ -40,7 +41,7 @@ public final class Settings {
     public static Settings read(JsonElement json, PackData data) {
         if (json.isJsonPrimitive()) {
             String id = json.getAsString();
-            json = data.json("noise_settings", Fns.id(id));
+            json = data.json("noise_settings", ResourceIds.full(id));
             if (json == null) {
                 throw new IllegalArgumentException("no such noise settings: " + id);
             }
@@ -125,7 +126,7 @@ public final class Settings {
                 }
             } else {
                 for (Map.Entry<String, JsonElement> f : o.entrySet()) {
-                    point.put(this.fns.named(Fns.id(f.getKey())), range(f.getValue()));
+                    point.put(this.fns.named(ResourceIds.full(f.getKey())), range(f.getValue()));
                 }
             }
             this.spawn.add(point);

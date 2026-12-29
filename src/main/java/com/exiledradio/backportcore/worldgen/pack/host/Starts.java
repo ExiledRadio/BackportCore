@@ -10,6 +10,7 @@ import com.exiledradio.backportcore.structure.ScatteredPlacement;
 import com.exiledradio.backportcore.structure.StartRule;
 import com.exiledradio.backportcore.structure.StructureRandoms;
 import com.exiledradio.backportcore.structure.Structures;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
 import com.exiledradio.backportcore.worldgen.pack.gen.Numbers;
 import com.exiledradio.backportcore.worldgen.pack.gen.PackData;
@@ -213,7 +214,7 @@ final class Starts {
                 if (!o.get("structure").isJsonPrimitive()) {
                     continue;
                 }
-                String of = full(o.get("structure").getAsString());
+                String of = ResourceIds.full(o.get("structure").getAsString());
                 JsonElement file = data.json("structure", of);
                 if (file == null || !file.isJsonObject()) {
                     continue;
@@ -233,10 +234,6 @@ final class Starts {
         } catch (RuntimeException e) {
             BackportCore.LOGGER.error("Structure set {} can't be read: {}", id, e.toString());
         }
-    }
-
-    private static String full(String id) {
-        return id.indexOf(':') < 0 ? "minecraft:" + id : id;
     }
 
     @Nullable
@@ -629,7 +626,7 @@ final class Starts {
         if (def != null) {
             return DataStructures.startOf(def, this.world, chunkX, chunkZ) != null;
         }
-        String pool = m.json.has("start_pool") && m.json.get("start_pool").isJsonPrimitive() ? full(m.json.get("start_pool").getAsString()) : "";
+        String pool = m.json.has("start_pool") && m.json.get("start_pool").isJsonPrimitive() ? ResourceIds.full(m.json.get("start_pool").getAsString()) : "";
         JsonElement known = pool.startsWith("minecraft:") ? Vanilla.get().json("minecraft", "starts", pool.substring(10)) : null;
         if (known == null || m.json.has("start_jigsaw_name") && known.getAsJsonArray().get(0).getAsJsonArray().size() < 7) {
             return false;

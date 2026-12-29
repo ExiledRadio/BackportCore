@@ -349,7 +349,7 @@ public final class Things {
                     BlockNbt.load(te, nbt == null ? new NBTTagCompound() : nbt, r.tile, 0, true);
                 }
             }
-            ModernTemplate.pairChest(w, pos, name.indexOf(':') < 0 ? "minecraft:" + name : name, props,
+            ModernTemplate.pairChest(w, pos, ResourceIds.full(name), props,
                     Mirror.NONE, Rotation.NONE);
             return true;
         }

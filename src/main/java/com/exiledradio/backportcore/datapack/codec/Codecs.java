@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.datapack.codec;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -69,7 +70,7 @@ public final class Codecs {
      * A resource id ({@code "stone"} is {@code "minecraft:stone"}), lower case, checked as today's game checks it
      * ({@code [a-z0-9_.-]} namespace, {@code [a-z0-9_.-/]} path).
      */
-    public static final Codec<String> ID = STRING.map(s -> s.indexOf(':') < 0 ? "minecraft:" + s : s).check(Codecs::idProblem);
+    public static final Codec<String> ID = STRING.map(s -> ResourceIds.full(s)).check(Codecs::idProblem);
 
     /** @return null for a valid id */
     static String idProblem(String id) {

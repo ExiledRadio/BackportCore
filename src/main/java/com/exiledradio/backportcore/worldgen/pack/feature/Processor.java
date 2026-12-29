@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.feature;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.block.BlockSet;
 import com.exiledradio.backportcore.worldgen.pack.block.BlockTable;
 import com.exiledradio.backportcore.worldgen.pack.block.Pos;
@@ -40,7 +41,7 @@ abstract class Processor {
             return Collections.emptyList();
         }
         if (json.isJsonPrimitive()) {
-            String id = Fns.id(json.getAsString());
+            String id = ResourceIds.full(json.getAsString());
             JsonElement file = f.data.json("processor_list", id);
             if (file == null) {
                 throw new IllegalArgumentException("no processor_list called " + id);
@@ -55,7 +56,7 @@ abstract class Processor {
     }
 
     static Processor read(JsonObject o, Features f) {
-        String type = Fns.id(o.get("processor_type").getAsString());
+        String type = ResourceIds.full(o.get("processor_type").getAsString());
         type = type.startsWith("minecraft:") ? type.substring(10) : type;
         switch (type) {
             case "nop":
@@ -153,7 +154,7 @@ abstract class Processor {
         int tag = text.indexOf('{');
         String s = tag < 0 ? text : text.substring(0, tag);
         int open = s.indexOf('[');
-        String id = Fns.id(open < 0 ? s : s.substring(0, open));
+        String id = ResourceIds.full(open < 0 ? s : s.substring(0, open));
         if (!BlockTable.knows(id)) {
             return null;
         }
@@ -271,7 +272,7 @@ abstract class Processor {
             this.location = Match.read(o.get("location_predicate"), f);
             this.to = State.read(o.get("output_state"));
             this.where = o.has("position_predicate") ? o.getAsJsonObject("position_predicate") : new JsonObject();
-            String test = this.where.has("predicate_type") ? Fns.id(this.where.get("predicate_type").getAsString()) : "minecraft:always_true";
+            String test = this.where.has("predicate_type") ? ResourceIds.full(this.where.get("predicate_type").getAsString()) : "minecraft:always_true";
             this.far = !test.equals("minecraft:always_true");
             String along = this.where.has("axis") ? this.where.get("axis").getAsString() : "y";
             this.axis = test.equals("minecraft:axis_aligned_linear_pos") ? "xyz".indexOf(along) : -1;
@@ -285,7 +286,7 @@ abstract class Processor {
             JsonObject change = o.has("block_entity_modifier") ? o.getAsJsonObject("block_entity_modifier") : null;
             this.change = change != null ? Features.type(change) : o.has("output_nbt") ? "set" : "passthrough";
             this.add = change != null && change.has("data") ? change.getAsJsonObject("data") : o.has("output_nbt") ? o.getAsJsonObject("output_nbt") : null;
-            this.loot = change != null && change.has("loot_table") ? Fns.id(change.get("loot_table").getAsString()) : null;
+            this.loot = change != null && change.has("loot_table") ? ResourceIds.full(change.get("loot_table").getAsString()) : null;
         }
 
         private float number(String name) {

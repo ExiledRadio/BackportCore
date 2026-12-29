@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.entity.HangingRules;
 import com.exiledradio.backportcore.mcfunction.nbt.EntityNbt;
 import com.exiledradio.backportcore.supply.tile.ModernTileData;
 import com.exiledradio.backportcore.util.BlockStates;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.waterlog.Waterloggable;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 
@@ -362,7 +363,7 @@ public final class ModernTemplate {
             for (String key : p.getKeySet()) {
                 map.put(key, p.getString(key));
             }
-            palNames[i] = ModernPalette.full(name);
+            palNames[i] = ResourceIds.full(name);
             palProps.add(map);
         }
         this.names.add(palNames);
@@ -956,7 +957,7 @@ public final class ModernTemplate {
     @Nullable
     private static TemplateBlock finalState(Jigsaw jigsaw) {
         Map<String, String> p = new LinkedHashMap<String, String>();
-        String n = ModernPalette.full(Flattening.parse(jigsaw.finalState.trim(), p));
+        String n = ResourceIds.full(Flattening.parse(jigsaw.finalState.trim(), p));
         if ("minecraft:structure_void".equals(n)) {
             return null;
         }
@@ -983,7 +984,7 @@ public final class ModernTemplate {
                 ? this.props.get(p).get(entry.state) : Collections.<String, String>emptyMap();
         if (this.dataVersion >= FLATTENING) {
             // As today's game loads an older file: its processors' rules name a 1.16 file's grass_path dirt_path.
-            name = Flattening.upgrade(ModernPalette.full(name), props, this.dataVersion);
+            name = Flattening.upgrade(ResourceIds.full(name), props, this.dataVersion);
         }
         ModernPalette.Resolved r = entry.state < all[p].length ? all[p][entry.state] : new ModernPalette.Resolved(null, null, false);
         NBTTagCompound tile = merge(entry.nbt, r.tile);
@@ -1178,7 +1179,7 @@ public final class ModernTemplate {
             nbt.setString("id", ModernPalette.entity(nbt.getString("id")));
         }
         fixItems(nbt);
-        boolean hanging = HangingRules.handles(ModernPalette.full(original.getString("id")));
+        boolean hanging = HangingRules.handles(ResourceIds.full(original.getString("id")));
         if (hanging) {
             if (!nbt.hasKey("id", Constants.NBT.TAG_STRING)) {
                 return null;

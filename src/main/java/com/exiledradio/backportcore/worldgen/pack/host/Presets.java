@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.host;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.gen.Layers;
 import com.exiledradio.backportcore.worldgen.pack.gen.Tags;
@@ -119,7 +120,7 @@ public final class Presets {
     static boolean packed(Layers data, @Nullable String choice) {
         return choice != null && !choice.isEmpty() && (choice.startsWith(FLAT)
                 ? data.packed("worldgen/flat_level_generator_preset").contains(choice.substring(FLAT.length()))
-                : data.packed("worldgen/world_preset").contains(Fns.id(choice)));
+                : data.packed("worldgen/world_preset").contains(ResourceIds.full(choice)));
     }
 
     /** What 26.4's own normal world has for a dimension, or null. */

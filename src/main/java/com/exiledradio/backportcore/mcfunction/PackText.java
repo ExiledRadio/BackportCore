@@ -6,7 +6,8 @@ import com.exiledradio.backportcore.datapack.PackRepository;
 
 import net.minecraft.util.ResourceLocation;
 
-import java.io.ByteArrayOutputStream;
+import org.apache.commons.io.IOUtils;
+
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -174,13 +175,7 @@ public final class PackText {
     }
 
     private static String text(InputStream in) throws IOException {
-        ByteArrayOutputStream b = new ByteArrayOutputStream();
-        byte[] buf = new byte[8192];
-        int n;
-        while ((n = in.read(buf)) > 0) {
-            b.write(buf, 0, n);
-        }
-        String s = new String(b.toByteArray(), StandardCharsets.UTF_8);
+        String s = IOUtils.toString(in, StandardCharsets.UTF_8);
         return s.startsWith("﻿") ? s.substring(1) : s;
     }
 }

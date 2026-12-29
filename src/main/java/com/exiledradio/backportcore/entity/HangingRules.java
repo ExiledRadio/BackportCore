@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.entity;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.common.base.Predicate;
 
 import net.minecraft.entity.Entity;
@@ -94,7 +95,7 @@ public final class HangingRules {
             }
             String variant = modern.getString(modern.hasKey("variant", 8) ? "variant" : "Motive");
             if (!variant.isEmpty()) {
-                String full = variant.indexOf(':') < 0 ? "minecraft:" + variant : variant;
+                String full = ResourceIds.full(variant);
                 for (EntityPainting.EnumArt art : EntityPainting.EnumArt.values()) {
                     if (full.equals(variant(art.title))) {
                         out.setString("Motive", art.title);

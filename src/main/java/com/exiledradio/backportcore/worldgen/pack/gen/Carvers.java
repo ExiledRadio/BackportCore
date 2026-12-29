@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.gen;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.noise.M;
@@ -113,7 +114,7 @@ public final class Carvers {
     }
 
     static Carver read(JsonObject json) {
-        String type = Fns.id(json.get("type").getAsString());
+        String type = ResourceIds.full(json.get("type").getAsString());
         JsonObject o = json.has("config") ? json.getAsJsonObject("config") : json;
         Carver out;
         if (type.equals("minecraft:canyon")) {

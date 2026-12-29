@@ -80,7 +80,7 @@ public abstract class FunctionRunner {
             }
             MinecraftServer server = ctx.world.getMinecraftServer();
             FunctionManager manager = server.getFunctionManager();
-            String id = function.indexOf(':') < 0 ? "minecraft:" + function : function;
+            String id = ResourceIds.full(function);
             FunctionObject fn = this.cache.get(id);
             if (fn == null) {
                 fn = load(manager, ResourceIds.of(id));

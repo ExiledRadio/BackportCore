@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.datapack.component;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.loot.ModernLoot;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -484,7 +485,7 @@ public final class Components {
     /** @return {@code minecraft:x} for {@code x}, lower case */
     public static String full(String id) {
         String s = id.trim().toLowerCase(Locale.ROOT);
-        return s.indexOf(':') < 0 ? "minecraft:" + s : s;
+        return ResourceIds.full(s);
     }
 
     /** @return SNBT or a JSON string as a compound, or null when it does not read */

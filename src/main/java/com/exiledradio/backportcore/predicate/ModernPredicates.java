@@ -19,6 +19,7 @@ import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.tag.EntityTypeTag;
 import com.exiledradio.backportcore.tag.Tags;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 import com.exiledradio.backportcore.worldgen.pack.host.PackDimension;
 import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
@@ -237,12 +238,12 @@ public final class ModernPredicates {
         boolean is;
         if (id.startsWith("#")) {
             is = Tags.entityType(id.substring(1)).contains(entity);
-        } else if ("minecraft:player".equals(full(id))) {
+        } else if ("minecraft:player".equals(ResourceIds.full(id))) {
             is = entity instanceof EntityPlayer;
         } else {
             EntityEntry want = EntityTypeTag.legacy(id);
             is = want != null && want.getEntityClass() == entity.getClass()
-                    && Boats.matches(full(id), entity);
+                    && Boats.matches(ResourceIds.full(id), entity);
         }
         return is != not;
     }
@@ -277,7 +278,7 @@ public final class ModernPredicates {
             return false;
         }
         for (Map.Entry<String, JsonElement> e : effects.entrySet()) {
-            Potion potion = Potion.getPotionFromResourceLocation(full(e.getKey()));
+            Potion potion = Potion.getPotionFromResourceLocation(ResourceIds.full(e.getKey()));
             PotionEffect have = potion == null ? null : ((EntityLivingBase) entity).getActivePotionEffect(potion);
             if (have == null) {
                 return false;
@@ -345,7 +346,7 @@ public final class ModernPredicates {
                     EntityPlayerMP mp = (EntityPlayerMP) player;
                     for (Map.Entry<String, JsonElement> a : e.getValue().getAsJsonObject().entrySet()) {
                         Advancement adv = mp.getServer().getAdvancementManager()
-                                .getAdvancement(new ResourceLocation(full(a.getKey())));
+                                .getAdvancement(new ResourceLocation(ResourceIds.full(a.getKey())));
                         AdvancementProgress progress = adv == null ? null : mp.getAdvancements().getProgress(adv);
                         if (a.getValue().isJsonPrimitive()) {
                             // An advancement the game does not have is never done.
@@ -371,7 +372,7 @@ public final class ModernPredicates {
                     }
                     for (Map.Entry<String, JsonElement> r : e.getValue().getAsJsonObject().entrySet()) {
                         IRecipe recipe = CraftingManager.getRecipe(
-                                new ResourceLocation(full(r.getKey())));
+                                new ResourceLocation(ResourceIds.full(r.getKey())));
                         boolean known = recipe != null && ((EntityPlayerMP) player).getRecipeBook().isUnlocked(recipe);
                         if (known != r.getValue().getAsBoolean()) {
                             return false;
@@ -585,11 +586,11 @@ public final class ModernPredicates {
     public static boolean biomeIs(String want, World world, BlockPos pos) {
         String here = AdventuringTime.standingIn(world, pos);
         if (want.startsWith("#")) {
-            return DataTags.members("worldgen/biome", full(want.substring(1))).contains(here)
+            return DataTags.members("worldgen/biome", ResourceIds.full(want.substring(1))).contains(here)
                     || Tags.biome(want.substring(1)).contains(world.getBiome(pos)) && columnOnly(world, pos, here);
         }
         ResourceLocation name = world.getBiome(pos).getRegistryName();
-        return full(want).equals(here) || name != null && full(want).equals(name.toString()) && columnOnly(world, pos, here);
+        return ResourceIds.full(want).equals(here) || name != null && ResourceIds.full(want).equals(name.toString()) && columnOnly(world, pos, here);
     }
 
     /** True when the column's own biome is what the block is in, not a cave biome below it. */
@@ -666,7 +667,7 @@ public final class ModernPredicates {
 
     /** @return the structures a tag holds: a data pack's file, a backport's /locate tag, or 26.1's own */
     private static Set<String> structureTag(String tag, Set<String> seen) {
-        String id = full(tag);
+        String id = ResourceIds.full(tag);
         Set<String> out = new LinkedHashSet<String>();
         if (!seen.add(id)) {
             return out;
@@ -689,7 +690,7 @@ public final class ModernPredicates {
             if (e.startsWith("#")) {
                 out.addAll(structureTag(e.substring(1), seen));
             } else if (!e.isEmpty()) {
-                out.add(full(e));
+                out.add(ResourceIds.full(e));
             }
         }
         return out;
@@ -764,7 +765,7 @@ public final class ModernPredicates {
 
     /** @return 1.12.2's dimension type name of a today's id ({@code minecraft:the_nether}), or the id */
     public static String dimension(String id) {
-        switch (full(id)) {
+        switch (ResourceIds.full(id)) {
             case "minecraft:overworld":
                 return "overworld";
             case "minecraft:the_nether":
@@ -772,7 +773,7 @@ public final class ModernPredicates {
             case "minecraft:the_end":
                 return "the_end";
             default:
-                PackDimension pack = PackWorlds.dimension(full(id));
+                PackDimension pack = PackWorlds.dimension(ResourceIds.full(id));
                 return pack == null ? id : pack.slot().getName();
         }
     }
@@ -834,7 +835,7 @@ public final class ModernPredicates {
     /** @return true when a block id (today's or the block's own) names this state's block. Since 1.9.0. */
     public static boolean isBlock(String id, IBlockState state, @Nullable PackFormat format) {
         ResourceLocation own = state.getBlock().getRegistryName();
-        return own != null && own.toString().equals(full(id)) || sameBlock(id, state, format);
+        return own != null && own.toString().equals(ResourceIds.full(id)) || sameBlock(id, state, format);
     }
 
     /**
@@ -906,7 +907,7 @@ public final class ModernPredicates {
     }
 
     private static boolean sameBlock(String id, IBlockState state, @Nullable PackFormat format) {
-        String name = full(id);
+        String name = ResourceIds.full(id);
         Entry today = format == null ? Catalog.block(name) : Catalog.at(format).block(name);
         List<IBlockState> states = ModernPalette.legacyStates(today == null ? name : today.id);
         for (IBlockState s : states) {
@@ -1024,10 +1025,6 @@ public final class ModernPredicates {
         JsonArray a = new JsonArray();
         a.add(e);
         return a;
-    }
-
-    private static String full(String id) {
-        return id.indexOf(':') < 0 ? "minecraft:" + id : id;
     }
 
     /** @return false, after logging the test once */

@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.datapack.codec.DecodeException;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.predicate.ModernPredicates;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonElement;
@@ -108,7 +109,7 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
      */
     public static void handles(String... triggers) {
         for (String t : triggers) {
-            HANDLES.add(t.indexOf(':') < 0 ? "minecraft:" + t : t);
+            HANDLES.add(ResourceIds.full(t));
         }
     }
 
@@ -167,7 +168,7 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
                 format = null;
             }
         }
-        return new Instance(trigger.indexOf(':') < 0 ? "minecraft:" + trigger : trigger, conditions, format);
+        return new Instance(ResourceIds.full(trigger), conditions, format);
     }
 
     /**
@@ -517,7 +518,7 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
                 }
                 if (i.conditions.has("recipe_id")) {
                     String want = i.conditions.get("recipe_id").getAsString();
-                    if (!id.equals(want.indexOf(':') < 0 ? "minecraft:" + want : want)) {
+                    if (!id.equals(ResourceIds.full(want))) {
                         return false;
                     }
                 }

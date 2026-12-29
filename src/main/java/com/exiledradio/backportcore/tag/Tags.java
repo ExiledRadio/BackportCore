@@ -11,6 +11,7 @@ import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.structure.DataTags;
 import com.exiledradio.backportcore.structure.ModernItems;
 import com.exiledradio.backportcore.structure.ModernPalette;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.enchantment.Enchantment;
@@ -352,7 +353,7 @@ public final class Tags {
         if (s.startsWith("#")) {
             s = s.substring(1);
         }
-        return s.indexOf(':') < 0 ? "minecraft:" + s : s;
+        return ResourceIds.full(s);
     }
 
     private static void listen() {
