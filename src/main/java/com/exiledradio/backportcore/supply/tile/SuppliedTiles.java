@@ -1,5 +1,15 @@
 package com.exiledradio.backportcore.supply.tile;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.function.Supplier;
+
+import javax.annotation.Nullable;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.supply.SuppliedBlocks;
 import com.exiledradio.backportcore.supply.SuppliedTable;
@@ -16,15 +26,6 @@ import net.minecraft.util.registry.RegistryNamespaced;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.registry.GameRegistry;
-
-import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.function.Supplier;
 
 /**
  * The supplied blocks with a tile entity, and the torches (Core 1.6.0): which class each shape is, each tile's id, and
@@ -76,11 +77,11 @@ public final class SuppliedTiles {
         kind("villagerbackport", "barrel", SuppliedContainers.BarrelTile.class);
         kind("villagerbackport", "smoker", SuppliedContainers.SmokerTile.class);
         kind("villagerbackport", "blast_furnace", SuppliedContainers.BlastFurnaceTile.class);
-        kind("villagerbackport", "lectern", SuppliedFurniture.LecternTile.class);
-        kind("villagerbackport", "bell", SuppliedFurniture.BellTile.class);
-        kind("buzzybeesbackport", "beehive", SuppliedFurniture.HiveTile.class);
-        kind("trailsandtalesbackport", "chiseled_bookshelf", SuppliedFurniture.BookshelfTile.class);
-        kind("trickytrialsbackport", "shelf", SuppliedFurniture.ShelfTile.class);
+        kind("villagerbackport", "lectern", SuppliedLectern.Tile.class);
+        kind("villagerbackport", "bell", SuppliedBell.Tile.class);
+        kind("buzzybeesbackport", "beehive", SuppliedHive.Tile.class);
+        kind("trailsandtalesbackport", "chiseled_bookshelf", SuppliedBookshelf.Tile.class);
+        kind("trickytrialsbackport", "shelf", SuppliedShelf.Tile.class);
         kind("trailsandtalesbackport", "decorated_pot", SuppliedArchaeology.PotTile.class);
         kind("trailsandtalesbackport", "brushable_block", SuppliedArchaeology.BrushableTile.class);
         kind("trickytrialsbackport", "copper_chest", SuppliedContainers.CopperChestTile.class);
@@ -199,19 +200,19 @@ public final class SuppliedTiles {
                 b = new SuppliedContainers.CopperChest(SuppliedContainers.stage(row.name), color(row.mapColor));
                 break;
             case "lectern":
-                b = new SuppliedFurniture.Lectern();
+                b = new SuppliedLectern();
                 break;
             case "bell":
-                b = new SuppliedFurniture.Bell();
+                b = new SuppliedBell();
                 break;
             case "beehive":
-                b = new SuppliedFurniture.Hive();
+                b = new SuppliedHive();
                 break;
             case "chiseled_bookshelf":
-                b = new SuppliedFurniture.Bookshelf();
+                b = new SuppliedBookshelf();
                 break;
             case "shelf":
-                b = new SuppliedFurniture.Shelf();
+                b = new SuppliedShelf();
                 break;
             case "decorated_pot":
                 b = new SuppliedArchaeology.Pot();
@@ -298,7 +299,7 @@ public final class SuppliedTiles {
             t.setBoolean("Attached", "true".equals(props.get("attached")));
             return t;
         }
-        if (block instanceof SuppliedFurniture.Hive && props.containsKey("honey_level")) {
+        if (block instanceof SuppliedHive && props.containsKey("honey_level")) {
             NBTTagCompound t = new NBTTagCompound();
             try {
                 t.setInteger("HoneyLevel", Integer.parseInt(props.get("honey_level")));
@@ -349,7 +350,7 @@ public final class SuppliedTiles {
                 log.add("Core's > " + k.owner);
                 if (k.tile == SuppliedArchaeology.PotTile.class) {
                     TileIds.fix(k.owner, ModernTileData::sherds);
-                } else if (k.tile == SuppliedFurniture.HiveTile.class) {
+                } else if (k.tile == SuppliedHive.Tile.class) {
                     TileIds.fix(k.owner, ModernTileData::beeIds);
                 }
             }

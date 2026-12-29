@@ -1,8 +1,15 @@
 package com.exiledradio.backportcore.selftest;
 
+import org.apache.commons.io.FileUtils;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.shape.client.ShapeOutlines;
-import com.exiledradio.backportcore.supply.tile.SuppliedFurniture;
+import com.exiledradio.backportcore.supply.tile.SuppliedBell;
+import com.exiledradio.backportcore.supply.tile.SuppliedLectern;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockHorizontal;
@@ -27,11 +34,6 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.apache.commons.io.FileUtils;
-
-import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
 
 /**
  * Dev only, environment variable {@code BACKPORTCORE_SHAPESHOTS=1} with {@code runClient -Pselftest=all}: Core 1.6.0's
@@ -155,16 +157,16 @@ public final class ClientShapeShots {
                         w.getGameRules().setOrCreateGameRule("doMobSpawning", "false");
                         w.setWorldTime(6000L);
                         w.setBlockState(new BlockPos(0, Y, 0), ShapeTests.shaped.getDefaultState(), 3);
-                        Block lectern = find(SuppliedFurniture.Lectern.class);
+                        Block lectern = find(SuppliedLectern.class);
                         if (lectern != null) {
                             w.setBlockState(new BlockPos(6, Y, 0), lectern.getDefaultState().withProperty(BlockHorizontal.FACING, EnumFacing.SOUTH), 3);
                         }
-                        Block bell = find(SuppliedFurniture.Bell.class);
+                        Block bell = find(SuppliedBell.class);
                         if (bell != null) {
                             w.setBlockState(new BlockPos(12, Y + 1, -1), Blocks.STONEBRICK.getDefaultState(), 3);
                             w.setBlockState(new BlockPos(12, Y, -1), Blocks.STONEBRICK.getDefaultState(), 3);
                             IBlockState s = bell.getDefaultState().withProperty(BlockHorizontal.FACING, EnumFacing.NORTH)
-                                    .withProperty(SuppliedFurniture.Bell.ATTACHMENT, SuppliedFurniture.Attachment.SINGLE_WALL);
+                                    .withProperty(SuppliedBell.ATTACHMENT, SuppliedBell.Attachment.SINGLE_WALL);
                             w.setBlockState(new BlockPos(12, Y + 1, 0), s, 3);
                         }
                     });

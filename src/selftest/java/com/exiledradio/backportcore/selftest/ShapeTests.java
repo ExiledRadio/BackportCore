@@ -1,5 +1,13 @@
 package com.exiledradio.backportcore.selftest;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import javax.annotation.Nullable;
+
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.shape.BlockShaped;
 import com.exiledradio.backportcore.shape.BooleanOp;
@@ -7,7 +15,8 @@ import com.exiledradio.backportcore.shape.Shape;
 import com.exiledradio.backportcore.shape.ShapeHooks;
 import com.exiledradio.backportcore.shape.Shapes;
 import com.exiledradio.backportcore.shape.StateShapes;
-import com.exiledradio.backportcore.supply.tile.SuppliedFurniture;
+import com.exiledradio.backportcore.supply.tile.SuppliedBell;
+import com.exiledradio.backportcore.supply.tile.SuppliedLectern;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockHorizontal;
@@ -34,13 +43,6 @@ import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.registries.IForgeRegistry;
-
-import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
 
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
@@ -171,8 +173,8 @@ final class ShapeTests {
                     plate.facing(EnumFacing.UP).equals(Shapes.box(0, 0.75, 0, 1, 1, 1)) && plate.facing(EnumFacing.DOWN).equals(Shapes.box(0, 0, 0, 1, 0.25, 1)));
             check("shapes: mirror", north.mirror(net.minecraft.util.Mirror.LEFT_RIGHT).equals(north.facing(EnumFacing.SOUTH)));
             // Today's LecternBlock.SHAPE_WEST/EAST/SOUTH, as written in its source (turned from north here).
-            Shape common = SuppliedFurniture.Lectern.COMMON;
-            Map<EnumFacing, Shape> lectern = SuppliedFurniture.Lectern.OUTLINE;
+            Shape common = SuppliedLectern.COMMON;
+            Map<EnumFacing, Shape> lectern = SuppliedLectern.OUTLINE;
             check("shapes: the lectern turned matches today's SHAPE_WEST", lectern.get(EnumFacing.WEST).equals(Shapes.or(common,
                     Shapes.pixels(1, 10, 0, 5.333333, 14, 16), Shapes.pixels(5.333333, 12, 0, 9.666667, 16, 16),
                     Shapes.pixels(9.666667, 14, 0, 14, 18, 16))), lectern.get(EnumFacing.WEST));
@@ -182,8 +184,8 @@ final class ShapeTests {
             check("shapes: the lectern turned matches today's SHAPE_SOUTH", lectern.get(EnumFacing.SOUTH).equals(Shapes.or(common,
                     Shapes.pixels(0, 10, 10.666667, 16, 14, 15), Shapes.pixels(0, 12, 6.333333, 16, 16, 10.666667),
                     Shapes.pixels(0, 14, 2, 16, 18, 6.333333))), lectern.get(EnumFacing.SOUTH));
-            Shape bell = SuppliedFurniture.Bell.BELL;
-            Map<EnumFacing, Shape> toWall = SuppliedFurniture.Bell.TO_WALL;
+            Shape bell = SuppliedBell.BELL;
+            Map<EnumFacing, Shape> toWall = SuppliedBell.TO_WALL;
             check("shapes: the bell's wall bars match today's TO_EAST/TO_SOUTH/TO_WEST",
                     toWall.get(EnumFacing.EAST).equals(Shapes.or(bell, Shapes.pixels(3, 13, 7, 16, 15, 9)))
                             && toWall.get(EnumFacing.SOUTH).equals(Shapes.or(bell, Shapes.pixels(7, 13, 3, 9, 15, 16)))
@@ -301,8 +303,8 @@ final class ShapeTests {
             }
         });
         then(1, "shapes: Core's lectern and bell", world -> {
-            Block lectern = find(SuppliedFurniture.Lectern.class);
-            Block bell = find(SuppliedFurniture.Bell.class);
+            Block lectern = find(SuppliedLectern.class);
+            Block bell = find(SuppliedBell.class);
             if (!check("shapes: Core supplies a lectern and a bell here", lectern != null && bell != null, lectern + " " + bell)) {
                 return;
             }
@@ -321,7 +323,7 @@ final class ShapeTests {
             RayTraceResult beside = world.rayTraceBlocks(new Vec3d(x + 0.1, y + 0.6, z - 1), new Vec3d(x + 0.1, y + 0.6, z + 2));
             check("shapes: beside the lectern's post, at its base's height above, a ray passes", beside == null || !at.equals(beside.getBlockPos()), beside);
             world.setBlockState(at, bell.getDefaultState().withProperty(BlockHorizontal.FACING, EnumFacing.NORTH)
-                    .withProperty(SuppliedFurniture.Bell.ATTACHMENT, SuppliedFurniture.Attachment.CEILING), 3);
+                    .withProperty(SuppliedBell.ATTACHMENT, SuppliedBell.Attachment.CEILING), 3);
             List<AxisAlignedBB> bellBoxes = world.getCollisionBoxes(null, new AxisAlignedBB(at).grow(0.1));
             check("shapes: a ceiling bell collides with its body and its chain (3 boxes)", bellBoxes.size() == 3, bellBoxes);
             world.setBlockToAir(at);

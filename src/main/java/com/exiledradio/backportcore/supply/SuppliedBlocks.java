@@ -1,5 +1,22 @@
 package com.exiledradio.backportcore.supply;
 
+import java.io.File;
+import java.io.IOException;
+import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Consumer;
+
+import javax.annotation.Nullable;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.WorldEntries;
 import com.exiledradio.backportcore.shared.SharedBlocks;
@@ -29,22 +46,6 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.registries.ForgeRegistry;
-
-import javax.annotation.Nullable;
-import java.io.File;
-import java.io.IOException;
-import java.io.PrintWriter;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.function.Consumer;
 
 /**
  * Modern blocks Core supplies itself (docs/PLAN_MODERN_BLOCKS.md): decorative copies, {@code backportcore:<name>}, of
@@ -207,8 +208,8 @@ public final class SuppliedBlocks {
         Block block = SuppliedShapes.create(row);
         name(block, row.name);
         out.put(row.name, block);
-        if (block instanceof SuppliedShapes.Slab) {
-            Block full = SuppliedShapes.doubleSlab(row, (SuppliedShapes.Slab) block);
+        if (block instanceof SuppliedSlabs.Slab) {
+            Block full = SuppliedShapes.doubleSlab(row, (SuppliedSlabs.Slab) block);
             name(full, row.doubleSlab());
             out.put(row.doubleSlab(), full);
         }
@@ -376,13 +377,13 @@ public final class SuppliedBlocks {
             if (tileItem != null) {
                 item = tileItem;
                 item.setTranslationKey(block.getTranslationKey().substring("tile.".length()));
-            } else if (block instanceof SuppliedShapes.DoubleSlab) {
+            } else if (block instanceof SuppliedSlabs.DoubleSlab) {
                 continue;
-            } else if (block instanceof SuppliedShapes.HalfSlab) {
-                SuppliedTable.Row row = ((SuppliedShapes.Slab) block).row;
-                item = new ItemSlab(block, (SuppliedShapes.Slab) block, (SuppliedShapes.Slab) BLOCKS.get(row.doubleSlab()));
-            } else if (block instanceof SuppliedShapes.Door) {
-                item = new SuppliedShapes.DoorItem(block);
+            } else if (block instanceof SuppliedSlabs.HalfSlab) {
+                SuppliedTable.Row row = ((SuppliedSlabs.Slab) block).row;
+                item = new ItemSlab(block, (SuppliedSlabs.Slab) block, (SuppliedSlabs.Slab) BLOCKS.get(row.doubleSlab()));
+            } else if (block instanceof SuppliedRedstone.Door) {
+                item = new SuppliedRedstone.DoorItem(block);
                 item.setCreativeTab(block.getCreativeTab());
             } else {
                 item = new ItemBlock(block);
@@ -417,7 +418,7 @@ public final class SuppliedBlocks {
      * {@code facing=up|down}.
      */
     public static Map<String, String> props(Block block, Map<String, String> props) {
-        if (!(block instanceof SuppliedShapes.Button)) {
+        if (!(block instanceof SuppliedRedstone.Button)) {
             return props;
         }
         Map<String, String> out = new LinkedHashMap<String, String>(props);

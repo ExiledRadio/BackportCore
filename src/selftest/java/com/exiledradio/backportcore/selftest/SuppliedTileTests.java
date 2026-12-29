@@ -1,14 +1,23 @@
 package com.exiledradio.backportcore.selftest;
 
+import java.io.File;
+import java.io.PrintWriter;
+import java.util.ArrayList;
+import java.util.List;
+
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.structure.ModernTemplate;
 import com.exiledradio.backportcore.structure.TemplatePlacement;
 import com.exiledradio.backportcore.supply.SuppliedBlocks;
 import com.exiledradio.backportcore.supply.SuppliedTable;
 import com.exiledradio.backportcore.supply.tile.SuppliedArchaeology;
+import com.exiledradio.backportcore.supply.tile.SuppliedBell;
+import com.exiledradio.backportcore.supply.tile.SuppliedBookshelf;
 import com.exiledradio.backportcore.supply.tile.SuppliedContainers;
-import com.exiledradio.backportcore.supply.tile.SuppliedFurniture;
+import com.exiledradio.backportcore.supply.tile.SuppliedHive;
+import com.exiledradio.backportcore.supply.tile.SuppliedLectern;
 import com.exiledradio.backportcore.supply.tile.SuppliedLights;
+import com.exiledradio.backportcore.supply.tile.SuppliedShelf;
 import com.exiledradio.backportcore.supply.tile.SuppliedSigns;
 import com.exiledradio.backportcore.supply.tile.SuppliedTiles;
 import com.exiledradio.backportcore.supply.tile.TileIds;
@@ -34,11 +43,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.common.Loader;
-
-import java.io.File;
-import java.io.PrintWriter;
-import java.util.ArrayList;
-import java.util.List;
 
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 
@@ -413,42 +417,42 @@ final class SuppliedTileTests {
         // The lectern, bell, hive, bookshelf, shelf.
         if (expected("lectern") != null) {
             TileEntity l = world.getTileEntity(origin.add(18, 1, 1));
-            check("supplied tiles: the lectern holds its book", l instanceof SuppliedFurniture.LecternTile
-                    && ((SuppliedFurniture.LecternTile) l).book.getItem() == Items.WRITABLE_BOOK
-                    && world.getBlockState(origin.add(18, 1, 1)).getValue(SuppliedFurniture.Lectern.HAS_BOOK), l);
+            check("supplied tiles: the lectern holds its book", l instanceof SuppliedLectern.Tile
+                    && ((SuppliedLectern.Tile) l).book.getItem() == Items.WRITABLE_BOOK
+                    && world.getBlockState(origin.add(18, 1, 1)).getValue(SuppliedLectern.HAS_BOOK), l);
         }
         if (expected("bell") != null) {
-            check("supplied tiles: the bell is Core's", world.getTileEntity(origin.add(20, 1, 1)) instanceof SuppliedFurniture.BellTile
-                    && world.getBlockState(origin.add(20, 1, 1)).getValue(SuppliedFurniture.Bell.ATTACHMENT) == SuppliedFurniture.Attachment.FLOOR);
+            check("supplied tiles: the bell is Core's", world.getTileEntity(origin.add(20, 1, 1)) instanceof SuppliedBell.Tile
+                    && world.getBlockState(origin.add(20, 1, 1)).getValue(SuppliedBell.ATTACHMENT) == SuppliedBell.Attachment.FLOOR);
         }
         if (expected("beehive") != null) {
             TileEntity h = world.getTileEntity(origin.add(22, 1, 1));
             NBTTagCompound saved = h == null ? new NBTTagCompound() : h.writeToNBT(new NBTTagCompound());
-            check("supplied tiles: the hive keeps its bee in Buzzy Bees' form", h instanceof SuppliedFurniture.HiveTile
+            check("supplied tiles: the hive keeps its bee in Buzzy Bees' form", h instanceof SuppliedHive.Tile
                     && saved.getTagList("Bees", 10).tagCount() == 1
                     && saved.getTagList("Bees", 10).getCompoundTagAt(0).getInteger("MinOccupationTicks") == 600
                     && saved.getCompoundTag("FlowerPos").getInteger("Z") == 3, saved);
             IBlockState hs = world.getBlockState(origin.add(22, 1, 1));
             check("supplied tiles: the hive's honey level from today's state", saved.getInteger("HoneyLevel") == 5
-                    && hs.getActualState(world, origin.add(22, 1, 1)).getValue(SuppliedFurniture.Hive.HONEY_LEVEL) == 5
-                    && hs.getValue(SuppliedFurniture.Hive.FACING) == EnumFacing.SOUTH, hs);
+                    && hs.getActualState(world, origin.add(22, 1, 1)).getValue(SuppliedHive.HONEY_LEVEL) == 5
+                    && hs.getValue(SuppliedHive.FACING) == EnumFacing.SOUTH, hs);
         }
         if (expected("chiseled_bookshelf") != null) {
             TileEntity bs = world.getTileEntity(origin.add(24, 1, 1));
-            check("supplied tiles: the bookshelf holds its books", bs instanceof SuppliedFurniture.BookshelfTile
-                    && ((SuppliedFurniture.BookshelfTile) bs).items.get(0).getItem() == Items.BOOK
-                    && ((SuppliedFurniture.BookshelfTile) bs).items.get(4).getItem() == Items.ENCHANTED_BOOK, bs);
+            check("supplied tiles: the bookshelf holds its books", bs instanceof SuppliedBookshelf.Tile
+                    && ((SuppliedBookshelf.Tile) bs).items.get(0).getItem() == Items.BOOK
+                    && ((SuppliedBookshelf.Tile) bs).items.get(4).getItem() == Items.ENCHANTED_BOOK, bs);
             NBTTagCompound saved = bs == null ? new NBTTagCompound() : bs.writeToNBT(new NBTTagCompound());
             check("supplied tiles: saved as Trails & Tales' item handler", saved.getCompoundTag("Items").getInteger("Size") == 6
                     && saved.getCompoundTag("Items").getTagList("Items", 10).tagCount() == 2, saved);
             IBlockState a = world.getBlockState(origin.add(24, 1, 1)).getActualState(world, origin.add(24, 1, 1));
-            check("supplied tiles: the slots show", a.getValue(SuppliedFurniture.Bookshelf.SLOTS[0]) && a.getValue(SuppliedFurniture.Bookshelf.SLOTS[4])
-                    && !a.getValue(SuppliedFurniture.Bookshelf.SLOTS[1]), a);
+            check("supplied tiles: the slots show", a.getValue(SuppliedBookshelf.SLOTS[0]) && a.getValue(SuppliedBookshelf.SLOTS[4])
+                    && !a.getValue(SuppliedBookshelf.SLOTS[1]), a);
         }
         if (expected("oak_shelf") != null) {
             TileEntity sh = world.getTileEntity(origin.add(26, 1, 1));
-            check("supplied tiles: the shelf holds its item", sh instanceof SuppliedFurniture.ShelfTile
-                    && ((SuppliedFurniture.ShelfTile) sh).items.get(1).getItem() == Items.APPLE && ((SuppliedFurniture.ShelfTile) sh).alignToBottom, sh);
+            check("supplied tiles: the shelf holds its item", sh instanceof SuppliedShelf.Tile
+                    && ((SuppliedShelf.Tile) sh).items.get(1).getItem() == Items.APPLE && ((SuppliedShelf.Tile) sh).alignToBottom, sh);
         }
         if (expected("copper_chest") != null) {
             TileEntity cc = world.getTileEntity(origin.add(28, 1, 1));
