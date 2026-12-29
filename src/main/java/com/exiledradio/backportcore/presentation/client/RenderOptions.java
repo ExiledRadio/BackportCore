@@ -2,7 +2,6 @@ package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.client.posteffect.CoreShaders;
-import com.exiledradio.backportcore.compat.client.CeleritasVideoPage;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VideoSections;
 import com.exiledradio.backportcore.presentation.option.PresentationOption;
@@ -47,6 +46,12 @@ import java.util.WeakHashMap;
  */
 @SideOnly(Side.CLIENT)
 public final class RenderOptions {
+
+    /**
+     * Celeritas's video screen, by name. It stands here and not in {@code CeleritasVideoPage}: that class is left out of a
+     * build without Celeritas's jar, and this one must compile there too.
+     */
+    private static final String CELERITAS_SCREEN = "org.taumc.celeritas.impl.gui.CeleritasVideoOptionsScreen";
 
     private static Method renderVignette;
     private static boolean vignetteBroken;
@@ -280,7 +285,7 @@ public final class RenderOptions {
     private static void filteringChanged() {
         GuiScreen screen = Minecraft.getMinecraft().currentScreen;
         if (screen instanceof GuiVideoSettings
-                || screen != null && CeleritasVideoPage.SCREEN.equals(screen.getClass().getName())) {
+                || screen != null && CELERITAS_SCREEN.equals(screen.getClass().getName())) {
             filteringPending = true;
             return;
         }
