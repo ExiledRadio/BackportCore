@@ -375,6 +375,24 @@ public final class SmithingTemplates {
         return list;
     }
 
+    /** {@code /backporttweaks smithing [base item]}: the recipes with a template of their own (data packs', mods'). Since 1.9.5. */
+    static synchronized List<String> probe(ItemStack only) {
+        List<String> out = new ArrayList<String>();
+        for (Transform t : TRANSFORMS) {
+            if (only.isEmpty() || t.base.apply(only)) {
+                out.add(describe(t.template) + " + " + describe(t.base) + " + " + describe(t.addition) + " -> "
+                        + com.exiledradio.backportcore.tweak.RecipeTweaks.describe(t.result) + " [" + t.source + "]");
+            }
+        }
+        return out;
+    }
+
+    private static String describe(Ingredient ingredient) {
+        ItemStack[] all = ingredient.getMatchingStacks();
+        return all.length == 0 ? "nothing" : com.exiledradio.backportcore.tweak.RecipeTweaks.describe(all[0])
+                + (all.length > 1 ? " (or " + (all.length - 1) + " more)" : "");
+    }
+
     private static List<ItemStack> stacks(Ingredient ingredient) {
         List<ItemStack> out = new ArrayList<ItemStack>();
         for (ItemStack s : ingredient.getMatchingStacks()) {
