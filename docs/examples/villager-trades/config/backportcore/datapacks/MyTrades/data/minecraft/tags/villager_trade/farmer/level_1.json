@@ -1,0 +1,7 @@
+{
+  "replace": false,
+  "values": [
+    "mytrades:farmer/golden_carrots",
+    "mytrades:farmer/buy_flint"
+  ]
+}

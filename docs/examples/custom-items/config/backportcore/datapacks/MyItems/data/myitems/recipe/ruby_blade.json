@@ -1,0 +1,47 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "R": "minecraft:redstone_block",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "R",
+    "R",
+    "S"
+  ],
+  "result": {
+    "id": "minecraft:diamond_sword",
+    "components": {
+      "minecraft:item_name": {
+        "text": "Ruby Blade",
+        "color": "red"
+      },
+      "minecraft:lore": [
+        {
+          "text": "Hits harder, swings slower",
+          "color": "gray",
+          "italic": false
+        }
+      ],
+      "minecraft:item_model": "myitems:ruby_blade",
+      "minecraft:unbreakable": {},
+      "minecraft:attribute_modifiers": [
+        {
+          "type": "minecraft:attack_damage",
+          "amount": 10,
+          "id": "minecraft:base_attack_damage",
+          "operation": "add_value",
+          "slot": "mainhand"
+        },
+        {
+          "type": "minecraft:attack_speed",
+          "amount": -2.8,
+          "id": "minecraft:base_attack_speed",
+          "operation": "add_value",
+          "slot": "mainhand"
+        }
+      ]
+    }
+  }
+}

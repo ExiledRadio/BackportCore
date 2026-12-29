@@ -1,0 +1,46 @@
+// Needs Java 8. Build with:  gradlew build     The mod ends up in build/libs/
+buildscript {
+    repositories {
+        mavenCentral()
+        maven { url 'https://maven.minecraftforge.net/' }
+        maven { url 'https://github.com/juanmuscaria/maven/raw/master' }
+    }
+    dependencies {
+        classpath 'net.minecraftforge.gradle:ForgeGradle2:[2.3-1.0.0-SNAPSHOT,)'
+    }
+}
+apply plugin: 'net.minecraftforge.gradle.forge'
+
+version = '1.0.0'
+group = 'com.example'
+archivesBaseName = 'BackportExample'
+
+compileJava.options.encoding = 'UTF-8'
+sourceCompatibility = targetCompatibility = '1.8'
+
+minecraft {
+    version = '1.12.2-14.23.5.2847'   // the last Forge this Gradle plugin can build with; the mod runs on newer ones too
+    mappings = 'stable_39'
+    runDir = 'run'
+}
+
+repositories {
+    maven { url 'https://cursemaven.com' }   // CurseForge's files as Gradle dependencies
+}
+
+dependencies {
+    // Backport Core 1.9.2. The numbers are its CurseForge project and file:
+    // https://www.curseforge.com/minecraft/mc-mods/backport-core/files/10586695
+    deobfCompile 'curse.maven:backport-core-1788299:10586695'
+}
+
+processResources {
+    inputs.property 'version', project.version
+    from(sourceSets.main.resources.srcDirs) {
+        include 'mcmod.info'
+        expand 'version': project.version
+    }
+    from(sourceSets.main.resources.srcDirs) {
+        exclude 'mcmod.info'
+    }
+}

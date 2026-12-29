@@ -1,5 +1,7 @@
 # Custom panorama
 
+**Ready-made example:** [title-panorama](examples/title-panorama/).
+
 A mod or modpack can give the title screen its own panorama. Core draws it the way the look version draws its own:
 1.12.2's blur and motion, 1.13's turn and nod, 1.20.5's spin and menu blur. Since Core 1.5.0.
 

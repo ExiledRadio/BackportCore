@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:blasting",
+  "ingredient": "minecraft:cactus",
+  "result": {
+    "id": "minecraft:slime_ball"
+  },
+  "experience": 0.2,
+  "cookingtime": 100
+}

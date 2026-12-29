@@ -1,0 +1,13 @@
+{
+  "asset_id": "mypaintings:sunset",
+  "width": 2,
+  "height": 2,
+  "title": {
+    "text": "Sunset",
+    "color": "yellow"
+  },
+  "author": {
+    "text": "Example Artist",
+    "color": "gray"
+  }
+}

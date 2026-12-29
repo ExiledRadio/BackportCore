@@ -2,6 +2,9 @@
 
 # Backport Core
 
+**Want to add your own things?** [Examples](docs/examples/README.md) of recipes, items, structures, enchantments, armor trims and more, each with a zip
+to start from.
+
 A Forge 1.12.2 library for the update backports. Its one block is today's jigsaw block, for operators. It holds what the backports share:
 
 - **Vanilla's textures as the newest installed backport's version has them**: 1.14's Texture Update to begin
