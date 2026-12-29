@@ -1,6 +1,4 @@
 # What broke docs/CODE_STYLE.md before the rules were checked. Counts only go down: codecheck.py --tighten
-dead-link	docs/API.md	8
-dead-link	docs/LOOK_VERSIONS.md	3
 dead-link	src/main/java/com/exiledradio/backportcore/BackportCore.java	1
 dead-link	src/main/java/com/exiledradio/backportcore/presentation/Presentation.java	1
 dead-link	src/main/java/com/exiledradio/backportcore/presentation/VanillaRevisions.java	1

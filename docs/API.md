@@ -470,7 +470,7 @@ next to one of Dynamic Trees' gets one kind of tree per chunk, with nothing to d
   own format for the backport's biomes, read before the pack's `config/dynamictrees/worldgen.json`.
 - The only class linking against Dynamic Trees is `compat.DynamicTreesLink` (`deobfProvided`). Every 1.12.2 release
   of it needs Forge 2859 or later, so it never loads in the 2847 dev environment: `selftest/dynamictrees/
-  DynamicTreesCheck` (`gradlew dynamicTreesCheckJar reobfDynamicTreesCheckJar -Pselftest`) surveys a real server
+  DynamicTreesCheck` (`gradlew dynamicTreesCheckJar reobfDynamicTreesCheckJar -Pselftest=all`) surveys a real server
   with it, from a plan file `dynamictrees-check.txt` in the server folder.
 
 ## Waterlogging (`waterlog.Waterloggable`, `waterlog.Waterlogging`)
@@ -1576,7 +1576,7 @@ Presentation.version("1.19.4");                         // a point release: its 
   `Contribution.isCore()` tells them apart. Backports never call `Presentation.core`.
 
 Everything, with how each piece resolves, is in [PRESENTATION.md](PRESENTATION.md). The title
-panorama is patch P6, the F3 keys are P7.
+panorama is patch P6, the F3 keys are P7 ([PATCHES.md](PATCHES.md) lists every patch).
 
 ### Screens for a backport's own menus
 
@@ -2274,7 +2274,7 @@ User guide: DATA_PACKS.md.
   `damage` or `damage_protection`.
 - `enchantment.FunctionRunner.set(runner)`: what runs an effect's `run_function` (1.12.2's function manager until the
   command engine). `EffectConditions.setItemTest(test)`: the item predicate requirements use.
-- `structure.StructureOverrides` (W1, patch P160): vanilla ids a pack's jigsaw structure replaces (`replaced()`) or
+- `structure.StructureOverrides` (patch P160): vanilla ids a pack's jigsaw structure replaces (`replaced()`) or
   its vanilla set removes (`removed()`). P160 wraps every `MapGenStructure`'s `canSpawnStructureAtCoords` and
   `getNearestStructurePos`, so 1.12.2's and every backport's generator stops starting a replaced id in chunks made
   under the pack and `getNearestStructurePos` finds the pack's. Core names a generator's starts by its structure name
