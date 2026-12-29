@@ -23,6 +23,8 @@
     the list of all of them (P472).
 *   ReplayMod: a replay pauses and changes speed again (broken since 1.4.4, issue 14). `ClientTicks.syncTimer` put the game timer back to
     50 ms on every frame; it now sets it only when the server's tick rate changes.
+*   The music toast shows for every track the backports play: 26 of them had no name in the language files, and a track without a name got
+    no toast.
 
 # 1.9.4
 

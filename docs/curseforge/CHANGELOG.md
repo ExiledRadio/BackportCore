@@ -13,6 +13,7 @@
 *   Fixed: foods and drinks lost the resource pack's look while eaten, with Eating Animation.
 *   Fixed: the game could crash with the F3 screen open.
 *   Fixed: on PojavLauncher and similar, the Mojang screen after loading did not show.
+*   Fixed: the music toast was missing for many of the newer tracks, such as Comforting Memories.
 
 # 1.9.4
 
