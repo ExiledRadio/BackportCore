@@ -327,7 +327,7 @@ public final class VanillaRevisions {
         return v.isAtLeast("1.20.5");
     }
 
-    // ---- Since Core 1.4.5: 26.3's menus (docs/SCREEN_AUDIT.md sections 1 to 4) ----
+    // ---- Since Core 1.4.5: 26.3's menus ----
 
     /**
      * 1.20.5 ({@code HeaderAndFooterLayout} on the options screens; 1.20.1's Options and sub-screens still placed their

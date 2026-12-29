@@ -48,7 +48,7 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.registries.ForgeRegistry;
 
 /**
- * Modern blocks Core supplies itself (docs/PLAN_MODERN_BLOCKS.md): decorative copies, {@code backportcore:<name>}, of
+ * Modern blocks Core supplies itself: decorative copies, {@code backportcore:<name>}, of
  * the blocks the structure files use that nothing else in the game provides.
  *
  * <h2>Which blocks</h2>
