@@ -22,6 +22,7 @@ import com.exiledradio.backportcore.client.SpawnEggModels;
 import com.exiledradio.backportcore.client.modernpacks.ModernModels;
 import com.exiledradio.backportcore.client.modernpacks.ModernNamesPack;
 import com.exiledradio.backportcore.client.modernpacks.ModernPacks;
+import com.exiledradio.backportcore.client.modernpacks.PackSounds;
 import com.exiledradio.backportcore.command.ModernCommands;
 import com.exiledradio.backportcore.command.SeedCommand;
 import com.exiledradio.backportcore.command.swing.Swings;
@@ -473,6 +474,7 @@ public final class BackportCore {
             // 26.3's /posteffect, drawn with 1.12.2's shader group (mcfunction/client/PostEffectsClient).
             PostEffectsClient.init();
             JukeboxClient.init();
+            PackSounds.init();
             // 1.19.3's pick block on a spawner (creative/client/SpawnerPick).
             SpawnerPick.init();
         }

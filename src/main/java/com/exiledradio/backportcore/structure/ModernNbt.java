@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.structure;
 
+import com.exiledradio.backportcore.datapack.registry.BannerPatterns;
 import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
 import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
@@ -290,6 +291,9 @@ public final class ModernNbt {
         for (int i = 0; i < legacy.tagCount(); i++) {
             NBTTagCompound p = legacy.getCompoundTagAt(i);
             String pattern = BANNER_PATTERNS.get(p.getString("Pattern"));
+            if (pattern == null) {
+                pattern = BannerPatterns.idOfHash(p.getString("Pattern"));
+            }
             if (pattern == null) {
                 continue;
             }

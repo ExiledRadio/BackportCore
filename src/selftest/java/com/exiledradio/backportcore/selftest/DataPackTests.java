@@ -273,6 +273,27 @@ final class DataPackTests {
             com.exiledradio.backportcore.loot.PackLootTables.Found worldSub = com.exiledradio.backportcore.loot.PackLootTables.find(NS + ":sub");
             check("datapacks: world pack table read at its format", worldSub != null && PackFormat.of(48).equals(worldSub.format), worldSub == null ? null : worldSub.path);
             ws.getLootTableManager().reloadLootTables();
+            List<String> warned = java.util.Collections.synchronizedList(new java.util.ArrayList<String>());
+            org.apache.logging.log4j.core.appender.AbstractAppender missing = new org.apache.logging.log4j.core.appender.AbstractAppender("bcst_loot_warnings", null, null) {
+                @Override
+                public void append(org.apache.logging.log4j.core.LogEvent event) {
+                    String text = event.getMessage().getFormattedMessage();
+                    if (text.contains("Couldn't find resource table")) {
+                        warned.add(text);
+                    }
+                }
+            };
+            missing.start();
+            org.apache.logging.log4j.core.Logger root = (org.apache.logging.log4j.core.Logger) org.apache.logging.log4j.LogManager.getRootLogger();
+            root.addAppender(missing);
+            try {
+                ws.getLootTableManager().getLootTableFromLocation(new ResourceLocation(NS, "modern"));
+                ws.getLootTableManager().getLootTableFromLocation(new ResourceLocation(NS, "sub"));
+                ws.getLootTableManager().getLootTableFromLocation(new ResourceLocation(NS, "nobody_has_this"));
+            } finally {
+                root.removeAppender(missing);
+            }
+            check("datapacks: no warning for a pack's loot table, one for a table nobody has", warned.size() == 1 && warned.get(0).endsWith(NS + ":nobody_has_this"), warned);
             net.minecraft.world.storage.loot.LootTable dungeon = ws.getLootTableManager().getLootTableFromLocation(
                     net.minecraft.world.storage.loot.LootTableList.CHESTS_SIMPLE_DUNGEON);
             List<net.minecraft.item.ItemStack> chest = dungeon.generateLootForPools(new java.util.Random(2), lctx);

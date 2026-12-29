@@ -143,6 +143,8 @@ The backports' modern sounds and music are Mojang's own files. From 1.9.1 they a
 
 ## For mod authors
 
+**Start with the [25 examples](https://github.com/ExiledRadio/BackportCore/tree/main/docs/examples)**: small packs and a mod that work as they are, to download and change into your own. Most need no code.
+
 Each part has a section in [docs/API.md](https://github.com/ExiledRadio/BackportCore/blob/main/docs/API.md), with examples. Depend on Core through CurseMaven and add `required-after:backportcore` to your `@Mod`.
 
 ### Worldgen and structures

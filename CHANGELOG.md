@@ -1,5 +1,16 @@
 # 1.9.5
 
+*   [Examples](docs/examples/README.md): 25 small packs and mods that work as they are, each with a page and a zip (`tools/examples.py`).
+*   Dialogs in single player open the real screen (`WorldPackSync.hasClient`): the local game's own player was taken for one without Core. The
+    host of a LAN world too; a player without Core still gets chat.
+*   A pack's own banner patterns in `banner_patterns` item components, `set_banner_pattern`, block entity `patterns` (`/modern setblock`,
+    `/data`, today's templates) and the way back (`BannerPatterns.hash`, `idOfHash`): only vanilla's were known.
+*   Sounds asked for by today's name play under this game's (`client.modernpacks.PackSounds.onPlay`): `/playsound minecraft:block.note_block.pling`.
+    `/modern stopsound` stops them.
+*   `/place structure` builds in any biome: the check of the column's biomes was still asked.
+*   `/datapack report`: `backportcore/removed_recipes.json` is read; `trial_spawner/` is read by Tricky Trials Backport, or needs it.
+*   No "Couldn't find resource table" warning for a loot table a pack or a backport has (P142, `PackLootTables.warnMissing`).
+*   `/backporttweaks smithing` lists recipes with a template (data packs', mods').
 *   Eating Animation (its 1.12.2 port): the stages of food and drinks are drawn from the resource pack's own picture of the item
     (`client.EatingStages`, `StagePainter`), so a potion or food keeps the pack's look while it is used. A pack with stages of its own keeps them.
 *   Fixed: with F3 open the game could close (NullPointerException in `World.countEntities`): the mob counts are taken from a copy of the
