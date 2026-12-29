@@ -1,0 +1,51 @@
+// Copies of the built jars for development on one computer. Neither task is part of what this repository publishes.
+
+// `gradlew build copyToDependents`: the dev jar into the deps/ folder of each mod named here, in place of the dev jars
+// already there. So only mods that follow Core's newest build belong in the list; the other backports pin a version and
+// keep its jar. A mod is looked for beside this repository and skipped without a deps/ folder.
+def dependents = ['RLCraftVillagerTrading', 'UpdateAquaticBackport', 'NetherUpdateBackport']
+
+task copyToDependents(dependsOn: 'devJar') {
+	doLast {
+		dependents.each { name ->
+			def depsDir = file("../${name}/deps")
+			if (depsDir.isDirectory()) {
+				fileTree(depsDir).matching { include "${archivesBaseName}-*.jar" }.each { it.delete() }
+				copy {
+					from devJar.archivePath
+					into depsDir
+				}
+				logger.lifecycle("Copied ${devJar.archiveName} to ${depsDir}")
+			}
+		}
+	}
+}
+
+// Dev convenience: copies the built jar straight into a local test instance. Opt-in and
+// machine-local - set `coreDeployDir` in ~/.gradle/gradle.properties, not here. Deliberately not the
+// workspace-wide `deployDir`, which points at another mod's instance.
+def deployDir = project.findProperty('coreDeployDir')
+
+task deployToInstance(type: Copy) {
+	onlyIf { deployDir && file(deployDir).isDirectory() }
+
+	// A version bump would otherwise leave the old jar beside the new one, and FML refuses to start
+	// with two mods declaring the same mod id.
+	doFirst {
+		if (deployDir && file(deployDir).isDirectory()) {
+			file(deployDir).listFiles()?.each { f ->
+				if (f.name ==~ /^(${archivesBaseName}|${release_jar_name})-[0-9].*\.jar$/ && !f.name.endsWith('-dev.jar')
+						&& !f.name.endsWith('-sources.jar')) {
+					logger.lifecycle("Removing previous build: ${f.name}")
+					f.delete()
+				}
+			}
+		}
+	}
+
+	from jar.archivePath
+	into deployDir ?: "$buildDir/deploy"
+	rename { "${release_jar_name}-${project.version}.jar" }
+}
+
+deployToInstance.dependsOn reobfJar

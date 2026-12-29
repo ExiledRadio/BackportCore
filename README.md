@@ -51,8 +51,8 @@ installed beside it (never bundled), it does the waterlogging instead, and world
 ```
 
 `build/libs/Backport-Core-<version>.jar` is the release jar (reobfuscated); `BackportCore-<version>-dev.jar` is what the backports
-compile against. After a change, `./gradlew build copyToDependents` copies the dev jar into each backport's
-`deps/` folder. Forge is pinned at 14.23.5.2847 (see `gradle.properties`); don't raise it.
+compile against. After a change, `./gradlew build copyToDependents` copies the dev jar into the `deps/`
+folder of the backports listed in `gradle/dev-copies.gradle`. Forge is pinned at 14.23.5.2847 (see `gradle.properties`); don't raise it.
 
 Self-tests, headless: `./gradlew runServer -Pselftest` compiles `src/selftest` in, runs the tests on a dedicated
 dev server (port and world in `eclipse/server.properties`), logs `SELFTEST DONE pass=N fail=M` and stops. Delete

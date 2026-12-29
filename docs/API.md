@@ -35,7 +35,7 @@ dependencies {
 ```
 
 with `core_version=1.4.7` in the backport's `gradle.properties`. Then `mkdir deps` in the backport, add its folder
-name to `dependents` in this repo's `build.gradle`, and run `gradlew build copyToDependents` here after every change.
+name to `dependents` in this repo's `gradle/dev-copies.gradle`, and run `gradlew build copyToDependents` here after every change.
 In the `@Mod` annotation, the oldest Core whose API the backport calls (the family's current releases require 1.4.7):
 
 ```java
