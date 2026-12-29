@@ -213,7 +213,7 @@ final class PackSprite extends TextureAtlasSprite {
                 if (s.image == null) {
                     continue;
                 }
-                s.image = ModernPack.grayAsArgb(s.image);
+                s.image = PackImages.grayAsArgb(s.image);
                 AnimationMetadataSection a = r.getMetadata("animation");
                 if (a != null) {
                     s.meta = json(a);

@@ -255,7 +255,7 @@ public final class PackItems {
         IResourceManager manager = Minecraft.getMinecraft().getResourceManager();
         boolean owned = owned(id);
         for (Map.Entry<String, JsonElement> e : textures.entrySet()) {
-            String t = ModernPack.resolve(textures, "#" + e.getKey());
+            String t = PackFlatModels.resolve(textures, "#" + e.getKey());
             if (t == null || sprites.containsKey(t)) {
                 continue;
             }
