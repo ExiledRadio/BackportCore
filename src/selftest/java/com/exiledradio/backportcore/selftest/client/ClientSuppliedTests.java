@@ -58,8 +58,10 @@ public final class ClientSuppliedTests {
             Item item = Item.getItemFromBlock(block);
             if (item != net.minecraft.init.Items.AIR) {
                 IBakedModel model = mc.getRenderItem().getItemModelMesher().getItemModel(new ItemStack(item));
-                check("supplied client: item model for " + block.getRegistryName(), model != missing
-                        && model.getParticleTexture() != missingSprite, model.getParticleTexture().getIconName());
+                // An item drawn by its tile renderer has a built-in model, and those have no particle picture.
+                TextureAtlasSprite particle = model.getParticleTexture();
+                check("supplied client: item model for " + block.getRegistryName(), model != missing && particle != missingSprite,
+                        particle == null ? "no particle picture" : particle.getIconName());
                 // The tile renderer's items (chests, the pot) and the flat ones: no model without anything to draw.
                 boolean tile = item.getTileEntityItemStackRenderer() != net.minecraft.client.renderer.tileentity.TileEntityItemStackRenderer.instance;
                 check("supplied client: " + block.getRegistryName() + "'s item is drawn", tile ? model.isBuiltInRenderer()
