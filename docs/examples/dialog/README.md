@@ -30,9 +30,8 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 
 ## Different from newer Minecraft
 
-- **In single player, Backport Core 1.9.2 shows a dialog as chat with links to click.** On a server, players with Backport Core get
-  the real menu.
-- Players without Backport Core get chat too.
+- Players without Backport Core get chat with links to click in place of the menu.
+- Before Backport Core 1.9.5, single player shows it as chat too.
 - Commands in buttons use 1.12.2's syntax and run as the player.
 
 ---

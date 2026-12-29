@@ -21,7 +21,7 @@ Make a new world (not superflat), then:
 /locate structure mypack:my_house
 /place structure mypack:my_house
 ```
-`/place` puts one where you stand. On Core 1.9.2 you must stand in one of its biomes, or it says "Failed to place structure".
+`/place` puts one where you stand. Before Core 1.9.5 you must stand in one of its biomes, or it says "Failed to place structure".
 
 ## Make it your own
 

@@ -12,7 +12,7 @@ Backport Core 1.9.2.
 
 Copy the `config` folder into your game folder (the one with `mods` in it).
 
-On a server, only the server needs it.
+Players need it in their own game. A server doesn't.
 
 ## See that it works
 
