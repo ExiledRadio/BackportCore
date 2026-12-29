@@ -7,22 +7,29 @@
 // FG2's runServer runs from the jar, so the tests are compiled into the main source set. A build without -Pselftest never
 // contains them.
 
-// What a self-test run leaves in build/ that no shipped jar may hold.
-ext.selftestLeftovers = ['assets/backportcore_selftest/**', 'assets/backportcore_soundcheck/**', 'data/bcst_data/**',
-		'data/bcst_tags/**', 'data/bcst_ench/**', 'data/forge/tags/item/seeds/bcst_jar.json',
-		'com/exiledradio/backportcore/selftest/**', 'com/exiledradio/backportcore/waterlog/MigrationAccess*', 'com/exiledradio/backportcore/join/JoinViewTests*']
-// The self-test's own copies of Core's water tags: left out only while src/main has no file of that name, so a real
-// one would ship.
-ext.selftestTagCopies = { FileTreeElement e ->
-	e.path in ['data/backportcore/tags/block/waterloggable.json', 'data/backportcore/tags/block/never_waterloggable.json'] &&
-			!file("src/main/resources/${e.path}").exists()
+// What a self-test run leaves in build/ that no shipped jar may hold. The folders are named, so that files of tests that
+// were since deleted or renamed stay out too.
+ext.selftestLeftovers = ['com/exiledradio/backportcore/selftest/**', 'assets/backportcore_selftest/**',
+		'assets/backportcore_soundcheck/**', 'data/bcst_*/**', 'data/forge/tags/item/seeds/bcst_*.json']
+// Some tests stand in the package of the class they test, to reach what is private to it: each by its name, and the
+// classes inside it.
+fileTree('src/selftest/java').visit { FileVisitDetails test ->
+	if (test.name.endsWith('.java')) {
+		def name = test.path - ~/\.java$/
+		selftestLeftovers.addAll(["${name}.class", "${name}\$*.class"])
+	}
+}
+// The self-test's own copies of Core's files, such as its water tags: left out only while src/main has no file of that
+// name, so a real one would ship.
+ext.selftestCopies = { FileTreeElement e ->
+	file("src/selftest/resources/${e.path}").isFile() && !file("src/main/resources/${e.path}").exists()
 }
 
 if (!project.hasProperty('selftest')) {
 	// Gradle's copy into build/resources keeps files a self-test run left there, so the jars leave them out by name.
 	tasks.matching { it.name in ['jar', 'devJar', 'apiJar'] }.all {
 		exclude selftestLeftovers
-		exclude selftestTagCopies
+		exclude selftestCopies
 	}
 	return
 }
