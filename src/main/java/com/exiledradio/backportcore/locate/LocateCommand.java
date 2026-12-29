@@ -20,6 +20,8 @@ import net.minecraft.util.text.event.HoverEvent;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 
+import org.apache.commons.lang3.StringUtils;
+
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -279,7 +281,7 @@ public final class LocateCommand extends CommandBase {
             return start;
         }
         if (!word.isEmpty()) {
-            String common = org.apache.commons.lang3.StringUtils.getCommonPrefix(word.toArray(new String[0]));
+            String common = StringUtils.getCommonPrefix(word.toArray(new String[0]));
             String commonId = tag ? common.substring(Math.min(1, common.length())) : common;
             String commonTarget = full ? commonId : commonId.substring(commonId.indexOf(':') + 1);
             return word.size() == 1 || matchesSubStr(body, commonTarget) ? word : new ArrayList<String>();

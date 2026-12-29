@@ -1,11 +1,13 @@
 package com.exiledradio.backportcore.datapack.registry;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.datapack.PackFolders;
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.structure.WorldFiles;
 import com.exiledradio.backportcore.tag.TagEntry;
 import com.exiledradio.backportcore.tag.TagFiles;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -24,6 +26,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Tags of the data-driven registries ({@code tags/damage_type/}, {@code tags/painting_variant/},
@@ -72,8 +75,8 @@ public final class RegistryTags {
 
     /** @return every tag id under this folder, the open world's packs' too */
     static Set<String> ids(String folder) {
-        Set<String> out = new java.util.TreeSet<String>(TagFiles.ids(Collections.singletonList(folder)));
-        for (net.minecraft.util.ResourceLocation id : WorldFiles.list("tags/" + folder, ".json").keySet()) {
+        Set<String> out = new TreeSet<String>(TagFiles.ids(Collections.singletonList(folder)));
+        for (ResourceLocation id : WorldFiles.list("tags/" + folder, ".json").keySet()) {
             out.add(id.toString());
         }
         return out;
@@ -86,7 +89,7 @@ public final class RegistryTags {
 
     /** @return the tag ids under this folder that have the id (a reverse lookup, for dumps and reports) */
     public static Set<String> tagsOf(String folder, String id, boolean world) {
-        Set<String> out = new java.util.TreeSet<String>();
+        Set<String> out = new TreeSet<String>();
         for (String t : ids(folder)) {
             if (contains(folder, t, id, world)) {
                 out.add(t);
@@ -104,7 +107,7 @@ public final class RegistryTags {
                 Collections.<TagEntry>emptyList()));
         if (world && PackRepository.active()) {
             try {
-                WorldFiles.Sourced w = WorldFiles.dataSourced("tags/" + folder, com.exiledradio.backportcore.util.ResourceIds.of(id), ".json");
+                WorldFiles.Sourced w = WorldFiles.dataSourced("tags/" + folder, ResourceIds.of(id), ".json");
                 if (w != null) {
                     JsonObject o = read(w.file);
                     if (o != null) {
@@ -134,7 +137,7 @@ public final class RegistryTags {
     }
 
     private static JsonObject read(File file) {
-        try (Reader r = new InputStreamReader(com.exiledradio.backportcore.datapack.PackFolders.open(file), StandardCharsets.UTF_8)) {
+        try (Reader r = new InputStreamReader(PackFolders.open(file), StandardCharsets.UTF_8)) {
             JsonElement e = new JsonParser().parse(r);
             return e.isJsonObject() ? e.getAsJsonObject() : null;
         } catch (Exception e) {

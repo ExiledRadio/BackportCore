@@ -3,9 +3,12 @@ package com.exiledradio.backportcore.mcfunction.cmd;
 import com.exiledradio.backportcore.brigadier.CommandDispatcher;
 import com.exiledradio.backportcore.mcfunction.Source;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextComponentTranslation;
 
+import java.util.Collection;
 import java.util.function.Predicate;
 
 /**
@@ -46,7 +49,7 @@ public final class Commands {
         }
         if (parts) {
             // No key of that name: 1.12.2 formats the text itself, keeping each part's style and hover.
-            return new net.minecraft.util.text.TextComponentTranslation(format, args);
+            return new TextComponentTranslation(format, args);
         }
         return new TextComponentString(String.format(format, args));
     }
@@ -61,7 +64,7 @@ public final class Commands {
     }
 
     /** Today's way of naming targets in feedback: the one name, or "N entities". */
-    public static String targets(java.util.Collection<? extends net.minecraft.entity.Entity> list, String plural) {
+    public static String targets(Collection<? extends Entity> list, String plural) {
         return list.size() == 1 ? list.iterator().next().getName() : list.size() + " " + plural;
     }
 }

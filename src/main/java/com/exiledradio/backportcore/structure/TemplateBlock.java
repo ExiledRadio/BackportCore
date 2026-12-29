@@ -7,6 +7,7 @@ import javax.annotation.Nullable;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * One block of a {@link ModernTemplate} on its way into the world, as a {@link TemplateProcessor}
@@ -109,7 +110,7 @@ public final class TemplateBlock {
 
     /** @return true for the same block, properties and data */
     boolean same(TemplateBlock o) {
-        return this == o || this.name.equals(o.name) && this.props.equals(o.props) && java.util.Objects.equals(this.tile, o.tile);
+        return this == o || this.name.equals(o.name) && this.props.equals(o.props) && Objects.equals(this.tile, o.tile);
     }
 
     @Override

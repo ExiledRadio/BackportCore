@@ -2,9 +2,12 @@ package com.exiledradio.backportcore.loot;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.datapack.PackFolders;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.datapack.PackRepository;
+import com.exiledradio.backportcore.settings.Family;
 import com.exiledradio.backportcore.structure.DataPacks;
+import com.exiledradio.backportcore.structure.ModernExport;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.structure.WorldFiles;
 import com.exiledradio.backportcore.tag.Tags;
@@ -12,20 +15,46 @@ import com.exiledradio.backportcore.tag.Tags;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityList;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.item.EntityItem;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.loot.LootPool;
 import net.minecraft.world.storage.loot.LootTable;
+import net.minecraftforge.common.DimensionManager;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.LootTableLoadEvent;
+import net.minecraftforge.event.entity.living.LivingDropsEvent;
+import net.minecraftforge.event.world.BlockEvent;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
 import javax.annotation.Nullable;
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.lang.ref.WeakReference;
 import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
@@ -62,7 +91,7 @@ public final class PackLootTables {
     private static final Object NONE = new Object();
     private static volatile int cacheGeneration = -1;
     @Nullable
-    private static volatile java.io.File cacheWorld;
+    private static volatile File cacheWorld;
     /** Tables this class made, until the lowest-priority hook has seen them. */
     private static final Set<LootTable> MADE = Collections.newSetFromMap(new WeakHashMap<LootTable, Boolean>());
 
@@ -81,8 +110,8 @@ public final class PackLootTables {
             return null;
         }
         int generation = Tags.generation();
-        java.io.File world = world();
-        if (generation != cacheGeneration || !java.util.Objects.equals(world, cacheWorld)) {
+        File world = world();
+        if (generation != cacheGeneration || !Objects.equals(world, cacheWorld)) {
             CACHE.clear();
             cacheGeneration = generation;
             cacheWorld = world;
@@ -105,13 +134,13 @@ public final class PackLootTables {
         for (String folder : new String[] {"loot_table", "loot_tables"}) {
             WorldFiles.Sourced w = WorldFiles.dataSourced(folder, new ResourceLocation(ns, path), ".json");
             if (w != null) {
-                try (java.io.Reader r = new java.io.InputStreamReader(com.exiledradio.backportcore.datapack.PackFolders.open(w.file), java.nio.charset.StandardCharsets.UTF_8)) {
-                    JsonElement json = new com.google.gson.JsonParser().parse(r);
+                try (Reader r = new InputStreamReader(PackFolders.open(w.file), StandardCharsets.UTF_8)) {
+                    JsonElement json = new JsonParser().parse(r);
                     if (json.isJsonObject()) {
                         return new Found(json.getAsJsonObject(), w.format, w.file.getPath());
                     }
                     BackportCore.LOGGER.error("Data pack loot table {} is not a JSON object; it is left out.", w.file);
-                } catch (java.io.IOException | RuntimeException e) {
+                } catch (IOException | RuntimeException e) {
                     BackportCore.LOGGER.error("Could not read data pack loot table {}.", w.file, e);
                 }
             }
@@ -135,7 +164,7 @@ public final class PackLootTables {
     }
 
     @Nullable
-    private static java.io.File world() {
+    private static File world() {
         try {
             return PackRepository.worldRoot();
         } catch (RuntimeException e) {
@@ -154,7 +183,7 @@ public final class PackLootTables {
             }
         }
         if (f == null && id.getPath().startsWith("entities/") && !"minecraft".equals(id.getNamespace())
-                && com.exiledradio.backportcore.settings.Family.get(id.getNamespace()) != null) {
+                && Family.get(id.getNamespace()) != null) {
             // A family backport's mob: its table is today's minecraft one.
             f = find("minecraft:" + id.getPath());
         }
@@ -185,9 +214,9 @@ public final class PackLootTables {
      * ravager's. Null for any other mob, and with no pack's table. Since 1.9.0.
      */
     @Nullable
-    public static ResourceLocation forTableless(net.minecraft.entity.Entity mob) {
-        ResourceLocation id = net.minecraft.entity.EntityList.getKey(mob);
-        if (id == null || "minecraft".equals(id.getNamespace()) || com.exiledradio.backportcore.settings.Family.get(id.getNamespace()) == null) {
+    public static ResourceLocation forTableless(Entity mob) {
+        ResourceLocation id = EntityList.getKey(mob);
+        if (id == null || "minecraft".equals(id.getNamespace()) || Family.get(id.getNamespace()) == null) {
             return null;
         }
         ResourceLocation today = new ResourceLocation("minecraft", "entities/" + id.getPath());
@@ -196,17 +225,17 @@ public final class PackLootTables {
 
     /** {@link #forTableless} in place of what such a mob dropped itself; what it wore or held stays. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
-    public void onMobDrops(net.minecraftforge.event.entity.living.LivingDropsEvent event) {
-        net.minecraft.entity.EntityLivingBase mob = event.getEntityLiving();
-        if (!(mob instanceof net.minecraft.entity.EntityLiving) || !(mob.world instanceof net.minecraft.world.WorldServer) || mob.isChild()
+    public void onMobDrops(LivingDropsEvent event) {
+        EntityLivingBase mob = event.getEntityLiving();
+        if (!(mob instanceof EntityLiving) || !(mob.world instanceof WorldServer) || mob.isChild()
                 || !PackRepository.active()) {
             return;
         }
         ResourceLocation id = forTableless(mob);
-        if (id == null || MobTables.of((net.minecraft.entity.EntityLiving) mob) != null) {
+        if (id == null || MobTables.of((EntityLiving) mob) != null) {
             return;
         }
-        List<net.minecraft.item.ItemStack> drops;
+        List<ItemStack> drops;
         try {
             drops = PlayerLoot.roll(mob, id, event.getSource());
         } catch (RuntimeException e) {
@@ -214,47 +243,47 @@ public final class PackLootTables {
             return;
         }
         event.getDrops().removeIf(item -> {
-            for (net.minecraft.inventory.EntityEquipmentSlot slot : net.minecraft.inventory.EntityEquipmentSlot.values()) {
+            for (EntityEquipmentSlot slot : EntityEquipmentSlot.values()) {
                 if (mob.getItemStackFromSlot(slot) == item.getItem()) {
                     return false;
                 }
             }
             return true;
         });
-        for (net.minecraft.item.ItemStack stack : drops) {
-            net.minecraft.entity.item.EntityItem item = new net.minecraft.entity.item.EntityItem(mob.world, mob.posX, mob.posY, mob.posZ, stack);
+        for (ItemStack stack : drops) {
+            EntityItem item = new EntityItem(mob.world, mob.posX, mob.posY, mob.posZ, stack);
             item.setDefaultPickupDelay();
             event.getDrops().add(item);
         }
     }
 
     /** The block entity of the last block a player broke, saved before 1.12.2 removed it (copy functions read it). */
-    private static java.lang.ref.WeakReference<net.minecraft.world.World> brokenWorld = new java.lang.ref.WeakReference<net.minecraft.world.World>(null);
+    private static WeakReference<World> brokenWorld = new WeakReference<World>(null);
     @Nullable
-    private static net.minecraft.util.math.BlockPos brokenPos;
+    private static BlockPos brokenPos;
     @Nullable
-    private static net.minecraft.nbt.NBTTagCompound brokenEntity;
+    private static NBTTagCompound brokenEntity;
 
     @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = false)
-    public void onBreak(net.minecraftforge.event.world.BlockEvent.BreakEvent event) {
-        if (!(event.getWorld() instanceof net.minecraft.world.WorldServer) || !PackRepository.active()) {
+    public void onBreak(BlockEvent.BreakEvent event) {
+        if (!(event.getWorld() instanceof WorldServer) || !PackRepository.active()) {
             return;
         }
-        net.minecraft.tileentity.TileEntity te = event.getWorld().getTileEntity(event.getPos());
-        brokenWorld = new java.lang.ref.WeakReference<net.minecraft.world.World>(event.getWorld());
+        TileEntity te = event.getWorld().getTileEntity(event.getPos());
+        brokenWorld = new WeakReference<World>(event.getWorld());
         brokenPos = event.getPos().toImmutable();
-        brokenEntity = te == null ? null : te.writeToNBT(new net.minecraft.nbt.NBTTagCompound());
+        brokenEntity = te == null ? null : te.writeToNBT(new NBTTagCompound());
     }
 
     /** @return the block entity at a broken block as NBT: still in the world (explosions), or saved as a player broke it */
     @Nullable
-    private static net.minecraft.nbt.NBTTagCompound blockEntity(net.minecraft.world.World world, net.minecraft.util.math.BlockPos pos) {
-        net.minecraft.tileentity.TileEntity te = world.getTileEntity(pos);
+    private static NBTTagCompound blockEntity(World world, BlockPos pos) {
+        TileEntity te = world.getTileEntity(pos);
         if (te != null && !te.isInvalid()) {
-            return te.writeToNBT(new net.minecraft.nbt.NBTTagCompound());
+            return te.writeToNBT(new NBTTagCompound());
         }
         if (world == brokenWorld.get() && pos.equals(brokenPos)) {
-            net.minecraft.nbt.NBTTagCompound nbt = brokenEntity;
+            NBTTagCompound nbt = brokenEntity;
             brokenWorld.clear();
             brokenPos = null;
             brokenEntity = null;
@@ -269,13 +298,13 @@ public final class PackLootTables {
      * still add to them; blocks no pack names drop as before.
      */
     @SubscribeEvent(priority = EventPriority.HIGH)
-    public void onHarvestDrops(net.minecraftforge.event.world.BlockEvent.HarvestDropsEvent event) {
-        if (!(event.getWorld() instanceof net.minecraft.world.WorldServer) || !PackRepository.active() || event.getState() == null) {
+    public void onHarvestDrops(BlockEvent.HarvestDropsEvent event) {
+        if (!(event.getWorld() instanceof WorldServer) || !PackRepository.active() || event.getState() == null) {
             return;
         }
         String modern;
         try {
-            modern = com.exiledradio.backportcore.structure.ModernExport.modernName(event.getState());
+            modern = ModernExport.modernName(event.getState());
         } catch (RuntimeException e) {
             return;
         }
@@ -284,14 +313,14 @@ public final class PackLootTables {
         if (found == null) {
             return;
         }
-        net.minecraft.item.ItemStack tool = event.getHarvester() == null ? net.minecraft.item.ItemStack.EMPTY
+        ItemStack tool = event.getHarvester() == null ? ItemStack.EMPTY
                 : event.getHarvester().getHeldItemMainhand();
         ModernLoot.Context ctx = new ModernLoot.Context(event.getWorld().rand, null, found.format)
-                .forBlock((net.minecraft.world.WorldServer) event.getWorld(), tool).at(event.getPos())
+                .forBlock((WorldServer) event.getWorld(), tool).at(event.getPos())
                 .withBlockEntity(blockEntity(event.getWorld(), event.getPos())).withState(event.getState()).by(event.getHarvester());
-        List<net.minecraft.item.ItemStack> drops = ModernLoot.roll(found.json, ctx);
+        List<ItemStack> drops = ModernLoot.roll(found.json, ctx);
         event.getDrops().clear();
-        for (net.minecraft.item.ItemStack stack : drops) {
+        for (ItemStack stack : drops) {
             while (stack.getCount() > stack.getMaxStackSize()) {
                 event.getDrops().add(stack.splitStack(stack.getMaxStackSize()));
             }
@@ -312,7 +341,7 @@ public final class PackLootTables {
             return table;
         }
         ResourceLocation own = familyTable(id);
-        net.minecraft.world.World world = own == null ? null : net.minecraftforge.common.DimensionManager.getWorld(0);
+        World world = own == null ? null : DimensionManager.getWorld(0);
         if (world == null || world.getLootTableManager() == null) {
             return table;
         }
@@ -326,10 +355,10 @@ public final class PackLootTables {
         if (!mapped.equals(id.toString())) {
             return new ResourceLocation(mapped);
         }
-        List<com.exiledradio.backportcore.settings.Family.Member> members = com.exiledradio.backportcore.settings.Family.MEMBERS;
+        List<Family.Member> members = Family.MEMBERS;
         for (int i = members.size() - 1; i >= 0; i--) {
             String modid = members.get(i).modid;
-            if (net.minecraftforge.fml.common.Loader.isModLoaded(modid)
+            if (Loader.isModLoaded(modid)
                     && PackLootTables.class.getResource("/assets/" + modid + "/loot_tables/" + id.getPath() + ".json") != null) {
                 return new ResourceLocation(modid, id.getPath());
             }
@@ -361,7 +390,7 @@ public final class PackLootTables {
             MADE.add(made);
         }
         LootTableLoadEvent event = new LootTableLoadEvent(id, made, null);
-        if (net.minecraftforge.common.MinecraftForge.EVENT_BUS.post(event)) {
+        if (MinecraftForge.EVENT_BUS.post(event)) {
             return LootTable.EMPTY_LOOT_TABLE;
         }
         LootTable out = event.getTable();
@@ -436,7 +465,7 @@ public final class PackLootTables {
         synchronized (PackLootTables.class) {
             if (poolsField == null && !poolsFailed) {
                 try {
-                    poolsField = net.minecraftforge.fml.relauncher.ReflectionHelper.findField(LootTable.class, "pools", "field_186466_c");
+                    poolsField = ReflectionHelper.findField(LootTable.class, "pools", "field_186466_c");
                 } catch (RuntimeException e) {
                     poolsFailed = true;
                 }

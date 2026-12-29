@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.attachment;
 
+import com.exiledradio.backportcore.attachment.client.AttachmentClient;
+
 import io.netty.buffer.ByteBuf;
 
 import net.minecraft.entity.Entity;
@@ -7,6 +9,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -72,7 +75,7 @@ public final class AttachmentSync {
     }
 
     static void queue(AttachmentHolder holder, AttachmentType<?> type) {
-        net.minecraft.server.MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+        MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
         if (server == null || !server.isCallingFromMinecraftThread()) {
             // Off-thread sets (a chunk loading) have nobody watching yet; the watch sends them.
             return;
@@ -330,7 +333,7 @@ public final class AttachmentSync {
             @Override
             public IMessage onMessage(final Packet message, MessageContext ctx) {
                 FMLCommonHandler.instance().getWorldThread(ctx.netHandler).addScheduledTask(
-                        () -> com.exiledradio.backportcore.attachment.client.AttachmentClient.receive(message));
+                        () -> AttachmentClient.receive(message));
                 return null;
             }
         }

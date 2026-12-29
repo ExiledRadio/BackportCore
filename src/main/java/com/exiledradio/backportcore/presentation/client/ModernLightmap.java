@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.client.posteffect.CoreShaders;
 import com.exiledradio.backportcore.presentation.Darkness;
 import com.exiledradio.backportcore.presentation.LightmapColors;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
+import com.exiledradio.backportcore.worldgen.pack.host.client.PackLooks;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
@@ -17,6 +18,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.DimensionType;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.WorldProviderEnd;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -154,7 +156,7 @@ public final class ModernLightmap {
             LightmapColors.overworld(in, 6000.0F, 0.0F, 0.0F, false);
             in.skyFactor = 0.0F;
         }
-        com.exiledradio.backportcore.worldgen.pack.host.client.PackLooks.light(world, in, partialTicks);
+        PackLooks.light(world, in, partialTicks);
         in.blockFactor = flicker * 0.1F + 1.4F;
         in.bossDarkening = boss > 0.0F ? bossPrev + (boss - bossPrev) * partialTicks : 0.0F;
         in.nightVision = player.isPotionActive(MobEffects.NIGHT_VISION) ? nightVision(player, partialTicks) : 0.0F;
@@ -224,7 +226,7 @@ public final class ModernLightmap {
     public static boolean hardcoreDarkness() {
         if (hardcoreDarkness == null) {
             hardcoreDarkness = Boolean.FALSE;
-            if (net.minecraftforge.fml.common.Loader.isModLoaded("hardcoredarkness")) {
+            if (Loader.isModLoaded("hardcoredarkness")) {
                 try {
                     hardcoreDarknessEnabled = Class.forName("lumien.hardcoredarkness.handler.AsmHandler").getMethod("enabled");
                     hardcoreDarkness = Boolean.TRUE;

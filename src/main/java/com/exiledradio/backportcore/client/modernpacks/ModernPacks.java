@@ -1,26 +1,36 @@
 package com.exiledradio.backportcore.client.modernpacks;
 
+import org.apache.commons.io.IOUtils;
+
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 import javax.annotation.Nullable;
+import javax.imageio.ImageIO;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.presentation.GameVersion;
+import com.exiledradio.backportcore.presentation.Presentation;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.AbstractResourcePack;
 import net.minecraft.client.resources.FallbackResourceManager;
+import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.client.resources.IResourceManagerReloadListener;
 import net.minecraft.client.resources.IResourcePack;
@@ -28,6 +38,7 @@ import net.minecraft.client.resources.ResourcePackRepository;
 import net.minecraft.client.resources.SimpleReloadableResourceManager;
 import net.minecraft.client.resources.data.MetadataSerializer;
 import net.minecraft.client.resources.data.PackMetadataSection;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -156,8 +167,8 @@ public final class ModernPacks implements IResourceManagerReloadListener {
      * @return the ids ({@code ns:path}) of the picked modern packs' files {@code assets/<ns>/<folder><path><suffix>},
      *         overlays' too
      */
-    public static java.util.Set<String> files(String folder, String suffix) {
-        java.util.Set<String> out = new java.util.TreeSet<>();
+    public static Set<String> files(String folder, String suffix) {
+        Set<String> out = new TreeSet<>();
         for (ModernPack v : current.values()) {
             if (v != null) {
                 v.list(folder, suffix, out);
@@ -167,8 +178,8 @@ public final class ModernPacks implements IResourceManagerReloadListener {
     }
 
     /** @return whether the game has {@code location}, from any pack */
-    static boolean exists(net.minecraft.util.ResourceLocation location) {
-        try (net.minecraft.client.resources.IResource r = Minecraft.getMinecraft().getResourceManager().getResource(location)) {
+    static boolean exists(ResourceLocation location) {
+        try (IResource r = Minecraft.getMinecraft().getResourceManager().getResource(location)) {
             return true;
         } catch (IOException e) {
             return false;
@@ -189,7 +200,7 @@ public final class ModernPacks implements IResourceManagerReloadListener {
     }
 
     /** {@code manager.getResource(file)} for a shader or post effect file, which modern packs hide from 1.12.2 itself. */
-    public static net.minecraft.client.resources.IResource shaderFile(IResourceManager manager, net.minecraft.util.ResourceLocation file)
+    public static IResource shaderFile(IResourceManager manager, ResourceLocation file)
             throws IOException {
         SHADERS.set(Boolean.TRUE);
         try {
@@ -278,7 +289,7 @@ public final class ModernPacks implements IResourceManagerReloadListener {
         if (enabled()) {
             // 1.12.2 packs: other 1.12.2 mods' textures of the same blocks serve the backports' (Future MC's barrel ...).
             try {
-                java.util.Set<IResourcePack> modern = java.util.Collections.newSetFromMap(new IdentityHashMap<>());
+                Set<IResourcePack> modern = Collections.newSetFromMap(new IdentityHashMap<>());
                 modern.addAll(views.keySet());
                 LegacyModFolders.bridge(ObfuscationReflectionHelper.getPrivateValue(
                         SimpleReloadableResourceManager.class, manager, "field_110548_a"), picked, rank, modern, ModernPacks::packsOf);
@@ -328,14 +339,14 @@ public final class ModernPacks implements IResourceManagerReloadListener {
             }
         }
         BackportCore.LOGGER.info("Modern resource packs: {}", ModernPack.describe(new ArrayList<>(views.values())));
-        com.exiledradio.backportcore.presentation.GameVersion newest = null;
+        GameVersion newest = null;
         for (ModernPack v : views.values()) {
-            com.exiledradio.backportcore.presentation.GameVersion made = v.madeFor();
+            GameVersion made = v.madeFor();
             if (made != null && (newest == null || made.compareTo(newest) > 0)) {
                 newest = made;
             }
         }
-        com.exiledradio.backportcore.presentation.Presentation.setPackTextures(newest);
+        Presentation.setPackTextures(newest);
     }
 
     /**
@@ -343,7 +354,7 @@ public final class ModernPacks implements IResourceManagerReloadListener {
      *         part of a sheet it rebuilds), or null
      */
     @Nullable
-    static java.awt.image.BufferedImage below(IResourcePack self, net.minecraft.util.ResourceLocation location) {
+    static BufferedImage below(IResourcePack self, ResourceLocation location) {
         try {
             if (!(Minecraft.getMinecraft().getResourceManager() instanceof SimpleReloadableResourceManager)) {
                 return null;
@@ -360,12 +371,12 @@ public final class ModernPacks implements IResourceManagerReloadListener {
             for (int i = (at < 0 ? packs.size() : at) - 1; i >= 0; i--) {
                 IResourcePack p = packs.get(i);
                 if (p.resourceExists(location)) {
-                    try (java.io.InputStream in = p.getInputStream(location)) {
-                        return javax.imageio.ImageIO.read(in);
+                    try (InputStream in = p.getInputStream(location)) {
+                        return ImageIO.read(in);
                     }
                 }
             }
-        } catch (java.io.IOException | RuntimeException e) {
+        } catch (IOException | RuntimeException e) {
             BackportCore.LOGGER.debug("Modern resource packs: nothing below for {} ({})", location, e.toString());
         }
         return null;
@@ -373,7 +384,7 @@ public final class ModernPacks implements IResourceManagerReloadListener {
 
     /** @return the bytes the packs below {@code self} serve for {@code location}, or null */
     @Nullable
-    static byte[] belowBytes(IResourcePack self, net.minecraft.util.ResourceLocation location) {
+    static byte[] belowBytes(IResourcePack self, ResourceLocation location) {
         try {
             if (!(Minecraft.getMinecraft().getResourceManager() instanceof SimpleReloadableResourceManager)) {
                 return null;
@@ -390,12 +401,12 @@ public final class ModernPacks implements IResourceManagerReloadListener {
             for (int i = (at < 0 ? packs.size() : at) - 1; i >= 0; i--) {
                 IResourcePack p = packs.get(i);
                 if (p.resourceExists(location)) {
-                    try (java.io.InputStream in = p.getInputStream(location)) {
-                        return org.apache.commons.io.IOUtils.toByteArray(in);
+                    try (InputStream in = p.getInputStream(location)) {
+                        return IOUtils.toByteArray(in);
                     }
                 }
             }
-        } catch (java.io.IOException | RuntimeException e) {
+        } catch (IOException | RuntimeException e) {
             BackportCore.LOGGER.debug("Modern resource packs: nothing below for {} ({})", location, e.toString());
         }
         return null;
@@ -467,7 +478,7 @@ public final class ModernPacks implements IResourceManagerReloadListener {
     }
 
     /** @return whether any pack below {@code self} (vanilla's and the mods' included) has {@code location} */
-    static boolean belowExists(IResourcePack self, net.minecraft.util.ResourceLocation location) {
+    static boolean belowExists(IResourcePack self, ResourceLocation location) {
         try {
             if (!(Minecraft.getMinecraft().getResourceManager() instanceof SimpleReloadableResourceManager)) {
                 return false;

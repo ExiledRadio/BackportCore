@@ -1,11 +1,13 @@
 package com.exiledradio.backportcore.mcfunction.cmd;
 
 import com.exiledradio.backportcore.brigadier.CommandDispatcher;
+import com.exiledradio.backportcore.brigadier.arguments.ArgumentType;
 import com.exiledradio.backportcore.brigadier.arguments.DoubleArgumentType;
 import com.exiledradio.backportcore.brigadier.builder.ArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.builder.LiteralArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.context.CommandContext;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
+import com.exiledradio.backportcore.brigadier.exceptions.DynamicCommandExceptionType;
 import com.exiledradio.backportcore.brigadier.exceptions.SimpleCommandExceptionType;
 import com.exiledradio.backportcore.brigadier.tree.CommandNode;
 import com.exiledradio.backportcore.brigadier.tree.LiteralCommandNode;
@@ -40,6 +42,7 @@ import net.minecraft.entity.projectile.EntityFishHook;
 import net.minecraft.entity.projectile.EntityLlamaSpit;
 import net.minecraft.entity.projectile.EntityShulkerBullet;
 import net.minecraft.entity.projectile.EntityThrowable;
+import net.minecraft.init.Blocks;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagByte;
@@ -56,7 +59,11 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import com.exiledradio.backportcore.mcfunction.Rot;
+import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
+import com.exiledradio.backportcore.predicate.ModernPredicates;
+import com.google.gson.JsonElement;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
@@ -80,7 +87,7 @@ import static com.exiledradio.backportcore.mcfunction.cmd.Commands.level;
 public final class ExecuteCommands {
 
     static final SimpleCommandExceptionType FAILED = Errors.simple("Test failed");
-    static final com.exiledradio.backportcore.brigadier.exceptions.DynamicCommandExceptionType FAILED_COUNT = Errors.dynamic("Test failed, count: %s");
+    static final DynamicCommandExceptionType FAILED_COUNT = Errors.dynamic("Test failed, count: %s");
     static final SimpleCommandExceptionType TOO_LARGE = Errors.simple("Too many blocks in the specified area (maximum 32768)");
 
     /** Today's {@code execute store ... bossbar}: set by Phase 7d's {@code /bossbar}. */
@@ -323,13 +330,13 @@ public final class ExecuteCommands {
                 ctx -> ctx.getArgument("path", NbtPath.class).count(k.resolve(ctx, n).get()))));
         head.then(data);
         // 1.20.5: an id, or the predicate written out as SNBT
-        head.then(literal("predicate").then(test(argument("predicate", (com.exiledradio.backportcore.brigadier.arguments.ArgumentType<Object>) r ->
+        head.then(literal("predicate").then(test(argument("predicate", (ArgumentType<Object>) r ->
                         r.canRead() && (r.peek() == '{' || r.peek() == '[')
-                                ? ItemCommands.json(com.exiledradio.backportcore.mcfunction.nbt.Snbt.readValue(r)) : Ids.read(r)), root, positive,
+                                ? ItemCommands.json(Snbt.readValue(r)) : Ids.read(r)), root, positive,
                 ctx -> {
                     Object p = ctx.getArgument("predicate", Object.class);
                     return p instanceof ResourceLocation ? Selector.predicate((ResourceLocation) p, ctx.getSource().entity, ctx.getSource())
-                            : Selector.predicate((com.google.gson.JsonElement) p, ctx.getSource().entity, ctx.getSource());
+                            : Selector.predicate((JsonElement) p, ctx.getSource().entity, ctx.getSource());
                 })));
         head.then(literal("function").then(test(argument("name", Ids.tagged()), root, positive, ExecuteCommands::function)));
         ArgumentBuilder<Source, ?> items = literal("items");
@@ -359,7 +366,7 @@ public final class ExecuteCommands {
                 ctx -> Dimensions.world(ctx, "dimension") == ctx.getSource().world)));
         head.then(literal("biome").then(argument("pos", Coords.blockPos()).then(test(argument("biome", Ids.tagged()), root, positive, ctx -> {
             Ids.Tagged want = Ids.tagged(ctx, "biome");
-            return com.exiledradio.backportcore.predicate.ModernPredicates.biomeIs((want.tag ? "#" : "") + want.id,
+            return ModernPredicates.biomeIs((want.tag ? "#" : "") + want.id,
                     ctx.getSource().world, Coords.loadedBlockPos(ctx, "pos"));
         }))));
         return head;
@@ -423,7 +430,7 @@ public final class ExecuteCommands {
         for (BlockPos p : BlockPos.getAllInBox(min, max)) {
             BlockPos q = dest.add(p.getX() - min.getX(), p.getY() - min.getY(), p.getZ() - min.getZ());
             IBlockState s = w.getBlockState(p);
-            if (masked && s.getBlock() == net.minecraft.init.Blocks.AIR) {
+            if (masked && s.getBlock() == Blocks.AIR) {
                 continue;
             }
             IBlockState t = w.getBlockState(q);
@@ -455,7 +462,7 @@ public final class ExecuteCommands {
         return node.fork(root, ctx -> t.test(ctx) == positive ? Collections.singletonList(ctx.getSource()) : Collections.<Source>emptyList())
                 .executes(ctx -> {
                     if (t.test(ctx) == positive) {
-                        ctx.getSource().success(new net.minecraft.util.text.TextComponentString("Test passed"), false);
+                        ctx.getSource().success(new TextComponentString("Test passed"), false);
                         return 1;
                     }
                     throw FAILED.create();
@@ -469,13 +476,13 @@ public final class ExecuteCommands {
                     int n = c.count(ctx);
                     if (positive) {
                         if (n > 0) {
-                            ctx.getSource().success(new net.minecraft.util.text.TextComponentString("Test passed, count: " + n), false);
+                            ctx.getSource().success(new TextComponentString("Test passed, count: " + n), false);
                             return n;
                         }
                         throw FAILED.create();
                     }
                     if (n == 0) {
-                        ctx.getSource().success(new net.minecraft.util.text.TextComponentString("Test passed"), false);
+                        ctx.getSource().success(new TextComponentString("Test passed"), false);
                         return 1;
                     }
                     throw FAILED_COUNT.create(n);

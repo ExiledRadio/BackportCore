@@ -5,6 +5,7 @@ import net.minecraft.command.CommandException;
 import net.minecraft.command.CommandResultStats;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.nbt.JsonToNBT;
 import net.minecraft.nbt.NBTException;
@@ -36,7 +37,7 @@ public final class ClearCommand extends CommandClearInventory {
         Item item = null;
         if (args.length >= 2) {
             item = Item.REGISTRY.getObject(id(args[1]));
-            if (item == null || item == net.minecraft.init.Items.AIR && !"air".equals(id(args[1]).getPath())) {
+            if (item == null || item == Items.AIR && !"air".equals(id(args[1]).getPath())) {
                 throw new CommandException("argument.item.id.invalid", args[1]);
             }
         }

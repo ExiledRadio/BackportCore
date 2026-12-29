@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.sound.client.SoundLevels;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -119,7 +120,7 @@ public final class SoundDistances {
         Map<ResourceLocation, Integer> m = distances.get(event);
         Integer d = m == null ? null : m.get(file);
         // A resource pack's own distance first, then the installed versions' (sound/ModernSounds).
-        return d != null ? d : com.exiledradio.backportcore.sound.client.SoundLevels.distance(event, file);
+        return d != null ? d : SoundLevels.distance(event, file);
     }
 
     private static void apply(SoundEvent.SoundSourceEvent event) {

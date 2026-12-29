@@ -36,11 +36,13 @@ import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.Mirror;
+import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -247,13 +249,13 @@ public final class SuppliedArchaeology {
         }
 
         @Override
-        public void getDrops(net.minecraft.util.NonNullList<ItemStack> drops, IBlockAccess world, BlockPos pos, IBlockState state, int fortune) {
+        public void getDrops(NonNullList<ItemStack> drops, IBlockAccess world, BlockPos pos, IBlockState state, int fortune) {
             TileEntity te = world.getTileEntity(pos);
             drops.add(potItem(this.item, te instanceof PotTile ? ((PotTile) te).sherds : PotTile.BRICKS));
         }
 
         @Override
-        public ItemStack getPickBlock(IBlockState state, net.minecraft.util.math.RayTraceResult target, World world, BlockPos pos,
+        public ItemStack getPickBlock(IBlockState state, RayTraceResult target, World world, BlockPos pos,
                                       EntityPlayer player) {
             TileEntity te = world.getTileEntity(pos);
             return potItem(this.item, te instanceof PotTile ? ((PotTile) te).sherds : PotTile.BRICKS);

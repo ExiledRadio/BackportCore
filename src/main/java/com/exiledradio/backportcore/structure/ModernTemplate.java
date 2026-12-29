@@ -2,6 +2,9 @@ package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.component.Nbt;
+import com.exiledradio.backportcore.entity.HangingRules;
+import com.exiledradio.backportcore.mcfunction.nbt.EntityNbt;
+import com.exiledradio.backportcore.supply.tile.ModernTileData;
 import com.exiledradio.backportcore.util.BlockStates;
 import com.exiledradio.backportcore.waterlog.Waterloggable;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
@@ -9,8 +12,10 @@ import com.exiledradio.backportcore.waterlog.Waterlogging;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityHanging;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.init.Blocks;
@@ -21,6 +26,7 @@ import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagDouble;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityChest;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.ResourceLocation;
@@ -34,16 +40,24 @@ import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraftforge.common.util.Constants;
 
 import javax.annotation.Nullable;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.BiConsumer;
 
 /**
  * A structure file of 1.13 or any later Minecraft, read into 1.12.2 blocks as it is placed.
@@ -112,7 +126,7 @@ public final class ModernTemplate {
         Frame(ModernTemplate t) {
             this.size = t.size;
             List<Jigsaw> sorted = new ArrayList<Jigsaw>(t.jigsaws);
-            sorted.sort(java.util.Comparator.<Jigsaw>comparingInt(j -> j.pos.getY()).thenComparingInt(j -> j.pos.getX()).thenComparingInt(j -> j.pos.getZ()));
+            sorted.sort(Comparator.<Jigsaw>comparingInt(j -> j.pos.getY()).thenComparingInt(j -> j.pos.getX()).thenComparingInt(j -> j.pos.getZ()));
             this.jigsaws = Collections.unmodifiableList(sorted);
         }
 
@@ -138,7 +152,7 @@ public final class ModernTemplate {
 
     /** Lets go of the templates asked for longest ago, never of the last one. Call with the lock of {@link #CACHE}. */
     private static void makeRoom() {
-        java.util.Iterator<ModernTemplate> it = CACHE.values().iterator();
+        Iterator<ModernTemplate> it = CACHE.values().iterator();
         while (blocksLoaded > MOST_BLOCKS && CACHE.size() > 1 && it.hasNext()) {
             blocksLoaded -= it.next().blocks.size();
             it.remove();
@@ -181,8 +195,8 @@ public final class ModernTemplate {
         }
 
         private void resize(int length) {
-            this.positions = java.util.Arrays.copyOf(this.positions, length);
-            this.states = java.util.Arrays.copyOf(this.states, length);
+            this.positions = Arrays.copyOf(this.positions, length);
+            this.states = Arrays.copyOf(this.states, length);
         }
 
         /** The last block is in. */
@@ -199,8 +213,8 @@ public final class ModernTemplate {
         }
 
         @Override
-        public java.util.Iterator<Entry> iterator() {
-            return new java.util.Iterator<Entry>() {
+        public Iterator<Entry> iterator() {
+            return new Iterator<Entry>() {
                 private int at;
 
                 @Override
@@ -211,7 +225,7 @@ public final class ModernTemplate {
                 @Override
                 public Entry next() {
                     if (this.at >= PackedBlocks.this.size) {
-                        throw new java.util.NoSuchElementException();
+                        throw new NoSuchElementException();
                     }
                     int i = this.at++;
                     return new Entry(BlockPos.fromLong(PackedBlocks.this.positions[i]), PackedBlocks.this.states[i], PackedBlocks.this.data.get(i));
@@ -436,9 +450,9 @@ public final class ModernTemplate {
             break;
         }
         // A template saved in this world (a 1.12.2 structure block, a world data pack): read for a jigsaw block.
-        java.io.File file = WorldFiles.template(id);
+        File file = WorldFiles.template(id);
         if (file != null) {
-            try (InputStream in = new java.io.FileInputStream(file)) {
+            try (InputStream in = new FileInputStream(file)) {
                 fromWorld[0] = true;
                 return CompressedStreamTools.readCompressed(in);
             } catch (Exception e) {
@@ -614,7 +628,7 @@ public final class ModernTemplate {
      * Every block of the file in one palette, before any processor: its position in the template and
      * the block. Jigsaw blocks, structure blocks and structure voids are not among them. Since 1.1.0.
      */
-    public void forEachBlock(int palette, java.util.function.BiConsumer<BlockPos, TemplateBlock> action) {
+    public void forEachBlock(int palette, BiConsumer<BlockPos, TemplateBlock> action) {
         int p = Math.min(Math.max(palette, 0), palettes() - 1);
         for (Entry entry : this.blocks) {
             action.accept(entry.pos, block(entry, p));
@@ -816,7 +830,7 @@ public final class ModernTemplate {
         for (Jigsaw j : this.jigsaws) {
             data.add(new Ordered(j.pos, null, j));
         }
-        java.util.Comparator<Ordered> byPlace = java.util.Comparator.<Ordered>comparingInt(o -> o.local.getY())
+        Comparator<Ordered> byPlace = Comparator.<Ordered>comparingInt(o -> o.local.getY())
                 .thenComparingInt(o -> o.local.getX()).thenComparingInt(o -> o.local.getZ());
         full.sort(byPlace);
         other.sort(byPlace);
@@ -830,7 +844,7 @@ public final class ModernTemplate {
 
     /** Water a piece was placed into: today's {@code lockedFluids} and {@code toFill}. */
     private static final class Water {
-        final java.util.Set<BlockPos> locked = new java.util.HashSet<BlockPos>();
+        final Set<BlockPos> locked = new HashSet<BlockPos>();
         final List<BlockPos> toFill = new ArrayList<BlockPos>();
     }
 
@@ -904,7 +918,7 @@ public final class ModernTemplate {
         boolean filled = true;
         while (filled && !water.toFill.isEmpty()) {
             filled = false;
-            for (java.util.Iterator<BlockPos> it = water.toFill.iterator(); it.hasNext(); ) {
+            for (Iterator<BlockPos> it = water.toFill.iterator(); it.hasNext(); ) {
                 BlockPos pos = it.next();
                 for (EnumFacing side : FLOWS_FROM) {
                     BlockPos from = pos.offset(side);
@@ -1045,8 +1059,8 @@ public final class ModernTemplate {
             return false;
         }
         if (water != null) {
-            if (b.water() || required || state.getBlock() instanceof net.minecraft.block.BlockLiquid
-                    && state.getValue(net.minecraft.block.BlockLiquid.LEVEL) == 0) {
+            if (b.water() || required || state.getBlock() instanceof BlockLiquid
+                    && state.getValue(BlockLiquid.LEVEL) == 0) {
                 water.locked.add(pos);
             } else if (!source && !state.getMaterial().isLiquid() && Waterlogging.canHoldWater(state, world, pos)) {
                 water.toFill.add(pos);
@@ -1068,7 +1082,7 @@ public final class ModernTemplate {
                     BlockNbt.load(te, tile, null, this.dataVersion, false);
                 } else {
                     fixItems(tile);
-                    com.exiledradio.backportcore.supply.tile.ModernTileData.upgrade(tile, te, this.dataVersion);
+                    ModernTileData.upgrade(tile, te, this.dataVersion);
                     te.readFromNBT(tile);
                 }
                 te.mirror(placement.mirror);
@@ -1087,13 +1101,13 @@ public final class ModernTemplate {
      * {@code ChestPairing}): the direction to the other half, -1 for a single chest. Without it, it would join any two
      * chests side by side, or neither, by which was asked about first. Nothing else reads the tag.
      */
-    public static void pairChest(World world, BlockPos pos, String name, java.util.Map<String, String> props, Mirror mirror, Rotation rotation) {
+    public static void pairChest(World world, BlockPos pos, String name, Map<String, String> props, Mirror mirror, Rotation rotation) {
         if (!"minecraft:chest".equals(name) && !"minecraft:trapped_chest".equals(name)) {
             return;
         }
         String type = props.containsKey("type") ? props.get("type") : "single";
         TileEntity te = world.getTileEntity(pos);
-        if (te == null || te.getClass() != net.minecraft.tileentity.TileEntityChest.class) {
+        if (te == null || te.getClass() != TileEntityChest.class) {
             return;
         }
         byte pair = -1;
@@ -1129,7 +1143,7 @@ public final class ModernTemplate {
         }
         if (placement.finalizeEntities && entity instanceof EntityLiving) {
             float yaw = entity.rotationYaw;
-            com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.initialSpawn((EntityLiving) entity, original);
+            EntityNbt.initialSpawn((EntityLiving) entity, original);
             // onInitialSpawn may turn the mob; the structure's facing wins, as today's game keeps it.
             entity.setLocationAndAngles(pos.x, pos.y, pos.z, yaw, entity.rotationPitch);
         }
@@ -1159,12 +1173,12 @@ public final class ModernTemplate {
             nbt.setInteger("TileZ", blockPos.getZ());
         }
         if (dataVersion >= FLATTENING || dataVersion <= 0) {
-            nbt = com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.toLegacyMob(nbt);
+            nbt = EntityNbt.toLegacyMob(nbt);
         } else if (nbt.hasKey("id", Constants.NBT.TAG_STRING)) {
             nbt.setString("id", ModernPalette.entity(nbt.getString("id")));
         }
         fixItems(nbt);
-        boolean hanging = com.exiledradio.backportcore.entity.HangingRules.handles(ModernPalette.full(original.getString("id")));
+        boolean hanging = HangingRules.handles(ModernPalette.full(original.getString("id")));
         if (hanging) {
             if (!nbt.hasKey("id", Constants.NBT.TAG_STRING)) {
                 return null;
@@ -1173,8 +1187,8 @@ public final class ModernTemplate {
             nbt.setInteger("TileX", blockPos.getX());
             nbt.setInteger("TileY", blockPos.getY());
             nbt.setInteger("TileZ", blockPos.getZ());
-            com.exiledradio.backportcore.entity.HangingRules.setFacing(nbt, rotation.rotate(
-                    mirror.mirror(com.exiledradio.backportcore.entity.HangingRules.facing(nbt))));
+            HangingRules.setFacing(nbt, rotation.rotate(
+                    mirror.mirror(HangingRules.facing(nbt))));
         }
         Entity entity;
         try {
@@ -1184,7 +1198,7 @@ public final class ModernTemplate {
             return null;
         }
         // A leash knot hangs too, and faces nowhere: 1.12.2 cannot turn it.
-        if (entity == null || hanging || entity instanceof net.minecraft.entity.EntityHanging) {
+        if (entity == null || hanging || entity instanceof EntityHanging) {
             return entity;
         }
         float yaw = entity.getMirroredYaw(mirror);
@@ -1196,7 +1210,7 @@ public final class ModernTemplate {
     /** Gives a new block entity today's data: its items, signs, bees and mobs put as this game reads them. Since 1.9.0. */
     public static void fill(TileEntity te, NBTTagCompound tag, int dataVersion) {
         fixItems(tag);
-        com.exiledradio.backportcore.supply.tile.ModernTileData.upgrade(tag, te, dataVersion);
+        ModernTileData.upgrade(tag, te, dataVersion);
         te.readFromNBT(tag);
     }
 
@@ -1221,7 +1235,7 @@ public final class ModernTemplate {
         // Today's id and components (1.13, 1.20.5) to 1.12.2's id, metadata and tag, as ModernExport writes them;
         // then 1.20.5's count and slot and today's item names (ModernTileData).
         ModernNbt.toLegacyStack(stack);
-        com.exiledradio.backportcore.supply.tile.ModernTileData.stack(stack);
+        ModernTileData.stack(stack);
     }
 
     @Nullable

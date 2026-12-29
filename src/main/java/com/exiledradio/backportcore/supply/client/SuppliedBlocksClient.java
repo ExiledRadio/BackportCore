@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.supply.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.block.ModernWall;
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.supply.SuppliedBlocks;
 import com.exiledradio.backportcore.supply.SuppliedShapes;
@@ -9,6 +10,8 @@ import com.exiledradio.backportcore.supply.tile.client.SuppliedTilesClient;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.BlockFenceGate;
+import net.minecraft.block.BlockLeaves;
+import net.minecraft.block.BlockSapling;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.BlockModelShapes;
@@ -22,11 +25,14 @@ import net.minecraft.client.renderer.block.statemap.StateMap;
 import net.minecraft.client.renderer.color.BlockColors;
 import net.minecraft.client.renderer.color.ItemColors;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.registry.IRegistry;
 import net.minecraft.world.ColorizerGrass;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.biome.BiomeColorHelper;
 import net.minecraftforge.client.event.ColorHandlerEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
@@ -84,7 +90,7 @@ public final class SuppliedBlocksClient {
 
     @Nullable
     private static IStateMapper mapper(Block block) {
-        if (block instanceof com.exiledradio.backportcore.block.ModernWall || block instanceof SuppliedShapes.Fence
+        if (block instanceof ModernWall || block instanceof SuppliedShapes.Fence
                 || block instanceof SuppliedShapes.Pane) {
             return new SuppliedTilesClient.OneModel(block);
         }
@@ -92,10 +98,10 @@ public final class SuppliedBlocksClient {
             return new StateMap.Builder().ignore(BlockFenceGate.POWERED).build();
         }
         if (block instanceof SuppliedShapes.Leaves) {
-            return new StateMap.Builder().ignore(net.minecraft.block.BlockLeaves.DECAYABLE).build();
+            return new StateMap.Builder().ignore(BlockLeaves.DECAYABLE).build();
         }
         if (block instanceof SuppliedShapes.Sapling) {
-            return new StateMap.Builder().ignore(net.minecraft.block.BlockSapling.STAGE).build();
+            return new StateMap.Builder().ignore(BlockSapling.STAGE).build();
         }
         if (block instanceof SuppliedShapes.Target) {
             return new StateMap.Builder().ignore(SuppliedShapes.Target.POWER).build();
@@ -110,7 +116,7 @@ public final class SuppliedBlocksClient {
     @Nullable
     private static Item ownItem(Block block) {
         Item item = SuppliedBlocks.itemOf(block);
-        return item != net.minecraft.init.Items.AIR && block.getRegistryName() != null && block.getRegistryName().equals(item.getRegistryName()) ? item
+        return item != Items.AIR && block.getRegistryName() != null && block.getRegistryName().equals(item.getRegistryName()) ? item
                 : null;
     }
 
@@ -249,7 +255,7 @@ public final class SuppliedBlocksClient {
         }
     }
 
-    private static int tint(String tint, net.minecraft.world.IBlockAccess world, net.minecraft.util.math.BlockPos pos) {
+    private static int tint(String tint, IBlockAccess world, BlockPos pos) {
         if ("mangrove".equals(tint)) {
             return MANGROVE;
         }

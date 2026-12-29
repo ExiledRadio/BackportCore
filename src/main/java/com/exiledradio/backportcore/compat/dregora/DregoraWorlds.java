@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.compat.dregora;
 
 import net.minecraft.world.World;
 import net.minecraft.world.WorldType;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Loader;
 
 /**
@@ -24,7 +25,7 @@ public final class DregoraWorlds {
             return;
         }
         DregoraBiomes.preInit();
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new DregoraSites.Events());
+        MinecraftForge.EVENT_BUS.register(new DregoraSites.Events());
         DregoraSites.registerTerrainAdaptation();
     }
 

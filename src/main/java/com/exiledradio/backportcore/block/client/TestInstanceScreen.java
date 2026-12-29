@@ -23,6 +23,7 @@ import org.lwjgl.input.Keyboard;
 import javax.annotation.Nullable;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -311,7 +312,7 @@ public class TestInstanceScreen extends GuiScreen {
         int y = 70;
         int shown = 0;
         for (String part : this.info.getFormattedText().split("\n", -1)) {
-            List<String> lines = part.isEmpty() ? java.util.Collections.singletonList("") : this.fontRenderer.listFormattedStringToWidth(part, WIDTH);
+            List<String> lines = part.isEmpty() ? Collections.singletonList("") : this.fontRenderer.listFormattedStringToWidth(part, WIDTH);
             for (String line : lines) {
                 if (shown++ >= INFO_LINES) {
                     return;

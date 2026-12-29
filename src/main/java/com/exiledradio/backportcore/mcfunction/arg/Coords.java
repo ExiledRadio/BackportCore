@@ -11,6 +11,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import com.exiledradio.backportcore.mcfunction.Rot;
+import com.exiledradio.backportcore.terrain.WorldHeights;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.EnumSet;
@@ -268,8 +269,8 @@ public final class Coords {
         if (!s.world.isBlockLoaded(p)) {
             throw Errors.POS_UNLOADED.create();
         }
-        if (p.getY() < com.exiledradio.backportcore.terrain.WorldHeights.minY(s.world)
-                || p.getY() >= com.exiledradio.backportcore.terrain.WorldHeights.maxYExclusive(s.world)) {
+        if (p.getY() < WorldHeights.minY(s.world)
+                || p.getY() >= WorldHeights.maxYExclusive(s.world)) {
             throw Errors.POS_OUT_OF_WORLD.create();
         }
         return p;

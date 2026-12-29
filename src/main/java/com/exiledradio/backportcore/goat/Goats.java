@@ -2,11 +2,13 @@ package com.exiledradio.backportcore.goat;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.creative.CreativePlacement;
+import com.exiledradio.backportcore.recipe.PackRecipes;
 import com.exiledradio.backportcore.supply.SuppliedBlocks;
 import com.exiledradio.backportcore.util.BackportCheck;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.EnumCreatureType;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -93,7 +95,7 @@ public final class Goats {
     /** 1.19's horn snapping, from the update that owns goat horns. */
     public interface HornSnapping {
         /** @return true for a block in 1.19's {@code #snaps_goat_horn} */
-        boolean snapsHorn(net.minecraft.block.state.IBlockState state);
+        boolean snapsHorn(IBlockState state);
 
         /** @return true when goat horns exist in this game (a goat only loses a horn it can drop) */
         boolean hornsOn();
@@ -152,7 +154,7 @@ public final class Goats {
         ResourceLocation id = new ResourceLocation(BackportCore.MOD_ID, path);
         SoundEvent event = new SoundEvent(id);
         // Made when whichever backport asks first is the active mod: named directly, so FML doesn't warn.
-        com.exiledradio.backportcore.recipe.PackRecipes.forceName(event, id);
+        PackRecipes.forceName(event, id);
         SOUNDS.add(event);
         return event;
     }

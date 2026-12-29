@@ -9,6 +9,7 @@ import net.minecraft.block.BlockButton;
 import net.minecraft.block.BlockBush;
 import net.minecraft.block.BlockCarpet;
 import net.minecraft.block.BlockChest;
+import net.minecraft.block.BlockDirectional;
 import net.minecraft.block.BlockDoor;
 import net.minecraft.block.BlockFence;
 import net.minecraft.block.BlockFenceGate;
@@ -116,7 +117,7 @@ final class NearestBlocks {
             case "chain": {
                 String axis = BlockStates.props(state).get("axis");
                 return axis == null || "y".equals(axis) ? Blocks.IRON_BARS.getDefaultState()
-                        : Blocks.END_ROD.getDefaultState().withProperty(net.minecraft.block.BlockDirectional.FACING,
+                        : Blocks.END_ROD.getDefaultState().withProperty(BlockDirectional.FACING,
                                 "x".equals(axis) ? EnumFacing.EAST : EnumFacing.SOUTH);
             }
             case "lantern":

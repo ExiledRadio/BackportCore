@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.presentation.Presentation;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.ITextureObject;
 import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.IResourcePack;
 import net.minecraft.client.resources.data.IMetadataSection;
 import net.minecraft.client.resources.data.MetadataSerializer;
@@ -16,6 +17,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
+import java.awt.AlphaComposite;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -27,6 +29,7 @@ import java.io.InputStream;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -191,7 +194,7 @@ public final class HighContrastPack implements IResourcePack {
 
     /** The pack's sprites by name ({@code widget/button}), those it has. */
     static Map<String, BufferedImage> sprites(ResourceLocation folder) throws IOException {
-        Map<String, BufferedImage> out = new java.util.HashMap<String, BufferedImage>();
+        Map<String, BufferedImage> out = new HashMap<String, BufferedImage>();
         for (String name : new String[] {"widget/button", "widget/button_disabled", "widget/button_highlighted", "icon/language",
                 "widget/locked_button", "widget/locked_button_highlighted", "widget/locked_button_disabled", "widget/unlocked_button",
                 "widget/unlocked_button_highlighted", "widget/unlocked_button_disabled"}) {
@@ -232,9 +235,9 @@ public final class HighContrastPack implements IResourcePack {
             return;
         }
         // Clear the place first: the base's pixels must not show through the sprite's transparent ones.
-        g.setComposite(java.awt.AlphaComposite.Clear);
+        g.setComposite(AlphaComposite.Clear);
         g.fillRect(x * scale, y * scale, sprite.getWidth() * scale, sprite.getHeight() * scale);
-        g.setComposite(java.awt.AlphaComposite.SrcOver);
+        g.setComposite(AlphaComposite.SrcOver);
         g.drawImage(sprite, x * scale, y * scale, sprite.getWidth() * scale, sprite.getHeight() * scale, null);
     }
 
@@ -273,7 +276,7 @@ public final class HighContrastPack implements IResourcePack {
         int count = 0;
         try {
             if (textureMap == null) {
-                textureMap = ReflectionHelper.findField(net.minecraft.client.renderer.texture.TextureManager.class, "mapTextureObjects", "field_110585_a");
+                textureMap = ReflectionHelper.findField(TextureManager.class, "mapTextureObjects", "field_110585_a");
             }
             Map<ResourceLocation, ITextureObject> map = (Map<ResourceLocation, ITextureObject>) textureMap.get(mc.getTextureManager());
             for (Map.Entry<ResourceLocation, ITextureObject> e : new ArrayList<Map.Entry<ResourceLocation, ITextureObject>>(map.entrySet())) {

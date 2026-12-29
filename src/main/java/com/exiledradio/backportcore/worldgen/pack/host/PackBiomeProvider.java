@@ -9,6 +9,7 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeProvider;
 
 import javax.annotation.Nullable;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -43,8 +44,8 @@ final class PackBiomeProvider extends BiomeProvider {
     Biome of(PackBiome b) {
         if (this.changes != PackBiomes.changes) {
             this.changes = PackBiomes.changes;
-            java.util.Arrays.fill(this.known, null);
-            java.util.Arrays.fill(this.spots, null);
+            Arrays.fill(this.known, null);
+            Arrays.fill(this.spots, null);
         }
         if (b.index >= this.known.length) {
             return PackBiomes.biome(b.id);

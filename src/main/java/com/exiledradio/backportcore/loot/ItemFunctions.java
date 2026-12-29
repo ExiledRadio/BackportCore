@@ -2,6 +2,9 @@ package com.exiledradio.backportcore.loot;
 
 import com.exiledradio.backportcore.attribute.CoreAttributes;
 import com.exiledradio.backportcore.datapack.PackFormat;
+import com.exiledradio.backportcore.mcfunction.text.Texts;
+import com.exiledradio.backportcore.structure.ModernPalette;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -385,9 +388,9 @@ final class ItemFunctions {
         if (id.isEmpty()) {
             return stack;
         }
-        String legacy = com.exiledradio.backportcore.structure.ModernPalette.lootTable(id);
+        String legacy = ModernPalette.lootTable(id);
         NBTTagCompound be = stack.getOrCreateSubCompound("BlockEntityTag");
-        be.setString("LootTable", legacy == null ? com.exiledradio.backportcore.util.ResourceIds.of(id).toString() : legacy);
+        be.setString("LootTable", legacy == null ? ResourceIds.of(id).toString() : legacy);
         long seed = fn.has("seed") ? fn.get("seed").getAsLong() : 0L;
         if (seed != 0L) {
             be.setLong("LootTableSeed", seed);
@@ -507,11 +510,11 @@ final class ItemFunctions {
             String s = e.getAsString();
             // Before 1.20.5 a page is already a component's JSON string.
             if (s.startsWith("{") || s.startsWith("[") || s.startsWith("\"")) {
-                return com.exiledradio.backportcore.mcfunction.text.Texts.fallbacks(s);
+                return Texts.fallbacks(s);
             }
             return ITextComponent.Serializer.componentToJson(new TextComponentString(s));
         }
-        return com.exiledradio.backportcore.mcfunction.text.Texts.fallbacks(e).toString();
+        return Texts.fallbacks(e).toString();
     }
 
 }

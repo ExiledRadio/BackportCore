@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.client.posteffect;
 
 import com.exiledradio.backportcore.util.ResourceIds;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -92,7 +94,7 @@ final class ChainFile {
         final int[] factors;
 
         Blend(JsonObject o) {
-            String f = o.has("func") ? o.get("func").getAsString().trim().toLowerCase(java.util.Locale.ROOT) : "add";
+            String f = o.has("func") ? o.get("func").getAsString().trim().toLowerCase(Locale.ROOT) : "add";
             this.equation = "subtract".equals(f) ? GL14.GL_FUNC_SUBTRACT : "reversesubtract".equals(f) || "reverse_subtract".equals(f) ? GL14.GL_FUNC_REVERSE_SUBTRACT
                     : "min".equals(f) ? GL14.GL_MIN : "max".equals(f) ? GL14.GL_MAX : GL14.GL_FUNC_ADD;
             int src = factor(o, "srcrgb", GL11.GL_ONE);
@@ -105,7 +107,7 @@ final class ChainFile {
             if (!o.has(key)) {
                 return or;
             }
-            String s = o.get(key).getAsString().trim().toLowerCase(java.util.Locale.ROOT).replace("_", "").replace("one", "1").replace("zero", "0").replace("minus", "-");
+            String s = o.get(key).getAsString().trim().toLowerCase(Locale.ROOT).replace("_", "").replace("one", "1").replace("zero", "0").replace("minus", "-");
             switch (s) {
                 case "0": return GL11.GL_ZERO;
                 case "1": return GL11.GL_ONE;
@@ -336,7 +338,7 @@ final class ChainFile {
     }
 
     private static Iterable<JsonElement> array(JsonObject o, String key) {
-        return o.has(key) ? o.getAsJsonArray(key) : new com.google.gson.JsonArray();
+        return o.has(key) ? o.getAsJsonArray(key) : new JsonArray();
     }
 
     private static String id(String s) {

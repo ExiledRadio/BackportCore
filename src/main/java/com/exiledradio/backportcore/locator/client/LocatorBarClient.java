@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.locator.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.hud.HudCompat;
 import com.exiledradio.backportcore.locator.LocatorBar;
 import com.exiledradio.backportcore.locator.LocatorMath;
 import com.exiledradio.backportcore.presentation.Feature;
@@ -16,6 +17,7 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
@@ -157,7 +159,7 @@ public final class LocatorBarClient {
     private boolean showing(Minecraft mc) {
         // A HUD mod that draws its own experience bar (Better UX, RPG-Hud) keeps it: no second bar over it.
         if (waypoints.isEmpty() || !enabled() || mc.player == null
-                || com.exiledradio.backportcore.hud.HudCompat.stepsAside(com.exiledradio.backportcore.hud.HudCompat.Bar.EXPERIENCE)) {
+                || HudCompat.stepsAside(HudCompat.Bar.EXPERIENCE)) {
             return false;
         }
         boolean experience = mc.playerController.gameIsSurvivalOrAdventure();
@@ -296,9 +298,9 @@ public final class LocatorBarClient {
     private static double[] blockPosition(Minecraft mc, LocatorBar.Waypoint w, float partialTicks) {
         EntityPlayer p = mc.world.getPlayerEntityByUUID(w.id);
         if (p != null) {
-            int bx = net.minecraft.util.math.MathHelper.floor(p.posX);
-            int by = net.minecraft.util.math.MathHelper.floor(p.posY);
-            int bz = net.minecraft.util.math.MathHelper.floor(p.posZ);
+            int bx = MathHelper.floor(p.posX);
+            int by = MathHelper.floor(p.posY);
+            int bz = MathHelper.floor(p.posZ);
             if (Math.abs(bx - w.x) + Math.abs(by - w.y) + Math.abs(bz - w.z) <= 3) {
                 return new double[] {p.lastTickPosX + (p.posX - p.lastTickPosX) * partialTicks,
                         p.lastTickPosY + (p.posY - p.lastTickPosY) * partialTicks + p.getEyeHeight(),

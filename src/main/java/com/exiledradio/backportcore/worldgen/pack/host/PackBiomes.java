@@ -13,6 +13,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraftforge.registries.IForgeRegistryEntry;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Field;
@@ -247,7 +248,7 @@ public final class PackBiomes {
     /** Forge warns of every name that isn't the running mod's; these are the packs'. */
     private static void name(Biome b, ResourceLocation id) {
         try {
-            Field f = net.minecraftforge.registries.IForgeRegistryEntry.Impl.class.getDeclaredField("registryName");
+            Field f = IForgeRegistryEntry.Impl.class.getDeclaredField("registryName");
             f.setAccessible(true);
             f.set(b, id);
         } catch (ReflectiveOperationException e) {

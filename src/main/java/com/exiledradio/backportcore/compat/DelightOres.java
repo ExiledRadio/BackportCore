@@ -11,6 +11,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
 
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -94,7 +95,7 @@ public final class DelightOres {
                 if (had == null) {
                     ORES.put(path, new String[] {group});
                 } else {
-                    String[] both = java.util.Arrays.copyOf(had, had.length + 1);
+                    String[] both = Arrays.copyOf(had, had.length + 1);
                     both[had.length] = group;
                     ORES.put(path, both);
                 }

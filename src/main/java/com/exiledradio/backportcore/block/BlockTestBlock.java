@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.block;
 
+import com.exiledradio.backportcore.block.client.TestBlocksClient;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.material.MapColor;
 import net.minecraft.block.material.Material;
@@ -9,6 +11,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -81,7 +84,7 @@ public class BlockTestBlock extends Block {
         }
         if (world.isRemote) {
             // Only this branch names the client class, so a dedicated server never loads it.
-            com.exiledradio.backportcore.block.client.TestBlocksClient.openTestBlock(pos);
+            TestBlocksClient.openTestBlock(pos);
         }
         return true;
     }
@@ -156,7 +159,7 @@ public class BlockTestBlock extends Block {
 
     @Override
     public Item getItemDropped(IBlockState state, Random rand, int fortune) {
-        return net.minecraft.init.Items.AIR;
+        return Items.AIR;
     }
 
     @Override

@@ -14,6 +14,7 @@ import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import net.minecraftforge.fml.relauncher.Side;
 
+import java.util.Collections;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -32,7 +33,7 @@ public final class Swings {
 
     private static SimpleNetworkWrapper channel;
     /** Swings this command started, by entity: {ticksExisted at the start, modified duration}. */
-    private static final Map<EntityLivingBase, int[]> ACTIVE = java.util.Collections.synchronizedMap(new WeakHashMap<EntityLivingBase, int[]>());
+    private static final Map<EntityLivingBase, int[]> ACTIVE = Collections.synchronizedMap(new WeakHashMap<EntityLivingBase, int[]>());
     /** Set by the client: what a swing packet does there. */
     public static volatile ClientHandler client;
 

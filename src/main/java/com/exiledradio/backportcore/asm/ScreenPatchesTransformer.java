@@ -2,8 +2,16 @@ package com.exiledradio.backportcore.asm;
 
 import net.minecraft.launchwrapper.IClassTransformer;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.IntInsnNode;
+import org.objectweb.asm.tree.LdcInsnNode;
+import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Patches P12 to P16 (docs/PATCHES.md): the presentation module's owner swaps on the client's screens and sky.
@@ -208,7 +216,7 @@ public final class ScreenPatchesTransformer implements IClassTransformer {
             Asm.skipped("P61", what, "drawTextBox not found");
             return bytes;
         }
-        java.util.List<org.objectweb.asm.tree.LdcInsnNode> frame = Asm.constants(draw, -6250336);
+        List<LdcInsnNode> frame = Asm.constants(draw, -6250336);
         if (frame.size() != 1) {
             Asm.skipped("P61", what, "unexpected shape (" + frame.size() + " frame colors)");
             return bytes;
@@ -226,9 +234,9 @@ public final class ScreenPatchesTransformer implements IClassTransformer {
             Asm.skipped("P62", what, "mouseDragged not found");
             return bytes;
         }
-        java.util.List<org.objectweb.asm.tree.AbstractInsnNode> rows = new java.util.ArrayList<org.objectweb.asm.tree.AbstractInsnNode>();
-        for (org.objectweb.asm.tree.AbstractInsnNode insn = drag.instructions.getFirst(); insn != null; insn = insn.getNext()) {
-            if (insn.getOpcode() == Opcodes.BIPUSH && ((org.objectweb.asm.tree.IntInsnNode) insn).operand == 66) {
+        List<AbstractInsnNode> rows = new ArrayList<AbstractInsnNode>();
+        for (AbstractInsnNode insn = drag.instructions.getFirst(); insn != null; insn = insn.getNext()) {
+            if (insn.getOpcode() == Opcodes.BIPUSH && ((IntInsnNode) insn).operand == 66) {
                 rows.add(insn);
             }
         }
@@ -236,7 +244,7 @@ public final class ScreenPatchesTransformer implements IClassTransformer {
             Asm.skipped("P62", what, "unexpected shape (" + rows.size() + " handle rows)");
             return bytes;
         }
-        for (org.objectweb.asm.tree.AbstractInsnNode row : rows) {
+        for (AbstractInsnNode row : rows) {
             withThis(drag, row, "sliderHandleRow", "(L" + GUI_BUTTON + ";I)I");
         }
         Asm.applied("P62", what);
@@ -244,9 +252,9 @@ public final class ScreenPatchesTransformer implements IClassTransformer {
     }
 
     /** {@code this} before the int constant, the hook after it: the constant becomes {@code hook(this, constant)}. */
-    private static void withThis(MethodNode m, org.objectweb.asm.tree.AbstractInsnNode constant, String hook, String desc) {
-        m.instructions.insertBefore(constant, new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
-        m.instructions.insert(constant, new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKESTATIC, Asm.PRESENTATION_HOOKS, hook, desc, false));
+    private static void withThis(MethodNode m, AbstractInsnNode constant, String hook, String desc) {
+        m.instructions.insertBefore(constant, new VarInsnNode(Opcodes.ALOAD, 0));
+        m.instructions.insert(constant, new MethodInsnNode(Opcodes.INVOKESTATIC, Asm.PRESENTATION_HOOKS, hook, desc, false));
     }
 
     // ---- Since Core 1.4.5 ----
@@ -260,12 +268,12 @@ public final class ScreenPatchesTransformer implements IClassTransformer {
             return bytes;
         }
         String owner = "net/minecraft/client/renderer/InventoryEffectRenderer";
-        java.util.List<org.objectweb.asm.tree.MethodInsnNode> calls = Asm.privateCalls(draw, owner, "drawActivePotionEffects", "func_147044_g", "()V");
+        List<MethodInsnNode> calls = Asm.privateCalls(draw, owner, "drawActivePotionEffects", "func_147044_g", "()V");
         if (calls.size() != 1) {
             Asm.skipped("P57", what, "unexpected shape (" + calls.size() + " drawActivePotionEffects calls)");
             return bytes;
         }
-        draw.instructions.set(calls.get(0), new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKESTATIC, Asm.PRESENTATION_HOOKS,
+        draw.instructions.set(calls.get(0), new MethodInsnNode(Opcodes.INVOKESTATIC, Asm.PRESENTATION_HOOKS,
                 "inventoryEffects", "(L" + owner + ";)V", false));
         Asm.applied("P57", what);
         return Asm.write(node);
@@ -317,12 +325,12 @@ public final class ScreenPatchesTransformer implements IClassTransformer {
             return bytes;
         }
         String mc = "net/minecraft/client/Minecraft";
-        java.util.List<org.objectweb.asm.tree.MethodInsnNode> calls = Asm.privateCalls(loop, mc, "displayDebugInfo", "func_71366_a", "(J)V");
+        List<MethodInsnNode> calls = Asm.privateCalls(loop, mc, "displayDebugInfo", "func_71366_a", "(J)V");
         if (calls.size() != 1) {
             Asm.skipped("P60", what, "unexpected shape (" + calls.size() + " displayDebugInfo calls)");
             return bytes;
         }
-        loop.instructions.set(calls.get(0), new org.objectweb.asm.tree.MethodInsnNode(Opcodes.INVOKESTATIC, Asm.PRESENTATION_HOOKS,
+        loop.instructions.set(calls.get(0), new MethodInsnNode(Opcodes.INVOKESTATIC, Asm.PRESENTATION_HOOKS,
                 "profilerPie", "(L" + mc + ";J)V", false));
         Asm.applied("P60", what);
         return Asm.write(node);

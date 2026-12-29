@@ -11,6 +11,7 @@ import net.minecraft.world.gen.IChunkGenerator;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -292,7 +293,7 @@ public final class TerrainHeights {
         boolean makesChunks = false;
         boolean shapesNoise = false;
         for (Class<?> c = type; c != null && c != ChunkGeneratorOverworld.class; c = c.getSuperclass()) {
-            for (java.lang.reflect.Method m : c.getDeclaredMethods()) {
+            for (Method m : c.getDeclaredMethods()) {
                 String name = m.getName();
                 if (("generateChunk".equals(name) || "func_185932_a".equals(name)) && m.getParameterTypes().length == 2) {
                     makesChunks = true;

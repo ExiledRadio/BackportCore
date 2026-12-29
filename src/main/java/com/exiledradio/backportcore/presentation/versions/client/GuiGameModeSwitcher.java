@@ -16,6 +16,8 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.input.Keyboard;
 
+import java.io.IOException;
+
 import javax.annotation.Nullable;
 
 /**
@@ -207,7 +209,7 @@ public final class GuiGameModeSwitcher extends GuiScreen {
     }
 
     @Override
-    protected void keyTyped(char typedChar, int keyCode) throws java.io.IOException {
+    protected void keyTyped(char typedChar, int keyCode) throws IOException {
         if (keyCode == Keyboard.KEY_F4 && this.hovered != null) {
             this.setFirstMousePos = false;
             this.hovered = this.hovered.next();

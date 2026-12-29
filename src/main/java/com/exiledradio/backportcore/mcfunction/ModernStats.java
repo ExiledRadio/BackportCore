@@ -15,12 +15,16 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.entity.projectile.EntityFireball;
 import net.minecraft.entity.projectile.EntityThrowable;
+import net.minecraft.init.Items;
 import net.minecraft.init.MobEffects;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemFood;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.FurnaceRecipes;
+import net.minecraft.stats.IStatType;
 import net.minecraft.stats.StatBase;
 import net.minecraft.stats.StatBasic;
+import net.minecraft.stats.StatList;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.ResourceLocation;
@@ -33,13 +37,18 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.event.entity.living.LivingHurtEvent;
 import net.minecraftforge.event.entity.player.PlayerContainerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.world.BlockEvent;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
 import javax.annotation.Nullable;
+import java.lang.reflect.Field;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -119,19 +128,19 @@ public final class ModernStats {
         MinecraftForge.EVENT_BUS.register(new ModernStats.Events());
     }
 
-    private static java.lang.reflect.Field stackItem;
+    private static Field stackItem;
 
     /** Patch P183: the item of a stack, also when its last one was just used (where {@code getItem} says air). */
-    public static net.minecraft.item.Item used(ItemStack stack) {
-        net.minecraft.item.Item item = stack.getItem();
-        if (item != net.minecraft.init.Items.AIR) {
+    public static Item used(ItemStack stack) {
+        Item item = stack.getItem();
+        if (item != Items.AIR) {
             return item;
         }
         try {
             if (stackItem == null) {
-                stackItem = net.minecraftforge.fml.relauncher.ReflectionHelper.findField(ItemStack.class, "item", "field_151002_e");
+                stackItem = ReflectionHelper.findField(ItemStack.class, "item", "field_151002_e");
             }
-            net.minecraft.item.Item was = (net.minecraft.item.Item) stackItem.get(stack);
+            Item was = (Item) stackItem.get(stack);
             return was == null ? item : was;
         } catch (ReflectiveOperationException | RuntimeException e) {
             return item;
@@ -142,14 +151,14 @@ public final class ModernStats {
         add(path, id, StatBase.distanceStatType);
     }
 
-    private static void add(String path, @Nullable String id, net.minecraft.stats.IStatType type) {
+    private static void add(String path, @Nullable String id, IStatType type) {
         String statId = id != null ? id : "stat." + camel(path);
-        StatBase existing = net.minecraft.stats.StatList.getOneShotStat(statId);
+        StatBase existing = StatList.getOneShotStat(statId);
         STATS.put(path, existing != null ? existing : new StatBasic(statId, new TextComponentTranslation(statId), type).registerStat());
     }
 
     /** Blocks 1.12.2 keeps no mined statistic for (no item of their own: wheat, carrots, fire) to Core's. */
-    private static final Map<Block, StatBase> MINED = new java.util.HashMap<Block, StatBase>();
+    private static final Map<Block, StatBase> MINED = new HashMap<Block, StatBase>();
 
     /**
      * Server about to start (before the scoreboard loads, so objectives on them are kept): a
@@ -163,7 +172,7 @@ public final class ModernStats {
             }
             StatBase own;
             try {
-                own = net.minecraft.stats.StatList.getBlockStats(b);
+                own = StatList.getBlockStats(b);
             } catch (RuntimeException e) {
                 // a block id past 1.12.2's table (JEID/REID)
                 own = null;
@@ -172,7 +181,7 @@ public final class ModernStats {
                 continue;
             }
             String id = "stat.mineBlock." + b.getRegistryName().toString().replace(':', '.');
-            StatBase s = net.minecraft.stats.StatList.getOneShotStat(id);
+            StatBase s = StatList.getOneShotStat(id);
             if (s == null) {
                 // a plain StatBase, not StatBasic: kept out of the statistics screen's general list
                 s = new StatBase(id, new TextComponentTranslation("stat.mineBlock", b.getLocalizedName())).registerStat();
@@ -220,7 +229,7 @@ public final class ModernStats {
         String path = id.startsWith("minecraft:") ? id.substring("minecraft:".length()) : id;
         StatBase s = STATS.get(path);
         if (s == null) {
-            s = net.minecraft.stats.StatList.getOneShotStat("stat." + camel(path));
+            s = StatList.getOneShotStat("stat." + camel(path));
         }
         if (s != null) {
             player.addStat(s, amount);
@@ -273,14 +282,14 @@ public final class ModernStats {
 
     /** @return true when Update Aquatic keeps {@code stat.timeSinceRest} (its phantoms' insomnia) */
     static boolean restCounted() {
-        return net.minecraftforge.fml.common.Loader.isModLoaded("updateaquaticbackport");
+        return Loader.isModLoaded("updateaquaticbackport");
     }
 
     public static final class Events {
 
         /** Today's {@code minecraft.mined} for a block 1.12.2 keeps no statistic for (its harvestBlock counts the rest). */
         @SubscribeEvent(priority = EventPriority.LOWEST)
-        public void broken(net.minecraftforge.event.world.BlockEvent.BreakEvent event) {
+        public void broken(BlockEvent.BreakEvent event) {
             EntityPlayer p = event.getPlayer();
             if (!(p instanceof EntityPlayerMP) || p.isCreative() || event.getWorld().isRemote) {
                 return;

@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
 
+import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.common.util.Constants.NBT;
 
 /**
@@ -161,9 +162,9 @@ final class StructureNames {
             case NBT.TAG_LONG:
                 return (int) this.in.readLong();
             case NBT.TAG_FLOAT:
-                return net.minecraft.util.math.MathHelper.floor(this.in.readFloat());
+                return MathHelper.floor(this.in.readFloat());
             case NBT.TAG_DOUBLE:
-                return net.minecraft.util.math.MathHelper.floor(this.in.readDouble());
+                return MathHelper.floor(this.in.readDouble());
             default:
                 skip(type);
                 return 0;

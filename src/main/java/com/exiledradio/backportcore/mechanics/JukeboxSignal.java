@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.mechanics;
 
+import com.exiledradio.backportcore.datapack.registry.JukeboxSongs;
+
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -48,7 +50,7 @@ public final class JukeboxSignal {
         if (disc == null || disc.isEmpty()) {
             return -1;
         }
-        int pack = com.exiledradio.backportcore.datapack.registry.JukeboxSongs.packSignal(disc);
+        int pack = JukeboxSongs.packSignal(disc);
         if (pack >= 0) {
             return pack; // a data pack's jukebox_song file (1.9.0)
         }

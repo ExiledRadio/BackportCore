@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.mcfunction;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.attribute.AttributeCommand;
 import com.exiledradio.backportcore.brigadier.CommandDispatcher;
 import com.exiledradio.backportcore.brigadier.ParseResults;
 import com.exiledradio.backportcore.brigadier.StringReader;
@@ -12,16 +13,40 @@ import com.exiledradio.backportcore.brigadier.context.CommandContext;
 import com.exiledradio.backportcore.brigadier.context.CommandContextBuilder;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
 import com.exiledradio.backportcore.brigadier.tree.CommandNode;
+import com.exiledradio.backportcore.command.RotateCommand;
+import com.exiledradio.backportcore.command.SpawnCommands;
+import com.exiledradio.backportcore.command.SpectateCommand;
+import com.exiledradio.backportcore.command.TeamCommand;
+import com.exiledradio.backportcore.command.WorldSettingCommands;
+import com.exiledradio.backportcore.command.random.RandomCommand;
+import com.exiledradio.backportcore.mcfunction.arg.Teams;
 import com.exiledradio.backportcore.mcfunction.cmd.Commands;
+import com.exiledradio.backportcore.mcfunction.cmd.FunctionCommands;
+import com.exiledradio.backportcore.mcfunction.cmd.ScoreCommands;
 
+import net.minecraft.command.CommandBase;
+import net.minecraft.command.CommandException;
+import net.minecraft.command.CommandResultStats;
 import net.minecraft.command.ICommand;
+import net.minecraft.command.ICommandListener;
 import net.minecraft.command.ICommandSender;
+import net.minecraft.entity.Entity;
+import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraft.util.text.TextFormatting;
+import net.minecraft.world.World;
 
 import javax.annotation.Nullable;
+import java.util.Collections;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 /**
  * Today's command engine: Brigadier's dispatcher over {@link Source}, with 26.3's commands ({@link Commands}). Pack
@@ -41,13 +66,13 @@ public final class Engine {
     public boolean debug;
     private int passthrough;
     /** The commands of today's engine itself, before 1.12.2's are offered: what chat gets at top level or as a fallback. */
-    private final java.util.Set<String> natives = new java.util.TreeSet<String>();
+    private final Set<String> natives = new TreeSet<String>();
 
     private Engine(MinecraftServer server) {
         this.server = server;
         dispatcher.setConsumer((CommandContext<Source> ctx, boolean success, int result) -> {
             // A function that returned nothing gives store no result, as today's.
-            if (!com.exiledradio.backportcore.mcfunction.cmd.FunctionCommands.takeNoResult()) {
+            if (!FunctionCommands.takeNoResult()) {
                 ctx.getSource().sink.onResult(success, result);
             }
         });
@@ -165,24 +190,24 @@ public final class Engine {
      */
     private static Map<String, ICommand> coreModern() {
         Map<String, ICommand> m = new TreeMap<String, ICommand>();
-        m.put("setworldspawn", new com.exiledradio.backportcore.command.SpawnCommands.WorldSpawn());
-        m.put("defaultgamemode", new com.exiledradio.backportcore.command.WorldSettingCommands.DefaultGameMode());
-        m.put("difficulty", new com.exiledradio.backportcore.command.WorldSettingCommands.Difficulty());
-        m.put("team", new com.exiledradio.backportcore.command.TeamCommand());
-        m.put("random", new com.exiledradio.backportcore.command.random.RandomCommand());
-        m.put("attribute", new com.exiledradio.backportcore.attribute.AttributeCommand());
-        m.put("rotate", new com.exiledradio.backportcore.command.RotateCommand());
-        m.put("spectate", new com.exiledradio.backportcore.command.SpectateCommand());
+        m.put("setworldspawn", new SpawnCommands.WorldSpawn());
+        m.put("defaultgamemode", new WorldSettingCommands.DefaultGameMode());
+        m.put("difficulty", new WorldSettingCommands.Difficulty());
+        m.put("team", new TeamCommand());
+        m.put("random", new RandomCommand());
+        m.put("attribute", new AttributeCommand());
+        m.put("rotate", new RotateCommand());
+        m.put("spectate", new SpectateCommand());
         return m;
     }
 
     /** 1.12.2 writes what an operator's command did to the log; today's functions say nothing, whoever they run as. */
     private void hushFunctions() {
-        if (!(server.getCommandManager() instanceof net.minecraft.command.ICommandListener)) {
+        if (!(server.getCommandManager() instanceof ICommandListener)) {
             return;
         }
-        net.minecraft.command.ICommandListener game = (net.minecraft.command.ICommandListener) server.getCommandManager();
-        net.minecraft.command.CommandBase.setCommandListener((sender, command, flags, key, args) -> {
+        ICommandListener game = (ICommandListener) server.getCommandManager();
+        CommandBase.setCommandListener((sender, command, flags, key, args) -> {
             if (!(sender instanceof LegacySender) || !((LegacySender) sender).s.silent) {
                 game.notifyListener(sender, command, flags, key, args);
             }
@@ -202,13 +227,13 @@ public final class Engine {
                     continue;
                 }
                 if (name.equals("team")) {
-                    com.exiledradio.backportcore.mcfunction.cmd.ScoreCommands.registerTeam(dispatcher, argument("arguments", StringArgumentType.greedyString())
+                    ScoreCommands.registerTeam(dispatcher, argument("arguments", StringArgumentType.greedyString())
                             .executes(ctx -> {
                                 Source src = ctx.getSource();
-                                net.minecraft.scoreboard.Scoreboard board = src.server.getWorld(0).getScoreboard();
-                                int r = direct(src, c, com.exiledradio.backportcore.mcfunction.arg.Teams.args(board, src.server,
+                                Scoreboard board = src.server.getWorld(0).getScoreboard();
+                                int r = direct(src, c, Teams.args(board, src.server,
                                         StringArgumentType.getString(ctx, "arguments")));
-                                com.exiledradio.backportcore.mcfunction.arg.Teams.prune(board, src.server);
+                                Teams.prune(board, src.server);
                                 return r;
                             }));
                     passthrough++;
@@ -255,9 +280,9 @@ public final class Engine {
         try {
             c.execute(server, sender, a);
             return Math.max(1, sender.result);
-        } catch (net.minecraft.command.CommandException e) {
-            net.minecraft.util.text.TextComponentTranslation t = new net.minecraft.util.text.TextComponentTranslation(e.getMessage(), e.getErrorObjects());
-            t.getStyle().setColor(net.minecraft.util.text.TextFormatting.RED);
+        } catch (CommandException e) {
+            TextComponentTranslation t = new TextComponentTranslation(e.getMessage(), e.getErrorObjects());
+            t.getStyle().setColor(TextFormatting.RED);
             sender.sendMessage(t);
             throw Errors.FAILED.create();
         }
@@ -278,12 +303,12 @@ public final class Engine {
         }
 
         @Override
-        public net.minecraft.util.text.ITextComponent getDisplayName() {
+        public ITextComponent getDisplayName() {
             return s.display;
         }
 
         @Override
-        public void sendMessage(net.minecraft.util.text.ITextComponent component) {
+        public void sendMessage(ITextComponent component) {
             if (!s.silent && s.output != null) {
                 s.output.sendMessage(component);
             }
@@ -295,23 +320,23 @@ public final class Engine {
         }
 
         @Override
-        public net.minecraft.util.math.BlockPos getPosition() {
-            return new net.minecraft.util.math.BlockPos(s.pos);
+        public BlockPos getPosition() {
+            return new BlockPos(s.pos);
         }
 
         @Override
-        public net.minecraft.util.math.Vec3d getPositionVector() {
+        public Vec3d getPositionVector() {
             return s.pos;
         }
 
         @Override
-        public net.minecraft.world.World getEntityWorld() {
+        public World getEntityWorld() {
             return s.world;
         }
 
         @Nullable
         @Override
-        public net.minecraft.entity.Entity getCommandSenderEntity() {
+        public Entity getCommandSenderEntity() {
             return s.entity;
         }
 
@@ -321,8 +346,8 @@ public final class Engine {
         }
 
         @Override
-        public void setCommandStat(net.minecraft.command.CommandResultStats.Type type, int amount) {
-            if (type == net.minecraft.command.CommandResultStats.Type.QUERY_RESULT) {
+        public void setCommandStat(CommandResultStats.Type type, int amount) {
+            if (type == CommandResultStats.Type.QUERY_RESULT) {
                 result = amount;
             }
         }
@@ -334,8 +359,8 @@ public final class Engine {
     }
 
     /** @return the names of today's own commands (not 1.12.2's offered as they are) */
-    public java.util.Set<String> nativeNames() {
-        return java.util.Collections.unmodifiableSet(natives);
+    public Set<String> nativeNames() {
+        return Collections.unmodifiableSet(natives);
     }
 
     /** @return the node of a top-level command, for tests */

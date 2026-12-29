@@ -5,9 +5,11 @@ import com.exiledradio.backportcore.brigadier.context.CommandContext;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
 import com.exiledradio.backportcore.mcfunction.Errors;
 import com.exiledradio.backportcore.mcfunction.Source;
+import com.exiledradio.backportcore.worn.AnimalGear;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.item.EntityArmorStand;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.passive.AbstractHorse;
 import net.minecraft.entity.passive.EntityVillager;
@@ -337,18 +339,18 @@ public final class Slots {
 
     /** {@code armor.body} and {@code saddle}, which every mob has. */
     private static Slot gear(EntityLivingBase l, boolean saddle) {
-        if (l instanceof EntityPlayer || l instanceof net.minecraft.entity.item.EntityArmorStand) {
+        if (l instanceof EntityPlayer || l instanceof EntityArmorStand) {
             return null;
         }
         return new Slot() {
             @Override
             public ItemStack get() {
-                return com.exiledradio.backportcore.worn.AnimalGear.get(l, saddle);
+                return AnimalGear.get(l, saddle);
             }
 
             @Override
             public boolean set(ItemStack stack) {
-                com.exiledradio.backportcore.worn.AnimalGear.set(l, saddle, stack);
+                AnimalGear.set(l, saddle, stack);
                 return true;
             }
         };

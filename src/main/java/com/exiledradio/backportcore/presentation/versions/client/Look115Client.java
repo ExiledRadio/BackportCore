@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.presentation.versions.client;
 import com.exiledradio.backportcore.presentation.LegacyCopies;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.client.DebugText;
+import com.exiledradio.backportcore.presentation.versions.TitleOwner;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ServerData;
 import net.minecraft.client.network.NetHandlerPlayClient;
@@ -10,11 +11,14 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.server.integrated.IntegratedServer;
 import net.minecraftforge.common.ForgeVersion;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.opengl.Display;
+
+import javax.annotation.Nullable;
 
 /**
  * The client side of {@code versions.Look115}: 1.15's look and feel that Backport Core owns since 1.4.7 (moved out of
@@ -37,7 +41,7 @@ public final class Look115Client {
     public static volatile int debugEdits;
 
     /** What the window was called before any mod's pre-init, then what Core last called it. */
-    private static final com.exiledradio.backportcore.presentation.versions.TitleOwner OWNER = new com.exiledradio.backportcore.presentation.versions.TitleOwner();
+    private static final TitleOwner OWNER = new TitleOwner();
 
     private Look115Client() {
     }
@@ -58,11 +62,11 @@ public final class Look115Client {
 
     /** From Core's construction: the title the game itself gave the window. */
     public static void start() {
-        OWNER.start(current(), net.minecraftforge.fml.common.Loader.isModLoaded("customwindowtitle"));
+        OWNER.start(current(), Loader.isModLoaded("customwindowtitle"));
     }
 
     /** The window's title now, or null where this Display cannot say. */
-    @javax.annotation.Nullable
+    @Nullable
     private static String current() {
         try {
             return Display.getTitle();

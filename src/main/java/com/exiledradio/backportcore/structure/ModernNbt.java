@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.structure;
 
+import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -9,10 +11,15 @@ import com.google.gson.stream.JsonReader;
 
 import net.minecraft.block.Block;
 import net.minecraft.enchantment.Enchantment;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityList;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
+import net.minecraft.nbt.NBTPrimitive;
 import net.minecraft.nbt.NBTTagByte;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagDouble;
@@ -96,11 +103,11 @@ public final class ModernNbt {
     }
 
     /** @return today's type of an entity ({@code minecraft:player}); a backport's mob goes by vanilla's name. Since 1.9.0. */
-    public static String todayEntity(net.minecraft.entity.Entity entity) {
-        if (entity instanceof net.minecraft.entity.player.EntityPlayer) {
+    public static String todayEntity(Entity entity) {
+        if (entity instanceof EntityPlayer) {
             return "minecraft:player";
         }
-        net.minecraft.util.ResourceLocation id = net.minecraft.entity.EntityList.getKey(entity);
+        ResourceLocation id = EntityList.getKey(entity);
         if (id == null) {
             return "minecraft:pig";
         }
@@ -869,7 +876,7 @@ public final class ModernNbt {
      * professions: they, and {@code none}, are a farmer with no career. Since 1.9.0.
      */
     public static void legacyVillager(NBTTagCompound data, NBTTagCompound out) {
-        String name = com.exiledradio.backportcore.util.ResourceIds.of(data.getString("profession")).getPath();
+        String name = ResourceIds.of(data.getString("profession")).getPath();
         int profession = 0;
         int career = 0;
         for (int p = 0; p < VILLAGERS.length; p++) {
@@ -886,7 +893,7 @@ public final class ModernNbt {
                 "minecraft:smith", "minecraft:butcher", "minecraft:nitwit"}[profession]);
         out.setInteger("Career", career);
         out.setInteger("CareerLevel", career == 0 ? 0 : Math.max(1, Math.min(5, data.getInteger("level"))));
-        String type = com.exiledradio.backportcore.util.ResourceIds.of(data.getString("type")).getPath();
+        String type = ResourceIds.of(data.getString("type")).getPath();
         if (!type.isEmpty()) {
             NBTTagCompound forge = out.getCompoundTag("ForgeData");
             NBTTagCompound own = forge.getCompoundTag("villagerbackport");
@@ -1116,7 +1123,7 @@ public final class ModernNbt {
             return;
         }
         String modern = ModernPalette.full(stack.getString("id"));
-        net.minecraft.item.ItemStack s = ModernItems.stack(modern);
+        ItemStack s = ModernItems.stack(modern);
         int count = stack.hasKey("count") ? stack.getInteger("count") : 1;
         stack.setByte("Count", (byte) count);
         NBTTagCompound c = stack.getCompoundTag("components");
@@ -1202,7 +1209,7 @@ public final class ModernNbt {
         }
         NBTTagList messages = (NBTTagList) tile.getCompoundTag("front_text").getTag("messages");
         for (int i = 0; i < 4; i++) {
-            NBTBase line = messages != null && i < messages.tagCount() ? com.exiledradio.backportcore.mcfunction.nbt.Snbt.unwrap(messages.get(i)) : new NBTTagString("");
+            NBTBase line = messages != null && i < messages.tagCount() ? Snbt.unwrap(messages.get(i)) : new NBTTagString("");
             tile.setString("Text" + (i + 1), json(line));
         }
         tile.removeTag("front_text");
@@ -1230,14 +1237,14 @@ public final class ModernNbt {
         if (tag instanceof NBTTagByte) {
             return new JsonPrimitive(((NBTTagByte) tag).getByte() != 0);
         }
-        if (tag instanceof net.minecraft.nbt.NBTPrimitive) {
-            return new JsonPrimitive(((net.minecraft.nbt.NBTPrimitive) tag).getDouble());
+        if (tag instanceof NBTPrimitive) {
+            return new JsonPrimitive(((NBTPrimitive) tag).getDouble());
         }
         if (tag instanceof NBTTagList) {
             JsonArray a = new JsonArray();
             NBTTagList list = (NBTTagList) tag;
             for (int i = 0; i < list.tagCount(); i++) {
-                a.add(jsonOf(com.exiledradio.backportcore.mcfunction.nbt.Snbt.unwrap(list.get(i))));
+                a.add(jsonOf(Snbt.unwrap(list.get(i))));
             }
             return a;
         }

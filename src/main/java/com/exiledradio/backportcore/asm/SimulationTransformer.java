@@ -2,12 +2,14 @@ package com.exiledradio.backportcore.asm;
 
 import net.minecraft.launchwrapper.IClassTransformer;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -131,8 +133,8 @@ public final class SimulationTransformer implements IClassTransformer {
             Asm.skipped(HELD, HELD_WHAT, requeue.size() + " put-backs in tickUpdates, getPendingBlockUpdates " + (pending == null ? "not found" : "found"));
             return;
         }
-        List<org.objectweb.asm.tree.AbstractInsnNode> returns = new java.util.ArrayList<org.objectweb.asm.tree.AbstractInsnNode>();
-        for (org.objectweb.asm.tree.AbstractInsnNode insn : pending.instructions.toArray()) {
+        List<AbstractInsnNode> returns = new ArrayList<AbstractInsnNode>();
+        for (AbstractInsnNode insn : pending.instructions.toArray()) {
             if (insn.getOpcode() == Opcodes.ARETURN) {
                 returns.add(insn);
             }
@@ -144,12 +146,12 @@ public final class SimulationTransformer implements IClassTransformer {
         String held = "com/exiledradio/backportcore/simulation/HeldTicks";
         ticks.instructions.set(requeue.get(0), new MethodInsnNode(Opcodes.INVOKESTATIC, held, "requeue",
                 "(Lnet/minecraft/world/WorldServer;" + POS + "Lnet/minecraft/block/Block;I)V", false));
-        for (org.objectweb.asm.tree.AbstractInsnNode ret : returns) {
-            org.objectweb.asm.tree.InsnList wrap = new org.objectweb.asm.tree.InsnList();
+        for (AbstractInsnNode ret : returns) {
+            InsnList wrap = new InsnList();
             // [list] -> withHeld(list, this, box, remove)
-            wrap.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
-            wrap.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
-            wrap.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ILOAD, 2));
+            wrap.add(new VarInsnNode(Opcodes.ALOAD, 0));
+            wrap.add(new VarInsnNode(Opcodes.ALOAD, 1));
+            wrap.add(new VarInsnNode(Opcodes.ILOAD, 2));
             wrap.add(new MethodInsnNode(Opcodes.INVOKESTATIC, held, "withHeld",
                     "(Ljava/util/List;Lnet/minecraft/world/WorldServer;" + box + "Z)Ljava/util/List;", false));
             pending.instructions.insertBefore(ret, wrap);

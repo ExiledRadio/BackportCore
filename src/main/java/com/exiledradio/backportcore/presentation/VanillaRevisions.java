@@ -1,5 +1,18 @@
 package com.exiledradio.backportcore.presentation;
 
+import com.exiledradio.backportcore.presentation.option.OptionScreen;
+import java.lang.reflect.Method;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Optional;
+import java.util.function.BooleanSupplier;
+import javax.annotation.Nullable;
+import net.minecraftforge.fml.client.FMLClientHandler;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.Loader;
+
 /**
  * What Core knows of vanilla's own screens at each version, as it knows the loading screen's revisions
  * ({@link LoadingRevision}): the newest installed version picks each, so a change one version made stays made
@@ -86,7 +99,7 @@ public final class VanillaRevisions {
     }
 
     /** Set by the mod that brings 26.1's babies (Game Drops Backport's {@code babies.babyModels}); on by default. */
-    private static volatile java.util.function.BooleanSupplier babyModelSwitch = () -> true;
+    private static volatile BooleanSupplier babyModelSwitch = () -> true;
 
     /**
      * 26.1: babies have their own models and {@code *_baby} textures (26.3's {@code Baby*Model} classes), not the
@@ -99,7 +112,7 @@ public final class VanillaRevisions {
     }
 
     /** For the mod that brings 26.1's babies: its own switch for {@link #babyModels()}, read each time. */
-    public static void setBabyModelSwitch(java.util.function.BooleanSupplier on) {
+    public static void setBabyModelSwitch(BooleanSupplier on) {
         babyModelSwitch = on == null ? () -> true : on;
     }
 
@@ -171,10 +184,10 @@ public final class VanillaRevisions {
     }
 
     /** Cleanroom's lwjglx {@code Display.setBorderless(boolean)}, or null where there is none. Since Core 1.4.5. */
-    @javax.annotation.Nullable
-    public static java.lang.reflect.Method lwjglxBorderless() {
+    @Nullable
+    public static Method lwjglxBorderless() {
         if (lwjglxBorderless == null) {
-            java.lang.reflect.Method m = null;
+            Method m = null;
             try {
                 // Cleanroom serves lwjglx's Display under LWJGL 2's own name (its LWJGLTransformer), and that class holds
                 // the game's window; "org.lwjglx.opengl.Display" by name would be a second, empty copy.
@@ -183,12 +196,12 @@ public final class VanillaRevisions {
             } catch (ReflectiveOperationException | LinkageError e) {
                 // LWJGL 2, an lwjglx without it, or a dedicated server.
             }
-            lwjglxBorderless = java.util.Optional.ofNullable(m);
+            lwjglxBorderless = Optional.ofNullable(m);
         }
         return lwjglxBorderless.orElse(null);
     }
 
-    private static java.util.Optional<java.lang.reflect.Method> lwjglxBorderless;
+    private static Optional<Method> lwjglxBorderless;
 
     /**
      * Whether 1.12.2's own world renderer draws the chunks: not where OptiFine, Celeritas, Vintagium or Nothirium replace
@@ -196,12 +209,12 @@ public final class VanillaRevisions {
      * change that renderer, so they show only here. False on a dedicated server. Since Core 1.4.5.
      */
     public static boolean vanillaRenderer() {
-        if (!net.minecraftforge.fml.common.FMLCommonHandler.instance().getSide().isClient()) {
+        if (!FMLCommonHandler.instance().getSide().isClient()) {
             return false;
         }
         if (vanillaRenderer == null) {
-            net.minecraftforge.fml.common.Loader loader = net.minecraftforge.fml.common.Loader.instance();
-            vanillaRenderer = !net.minecraftforge.fml.client.FMLClientHandler.instance().hasOptifine() && !loader.isModLoaded("celeritas")
+            Loader loader = Loader.instance();
+            vanillaRenderer = !FMLClientHandler.instance().hasOptifine() && !loader.isModLoaded("celeritas")
                     && !loader.isModLoaded("vintagium") && !loader.isModLoaded("nothirium");
         }
         return vanillaRenderer;
@@ -282,15 +295,15 @@ public final class VanillaRevisions {
      * a version moved it: Toggle Crouch and Toggle Sprint are on Accessibility and Controls from 1.18 and on Controls
      * only from 1.21.9. Null when the option stays where it was registered.
      */
-    @javax.annotation.Nullable
-    public static java.util.List<com.exiledradio.backportcore.presentation.option.OptionScreen> vanillaScreens(String name, GameVersion v) {
+    @Nullable
+    public static List<OptionScreen> vanillaScreens(String name, GameVersion v) {
         if ("toggle_crouch".equals(name) || "toggle_sprint".equals(name)) {
             if (controlsLeaveAccessibility(v)) {
-                return java.util.Collections.singletonList(com.exiledradio.backportcore.presentation.option.OptionScreen.CONTROLS);
+                return Collections.singletonList(OptionScreen.CONTROLS);
             }
             if (keyBindsScreen(v)) {
-                return java.util.Arrays.asList(com.exiledradio.backportcore.presentation.option.OptionScreen.ACCESSIBILITY,
-                        com.exiledradio.backportcore.presentation.option.OptionScreen.CONTROLS);
+                return Arrays.asList(OptionScreen.ACCESSIBILITY,
+                        OptionScreen.CONTROLS);
             }
         }
         return null;
@@ -405,7 +418,7 @@ public final class VanillaRevisions {
 
     /** 26.3's macOS-only rows (Right Click Emulation): {@code InputQuirks.EMULATE_RIGHT_CLICK_WITH_CTRL_KEY}. */
     public static boolean macOs() {
-        return System.getProperty("os.name", "").toLowerCase(java.util.Locale.ROOT).contains("mac");
+        return System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("mac");
     }
 
     /** 1.20.2 (23w31a): the Narrator Hotkey option (Accessibility); off, Ctrl + B no longer toggles the narrator. */

@@ -10,6 +10,7 @@ import com.exiledradio.backportcore.util.ResourceIds;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.item.EnumDyeColor;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
@@ -535,13 +536,13 @@ public final class BlockNbt {
     }
 
     private static String today(String id, int meta) {
-        net.minecraft.item.Item item = net.minecraft.item.Item.getByNameOrId(id);
+        Item item = Item.getByNameOrId(id);
         return item == null ? id : ModernPalette.full(ModernItems.todayName(item, meta));
     }
 
     /** The items and mobs in a vault's or trial spawner's data under today's names. */
     private static void todayNames(NBTTagCompound tag) {
-        for (String key : new java.util.ArrayList<String>(tag.getKeySet())) {
+        for (String key : new ArrayList<String>(tag.getKeySet())) {
             NBTBase value = tag.getTag(key);
             if (value instanceof NBTTagCompound) {
                 todayNames((NBTTagCompound) value);
@@ -575,7 +576,7 @@ public final class BlockNbt {
             NBTTagCompound e = legacy.getCompoundTagAt(i);
             String recipe = e.getString("recipe");
             if (recipe.isEmpty()) {
-                net.minecraft.item.Item item = net.minecraft.item.Item.getByNameOrId(e.getString("id"));
+                Item item = Item.getByNameOrId(e.getString("id"));
                 recipe = item == null ? null : ModernItems.todayName(item, e.getInteger("Damage"));
             }
             if (recipe != null) {

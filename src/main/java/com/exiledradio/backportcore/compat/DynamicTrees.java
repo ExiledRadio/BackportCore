@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.compat;
 import com.exiledradio.backportcore.BackportCore;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.DimensionType;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.fml.common.Loader;
@@ -10,6 +11,7 @@ import net.minecraftforge.fml.common.eventhandler.Event;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Random;
 
 /**
@@ -112,7 +114,7 @@ public final class DynamicTrees {
      */
     public static boolean replacesFungi(World world, Biome biome) {
         if (!linked || world == null || world.isRemote || biome == null || biome.getRegistryName() == null
-                || world.provider.getDimensionType() != net.minecraft.world.DimensionType.NETHER) {
+                || world.provider.getDimensionType() != DimensionType.NETHER) {
             return false;
         }
         String name = biome.getRegistryName().toString();
@@ -249,7 +251,7 @@ public final class DynamicTrees {
 
     /** Dynamic Trees' species for one of today's vanilla tree features, or null where it has none. */
     public static String species(String feature) {
-        String f = feature.toLowerCase(java.util.Locale.ROOT);
+        String f = feature.toLowerCase(Locale.ROOT);
         int colon = f.indexOf(':');
         if (colon > 0 && !f.startsWith("minecraft:")) {
             return f;
@@ -292,7 +294,7 @@ public final class DynamicTrees {
 
     /** Dynamic Trees sizes a tree by the radius of the circle it grows in (2 to 8): fancy and mega trees larger. */
     private static int radius(String feature, Random random) {
-        String f = feature.toLowerCase(java.util.Locale.ROOT);
+        String f = feature.toLowerCase(Locale.ROOT);
         if (f.indexOf(':') > 0 && !f.startsWith("minecraft:") && !f.startsWith("dynamictrees:")) {
             return 8; // an add-on's tree: the leaf map's full width, its own shape decides how much it uses
         }

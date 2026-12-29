@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.terrain;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.structure.DecorationRegion;
+import com.exiledradio.backportcore.util.BackportCheck;
 
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
@@ -127,7 +128,7 @@ public final class WorldHeights {
                 }
             } catch (Exception e) {
                 // Fall through: generation stays inside that mod's 0 to 255 scope.
-                com.exiledradio.backportcore.util.BackportCheck.failedOnce("heights:fullHeight", "could not open"
+                BackportCheck.failedOnce("heights:fullHeight", "could not open"
                         + " Farmer's Future Delight's full-height scope; structures placed in its legacy scope stay"
                         + " within y 0 to 255.", e);
             }

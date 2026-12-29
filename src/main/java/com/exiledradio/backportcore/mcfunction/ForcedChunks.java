@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.mcfunction;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.pearl.PearlTickets;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -42,7 +43,7 @@ public final class ForcedChunks {
         ForgeChunkManager.setForcedChunkLoadingCallback(mod, (tickets, world) -> {
             for (ForgeChunkManager.Ticket t : tickets) {
                 // An ender pearl's ticket (pearl/PearlTickets) does not outlast a restart: the pearl went with its player.
-                if (t.getModData().getBoolean(com.exiledradio.backportcore.pearl.PearlTickets.MARK)) {
+                if (t.getModData().getBoolean(PearlTickets.MARK)) {
                     ForgeChunkManager.releaseTicket(t);
                     continue;
                 }

@@ -13,6 +13,7 @@ import org.apache.logging.log4j.Level;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.client.TextureLayers;
+import com.exiledradio.backportcore.client.modernpacks.ModernModels;
 import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.util.BackportCheck;
@@ -24,6 +25,7 @@ import net.minecraft.client.renderer.entity.RenderLivingBase;
 import net.minecraft.client.renderer.entity.RenderVex;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.client.renderer.texture.ITextureObject;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.IReloadableResourceManager;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
@@ -98,8 +100,8 @@ public final class VexLook {
         refresh("at load complete");
         if (foreign == null) {
             // Vanilla's renderer draws vexes, so the newer model can: a modern pack's 1.19.3+ vex is served as it is.
-            com.exiledradio.backportcore.client.modernpacks.ModernModels.claim("entity/illager/vex");
-            com.exiledradio.backportcore.client.modernpacks.ModernModels.claim("entity/illager/vex_charging");
+            ModernModels.claim("entity/illager/vex");
+            ModernModels.claim("entity/illager/vex_charging");
         }
         onReload(Minecraft.getMinecraft().getResourceManager());
     }
@@ -115,7 +117,7 @@ public final class VexLook {
         for (int i = 0; i < TEXTURES.length; i++) {
             // A modern resource pack's 1.19.3+ vex (client.modernpacks.ModernModels) fits the newer model too.
             String path = TEXTURES[i].getPath();
-            if (com.exiledradio.backportcore.client.modernpacks.ModernModels.servedLater(rm,
+            if (ModernModels.servedLater(rm,
                     path.substring("textures/".length(), path.length() - ".png".length()))) {
                 continue;
             }
@@ -162,7 +164,7 @@ public final class VexLook {
         }
         Map<ResourceLocation, ITextureObject> all;
         try {
-            all = ObfuscationReflectionHelper.getPrivateValue(net.minecraft.client.renderer.texture.TextureManager.class,
+            all = ObfuscationReflectionHelper.getPrivateValue(TextureManager.class,
                     mc.getTextureManager(), "field_110585_a");
         } catch (RuntimeException e) {
             return;

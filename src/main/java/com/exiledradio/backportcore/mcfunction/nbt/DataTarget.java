@@ -8,6 +8,7 @@ import com.exiledradio.backportcore.mcfunction.Storage;
 import com.exiledradio.backportcore.mcfunction.arg.Selector;
 import com.exiledradio.backportcore.structure.BlockNbt;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonObject;
 
 import net.minecraft.block.state.IBlockState;
@@ -130,7 +131,7 @@ public abstract class DataTarget {
         List<NBTTagCompound> out = new ArrayList<NBTTagCompound>();
         if (o.has("storage")) {
             String id = o.get("storage").getAsString();
-            out.add(Storage.get(s.server, com.exiledradio.backportcore.util.ResourceIds.of(id)));
+            out.add(Storage.get(s.server, ResourceIds.of(id)));
         } else if (o.has("entity")) {
             for (Entity e : Selector.read(new StringReader(o.get("entity").getAsString())).find(s)) {
                 out.add(EntityNbt.read(e));

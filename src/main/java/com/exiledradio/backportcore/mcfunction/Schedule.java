@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.mcfunction;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
@@ -145,7 +146,7 @@ public final class Schedule extends WorldSavedData {
         for (int i = 0; i < list.tagCount(); i++) {
             NBTTagCompound c = list.getCompoundTagAt(i);
             try {
-                events.add(new Event(com.exiledradio.backportcore.util.ResourceIds.of(c.getString("Name")), "tag".equals(c.getString("Type")), c.getLong("TriggerTime")));
+                events.add(new Event(ResourceIds.of(c.getString("Name")), "tag".equals(c.getString("Type")), c.getLong("TriggerTime")));
             } catch (RuntimeException ignored) {
                 // a bad id: dropped
             }

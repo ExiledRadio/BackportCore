@@ -1,9 +1,21 @@
 package com.exiledradio.backportcore.render.client;
 
+import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.presentation.option.CycleOption;
+import com.exiledradio.backportcore.presentation.option.OptionStore;
 
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.config.Config;
+import net.minecraftforge.common.config.ConfigManager;
+import net.minecraftforge.fml.client.event.ConfigChangedEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+
+import java.util.Locale;
 
 /**
  * What patch P17 (docs/PATCHES.md) calls from {@code RenderGlobal}: which changed chunks are rebuilt at once on the
@@ -47,7 +59,7 @@ public final class ChunkRebuildHooks {
      * shown, else the config's {@code rendering.blockUpdates}. The two are one setting: each change is copied to the other.
      */
     public static CoreConfig.BlockUpdates mode() {
-        com.exiledradio.backportcore.presentation.option.CycleOption option = com.exiledradio.backportcore.presentation.Presentation.PRIORITIZE_CHUNK_UPDATES;
+        CycleOption option = Presentation.PRIORITIZE_CHUNK_UPDATES;
         if (option.isShown()) {
             return fromOption(option.get());
         }
@@ -55,11 +67,11 @@ public final class ChunkRebuildHooks {
     }
 
     static CoreConfig.BlockUpdates fromOption(String name) {
-        return CoreConfig.BlockUpdates.valueOf(name.toUpperCase(java.util.Locale.ROOT));
+        return CoreConfig.BlockUpdates.valueOf(name.toUpperCase(Locale.ROOT));
     }
 
     static String toOption(CoreConfig.BlockUpdates mode) {
-        return mode.name().toLowerCase(java.util.Locale.ROOT);
+        return mode.name().toLowerCase(Locale.ROOT);
     }
 
     /**
@@ -67,29 +79,29 @@ public final class ChunkRebuildHooks {
      * a change of the option is saved to the config, and a change in the config screen moves the option.
      */
     public static void initOption() {
-        com.exiledradio.backportcore.presentation.option.CycleOption option = com.exiledradio.backportcore.presentation.Presentation.PRIORITIZE_CHUNK_UPDATES;
-        if (com.exiledradio.backportcore.presentation.option.OptionStore.get(option.id()) == null) {
+        CycleOption option = Presentation.PRIORITIZE_CHUNK_UPDATES;
+        if (OptionStore.get(option.id()) == null) {
             option.set(toOption(CoreConfig.rendering.blockUpdates));
         }
         option.onChange(name -> {
             CoreConfig.BlockUpdates mode = fromOption(name);
             if (CoreConfig.rendering.blockUpdates != mode) {
                 CoreConfig.rendering.blockUpdates = mode;
-                net.minecraftforge.common.config.ConfigManager.sync(com.exiledradio.backportcore.BackportCore.MOD_ID,
-                        net.minecraftforge.common.config.Config.Type.INSTANCE);
+                ConfigManager.sync(BackportCore.MOD_ID,
+                        Config.Type.INSTANCE);
             }
         });
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new ConfigFollower());
+        MinecraftForge.EVENT_BUS.register(new ConfigFollower());
     }
 
     /** Moves the option to the config's value after the config screen saves (the config's own handler syncs first). */
     public static final class ConfigFollower {
-        @net.minecraftforge.fml.common.eventhandler.SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.LOW)
-        public void onConfigChanged(net.minecraftforge.fml.client.event.ConfigChangedEvent.OnConfigChangedEvent event) {
-            if (com.exiledradio.backportcore.BackportCore.MOD_ID.equals(event.getModID())) {
+        @SubscribeEvent(priority = EventPriority.LOW)
+        public void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
+            if (BackportCore.MOD_ID.equals(event.getModID())) {
                 String want = toOption(CoreConfig.rendering.blockUpdates);
-                if (!want.equals(com.exiledradio.backportcore.presentation.Presentation.PRIORITIZE_CHUNK_UPDATES.get())) {
-                    com.exiledradio.backportcore.presentation.Presentation.PRIORITIZE_CHUNK_UPDATES.set(want);
+                if (!want.equals(Presentation.PRIORITIZE_CHUNK_UPDATES.get())) {
+                    Presentation.PRIORITIZE_CHUNK_UPDATES.set(want);
                 }
             }
         }

@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.gameevent;
 
+import com.exiledradio.backportcore.advancement.ModernTriggers;
+
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
@@ -168,7 +170,7 @@ public class VibrationListener implements GameEventListener {
             if (source.isSneaking() && GameEventTags.IGNORE_VIBRATIONS_SNEAKING.contains(event)) {
                 if (this.config.canTriggerAvoidVibration() && source instanceof EntityPlayerMP) {
                     AvoidVibrationTrigger.INSTANCE.trigger((EntityPlayerMP) source);
-                    com.exiledradio.backportcore.advancement.ModernTriggers.player((EntityPlayerMP) source, "minecraft:avoid_vibration");
+                    ModernTriggers.player((EntityPlayerMP) source, "minecraft:avoid_vibration");
                 }
                 return false;
             }

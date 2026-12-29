@@ -34,6 +34,7 @@ import net.minecraftforge.client.event.FOVUpdateEvent;
 import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
@@ -170,7 +171,7 @@ public final class Look116Client {
         return true;
     }
 
-    private static java.lang.reflect.Field futureMc;
+    private static Field futureMc;
     private static boolean futureMcLooked;
 
     /**
@@ -181,9 +182,9 @@ public final class Look116Client {
     static void hideFutureMc() {
         if (!futureMcLooked) {
             futureMcLooked = true;
-            if (net.minecraftforge.fml.common.Loader.isModLoaded("futuremc")) {
+            if (Loader.isModLoaded("futuremc")) {
                 try {
-                    java.lang.reflect.Field f = Class.forName("thedarkcolour.futuremc.client.ClientEvents")
+                    Field f = Class.forName("thedarkcolour.futuremc.client.ClientEvents")
                             .getDeclaredField("showGameModeSwitcher");
                     f.setAccessible(true);
                     futureMc = f;

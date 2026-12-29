@@ -1,6 +1,9 @@
 package com.exiledradio.backportcore.datapack;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.datapack.registry.DataRegistries;
+import com.exiledradio.backportcore.tag.TagRegistry;
 
 import net.minecraftforge.fml.common.Loader;
 
@@ -11,12 +14,15 @@ import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+
+import javax.annotation.Nullable;
 
 /**
  * What Core does with every file of every pack: read, not read yet (and in which phase of the data-pack plan it will
@@ -223,7 +229,7 @@ public final class PackReport {
 
     /** @return what reads a file of a mod jar or drop-in pack today, or null */
     private static String reader(String rest) {
-        String registry = com.exiledradio.backportcore.datapack.registry.DataRegistries.reader(rest, false);
+        String registry = DataRegistries.reader(rest, false);
         if (registry != null) {
             return registry;
         }
@@ -261,14 +267,14 @@ public final class PackReport {
         return reader(rest) != null && worldReader(rest, true) == null;
     }
 
-    private static final List<String> WORLD_FOLDERS = java.util.Arrays.asList("biome", "noise_settings", "noise", "density_function", "material_rule",
+    private static final List<String> WORLD_FOLDERS = Arrays.asList("biome", "noise_settings", "noise", "density_function", "material_rule",
             "material_condition", "carver", "configured_carver", "feature", "configured_feature", "placed_feature", "block_state_provider",
             "multi_noise_biome_source_parameter_list", "world_preset", "flat_level_generator_preset");
 
     /** @return the reader of dimensions, biomes, terrain and features (1.9.0), or null */
-    @javax.annotation.Nullable
+    @Nullable
     private static String worlds(String rest) {
-        if (!com.exiledradio.backportcore.CoreConfig.dataPacks.worldGeneration) {
+        if (!CoreConfig.dataPacks.worldGeneration) {
             return null;
         }
         String at = rest.startsWith("tags/worldgen/") ? rest.substring(14) : rest.startsWith("worldgen/") ? rest.substring(9) : null;
@@ -280,7 +286,7 @@ public final class PackReport {
     }
 
     /** @return the reader of Phase 4's files (advancements, predicates, item modifiers), or null */
-    @javax.annotation.Nullable
+    @Nullable
     private static String phase4(String rest) {
         if (rest.startsWith("advancement/") || rest.startsWith("advancements/")) {
             return "advancements";
@@ -291,7 +297,7 @@ public final class PackReport {
         if (rest.startsWith("item_modifier/") || rest.startsWith("item_modifiers/")) {
             return "item modifiers";
         }
-        if (com.exiledradio.backportcore.CoreConfig.dataPacks.functions && (rest.startsWith("function/") || rest.startsWith("functions/")
+        if (CoreConfig.dataPacks.functions && (rest.startsWith("function/") || rest.startsWith("functions/")
                 || rest.startsWith("tags/function/") || rest.startsWith("tags/functions/"))) {
             return "functions";
         }
@@ -303,7 +309,7 @@ public final class PackReport {
 
     /** @return true for a tag file of a registry {@link com.exiledradio.backportcore.tag.WorldTags} reads */
     private static boolean worldTag(String rest) {
-        for (com.exiledradio.backportcore.tag.TagRegistry r : com.exiledradio.backportcore.tag.TagRegistry.values()) {
+        for (TagRegistry r : TagRegistry.values()) {
             for (String f : r.folders()) {
                 if (rest.startsWith("tags/" + f + "/")) {
                     return true;
@@ -315,7 +321,7 @@ public final class PackReport {
 
     /** @return what reads a world pack's file today (the jigsaw block's pools and templates), or null */
     private static String worldReader(String rest, boolean folder) {
-        String registry = folder ? com.exiledradio.backportcore.datapack.registry.DataRegistries.reader(rest, true) : null;
+        String registry = folder ? DataRegistries.reader(rest, true) : null;
         if (registry != null) {
             return registry;
         }

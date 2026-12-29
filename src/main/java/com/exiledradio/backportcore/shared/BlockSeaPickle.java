@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.shared;
 
+import com.exiledradio.backportcore.light.LateLight;
 import com.exiledradio.backportcore.waterlog.Waterloggable;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 
@@ -225,7 +226,7 @@ public class BlockSeaPickle extends Block implements Waterloggable, IGrowable {
     @Override
     public void onBlockAdded(World world, BlockPos pos, IBlockState state) {
         // Placed while chunks generate, its light check is skipped (area not loaded); it glows once it has water.
-        com.exiledradio.backportcore.light.LateLight.laterIfSkipped(world, pos);
+        LateLight.laterIfSkipped(world, pos);
         if (!Waterlogging.isAvailable()) {
             followWaterNextTo(world, pos, state, true);
             return;
@@ -330,7 +331,7 @@ public class BlockSeaPickle extends Block implements Waterloggable, IGrowable {
     /** Lit only while waterlogged, as in current Java. */
     @Override
     public int getLightValue(IBlockState state, IBlockAccess world, BlockPos pos) {
-        if (world instanceof net.minecraft.world.World && !((net.minecraft.world.World) world).isBlockLoaded(pos)) {
+        if (world instanceof World && !((World) world).isBlockLoaded(pos)) {
             // A chunk still being generated (a lighting engine asking while it lights it): reading the world here would
             // generate that chunk again, and again, until the stack overflows.
             return getLightValue(state);

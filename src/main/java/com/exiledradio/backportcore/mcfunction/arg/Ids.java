@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.brigadier.context.CommandContext;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
 import com.exiledradio.backportcore.mcfunction.Errors;
 import com.exiledradio.backportcore.mcfunction.Source;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import net.minecraft.util.ResourceLocation;
 
@@ -41,7 +42,7 @@ public final class Ids {
             throw Errors.INVALID_ID.createWithContext(r, s);
         }
         // Built as (namespace, path): 1.12.2 folds a one-letter namespace into minecraft when given "c:x".
-        return com.exiledradio.backportcore.util.ResourceIds.of(s);
+        return ResourceIds.of(s);
     }
 
     public static ArgumentType<ResourceLocation> id() {

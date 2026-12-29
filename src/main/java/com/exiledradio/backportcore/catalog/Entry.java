@@ -3,9 +3,11 @@ package com.exiledradio.backportcore.catalog;
 import com.exiledradio.backportcore.presentation.GameVersion;
 
 import javax.annotation.Nullable;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -138,7 +140,7 @@ public final class Entry {
         Map<String, List<String>> out = new LinkedHashMap<String, List<String>>();
         for (String part : p.split(";")) {
             int eq = part.indexOf('=');
-            out.put(part.substring(0, eq), java.util.Arrays.asList(part.substring(eq + 1).split("\\|")));
+            out.put(part.substring(0, eq), Arrays.asList(part.substring(eq + 1).split("\\|")));
         }
         return out;
     }
@@ -167,6 +169,6 @@ public final class Entry {
 
     @Override
     public String toString() {
-        return this.kind.name().toLowerCase(java.util.Locale.ROOT) + " " + this.id;
+        return this.kind.name().toLowerCase(Locale.ROOT) + " " + this.id;
     }
 }

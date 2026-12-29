@@ -1,8 +1,10 @@
 package com.exiledradio.backportcore.tag;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.datapack.PackFolders;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.structure.DataPacks;
+import com.exiledradio.backportcore.structure.DataTags;
 import com.exiledradio.backportcore.structure.WorldFiles;
 
 import com.google.gson.JsonElement;
@@ -81,7 +83,7 @@ public final class WorldTags {
         TagFiles.setWorld(copies);
         Tags.filesChanged();
         // Biome tags are read by structure.DataTags, which keeps its own cache.
-        com.exiledradio.backportcore.structure.DataTags.clear();
+        DataTags.clear();
     }
 
     // ---- sync
@@ -132,7 +134,7 @@ public final class WorldTags {
 
     @Nullable
     private static JsonElement read(File file) {
-        try (Reader r = new InputStreamReader(com.exiledradio.backportcore.datapack.PackFolders.open(file), StandardCharsets.UTF_8)) {
+        try (Reader r = new InputStreamReader(PackFolders.open(file), StandardCharsets.UTF_8)) {
             return new JsonParser().parse(r);
         } catch (IOException | RuntimeException e) {
             BackportCore.LOGGER.error("Could not read world data pack tag file {}.", file, e);

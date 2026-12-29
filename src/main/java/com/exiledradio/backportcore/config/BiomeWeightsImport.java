@@ -14,7 +14,9 @@ import net.minecraftforge.fml.common.versioning.ComparableVersion;
 import javax.annotation.Nullable;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Moves each backport's own {@code biomes.weights} list into Core's one list ({@link BiomeWeights}), once.
@@ -47,7 +49,7 @@ public final class BiomeWeightsImport {
      * Owners whose old list skipped a line with a namespace ({@code netherupdatebackport:crimson_forest=2} did nothing
      * in Nether Update's): such a line is not carried over, so nothing starts counting that did not before.
      */
-    static final java.util.Set<String> NAMESPACE_SKIPPED = java.util.Collections.singleton("netherupdatebackport");
+    static final Set<String> NAMESPACE_SKIPPED = Collections.singleton("netherupdatebackport");
 
     /** Where {@code @Config} put the old key: every category sits under {@code general}. */
     static final String CATEGORY = "general.biomes";

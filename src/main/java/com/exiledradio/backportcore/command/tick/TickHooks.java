@@ -7,7 +7,9 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ITickable;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.chunk.Chunk;
 
+import java.util.Iterator;
 import java.util.function.BooleanSupplier;
 
 /**
@@ -136,10 +138,10 @@ public final class TickHooks {
      * ticked here.
      */
     private static void chunkHousekeeping(WorldServer world) {
-        java.util.Iterator<net.minecraft.world.chunk.Chunk> chunks =
+        Iterator<Chunk> chunks =
                 world.getPersistentChunkIterable(world.getPlayerChunkMap().getChunkIterator());
         while (chunks.hasNext()) {
-            net.minecraft.world.chunk.Chunk chunk = chunks.next();
+            Chunk chunk = chunks.next();
             chunk.enqueueRelightChecks();
             chunk.onTick(false);
         }

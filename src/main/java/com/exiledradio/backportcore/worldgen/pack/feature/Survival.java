@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.worldgen.pack.feature;
 
 import com.exiledradio.backportcore.worldgen.pack.block.Dir;
+import com.exiledradio.backportcore.worldgen.pack.block.Pos;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
 
 /** Whether a block can stay where it is: a flower on dirt, a torch on a post, vines on a wall. */
@@ -10,7 +11,7 @@ public final class Survival {
     private Survival() {
     }
 
-    public static boolean can(Region r, State s, com.exiledradio.backportcore.worldgen.pack.block.Pos p) {
+    public static boolean can(Region r, State s, Pos p) {
         return can(r, s, p.x, p.y, p.z);
     }
 

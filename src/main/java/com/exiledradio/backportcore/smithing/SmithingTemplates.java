@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.smithing;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.tweak.RecipeTweaks;
 
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -194,7 +195,7 @@ public final class SmithingTemplates {
         if (TABLES.add(tableModId)) {
             BackportCore.LOGGER.info("Smithing table with a template slot: {}.", tableModId);
         }
-        com.exiledradio.backportcore.tweak.RecipeTweaks.register(com.exiledradio.backportcore.tweak.RecipeTweaks.SMITHING,
+        RecipeTweaks.register(RecipeTweaks.SMITHING,
                 tableModId, SmithingUpgrades::probe);
     }
 

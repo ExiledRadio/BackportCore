@@ -2,12 +2,17 @@ package com.exiledradio.backportcore.asm;
 
 import net.minecraft.launchwrapper.IClassTransformer;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
+
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Patch P123 (docs/PATCHES.md): Core's light engine ({@code light/LightEngine}), server worlds, {@code
@@ -79,7 +84,7 @@ public final class LightEngineTransformer implements IClassTransformer {
         if (LightTakeover.alfheim()) {
             // P127: Alfheim's mixins are off, but mods still set the field its World mixin adds, by name (Universal
             // Tweaks' Compact Machines proxy world sets it to null): the field is there, holding nothing.
-            node.fields.add(new org.objectweb.asm.tree.FieldNode(Opcodes.ACC_PRIVATE, "alfheim$lightingEngine",
+            node.fields.add(new FieldNode(Opcodes.ACC_PRIVATE, "alfheim$lightingEngine",
                     "Ljava/lang/Object;", null, null));
             Asm.applied("P127", "Alfheim's World field for mods that set it (alfheim$lightingEngine)");
         }
@@ -135,7 +140,7 @@ public final class LightEngineTransformer implements IClassTransformer {
         String relightWhat = "light engine sky columns (Chunk.relightBlock)";
         MethodNode relight = Asm.method(node, "relightBlock", "func_76615_h", "(III)V");
         String storage = "net/minecraft/world/chunk/storage/ExtendedBlockStorage";
-        java.util.List<MethodInsnNode> sets = relight == null ? java.util.Collections.<MethodInsnNode>emptyList()
+        List<MethodInsnNode> sets = relight == null ? Collections.<MethodInsnNode>emptyList()
                 : Asm.calls(relight, Opcodes.INVOKEVIRTUAL, storage, "setSkyLight", "func_76657_c", "(IIII)V");
         if (sets.isEmpty()) {
             Asm.skipped(PATCH, relightWhat, relight == null ? "relightBlock not found" : "no setSkyLight calls");
@@ -181,12 +186,12 @@ public final class LightEngineTransformer implements IClassTransformer {
         String sectionWhat = "light engine new sections' sky light (Chunk.setBlockState)";
         int sections = 0;
         if (setState != null) {
-            for (org.objectweb.asm.tree.AbstractInsnNode n = setState.instructions.getFirst(); n != null; n = n.getNext()) {
+            for (AbstractInsnNode n = setState.instructions.getFirst(); n != null; n = n.getNext()) {
                 if (n.getOpcode() != Opcodes.INVOKESPECIAL || !storage.equals(((MethodInsnNode) n).owner)
                         || !"<init>".equals(((MethodInsnNode) n).name)) {
                     continue;
                 }
-                org.objectweb.asm.tree.AbstractInsnNode next = n.getNext();
+                AbstractInsnNode next = n.getNext();
                 while (next != null && next.getOpcode() < 0) {
                     next = next.getNext();
                 }

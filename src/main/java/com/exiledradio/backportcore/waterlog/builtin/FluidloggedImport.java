@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.waterlog.builtin;
 
+import com.exiledradio.backportcore.structure.DataPacks;
+import com.exiledradio.backportcore.tag.Tags;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -60,7 +62,7 @@ public final class FluidloggedImport {
     }
 
     public static File target() {
-        return new File(com.exiledradio.backportcore.structure.DataPacks.dropInFolder(),
+        return new File(DataPacks.dropInFolder(),
                 "fluidlogged_import/data/backportcore/tags/block/waterloggable.json");
     }
 
@@ -227,7 +229,7 @@ public final class FluidloggedImport {
         String text = new String(Files.readAllBytes(source.toPath()), StandardCharsets.UTF_8);
         Result result = read(text);
         write(result, target());
-        com.exiledradio.backportcore.tag.Tags.reload();
+        Tags.reload();
         return result;
     }
 

@@ -7,6 +7,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.DamageSource;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.loot.LootContext;
@@ -15,6 +16,8 @@ import net.minecraftforge.event.entity.living.LivingDeathEvent;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+
+import java.util.List;
 
 /**
  * Today's {@code minecraft:entities/player} loot table, which 1.12.2 never reads: what a pack puts there drops when a
@@ -46,7 +49,7 @@ public final class PlayerLoot {
     }
 
     /** Rolls a table for a mob or player that died, killed by the player who hit it in the last five seconds (as EntityLiving.dropLoot). */
-    static java.util.List<ItemStack> roll(EntityLivingBase dead, ResourceLocation id, net.minecraft.util.DamageSource source) {
+    static List<ItemStack> roll(EntityLivingBase dead, ResourceLocation id, DamageSource source) {
         WorldServer world = (WorldServer) dead.world;
         LootTable table = world.getLootTableManager().getLootTableFromLocation(id);
         LootContext.Builder b = new LootContext.Builder(world).withLootedEntity(dead).withDamageSource(source);

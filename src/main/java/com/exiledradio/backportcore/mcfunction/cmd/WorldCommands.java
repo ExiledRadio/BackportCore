@@ -7,22 +7,29 @@ import com.exiledradio.backportcore.brigadier.arguments.FloatArgumentType;
 import com.exiledradio.backportcore.brigadier.arguments.IntegerArgumentType;
 import com.exiledradio.backportcore.brigadier.builder.ArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.context.CommandContext;
+import com.exiledradio.backportcore.brigadier.context.ParsedCommandNode;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
 import com.exiledradio.backportcore.mcfunction.Errors;
 import com.exiledradio.backportcore.mcfunction.ForcedChunks;
 import com.exiledradio.backportcore.mcfunction.Source;
 import com.exiledradio.backportcore.mcfunction.arg.Coords;
+import com.exiledradio.backportcore.mcfunction.arg.Dimensions;
 import com.exiledradio.backportcore.mcfunction.arg.EntityArg;
 import com.exiledradio.backportcore.mcfunction.arg.Ids;
 import com.exiledradio.backportcore.mcfunction.arg.Misc;
 import com.exiledradio.backportcore.mcfunction.arg.Things;
 import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.inventory.IInventory;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.play.server.SPacketCustomSound;
@@ -42,6 +49,8 @@ import net.minecraft.world.storage.WorldInfo;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -201,7 +210,7 @@ public final class WorldCommands {
     }
 
     static String dimName(WorldServer w) {
-        return com.exiledradio.backportcore.mcfunction.arg.Dimensions.name(w);
+        return Dimensions.name(w);
     }
 
     // ---- blocks
@@ -457,7 +466,7 @@ public final class WorldCommands {
 
     /** Today's sound sources: 1.12.2's, and {@code ui} (1.21.6), which is heard at the main volume here. */
     private static Map<String, SoundCategory> soundSources() {
-        Map<String, SoundCategory> out = new java.util.LinkedHashMap<String, SoundCategory>();
+        Map<String, SoundCategory> out = new LinkedHashMap<String, SoundCategory>();
         for (SoundCategory cat : SoundCategory.values()) {
             out.put(cat.getName(), cat);
         }
@@ -467,13 +476,13 @@ public final class WorldCommands {
 
     /** The players a sound command names, or the one who runs it where it names none. */
     private static Collection<EntityPlayerMP> listeners(CommandContext<Source> ctx) throws CommandSyntaxException {
-        for (com.exiledradio.backportcore.brigadier.context.ParsedCommandNode<Source> n : ctx.getNodes()) {
+        for (ParsedCommandNode<Source> n : ctx.getNodes()) {
             if (n.getNode().getName().equals("targets")) {
                 return EntityArg.getPlayers(ctx, "targets");
             }
         }
-        net.minecraft.entity.Entity self = ctx.getSource().entity;
-        return self instanceof EntityPlayerMP ? java.util.Collections.singletonList((EntityPlayerMP) self) : java.util.Collections.<EntityPlayerMP>emptyList();
+        Entity self = ctx.getSource().entity;
+        return self instanceof EntityPlayerMP ? Collections.singletonList((EntityPlayerMP) self) : Collections.<EntityPlayerMP>emptyList();
     }
 
     private static int playsound(CommandContext<Source> ctx, SoundCategory cat, Vec3d pos, float volume, float pitch, float minVolume) throws CommandSyntaxException {
@@ -539,9 +548,9 @@ public final class WorldCommands {
 
     /** A particle as a data pack's file has it ({@code {"type": ...}}), or null where it does not read. Since 1.9.0. */
     @Nullable
-    public static Particle particle(com.google.gson.JsonObject json) {
-        com.google.gson.JsonObject options = new com.google.gson.JsonObject();
-        for (java.util.Map.Entry<String, com.google.gson.JsonElement> e : json.entrySet()) {
+    public static Particle particle(JsonObject json) {
+        JsonObject options = new JsonObject();
+        for (Map.Entry<String, JsonElement> e : json.entrySet()) {
             if (!e.getKey().equals("type")) {
                 options.add(e.getKey(), e.getValue());
             }
@@ -695,8 +704,8 @@ public final class WorldCommands {
             return new int[] {0, 0};
         }
         try {
-            net.minecraft.item.ItemStack s = in.create(1);
-            return new int[] {net.minecraft.item.Item.getIdFromItem(s.getItem()), s.getMetadata()};
+            ItemStack s = in.create(1);
+            return new int[] {Item.getIdFromItem(s.getItem()), s.getMetadata()};
         } catch (CommandSyntaxException e) {
             return new int[] {0, 0};
         }

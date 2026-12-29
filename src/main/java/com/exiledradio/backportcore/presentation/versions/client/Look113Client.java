@@ -36,10 +36,16 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.input.Keyboard;
 
+import io.netty.channel.ChannelDuplexHandler;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.channel.ChannelPipeline;
+import io.netty.channel.ChannelPromise;
+
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * The client side of {@code versions.Look113}: 1.13's look and feel that Backport Core owns since 1.4.7 (moved out of
@@ -316,21 +322,21 @@ public final class Look113Client {
      * tick), counted by a small handler put into the connection's pipeline when it opens. Core's own counter, read
      * only by Core's F3 step (an older Update Aquatic jar's counter keeps its own name in the pipeline).
      */
-    static final class Packets extends io.netty.channel.ChannelDuplexHandler {
+    static final class Packets extends ChannelDuplexHandler {
         static final String NAME = "backportcore:packets";
         static volatile float sent;
         static volatile float received;
-        private static final java.util.concurrent.atomic.AtomicInteger SENT = new java.util.concurrent.atomic.AtomicInteger();
-        private static final java.util.concurrent.atomic.AtomicInteger RECEIVED = new java.util.concurrent.atomic.AtomicInteger();
+        private static final AtomicInteger SENT = new AtomicInteger();
+        private static final AtomicInteger RECEIVED = new AtomicInteger();
 
         @Override
-        public void channelRead(io.netty.channel.ChannelHandlerContext ctx, Object msg) throws Exception {
+        public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
             RECEIVED.incrementAndGet();
             super.channelRead(ctx, msg);
         }
 
         @Override
-        public void write(io.netty.channel.ChannelHandlerContext ctx, Object msg, io.netty.channel.ChannelPromise promise) throws Exception {
+        public void write(ChannelHandlerContext ctx, Object msg, ChannelPromise promise) throws Exception {
             SENT.incrementAndGet();
             super.write(ctx, msg, promise);
         }
@@ -349,7 +355,7 @@ public final class Look113Client {
                 return;
             }
             try {
-                io.netty.channel.ChannelPipeline pipeline = event.getManager().channel().pipeline();
+                ChannelPipeline pipeline = event.getManager().channel().pipeline();
                 if (pipeline.get(Packets.NAME) == null && pipeline.get("packet_handler") != null) {
                     pipeline.addBefore("packet_handler", Packets.NAME, new Packets());
                 }

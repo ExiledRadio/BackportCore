@@ -5,6 +5,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -134,7 +135,7 @@ public final class Layers implements PackData {
     public synchronized List<String> packed(String folder) {
         List<String> out = this.packs.get(folder);
         if (out == null) {
-            out = java.util.Collections.unmodifiableList(this.all(folder, 1));
+            out = Collections.unmodifiableList(this.all(folder, 1));
             this.packs.put(folder, out);
         }
         return out;

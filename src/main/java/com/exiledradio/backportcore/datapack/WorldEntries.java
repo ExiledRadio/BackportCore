@@ -1,8 +1,11 @@
 package com.exiledradio.backportcore.datapack;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.worldgen.WideBiomes;
+import com.exiledradio.backportcore.worldgen.pack.host.PackBiomes;
 
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.biome.Biome;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Loader;
@@ -12,12 +15,17 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.registries.ForgeRegistry;
 import net.minecraftforge.registries.IForgeRegistry;
 import net.minecraftforge.registries.IForgeRegistryEntry;
+import net.minecraftforge.registries.RegistryManager;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.BitSet;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * Registry entries one world's data packs need (enchantments, and the newer blocks its structures use), added while that
@@ -47,11 +55,11 @@ public final class WorldEntries {
                 try {
                     put(this.registry, this.value, -1);
                 } catch (IllegalStateException e) {
-                    if (!(this.value instanceof net.minecraft.world.biome.Biome)) {
+                    if (!(this.value instanceof Biome)) {
                         throw e;
                     }
                     // Numbers the save keeps for mods that are gone count too, and only now are known.
-                    com.exiledradio.backportcore.worldgen.pack.host.PackBiomes.unfit((net.minecraft.world.biome.Biome) this.value);
+                    PackBiomes.unfit((Biome) this.value);
                 }
             }
         }
@@ -107,13 +115,13 @@ public final class WorldEntries {
     }
 
     /** @return the names the open world's packs added, by registry ({@code join/ClientView}) */
-    public static synchronized java.util.Map<ResourceLocation, java.util.Set<ResourceLocation>> names() {
-        java.util.Map<ResourceLocation, java.util.Set<ResourceLocation>> out = new java.util.HashMap<ResourceLocation, java.util.Set<ResourceLocation>>();
+    public static synchronized Map<ResourceLocation, Set<ResourceLocation>> names() {
+        Map<ResourceLocation, Set<ResourceLocation>> out = new HashMap<ResourceLocation, Set<ResourceLocation>>();
         for (Entry<?> e : ADDED) {
-            ResourceLocation registry = net.minecraftforge.registries.RegistryManager.ACTIVE.getName(e.registry);
-            java.util.Set<ResourceLocation> names = out.get(registry);
+            ResourceLocation registry = RegistryManager.ACTIVE.getName(e.registry);
+            Set<ResourceLocation> names = out.get(registry);
             if (names == null) {
-                names = new java.util.HashSet<ResourceLocation>();
+                names = new HashSet<ResourceLocation>();
                 out.put(registry, names);
             }
             names.add(e.value.getRegistryName());
@@ -170,10 +178,10 @@ public final class WorldEntries {
 
     /** The number a new entry asks for: a biome's is one no mod will need, where there are such. */
     private static int wanted(IForgeRegistry<?> registry, IForgeRegistryEntry<?> value) throws ReflectiveOperationException {
-        if (!(value instanceof net.minecraft.world.biome.Biome) || !com.exiledradio.backportcore.worldgen.WideBiomes.on()) {
+        if (!(value instanceof Biome) || !WideBiomes.on()) {
             return -1;
         }
-        return bits((ForgeRegistry<?>) registry).nextClearBit(com.exiledradio.backportcore.worldgen.WideBiomes.FIRST);
+        return bits((ForgeRegistry<?>) registry).nextClearBit(WideBiomes.FIRST);
     }
 
     /** @return the last number a registry has */

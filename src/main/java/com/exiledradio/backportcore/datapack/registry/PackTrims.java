@@ -1,10 +1,16 @@
 package com.exiledradio.backportcore.datapack.registry;
 
+import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFiles;
 import com.exiledradio.backportcore.datapack.PackFormat;
+import com.exiledradio.backportcore.datapack.PackRepository;
+import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.smithing.ArmorTrims;
+import com.exiledradio.backportcore.smithing.SmithingTemplates;
+import com.exiledradio.backportcore.smithing.TrimRecipes;
 import com.exiledradio.backportcore.tag.Tags;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
@@ -12,9 +18,11 @@ import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.translation.I18n;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -104,7 +112,7 @@ public final class PackTrims {
         appliedMaterials = MATERIALS.generation();
         // The smithing table asks in this order too (SmithingTemplates, then ArmorTrims): no trim is drawn or made from
         // half-changed lists, and neither thread waits for the other.
-        synchronized (com.exiledradio.backportcore.smithing.SmithingTemplates.class) {
+        synchronized (SmithingTemplates.class) {
             synchronized (ArmorTrims.class) {
                 ArmorTrims.beginPacks();
                 try {
@@ -115,7 +123,7 @@ public final class PackTrims {
             }
         }
         // The recipe viewer's trim pages read their materials' items again.
-        com.exiledradio.backportcore.smithing.TrimRecipes.forget();
+        TrimRecipes.forget();
     }
 
     private static int appliedPatterns = -1;
@@ -123,7 +131,7 @@ public final class PackTrims {
 
     private static void applyAll() {
         for (Map.Entry<String, JsonObject> e : PATTERNS.entries().entrySet()) {
-            ResourceLocation id = com.exiledradio.backportcore.util.ResourceIds.of(e.getKey());
+            ResourceLocation id = ResourceIds.of(e.getKey());
             JsonObject json = e.getValue();
             ResourceLocation asset = new ResourceLocation(json.get("asset_id").getAsString());
             boolean decal = json.has("decal") && json.get("decal").getAsBoolean();
@@ -136,7 +144,7 @@ public final class PackTrims {
             }
         }
         for (Map.Entry<String, JsonObject> e : MATERIALS.entries().entrySet()) {
-            ResourceLocation id = com.exiledradio.backportcore.util.ResourceIds.of(e.getKey());
+            ResourceLocation id = ResourceIds.of(e.getKey());
             JsonObject json = e.getValue();
             ResourceLocation palette = palette(json);
             int color = color(json.has("description") ? json.get("description") : null, 0xFFFFFF);
@@ -165,13 +173,13 @@ public final class PackTrims {
         JsonObject json = registry.get(id.toString());
         JsonElement d = json == null ? null : json.get("description");
         if (d != null) {
-            String s = com.exiledradio.backportcore.mcfunction.text.Texts.build(d).getUnformattedText();
+            String s = Texts.build(d).getUnformattedText();
             boolean raw = d.isJsonObject() && d.getAsJsonObject().has("translate") && s.equals(d.getAsJsonObject().get("translate").getAsString());
             if (!s.isEmpty() && !raw) {
                 return s;
             }
         }
-        return net.minecraft.util.text.translation.I18n.translateToLocal(key);
+        return I18n.translateToLocal(key);
     }
 
     /** 1.20's {@code override_armor_materials} ({@code "iron": "iron_darker"}), 1.21.4's {@code override_armor_assets}. */
@@ -215,8 +223,8 @@ public final class PackTrims {
      *         (for a palette with no texture); empty with data packs off
      */
     public static Map<ResourceLocation, Integer> packPalettes() {
-        Map<ResourceLocation, Integer> out = new java.util.LinkedHashMap<ResourceLocation, Integer>();
-        if (!com.exiledradio.backportcore.datapack.PackRepository.active()) {
+        Map<ResourceLocation, Integer> out = new LinkedHashMap<ResourceLocation, Integer>();
+        if (!PackRepository.active()) {
             return out;
         }
         try {
@@ -240,7 +248,7 @@ public final class PackTrims {
                 }
             }
         } catch (RuntimeException ex) {
-            com.exiledradio.backportcore.BackportCore.LOGGER.warn("Armor trims: could not read the packs' trim material palettes ({}).",
+            BackportCore.LOGGER.warn("Armor trims: could not read the packs' trim material palettes ({}).",
                     ex.toString());
         }
         return out;
@@ -350,7 +358,7 @@ public final class PackTrims {
 
     /** {@code iron} and {@code minecraft:trim/iron} are both {@code minecraft:iron} (textures/trims/color_palettes/iron). */
     private static ResourceLocation paletteOf(String name) {
-        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(name);
+        ResourceLocation rl = ResourceIds.of(name);
         String path = rl.getPath();
         if (path.startsWith("trim/")) {
             path = path.substring(5);

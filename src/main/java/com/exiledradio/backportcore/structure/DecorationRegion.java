@@ -15,6 +15,7 @@ import net.minecraft.world.EnumSkyBlock;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
+import net.minecraft.world.biome.BiomeProvider;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkPrimer;
 import net.minecraft.world.chunk.IChunkProvider;
@@ -72,7 +73,7 @@ public final class DecorationRegion extends World {
          * decoration is over (a later tree does not root in it). A target that can't wait makes it dirt at once.
          */
         default void treeOverPath(int x, int y, int z) {
-            set(x, y, z, net.minecraft.init.Blocks.DIRT.getDefaultState(), false, null);
+            set(x, y, z, Blocks.DIRT.getDefaultState(), false, null);
         }
 
         /** @return whether the air here is a cave's, which today's game tells from the sky's. Since 1.9.0. */
@@ -502,7 +503,7 @@ public final class DecorationRegion extends World {
         }
 
         @Override
-        public Biome getBiome(BlockPos pos, net.minecraft.world.biome.BiomeProvider provider) {
+        public Biome getBiome(BlockPos pos, BiomeProvider provider) {
             return DecorationRegion.this.getBiome(pos);
         }
     }

@@ -11,7 +11,10 @@ import com.google.gson.JsonParser;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.BitSet;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,7 +39,7 @@ public final class Proto {
 
     Proto(Blocks blocks, Tags tags) {
         this(blocks, new Heightmap(blocks, tags));
-        java.util.BitSet flows = blocks.flowing();
+        BitSet flows = blocks.flowing();
         for (int i = flows.nextSetBit(0); i >= 0; i = flows.nextSetBit(i + 1)) {
             int column = i / blocks.height;
             this.again.add(new Pos((blocks.chunkX << 4) + (column >> 4), blocks.minY + i % blocks.height, (blocks.chunkZ << 4) + (column & 15)));
@@ -85,7 +88,7 @@ public final class Proto {
                     palette.put(last, id);
                 }
                 if (n + 2 > runs.length) {
-                    runs = java.util.Arrays.copyOf(runs, n * 2);
+                    runs = Arrays.copyOf(runs, n * 2);
                 }
                 runs[n++] = id;
                 runs[n++] = count;
@@ -192,7 +195,7 @@ public final class Proto {
     }
 
     private static void text(DataOutputStream out, String s) throws IOException {
-        byte[] b = s.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        byte[] b = s.getBytes(StandardCharsets.UTF_8);
         out.writeInt(b.length);
         out.write(b);
     }
@@ -200,6 +203,6 @@ public final class Proto {
     private static String text(DataInputStream in) throws IOException {
         byte[] b = new byte[in.readInt()];
         in.readFully(b);
-        return new String(b, java.nio.charset.StandardCharsets.UTF_8);
+        return new String(b, StandardCharsets.UTF_8);
     }
 }

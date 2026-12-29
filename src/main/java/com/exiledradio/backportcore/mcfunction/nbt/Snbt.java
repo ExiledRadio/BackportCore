@@ -6,7 +6,10 @@ import com.exiledradio.backportcore.brigadier.exceptions.DynamicCommandException
 import com.exiledradio.backportcore.brigadier.exceptions.SimpleCommandExceptionType;
 import com.exiledradio.backportcore.mcfunction.Errors;
 
+import net.minecraft.nbt.JsonToNBT;
 import net.minecraft.nbt.NBTBase;
+import net.minecraft.nbt.NBTException;
+import net.minecraft.nbt.NBTPrimitive;
 import net.minecraft.nbt.NBTTagByte;
 import net.minecraft.nbt.NBTTagByteArray;
 import net.minecraft.nbt.NBTTagCompound;
@@ -22,6 +25,8 @@ import net.minecraft.nbt.NBTTagString;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
@@ -53,10 +58,10 @@ public final class Snbt {
     private static final Pattern INT = Pattern.compile("[-+]?(?:0|[1-9][0-9]*)");
 
     /** The NBT a pack's file holds as text: as 1.12.2 reads it, else as today's game does (single quotes). Since 1.9.0. */
-    public static NBTTagCompound ofPack(String text) throws net.minecraft.nbt.NBTException {
+    public static NBTTagCompound ofPack(String text) throws NBTException {
         try {
-            return net.minecraft.nbt.JsonToNBT.getTagFromJson(text);
-        } catch (net.minecraft.nbt.NBTException old) {
+            return JsonToNBT.getTagFromJson(text);
+        } catch (NBTException old) {
             try {
                 return compound(text);
             } catch (CommandSyntaxException e) {
@@ -174,7 +179,7 @@ public final class Snbt {
                 if (arg instanceof NBTTagString) {
                     throw Errors.simple("Expected a number or boolean").createWithContext(r);
                 }
-                return new NBTTagByte((byte) (((net.minecraft.nbt.NBTPrimitive) arg).getDouble() != 0 ? 1 : 0));
+                return new NBTTagByte((byte) (((NBTPrimitive) arg).getDouble() != 0 ? 1 : 0));
             }
             if (!(arg instanceof NBTTagString)) {
                 throw Errors.simple("Expected a UUID string").createWithContext(r);
@@ -237,7 +242,7 @@ public final class Snbt {
 
     /** 1.21.5's {@code 0x1F}, {@code 0b101}, with {@code s}/{@code u} signedness and a type suffix. */
     private static NBTBase radix(String s) {
-        String t = s.toLowerCase(java.util.Locale.ROOT);
+        String t = s.toLowerCase(Locale.ROOT);
         boolean neg = t.startsWith("-");
         if (neg || t.startsWith("+")) {
             t = t.substring(1);
@@ -360,10 +365,10 @@ public final class Snbt {
         List<Long> values = new ArrayList<Long>();
         while (r.peek() != ']') {
             NBTBase v = readValue(r);
-            if (!(v instanceof net.minecraft.nbt.NBTPrimitive) || v instanceof NBTTagFloat || v instanceof NBTTagDouble) {
+            if (!(v instanceof NBTPrimitive) || v instanceof NBTTagFloat || v instanceof NBTTagDouble) {
                 throw MIXED_ARRAY.createWithContext(r, write(v));
             }
-            values.add(((net.minecraft.nbt.NBTPrimitive) v).getLong());
+            values.add(((NBTPrimitive) v).getLong());
             if (!separator(r)) {
                 break;
             }
@@ -468,7 +473,7 @@ public final class Snbt {
             NBTTagCompound c = (NBTTagCompound) tag;
             b.append('{');
             boolean first = true;
-            for (String k : new java.util.TreeSet<String>(c.getKeySet())) {
+            for (String k : new TreeSet<String>(c.getKeySet())) {
                 if (!first) {
                     b.append(',');
                 }

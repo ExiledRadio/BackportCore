@@ -10,6 +10,7 @@ import net.minecraft.network.datasync.DataSerializers;
 import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.world.World;
 
 /**
@@ -57,7 +58,7 @@ public class EntityInteraction extends Entity {
         this.width = w;
         this.height = h;
         double half = w / 2.0D;
-        this.setEntityBoundingBox(new net.minecraft.util.math.AxisAlignedBB(posX - half, posY, posZ - half, posX + half, posY + h, posZ + half));
+        this.setEntityBoundingBox(new AxisAlignedBB(posX - half, posY, posZ - half, posX + half, posY + h, posZ + half));
     }
 
     @Override

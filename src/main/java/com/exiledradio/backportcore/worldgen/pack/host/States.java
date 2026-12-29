@@ -8,6 +8,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Biomes;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.JsonToNBT;
 import net.minecraft.nbt.NBTException;
@@ -103,7 +104,7 @@ final class States {
 
         @Override
         public Biome getBiome(BlockPos pos) {
-            return net.minecraft.init.Biomes.PLAINS;
+            return Biomes.PLAINS;
         }
 
         @Override
@@ -135,7 +136,7 @@ final class States {
 
     /** Another world: other packs may supply other blocks. */
     static void clear() {
-        com.exiledradio.backportcore.structure.ModernPalette.forget();
+        ModernPalette.forget();
         TO.clear();
         FROM.clear();
         synchronized (MISSING) {

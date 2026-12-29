@@ -11,6 +11,9 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+
 /**
  * 1.21.9's Attack/Destroy and Use Item/Place Block set to Toggle ({@link Presentation#TOGGLE_ATTACK},
  * {@link Presentation#TOGGLE_USE}; {@code ToggleKeyMapping}): one press holds the key down until the next press. While
@@ -28,15 +31,15 @@ public final class ControlToggles {
 
     @SubscribeEvent
     public void mouse(InputEvent.MouseInputEvent event) {
-        if (org.lwjgl.input.Mouse.getEventButtonState()) {
-            press(org.lwjgl.input.Mouse.getEventButton() - 100);
+        if (Mouse.getEventButtonState()) {
+            press(Mouse.getEventButton() - 100);
         }
     }
 
     @SubscribeEvent
     public void key(InputEvent.KeyInputEvent event) {
-        if (org.lwjgl.input.Keyboard.getEventKeyState() && !org.lwjgl.input.Keyboard.isRepeatEvent()) {
-            press(org.lwjgl.input.Keyboard.getEventKey());
+        if (Keyboard.getEventKeyState() && !Keyboard.isRepeatEvent()) {
+            press(Keyboard.getEventKey());
         }
     }
 

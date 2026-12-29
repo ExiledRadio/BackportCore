@@ -27,6 +27,7 @@ import net.minecraft.client.renderer.ItemModelMesher;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.client.ItemModelMesherForge;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
@@ -76,7 +77,7 @@ final class ModernItemModels {
         try {
             ItemModelMesher mesher = Minecraft.getMinecraft().getRenderItem().getItemModelMesher();
             Map<IRegistryDelegate<Item>, Int2ObjectMap<ModelResourceLocation>> locations = ReflectionHelper.getPrivateValue(
-                    net.minecraftforge.client.ItemModelMesherForge.class, (net.minecraftforge.client.ItemModelMesherForge) mesher, "locations");
+                    ItemModelMesherForge.class, (ItemModelMesherForge) mesher, "locations");
             for (Map.Entry<IRegistryDelegate<Item>, Int2ObjectMap<ModelResourceLocation>> e : locations.entrySet()) {
                 ResourceLocation id = e.getKey().name();
                 if (id == null || !"minecraft".equals(id.getNamespace())) {

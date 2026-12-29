@@ -2,10 +2,12 @@ package com.exiledradio.backportcore.advancement;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.predicate.ModernPredicates;
+import com.exiledradio.backportcore.settings.Family;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.effect.EntityLightningBolt;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
@@ -13,6 +15,7 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.Explosion;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.loot.ILootContainer;
 import net.minecraftforge.common.MinecraftForge;
@@ -23,6 +26,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.fluids.FluidUtil;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
+import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -153,7 +157,7 @@ public final class ModernTriggers {
             return true;
         }
         int c = have.indexOf(':');
-        return want.startsWith("minecraft:") && com.exiledradio.backportcore.settings.Family.get(have.substring(0, c)) != null
+        return want.startsWith("minecraft:") && Family.get(have.substring(0, c)) != null
                 && have.substring(c + 1).equals(want.substring("minecraft:".length()));
     }
 
@@ -271,7 +275,7 @@ public final class ModernTriggers {
         /** As today's bolt ends: each player within 256 blocks, with the living entities near it that it did not hit. */
         private static void strike(WorldServer world, EntityLightningBolt bolt) {
             List<EntityPlayerMP> near = new ArrayList<EntityPlayerMP>();
-            for (net.minecraft.entity.player.EntityPlayer p : world.playerEntities) {
+            for (EntityPlayer p : world.playerEntities) {
                 if (p instanceof EntityPlayerMP && p.getDistance(bolt) < 256.0F && T.waiting((EntityPlayerMP) p, "minecraft:lightning_strike")) {
                     near.add((EntityPlayerMP) p);
                 }
@@ -317,7 +321,7 @@ public final class ModernTriggers {
             if (!T.waiting(player, "minecraft:filled_bucket")) {
                 return;
             }
-            if (event.getResult() == net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW) {
+            if (event.getResult() == Event.Result.ALLOW) {
                 if (!event.getFilledBucket().isEmpty()) {
                     filledBucket(player, event.getFilledBucket());
                 }
@@ -426,9 +430,9 @@ public final class ModernTriggers {
     }
 
     @Nullable
-    private static Entity exploder(net.minecraft.world.Explosion explosion) {
+    private static Entity exploder(Explosion explosion) {
         try {
-            return ObfuscationReflectionHelper.getPrivateValue(net.minecraft.world.Explosion.class, explosion, "field_77283_e");
+            return ObfuscationReflectionHelper.getPrivateValue(Explosion.class, explosion, "field_77283_e");
         } catch (RuntimeException e) {
             BackportCore.LOGGER.debug("Explosion source not read", e);
             return null;

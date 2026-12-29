@@ -1,6 +1,8 @@
 package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.presentation.GameVersion;
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 import com.exiledradio.backportcore.presentation.VideoSections;
@@ -8,6 +10,7 @@ import com.exiledradio.backportcore.presentation.option.OptionScreen;
 import com.exiledradio.backportcore.presentation.option.PresentationOption;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiControls;
 import net.minecraft.client.gui.GuiCustomizeSkin;
@@ -18,6 +21,7 @@ import net.minecraft.client.gui.GuiOptions;
 import net.minecraft.client.gui.GuiOptionsRowList;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiScreenOptionsSounds;
+import net.minecraft.client.gui.GuiSlot;
 import net.minecraft.client.gui.GuiVideoSettings;
 import net.minecraft.client.gui.ScreenChatOptions;
 import net.minecraft.client.resources.I18n;
@@ -33,6 +37,8 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import javax.annotation.Nullable;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 
 /**
@@ -167,7 +173,7 @@ public final class OptionsInjector {
      * the header, every button but Done a row of the list between the separators, Done (200 wide) in the footer.
      */
     private static void subScreen(GuiScreen gui, List<GuiButton> buttons, Class<?> owner, String... titleFields) {
-        if (!HeaderFooterLayout.active(com.exiledradio.backportcore.presentation.LookArea.OPTIONS)) {
+        if (!HeaderFooterLayout.active(LookArea.OPTIONS)) {
             return;
         }
         GuiButton done = find(buttons, DONE_BUTTON);
@@ -199,8 +205,8 @@ public final class OptionsInjector {
     public static volatile GuiButton telemetry;
 
     private static void options(GuiScreen gui, List<GuiButton> buttons) {
-        com.exiledradio.backportcore.presentation.GameVersion newest = Presentation.newest(com.exiledradio.backportcore.presentation.LookArea.OPTIONS);
-        if (VanillaRevisions.keyBindsScreen(Presentation.newest(com.exiledradio.backportcore.presentation.LookArea.OPTIONS))) {
+        GameVersion newest = Presentation.newest(LookArea.OPTIONS);
+        if (VanillaRevisions.keyBindsScreen(Presentation.newest(LookArea.OPTIONS))) {
             // 1.18: "Controls..." opens the Controls screen; 1.12.2's key list is Key Binds behind it.
             GuiButton controls = find(buttons, CONTROLS_BUTTON);
             if (controls != null) {
@@ -209,7 +215,7 @@ public final class OptionsInjector {
                         () -> Minecraft.getMinecraft().displayGuiScreen(OptionsListScreen.controls(gui))));
             }
         }
-        if (Presentation.isAtLeast(com.exiledradio.backportcore.presentation.LookArea.OPTIONS, "1.14")) {
+        if (Presentation.isAtLeast(LookArea.OPTIONS, "1.14")) {
             GuiButton snooper = find(buttons, SNOOPER_BUTTON);
             if (snooper != null) {
                 buttons.remove(snooper);
@@ -233,7 +239,7 @@ public final class OptionsInjector {
             added.add(new OptionWidgets.Action(0, 0, 150, I18n.format("options.credits_and_attribution"),
                     () -> Minecraft.getMinecraft().displayGuiScreen(new CreditsAndAttributionScreen(gui))));
         }
-        if (HeaderFooterLayout.active(com.exiledradio.backportcore.presentation.LookArea.OPTIONS)) {
+        if (HeaderFooterLayout.active(LookArea.OPTIONS)) {
             options263(gui, buttons, added);
             return;
         }
@@ -301,7 +307,7 @@ public final class OptionsInjector {
                 grid.add(b);
             }
         }
-        java.util.Collections.sort(grid, (a, b) -> a.y != b.y ? Integer.compare(a.y, b.y) : Integer.compare(a.x, b.x));
+        Collections.sort(grid, (a, b) -> a.y != b.y ? Integer.compare(a.y, b.y) : Integer.compare(a.x, b.x));
         // Telemetry Data and Credits & Attribution follow Accessibility Settings, before anything another mod added.
         int at = Math.min(grid.size(), 8);
         grid.addAll(at, added);
@@ -329,7 +335,7 @@ public final class OptionsInjector {
     public void onDrawOptions(GuiScreenEvent.DrawScreenEvent.Post event) {
         GuiButton t = telemetry;
         if (event.getGui().getClass() != GuiOptions.class || t == null || !t.visible || !t.isMouseOver()
-                || !VanillaRevisions.telemetryDisabledTooltip(Presentation.newest(com.exiledradio.backportcore.presentation.LookArea.OPTIONS))) {
+                || !VanillaRevisions.telemetryDisabledTooltip(Presentation.newest(LookArea.OPTIONS))) {
             return;
         }
         event.getGui().drawHoveringText(OptionTooltips.lines(I18n.format("options.telemetry.disabled")), event.getMouseX(), event.getMouseY());
@@ -406,7 +412,7 @@ public final class OptionsInjector {
 
         void refresh() {
             String text = I18n.format("options.audioDevice") + ": " + SoundDevices.label(Presentation.SOUND_DEVICE.get());
-            net.minecraft.client.gui.FontRenderer font = Minecraft.getMinecraft().fontRenderer;
+            FontRenderer font = Minecraft.getMinecraft().fontRenderer;
             if (font.getStringWidth(text) > this.width - 8) {
                 text = font.trimStringToWidth(text, this.width - 8 - font.getStringWidth("...")) + "...";
             }
@@ -421,13 +427,13 @@ public final class OptionsInjector {
     }
 
     private static void controls(GuiScreen gui, List<GuiButton> buttons) throws Exception {
-        if (VanillaRevisions.keyBindsScreen(Presentation.newest(com.exiledradio.backportcore.presentation.LookArea.OPTIONS))) {
+        if (VanillaRevisions.keyBindsScreen(Presentation.newest(LookArea.OPTIONS))) {
             keyBinds((GuiControls) gui, buttons);
             return;
         }
         int left = gui.width / 2 - 155;
         int right = gui.width / 2 + 5;
-        if (Presentation.isAtLeast(com.exiledradio.backportcore.presentation.LookArea.OPTIONS, "1.14")) {
+        if (Presentation.isAtLeast(LookArea.OPTIONS, "1.14")) {
             for (GameSettings.Options moved : OptionsListScreen.MOUSE) {
                 GuiButton b = find(buttons, moved.getOrdinal());
                 if (b instanceof GuiOptionButton || b instanceof GuiOptionSlider) {
@@ -466,7 +472,7 @@ public final class OptionsInjector {
      * 1.18's {@code KeyBindsList}. Mouse Settings, Auto-Jump and the options are on Core's Controls screen.
      */
     private static void keyBinds(GuiControls gui, List<GuiButton> buttons) throws Exception {
-        for (java.util.Iterator<GuiButton> it = buttons.iterator(); it.hasNext(); ) {
+        for (Iterator<GuiButton> it = buttons.iterator(); it.hasNext(); ) {
             GuiButton b = it.next();
             if (b instanceof GuiOptionButton || b instanceof GuiOptionSlider) {
                 it.remove();
@@ -477,13 +483,13 @@ public final class OptionsInjector {
             controlsList = ReflectionHelper.findField(GuiControls.class, "keyBindingList", "field_146494_r");
         }
         Object list = controlsList.get(gui);
-        if (HeaderFooterLayout.active(com.exiledradio.backportcore.presentation.LookArea.OPTIONS)) {
+        if (HeaderFooterLayout.active(LookArea.OPTIONS)) {
             // 1.20.5's KeyBindsScreen: the title in the header, the list between the separators, Reset Keys and Done
             // (150 each, 8 apart) in the footer.
             controlsTitle.set(gui, "");
             HeaderFooterLayout.title(gui, I18n.format("controls.keybinds.title"), HeaderFooterLayout.HEADER);
-            if (list instanceof net.minecraft.client.gui.GuiSlot) {
-                HeaderFooterLayout.fitList((net.minecraft.client.gui.GuiSlot) list, gui);
+            if (list instanceof GuiSlot) {
+                HeaderFooterLayout.fitList((GuiSlot) list, gui);
             }
             GuiButton reset = find(buttons, 201);
             GuiButton done = find(buttons, DONE_BUTTON);
@@ -493,8 +499,8 @@ public final class OptionsInjector {
             return;
         }
         controlsTitle.set(gui, I18n.format("controls.keybinds.title"));
-        if (list instanceof net.minecraft.client.gui.GuiSlot) {
-            ((net.minecraft.client.gui.GuiSlot) list).top = 20;
+        if (list instanceof GuiSlot) {
+            ((GuiSlot) list).top = 20;
         }
     }
 
@@ -510,14 +516,14 @@ public final class OptionsInjector {
             }
             if (screen instanceof GuiVideoSettings && videoList != null && scrollField() != null) {
                 Object list = videoList.get(screen);
-                if (list instanceof net.minecraft.client.gui.GuiSlot) {
+                if (list instanceof GuiSlot) {
                     scrolled = (Float) scrollField().get(list);
                 }
             }
             screen.setWorldAndResolution(mc, screen.width, screen.height);
             if (scrolled != null) {
                 Object list = videoList.get(screen);
-                if (list instanceof net.minecraft.client.gui.GuiSlot) {
+                if (list instanceof GuiSlot) {
                     scrollField().set(list, scrolled);
                 }
             }
@@ -529,7 +535,7 @@ public final class OptionsInjector {
     @Nullable
     private static Field scrollField() {
         if (scrolledField == null) {
-            scrolledField = field(net.minecraft.client.gui.GuiSlot.class, "amountScrolled", "field_148169_q");
+            scrolledField = field(GuiSlot.class, "amountScrolled", "field_148169_q");
         }
         return scrolledField;
     }
@@ -632,7 +638,7 @@ public final class OptionsInjector {
 
     private static void video(GuiScreen gui, List<GuiButton> buttons) throws Exception {
         List<PresentationOption> options = Presentation.optionsOn(OptionScreen.VIDEO);
-        boolean edits = com.exiledradio.backportcore.presentation.VanillaRevisions.anaglyphRemoved();
+        boolean edits = VanillaRevisions.anaglyphRemoved();
         if (options.isEmpty() && !edits) {
             return;
         }

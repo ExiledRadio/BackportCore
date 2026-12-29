@@ -1,10 +1,16 @@
 package com.exiledradio.backportcore.recipe;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.datapack.PackFolders;
 import com.exiledradio.backportcore.datapack.PackFormat;
+import com.exiledradio.backportcore.datapack.PackRepository;
+import com.exiledradio.backportcore.datapack.WorldPackSync;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.structure.WorldFiles;
 
+import com.exiledradio.backportcore.supply.SuppliedRecipes;
+import com.exiledradio.backportcore.util.ResourceIds;
+import com.google.common.collect.BiMap;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -14,12 +20,14 @@ import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.FurnaceRecipes;
 import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.network.play.server.SPacketRecipeBook;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.stats.RecipeBook;
+import net.minecraft.stats.RecipeBookServer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.Loader;
@@ -48,6 +56,7 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -166,7 +175,7 @@ public final class WorldRecipes {
 
     /** Vanilla's recipes for the blocks Core registered for this world alone (supply/SuppliedRecipes). */
     private static void supplied() {
-        com.exiledradio.backportcore.supply.SuppliedRecipes.makeForWorld(new com.exiledradio.backportcore.supply.SuppliedRecipes.Sink() {
+        SuppliedRecipes.makeForWorld(new SuppliedRecipes.Sink() {
             @Override
             public void craft(ResourceLocation id, IRecipe recipe, JsonObject json) {
                 PackRecipes.name(recipe, id);
@@ -211,7 +220,7 @@ public final class WorldRecipes {
             if (json != null && json.isJsonObject() && json.getAsJsonObject().has("recipes")) {
                 for (JsonElement r : json.getAsJsonObject().getAsJsonArray("recipes")) {
                     String s = r.getAsString();
-                    out.add(com.exiledradio.backportcore.util.ResourceIds.of(s));
+                    out.add(ResourceIds.of(s));
                 }
             }
         }
@@ -220,7 +229,7 @@ public final class WorldRecipes {
 
     /** The world's own choice of drop-in packs: startup's recipes of the packs that are off here go, newest first. */
     private static void worldChoice() {
-        if (!com.exiledradio.backportcore.datapack.PackRepository.worldChoosesGlobal()) {
+        if (!PackRepository.worldChoosesGlobal()) {
             return;
         }
         Map<ResourceLocation, PackRecipes.Pending> now = PackRecipes.read();
@@ -263,7 +272,7 @@ public final class WorldRecipes {
     }
 
     private static boolean sameFile(@Nullable PackRecipes.Pending a, @Nullable PackRecipes.Pending b) {
-        return a != null && b != null && a.json.equals(b.json) && java.util.Objects.equals(a.format, b.format);
+        return a != null && b != null && a.json.equals(b.json) && Objects.equals(a.format, b.format);
     }
 
     /** @return true for a recipe that only holds a removed one's place */
@@ -481,7 +490,7 @@ public final class WorldRecipes {
             return;
         }
         ItemStack result = PackRecipes.result(p.json.get("result"), p.json, p.format);
-        net.minecraft.item.crafting.Ingredient input = PackRecipes.ingredient(p.json.get("ingredient"), p.format);
+        Ingredient input = PackRecipes.ingredient(p.json.get("ingredient"), p.format);
         if (result.isEmpty() || input == null) {
             skip(p.id, "names an item this game does not have");
             return;
@@ -523,7 +532,7 @@ public final class WorldRecipes {
         List<IRecipe> out = null;
         for (int i = 0; i < recipes.size(); i++) {
             IRecipe r = recipes.get(i);
-            boolean keep = !set.contains(r) || com.exiledradio.backportcore.datapack.WorldPackSync.knows(connection.player, registry().getID(r));
+            boolean keep = !set.contains(r) || WorldPackSync.knows(connection.player, registry().getID(r));
             if (!keep && out == null) {
                 out = new ArrayList<IRecipe>(recipes.subList(0, i));
             } else if (keep && out != null) {
@@ -539,10 +548,10 @@ public final class WorldRecipes {
         if (set.isEmpty()) {
             return;
         }
-        net.minecraft.stats.RecipeBookServer book = player.getRecipeBook();
+        RecipeBookServer book = player.getRecipeBook();
         // RecipeBook.isNew, isGuiOpen and isFilteringCraftable are not on a dedicated server; what the book saves is.
         NBTTagCompound saved = book.write();
-        Set<String> isNew = new java.util.HashSet<String>();
+        Set<String> isNew = new HashSet<String>();
         NBTTagList newIds = saved.getTagList("toBeDisplayed", 8);
         for (int i = 0; i < newIds.tagCount(); i++) {
             isNew.add(newIds.getStringTagAt(i));
@@ -621,7 +630,7 @@ public final class WorldRecipes {
                 try {
                     JsonObject json = new JsonParser().parse(r.getString("json")).getAsJsonObject();
                     PackFormat format = r.hasKey("major") ? new PackFormat(r.getInteger("major"), r.getInteger("minor")) : null;
-                    made = json.has(SUPPLIED) ? com.exiledradio.backportcore.supply.SuppliedRecipes.read(json)
+                    made = json.has(SUPPLIED) ? SuppliedRecipes.read(json)
                             : PackRecipes.build(ModernLoot.name(ModernLoot.string(json, "type", "")), json, format);
                 } catch (RuntimeException e) {
                     BackportCore.LOGGER.warn("World data pack recipe {} from the server does not read here: {}", id, e.toString());
@@ -697,7 +706,7 @@ public final class WorldRecipes {
 
     @Nullable
     private static JsonElement json(File file) {
-        try (Reader r = new InputStreamReader(com.exiledradio.backportcore.datapack.PackFolders.open(file), StandardCharsets.UTF_8)) {
+        try (Reader r = new InputStreamReader(PackFolders.open(file), StandardCharsets.UTF_8)) {
             return new JsonParser().parse(r);
         } catch (IOException | RuntimeException e) {
             BackportCore.LOGGER.error("Could not read world data pack file {}.", file, e);
@@ -764,7 +773,7 @@ public final class WorldRecipes {
                     owners = ForgeRegistry.class.getDeclaredField("owners");
                     owners.setAccessible(true);
                 }
-                Object key = ((com.google.common.collect.BiMap<?, ?>) owners.get(registry())).inverse().get(value);
+                Object key = ((BiMap<?, ?>) owners.get(registry())).inverse().get(value);
                 if (key != null) {
                     if (ownerName == null) {
                         ownerName = key.getClass().getDeclaredField("owner");

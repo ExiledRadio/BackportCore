@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.pose.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.pose.CoreMoves;
 import com.exiledradio.backportcore.pose.Pose;
 import com.exiledradio.backportcore.pose.Poses;
 import com.exiledradio.backportcore.pose.Swimming;
@@ -91,14 +92,14 @@ public final class SwimmingClient {
     @SubscribeEvent
     public void onDisconnect(FMLNetworkEvent.ClientDisconnectionFromServerEvent event) {
         Swimming.receivedServerSwitch(null);
-        com.exiledradio.backportcore.pose.CoreMoves.receivedServerSwitches(null, null);
+        CoreMoves.receivedServerSwitches(null, null);
     }
 
     /** A server says nothing until it has this library: until then (or ever, on an older one) Core's switch is off. */
     @SubscribeEvent
     public void onConnect(FMLNetworkEvent.ClientConnectedToServerEvent event) {
         Swimming.receivedServerSwitch(Boolean.FALSE);
-        com.exiledradio.backportcore.pose.CoreMoves.receivedServerSwitches(Boolean.FALSE, Boolean.FALSE);
+        CoreMoves.receivedServerSwitches(Boolean.FALSE, Boolean.FALSE);
     }
 
     /** Patch P2 (through {@code SwimMovement}): the sprint decided again, the 1.14 way. */

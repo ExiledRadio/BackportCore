@@ -1,29 +1,50 @@
 package com.exiledradio.backportcore.supply;
 
+import com.exiledradio.backportcore.block.ModernWall;
+import com.exiledradio.backportcore.supply.tile.SuppliedTiles;
 import com.exiledradio.backportcore.waterlog.Waterloggable;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockBush;
+import net.minecraft.block.BlockButton;
+import net.minecraft.block.BlockDoor;
+import net.minecraft.block.BlockFence;
+import net.minecraft.block.BlockFenceGate;
+import net.minecraft.block.BlockLeaves;
+import net.minecraft.block.BlockPane;
+import net.minecraft.block.BlockPlanks;
+import net.minecraft.block.BlockPressurePlate;
 import net.minecraft.block.BlockRotatedPillar;
+import net.minecraft.block.BlockSapling;
 import net.minecraft.block.BlockSlab;
 import net.minecraft.block.BlockStairs;
+import net.minecraft.block.BlockTrapDoor;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.MapColor;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.IProperty;
+import net.minecraft.block.properties.PropertyBool;
 import net.minecraft.block.properties.PropertyEnum;
+import net.minecraft.block.properties.PropertyInteger;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
+import net.minecraft.init.SoundEvents;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemDoor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.IStringSerializable;
+import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.text.translation.I18n;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
@@ -97,7 +118,7 @@ public final class SuppliedShapes {
                 return setup(new Glass(row), row);
             default:
                 // Since 1.6.0: blocks with a tile entity, and torches (supply/tile).
-                Block tile = com.exiledradio.backportcore.supply.tile.SuppliedTiles.create(row, sound(row));
+                Block tile = SuppliedTiles.create(row, sound(row));
                 return setup(tile != null ? tile : new Cube(row), row);
         }
     }
@@ -239,7 +260,7 @@ public final class SuppliedShapes {
                 return SuppliedBlocks.itemOf(other);
             }
         }
-        return "none".equals(row.drop) ? net.minecraft.init.Items.AIR : SuppliedBlocks.itemOf(self);
+        return "none".equals(row.drop) ? Items.AIR : SuppliedBlocks.itemOf(self);
     }
 
     /** A full block. */
@@ -523,7 +544,7 @@ public final class SuppliedShapes {
     // ---- 1.5.0 slice 3: the rest of the shapes today's structures use
 
     /** A wall: Core's {@link com.exiledradio.backportcore.block.ModernWall}, the family's one wall class. */
-    public static class Wall extends com.exiledradio.backportcore.block.ModernWall {
+    public static class Wall extends ModernWall {
         final SuppliedTable.Row row;
 
         Wall(SuppliedTable.Row row) {
@@ -533,7 +554,7 @@ public final class SuppliedShapes {
         }
     }
 
-    public static class Fence extends net.minecraft.block.BlockFence implements Waterloggable {
+    public static class Fence extends BlockFence implements Waterloggable {
         final SuppliedTable.Row row;
 
         Fence(SuppliedTable.Row row) {
@@ -543,11 +564,11 @@ public final class SuppliedShapes {
         }
     }
 
-    public static class FenceGate extends net.minecraft.block.BlockFenceGate {
+    public static class FenceGate extends BlockFenceGate {
         final SuppliedTable.Row row;
 
         FenceGate(SuppliedTable.Row row) {
-            super(net.minecraft.block.BlockPlanks.EnumType.OAK);
+            super(BlockPlanks.EnumType.OAK);
             this.row = row;
             setSoundType(sound(row));
         }
@@ -560,7 +581,7 @@ public final class SuppliedShapes {
     }
 
     /** A door's item, named as its block is ({@code tile.backportcore.<name>}, as every supplied block's). */
-    static final class DoorItem extends net.minecraft.item.ItemDoor {
+    static final class DoorItem extends ItemDoor {
         private final Block door;
 
         DoorItem(Block door) {
@@ -574,13 +595,13 @@ public final class SuppliedShapes {
         }
 
         @Override
-        public String getTranslationKey(net.minecraft.item.ItemStack stack) {
+        public String getTranslationKey(ItemStack stack) {
             return this.door.getTranslationKey();
         }
     }
 
     /** A door. Its item is an ItemDoor ({@link SuppliedBlocks#itemOf}); the top half drops nothing. */
-    public static class Door extends net.minecraft.block.BlockDoor {
+    public static class Door extends BlockDoor {
         final SuppliedTable.Row row;
 
         Door(SuppliedTable.Row row) {
@@ -592,12 +613,12 @@ public final class SuppliedShapes {
         /** 1.12.2's doors take their item's name; these have their own, as every supplied block. */
         @Override
         public String getLocalizedName() {
-            return net.minecraft.util.text.translation.I18n.translateToLocal(getTranslationKey() + ".name");
+            return I18n.translateToLocal(getTranslationKey() + ".name");
         }
 
         @Override
         public Item getItemDropped(IBlockState state, Random rand, int fortune) {
-            return state.getValue(HALF) == EnumDoorHalf.UPPER ? net.minecraft.init.Items.AIR : SuppliedBlocks.itemOf(this);
+            return state.getValue(HALF) == EnumDoorHalf.UPPER ? Items.AIR : SuppliedBlocks.itemOf(this);
         }
 
         @Override
@@ -612,7 +633,7 @@ public final class SuppliedShapes {
         }
     }
 
-    public static class Trapdoor extends net.minecraft.block.BlockTrapDoor implements Waterloggable {
+    public static class Trapdoor extends BlockTrapDoor implements Waterloggable {
         final SuppliedTable.Row row;
 
         Trapdoor(SuppliedTable.Row row) {
@@ -629,7 +650,7 @@ public final class SuppliedShapes {
     }
 
     /** A button. Today's {@code face=floor|ceiling} is 1.12.2's {@code facing=up|down} ({@link SuppliedBlocks#props}). */
-    public static class Button extends net.minecraft.block.BlockButton {
+    public static class Button extends BlockButton {
         final SuppliedTable.Row row;
 
         Button(SuppliedTable.Row row) {
@@ -644,18 +665,18 @@ public final class SuppliedShapes {
 
         @Override
         protected void playClickSound(EntityPlayer player, World world, BlockPos pos) {
-            world.playSound(player, pos, wooden() ? net.minecraft.init.SoundEvents.BLOCK_WOOD_BUTTON_CLICK_ON
-                    : net.minecraft.init.SoundEvents.BLOCK_STONE_BUTTON_CLICK_ON, net.minecraft.util.SoundCategory.BLOCKS, 0.3F, 0.6F);
+            world.playSound(player, pos, wooden() ? SoundEvents.BLOCK_WOOD_BUTTON_CLICK_ON
+                    : SoundEvents.BLOCK_STONE_BUTTON_CLICK_ON, SoundCategory.BLOCKS, 0.3F, 0.6F);
         }
 
         @Override
         protected void playReleaseSound(World world, BlockPos pos) {
-            world.playSound(null, pos, wooden() ? net.minecraft.init.SoundEvents.BLOCK_WOOD_BUTTON_CLICK_OFF
-                    : net.minecraft.init.SoundEvents.BLOCK_STONE_BUTTON_CLICK_OFF, net.minecraft.util.SoundCategory.BLOCKS, 0.3F, 0.5F);
+            world.playSound(null, pos, wooden() ? SoundEvents.BLOCK_WOOD_BUTTON_CLICK_OFF
+                    : SoundEvents.BLOCK_STONE_BUTTON_CLICK_OFF, SoundCategory.BLOCKS, 0.3F, 0.5F);
         }
     }
 
-    public static class PressurePlate extends net.minecraft.block.BlockPressurePlate {
+    public static class PressurePlate extends BlockPressurePlate {
         final SuppliedTable.Row row;
 
         PressurePlate(SuppliedTable.Row row) {
@@ -673,7 +694,7 @@ public final class SuppliedShapes {
 
     /** A lantern, standing or hanging (meta 1), as the family's. */
     public static class Lantern extends Block implements Waterloggable {
-        public static final net.minecraft.block.properties.PropertyBool HANGING = net.minecraft.block.properties.PropertyBool.create("hanging");
+        public static final PropertyBool HANGING = PropertyBool.create("hanging");
         private static final AxisAlignedBB STANDING = new AxisAlignedBB(5 / 16D, 0, 5 / 16D, 11 / 16D, 9 / 16D, 11 / 16D);
         private static final AxisAlignedBB HUNG = new AxisAlignedBB(5 / 16D, 1 / 16D, 5 / 16D, 11 / 16D, 10 / 16D, 11 / 16D);
         final SuppliedTable.Row row;
@@ -702,7 +723,7 @@ public final class SuppliedShapes {
 
         @Override
         public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing, float hitX, float hitY, float hitZ, int meta,
-                                                net.minecraft.entity.EntityLivingBase placer) {
+                                                EntityLivingBase placer) {
             return getDefaultState().withProperty(HANGING, facing == EnumFacing.DOWN);
         }
 
@@ -745,24 +766,24 @@ public final class SuppliedShapes {
         Leaves(SuppliedTable.Row row) {
             super(row);
             setLightOpacity(1);
-            setDefaultState(this.blockState.getBaseState().withProperty(net.minecraft.block.BlockLeaves.DECAYABLE, false));
+            setDefaultState(this.blockState.getBaseState().withProperty(BlockLeaves.DECAYABLE, false));
         }
 
         @Override
         protected BlockStateContainer createBlockState() {
-            return new BlockStateContainer(this, net.minecraft.block.BlockLeaves.DECAYABLE);
+            return new BlockStateContainer(this, BlockLeaves.DECAYABLE);
         }
 
         @Override
         @SuppressWarnings("deprecation")
         public IBlockState getStateFromMeta(int meta) {
-            return getDefaultState().withProperty(net.minecraft.block.BlockLeaves.DECAYABLE, (meta & 4) == 0);
+            return getDefaultState().withProperty(BlockLeaves.DECAYABLE, (meta & 4) == 0);
         }
 
         /** A player's are persistent. */
         @Override
         public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing, float hitX, float hitY, float hitZ, int meta,
-                                                net.minecraft.entity.EntityLivingBase placer) {
+                                                EntityLivingBase placer) {
             return getDefaultState();
         }
 
@@ -774,7 +795,7 @@ public final class SuppliedShapes {
 
         @Override
         public int getMetaFromState(IBlockState state) {
-            return state.getValue(net.minecraft.block.BlockLeaves.DECAYABLE) ? 0 : 4;
+            return state.getValue(BlockLeaves.DECAYABLE) ? 0 : 4;
         }
 
         @Override
@@ -798,7 +819,7 @@ public final class SuppliedShapes {
     }
 
     /** A plant drawn as a cross: no collision, today's outline, stays wherever a structure puts it. */
-    public static class Plant extends net.minecraft.block.BlockBush {
+    public static class Plant extends BlockBush {
         final SuppliedTable.Row row;
 
         Plant(SuppliedTable.Row row) {
@@ -840,29 +861,29 @@ public final class SuppliedShapes {
     public static class Sapling extends Plant {
         Sapling(SuppliedTable.Row row) {
             super(row);
-            setDefaultState(this.blockState.getBaseState().withProperty(net.minecraft.block.BlockSapling.STAGE, 0));
+            setDefaultState(this.blockState.getBaseState().withProperty(BlockSapling.STAGE, 0));
         }
 
         @Override
         protected BlockStateContainer createBlockState() {
-            return new BlockStateContainer(this, net.minecraft.block.BlockSapling.STAGE);
+            return new BlockStateContainer(this, BlockSapling.STAGE);
         }
 
         @Override
         @SuppressWarnings("deprecation")
         public IBlockState getStateFromMeta(int meta) {
-            return getDefaultState().withProperty(net.minecraft.block.BlockSapling.STAGE, meta & 1);
+            return getDefaultState().withProperty(BlockSapling.STAGE, meta & 1);
         }
 
         @Override
         public int getMetaFromState(IBlockState state) {
-            return state.getValue(net.minecraft.block.BlockSapling.STAGE);
+            return state.getValue(BlockSapling.STAGE);
         }
     }
 
     /** The target gives the signal it was placed with until its tick, as after a hit. It does not answer to arrows. */
     public static class Target extends Cube {
-        public static final net.minecraft.block.properties.PropertyInteger POWER = net.minecraft.block.properties.PropertyInteger.create("power", 0, 15);
+        public static final PropertyInteger POWER = PropertyInteger.create("power", 0, 15);
 
         Target(SuppliedTable.Row row) {
             super(row);
@@ -914,7 +935,7 @@ public final class SuppliedShapes {
 
     /** Deepslate redstone ore: light only while lit; a random tick puts it out, as today. */
     public static class RedstoneOre extends Cube {
-        public static final net.minecraft.block.properties.PropertyBool LIT = net.minecraft.block.properties.PropertyBool.create("lit");
+        public static final PropertyBool LIT = PropertyBool.create("lit");
 
         RedstoneOre(SuppliedTable.Row row) {
             super(row);
@@ -1017,7 +1038,7 @@ public final class SuppliedShapes {
     }
 
     /** Bars: today's copper bars, on 1.12.2's pane. */
-    public static class Pane extends net.minecraft.block.BlockPane implements Waterloggable {
+    public static class Pane extends BlockPane implements Waterloggable {
         final SuppliedTable.Row row;
 
         Pane(SuppliedTable.Row row) {

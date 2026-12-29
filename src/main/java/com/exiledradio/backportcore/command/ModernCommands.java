@@ -1,8 +1,14 @@
 package com.exiledradio.backportcore.command;
 
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.attribute.AttributeCommand;
 import com.exiledradio.backportcore.command.random.RandomCommand;
+import com.exiledradio.backportcore.command.swing.SwingCommand;
 import com.exiledradio.backportcore.command.tick.TickEvents;
+import com.exiledradio.backportcore.gamerules.GameRuleNames;
+import com.exiledradio.backportcore.gametest.GameTestRegistry;
+import com.exiledradio.backportcore.gametest.GameTestTicker;
+import com.exiledradio.backportcore.gametest.TestCommand;
 
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 
@@ -20,7 +26,7 @@ public final class ModernCommands {
         CoreConfig.Commands on = CoreConfig.commands;
         // Always: it takes 1.21.11's names and tells other mods of a change under the old name (gamerules/GameRuleNames).
         event.registerServerCommand(new GameRuleCommand());
-        com.exiledradio.backportcore.gamerules.GameRuleNames.logCheck(event.getServer().getWorld(0).getGameRules());
+        GameRuleNames.logCheck(event.getServer().getWorld(0).getGameRules());
         if (on.tick) {
             TickEvents.serverStarting(event);
         }
@@ -44,7 +50,7 @@ public final class ModernCommands {
             event.registerServerCommand(new RandomCommand());
         }
         if (on.attribute) {
-            event.registerServerCommand(new com.exiledradio.backportcore.attribute.AttributeCommand());
+            event.registerServerCommand(new AttributeCommand());
         }
         if (on.ride) {
             event.registerServerCommand(new RideCommand());
@@ -59,17 +65,17 @@ public final class ModernCommands {
             event.registerServerCommand(new TeamMsgCommand());
         }
         if (on.swing) {
-            event.registerServerCommand(new com.exiledradio.backportcore.command.swing.SwingCommand());
+            event.registerServerCommand(new SwingCommand());
         }
         // 1.21.5's test instances: read now, as today's game reads its registries when the server starts.
-        com.exiledradio.backportcore.gametest.GameTestRegistry.reload();
+        GameTestRegistry.reload();
         if (on.test) {
-            event.registerServerCommand(new com.exiledradio.backportcore.gametest.TestCommand());
+            event.registerServerCommand(new TestCommand());
         }
     }
 
     public static void serverStopped() {
         TickEvents.serverStopped();
-        com.exiledradio.backportcore.gametest.GameTestTicker.SINGLETON.reset();
+        GameTestTicker.SINGLETON.reset();
     }
 }

@@ -3,14 +3,20 @@ package com.exiledradio.backportcore.datapack.registry;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFormat;
 
+import com.exiledradio.backportcore.datapack.client.WorldPackSyncClient;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonObject;
 
 import net.minecraft.tileentity.BannerPattern;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.util.EnumHelper;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -37,7 +43,7 @@ public final class BannerPatterns {
     private static final String FILE_FIELD = "field_191014_N";
 
     /** The picture each changed pattern had before packs (not an EnumMap: packs add constants). */
-    private static final Map<BannerPattern, String> FILES = new java.util.IdentityHashMap<BannerPattern, String>();
+    private static final Map<BannerPattern, String> FILES = new IdentityHashMap<BannerPattern, String>();
     private static int appliedAt = -1;
 
     static {
@@ -97,8 +103,8 @@ public final class BannerPatterns {
                 BackportCore.LOGGER.error("Data packs: banner pattern {} could not be added.", id, ex);
             }
         }
-        if (changed && net.minecraftforge.fml.common.FMLCommonHandler.instance().getSide().isClient()) {
-            com.exiledradio.backportcore.datapack.client.WorldPackSyncClient.bannerPicturesChanged();
+        if (changed && FMLCommonHandler.instance().getSide().isClient()) {
+            WorldPackSyncClient.bannerPicturesChanged();
         }
     }
 
@@ -112,7 +118,7 @@ public final class BannerPatterns {
     @Nullable
     public static BannerPattern legacy(String id) {
         String key = DataRegistry.normalize(id);
-        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(key);
+        ResourceLocation rl = ResourceIds.of(key);
         for (BannerPattern p : BannerPattern.values()) {
             if (key.equals(p.getHashname())) {
                 return p; // a pack's pattern: its id is its hash
@@ -149,8 +155,8 @@ public final class BannerPatterns {
     }
 
     /** @return the patterns {@code #minecraft:pattern_item/<name>} lists (what a banner pattern item gives at a loom) */
-    public static java.util.List<BannerPattern> tag(String tag) {
-        java.util.List<BannerPattern> out = new java.util.ArrayList<BannerPattern>();
+    public static List<BannerPattern> tag(String tag) {
+        List<BannerPattern> out = new ArrayList<BannerPattern>();
         for (String id : RegistryTags.members("banner_pattern", tag, true)) {
             BannerPattern p = legacy(id);
             if (p != null) {

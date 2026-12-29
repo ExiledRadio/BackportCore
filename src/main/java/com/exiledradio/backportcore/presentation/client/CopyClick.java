@@ -1,13 +1,21 @@
 package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.command.SeedCommand;
+import com.exiledradio.backportcore.presentation.CopyToClipboard;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiChat;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.event.ClickEvent;
 import net.minecraftforge.client.event.ClientChatEvent;
+import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+
+import org.lwjgl.input.Mouse;
 
 /**
  * 1.15's {@code COPY_TO_CLIPBOARD} click action, which 1.12.2 lacks. Two ways in:
@@ -39,15 +47,15 @@ public final class CopyClick {
 
     /** A left click on a copy_to_clipboard component in the chat screen, before 1.12.2's handler logs it as unknown. */
     @SubscribeEvent
-    public void onMouse(net.minecraftforge.client.event.GuiScreenEvent.MouseInputEvent.Pre event) {
-        net.minecraft.util.text.event.ClickEvent.Action copy = com.exiledradio.backportcore.presentation.CopyToClipboard.ACTION;
-        if (copy == null || !(event.getGui() instanceof net.minecraft.client.gui.GuiChat) || org.lwjgl.input.Mouse.getEventButton() != 0
-                || !org.lwjgl.input.Mouse.getEventButtonState() || GuiScreen.isShiftKeyDown()) {
+    public void onMouse(GuiScreenEvent.MouseInputEvent.Pre event) {
+        ClickEvent.Action copy = CopyToClipboard.ACTION;
+        if (copy == null || !(event.getGui() instanceof GuiChat) || Mouse.getEventButton() != 0
+                || !Mouse.getEventButtonState() || GuiScreen.isShiftKeyDown()) {
             return;
         }
-        net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
-        net.minecraft.util.text.ITextComponent clicked = mc.ingameGUI.getChatGUI().getChatComponent(org.lwjgl.input.Mouse.getX(),
-                org.lwjgl.input.Mouse.getY());
+        Minecraft mc = Minecraft.getMinecraft();
+        ITextComponent clicked = mc.ingameGUI.getChatGUI().getChatComponent(Mouse.getX(),
+                Mouse.getY());
         String text = copied(clicked, copy);
         if (text != null) {
             GuiScreen.setClipboardString(text);
@@ -57,11 +65,11 @@ public final class CopyClick {
     }
 
     /** @return the value to copy if the component's click is copy_to_clipboard, else null */
-    public static String copied(net.minecraft.util.text.ITextComponent component, net.minecraft.util.text.event.ClickEvent.Action copy) {
+    public static String copied(ITextComponent component, ClickEvent.Action copy) {
         if (component == null || copy == null) {
             return null;
         }
-        net.minecraft.util.text.event.ClickEvent click = component.getStyle().getClickEvent();
+        ClickEvent click = component.getStyle().getClickEvent();
         return click != null && click.getAction() == copy ? click.getValue() : null;
     }
 }

@@ -18,6 +18,7 @@ import javax.annotation.Nullable;
 
 import com.exiledradio.backportcore.BackportCore;
 
+import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
@@ -471,7 +472,7 @@ final class Bo3 {
         boolean all;
         boolean solid;
         boolean nonSolid;
-        final Map<net.minecraft.block.Block, List<Integer>> blocks = new HashMap<>();
+        final Map<Block, List<Integer>> blocks = new HashMap<>();
 
         static Matcher of(String[] names, int from) {
             Matcher m = new Matcher();

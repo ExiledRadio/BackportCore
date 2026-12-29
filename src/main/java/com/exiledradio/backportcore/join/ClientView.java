@@ -4,10 +4,12 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.WorldEntries;
 import com.exiledradio.backportcore.enchantment.ModernEnchantments;
 import com.exiledradio.backportcore.recipe.WorldRecipes;
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundEvent;
@@ -29,6 +31,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * What one kind of client that lacks some of this server's registry entries is shown in their place. One is shared by
@@ -74,7 +77,7 @@ public final class ClientView {
     /** By number; only unknown sounds are in it, -1 for none near enough. */
     private final Map<Integer, Integer> sounds = new HashMap<Integer, Integer>();
     private final byte[] biomes = new byte[256];
-    private final Map<Integer, int[]> items = new java.util.concurrent.ConcurrentHashMap<Integer, int[]>();
+    private final Map<Integer, int[]> items = new ConcurrentHashMap<Integer, int[]>();
 
     ClientView(Kind kind, Set<String> absent) {
         this.kind = kind;
@@ -226,7 +229,7 @@ public final class ClientView {
         if (out == null) {
             out = NearestItems.of(item, damage);
             if (!item(out[0])) {
-                out = new int[] {Item.getIdFromItem(net.minecraft.init.Items.PAPER), 0};
+                out = new int[] {Item.getIdFromItem(Items.PAPER), 0};
             }
             this.items.put(key, out);
         }
@@ -294,7 +297,7 @@ public final class ClientView {
      *         light where this one has it (its chunks hold sky light only then)
      */
     public int dimension(int dim) {
-        if (com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.dimension(dim) != null) {
+        if (PackWorlds.dimension(dim) != null) {
             WorldServer world = DimensionManager.getWorld(dim);
             boolean sky = world == null ? dim != -1 && dim != 1 : world.provider.hasSkyLight();
             return dim >= -1 && dim <= 1 && sky == (dim == 0) ? dim : sky ? 0 : -1;

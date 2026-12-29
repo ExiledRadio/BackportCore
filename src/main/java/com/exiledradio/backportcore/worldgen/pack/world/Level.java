@@ -1,12 +1,15 @@
 package com.exiledradio.backportcore.worldgen.pack.world;
 
 import com.exiledradio.backportcore.worldgen.pack.biome.BiomeSet;
+import com.exiledradio.backportcore.worldgen.pack.biome.ChunkBiomes;
 import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
 import com.exiledradio.backportcore.worldgen.pack.biome.Source;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.feature.Decorator;
 import com.exiledradio.backportcore.worldgen.pack.feature.Features;
+import com.exiledradio.backportcore.worldgen.pack.feature.Region;
+import com.exiledradio.backportcore.worldgen.pack.gen.Numbers;
 import com.exiledradio.backportcore.worldgen.pack.gen.PackData;
 import com.exiledradio.backportcore.worldgen.pack.gen.Settings;
 import com.exiledradio.backportcore.worldgen.pack.gen.Tags;
@@ -15,8 +18,10 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** One dimension as the world's packs describe it: what its chunks are made from. */
 public final class Level {
@@ -29,7 +34,7 @@ public final class Level {
     public final int height;
     final Decorator decorator;
     /** What another mod grows in this world, or null. Set by the host before the first chunk. */
-    public volatile com.exiledradio.backportcore.worldgen.pack.feature.Region.Grower grower;
+    public volatile Region.Grower grower;
     private final Source source;
     /** Null where there is no noise in it. */
     private final Settings settings;
@@ -40,10 +45,10 @@ public final class Level {
     /** The only structure sets it has, or null for all. */
     private final Set<String> sets;
     /** The biomes the terrain threads worked out, which the thread that decorates needs again. */
-    private final com.exiledradio.backportcore.worldgen.pack.biome.ChunkBiomes.Shared shared =
-            new com.exiledradio.backportcore.worldgen.pack.biome.ChunkBiomes.Shared();
+    private final ChunkBiomes.Shared shared =
+            new ChunkBiomes.Shared();
     /** Each thread's, with what it remembers and its scratch arrays: megabytes, so not a thread's for good. */
-    private final Map<Thread, Ground> grounds = new java.util.concurrent.ConcurrentHashMap<Thread, Ground>();
+    private final Map<Thread, Ground> grounds = new ConcurrentHashMap<Thread, Ground>();
 
     /**
      * @param generator the {@code generator} of the dimension's file
@@ -78,7 +83,7 @@ public final class Level {
         }
         this.debug = type.equals("minecraft:debug");
         JsonElement only = type.equals("minecraft:flat") ? generator.getAsJsonObject("settings").get("structure_overrides") : null;
-        this.sets = only == null ? null : new java.util.HashSet<String>(new Tags(data, "worldgen/structure_set").list(only));
+        this.sets = only == null ? null : new HashSet<String>(new Tags(data, "worldgen/structure_set").list(only));
         this.decorator = new Decorator(this.features, this.source);
     }
 
@@ -192,7 +197,7 @@ public final class Level {
     }
 
     /** The heights the terrain has, which structures and features count from. */
-    public com.exiledradio.backportcore.worldgen.pack.gen.Numbers.Heights heights() {
+    public Numbers.Heights heights() {
         return this.ground().heights();
     }
 

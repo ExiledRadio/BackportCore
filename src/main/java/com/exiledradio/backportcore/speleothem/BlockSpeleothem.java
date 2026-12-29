@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.speleothem;
 
+import com.exiledradio.backportcore.presentation.GameVersion;
+import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.waterlog.Waterloggable;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 
@@ -414,7 +416,7 @@ public abstract class BlockSpeleothem extends Block implements Waterloggable {
     }
 
     /** @return how much longer a fall onto a stalagmite's tip counts at these rules: 2.5 from 1.21.5, else 2 */
-    public static float stalagmiteFallOffset(com.exiledradio.backportcore.presentation.GameVersion rules) {
+    public static float stalagmiteFallOffset(GameVersion rules) {
         return rules.isAtLeast("1.21.5") ? STALAGMITE_FALL_OFFSET : STALAGMITE_FALL_OFFSET_1_17;
     }
 
@@ -424,7 +426,7 @@ public abstract class BlockSpeleothem extends Block implements Waterloggable {
         IBlockState state = world.getBlockState(pos);
         if (isSpeleothem(state) && state.getValue(VERTICAL_DIRECTION) == EnumFacing.UP && state.getValue(THICKNESS) == Thickness.TIP) {
             SpeleothemEvents.impale(entity, fallDistance + stalagmiteFallOffset(
-                    com.exiledradio.backportcore.presentation.Presentation.installedNewest()), STALAGMITE_DAMAGE_MULTIPLIER);
+                    Presentation.installedNewest()), STALAGMITE_DAMAGE_MULTIPLIER);
         } else {
             super.onFallenUpon(world, pos, entity, fallDistance);
         }

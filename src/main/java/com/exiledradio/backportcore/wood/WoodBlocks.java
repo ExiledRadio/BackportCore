@@ -21,6 +21,7 @@ import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumFacing;
@@ -362,7 +363,7 @@ public final class WoodBlocks {
 
         @Override
         public Item getItemDropped(IBlockState state, Random rand, int fortune) {
-            return state.getValue(HALF) == EnumDoorHalf.UPPER ? net.minecraft.init.Items.AIR : this.item;
+            return state.getValue(HALF) == EnumDoorHalf.UPPER ? Items.AIR : this.item;
         }
 
         @Override

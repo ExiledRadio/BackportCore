@@ -32,6 +32,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemSword;
 import net.minecraft.util.math.BlockPos;
 
+import java.util.Locale;
+
 /**
  * The vanilla 1.12.2 item nearest to one a client does not know: a block's nearest block, else an item used the same way.
  *
@@ -141,7 +143,7 @@ final class NearestItems {
     }
 
     private static Item tool(String material, Item wood, Item stone, Item iron, Item gold, Item diamond) {
-        String m = material == null ? "" : material.toUpperCase(java.util.Locale.ROOT);
+        String m = material == null ? "" : material.toUpperCase(Locale.ROOT);
         return m.contains("WOOD") ? wood : m.contains("STONE") ? stone : m.contains("GOLD") ? gold : m.contains("DIAMOND") || m.contains("NETHERITE") ? diamond : iron;
     }
 

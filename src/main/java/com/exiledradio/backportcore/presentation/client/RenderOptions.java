@@ -1,17 +1,26 @@
 package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.client.posteffect.CoreShaders;
+import com.exiledradio.backportcore.compat.client.CeleritasVideoPage;
 import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.presentation.VideoSections;
+import com.exiledradio.backportcore.presentation.option.PresentationOption;
+import com.exiledradio.backportcore.render.client.AtlasPadding;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiIngame;
+import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiVideoSettings;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.init.MobEffects;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.RenderGameOverlayEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.fml.client.FMLClientHandler;
@@ -58,9 +67,9 @@ public final class RenderOptions {
      *         ({@link com.exiledradio.backportcore.presentation.VideoSections#OPTIFINE_HAS}): the option is not on
      *         Video Settings then, and OptiFine's setting does the drawing
      */
-    static boolean leftToOptiFine(com.exiledradio.backportcore.presentation.option.PresentationOption option) {
+    static boolean leftToOptiFine(PresentationOption option) {
         return FMLClientHandler.instance().hasOptifine()
-                && com.exiledradio.backportcore.presentation.VideoSections.optiFineHas(option.id());
+                && VideoSections.optiFineHas(option.id());
     }
 
     // ---- P26: Cloud Distance (1.21.6) ----
@@ -68,7 +77,7 @@ public final class RenderOptions {
     /** @return the cloud distance in blocks (a pack's 26.4 clouds without the option: its default), or -1 while 1.12.2's clouds stand */
     static int cloudBlocks() {
         return Presentation.CLOUD_RANGE.isShown() ? (int) Math.round(Presentation.CLOUD_RANGE.get()) * 16
-                : com.exiledradio.backportcore.client.posteffect.CoreShaders.cloudFaces() ? 128 * 16 : -1;
+                : CoreShaders.cloudFaces() ? 128 * 16 : -1;
     }
 
     /**
@@ -100,8 +109,8 @@ public final class RenderOptions {
         }
         GlStateManager.matrixMode(GL11.GL_MODELVIEW);
         Entity viewer = mc.getRenderViewEntity();
-        boolean blind = viewer instanceof net.minecraft.entity.EntityLivingBase
-                && ((net.minecraft.entity.EntityLivingBase) viewer).isPotionActive(MobEffects.BLINDNESS);
+        boolean blind = viewer instanceof EntityLivingBase
+                && ((EntityLivingBase) viewer).isPotionActive(MobEffects.BLINDNESS);
         if (!blind && GL11.glGetInteger(GL11.GL_FOG_MODE) == GL11.GL_LINEAR) {
             // 26.3's DarknessFogEnvironment: the clouds' fog end, like the world's, goes to 15 blocks with Darkness.
             float darkness = ModernLightmap.darkness(mc.getRenderPartialTicks());
@@ -279,9 +288,9 @@ public final class RenderOptions {
     }
 
     private static void filteringChanged() {
-        net.minecraft.client.gui.GuiScreen screen = Minecraft.getMinecraft().currentScreen;
-        if (screen instanceof net.minecraft.client.gui.GuiVideoSettings
-                || screen != null && com.exiledradio.backportcore.compat.client.CeleritasVideoPage.SCREEN.equals(screen.getClass().getName())) {
+        GuiScreen screen = Minecraft.getMinecraft().currentScreen;
+        if (screen instanceof GuiVideoSettings
+                || screen != null && CeleritasVideoPage.SCREEN.equals(screen.getClass().getName())) {
             filteringPending = true;
             return;
         }
@@ -298,7 +307,7 @@ public final class RenderOptions {
     private static void applyFiltering() {
         filteringPending = false;
         applyAnisotropy();
-        com.exiledradio.backportcore.render.client.AtlasPadding.optionChanged();
+        AtlasPadding.optionChanged();
     }
 
     /** Forge event handlers; public for the event bus. */
@@ -306,8 +315,8 @@ public final class RenderOptions {
 
         /** Video Settings closing: a Texture Filtering change made on it applies now. */
         @SubscribeEvent
-        public void onGuiOpen(net.minecraftforge.client.event.GuiOpenEvent event) {
-            if (filteringPending && !(event.getGui() instanceof net.minecraft.client.gui.GuiVideoSettings)) {
+        public void onGuiOpen(GuiOpenEvent event) {
+            if (filteringPending && !(event.getGui() instanceof GuiVideoSettings)) {
                 applyFiltering();
             }
         }

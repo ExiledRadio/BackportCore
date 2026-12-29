@@ -15,6 +15,7 @@ import net.minecraft.world.storage.WorldInfo;
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 /**
  * 1.21.5's {@code TestEnvironmentDefinition} ({@code data/<ns>/test_environment/}): what a batch of tests sets up before
@@ -39,7 +40,7 @@ public abstract class TestEnvironment {
 
     /** @return the definition the JSON describes: an id of a registered one, or one written out */
     @Nullable
-    static TestEnvironment read(JsonElement json, java.util.function.Function<ResourceLocation, TestEnvironment> registered) {
+    static TestEnvironment read(JsonElement json, Function<ResourceLocation, TestEnvironment> registered) {
         if (json.isJsonPrimitive()) {
             return registered.apply(new ResourceLocation(json.getAsString()));
         }

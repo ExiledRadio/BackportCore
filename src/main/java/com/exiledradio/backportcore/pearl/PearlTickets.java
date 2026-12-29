@@ -4,7 +4,9 @@ import com.exiledradio.backportcore.BackportCore;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.ForgeChunkManager;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
@@ -52,8 +54,8 @@ public final class PearlTickets {
 
     /** A pearl's tick: the ticket follows it into a new chunk and lasts 40 ticks from now. */
     static void renew(WorldServer world, Entity pearl) {
-        place(world, new ChunkPos(net.minecraft.util.math.MathHelper.floor(pearl.posX) >> 4,
-                net.minecraft.util.math.MathHelper.floor(pearl.posZ) >> 4), pearl.getUniqueID());
+        place(world, new ChunkPos(MathHelper.floor(pearl.posX) >> 4,
+                MathHelper.floor(pearl.posZ) >> 4), pearl.getUniqueID());
     }
 
     /** {@code ServerPlayer.placeEnderPearlTicket}. */
@@ -148,6 +150,6 @@ public final class PearlTickets {
     }
 
     private static boolean loaded(WorldServer world) {
-        return world != null && net.minecraftforge.common.DimensionManager.getWorld(world.provider.getDimension()) == world;
+        return world != null && DimensionManager.getWorld(world.provider.getDimension()) == world;
     }
 }

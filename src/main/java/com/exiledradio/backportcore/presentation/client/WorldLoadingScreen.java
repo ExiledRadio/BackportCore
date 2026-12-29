@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.presentation.client;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.LoadingRevision;
 import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.presentation.SpawnProgress;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 
 import net.minecraft.client.LoadingScreenRenderer;
@@ -18,6 +19,7 @@ import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL15;
@@ -27,6 +29,7 @@ import org.lwjgl.opengl.GLContext;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.nio.FloatBuffer;
 
 /**
  * The world-loading screen. 1.12.2 draws it through {@code Minecraft.loadingScreen} from inside
@@ -80,14 +83,14 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
             firstGridAt = now;
         }
         gridSpanMs = now - firstGridAt;
-        if (com.exiledradio.backportcore.presentation.SpawnProgress.center() == null) {
+        if (SpawnProgress.center() == null) {
             gridBeforeSpawn++;
         }
         int tracked = 0;
-        int r = com.exiledradio.backportcore.presentation.SpawnProgress.GRID_RADIUS;
+        int r = SpawnProgress.GRID_RADIUS;
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
-                if (com.exiledradio.backportcore.presentation.SpawnProgress.status(dx, dz) != null) {
+                if (SpawnProgress.status(dx, dz) != null) {
                     tracked++;
                 }
             }
@@ -164,7 +167,7 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
         this.title = message;
         if (message != null && message.equals(I18n.format("menu.loadingLevel"))) {
             // launchIntegratedServer, right after it starts the server thread: the last world's grid is gone.
-            com.exiledradio.backportcore.presentation.SpawnProgress.loadBegins();
+            SpawnProgress.loadBegins();
             drawnThisLoad = false;
         }
         super.displaySavingString(message);
@@ -293,7 +296,7 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
 
     /** Sets the active unit's texture matrix back to the identity, noting it if it was not. */
     private static void plainTextureMatrix(StringBuilder off, String what) {
-        java.nio.FloatBuffer m = org.lwjgl.BufferUtils.createFloatBuffer(16);
+        FloatBuffer m = BufferUtils.createFloatBuffer(16);
         GL11.glGetFloat(GL11.GL_TEXTURE_MATRIX, m);
         for (int i = 0; i < 16; i++) {
             if (m.get(i) != (i % 5 == 0 ? 1.0F : 0.0F)) {

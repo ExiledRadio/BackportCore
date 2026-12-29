@@ -1,24 +1,42 @@
 package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
+import com.exiledradio.backportcore.presentation.versions.look264.client.OtherPlayersScreen;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiConfirmOpenLink;
 import net.minecraft.client.gui.GuiGameOver;
 import net.minecraft.client.gui.GuiIngameMenu;
+import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.gui.GuiMultiplayer;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiWorldSelection;
+import net.minecraft.client.network.NetworkPlayerInfo;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import java.awt.Desktop;
 import java.net.URI;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 /**
  * The one owner of the pause menu and the death screen: each as vanilla's at the newest installed version
@@ -48,14 +66,14 @@ public final class MenuScreens {
     public void onInit(GuiScreenEvent.InitGuiEvent.Post event) {
         GuiScreen gui = event.getGui();
         if (gui.getClass() == GuiIngameMenu.class && VanillaRevisions.pauseIconRow() && iconSprites()) {
-            List<GuiButton> before = new java.util.ArrayList<GuiButton>(event.getButtonList());
+            List<GuiButton> before = new ArrayList<GuiButton>(event.getButtonList());
             pause262(gui, event.getButtonList());
             remember(gui, before, event.getButtonList());
         } else if (gui.getClass() == GuiIngameMenu.class && VanillaRevisions.pauseFeedback()) {
-            List<GuiButton> before = new java.util.ArrayList<GuiButton>(event.getButtonList());
+            List<GuiButton> before = new ArrayList<GuiButton>(event.getButtonList());
             pause(gui, event.getButtonList());
             remember(gui, before, event.getButtonList());
-        } else if (gui instanceof net.minecraft.client.gui.GuiWorldSelection || gui instanceof net.minecraft.client.gui.GuiMultiplayer) {
+        } else if (gui instanceof GuiWorldSelection || gui instanceof GuiMultiplayer) {
             backForCancel(gui, event.getButtonList());
         } else if (gui instanceof GuiGameOver && VanillaRevisions.hardcoreTitleButton()) {
             Minecraft mc = Minecraft.getMinecraft();
@@ -72,17 +90,17 @@ public final class MenuScreens {
     public static volatile int hardcoreExits;
 
     /** The vanilla and Forge pause-menu buttons Core lays out (Back to Game, Advancements, Statistics, Options, LAN, Quit, Mods). */
-    private static final java.util.Set<Integer> LAID_OUT_IDS = new java.util.HashSet<Integer>(java.util.Arrays.asList(4, 5, 6, 0, 7, 1, MOD_OPTIONS));
+    private static final Set<Integer> LAID_OUT_IDS = new HashSet<Integer>(Arrays.asList(4, 5, 6, 0, 7, 1, MOD_OPTIONS));
     /** The pause menu Core last laid out, and the buttons of it that are Core's layout. */
     private static GuiScreen laidOut;
-    private static final java.util.Set<GuiButton> OURS = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<GuiButton, Boolean>());
+    private static final Set<GuiButton> OURS = Collections.newSetFromMap(new IdentityHashMap<GuiButton, Boolean>());
     /** For the client self-test: how many other mods' buttons the last pause menu moved below Core's layout. */
     public static volatile int movedForeign;
 
     private static void remember(GuiScreen gui, List<GuiButton> before, List<GuiButton> after) {
         laidOut = gui;
         OURS.clear();
-        java.util.Set<GuiButton> old = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<GuiButton, Boolean>());
+        Set<GuiButton> old = Collections.newSetFromMap(new IdentityHashMap<GuiButton, Boolean>());
         old.addAll(before);
         for (GuiButton b : after) {
             if (!old.contains(b) || LAID_OUT_IDS.contains(b.id)) {
@@ -105,8 +123,8 @@ public final class MenuScreens {
         movedForeign = moveForeign(event.getButtonList(), OURS);
     }
 
-    static int moveForeign(List<GuiButton> buttons, java.util.Set<GuiButton> ours) {
-        List<GuiButton> clash = new java.util.ArrayList<GuiButton>();
+    static int moveForeign(List<GuiButton> buttons, Set<GuiButton> ours) {
+        List<GuiButton> clash = new ArrayList<GuiButton>();
         int bottom = Integer.MIN_VALUE;
         for (GuiButton b : buttons) {
             if (ours.contains(b) && b.visible) {
@@ -147,7 +165,7 @@ public final class MenuScreens {
      * words those screens changed are the same keys reworded, which the backports' vanilla text carries.
      */
     static void backForCancel(GuiScreen gui, List<GuiButton> buttons) {
-        if (!Presentation.isAtLeast(com.exiledradio.backportcore.presentation.LookArea.WORDING, "1.20.2")) {
+        if (!Presentation.isAtLeast(LookArea.WORDING, "1.20.2")) {
             return;
         }
         GuiButton cancel = find(buttons, CANCEL_BUTTON);
@@ -169,7 +187,7 @@ public final class MenuScreens {
         hardcoreExits++;
         mc.world.sendQuittingDisconnectingPacket();
         mc.loadWorld(null);
-        mc.displayGuiScreen(new net.minecraft.client.gui.GuiMainMenu());
+        mc.displayGuiScreen(new GuiMainMenu());
     }
 
     static void pause(GuiScreen gui, List<GuiButton> buttons) {
@@ -221,8 +239,8 @@ public final class MenuScreens {
 
     /** @return whether a backport supplies 26.2's Report Bugs and Give Feedback sprites (else the 1.14 text row stays) */
     static boolean iconSprites() {
-        return com.exiledradio.backportcore.presentation.Presentation.asset(BUG_SPRITE) != null
-                && com.exiledradio.backportcore.presentation.Presentation.asset(FEEDBACK_SPRITE) != null;
+        return Presentation.asset(BUG_SPRITE) != null
+                && Presentation.asset(FEEDBACK_SPRITE) != null;
     }
 
     /**
@@ -278,14 +296,14 @@ public final class MenuScreens {
             ICONS.add(new IconAction(I18n.format("menu.reportBugs"), BUG_SPRITE, () -> confirmLink(gui, bugs)));
         }
         ICONS.add(new IconAction(I18n.format("menu.sendFeedback"), FEEDBACK_SPRITE, () -> confirmLink(gui, feedbackLink())));
-        if (com.exiledradio.backportcore.presentation.Presentation.asset(FRIENDS_SPRITE) != null) {
+        if (Presentation.asset(FRIENDS_SPRITE) != null) {
             boolean available = !mc.isDemo();
             IconAction friends = new IconAction(available ? I18n.format("gui.friends.open.tooltip") : null, FRIENDS_SPRITE,
                     () -> unavailable(I18n.format("gui.friends.open.tooltip")));
             friends.enabled = available;
             ICONS.add(friends);
         }
-        if (VanillaRevisions.otherPlayersIcon() && com.exiledradio.backportcore.presentation.Presentation.asset(OTHER_PLAYERS_SPRITE) != null) {
+        if (VanillaRevisions.otherPlayersIcon() && Presentation.asset(OTHER_PLAYERS_SPRITE) != null) {
             // 26.4: Friends, Other Players, Report Bugs, Give Feedback; Other Players opens Core's screen of them, and is
             // inactive (with 26.4's tooltip) in a world nobody else can join.
             IconAction friends = null;
@@ -294,13 +312,13 @@ public final class MenuScreens {
                     friends = a;
                 }
             }
-            List<IconAction> reordered = new java.util.ArrayList<IconAction>();
+            List<IconAction> reordered = new ArrayList<IconAction>();
             if (friends != null) {
                 reordered.add(friends);
             }
             IconAction others = new IconAction(I18n.format("menu.other_players"), OTHER_PLAYERS_SPRITE, () -> mc.displayGuiScreen(
-                    new com.exiledradio.backportcore.presentation.versions.look264.client.OtherPlayersScreen(gui)));
-            if (!com.exiledradio.backportcore.presentation.versions.look264.client.OtherPlayersScreen.available()) {
+                    new OtherPlayersScreen(gui)));
+            if (!OtherPlayersScreen.available()) {
                 others.enabled = false;
                 others.tooltip = I18n.format("menu.other_players.no_players");
             }
@@ -312,7 +330,7 @@ public final class MenuScreens {
             }
             ICONS.clear();
             ICONS.addAll(reordered);
-        } else if (com.exiledradio.backportcore.presentation.Presentation.asset(PLAYER_REPORTING_SPRITE) != null) {
+        } else if (Presentation.asset(PLAYER_REPORTING_SPRITE) != null) {
             IconAction reporting = new IconAction(I18n.format("menu.playerReporting"), PLAYER_REPORTING_SPRITE,
                     () -> unavailable(I18n.format("menu.playerReporting")));
             if (mc.isIntegratedServerRunning() && mc.player != null && !otherPlayers(mc)) {
@@ -335,8 +353,8 @@ public final class MenuScreens {
         if (mc.player.connection == null) {
             return false;
         }
-        java.util.UUID self = mc.player.getUniqueID();
-        for (net.minecraft.client.network.NetworkPlayerInfo info : mc.player.connection.getPlayerInfoMap()) {
+        UUID self = mc.player.getUniqueID();
+        for (NetworkPlayerInfo info : mc.player.connection.getPlayerInfoMap()) {
             if (!self.equals(info.getGameProfile().getId())) {
                 return true;
             }
@@ -350,7 +368,7 @@ public final class MenuScreens {
     }
 
     /** The open pause menu's icon buttons (for their tooltips and the client self-test). */
-    public static final List<IconAction> ICONS = new java.util.ArrayList<IconAction>();
+    public static final List<IconAction> ICONS = new ArrayList<IconAction>();
 
     /**
      * 26.2's {@code SpriteIconButton.CenteredIcon}: a blank 20 by 20 button with a 15 by 15 sprite (one sprite for every
@@ -372,12 +390,12 @@ public final class MenuScreens {
                 return;
             }
             super.drawButton(mc, mouseX, mouseY, partialTicks);
-            mc.getTextureManager().bindTexture(new net.minecraft.util.ResourceLocation(this.sprite));
-            net.minecraft.client.renderer.GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-            net.minecraft.client.renderer.GlStateManager.enableBlend();
-            net.minecraft.client.gui.Gui.drawModalRectWithCustomSizedTexture(this.x + this.width / 2 - 7, this.y + this.height / 2 - 7,
+            mc.getTextureManager().bindTexture(new ResourceLocation(this.sprite));
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            GlStateManager.enableBlend();
+            Gui.drawModalRectWithCustomSizedTexture(this.x + this.width / 2 - 7, this.y + this.height / 2 - 7,
                     0.0F, 0.0F, 15, 15, 15.0F, 15.0F);
-            net.minecraft.client.renderer.GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         }
     }
 
@@ -395,13 +413,13 @@ public final class MenuScreens {
 
     /** The configured Give Feedback link, or Mojang's feedback site when it is empty. */
     static String feedbackLink() {
-        String link = com.exiledradio.backportcore.CoreConfig.presentation.giveFeedbackLink;
+        String link = CoreConfig.presentation.giveFeedbackLink;
         return link == null || link.trim().isEmpty() ? FEEDBACK_URL : link.trim();
     }
 
     /** The configured Report Bugs link, or empty to leave the button out. */
     static String reportBugsLink() {
-        String link = com.exiledradio.backportcore.CoreConfig.presentation.reportBugsLink;
+        String link = CoreConfig.presentation.reportBugsLink;
         return link == null ? "" : link.trim();
     }
 
@@ -424,7 +442,7 @@ public final class MenuScreens {
 
     static void openLink(String url) {
         try {
-            java.awt.Desktop.getDesktop().browse(new URI(url));
+            Desktop.getDesktop().browse(new URI(url));
         } catch (Throwable t) {
             BackportCore.LOGGER.error("Couldn't open link {}", url, t);
         }

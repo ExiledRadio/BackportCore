@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.mcfunction.cmd;
 
 import com.exiledradio.backportcore.brigadier.CommandDispatcher;
+import com.exiledradio.backportcore.brigadier.LiteralMessage;
 import com.exiledradio.backportcore.brigadier.arguments.FloatArgumentType;
 import com.exiledradio.backportcore.brigadier.builder.ArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.builder.LiteralArgumentBuilder;
@@ -51,9 +52,9 @@ public final class TimeCommands {
 
     static final DynamicCommandExceptionType NO_DEFAULT_CLOCK = Errors.dynamic("There is no default clock in dimension %s");
     static final Dynamic2CommandExceptionType WRONG_TIMELINE = new Dynamic2CommandExceptionType(
-            (a, b) -> new com.exiledradio.backportcore.brigadier.LiteralMessage("Timeline " + a + " is not valid for clock " + b));
+            (a, b) -> new LiteralMessage("Timeline " + a + " is not valid for clock " + b));
     static final Dynamic2CommandExceptionType NO_MARKER = new Dynamic2CommandExceptionType(
-            (a, b) -> new com.exiledradio.backportcore.brigadier.LiteralMessage("Time marker " + a + " does not exist for clock " + b));
+            (a, b) -> new LiteralMessage("Time marker " + a + " does not exist for clock " + b));
     static final DynamicCommandExceptionType UNKNOWN_TIMELINE = Errors.dynamic("Unknown timeline: %s");
     static final DynamicCommandExceptionType UNKNOWN_CLOCK = Errors.dynamic("Unknown world clock: %s");
 

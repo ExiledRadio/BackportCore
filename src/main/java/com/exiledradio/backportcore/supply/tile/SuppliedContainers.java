@@ -23,6 +23,7 @@ import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.InventoryHelper;
 import net.minecraft.inventory.InventoryLargeChest;
 import net.minecraft.inventory.ItemStackHelper;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemFood;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.FurnaceRecipes;
@@ -571,7 +572,7 @@ public final class SuppliedContainers {
                             setField(0, burn);
                             setField(1, burn);
                             changed = true;
-                            net.minecraft.item.Item item = fuel.getItem();
+                            Item item = fuel.getItem();
                             fuel.shrink(1);
                             if (fuel.isEmpty()) {
                                 setInventorySlotContents(FUEL, item.getContainerItem(fuel));

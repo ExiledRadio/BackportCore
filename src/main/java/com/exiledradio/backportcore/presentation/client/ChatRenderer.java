@@ -29,6 +29,7 @@ import javax.annotation.Nullable;
 import java.lang.reflect.Field;
 import java.util.Deque;
 import java.util.List;
+import java.util.concurrent.ConcurrentLinkedDeque;
 
 /**
  * The chat as the newest installed version draws it, through patches P13 and P14: 1.12.2's {@code GuiNewChat} with
@@ -47,7 +48,7 @@ public final class ChatRenderer {
     private static Field isScrolled;
     private static boolean broken;
 
-    private static final Deque<ITextComponent> QUEUE = new java.util.concurrent.ConcurrentLinkedDeque<ITextComponent>();
+    private static final Deque<ITextComponent> QUEUE = new ConcurrentLinkedDeque<ITextComponent>();
     private static long lastMessage;
     /** For the client self-test: frames Core's chat drew. */
     public static volatile int frames;

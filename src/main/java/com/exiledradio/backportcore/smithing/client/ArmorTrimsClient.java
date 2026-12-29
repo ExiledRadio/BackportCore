@@ -3,8 +3,10 @@ package com.exiledradio.backportcore.smithing.client;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.registry.PackTrims;
 import com.exiledradio.backportcore.smithing.ArmorTrims;
+import com.exiledradio.backportcore.worn.client.WornEquipment;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.ModelBase;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.renderer.entity.Render;
@@ -16,6 +18,7 @@ import net.minecraft.client.renderer.entity.layers.LayerRenderer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
@@ -23,6 +26,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.client.event.ModelBakeEvent;
+import net.minecraftforge.client.event.RenderLivingEvent;
 import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.common.MinecraftForge;
@@ -36,9 +40,18 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import net.minecraftforge.registries.IRegistryDelegate;
 import org.apache.commons.lang3.tuple.Pair;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+
+import javax.annotation.Nullable;
 
 /**
  * The client half of {@link ArmorTrims}: trims drawn on worn armor and on item icons, and the tooltip lines.
@@ -104,8 +117,8 @@ public final class ArmorTrimsClient {
         if (layers == null) {
             return;
         }
-        java.util.Set<LayerRenderer<?>> followed = java.util.Collections.newSetFromMap(
-                new java.util.IdentityHashMap<LayerRenderer<?>, Boolean>());
+        Set<LayerRenderer<?>> followed = Collections.newSetFromMap(
+                new IdentityHashMap<LayerRenderer<?>, Boolean>());
         for (int i = 0; i < layers.size(); i++) {
             LayerRenderer<?> layer = layers.get(i);
             if (layer instanceof TrimLayer) {
@@ -138,10 +151,10 @@ public final class ArmorTrimsClient {
     }
 
     /** Each renderer's armor layer as last seen: a mod that swaps it later (Mo' Bends, on first render) is followed. */
-    private static final Map<RenderLivingBase<?>, LayerRenderer<?>> SEEN = new java.util.WeakHashMap<RenderLivingBase<?>, LayerRenderer<?>>();
+    private static final Map<RenderLivingBase<?>, LayerRenderer<?>> SEEN = new WeakHashMap<RenderLivingBase<?>, LayerRenderer<?>>();
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public void beforeRender(net.minecraftforge.client.event.RenderLivingEvent.Pre<?> event) {
+    public void beforeRender(RenderLivingEvent.Pre<?> event) {
         if (!layersInstalled) {
             return;
         }
@@ -169,7 +182,7 @@ public final class ArmorTrimsClient {
         }
     }
 
-    private static java.lang.reflect.Field layerField;
+    private static Field layerField;
 
     @SuppressWarnings("unchecked")
     private static List<LayerRenderer<?>> layers(RenderLivingBase<?> renderer) {
@@ -186,8 +199,8 @@ public final class ArmorTrimsClient {
 
     /** The texture for a trim on this piece, built on first use ({@link PalettedTexture}). */
     /** Draws the trim of a worn item that is no armor of its own ({@code equippable}), on the posed model of its slot. */
-    public static void drawWorn(net.minecraft.client.renderer.entity.RenderLivingBase<?> renderer, net.minecraft.entity.EntityLivingBase entity,
-                                ItemStack stack, net.minecraft.inventory.EntityEquipmentSlot slot, net.minecraft.client.model.ModelBase model,
+    public static void drawWorn(RenderLivingBase<?> renderer, EntityLivingBase entity,
+                                ItemStack stack, EntityEquipmentSlot slot, ModelBase model,
                                 float limbSwing, float limbSwingAmount, float age, float yaw, float pitch, float scale) {
         ArmorTrims.Trim trim = ArmorTrims.carried(stack);
         if (trim != null) {
@@ -201,7 +214,7 @@ public final class ArmorTrimsClient {
 
     /** @return the texture of a trim on an equipment layer {@code type}, after its asset's {@code trim_overrides} */
     public static ResourceLocation texture(ArmorTrims.Trim trim, ItemStack armor, String type) {
-        ResourceLocation[] t = com.exiledradio.backportcore.worn.client.WornEquipment.trim(trim, armor);
+        ResourceLocation[] t = WornEquipment.trim(trim, armor);
         ResourceLocation pattern = t[0];
         ResourceLocation palette = t[1];
         String path = type.equals("humanoid") ? "models/armor/" + pattern.getPath() : type.equals("humanoid_leggings")
@@ -244,9 +257,9 @@ public final class ArmorTrimsClient {
         }
         // The registered palettes, the packs' (read from their files: this first stitch comes before load complete
         // registers the packs' materials) and the white one a palette stitched nowhere is tinted from.
-        java.util.Map<ResourceLocation, Integer> packs = com.exiledradio.backportcore.datapack.registry.PackTrims.packPalettes();
+        Map<ResourceLocation, Integer> packs = PackTrims.packPalettes();
         Palettes.packColors = packs;
-        java.util.Set<ResourceLocation> palettes = new java.util.LinkedHashSet<ResourceLocation>(ArmorTrims.palettes());
+        Set<ResourceLocation> palettes = new LinkedHashSet<ResourceLocation>(ArmorTrims.palettes());
         palettes.addAll(packs.keySet());
         palettes.add(Palettes.WHITE);
         for (ResourceLocation palette : palettes) {
@@ -267,7 +280,7 @@ public final class ArmorTrimsClient {
     }
 
     /** Other mods' armor icons read at the last bake: {cover, overlap} ({@link IconShapes}). */
-    private static final Map<Item, double[]> FITS = new java.util.HashMap<Item, double[]>();
+    private static final Map<Item, double[]> FITS = new HashMap<Item, double[]>();
 
     /** For the self-tests and trim shots: an armor icon's fit to vanilla's shapes, or null (vanilla's own, or unread). */
     public static double[] iconFit(Item item) {
@@ -387,7 +400,7 @@ public final class ArmorTrimsClient {
     }
 
     /** @return the sprite stitched under this name, or null (the atlas answers its missing sprite for any other) */
-    @javax.annotation.Nullable
+    @Nullable
     static TextureAtlasSprite stitched(ResourceLocation name) {
         TextureMap map = Minecraft.getMinecraft().getTextureMapBlocks();
         TextureAtlasSprite s = map.getAtlasSprite(name.toString());

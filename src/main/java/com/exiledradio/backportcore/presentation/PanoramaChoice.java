@@ -1,8 +1,10 @@
 package com.exiledradio.backportcore.presentation;
 
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.Loader;
 
 import javax.annotation.Nullable;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -119,15 +121,15 @@ public final class PanoramaChoice {
     }
 
     /** @return {@code config/backportcore/panorama/}, where a modpack can put the custom panorama's faces */
-    public static java.io.File folder() {
-        return new java.io.File(new java.io.File(net.minecraftforge.fml.common.Loader.instance().getConfigDir(), "backportcore"), "panorama");
+    public static File folder() {
+        return new File(new File(Loader.instance().getConfigDir(), "backportcore"), "panorama");
     }
 
     /** @return true when {@link #folder()} has all six faces ({@code panorama_0.png} to {@code panorama_5.png}) */
     public static boolean folderHasFaces() {
-        java.io.File dir = folder();
+        File dir = folder();
         for (int i = 0; i < 6; i++) {
-            if (!new java.io.File(dir, "panorama_" + i + ".png").isFile()) {
+            if (!new File(dir, "panorama_" + i + ".png").isFile()) {
                 return false;
             }
         }

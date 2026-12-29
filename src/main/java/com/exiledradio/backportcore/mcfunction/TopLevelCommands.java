@@ -138,7 +138,7 @@ public final class TopLevelCommands {
     private static boolean familyOwn(ICommand c) {
         return c.getClass().getName().startsWith("com.exiledradio.") && !c.getClass().getName().startsWith("com.exiledradio.backportcore.")
                 && c.getClass().getSuperclass().getName().matches("net\\.minecraft\\.command\\.(server\\.)?Command\\w+")
-                && c.getClass().getSuperclass() != net.minecraft.command.CommandBase.class;
+                && c.getClass().getSuperclass() != CommandBase.class;
     }
 
     static boolean vanillaOrForge(ICommand c) {

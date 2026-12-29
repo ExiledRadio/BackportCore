@@ -8,6 +8,7 @@ import net.minecraft.util.ResourceLocation;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Tile entity ids that follow their blocks' renames (patch P97, {@code TileEntity.create}).
@@ -24,7 +25,7 @@ public final class TileIds {
 
     private static volatile Map<String, String> renames = Collections.emptyMap();
     /** By the id a tile is renamed to: what its data needs on the way (today's sherd names to the owner's items). */
-    private static volatile Map<String, java.util.function.Consumer<NBTTagCompound>> fixes = Collections.emptyMap();
+    private static volatile Map<String, Consumer<NBTTagCompound>> fixes = Collections.emptyMap();
     /** For the self-test and the log. */
     public static volatile int renamed;
 
@@ -39,8 +40,8 @@ public final class TileIds {
     }
 
     /** A tile renamed to {@code to} has its data passed to {@code fix} first. */
-    public static synchronized void fix(ResourceLocation to, java.util.function.Consumer<NBTTagCompound> fix) {
-        Map<String, java.util.function.Consumer<NBTTagCompound>> next = new HashMap<String, java.util.function.Consumer<NBTTagCompound>>(fixes);
+    public static synchronized void fix(ResourceLocation to, Consumer<NBTTagCompound> fix) {
+        Map<String, Consumer<NBTTagCompound>> next = new HashMap<String, Consumer<NBTTagCompound>>(fixes);
         next.put(to.toString(), fix);
         fixes = Collections.unmodifiableMap(next);
     }
@@ -63,7 +64,7 @@ public final class TileIds {
         String to = map.get(id.indexOf(':') < 0 ? "minecraft:" + id : id);
         if (to != null) {
             nbt.setString("id", to);
-            java.util.function.Consumer<NBTTagCompound> f = fixes.get(to);
+            Consumer<NBTTagCompound> f = fixes.get(to);
             if (f != null) {
                 f.accept(nbt);
             }

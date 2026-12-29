@@ -2,6 +2,8 @@ package com.exiledradio.backportcore.presentation;
 
 import com.exiledradio.backportcore.CoreConfig;
 
+import java.util.Locale;
+
 /**
  * The parts of the game's look and feel that can be turned off one by one, back to 1.12.2's, from Core's Look &amp; Feel
  * page ({@code CoreConfig.lookAndFeel}). Each resolves at its own version ({@link Presentation#newest(LookArea)}): the
@@ -113,7 +115,7 @@ public enum LookArea {
      *         (blocks, items, mobs) textures
      */
     public static LookArea ofAsset(String path) {
-        String p = path.toLowerCase(java.util.Locale.ROOT);
+        String p = path.toLowerCase(Locale.ROOT);
         if (p.startsWith("textures/gui/title/mojang")) {
             return STARTUP;
         }

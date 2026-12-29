@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -12,6 +13,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 import javax.annotation.Nullable;
+import java.io.File;
+import java.io.FileInputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -20,6 +23,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -134,7 +138,7 @@ public final class JigsawPools {
     /** A feature file ({@code worldgen/placed_feature}, {@code worldgen/feature}), a world's data pack's included; or null. */
     @Nullable
     static JsonObject featureFile(String folder, String id) {
-        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(id);
+        ResourceLocation rl = ResourceIds.of(id);
         JsonObject json = read(folder, rl, ".json");
         return json == null ? readWorld(folder, rl, ".json") : json;
     }
@@ -297,7 +301,7 @@ public final class JigsawPools {
      * restart). Elements and processor lists are not changed once read, so pieces share them; at most 4096 are kept, the
      * least recently read going first.
      */
-    private static final Map<String, JigsawElement> SAVED = new java.util.LinkedHashMap<String, JigsawElement>(256, 0.75F, true) {
+    private static final Map<String, JigsawElement> SAVED = new LinkedHashMap<String, JigsawElement>(256, 0.75F, true) {
         private static final long serialVersionUID = 1L;
 
         @Override
@@ -449,11 +453,11 @@ public final class JigsawPools {
     /** A world data pack's file ({@link WorldFiles}), or null. */
     @Nullable
     private static JsonObject readWorld(String folder, ResourceLocation id, String ext) {
-        java.io.File file = WorldFiles.data(folder, id, ext);
+        File file = WorldFiles.data(folder, id, ext);
         if (file == null) {
             return null;
         }
-        try (Reader reader = new InputStreamReader(new java.io.FileInputStream(file), StandardCharsets.UTF_8)) {
+        try (Reader reader = new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8)) {
             return new JsonParser().parse(reader).getAsJsonObject();
         } catch (Exception e) {
             BackportCore.LOGGER.error("Could not read {}.", file, e);

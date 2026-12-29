@@ -3,8 +3,10 @@ package com.exiledradio.backportcore.asm;
 import net.minecraft.launchwrapper.IClassTransformer;
 import net.minecraft.launchwrapper.Launch;
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
@@ -351,7 +353,7 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
                 AbstractInsnNode sent = null;
                 for (AbstractInsnNode insn : broken == null ? new AbstractInsnNode[0] : broken.instructions.toArray()) {
                     if (put == null && insn.getOpcode() == Opcodes.PUTFIELD
-                            && ((org.objectweb.asm.tree.FieldInsnNode) insn).owner.equals("net/minecraft/network/play/server/SPacketBlockChange")) {
+                            && ((FieldInsnNode) insn).owner.equals("net/minecraft/network/play/server/SPacketBlockChange")) {
                         put = insn;
                     } else if (put != null && insn instanceof MethodInsnNode
                             && Asm.named(((MethodInsnNode) insn).name, "sendPacket", "func_147359_a")) {
@@ -551,11 +553,11 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
      * keeps the plain view.
      */
     private static int fluidViews(MethodNode m) {
-        org.objectweb.asm.Type[] args = org.objectweb.asm.Type.getArgumentTypes(m.desc);
+        Type[] args = Type.getArgumentTypes(m.desc);
         int slot = (m.access & Opcodes.ACC_STATIC) == 0 ? 1 : 0;
         int fluidSlot = -1;
         String fluidType = null;
-        for (org.objectweb.asm.Type t : args) {
+        for (Type t : args) {
             String d = t.getDescriptor();
             if (d.equals(STATE) || d.equals("Lnet/minecraft/block/material/Material;")) {
                 fluidSlot = slot;

@@ -9,13 +9,18 @@ import com.exiledradio.backportcore.brigadier.builder.ArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.builder.LiteralArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.context.CommandContext;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
+import com.exiledradio.backportcore.brigadier.exceptions.DynamicCommandExceptionType;
 import com.exiledradio.backportcore.brigadier.exceptions.SimpleCommandExceptionType;
 import com.exiledradio.backportcore.mcfunction.Errors;
+import com.exiledradio.backportcore.mcfunction.ModernStats;
+import com.exiledradio.backportcore.mcfunction.ScoreSync;
 import com.exiledradio.backportcore.mcfunction.Source;
 import com.exiledradio.backportcore.mcfunction.arg.EntityArg;
 import com.exiledradio.backportcore.mcfunction.arg.Ids;
 import com.exiledradio.backportcore.mcfunction.arg.Misc;
 import com.exiledradio.backportcore.mcfunction.arg.Objectives;
+import com.exiledradio.backportcore.mcfunction.arg.Selector;
+import com.exiledradio.backportcore.mcfunction.arg.Teams;
 import com.exiledradio.backportcore.mcfunction.arg.Things;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
 
@@ -37,12 +42,14 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.text.event.HoverEvent;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.WorldSavedData;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -64,7 +71,7 @@ import static com.exiledradio.backportcore.mcfunction.cmd.Commands.msg;
 public final class ScoreCommands {
 
     static final SimpleCommandExceptionType EXISTS = Errors.simple("An objective already exists by that name");
-    static final com.exiledradio.backportcore.brigadier.exceptions.DynamicCommandExceptionType BAD_CRITERION = Errors.dynamic("Unknown criterion '%s'");
+    static final DynamicCommandExceptionType BAD_CRITERION = Errors.dynamic("Unknown criterion '%s'");
     static final SimpleCommandExceptionType NOT_TRIGGER = Errors.simple("That objective is not a 'trigger' objective");
     static final SimpleCommandExceptionType ONLY_TRIGGER = Errors.simple("You can only trigger objectives that are 'trigger' type");
     static final SimpleCommandExceptionType LOCKED = Errors.simple("You cannot trigger this objective yet");
@@ -72,7 +79,7 @@ public final class ScoreCommands {
     static final SimpleCommandExceptionType DISPLAY_EMPTY = Errors.simple("Nothing changed. That display slot is already empty");
     static final SimpleCommandExceptionType SWAP_SAME = Errors.simple("Can't swap a score with itself");
     static final SimpleCommandExceptionType DIVIDE_ZERO = Errors.simple("Can't divide by zero");
-    static final com.exiledradio.backportcore.brigadier.exceptions.DynamicCommandExceptionType UNKNOWN_TEAM = Errors.dynamic("Unknown team '%s'");
+    static final DynamicCommandExceptionType UNKNOWN_TEAM = Errors.dynamic("Unknown team '%s'");
 
     private ScoreCommands() {
     }
@@ -163,7 +170,7 @@ public final class ScoreCommands {
             case "custom": {
                 String id = strip(value);
                 // today's statistics 1.12.2 never kept: Core keeps them (ModernStats)
-                String added = com.exiledradio.backportcore.mcfunction.ModernStats.legacyId(id);
+                String added = ModernStats.legacyId(id);
                 if (added != null) {
                     return added;
                 }
@@ -176,7 +183,7 @@ public final class ScoreCommands {
                     return null;
                 }
                 // a block 1.12.2 keeps no statistic for (it has no item: wheat, carrots): Core's (ModernStats)
-                String own = com.exiledradio.backportcore.mcfunction.ModernStats.minedId(b);
+                String own = ModernStats.minedId(b);
                 return own != null ? own : "stat.mineBlock." + b.getRegistryName().toString().replace(':', '.');
             }
             case "crafted":
@@ -303,7 +310,7 @@ public final class ScoreCommands {
         @Override
         public void markDirty() {
             super.markDirty();
-            com.exiledradio.backportcore.mcfunction.ScoreSync.changed();
+            ScoreSync.changed();
         }
 
         /** Every objective's extras, as clients draw them. */
@@ -439,7 +446,7 @@ public final class ScoreCommands {
                             if (s.entity == null) {
                                 throw Errors.NOT_ENTITY.create();
                             }
-                            return join(ctx, java.util.Collections.singletonList(com.exiledradio.backportcore.mcfunction.arg.Selector.holderName(s.entity)));
+                            return join(ctx, Collections.singletonList(Selector.holderName(s.entity)));
                         })
                         .then(argument("members", EntityArg.holder(true)).executes(ctx -> join(ctx, EntityArg.holders(ctx, "members"))))))
                 .then(literal("leave").then(argument("members", EntityArg.holder(true)).executes(ctx -> {
@@ -463,7 +470,7 @@ public final class ScoreCommands {
     private static int join(CommandContext<Source> ctx, Collection<String> names) throws CommandSyntaxException {
         String team = ctx.getArgument("team", String.class);
         Scoreboard b = Objectives.board(ctx.getSource());
-        ScorePlayerTeam t = com.exiledradio.backportcore.mcfunction.arg.Teams.find(b, ctx.getSource().server, team);
+        ScorePlayerTeam t = Teams.find(b, ctx.getSource().server, team);
         if (t == null) {
             throw UNKNOWN_TEAM.create(team);
         }
@@ -500,7 +507,7 @@ public final class ScoreCommands {
     /** An objective as today's feedback names it: its display name in brackets, its own name on hovering. */
     private static ITextComponent shown(ScoreObjective o) {
         ITextComponent c = new TextComponentString(Commands.bracket(o.getDisplayName()));
-        c.getStyle().setHoverEvent(new net.minecraft.util.text.event.HoverEvent(net.minecraft.util.text.event.HoverEvent.Action.SHOW_TEXT,
+        c.getStyle().setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
                 new TextComponentString(Objectives.name(o))));
         return c;
     }

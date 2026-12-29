@@ -1,6 +1,8 @@
 package com.exiledradio.backportcore.datapack.dump;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.catalog.Catalog;
+import com.exiledradio.backportcore.catalog.Entry;
 import com.exiledradio.backportcore.tag.Tag;
 import com.exiledradio.backportcore.tag.TagRegistry;
 import com.exiledradio.backportcore.tag.Tags;
@@ -15,12 +17,15 @@ import net.minecraft.advancements.Criterion;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.passive.EntityVillager;
+import net.minecraft.item.ItemMap;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.FurnaceRecipes;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.village.MerchantRecipe;
 import net.minecraft.village.MerchantRecipeList;
 import net.minecraft.world.WorldServer;
@@ -47,6 +52,7 @@ import java.io.Writer;
 import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.BitSet;
 import java.util.Collections;
 import java.util.List;
@@ -67,7 +73,7 @@ import java.util.TreeMap;
  */
 public final class Dumps {
 
-    public static final List<String> KINDS = Collections.unmodifiableList(java.util.Arrays.asList(
+    public static final List<String> KINDS = Collections.unmodifiableList(Arrays.asList(
             "recipes", "loot", "tags", "trades", "advancements", "catalog"));
 
     /** Loot rolls per table, and the seed they start from. */
@@ -204,7 +210,7 @@ public final class Dumps {
         }
         StringBuilder sb = new StringBuilder();
         sb.append(s.getItem().getRegistryName()).append('@');
-        if (s.getItem() instanceof net.minecraft.item.ItemMap) {
+        if (s.getItem() instanceof ItemMap) {
             // A map's metadata is its map number, which depends on how many maps the world has made.
             sb.append('#');
         } else {
@@ -243,7 +249,7 @@ public final class Dumps {
             }
             if (gson != null) {
                 try {
-                    out.addAll(java.util.Arrays.asList(PRETTY.toJson(new JsonParser().parse(gson.toJson(table))).split("\n")));
+                    out.addAll(Arrays.asList(PRETTY.toJson(new JsonParser().parse(gson.toJson(table))).split("\n")));
                 } catch (RuntimeException e) {
                     out.add("could not write as JSON: " + e);
                 }
@@ -438,16 +444,16 @@ public final class Dumps {
     /** Every row of the block and item catalog, and the release table, as Core loaded them. */
     static List<String> catalog() {
         List<String> out = new ArrayList<String>();
-        for (com.exiledradio.backportcore.catalog.Catalog.Version v : com.exiledradio.backportcore.catalog.Catalog.versions()) {
+        for (Catalog.Version v : Catalog.versions()) {
             out.add("version " + v.text + " data " + v.dataVersion + " format " + v.format);
         }
-        for (com.exiledradio.backportcore.catalog.Entry e : com.exiledradio.backportcore.catalog.Catalog.blocks()) {
+        for (Entry e : Catalog.blocks()) {
             out.add("block " + e.row());
         }
-        for (com.exiledradio.backportcore.catalog.Entry e : com.exiledradio.backportcore.catalog.Catalog.items()) {
+        for (Entry e : Catalog.items()) {
             out.add("item " + e.row());
         }
-        for (com.exiledradio.backportcore.catalog.Catalog.Rename r : com.exiledradio.backportcore.catalog.Catalog.renames()) {
+        for (Catalog.Rename r : Catalog.renames()) {
             out.add("rename " + r.dataVersion + " " + r.from + " -> " + r.to);
         }
         return out;
@@ -462,10 +468,10 @@ public final class Dumps {
             sb.append(a.getId());
             sb.append(" | parent ").append(a.getParent() == null ? "-" : a.getParent().getId());
             if (a.getDisplay() != null) {
-                net.minecraft.util.text.ITextComponent title = a.getDisplay().getTitle();
+                ITextComponent title = a.getDisplay().getTitle();
                 sb.append(" | ").append(a.getDisplay().getFrame().getName()).append(' ')
-                        .append(title instanceof net.minecraft.util.text.TextComponentTranslation
-                                ? ((net.minecraft.util.text.TextComponentTranslation) title).getKey() : title.getUnformattedText());
+                        .append(title instanceof TextComponentTranslation
+                                ? ((TextComponentTranslation) title).getKey() : title.getUnformattedText());
             }
             List<String> criteria = new ArrayList<String>();
             for (Map.Entry<String, Criterion> c : a.getCriteria().entrySet()) {
@@ -475,7 +481,7 @@ public final class Dumps {
             sb.append(" | criteria ").append(criteria);
             List<String> reqs = new ArrayList<String>();
             for (String[] or : a.getRequirements()) {
-                List<String> any = new ArrayList<String>(java.util.Arrays.asList(or));
+                List<String> any = new ArrayList<String>(Arrays.asList(or));
                 Collections.sort(any);
                 reqs.add(String.join("|", any));
             }

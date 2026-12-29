@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.recipe.book.client;
 
+import com.exiledradio.backportcore.presentation.VanillaRevisions;
+
 import net.minecraft.client.gui.toasts.GuiToast;
 import net.minecraft.client.gui.toasts.IToast;
 import net.minecraft.client.renderer.GlStateManager;
@@ -59,7 +61,7 @@ public final class RecipeUnlockToast implements IToast {
         ItemStack[] pair = this.shown.get((int) (delta * (long) this.shown.size() / 5000L % (long) this.shown.size()));
         RenderHelper.enableGUIStandardItemLighting();
         // The block, from the toasts' 1.13 look (a 1.12.2 toast draws the output only).
-        if (com.exiledradio.backportcore.presentation.VanillaRevisions.recipeToastIcon()) {
+        if (VanillaRevisions.recipeToastIcon()) {
             GlStateManager.pushMatrix();
             GlStateManager.scale(0.6F, 0.6F, 1.0F);
             toastGui.getMinecraft().getRenderItem().renderItemAndEffectIntoGUI((EntityLivingBase) null, pair[0], 3, 3);

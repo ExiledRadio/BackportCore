@@ -1,5 +1,8 @@
 package com.exiledradio.backportcore.mechanics;
 
+import com.exiledradio.backportcore.gameevent.GameEvent;
+import com.exiledradio.backportcore.gameevent.GameEventContext;
+import com.exiledradio.backportcore.gameevent.GameEvents;
 import com.exiledradio.backportcore.presentation.Presentation;
 
 import net.minecraft.block.Block;
@@ -76,8 +79,8 @@ public final class PistonRules {
      */
     private static void breakEffects(Block block, World world, BlockPos pos, IBlockState state) {
         if (!world.isRemote) {
-            com.exiledradio.backportcore.gameevent.GameEvents.emit(world, com.exiledradio.backportcore.gameevent.GameEvent.BLOCK_DESTROY,
-                    pos, com.exiledradio.backportcore.gameevent.GameEventContext.of(state));
+            GameEvents.emit(world, GameEvent.BLOCK_DESTROY,
+                    pos, GameEventContext.of(state));
         } else if (!(block instanceof BlockFire) && !state.getMaterial().isLiquid() && breakEffectsOn()) {
             // Not for water or lava: 26.x's liquids have no break sound (SoundType.EMPTY) and no break particles,
             // where 1.12.2's would play the default stone sound.

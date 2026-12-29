@@ -19,6 +19,7 @@ import net.minecraftforge.common.util.INBTSerializable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import javax.annotation.Nullable;
@@ -52,7 +53,7 @@ public interface NbtCodec<T> {
     NbtCodec<ItemStack> ITEM_STACK = of(v -> v.writeToNBT(new NBTTagCompound()), n -> new ItemStack((NBTTagCompound) n));
 
     /** A codec from two functions. */
-    static <T> NbtCodec<T> of(final java.util.function.Function<T, NBTBase> write, final java.util.function.Function<NBTBase, T> read) {
+    static <T> NbtCodec<T> of(final Function<T, NBTBase> write, final Function<NBTBase, T> read) {
         return new NbtCodec<T>() {
             @Override
             public NBTBase write(T value) {

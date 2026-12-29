@@ -1,10 +1,15 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.OrderedSteps;
 
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.entity.Entity;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+import net.minecraft.world.WorldProvider;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -12,6 +17,8 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 import java.util.List;
+
+import javax.annotation.Nullable;
 
 /**
  * One ordered pipeline for the fog: each version's change to fog color, density and distance runs in version
@@ -68,14 +75,14 @@ public final class FogPipeline {
 
     /** The sunrise glow as vanilla (and the steps before) left it; {@code rgba} is null when there is none now. */
     public static final class Sunrise {
-        public final net.minecraft.world.WorldProvider provider;
+        public final WorldProvider provider;
         public final float celestialAngle;
         public final float partialTicks;
         /** Red, green, blue and alpha (0 to 1), a copy: change it in place, or set it null for no glow. */
-        @javax.annotation.Nullable
+        @Nullable
         public float[] rgba;
 
-        Sunrise(net.minecraft.world.WorldProvider provider, float celestialAngle, float partialTicks, @javax.annotation.Nullable float[] rgba) {
+        Sunrise(WorldProvider provider, float celestialAngle, float partialTicks, @Nullable float[] rgba) {
             this.provider = provider;
             this.celestialAngle = celestialAngle;
             this.partialTicks = partialTicks;
@@ -84,9 +91,9 @@ public final class FogPipeline {
     }
 
     /** P24: the sunrise glow after every step's {@link Step#sunrise}; vanilla's own array when no step changes it. */
-    @javax.annotation.Nullable
-    public static float[] sunriseColors(net.minecraft.world.WorldProvider provider, float angle, float partialTicks,
-                                        @javax.annotation.Nullable float[] vanilla) {
+    @Nullable
+    public static float[] sunriseColors(WorldProvider provider, float angle, float partialTicks,
+                                        @Nullable float[] vanilla) {
         List<Step> steps = STEPS.steps();
         if (steps.isEmpty()) {
             return vanilla;
@@ -103,7 +110,7 @@ public final class FogPipeline {
     public static int cloudTicks(int vanilla) {
         for (Step step : STEPS.steps()) {
             if (step.cloudsFollowWorldTime()) {
-                net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
+                Minecraft mc = Minecraft.getMinecraft();
                 return mc.world == null ? vanilla : (int) (mc.world.getTotalWorldTime() % 2147483647L);
             }
         }
@@ -112,14 +119,14 @@ public final class FogPipeline {
 
     /** The sky color as vanilla (and the steps before) left it. */
     public static final class Sky {
-        public final net.minecraft.world.World world;
+        public final World world;
         public final Entity entity;
         public final float partialTicks;
         public double red;
         public double green;
         public double blue;
 
-        Sky(net.minecraft.world.World world, Entity entity, float partialTicks, net.minecraft.util.math.Vec3d color) {
+        Sky(World world, Entity entity, float partialTicks, Vec3d color) {
             this.world = world;
             this.entity = entity;
             this.partialTicks = partialTicks;
@@ -131,18 +138,18 @@ public final class FogPipeline {
 
     /** The cloud height as vanilla (and the steps before) left it. */
     public static final class Clouds {
-        public final net.minecraft.world.WorldProvider provider;
+        public final WorldProvider provider;
         public float height;
 
-        Clouds(net.minecraft.world.WorldProvider provider, float height) {
+        Clouds(WorldProvider provider, float height) {
             this.provider = provider;
             this.height = height;
         }
     }
 
     /** P15/P16: the sky color after every step's {@link Step#sky}; vanilla's own when no step changes it. */
-    public static net.minecraft.util.math.Vec3d skyColor(net.minecraft.world.World world, Entity entity, float partialTicks,
-                                                       net.minecraft.util.math.Vec3d vanilla) {
+    public static Vec3d skyColor(World world, Entity entity, float partialTicks,
+                                                       Vec3d vanilla) {
         List<Step> steps = STEPS.steps();
         if (steps.isEmpty()) {
             return vanilla;
@@ -154,11 +161,11 @@ public final class FogPipeline {
         if (s.red == vanilla.x && s.green == vanilla.y && s.blue == vanilla.z) {
             return vanilla;
         }
-        return new net.minecraft.util.math.Vec3d(s.red, s.green, s.blue);
+        return new Vec3d(s.red, s.green, s.blue);
     }
 
     /** P15: the cloud height after every step's {@link Step#clouds}. */
-    public static float cloudHeight(net.minecraft.world.WorldProvider provider, float vanilla) {
+    public static float cloudHeight(WorldProvider provider, float vanilla) {
         List<Step> steps = STEPS.steps();
         if (steps.isEmpty()) {
             return vanilla;
@@ -191,7 +198,7 @@ public final class FogPipeline {
         return movesClouds;
     }
 
-    private static final OrderedSteps<Step> STEPS = new OrderedSteps<Step>(com.exiledradio.backportcore.presentation.LookArea.SKY);
+    private static final OrderedSteps<Step> STEPS = new OrderedSteps<Step>(LookArea.SKY);
 
     /** Adds a step of {@code version} ("1.13"); steps run oldest version first, then in the order added. */
     public static void add(String version, String name, Step step) {

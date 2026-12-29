@@ -9,7 +9,9 @@ import net.minecraft.util.math.MathHelper;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
+import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GLContext;
 
@@ -116,11 +118,11 @@ final class Frame {
         }
         int program = ShaderProgram.current();
         this.reverse.use();
-        this.reverse.sampler("D", GL11.glGetInteger(org.lwjgl.opengl.GL13.GL_ACTIVE_TEXTURE) - org.lwjgl.opengl.GL13.GL_TEXTURE0);
+        this.reverse.sampler("D", GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE) - GL13.GL_TEXTURE0);
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.depth);
         this.reversed.bind();
         Chain.draw(1.0F, 1.0F);
-        org.lwjgl.opengl.GL20.glUseProgram(program);
+        GL20.glUseProgram(program);
         this.reversedNow = true;
         return this.reversed.texture;
     }

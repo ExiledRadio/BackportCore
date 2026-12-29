@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.shared;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.creative.CreativePlacement;
 import com.exiledradio.backportcore.ownership.BlockOwnership;
+import com.exiledradio.backportcore.shared.campfire.CampfireContent;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 
 import net.minecraft.block.Block;
@@ -146,7 +147,7 @@ public final class SharedBlocks {
     /** @return true if Core registers this path ({@code backportcore:<path>}) in this game */
     public static boolean registers(String path) {
         if ("campfire".equals(path)) {
-            return com.exiledradio.backportcore.shared.campfire.CampfireContent.active();
+            return CampfireContent.active();
         }
         return "sea_pickle".equals(path) ? pickleActive : woodActive && woodNames().contains(path);
     }
@@ -179,8 +180,8 @@ public final class SharedBlocks {
         }
         woodActive = woodLegacy == null;
         pickleActive = pickleLegacy == null;
-        com.exiledradio.backportcore.shared.campfire.CampfireContent.setActive(campfireLegacy == null);
-        com.exiledradio.backportcore.shared.campfire.CampfireContent.initNetwork();
+        CampfireContent.setActive(campfireLegacy == null);
+        CampfireContent.initNetwork();
 
         // Core 1.5.0's table, for the group an older backport still registers: V&P owned the wood blocks (Update
         // Aquatic only ever copied them), Update Aquatic the sea pickle.

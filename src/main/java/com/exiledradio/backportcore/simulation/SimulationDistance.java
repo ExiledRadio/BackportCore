@@ -1,9 +1,12 @@
 package com.exiledradio.backportcore.simulation;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.presentation.Presentation;
 
+import com.google.common.base.Predicate;
 import com.google.common.collect.AbstractIterator;
+import com.google.common.collect.ImmutableSetMultimap;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.player.EntityPlayer;
@@ -13,18 +16,26 @@ import net.minecraft.server.management.PlayerChunkMap;
 import net.minecraft.server.management.PlayerChunkMapEntry;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
+import java.lang.ref.WeakReference;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Iterator;
 import java.util.List;
+
+import javax.annotation.Nullable;
 
 /**
  * 1.18's Simulation Distance on 1.12.2's server: entities, block entities, block ticks, random ticks and natural
@@ -90,7 +101,7 @@ public final class SimulationDistance {
     public static void fromClient(int chunks) {
         fromClient = chunks;
         if (!dedicated) {
-            MinecraftServer server = net.minecraftforge.fml.common.FMLCommonHandler.instance().getMinecraftServerInstance();
+            MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
             int want = chunks <= 0 ? 0 : Math.max(2, chunks);
             if (server != null && server.isSinglePlayer() && want != distance) {
                 BackportCore.LOGGER.info("Changing simulation distance to {}", want);
@@ -104,7 +115,7 @@ public final class SimulationDistance {
         dedicated = server.isDedicatedServer();
         if (dedicated) {
             // Core's simulation.forceOnServers: the distance without a 1.18+ backport (off by default).
-            boolean on = Presentation.newest().isAtLeast("1.18") || com.exiledradio.backportcore.CoreConfig.simulation.forceOnServers;
+            boolean on = Presentation.newest().isAtLeast("1.18") || CoreConfig.simulation.forceOnServers;
             int d = on ? Math.max(2, DedicatedProperties.simulationDistance(server)) : 0;
             String test = selfTest();
             if (d > 0 && test != null) {
@@ -123,9 +134,9 @@ public final class SimulationDistance {
     }
 
     /** @return the {@code <modid>.selftest} system property a loaded mod's self-test run sets (the family's convention), or null */
-    @javax.annotation.Nullable
+    @Nullable
     private static String selfTest() {
-        for (net.minecraftforge.fml.common.ModContainer mod : net.minecraftforge.fml.common.Loader.instance().getActiveModList()) {
+        for (ModContainer mod : Loader.instance().getActiveModList()) {
             String key = mod.getModId() + ".selftest";
             if (System.getProperty(key) != null) {
                 return key;
@@ -148,18 +159,18 @@ public final class SimulationDistance {
         if (world.provider.getDimensionType().shouldLoadSpawn() && world.isSpawnChunk(cx, cz)) {
             return true;
         }
-        com.google.common.collect.ImmutableSetMultimap<ChunkPos, ?> forced = persistentChunks(world);
+        ImmutableSetMultimap<ChunkPos, ?> forced = persistentChunks(world);
         return !forced.isEmpty() && forced.containsKey(new ChunkPos(cx, cz));
     }
 
     /** One world's force-loaded chunks as read at one world time. */
     private static final class Forced {
-        final java.lang.ref.WeakReference<World> world;
+        final WeakReference<World> world;
         final long time;
-        final com.google.common.collect.ImmutableSetMultimap<ChunkPos, ?> chunks;
+        final ImmutableSetMultimap<ChunkPos, ?> chunks;
 
-        Forced(World world, long time, com.google.common.collect.ImmutableSetMultimap<ChunkPos, ?> chunks) {
-            this.world = new java.lang.ref.WeakReference<World>(world);
+        Forced(World world, long time, ImmutableSetMultimap<ChunkPos, ?> chunks) {
+            this.world = new WeakReference<World>(world);
             this.time = time;
             this.chunks = chunks;
         }
@@ -173,7 +184,7 @@ public final class SimulationDistance {
      * tick while new terrain's water and lava wait): 69 of 127 seconds of a flying server's tick (Spark, 2026-11-28).
      * The answer is an immutable snapshot, so one per tick is the same answer.
      */
-    private static com.google.common.collect.ImmutableSetMultimap<ChunkPos, ?> persistentChunks(World world) {
+    private static ImmutableSetMultimap<ChunkPos, ?> persistentChunks(World world) {
         long time = world.getTotalWorldTime();
         Forced f = forced;
         if (f == null || f.time != time || f.world.get() != world) {
@@ -210,8 +221,8 @@ public final class SimulationDistance {
         if (!loaded || !applies(world)) {
             return loaded;
         }
-        int cx = net.minecraft.util.math.MathHelper.floor(entity.posX) >> 4;
-        int cz = net.minecraft.util.math.MathHelper.floor(entity.posZ) >> 4;
+        int cx = MathHelper.floor(entity.posX) >> 4;
+        int cz = MathHelper.floor(entity.posZ) >> 4;
         if (near(world, cx, cz, distance) || entity.isBeingRidden() && hasPlayerPassenger(entity)) {
             return true;
         }
@@ -307,7 +318,7 @@ public final class SimulationDistance {
     /** Set (as a system property) by P46 when {@code updateBlocks}' lightning check goes through {@link #lightning}. */
     public static final String LIGHTNING_HOOKED = "backportcore.p46.lightning";
 
-    private static java.lang.reflect.Field entries;
+    private static Field entries;
     private static boolean entriesBroken;
     /** For the self-test: chunks the list took that 1.12.2's 128 blocks would have left out. */
     public static volatile int fartherChunks;
@@ -361,9 +372,9 @@ public final class SimulationDistance {
     }
 
     /** 1.12.2's {@code PlayerChunkMap.NOT_SPECTATOR} (private there). */
-    private static final com.google.common.base.Predicate<EntityPlayerMP> NOT_SPECTATOR = new com.google.common.base.Predicate<EntityPlayerMP>() {
+    private static final Predicate<EntityPlayerMP> NOT_SPECTATOR = new Predicate<EntityPlayerMP>() {
         @Override
-        public boolean apply(@javax.annotation.Nullable EntityPlayerMP player) {
+        public boolean apply(@Nullable EntityPlayerMP player) {
             return player != null && !player.isSpectator();
         }
     };
@@ -391,7 +402,7 @@ public final class SimulationDistance {
         if (entry != null && entry.hasPlayerMatchingInRange(128.0D, NOT_SPECTATOR)) {
             return true;
         }
-        com.google.common.collect.ImmutableSetMultimap<ChunkPos, ?> forced = persistentChunks(world);
+        ImmutableSetMultimap<ChunkPos, ?> forced = persistentChunks(world);
         return !forced.isEmpty() && forced.containsKey(chunk.getPos());
     }
 

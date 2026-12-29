@@ -24,6 +24,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Supplier;
 
 /**
  * The supplied blocks with a tile entity, and the torches (Core 1.6.0): which class each shape is, each tile's id, and
@@ -237,7 +238,7 @@ public final class SuppliedTiles {
         return c == null ? MapColor.STONE : c;
     }
 
-    private static java.util.function.Supplier<SuppliedSigns.Tile> supplier(@Nullable Kind kind) {
+    private static Supplier<SuppliedSigns.Tile> supplier(@Nullable Kind kind) {
         Class<? extends TileEntity> c = kind == null ? SuppliedSigns.TileTrails.class : kind.tile;
         return () -> {
             try {

@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -97,12 +98,12 @@ public final class BlockTable {
 
     /** Every state of every block, in today's order. */
     public static List<State> states() {
-        List<State> out = new java.util.ArrayList<State>();
+        List<State> out = new ArrayList<State>();
         for (String id : OWN.keySet()) {
-            List<Map<String, String>> all = new java.util.ArrayList<Map<String, String>>();
+            List<Map<String, String>> all = new ArrayList<Map<String, String>>();
             all.add(new TreeMap<String, String>());
             for (Map.Entry<String, List<String>> e : VALUES.get(id).entrySet()) {
-                List<Map<String, String>> more = new java.util.ArrayList<Map<String, String>>();
+                List<Map<String, String>> more = new ArrayList<Map<String, String>>();
                 for (Map<String, String> before : all) {
                     for (String value : e.getValue()) {
                         Map<String, String> props = new TreeMap<String, String>(before);

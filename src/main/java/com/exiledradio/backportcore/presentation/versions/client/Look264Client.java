@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.presentation.versions.client;
 
+import com.exiledradio.backportcore.presentation.Feature;
+import com.exiledradio.backportcore.presentation.Features;
 import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.client.FogPipeline;
@@ -8,9 +10,12 @@ import com.exiledradio.backportcore.presentation.versions.look264.client.OtherPl
 import com.exiledradio.backportcore.presentation.versions.look264.client.PlayerMutes;
 
 import net.minecraft.block.material.Material;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.gui.recipebook.GuiButtonRecipeTab;
 import net.minecraft.client.gui.recipebook.GuiRecipeBook;
@@ -19,6 +24,9 @@ import net.minecraft.client.gui.recipebook.RecipeBookPage;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.entity.Entity;
+import net.minecraft.init.MobEffects;
+import net.minecraft.init.SoundEvents;
 import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.client.event.GuiScreenEvent;
@@ -80,11 +88,11 @@ public final class Look264Client {
     }
 
     /** Whether the fog where this camera is has the sky's own color, so no fog color counts. */
-    public static boolean improved(net.minecraft.entity.Entity entity, net.minecraft.block.state.IBlockState state) {
+    public static boolean improved(Entity entity, IBlockState state) {
         Minecraft mc = Minecraft.getMinecraft();
         return Look264.IMPROVED_FOG.isShown() && Look264.IMPROVED_FOG.get() && mc.world != null && entity != null
                 && mc.world.provider.isSurfaceWorld() && state.getMaterial() != Material.WATER && state.getMaterial() != Material.LAVA
-                && (mc.player == null || !mc.player.isPotionActive(net.minecraft.init.MobEffects.BLINDNESS));
+                && (mc.player == null || !mc.player.isPotionActive(MobEffects.BLINDNESS));
     }
 
     // ---- Other Players ---------------------------------------------------------------------------------------------
@@ -98,7 +106,7 @@ public final class Look264Client {
         while (OTHER_PLAYERS.isPressed()) {
             // No look gate before Core 1.5.0's features: DEFAULT keeps the key on at any look.
             if (mc.currentScreen == null && OtherPlayersScreen.available()
-                    && com.exiledradio.backportcore.presentation.Features.on(com.exiledradio.backportcore.presentation.Feature.OTHER_PLAYERS, () -> true)) {
+                    && Features.on(Feature.OTHER_PLAYERS, () -> true)) {
                 mc.displayGuiScreen(new OtherPlayersScreen(null));
             }
         }
@@ -107,7 +115,7 @@ public final class Look264Client {
     // ---- Repeat Recipe ---------------------------------------------------------------------------------------------
 
     static boolean repeatShown() {
-        return com.exiledradio.backportcore.presentation.Features.on(com.exiledradio.backportcore.presentation.Feature.REPEAT_RECIPE, LookArea.INVENTORY);
+        return Features.on(Feature.REPEAT_RECIPE, LookArea.INVENTORY);
     }
 
     @SubscribeEvent
@@ -151,8 +159,8 @@ public final class Look264Client {
                 return false;
             }
             mc.playerController.func_194338_a(mc.player.openContainer.windowId, recipe, max, mc.player);
-            mc.getSoundHandler().playSound(net.minecraft.client.audio.PositionedSoundRecord.getMasterRecord(
-                    net.minecraft.init.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            mc.getSoundHandler().playSound(PositionedSoundRecord.getMasterRecord(
+                    SoundEvents.UI_BUTTON_CLICK, 1.0F));
             return true;
         } catch (IllegalAccessException e) {
             return false;
@@ -163,7 +171,7 @@ public final class Look264Client {
 
     private static boolean searchFocused(GuiRecipeBook book) {
         try {
-            net.minecraft.client.gui.GuiTextField f = (net.minecraft.client.gui.GuiTextField) SEARCH.get(book);
+            GuiTextField f = (GuiTextField) SEARCH.get(book);
             return f != null && f.isFocused();
         } catch (IllegalAccessException e) {
             return false;

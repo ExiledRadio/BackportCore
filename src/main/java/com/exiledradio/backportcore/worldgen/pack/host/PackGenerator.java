@@ -11,6 +11,7 @@ import com.exiledradio.backportcore.terrain.DecorationSource;
 import com.exiledradio.backportcore.terrain.ModernGeneration;
 import com.exiledradio.backportcore.terrain.TerrainSource;
 import com.exiledradio.backportcore.terrain.WorldHeights;
+import com.exiledradio.backportcore.waterlog.Waterlogging;
 import com.exiledradio.backportcore.worldgen.FeatureSource;
 import com.exiledradio.backportcore.worldgen.UndergroundBiomes;
 import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
@@ -42,6 +43,8 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
 import net.minecraft.world.gen.IChunkGenerator;
+import net.minecraft.world.gen.structure.MapGenStructure;
+import net.minecraft.world.gen.structure.StructureStart;
 import net.minecraftforge.event.ForgeEventFactory;
 import net.minecraftforge.event.terraingen.PopulateChunkEvent;
 import net.minecraftforge.event.terraingen.TerrainGen;
@@ -52,6 +55,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
@@ -62,6 +66,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
 
 /**
  * Makes the chunks of a dimension as the world's data packs describe it. {@link #generateChunk} gives a chunk with its
@@ -76,10 +81,10 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
     final WorldServer world;
     final Level level;
     /** The ids of the biomes this dimension can have. */
-    private final Set<String> possible = new java.util.HashSet<String>();
+    private final Set<String> possible = new HashSet<String>();
     private final Pipeline pipeline;
     /** Every one whose world is open. */
-    private static final Set<PackGenerator> OPEN = new java.util.LinkedHashSet<PackGenerator>();
+    private static final Set<PackGenerator> OPEN = new LinkedHashSet<PackGenerator>();
     /** What the waiting chunks of every dimension take. */
     private static final AtomicLong WAITING = new AtomicLong();
     private volatile long counted;
@@ -112,7 +117,7 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         this.world = world;
         this.dimension = dimension;
         this.level = level;
-        for (com.exiledradio.backportcore.worldgen.pack.biome.PackBiome b : level.possible()) {
+        for (PackBiome b : level.possible()) {
             this.possible.add(b.id);
         }
         this.biomes = biomes;
@@ -180,8 +185,8 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
     }
 
     /** The game's own structures here, each with what names a start of its. Since 1.9.0. */
-    public java.util.Map<net.minecraft.world.gen.structure.MapGenStructure, java.util.function.Function<net.minecraft.world.gen.structure.StructureStart, String>> structures() {
-        return this.structures == null ? java.util.Collections.emptyMap() : this.structures.named();
+    public Map<MapGenStructure, Function<StructureStart, String>> structures() {
+        return this.structures == null ? Collections.emptyMap() : this.structures.named();
     }
 
     /** Null in a world without structures. */
@@ -388,12 +393,12 @@ public final class PackGenerator implements IChunkGenerator, ModernGeneration, D
         synchronized (this.water) {
             wet = this.water.remove(key(chunk.x, chunk.z));
         }
-        if (wet == null || !com.exiledradio.backportcore.waterlog.Waterlogging.isAvailable()) {
+        if (wet == null || !Waterlogging.isAvailable()) {
             return;
         }
         for (BlockPos pos : wet) {
             // No updates: one at the chunk's edge would load, and so make, the next chunk.
-            com.exiledradio.backportcore.waterlog.Waterlogging.setWater(this.world, pos, true, 2 | 16);
+            Waterlogging.setWater(this.world, pos, true, 2 | 16);
         }
     }
 

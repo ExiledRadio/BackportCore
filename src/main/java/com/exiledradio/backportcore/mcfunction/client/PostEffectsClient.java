@@ -1,10 +1,14 @@
 package com.exiledradio.backportcore.mcfunction.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.client.modernpacks.PackItems;
 import com.exiledradio.backportcore.client.posteffect.CoreShaders;
 import com.exiledradio.backportcore.client.posteffect.OutlineChain;
 import com.exiledradio.backportcore.client.posteffect.PackEffects;
+import com.exiledradio.backportcore.datapack.client.LoreText;
 import com.exiledradio.backportcore.mcfunction.PostEffects;
+import com.exiledradio.backportcore.worn.client.GearLayer;
+import com.exiledradio.backportcore.worn.client.WornEquipment;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.EntityRenderer;
@@ -82,10 +86,10 @@ public final class PostEffectsClient {
     public static void init() {
         MinecraftForge.EVENT_BUS.register(new PostEffectsClient());
         CoreShaders.init();
-        MinecraftForge.EVENT_BUS.register(com.exiledradio.backportcore.client.modernpacks.PackItems.class);
-        MinecraftForge.EVENT_BUS.register(com.exiledradio.backportcore.datapack.client.LoreText.class);
-        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.worn.client.WornEquipment());
-        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.worn.client.GearLayer.Events());
+        MinecraftForge.EVENT_BUS.register(PackItems.class);
+        MinecraftForge.EVENT_BUS.register(LoreText.class);
+        MinecraftForge.EVENT_BUS.register(new WornEquipment());
+        MinecraftForge.EVENT_BUS.register(new GearLayer.Events());
         PostEffects.client = ids -> {
             List<String> copy = new ArrayList<String>(ids);
             Minecraft.getMinecraft().addScheduledTask(() -> active = copy);

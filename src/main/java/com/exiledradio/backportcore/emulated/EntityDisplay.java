@@ -15,6 +15,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTPrimitive;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagFloat;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.datasync.DataParameter;
 import net.minecraft.network.datasync.DataSerializers;
@@ -157,7 +158,7 @@ public abstract class EntityDisplay extends Entity {
         float[] m = matrix(this.modern.getTag("transformation"));
         NBTTagList list = new NBTTagList();
         for (float f : m) {
-            list.appendTag(new net.minecraft.nbt.NBTTagFloat(f));
+            list.appendTag(new NBTTagFloat(f));
         }
         out.setTag("m", list);
         out.setString("billboard", this.modern.hasKey("billboard") ? this.modern.getString("billboard") : "fixed");

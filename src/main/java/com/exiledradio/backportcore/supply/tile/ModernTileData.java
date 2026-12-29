@@ -1,13 +1,19 @@
 package com.exiledradio.backportcore.supply.tile;
 
+import com.exiledradio.backportcore.mcfunction.nbt.EntityNbt;
+import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
+import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.structure.ModernItems;
 
+import com.exiledradio.backportcore.structure.SpawnRules;
+import com.exiledradio.backportcore.tag.EntityTypeTag;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
@@ -21,6 +27,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import javax.annotation.Nullable;
@@ -102,9 +109,9 @@ public final class ModernTileData {
     }
 
     private static NBTTagCompound spawned(NBTTagCompound data) {
-        NBTTagCompound mob = com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.toLegacyMob(
+        NBTTagCompound mob = EntityNbt.toLegacyMob(
                 data.hasKey("entity", Constants.NBT.TAG_COMPOUND) ? data.getCompoundTag("entity") : data);
-        com.exiledradio.backportcore.structure.SpawnRules.toLegacy(data, mob);
+        SpawnRules.toLegacy(data, mob);
         return mob;
     }
 
@@ -141,7 +148,7 @@ public final class ModernTileData {
         for (int i = 0; i < bees.tagCount(); i++) {
             NBTTagCompound e = bees.getCompoundTagAt(i).getCompoundTag("EntityData");
             if (e.hasKey("id", Constants.NBT.TAG_STRING)) {
-                net.minecraftforge.fml.common.registry.EntityEntry bee = com.exiledradio.backportcore.tag.EntityTypeTag.legacy(e.getString("id"));
+                EntityEntry bee = EntityTypeTag.legacy(e.getString("id"));
                 if (bee != null) {
                     e.setString("id", bee.getRegistryName().toString());
                 }
@@ -160,7 +167,7 @@ public final class ModernTileData {
             for (int i = 0; i < in.tagCount(); i++) {
                 NBTTagCompound b = in.getCompoundTagAt(i);
                 NBTTagCompound o = new NBTTagCompound();
-                o.setTag("EntityData", com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.toLegacyMob(b.getCompoundTag("entity_data")));
+                o.setTag("EntityData", EntityNbt.toLegacyMob(b.getCompoundTag("entity_data")));
                 o.setInteger("TicksInHive", b.getInteger("ticks_in_hive"));
                 o.setInteger("MinOccupationTicks", b.getInteger("min_ticks_in_hive"));
                 out.appendTag(o);
@@ -213,7 +220,7 @@ public final class ModernTileData {
         }
         ResourceLocation rl = new ResourceLocation(id);
         Item item = ForgeRegistries.ITEMS.containsKey(rl) ? ForgeRegistries.ITEMS.getValue(rl) : null;
-        if (item != null && item != net.minecraft.init.Items.AIR) {
+        if (item != null && item != Items.AIR) {
             return;
         }
         ItemStack legacy = ModernItems.stack(rl.toString());
@@ -297,7 +304,7 @@ public final class ModernTileData {
         if (message instanceof NBTTagString) {
             String s = ((NBTTagString) message).getString();
             if (dataVersion < COMPONENTS_AS_NBT) { // a command's, 0, may be either
-                return readable(s) ? com.exiledradio.backportcore.mcfunction.text.Texts.fallbacks(s) : ITextComponent.Serializer.componentToJson(new TextComponentString(s));
+                return readable(s) ? Texts.fallbacks(s) : ITextComponent.Serializer.componentToJson(new TextComponentString(s));
             }
             return ITextComponent.Serializer.componentToJson(new TextComponentString(s));
         }
@@ -305,7 +312,7 @@ public final class ModernTileData {
             // 1.21.5 wraps each entry of a list of mixed types as {"": entry}.
             return json(((NBTTagCompound) message).getTag(""), dataVersion);
         }
-        JsonElement e = com.exiledradio.backportcore.mcfunction.text.Texts.fallbacks(toJson(message));
+        JsonElement e = Texts.fallbacks(toJson(message));
         String s = e.toString();
         return readable(s) ? s : "\"\"";
     }
@@ -337,7 +344,7 @@ public final class ModernTileData {
             NBTTagList l = (NBTTagList) tag;
             JsonArray a = new JsonArray();
             for (int i = 0; i < l.tagCount(); i++) {
-                a.add(toJson(com.exiledradio.backportcore.mcfunction.nbt.Snbt.unwrap(l.get(i))));
+                a.add(toJson(Snbt.unwrap(l.get(i))));
             }
             return a;
         }

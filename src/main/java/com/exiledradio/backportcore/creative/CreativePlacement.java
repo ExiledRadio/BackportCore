@@ -5,11 +5,13 @@ import com.exiledradio.backportcore.BackportCore;
 import net.minecraft.block.Block;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.enchantment.EnumEnchantmentType;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -179,7 +181,7 @@ public final class CreativePlacement {
                 return;
             }
         }
-        EnumEnchantmentType[] types = java.util.Arrays.copyOf(old, old.length + 1);
+        EnumEnchantmentType[] types = Arrays.copyOf(old, old.length + 1);
         types[old.length] = type;
         tab.setRelevantEnchantmentTypes(types);
     }
@@ -261,7 +263,7 @@ public final class CreativePlacement {
             }
             if (this.block != null) {
                 Item it = Item.getItemFromBlock(this.block);
-                return it == net.minecraft.init.Items.AIR ? null : it;
+                return it == Items.AIR ? null : it;
             }
             return null;
         }

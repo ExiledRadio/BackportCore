@@ -1,49 +1,81 @@
 package com.exiledradio.backportcore.predicate;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.advancement.AdventuringTime;
+import com.exiledradio.backportcore.boat.Boats;
 import com.exiledradio.backportcore.catalog.Catalog;
 import com.exiledradio.backportcore.catalog.Entry;
+import com.exiledradio.backportcore.datapack.PackFiles;
 import com.exiledradio.backportcore.datapack.PackFormat;
+import com.exiledradio.backportcore.datapack.registry.DamageTypes;
 import com.exiledradio.backportcore.locate.BiomeLocate;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.locate.StructureLocate;
+import com.exiledradio.backportcore.mcfunction.arg.Teams;
+import com.exiledradio.backportcore.mcfunction.nbt.EntityNbt;
+import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
+import com.exiledradio.backportcore.structure.DataTags;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.tag.EntityTypeTag;
 import com.exiledradio.backportcore.tag.Tags;
 
+import com.exiledradio.backportcore.waterlog.Waterlogging;
+import com.exiledradio.backportcore.worldgen.pack.host.PackDimension;
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementProgress;
+import net.minecraft.advancements.CriterionProgress;
+import net.minecraft.block.BlockLiquid;
+import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.block.material.Material;
 import net.minecraft.command.CommandBase;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.effect.EntityLightningBolt;
 import net.minecraft.entity.monster.EntitySlime;
+import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.crafting.CraftingManager;
+import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.nbt.NBTException;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTUtil;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.scoreboard.Team;
+import net.minecraft.util.DamageSource;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameType;
+import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 
 /**
  * Today's entity and location predicates, tested on 1.12.2: one reading for loot ({@code entity_properties},
@@ -138,7 +170,7 @@ public final class ModernPredicates {
             case "nbt":
                 // 1.12.2's own NBT, else today's view of it (int-array UUIDs, components, any entity's "data")
                 return nbt(v, CommandBase.entityToNBT(entity))
-                        || nbt(v, com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.read(entity));
+                        || nbt(v, EntityNbt.read(entity));
             case "flags":
                 return flags(v.getAsJsonObject(), entity);
             case "equipment":
@@ -154,11 +186,11 @@ public final class ModernPredicates {
                 return false;
             }
             case "targeted_entity":
-                return entity instanceof net.minecraft.entity.EntityLiving && entity(v, ((net.minecraft.entity.EntityLiving) entity).getAttackTarget(), origin, format);
+                return entity instanceof EntityLiving && entity(v, ((EntityLiving) entity).getAttackTarget(), origin, format);
             case "team": {
                 Team team = entity.getTeam();
                 // a long team name has a short stand-in in 1.12.2's scoreboard (mcfunction.arg.Teams)
-                return com.exiledradio.backportcore.mcfunction.arg.Teams.is(team, v.getAsString());
+                return Teams.is(team, v.getAsString());
             }
             case "player":
                 return entity instanceof EntityPlayer && player(v.getAsJsonObject(), (EntityPlayer) entity, format);
@@ -178,8 +210,8 @@ public final class ModernPredicates {
                     return EntityTests.raider(t, entity);
                 }
                 if ("sheep".equals(type)) {
-                    return entity instanceof net.minecraft.entity.passive.EntitySheep && (!t.has("sheared")
-                            || t.get("sheared").getAsBoolean() == ((net.minecraft.entity.passive.EntitySheep) entity).getSheared());
+                    return entity instanceof EntitySheep && (!t.has("sheared")
+                            || t.get("sheared").getAsBoolean() == ((EntitySheep) entity).getSheared());
                 }
                 return unread("entity type_specific " + type);
             }
@@ -210,7 +242,7 @@ public final class ModernPredicates {
         } else {
             EntityEntry want = EntityTypeTag.legacy(id);
             is = want != null && want.getEntityClass() == entity.getClass()
-                    && com.exiledradio.backportcore.boat.Boats.matches(full(id), entity);
+                    && Boats.matches(full(id), entity);
         }
         return is != not;
     }
@@ -312,9 +344,9 @@ public final class ModernPredicates {
                     }
                     EntityPlayerMP mp = (EntityPlayerMP) player;
                     for (Map.Entry<String, JsonElement> a : e.getValue().getAsJsonObject().entrySet()) {
-                        net.minecraft.advancements.Advancement adv = mp.getServer().getAdvancementManager()
-                                .getAdvancement(new net.minecraft.util.ResourceLocation(full(a.getKey())));
-                        net.minecraft.advancements.AdvancementProgress progress = adv == null ? null : mp.getAdvancements().getProgress(adv);
+                        Advancement adv = mp.getServer().getAdvancementManager()
+                                .getAdvancement(new ResourceLocation(full(a.getKey())));
+                        AdvancementProgress progress = adv == null ? null : mp.getAdvancements().getProgress(adv);
                         if (a.getValue().isJsonPrimitive()) {
                             // An advancement the game does not have is never done.
                             if ((progress != null && progress.isDone()) != a.getValue().getAsBoolean()) {
@@ -322,7 +354,7 @@ public final class ModernPredicates {
                             }
                         } else if (a.getValue().isJsonObject()) {
                             for (Map.Entry<String, JsonElement> c : a.getValue().getAsJsonObject().entrySet()) {
-                                net.minecraft.advancements.CriterionProgress cp = progress == null ? null : progress.getCriterionProgress(c.getKey());
+                                CriterionProgress cp = progress == null ? null : progress.getCriterionProgress(c.getKey());
                                 if ((cp != null && cp.isObtained()) != c.getValue().getAsBoolean()) {
                                     return false;
                                 }
@@ -338,8 +370,8 @@ public final class ModernPredicates {
                         return false;
                     }
                     for (Map.Entry<String, JsonElement> r : e.getValue().getAsJsonObject().entrySet()) {
-                        net.minecraft.item.crafting.IRecipe recipe = net.minecraft.item.crafting.CraftingManager.getRecipe(
-                                new net.minecraft.util.ResourceLocation(full(r.getKey())));
+                        IRecipe recipe = CraftingManager.getRecipe(
+                                new ResourceLocation(full(r.getKey())));
                         boolean known = recipe != null && ((EntityPlayerMP) player).getRecipeBook().isUnlocked(recipe);
                         if (known != r.getValue().getAsBoolean()) {
                             return false;
@@ -386,12 +418,12 @@ public final class ModernPredicates {
      * A damage source predicate: 1.13-1.19.3's flags ({@code is_projectile}, {@code bypasses_armor}, ...), 1.19.4's
      * {@code tags} of damage types, {@code is_direct}, and the direct and source entities. Since 1.9.0.
      */
-    public static boolean damageSource(JsonObject p, @Nullable net.minecraft.util.DamageSource source, @Nullable Vec3d origin,
+    public static boolean damageSource(JsonObject p, @Nullable DamageSource source, @Nullable Vec3d origin,
             @Nullable PackFormat format) {
         if (source == null) {
             return false;
         }
-        for (java.util.Map.Entry<String, JsonElement> e : p.entrySet()) {
+        for (Map.Entry<String, JsonElement> e : p.entrySet()) {
             JsonElement v = e.getValue();
             switch (e.getKey()) {
                 case "direct_entity":
@@ -417,7 +449,7 @@ public final class ModernPredicates {
                         Boolean has = damageFlag(tag.indexOf(':') < 0 ? tag : tag.substring(tag.indexOf(':') + 1), source);
                         if (has == null) {
                             // Any other damage type tag, from Core's 26.3 files and the packs (1.9.0).
-                            has = com.exiledradio.backportcore.datapack.registry.DamageTypes.is(source, tag);
+                            has = DamageTypes.is(source, tag);
                         }
                         if (has != expected) {
                             return false;
@@ -440,7 +472,7 @@ public final class ModernPredicates {
 
     /** @return whether a source has one of today's damage type tags or 1.13's flags, null for one 1.12.2 cannot tell */
     @Nullable
-    private static Boolean damageFlag(String name, net.minecraft.util.DamageSource s) {
+    private static Boolean damageFlag(String name, DamageSource s) {
         switch (name) {
             case "is_projectile":
                 return s.isProjectile();
@@ -472,7 +504,7 @@ public final class ModernPredicates {
     // ---- locations
 
     /** A location predicate at a position. */
-    public static boolean location(JsonObject p, net.minecraft.world.World world, BlockPos pos, @Nullable PackFormat format) {
+    public static boolean location(JsonObject p, World world, BlockPos pos, @Nullable PackFormat format) {
         for (Map.Entry<String, JsonElement> e : p.entrySet()) {
             JsonElement v = e.getValue();
             switch (e.getKey()) {
@@ -534,7 +566,7 @@ public final class ModernPredicates {
         return true;
     }
 
-    private static boolean biome(JsonElement v, net.minecraft.world.World world, BlockPos pos) {
+    private static boolean biome(JsonElement v, World world, BlockPos pos) {
         if (v.isJsonArray()) {
             for (JsonElement e : v.getAsJsonArray()) {
                 if (biome(e, world, pos)) {
@@ -550,22 +582,22 @@ public final class ModernPredicates {
      * @param want a biome id, or a tag with '#'
      * @return true when the block is in it: an underground biome or a modern world's biome at that height, else the column's
      */
-    public static boolean biomeIs(String want, net.minecraft.world.World world, BlockPos pos) {
-        String here = com.exiledradio.backportcore.advancement.AdventuringTime.standingIn(world, pos);
+    public static boolean biomeIs(String want, World world, BlockPos pos) {
+        String here = AdventuringTime.standingIn(world, pos);
         if (want.startsWith("#")) {
-            return com.exiledradio.backportcore.structure.DataTags.members("worldgen/biome", full(want.substring(1))).contains(here)
+            return DataTags.members("worldgen/biome", full(want.substring(1))).contains(here)
                     || Tags.biome(want.substring(1)).contains(world.getBiome(pos)) && columnOnly(world, pos, here);
         }
-        net.minecraft.util.ResourceLocation name = world.getBiome(pos).getRegistryName();
+        ResourceLocation name = world.getBiome(pos).getRegistryName();
         return full(want).equals(here) || name != null && full(want).equals(name.toString()) && columnOnly(world, pos, here);
     }
 
     /** True when the column's own biome is what the block is in, not a cave biome below it. */
-    private static boolean columnOnly(net.minecraft.world.World world, BlockPos pos, String here) {
+    private static boolean columnOnly(World world, BlockPos pos, String here) {
         return here == null || here.equals(BiomeLocate.id(world.getBiome(pos)));
     }
 
-    private static boolean structure(JsonElement v, net.minecraft.world.World world, BlockPos pos) {
+    private static boolean structure(JsonElement v, World world, BlockPos pos) {
         if (!(world instanceof WorldServer)) {
             return false;
         }
@@ -587,7 +619,7 @@ public final class ModernPredicates {
             for (String m : members) {
                 if (legacyStructure(m) != null || StructureLocate.isInside(world, m, pos) != null) {
                     testable = true;
-                    if (structure(new com.google.gson.JsonPrimitive(m), world, pos)) {
+                    if (structure(new JsonPrimitive(m), world, pos)) {
                         return true;
                     }
                 }
@@ -606,7 +638,7 @@ public final class ModernPredicates {
     }
 
     /** 26.1's structure tags, for a pack that names one without its own file. */
-    private static final Map<String, String[]> STRUCTURE_TAGS = new java.util.HashMap<String, String[]>();
+    private static final Map<String, String[]> STRUCTURE_TAGS = new HashMap<String, String[]>();
 
     static {
         STRUCTURE_TAGS.put("minecraft:village", new String[] {"minecraft:village_plains", "minecraft:village_desert", "minecraft:village_savanna",
@@ -635,12 +667,12 @@ public final class ModernPredicates {
     /** @return the structures a tag holds: a data pack's file, a backport's /locate tag, or 26.1's own */
     private static Set<String> structureTag(String tag, Set<String> seen) {
         String id = full(tag);
-        Set<String> out = new java.util.LinkedHashSet<String>();
+        Set<String> out = new LinkedHashSet<String>();
         if (!seen.add(id)) {
             return out;
         }
-        List<String> entries = new java.util.ArrayList<String>();
-        com.exiledradio.backportcore.datapack.PackFiles.Found file = com.exiledradio.backportcore.datapack.PackFiles.find(
+        List<String> entries = new ArrayList<String>();
+        PackFiles.Found file = PackFiles.find(
                 new String[] {"tags/worldgen/structure", "tags/worldgen/structures", "tags/worldgen/configured_structure_feature"}, id);
         JsonObject json = file != null && file.json.isJsonObject() ? file.json.getAsJsonObject() : null;
         if (json != null && json.has("values") && json.get("values").isJsonArray()) {
@@ -666,7 +698,7 @@ public final class ModernPredicates {
     private static void addBuiltIn(String id, List<String> entries) {
         String[] builtIn = STRUCTURE_TAGS.get(id);
         if (builtIn != null) {
-            entries.addAll(java.util.Arrays.asList(builtIn));
+            entries.addAll(Arrays.asList(builtIn));
         }
         entries.addAll(StructureLocate.members(id));
     }
@@ -683,8 +715,8 @@ public final class ModernPredicates {
             if (!e.canBeCollidedWith() || e instanceof EntityPlayer && ((EntityPlayer) e).isSpectator()) {
                 continue;
             }
-            net.minecraft.util.math.AxisAlignedBB box = e.getEntityBoundingBox().grow(e.getCollisionBorderSize());
-            net.minecraft.util.math.RayTraceResult hit = box.calculateIntercept(eye, end);
+            AxisAlignedBB box = e.getEntityBoundingBox().grow(e.getCollisionBorderSize());
+            RayTraceResult hit = box.calculateIntercept(eye, end);
             double d = box.contains(eye) ? 0.0D : hit == null ? -1.0D : eye.squareDistanceTo(hit.hitVec);
             if (d >= 0.0D && d < nearest) {
                 nearest = d;
@@ -740,7 +772,7 @@ public final class ModernPredicates {
             case "minecraft:the_end":
                 return "the_end";
             default:
-                com.exiledradio.backportcore.worldgen.pack.host.PackDimension pack = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.dimension(full(id));
+                PackDimension pack = PackWorlds.dimension(full(id));
                 return pack == null ? id : pack.slot().getName();
         }
     }
@@ -801,7 +833,7 @@ public final class ModernPredicates {
 
     /** @return true when a block id (today's or the block's own) names this state's block. Since 1.9.0. */
     public static boolean isBlock(String id, IBlockState state, @Nullable PackFormat format) {
-        net.minecraft.util.ResourceLocation own = state.getBlock().getRegistryName();
+        ResourceLocation own = state.getBlock().getRegistryName();
         return own != null && own.toString().equals(full(id)) || sameBlock(id, state, format);
     }
 
@@ -811,8 +843,8 @@ public final class ModernPredicates {
      */
     public static boolean state(JsonObject props, IBlockState state) {
         for (Map.Entry<String, JsonElement> e : props.entrySet()) {
-            net.minecraft.block.properties.IProperty<?> prop = null;
-            for (net.minecraft.block.properties.IProperty<?> p : state.getPropertyKeys()) {
+            IProperty<?> prop = null;
+            for (IProperty<?> p : state.getPropertyKeys()) {
                 if (p.getName().equals(e.getKey())) {
                     prop = p;
                 }
@@ -844,15 +876,15 @@ public final class ModernPredicates {
     }
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    private static String valueName(net.minecraft.block.properties.IProperty prop, Comparable value) {
+    private static String valueName(IProperty prop, Comparable value) {
         return prop.getName(value);
     }
 
     /** The entities each lightning bolt struck, while it lives (kept by {@link com.exiledradio.backportcore.advancement.ModernTriggers}). */
-    public static final Map<Entity, Set<Entity>> STRUCK = Collections.synchronizedMap(new java.util.WeakHashMap<Entity, Set<Entity>>());
+    public static final Map<Entity, Set<Entity>> STRUCK = Collections.synchronizedMap(new WeakHashMap<Entity, Set<Entity>>());
 
     private static boolean lightning(JsonObject t, Entity entity, @Nullable Vec3d origin, @Nullable PackFormat format) {
-        if (!(entity instanceof net.minecraft.entity.effect.EntityLightningBolt)) {
+        if (!(entity instanceof EntityLightningBolt)) {
             return false;
         }
         if (t.has("blocks_set_on_fire")) {
@@ -885,8 +917,8 @@ public final class ModernPredicates {
         return false;
     }
 
-    private static boolean fluid(JsonObject p, net.minecraft.world.World world, BlockPos pos) {
-        IBlockState state = com.exiledradio.backportcore.waterlog.Waterlogging.fluidOrReal(world, pos);
+    private static boolean fluid(JsonObject p, World world, BlockPos pos) {
+        IBlockState state = Waterlogging.fluidOrReal(world, pos);
         Material m = state.getMaterial();
         String have = m == Material.WATER ? "water" : m == Material.LAVA ? "lava" : "";
         for (Map.Entry<String, JsonElement> e : p.entrySet()) {
@@ -919,7 +951,7 @@ public final class ModernPredicates {
 
     /** @return 1.12.2's level: 0 a source, 1 to 7 ever lower, 8 and up falling */
     private static int level(IBlockState state) {
-        return state.getPropertyKeys().contains(net.minecraft.block.BlockLiquid.LEVEL) ? state.getValue(net.minecraft.block.BlockLiquid.LEVEL) : 0;
+        return state.getPropertyKeys().contains(BlockLiquid.LEVEL) ? state.getValue(BlockLiquid.LEVEL) : 0;
     }
 
     /** 26.4's {@code source} and {@code level} (8 a source or falling, 1 the lowest); {@code falling} is 26.3's and before. */
@@ -927,7 +959,7 @@ public final class ModernPredicates {
         for (Map.Entry<String, JsonElement> e : props.entrySet()) {
             JsonElement want = e.getValue();
             if (e.getKey().equals("level")) {
-                if (!within(want.isJsonPrimitive() ? new com.google.gson.JsonPrimitive(want.getAsInt()) : want, level == 0 || level > 7 ? 8 : 8 - level)) {
+                if (!within(want.isJsonPrimitive() ? new JsonPrimitive(want.getAsInt()) : want, level == 0 || level > 7 ? 8 : 8 - level)) {
                     return false;
                 }
             } else if (!e.getKey().equals("source") && !e.getKey().equals("falling") || !want.isJsonPrimitive()
@@ -939,7 +971,7 @@ public final class ModernPredicates {
     }
 
     /** Today's rule: a lit campfire up to five blocks below, with nothing solid between. */
-    private static boolean smokey(net.minecraft.world.World world, BlockPos pos) {
+    private static boolean smokey(World world, BlockPos pos) {
         for (int i = 1; i <= 5; i++) {
             IBlockState s = world.getBlockState(pos.down(i));
             String name = String.valueOf(s.getBlock().getRegistryName());
@@ -982,7 +1014,7 @@ public final class ModernPredicates {
     /** @param test today's text, or the same as JSON */
     private static boolean nbt(JsonElement test, NBTTagCompound have) {
         try {
-            return NBTUtil.areNBTEquals(com.exiledradio.backportcore.mcfunction.nbt.Snbt.ofPack(test.isJsonPrimitive() ? test.getAsString() : test.toString()), have, true);
+            return NBTUtil.areNBTEquals(Snbt.ofPack(test.isJsonPrimitive() ? test.getAsString() : test.toString()), have, true);
         } catch (NBTException e) {
             return unread("nbt that does not read");
         }

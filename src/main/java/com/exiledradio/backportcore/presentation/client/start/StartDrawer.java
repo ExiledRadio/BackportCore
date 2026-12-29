@@ -7,6 +7,7 @@ import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 
+import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.BufferedReader;
 import java.io.FileNotFoundException;
@@ -365,7 +366,7 @@ final class StartDrawer {
 
     /** Green while there is room, through yellow, to red; half as bright as it could be. */
     private int memoryColor() {
-        return java.awt.Color.HSBtoRGB((1F - (float) Math.pow(clamp(this.memory), 1.5)) / 3F, 1F, 0.5F) & 0xFFFFFF;
+        return Color.HSBtoRGB((1F - (float) Math.pow(clamp(this.memory), 1.5)) / 3F, 1F, 0.5F) & 0xFFFFFF;
     }
 
     // ---- Textures ----

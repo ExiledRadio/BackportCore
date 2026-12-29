@@ -13,6 +13,7 @@ import com.exiledradio.backportcore.tweak.RecipeTweaks;
 import com.exiledradio.backportcore.tweak.TweakList;
 import com.exiledradio.backportcore.tweak.TweakRecipe;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -30,6 +31,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiConsumer;
 
@@ -116,7 +118,7 @@ public final class MachineRecipes {
         for (int i = 0; i < a.size(); i++) {
             PackRecipes.Pending x = a.get(i);
             PackRecipes.Pending y = b.get(i);
-            if (!x.id.equals(y.id) || !x.json.equals(y.json) || !java.util.Objects.equals(x.format, y.format)) {
+            if (!x.id.equals(y.id) || !x.json.equals(y.json) || !Objects.equals(x.format, y.format)) {
                 return false;
             }
         }
@@ -238,7 +240,7 @@ public final class MachineRecipes {
             NBTTagCompound r = list.getCompoundTagAt(i);
             JsonObject json = new JsonParser().parse(r.getString("json")).getAsJsonObject();
             PackFormat format = r.hasKey("major") ? new PackFormat(r.getInteger("major"), r.getInteger("minor")) : null;
-            next.add(new PackRecipes.Pending(com.exiledradio.backportcore.util.ResourceIds.of(r.getString("id")), json, format));
+            next.add(new PackRecipes.Pending(ResourceIds.of(r.getString("id")), json, format));
         }
         if (!same(next, current)) {
             put(next, (id, why) -> BackportCore.LOGGER.warn("Data pack recipe {} from the server {}.", id, why));

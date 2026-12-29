@@ -1,10 +1,36 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.client.ModernTextures;
+import com.exiledradio.backportcore.compat.client.OtgReplacedBiomeColors;
+import com.exiledradio.backportcore.compat.client.OtgWorldTypeChoice;
+import com.exiledradio.backportcore.creative.client.ModernTabs;
+import com.exiledradio.backportcore.creative.client.SearchTab;
+import com.exiledradio.backportcore.datapack.client.NewWorldPacksClient;
+import com.exiledradio.backportcore.datapack.client.PackResourcesClient;
+import com.exiledradio.backportcore.gamerules.client.GameRulesClient;
+import com.exiledradio.backportcore.locator.client.LocatorBarClient;
+import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.presentation.client.start.ForgeStartScreen;
+import com.exiledradio.backportcore.presentation.option.SliderOption;
+import com.exiledradio.backportcore.presentation.versions.client.CoreLooksClient;
+import com.exiledradio.backportcore.render.client.ChunkRebuildHooks;
+import com.exiledradio.backportcore.render.client.ImprovedTransparency;
+import com.exiledradio.backportcore.settings.client.CreateWorldBiomeWeights;
+import com.exiledradio.backportcore.simulation.SimulationDistance;
+import com.exiledradio.backportcore.sound.client.SoundLevels;
+import com.exiledradio.backportcore.worldgen.pack.host.client.PresetsClient;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
+import net.minecraft.client.resources.IReloadableResourceManager;
+import net.minecraft.client.resources.IResourceManager;
+import net.minecraftforge.client.ClientCommandHandler;
 import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -28,7 +54,7 @@ public final class PresentationClient {
             if (event.phase != TickEvent.Phase.END || ++this.ticks % 20 != 1) {
                 return;
             }
-            boolean dark = com.exiledradio.backportcore.CoreConfig.lookAndFeel.darkTitleBar;
+            boolean dark = CoreConfig.lookAndFeel.darkTitleBar;
             if (this.bar == null && dark) {
                 this.bar = new DarkTitleBar();
             }
@@ -40,8 +66,8 @@ public final class PresentationClient {
 
     public static void init() {
         // Core's own version-feel pieces' client code (1.4.7), before any backport's.
-        com.exiledradio.backportcore.presentation.versions.client.CoreLooksClient.init();
-        com.exiledradio.backportcore.locator.client.LocatorBarClient.init();
+        CoreLooksClient.init();
+        LocatorBarClient.init();
         MinecraftForge.EVENT_BUS.register(new Events());
         MinecraftForge.EVENT_BUS.register(new LookFeelClient());
         if (System.getProperty("os.name", "").startsWith("Windows")) {
@@ -63,7 +89,7 @@ public final class PresentationClient {
         MinecraftForge.EVENT_BUS.register(new DropSwing());
         MinecraftForge.EVENT_BUS.register(new BorderlessFullscreen.Events());
         MinecraftForge.EVENT_BUS.register(new CreativeOrder());
-        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.creative.client.SearchTab());
+        MinecraftForge.EVENT_BUS.register(new SearchTab());
         MinecraftForge.EVENT_BUS.register(new DebugText.Events());
         MinecraftForge.EVENT_BUS.register(new GameMusic.Events());
         MinecraftForge.EVENT_BUS.register(new MusicClient());
@@ -73,23 +99,23 @@ public final class PresentationClient {
         MinecraftForge.EVENT_BUS.register(new MinecartCamera());
         MinecraftForge.EVENT_BUS.register(new AccessibilityOnboarding());
         SoundDevices.init();
-        com.exiledradio.backportcore.presentation.Presentation.MUSIC_FREQUENCY.onChange(f -> GameMusic.frequencyChanged());
+        Presentation.MUSIC_FREQUENCY.onChange(f -> GameMusic.frequencyChanged());
         MinecraftForge.EVENT_BUS.register(new OptionTooltips());
         MinecraftForge.EVENT_BUS.register(new WorldBackups());
-        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.gamerules.client.GameRulesClient());
+        MinecraftForge.EVENT_BUS.register(new GameRulesClient());
         MinecraftForge.EVENT_BUS.register(new CreateWorldTabs());
-        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.datapack.client.NewWorldPacksClient());
-        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.worldgen.pack.host.client.PresetsClient());
-        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.settings.client.CreateWorldBiomeWeights());
-        com.exiledradio.backportcore.compat.client.OtgReplacedBiomeColors.init();
-        com.exiledradio.backportcore.compat.client.OtgWorldTypeChoice.init();
+        MinecraftForge.EVENT_BUS.register(new NewWorldPacksClient());
+        MinecraftForge.EVENT_BUS.register(new PresetsClient());
+        MinecraftForge.EVENT_BUS.register(new CreateWorldBiomeWeights());
+        OtgReplacedBiomeColors.init();
+        OtgWorldTypeChoice.init();
         MinecraftForge.EVENT_BUS.register(new RenderOptions.Events());
         MinecraftForge.EVENT_BUS.register(new DebugScreen.Events());
         MinecraftForge.EVENT_BUS.register(new SoundChannels.Events());
         MinecraftForge.EVENT_BUS.register(new SoundDistances.Events());
-        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.render.client.ImprovedTransparency());
+        MinecraftForge.EVENT_BUS.register(new ImprovedTransparency());
         MinecraftForge.EVENT_BUS.register(new CopyClick());
-        com.exiledradio.backportcore.datapack.client.PackResourcesClient.register();
+        PackResourcesClient.register();
         MinecraftForge.EVENT_BUS.register(new MenuBackground.Events());
         MinecraftForge.EVENT_BUS.register(new HeaderFooterLayout.Events());
         MinecraftForge.EVENT_BUS.register(new CreditsAndAttributionScreen.Events());
@@ -106,29 +132,29 @@ public final class PresentationClient {
         DebugScreen.init();
         RenderOptions.init();
         // Celeritas's own Video Settings gets a Backport Core page; by name, as a build without its jar leaves the class out.
-        if (net.minecraftforge.fml.common.Loader.isModLoaded("celeritas")) {
+        if (Loader.isModLoaded("celeritas")) {
             try {
                 Class.forName("com.exiledradio.backportcore.compat.client.CeleritasVideoPage").getMethod("register").invoke(null);
             } catch (ReflectiveOperationException | LinkageError e) {
-                com.exiledradio.backportcore.BackportCore.LOGGER.warn("Celeritas: no Backport Core video page: {}", e.toString());
+                BackportCore.LOGGER.warn("Celeritas: no Backport Core video page: {}", e.toString());
             }
         }
-        com.exiledradio.backportcore.presentation.Presentation.EXCLUSIVE_FULLSCREEN.onChange(on -> BorderlessFullscreen.optionChanged(Minecraft.getMinecraft()));
+        Presentation.EXCLUSIVE_FULLSCREEN.onChange(on -> BorderlessFullscreen.optionChanged(Minecraft.getMinecraft()));
         MinecraftForge.EVENT_BUS.register(new DebugScale.Events());
         MinecraftForge.EVENT_BUS.register(new PanoramaCapture.Events());
-        net.minecraftforge.client.ClientCommandHandler.instance.registerCommand(new PanoramaCapture.Command());
+        ClientCommandHandler.instance.registerCommand(new PanoramaCapture.Command());
     }
 
     /** From Core's load-complete event: the backports' vanilla text and assets take effect. */
     public static void loadComplete() {
         Minecraft mc = Minecraft.getMinecraft();
         VanillaAssetPack.afterLoading(mc);
-        com.exiledradio.backportcore.sound.client.SoundLevels.refresh();
-        com.exiledradio.backportcore.client.ModernTextures.afterLoading(mc);
+        SoundLevels.refresh();
+        ModernTextures.afterLoading(mc);
         if (HighContrastPack.active()) {
             HighContrastPack.reloadTextures();
         }
-        com.exiledradio.backportcore.presentation.client.start.ForgeStartScreen.loadComplete();
+        ForgeStartScreen.loadComplete();
         // The game's last resource load ran before the mods: the startup screen fades from here into the title.
         StartupScreen.INSTANCE.onResourceManagerReload(mc.getResourceManager());
     }
@@ -138,23 +164,23 @@ public final class PresentationClient {
      * resource packs screen).
      */
     public static void initLate() {
-        net.minecraft.client.resources.IResourceManager rm = Minecraft.getMinecraft().getResourceManager();
-        if (rm instanceof net.minecraft.client.resources.IReloadableResourceManager) {
-            ((net.minecraft.client.resources.IReloadableResourceManager) rm).registerReloadListener(StartupScreen.INSTANCE);
-            ((net.minecraft.client.resources.IReloadableResourceManager) rm).registerReloadListener(m -> TitleLogo.invalidate());
-            ((net.minecraft.client.resources.IReloadableResourceManager) rm).registerReloadListener(m -> MenuBackground.invalidate());
-            ((net.minecraft.client.resources.IReloadableResourceManager) rm).registerReloadListener(
-                    m -> com.exiledradio.backportcore.creative.client.ModernTabs.invalidateSprites());
+        IResourceManager rm = Minecraft.getMinecraft().getResourceManager();
+        if (rm instanceof IReloadableResourceManager) {
+            ((IReloadableResourceManager) rm).registerReloadListener(StartupScreen.INSTANCE);
+            ((IReloadableResourceManager) rm).registerReloadListener(m -> TitleLogo.invalidate());
+            ((IReloadableResourceManager) rm).registerReloadListener(m -> MenuBackground.invalidate());
+            ((IReloadableResourceManager) rm).registerReloadListener(
+                    m -> ModernTabs.invalidateSprites());
         }
         // Every backport has said its version by now: 1.21.11's leaves, debug key binds and texture filtering.
         VideoLayout.initLeaves(Minecraft.getMinecraft());
-        com.exiledradio.backportcore.render.client.ChunkRebuildHooks.initOption();
+        ChunkRebuildHooks.initOption();
         DebugBindings.register();
         RenderOptions.applyAnisotropy();
         VideoOptions.applyForced(Minecraft.getMinecraft());
         SoundChannels.initLate(Minecraft.getMinecraft());
         SoundDistances.register(Minecraft.getMinecraft());
-        com.exiledradio.backportcore.sound.client.SoundLevels.register(Minecraft.getMinecraft());
+        SoundLevels.register(Minecraft.getMinecraft());
     }
 
     /** Forge event handlers; public for the event bus. */
@@ -166,8 +192,8 @@ public final class PresentationClient {
                 Minecraft mc = Minecraft.getMinecraft();
                 WorldLoadingScreen.install(mc);
                 // 1.18's Simulation Distance reaches the game's own server (IntegratedServer.tickServer).
-                com.exiledradio.backportcore.presentation.option.SliderOption sim = com.exiledradio.backportcore.presentation.Presentation.SIMULATION_DISTANCE;
-                com.exiledradio.backportcore.simulation.SimulationDistance.fromClient(sim.isShown() ? (int) Math.round(sim.get()) : 0);
+                SliderOption sim = Presentation.SIMULATION_DISTANCE;
+                SimulationDistance.fromClient(sim.isShown() ? (int) Math.round(sim.get()) : 0);
                 if (mc.currentScreen instanceof GuiMainMenu) {
                     ClientDefaults.applyOnce(mc);
                 }

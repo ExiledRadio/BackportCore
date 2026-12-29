@@ -2,13 +2,19 @@ package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.locate.BiomeLocate;
 import com.exiledradio.backportcore.locate.StructureLocate;
+import com.exiledradio.backportcore.tag.EntityTypeTag;
 import com.exiledradio.backportcore.terrain.TerrainHeights;
 import com.exiledradio.backportcore.terrain.WorldHeights;
 
+import com.exiledradio.backportcore.util.ResourceIds;
+import com.exiledradio.backportcore.worldgen.FlatWorlds;
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.entity.EnumCreatureType;
@@ -29,8 +35,10 @@ import net.minecraft.world.gen.structure.template.TemplateManager;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.registry.EntityEntry;
 
 import javax.annotation.Nullable;
+import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -300,7 +308,7 @@ public final class DataStructures {
 
     /** Whether a set can start anything in a world; a dimension the packs make has what its generator says. */
     private static boolean in(SetDef set, World world) {
-        return in(set.dimensions, world) && com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.hasSet(world, set.id.toString());
+        return in(set.dimensions, world) && PackWorlds.hasSet(world, set.id.toString());
     }
 
     /** Whether a world has a biome any structure of the set starts in: a pack may have hundreds of sets, each for one of its dozens of dimensions. */
@@ -308,7 +316,7 @@ public final class DataStructures {
         BiomeLocate.Sampler own = world instanceof WorldServer && world.getChunkProvider() != null ? BiomeLocate.sampler((WorldServer) world) : null;
         Set<String> possible = own == null ? null : own.possible();
         for (JigsawDef d : set.structures) {
-            if (com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.canHave(world, d.biomes)
+            if (PackWorlds.canHave(world, d.biomes)
                     && (possible == null || !Collections.disjoint(d.biomes, possible))) {
                 return true;
             }
@@ -318,7 +326,7 @@ public final class DataStructures {
 
     private static boolean in(Set<Integer> dimensions, World world) {
         int number = world.provider.getDimension();
-        return dimensions.contains(number) || com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.generator(world) != null;
+        return dimensions.contains(number) || PackWorlds.generator(world) != null;
     }
 
     /** @return the pack structure sets this world has, in the order they were read. Since 1.9.0. */
@@ -358,7 +366,7 @@ public final class DataStructures {
             return def.placement;
         }
         // Where packs make the worlds, their version of a set of the game's own structures counts.
-        DataPlacement packs = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.placement(set.toString());
+        DataPlacement packs = PackWorlds.placement(set.toString());
         return packs != null ? packs : VANILLA_SETS.get(set);
     }
 
@@ -439,14 +447,14 @@ public final class DataStructures {
      */
     private static List<String> worldgenPacks() {
         List<String> out = new ArrayList<String>();
-        if (!com.exiledradio.backportcore.datapack.PackRepository.active()) {
+        if (!PackRepository.active()) {
             return out;
         }
-        List<com.exiledradio.backportcore.datapack.PackRepository.Pack> packs =
-                new ArrayList<com.exiledradio.backportcore.datapack.PackRepository.Pack>(
-                        com.exiledradio.backportcore.datapack.PackRepository.enabledGlobalPacks());
+        List<PackRepository.Pack> packs =
+                new ArrayList<PackRepository.Pack>(
+                        PackRepository.enabledGlobalPacks());
         packs.addAll(DataPacks.openWorldPacks());
-        for (com.exiledradio.backportcore.datapack.PackRepository.Pack p : packs) {
+        for (PackRepository.Pack p : packs) {
             StringBuilder stamp = null;
             for (String f : p.files()) {
                 if (f.contains("/worldgen/") || f.contains("/structure/") || f.contains("/structures/")) {
@@ -457,7 +465,7 @@ public final class DataStructures {
                         stamp.append('|').append(p.file.length()).append('|').append(p.file.lastModified());
                         break;
                     }
-                    java.io.File file = new java.io.File(p.file, p.base + f);
+                    File file = new File(p.file, p.base + f);
                     stamp.append('|').append(f).append('|').append(file.length()).append('|').append(file.lastModified());
                 }
             }
@@ -580,7 +588,7 @@ public final class DataStructures {
             case "mansion": path = "woodland_mansion"; break;
             default: break;
         }
-        return DataTags.biomes(new com.google.gson.JsonPrimitive("#" + id.getNamespace() + ":has_structure/" + path));
+        return DataTags.biomes(new JsonPrimitive("#" + id.getNamespace() + ":has_structure/" + path));
     }
 
     /**
@@ -669,7 +677,7 @@ public final class DataStructures {
      */
     private static void wrapKindLocators() {
         for (String id : StructureOverrides.replaced()) {
-            ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(id);
+            ResourceLocation rl = ResourceIds.of(id);
             if (!"minecraft".equals(rl.getNamespace())) {
                 continue;
             }
@@ -794,10 +802,10 @@ public final class DataStructures {
     }
 
     private static void register(SetDef set) {
-        com.exiledradio.backportcore.worldgen.FlatWorlds.packSet(set.kind, set.id.toString());
+        FlatWorlds.packSet(set.kind, set.id.toString());
         for (JigsawDef def : set.structures) {
             if (!"minecraft".equals(def.id.getNamespace())) {
-                com.exiledradio.backportcore.worldgen.FlatWorlds.packSet(def.id.toString(), set.id.toString());
+                FlatWorlds.packSet(def.id.toString(), set.id.toString());
             }
         }
         ScatteredStructure.register(set.kind, world -> in(set, world) && canStart(set, world) ? new Generator(set) : null);
@@ -1026,9 +1034,9 @@ public final class DataStructures {
         int min = WorldHeights.minY(world);
         int max = WorldHeights.maxYExclusive(world);
         boolean exact = false;
-        if (com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.makes(world)) {
+        if (PackWorlds.makes(world)) {
             // Those the pack's dimension has, also where this world has fewer: what starts there is the same.
-            int[] h = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.heights(world.provider.getDimension());
+            int[] h = PackWorlds.heights(world.provider.getDimension());
             min = h[0];
             max = h[1];
             exact = true;
@@ -1038,7 +1046,7 @@ public final class DataStructures {
 
     /** The heights a start or a feature counts from: where data packs make the world, its terrain's and not the dimension's. */
     static HeightProviders.Context terrain(World world) {
-        int[] h = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.terrain(world);
+        int[] h = PackWorlds.terrain(world);
         return h == null ? context(world) : new HeightProviders.Context(h[0], h[1], h[2], true);
     }
 
@@ -1154,7 +1162,7 @@ public final class DataStructures {
     @Nullable
     private static Choice tryStart(JigsawDef def, World world, int chunkX, int chunkZ, Probe probe) {
         if (def.biomes.isEmpty() || !in(def.dimensions, world)
-                || !com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.canHave(world, def.biomes)) {
+                || !PackWorlds.canHave(world, def.biomes)) {
             return null;
         }
         // A replacing structure starts only in chunks made under the pack; older ones keep the old generator's (W1).
@@ -1247,7 +1255,7 @@ public final class DataStructures {
      * that does not reach y -64 (1.12.2's 256 blocks) scales it, as {@link HeightProviders.Context#absolute} moves heights.
      */
     static int padding(int padding, HeightProviders.Context ctx, World world) {
-        return ctx.minY <= -64 || com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.makes(world) ? padding : padding * ctx.height / 384;
+        return ctx.minY <= -64 || PackWorlds.makes(world) ? padding : padding * ctx.height / 384;
     }
 
     /** The pieces of a choice, the start piece first: {@link ModernJigsaw} with 26.3's rules. */
@@ -1684,7 +1692,7 @@ public final class DataStructures {
                     JsonObject so = s.getAsJsonObject();
                     String mob = ModernPalette.full(so.get("type").getAsString());
                     // Renamed (vindicator), mapped by a backport, or a family mod's own (drowned).
-                    net.minecraftforge.fml.common.registry.EntityEntry entry = com.exiledradio.backportcore.tag.EntityTypeTag.legacy(mob);
+                    EntityEntry entry = EntityTypeTag.legacy(mob);
                     Class<?> cls = entry == null ? null : entry.getEntityClass();
                     if (cls == null || !EntityLiving.class.isAssignableFrom(cls)) {
                         BackportCore.LOGGER.warn("Structure {}: spawn override mob {} is not in this game; it is left out.", id, mob);

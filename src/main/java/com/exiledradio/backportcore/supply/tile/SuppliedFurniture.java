@@ -26,6 +26,7 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.InventoryHelper;
+import net.minecraft.inventory.ItemStackHelper;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -33,6 +34,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.BlockRenderLayer;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
@@ -49,6 +51,8 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.fml.relauncher.Side;
+import net.minecraftforge.fml.relauncher.SideOnly;
 
 import javax.annotation.Nullable;
 import java.util.List;
@@ -904,9 +908,9 @@ public final class SuppliedFurniture {
         }
 
         @Override
-        @net.minecraftforge.fml.relauncher.SideOnly(net.minecraftforge.fml.relauncher.Side.CLIENT)
-        public net.minecraft.util.BlockRenderLayer getRenderLayer() {
-            return net.minecraft.util.BlockRenderLayer.CUTOUT;
+        @SideOnly(Side.CLIENT)
+        public BlockRenderLayer getRenderLayer() {
+            return BlockRenderLayer.CUTOUT;
         }
 
         @Override
@@ -960,7 +964,7 @@ public final class SuppliedFurniture {
             for (int i = 0; i < 3; i++) {
                 this.items.set(i, ItemStack.EMPTY);
             }
-            net.minecraft.inventory.ItemStackHelper.loadAllItems(tag, this.items);
+            ItemStackHelper.loadAllItems(tag, this.items);
             this.alignToBottom = tag.getBoolean("align_items_to_bottom");
             this.sideChain = SideChain.UNCONNECTED;
             for (SideChain c : SideChain.values()) {
@@ -973,7 +977,7 @@ public final class SuppliedFurniture {
         @Override
         public NBTTagCompound writeToNBT(NBTTagCompound tag) {
             super.writeToNBT(tag);
-            net.minecraft.inventory.ItemStackHelper.saveAllItems(tag, this.items, true);
+            ItemStackHelper.saveAllItems(tag, this.items, true);
             tag.setBoolean("align_items_to_bottom", this.alignToBottom);
             tag.setString("side_chain", this.sideChain.getName());
             return tag;

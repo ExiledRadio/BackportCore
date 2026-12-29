@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.mcfunction.cmd;
 import com.exiledradio.backportcore.brigadier.CommandDispatcher;
 import com.exiledradio.backportcore.brigadier.arguments.StringArgumentType;
 import com.exiledradio.backportcore.brigadier.builder.ArgumentBuilder;
+import com.exiledradio.backportcore.brigadier.builder.LiteralArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.context.CommandContext;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
 import com.exiledradio.backportcore.brigadier.exceptions.Dynamic2CommandExceptionType;
@@ -21,6 +22,7 @@ import net.minecraft.util.ResourceLocation;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Locale;
 
 import static com.exiledradio.backportcore.mcfunction.Engine.argument;
 import static com.exiledradio.backportcore.mcfunction.Engine.literal;
@@ -55,7 +57,7 @@ public final class AdvancementCommands {
     }
 
     public static void register(CommandDispatcher<Source> d) {
-        com.exiledradio.backportcore.brigadier.builder.LiteralArgumentBuilder<Source> root = literal("advancement");
+        LiteralArgumentBuilder<Source> root = literal("advancement");
         root.requires(level(2));
         for (String action : new String[] {"grant", "revoke"}) {
             boolean grant = action.equals("grant");
@@ -66,7 +68,7 @@ public final class AdvancementCommands {
                     .then(argument("criterion", StringArgumentType.greedyString())
                             .executes(ctx -> criterion(ctx, grant, StringArgumentType.getString(ctx, "criterion"))))));
             for (Mode m : new Mode[] {Mode.FROM, Mode.THROUGH, Mode.UNTIL}) {
-                targets.then(literal(m.name().toLowerCase(java.util.Locale.ROOT)).then(argument("advancement", Ids.id())
+                targets.then(literal(m.name().toLowerCase(Locale.ROOT)).then(argument("advancement", Ids.id())
                         .executes(ctx -> perform(ctx, grant, around(ctx, m)))));
             }
             root.then(literal(action).then(targets));

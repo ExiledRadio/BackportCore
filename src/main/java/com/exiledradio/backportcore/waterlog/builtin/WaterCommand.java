@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.waterlog.builtin;
 
+import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 
 import net.minecraft.block.state.IBlockState;
@@ -15,6 +17,8 @@ import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -130,8 +134,8 @@ public final class WaterCommand {
             }
             case "import": {
                 try {
-                    java.io.File config = new java.io.File("config").getCanonicalFile();
-                    java.io.File source = (args.length >= 2 ? new java.io.File(config, args[1]) : FluidloggedImport.defaultSource())
+                    File config = new File("config").getCanonicalFile();
+                    File source = (args.length >= 2 ? new File(config, args[1]) : FluidloggedImport.defaultSource())
                             .getCanonicalFile();
                     if (!source.toPath().startsWith(config.toPath())) {
                         throw new CommandException("Only files under config/.");
@@ -149,18 +153,18 @@ public final class WaterCommand {
                         say(sender, "  ... and " + (result.skipped.size() - SHOWN) + " more (all in the log)");
                     }
                     for (String line : result.skipped) {
-                        com.exiledradio.backportcore.BackportCore.LOGGER.info("Fluidlogged API import, not moved: {}", line);
+                        BackportCore.LOGGER.info("Fluidlogged API import, not moved: {}", line);
                     }
                     if (Waterlogging.isFluidloggedApi()) {
                         say(sender, "Fluidlogged API is installed, so its own config still decides until it is removed.");
                     } else if (server.isDedicatedServer()) {
                         // Tags are not sent to clients: each draws water from its own copy of the rules.
-                        say(sender, "Players' clients need the same folder (" + new java.io.File(com.exiledradio.backportcore.structure.DataPacks.dropInFolder(), "fluidlogged_import").getPath()
+                        say(sender, "Players' clients need the same folder (" + new File(DataPacks.dropInFolder(), "fluidlogged_import").getPath()
                                 + ") to see the water in these blocks; then rejoin.");
                     } else {
                         say(sender, "Rejoin, or press F3+A, to see the water in these blocks.");
                     }
-                } catch (java.io.IOException | RuntimeException ex) {
+                } catch (IOException | RuntimeException ex) {
                     throw new CommandException("Import failed: " + ex.getMessage());
                 }
                 return;

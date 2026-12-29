@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.mcfunction.cmd;
 
 import com.exiledradio.backportcore.brigadier.CommandDispatcher;
 import com.exiledradio.backportcore.brigadier.arguments.IntegerArgumentType;
+import com.exiledradio.backportcore.brigadier.arguments.StringArgumentType;
 import com.exiledradio.backportcore.brigadier.builder.ArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.context.CommandContext;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
@@ -13,11 +14,15 @@ import com.exiledradio.backportcore.mcfunction.Functions;
 import com.exiledradio.backportcore.mcfunction.McFunction;
 import com.exiledradio.backportcore.mcfunction.Schedule;
 import com.exiledradio.backportcore.mcfunction.Source;
+import com.exiledradio.backportcore.mcfunction.arg.Coords;
+import com.exiledradio.backportcore.mcfunction.arg.EntityArg;
 import com.exiledradio.backportcore.mcfunction.arg.Ids;
 import com.exiledradio.backportcore.mcfunction.arg.Misc;
 import com.exiledradio.backportcore.mcfunction.nbt.DataTarget;
+import com.exiledradio.backportcore.mcfunction.nbt.NbtArgs;
 import com.exiledradio.backportcore.mcfunction.nbt.NbtPath;
 import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
+import com.exiledradio.backportcore.structure.DataPacks;
 
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
@@ -55,7 +60,7 @@ public final class FunctionCommands {
         d.register(literal("function").requires(level(2))
                 .then(argument("name", Ids.tagged())
                         .executes(ctx -> run(ctx, null))
-                        .then(argument("arguments", com.exiledradio.backportcore.mcfunction.nbt.NbtArgs.compound())
+                        .then(argument("arguments", NbtArgs.compound())
                                 .executes(ctx -> run(ctx, ctx.getArgument("arguments", NBTTagCompound.class))))
                         .then(with(literal("with")))));
 
@@ -67,9 +72,9 @@ public final class FunctionCommands {
                                         .then(literal("append").executes(ctx -> schedule(ctx, false)))
                                         .then(literal("replace").executes(ctx -> schedule(ctx, true))))))
                 .then(literal("clear")
-                        .then(argument("function", com.exiledradio.backportcore.brigadier.arguments.StringArgumentType.greedyString())
+                        .then(argument("function", StringArgumentType.greedyString())
                                 .executes(ctx -> {
-                                    String name = com.exiledradio.backportcore.brigadier.arguments.StringArgumentType.getString(ctx, "function");
+                                    String name = StringArgumentType.getString(ctx, "function");
                                     int n = Schedule.of(ctx.getSource().server).clear(name);
                                     if (n == 0) {
                                         throw Errors.dynamic("No schedule with id %s").create(name);
@@ -98,20 +103,20 @@ public final class FunctionCommands {
     }
 
     private static ArgumentBuilder<Source, ?> with(ArgumentBuilder<Source, ?> with) {
-        with.then(literal("block").then(argument("sourcePos", com.exiledradio.backportcore.mcfunction.arg.Coords.blockPos())
+        with.then(literal("block").then(argument("sourcePos", Coords.blockPos())
                 .executes(ctx -> runWith(ctx, DataTarget.block(ctx.getSource().world,
-                        com.exiledradio.backportcore.mcfunction.arg.Coords.loadedBlockPos(ctx, "sourcePos")), null))
-                .then(argument("path", com.exiledradio.backportcore.mcfunction.nbt.NbtArgs.path())
+                        Coords.loadedBlockPos(ctx, "sourcePos")), null))
+                .then(argument("path", NbtArgs.path())
                         .executes(ctx -> runWith(ctx, DataTarget.block(ctx.getSource().world,
-                                com.exiledradio.backportcore.mcfunction.arg.Coords.loadedBlockPos(ctx, "sourcePos")), ctx.getArgument("path", NbtPath.class))))));
-        with.then(literal("entity").then(argument("source", com.exiledradio.backportcore.mcfunction.arg.EntityArg.entity())
-                .executes(ctx -> runWith(ctx, DataTarget.entity(com.exiledradio.backportcore.mcfunction.arg.EntityArg.getEntity(ctx, "source")), null))
-                .then(argument("path", com.exiledradio.backportcore.mcfunction.nbt.NbtArgs.path())
-                        .executes(ctx -> runWith(ctx, DataTarget.entity(com.exiledradio.backportcore.mcfunction.arg.EntityArg.getEntity(ctx, "source")),
+                                Coords.loadedBlockPos(ctx, "sourcePos")), ctx.getArgument("path", NbtPath.class))))));
+        with.then(literal("entity").then(argument("source", EntityArg.entity())
+                .executes(ctx -> runWith(ctx, DataTarget.entity(EntityArg.getEntity(ctx, "source")), null))
+                .then(argument("path", NbtArgs.path())
+                        .executes(ctx -> runWith(ctx, DataTarget.entity(EntityArg.getEntity(ctx, "source")),
                                 ctx.getArgument("path", NbtPath.class))))));
         with.then(literal("storage").then(argument("source", Ids.id())
                 .executes(ctx -> runWith(ctx, DataTarget.storage(ctx.getSource(), Ids.id(ctx, "source")), null))
-                .then(argument("path", com.exiledradio.backportcore.mcfunction.nbt.NbtArgs.path())
+                .then(argument("path", NbtArgs.path())
                         .executes(ctx -> runWith(ctx, DataTarget.storage(ctx.getSource(), Ids.id(ctx, "source")), ctx.getArgument("path", NbtPath.class))))));
         return with;
     }
@@ -198,7 +203,7 @@ public final class FunctionCommands {
     /** {@code /reload}: re-reads the packs, then 1.12.2's own data (loot, advancements), then the functions. */
     public static void reload(Source s) {
         PackRepository.reload();
-        com.exiledradio.backportcore.structure.DataPacks.scanDropIns();
+        DataPacks.scanDropIns();
         s.server.reload();
         Engine e = Engine.get();
         if (e != null) {

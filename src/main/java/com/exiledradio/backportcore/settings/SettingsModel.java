@@ -18,6 +18,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import javax.annotation.Nullable;
+
 /**
  * A mod's settings as the settings screen shows them, read from the {@code Configuration} Forge built from its
  * {@code @Config} classes. Values are kept in Forge's {@link Property}s as strings, so the screen never needs to
@@ -109,7 +111,7 @@ public final class SettingsModel {
          * Where the value really lives, for a row that stands for part of another setting (a biome's line in Core's
          * {@code biomes.weights}); null for an ordinary setting, whose value is {@link #property}'s.
          */
-        @javax.annotation.Nullable
+        @Nullable
         public final Bound bound;
 
         /** The lang key the screen reads: Forge's, or for a plain Configuration {@code modid.category.name}. */
@@ -123,7 +125,7 @@ public final class SettingsModel {
             this(group, property, hints, langKey, null);
         }
 
-        Entry(Group group, Property property, Hints hints, String langKey, @javax.annotation.Nullable Bound bound) {
+        Entry(Group group, Property property, Hints hints, String langKey, @Nullable Bound bound) {
             this.group = group;
             this.bound = bound;
             this.property = property;

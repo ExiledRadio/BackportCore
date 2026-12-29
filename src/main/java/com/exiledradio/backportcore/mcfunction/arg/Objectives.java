@@ -18,6 +18,8 @@ import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.WorldSavedData;
 import net.minecraftforge.fml.common.FMLCommonHandler;
 
+import java.util.ArrayList;
+
 import javax.annotation.Nullable;
 
 /**
@@ -153,7 +155,7 @@ public final class Objectives {
     /** Forgets a removed objective's stand-in. */
     public static void forget(MinecraftServer server, ScoreObjective o) {
         Names n = names(server);
-        for (String key : new java.util.ArrayList<String>(n.map.getKeySet())) {
+        for (String key : new ArrayList<String>(n.map.getKeySet())) {
             if (n.map.getString(key).equals(o.getName())) {
                 n.map.removeTag(key);
                 n.markDirty();

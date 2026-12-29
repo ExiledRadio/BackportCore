@@ -19,6 +19,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.JsonToNBT;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.Style;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.event.ClickEvent;
 import net.minecraftforge.fml.relauncher.Side;
@@ -441,7 +442,7 @@ public class GuiDialog extends GuiScreen {
 
     private void handle(@Nullable ClickEvent click) {
         if (click != null) {
-            handleComponentClick(new TextComponentString("").setStyle(new net.minecraft.util.text.Style().setClickEvent(click)));
+            handleComponentClick(new TextComponentString("").setStyle(new Style().setClickEvent(click)));
         }
     }
 

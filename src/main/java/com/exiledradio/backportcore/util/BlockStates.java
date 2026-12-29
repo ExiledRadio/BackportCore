@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.util;
 
+import com.google.common.base.Optional;
+
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
 
@@ -60,7 +62,7 @@ public final class BlockStates {
 
     @Nullable
     private static <T extends Comparable<T>> IBlockState withValue(IBlockState state, IProperty<T> property, String value) {
-        com.google.common.base.Optional<T> parsed = property.parseValue(value);
+        Optional<T> parsed = property.parseValue(value);
         return parsed.isPresent() ? state.withProperty(property, parsed.get()) : null;
     }
 }

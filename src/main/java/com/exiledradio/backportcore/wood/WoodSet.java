@@ -17,7 +17,9 @@ import net.minecraftforge.oredict.ShapelessOreRecipe;
 import net.minecraftforge.registries.IForgeRegistry;
 
 import javax.annotation.Nullable;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
@@ -293,7 +295,7 @@ public final class WoodSet {
 
     /** @return every block, for the stream's ownership declaration and tests */
     public Block[] blocks() {
-        java.util.List<Block> all = new java.util.ArrayList<Block>();
+        List<Block> all = new ArrayList<Block>();
         for (Block b : new Block[] {this.log, this.wood, this.strippedLog, this.strippedWood, this.planks, this.mosaic,
                 this.stairs, this.mosaicStairs, this.slab, this.doubleSlab, this.mosaicSlab, this.mosaicDoubleSlab,
                 this.fence, this.fenceGate, this.door, this.trapdoor, this.pressurePlate, this.button, this.sign,

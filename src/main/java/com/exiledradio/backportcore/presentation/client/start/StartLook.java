@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -64,7 +65,7 @@ final class StartLook {
                 // The defaults, as without the file.
             }
         }
-        return java.util.Collections.<String>emptyList();
+        return Collections.<String>emptyList();
     }
 
     private boolean on(String name) {

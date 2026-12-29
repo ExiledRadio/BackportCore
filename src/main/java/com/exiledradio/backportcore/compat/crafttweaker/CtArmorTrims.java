@@ -16,6 +16,8 @@ import stanhebben.zenscript.annotations.ZenMethod;
 import java.util.ArrayList;
 import java.util.Arrays;
 
+import javax.annotation.Nullable;
+
 /**
  * {@code mods.backport.ArmorTrims}: Core's trim patterns and materials, which Trails &amp; Tales and Tricky Trials
  * Backport register. Changes apply as the script runs, before the first resource load stitches the palettes.
@@ -99,7 +101,7 @@ public final class CtArmorTrims {
         });
     }
 
-    @javax.annotation.Nullable
+    @Nullable
     private static ResourceLocation id(String id) {
         return id == null || id.isEmpty() || id.indexOf(':') <= 0 ? null : new ResourceLocation(id);
     }

@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.presentation.versions.look121.client;
 
+import com.exiledradio.backportcore.presentation.Feature;
+import com.exiledradio.backportcore.presentation.Features;
 import com.exiledradio.backportcore.presentation.versions.look121.Rarities;
 
 import net.minecraft.item.EnumRarity;
@@ -21,7 +23,7 @@ public final class ItemRarityTooltips {
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public void tooltip(ItemTooltipEvent event) {
-        if (event.getToolTip().isEmpty() || !com.exiledradio.backportcore.presentation.Features.on(com.exiledradio.backportcore.presentation.Feature.ITEM_RARITY_TOOLTIPS)) {
+        if (event.getToolTip().isEmpty() || !Features.on(Feature.ITEM_RARITY_TOOLTIPS)) {
             return;
         }
         EnumRarity rarity = Rarities.of(event.getItemStack());

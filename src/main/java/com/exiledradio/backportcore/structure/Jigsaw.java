@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.terrain.NetherHeights;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
@@ -272,7 +273,7 @@ public final class Jigsaw {
                             if (!localBox.isVecInside(c.pos.offset(c.front))) {
                                 continue;
                             }
-                            JigsawPools.Pool p = JigsawPools.pool(com.exiledradio.backportcore.util.ResourceIds.of(c.pool));
+                            JigsawPools.Pool p = JigsawPools.pool(ResourceIds.of(c.pool));
                             JigsawPools.Pool f = p == null ? null : JigsawPools.pool(p.fallback());
                             int a = p == null ? 0 : p.maxSize();
                             int b = f == null ? 0 : f.maxSize();

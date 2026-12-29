@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.presentation.client;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.JoinShield;
 import com.exiledradio.backportcore.presentation.LoadingRevision;
+import com.exiledradio.backportcore.presentation.LoadingStatus;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.SpawnProgress;
 
@@ -16,11 +17,13 @@ import net.minecraft.client.renderer.chunk.CompiledChunk;
 import net.minecraft.client.renderer.chunk.RenderChunk;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.Entity;
+import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.client.event.GuiOpenEvent;
+import net.minecraftforge.client.event.sound.PlaySoundEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -318,7 +321,7 @@ public final class JoinLoadingScreen extends GuiScreen {
         int r = SpawnProgress.GRID_RADIUS;
         for (int dx = -r; dx <= r; dx++) {
             for (int dz = -r; dz <= r; dz++) {
-                com.exiledradio.backportcore.presentation.LoadingStatus s = SpawnProgress.status(dx, dz);
+                LoadingStatus s = SpawnProgress.status(dx, dz);
                 if (s == null) {
                     continue;
                 }
@@ -327,7 +330,7 @@ public final class JoinLoadingScreen extends GuiScreen {
                 if (d > SpawnProgress.PLAYER_VIEW_RADIUS) {
                     outside++;
                 }
-                if (d <= SpawnProgress.PLAYER_RADIUS && s == com.exiledradio.backportcore.presentation.LoadingStatus.FULL) {
+                if (d <= SpawnProgress.PLAYER_RADIUS && s == LoadingStatus.FULL) {
                     full++;
                 }
             }
@@ -395,12 +398,12 @@ public final class JoinLoadingScreen extends GuiScreen {
          * sent to hear until then. Music and the menus' clicks go on.
          */
         @SubscribeEvent(priority = EventPriority.LOWEST)
-        public void onSound(net.minecraftforge.client.event.sound.PlaySoundEvent event) {
+        public void onSound(PlaySoundEvent event) {
             if (!(Minecraft.getMinecraft().currentScreen instanceof JoinLoadingScreen) || event.getSound() == null) {
                 return;
             }
-            net.minecraft.util.SoundCategory category = event.getSound().getCategory();
-            if (category != net.minecraft.util.SoundCategory.MASTER && category != net.minecraft.util.SoundCategory.MUSIC) {
+            SoundCategory category = event.getSound().getCategory();
+            if (category != SoundCategory.MASTER && category != SoundCategory.MUSIC) {
                 event.setResultSound(null);
                 soundsHeld++;
             }

@@ -13,6 +13,7 @@ import mezz.jei.api.JEIPlugin;
 import mezz.jei.api.ingredients.IIngredientBlacklist;
 import mezz.jei.api.recipe.IRecipeCategoryRegistration;
 
+import net.minecraft.init.Blocks;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
@@ -115,7 +116,7 @@ public final class SmithingJei implements IModPlugin {
 
     private static ItemStack icon() {
         List<ItemStack> tables = tables();
-        return tables.isEmpty() ? new ItemStack(net.minecraft.init.Blocks.ANVIL) : tables.get(0);
+        return tables.isEmpty() ? new ItemStack(Blocks.ANVIL) : tables.get(0);
     }
 
     /** @return true if JEI hides this stack (its blacklist), so the pages leave it out as JEI's own slots would */

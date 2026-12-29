@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.pose.client;
 
 import com.exiledradio.backportcore.asm.Asm;
+import com.exiledradio.backportcore.attribute.CoreAttributes;
 import com.exiledradio.backportcore.pose.Crawling;
 import com.exiledradio.backportcore.pose.Pose;
 import com.exiledradio.backportcore.pose.PoseAccess;
@@ -11,6 +12,7 @@ import com.exiledradio.backportcore.CoreConfig;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.entity.EntityPlayerSP;
+import net.minecraft.client.model.ModelBiped;
 import net.minecraft.util.MovementInput;
 import net.minecraft.client.renderer.ActiveRenderInfo;
 import net.minecraft.entity.Entity;
@@ -67,7 +69,7 @@ public final class PoseClient {
         /** Held crouched with the sneak key up (1.14's short crouch): drawn sneaking for this render only. */
         boolean forcedSneak;
         /** P3: the model whose angles are being set for this player, so the later hooks need no parameters. */
-        net.minecraft.client.model.ModelBiped model;
+        ModelBiped model;
 
         Frame(EntityPlayer player, Pose pose, float swim) {
             this.player = player;
@@ -114,7 +116,7 @@ public final class PoseClient {
 
     /** @return the draw going on for this entity, or null outside a third-person player render */
     /** P3's later hooks: this player's frame while {@code model}'s angles are being set, else null. */
-    static Frame frameFor(net.minecraft.client.model.ModelBiped model) {
+    static Frame frameFor(ModelBiped model) {
         Frame top = FRAMES.peekLast();
         return top != null && top.model == model ? top : null;
     }
@@ -186,14 +188,14 @@ public final class PoseClient {
         MovementInput input = event.getMovementInput();
         EntityPlayer player = event.getEntityPlayer();
         if (!input.sneak && Poses.shortCrouch(player) && Poses.get(player) == Pose.SNEAKING && !player.capabilities.isFlying) {
-            float speed = com.exiledradio.backportcore.attribute.CoreAttributes.sneakingSpeed(player);
+            float speed = CoreAttributes.sneakingSpeed(player);
             input.moveStrafe *= speed;
             input.moveForward *= speed;
         } else if (!input.sneak && Poses.active() && Poses.isCrawling(player) && Crawling.slowedHere()) {
             // 1.14 slows by pose: a crawler moves at sneaking speed with the sneak key up (vanilla has already
             // applied its own 0.3 when the key is down).
             // Today's minecraft:sneaking_speed (Crawling.SPEED, 0.3, at its default).
-            float speed = com.exiledradio.backportcore.attribute.CoreAttributes.sneakingSpeed(player);
+            float speed = CoreAttributes.sneakingSpeed(player);
             input.moveStrafe *= speed;
             input.moveForward *= speed;
         }

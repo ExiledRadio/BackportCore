@@ -1,11 +1,15 @@
 package com.exiledradio.backportcore.gameevent;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.asm.Asm;
+import com.exiledradio.backportcore.util.NearStates;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockCarrot;
 import net.minecraft.block.BlockCrops;
 import net.minecraft.entity.EntityAreaEffectCloud;
 import net.minecraft.entity.EntityLeashKnot;
+import net.minecraft.entity.effect.EntityWeatherEffect;
 import net.minecraft.entity.item.EntityArmorStand;
 import net.minecraft.entity.item.EntityBoat;
 import net.minecraft.entity.item.EntityEnderEye;
@@ -23,14 +27,21 @@ import net.minecraft.entity.passive.EntityChicken;
 import net.minecraft.entity.passive.EntityRabbit;
 import net.minecraft.entity.passive.EntitySheep;
 import net.minecraft.entity.passive.EntityVillager;
+import net.minecraft.entity.passive.EntityWolf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.projectile.EntityEvokerFangs;
 import net.minecraft.entity.projectile.EntityFishHook;
 import net.minecraft.entity.projectile.EntityPotion;
 import net.minecraft.init.Blocks;
+import net.minecraft.init.PotionTypes;
+import net.minecraft.item.EnumDyeColor;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemBlock;
+import net.minecraft.potion.PotionUtils;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.world.chunk.Chunk;
+import net.minecraftforge.common.util.BlockSnapshot;
 import net.minecraftforge.event.entity.living.LivingSpawnEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraft.block.BlockButton;
@@ -97,13 +108,17 @@ import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.ExplosionEvent;
 import net.minecraftforge.event.world.NoteBlockEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -192,7 +207,7 @@ public final class GameEventEmitters {
     private static final Set<Entity> SHAKING = Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<Entity, Boolean>()));
 
     /** {@code EntityWolf.isShaking}, private. */
-    private static java.lang.reflect.Field wolfShaking;
+    private static Field wolfShaking;
 
     /** Lightning bolts already emitted. */
     private static final Set<Entity> BOLTS = Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<Entity, Boolean>()));
@@ -225,8 +240,8 @@ public final class GameEventEmitters {
     private static final List<Object[]> DOUSED = new ArrayList<Object[]>();
 
     /** {@code EntitySheep.sheepTimer} and {@code EntityRabbit.carrotTicks}, private. */
-    private static java.lang.reflect.Field sheepTimer;
-    private static java.lang.reflect.Field carrotTicks;
+    private static Field sheepTimer;
+    private static Field carrotTicks;
 
     /** Items a backport adds that place an entity when used (its boats): their use is {@code entity_place}. */
     private static final List<Predicate<ItemStack>> ENTITY_PLACERS = new CopyOnWriteArrayList<Predicate<ItemStack>>();
@@ -325,7 +340,7 @@ public final class GameEventEmitters {
         if (e.isElytraFlying() && ticksElytraFlying(e) % 10 == 0) {
             emit(world, GameEvent.ELYTRA_GLIDE, at(e), e, null);
         }
-        if (e instanceof net.minecraft.entity.passive.EntityWolf && GameEvents.isAtLeast("1.20")) {
+        if (e instanceof EntityWolf && GameEvents.isAtLeast("1.20")) {
             boolean shaking = wolfShaking(e);
             if (shaking && SHAKING.add(e)) {
                 // 1.20's Wolf.tick: entity_action as the shake starts (shakeAnim 0).
@@ -382,7 +397,7 @@ public final class GameEventEmitters {
     private static void sheep(EntitySheep sheep) {
         try {
             if (sheepTimer == null) {
-                sheepTimer = net.minecraftforge.fml.common.ObfuscationReflectionHelper.findField(EntitySheep.class, "field_70899_e");
+                sheepTimer = ObfuscationReflectionHelper.findField(EntitySheep.class, "field_70899_e");
             }
             if (sheepTimer.getInt(sheep) == 4) {
                 emit(sheep.world, GameEvent.EAT, at(sheep), sheep, null);
@@ -401,7 +416,7 @@ public final class GameEventEmitters {
         int ticks;
         try {
             if (carrotTicks == null) {
-                carrotTicks = net.minecraftforge.fml.common.ObfuscationReflectionHelper.findField(EntityRabbit.class, "field_175541_bs");
+                carrotTicks = ObfuscationReflectionHelper.findField(EntityRabbit.class, "field_175541_bs");
             }
             ticks = carrotTicks.getInt(rabbit);
         } catch (RuntimeException | IllegalAccessException ex) {
@@ -420,7 +435,7 @@ public final class GameEventEmitters {
         BlockPos feet = new BlockPos(rabbit);
         for (BlockPos p : BlockPos.getAllInBox(feet.add(-1, -1, -1), feet.add(1, 1, 1))) {
             IBlockState state = rabbit.world.getBlockState(p);
-            if (state.getBlock() instanceof net.minecraft.block.BlockCarrot && rabbit.getDistanceSqToCenter(p) <= 1.0D) {
+            if (state.getBlock() instanceof BlockCarrot && rabbit.getDistanceSqToCenter(p) <= 1.0D) {
                 GameEvents.emit(rabbit.world, GameEvent.BLOCK_CHANGE, p.toImmutable(), GameEventContext.of(rabbit, state));
                 return;
             }
@@ -430,8 +445,8 @@ public final class GameEventEmitters {
     private static boolean wolfShaking(Entity wolf) {
         try {
             if (wolfShaking == null) {
-                wolfShaking = net.minecraftforge.fml.common.ObfuscationReflectionHelper.findField(
-                        net.minecraft.entity.passive.EntityWolf.class, "field_70928_h");
+                wolfShaking = ObfuscationReflectionHelper.findField(
+                        EntityWolf.class, "field_70928_h");
             }
             return wolfShaking.getBoolean(wolf);
         } catch (RuntimeException | IllegalAccessException e) {
@@ -456,7 +471,7 @@ public final class GameEventEmitters {
         if (!event.isCanceled() && !changedInPlace(event)) {
             handled(event.getWorld(), event.getPos());
             if (event instanceof BlockEvent.MultiPlaceEvent) {
-                for (net.minecraftforge.common.util.BlockSnapshot snap : ((BlockEvent.MultiPlaceEvent) event).getReplacedBlockSnapshots()) {
+                for (BlockSnapshot snap : ((BlockEvent.MultiPlaceEvent) event).getReplacedBlockSnapshots()) {
                     handled(event.getWorld(), snap.getPos());
                 }
             }
@@ -631,8 +646,8 @@ public final class GameEventEmitters {
     }
 
     static boolean isBoneMeal(ItemStack stack) {
-        return stack.getItem() == Items.DYE && net.minecraft.item.EnumDyeColor.byDyeDamage(stack.getMetadata())
-                == net.minecraft.item.EnumDyeColor.WHITE;
+        return stack.getItem() == Items.DYE && EnumDyeColor.byDyeDamage(stack.getMetadata())
+                == EnumDyeColor.WHITE;
     }
 
     /** @return an entity that joined this tick next to the clicked face, or null */
@@ -649,7 +664,7 @@ public final class GameEventEmitters {
     /** Entities that a used item may have placed: none of the kinds that come from anything else. */
     private static boolean placeable(Entity e) {
         return !(e instanceof EntityLivingBase) && !(e instanceof EntityItem) && !(e instanceof EntityXPOrb)
-                && !(e instanceof IProjectile) && !(e instanceof net.minecraft.entity.effect.EntityWeatherEffect)
+                && !(e instanceof IProjectile) && !(e instanceof EntityWeatherEffect)
                 && !(e instanceof EntityFallingBlock) && !(e instanceof EntityTNTPrimed) && !(e instanceof EntityFireworkRocket)
                 && !(e instanceof EntityEnderEye) && !(e instanceof EntityFishHook) && !(e instanceof EntityAreaEffectCloud)
                 && !(e instanceof EntityLeashKnot) && !(e instanceof EntityEvokerFangs);
@@ -664,7 +679,7 @@ public final class GameEventEmitters {
     private static void hits() {
         List<Hit> hits = new ArrayList<Hit>(HITS);
         HITS.clear();
-        Set<Entity> done = Collections.newSetFromMap(new java.util.IdentityHashMap<Entity, Boolean>());
+        Set<Entity> done = Collections.newSetFromMap(new IdentityHashMap<Entity, Boolean>());
         for (Hit h : hits) {
             Entity t = h.target;
             if (!done.add(t)) {
@@ -706,7 +721,7 @@ public final class GameEventEmitters {
 
     /** 1.20.2's {@code LivingEntity.checkTotemDeathProtection}: a player saved by a totem posts item_interact_finish. */
     private static void totems() {
-        Map<EntityPlayerMP, Integer> pending = new java.util.HashMap<EntityPlayerMP, Integer>(TOTEMS);
+        Map<EntityPlayerMP, Integer> pending = new HashMap<EntityPlayerMP, Integer>(TOTEMS);
         TOTEMS.clear();
         for (Map.Entry<EntityPlayerMP, Integer> en : pending.entrySet()) {
             EntityPlayerMP p = en.getKey();
@@ -734,9 +749,9 @@ public final class GameEventEmitters {
         for (Object[] d : doused) {
             World world = (World) d[0];
             BlockPos pos = (BlockPos) d[1];
-            if (world.getBlockState(pos).getBlock() != net.minecraft.init.Blocks.FIRE) {
+            if (world.getBlockState(pos).getBlock() != Blocks.FIRE) {
                 GameEvents.emit(world, GameEvent.BLOCK_DESTROY, pos, GameEventContext.of((Entity) d[2],
-                        net.minecraft.init.Blocks.FIRE.getDefaultState()));
+                        Blocks.FIRE.getDefaultState()));
             }
         }
     }
@@ -826,10 +841,10 @@ public final class GameEventEmitters {
             }
             return;
         }
-        net.minecraft.world.chunk.Chunk chunk = com.exiledradio.backportcore.util.NearStates.chunk(world, pos);
+        Chunk chunk = NearStates.chunk(world, pos);
         for (EnumFacing f : EnumFacing.values()) {
             BlockPos base = pos.offset(f);
-            IBlockState s = com.exiledradio.backportcore.util.NearStates.state(world, chunk, base);
+            IBlockState s = NearStates.state(world, chunk, base);
             if (s.getBlock() instanceof BlockPistonBase && s.getValue(BlockDirectional.FACING) == f.getOpposite()
                     && !s.getValue(BlockPistonBase.EXTENDED) && PISTONS.add(base.toImmutable())) {
                 GameEvents.emit(world, GameEvent.PISTON_CONTRACT, base, GameEventContext.NONE);
@@ -960,7 +975,7 @@ public final class GameEventEmitters {
                 emit(e.world, GameEvent.TELEPORT, from, e, null);
             }
         }
-        if (!"applied".equals(com.exiledradio.backportcore.asm.Asm.state("P83"))) {
+        if (!"applied".equals(Asm.state("P83"))) {
             // Without P83 only finished uses are heard (P83 posts it for every stop, as 1.19 does).
             emit(e.world, GameEvent.ITEM_INTERACT_FINISH, at(e), e, null);
         }
@@ -1002,8 +1017,8 @@ public final class GameEventEmitters {
         emit(e.world, isWorn(to) ? GameEvent.EQUIP : GameEvent.UNEQUIP, at(e), e, null);
     }
 
-    private static final java.lang.reflect.Field TICKS_ELYTRA_FLYING =
-            net.minecraftforge.fml.common.ObfuscationReflectionHelper.findField(EntityLivingBase.class, "field_184629_bo");
+    private static final Field TICKS_ELYTRA_FLYING =
+            ObfuscationReflectionHelper.findField(EntityLivingBase.class, "field_184629_bo");
 
     /**
      * {@code ticksElytraFlying}, read from the field: its getter {@code getTicksElytraFlying} is client-only, and calling
@@ -1022,9 +1037,9 @@ public final class GameEventEmitters {
         if (stack.isEmpty()) {
             return false;
         }
-        net.minecraft.item.Item item = stack.getItem();
+        Item item = stack.getItem();
         return item instanceof ItemArmor || item instanceof ItemElytra || item instanceof ItemSkull || item instanceof ItemShield
-                || item == net.minecraft.item.Item.getItemFromBlock(net.minecraft.init.Blocks.PUMPKIN)
+                || item == Item.getItemFromBlock(Blocks.PUMPKIN)
                 || item.getEquipmentSlot(stack) != null;
     }
 
@@ -1111,8 +1126,8 @@ public final class GameEventEmitters {
 
     private static boolean isWater(EntityPotion potion) {
         ItemStack stack = potion.getPotion();
-        return net.minecraft.potion.PotionUtils.getPotionFromItem(stack) == net.minecraft.init.PotionTypes.WATER
-                && net.minecraft.potion.PotionUtils.getEffectsFromStack(stack).isEmpty();
+        return PotionUtils.getPotionFromItem(stack) == PotionTypes.WATER
+                && PotionUtils.getEffectsFromStack(stack).isEmpty();
     }
 
     private static Entity owner(Entity projectile) {

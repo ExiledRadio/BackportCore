@@ -8,6 +8,7 @@ import com.exiledradio.backportcore.structure.WorldFiles;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.Mirror;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
@@ -61,7 +62,7 @@ public final class TestStructures {
 
     /** Today's {@code StructureTemplate.placeInWorld} for a test: from the start corner, turned by {@code rotation}. */
     public static void place(WorldServer world, ModernTemplate template, BlockPos startCorner, Rotation rotation, boolean ignoreEntities) {
-        template.place(world, startCorner, TemplatePlacement.of(rotation, net.minecraft.util.Mirror.NONE)
+        template.place(world, startCorner, TemplatePlacement.of(rotation, Mirror.NONE)
                 .entities(!ignoreEntities).keepWater(false).keepJigsaws(true));
     }
 

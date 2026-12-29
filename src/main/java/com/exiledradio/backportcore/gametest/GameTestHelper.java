@@ -4,10 +4,12 @@ import com.exiledradio.backportcore.block.TileEntityTestBlock;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.Rotation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
+import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.WorldServer;
 
 import java.util.function.Consumer;
@@ -35,7 +37,7 @@ public final class GameTestHelper {
         return origin.add(rotated);
     }
 
-    private static BlockPos rotate(BlockPos p, net.minecraft.util.Rotation r) {
+    private static BlockPos rotate(BlockPos p, Rotation r) {
         switch (r) {
             case CLOCKWISE_90: return new BlockPos(-p.getZ(), p.getY(), p.getX());
             case CLOCKWISE_180: return new BlockPos(-p.getX(), p.getY(), -p.getZ());
@@ -52,7 +54,7 @@ public final class GameTestHelper {
     public TileEntityTestBlock getTestBlock(BlockPos relative) {
         TileEntity te = getLevel().getTileEntity(absolutePos(relative));
         if (!(te instanceof TileEntityTestBlock)) {
-            throw new GameTestException.Assert(new net.minecraft.util.text.TextComponentTranslation("test.error.wrong_block_entity",
+            throw new GameTestException.Assert(new TextComponentTranslation("test.error.wrong_block_entity",
                     te == null ? "null" : String.valueOf(TileEntity.getKey(te.getClass()))), this.info.getTick());
         }
         return (TileEntityTestBlock) te;
@@ -86,8 +88,8 @@ public final class GameTestHelper {
         int sx = (int) Math.round(box.maxX - box.minX);
         int sy = (int) Math.round(box.maxY - box.minY);
         int sz = (int) Math.round(box.maxZ - box.minZ);
-        net.minecraft.util.Rotation r = this.info.getRotation();
-        if (r == net.minecraft.util.Rotation.CLOCKWISE_90 || r == net.minecraft.util.Rotation.COUNTERCLOCKWISE_90) {
+        Rotation r = this.info.getRotation();
+        if (r == Rotation.CLOCKWISE_90 || r == Rotation.COUNTERCLOCKWISE_90) {
             int t = sx;
             sx = sz;
             sz = t;

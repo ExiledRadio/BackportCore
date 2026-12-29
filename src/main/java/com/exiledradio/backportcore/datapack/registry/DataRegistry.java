@@ -11,6 +11,7 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -72,7 +73,7 @@ public final class DataRegistry<T> {
 
     private final Map<String, T> code = new LinkedHashMap<String, T>();
     /** Ids whose code entry is Core's stand-in ({@link #registerDefault}). */
-    private final Set<String> defaults = new java.util.HashSet<String>();
+    private final Set<String> defaults = new HashSet<String>();
     private Map<String, T> current = new LinkedHashMap<String, T>();
     private Set<String> fromPacks = Collections.emptySet();
     private List<String> notes = Collections.emptyList();

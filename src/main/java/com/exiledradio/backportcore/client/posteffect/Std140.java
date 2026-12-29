@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.client.posteffect;
 import org.lwjgl.BufferUtils;
 
 import java.nio.ByteBuffer;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -83,7 +84,7 @@ final class Std140 {
 
     static int size(List<GlslSource.Uniform> block) {
         Std140 s = new Std140(-1);
-        s.members(block, java.util.Collections.<String, double[]>emptyMap());
+        s.members(block, Collections.<String, double[]>emptyMap());
         return Math.max(16, s.at);
     }
 

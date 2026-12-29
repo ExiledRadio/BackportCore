@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.worldgen;
 
 import io.netty.buffer.ByteBuf;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.management.PlayerChunkMapEntry;
 import net.minecraft.util.math.BlockPos;
@@ -499,9 +500,9 @@ public final class UndergroundBiomes {
                 SpansMessage message = new SpansMessage(world.provider.getDimension(), cx, cz, spans == null ? new int[0] : spans);
                 // One packet each: a sent FMLProxyPacket's buffer is released, so a shared one disconnected
                 // the second player watching the chunk (refCnt: 0).
-                for (net.minecraft.entity.player.EntityPlayer p : world.playerEntities) {
-                    if (p instanceof net.minecraft.entity.player.EntityPlayerMP && entry.containsPlayer((net.minecraft.entity.player.EntityPlayerMP) p)) {
-                        ((net.minecraft.entity.player.EntityPlayerMP) p).connection.sendPacket(channel.getPacketFrom(message));
+                for (EntityPlayer p : world.playerEntities) {
+                    if (p instanceof EntityPlayerMP && entry.containsPlayer((EntityPlayerMP) p)) {
+                        ((EntityPlayerMP) p).connection.sendPacket(channel.getPacketFrom(message));
                     }
                 }
             }

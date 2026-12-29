@@ -17,6 +17,7 @@ import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.MathHelper;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.client.event.ConfigChangedEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
@@ -32,8 +33,11 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * {@link ModernSounds} on the client. After every resource load, and when a setting changes:
@@ -54,7 +58,7 @@ public final class SoundLevels {
 
     /** The lists changed, as they were: the newer sounds switched off are exactly 1.12.2's. */
     private static final Map<SoundEventAccessor, List<ISoundEventAccessor<Sound>>> BEFORE =
-            new java.util.IdentityHashMap<SoundEventAccessor, List<ISoundEventAccessor<Sound>>>();
+            new IdentityHashMap<SoundEventAccessor, List<ISoundEventAccessor<Sound>>>();
 
     private static volatile Map<String, Float> gains = Collections.emptyMap();
     private static volatile Map<String, SoundCategory[]> categories = Collections.emptyMap();
@@ -62,7 +66,7 @@ public final class SoundLevels {
     private static volatile Map<ResourceLocation, Map<ResourceLocation, Integer>> distances = Collections.emptyMap();
 
     /** Events asked about ({@link #filesMissing}) since the sounds were last read. */
-    private static final Map<ResourceLocation, Boolean> MISSING = new java.util.concurrent.ConcurrentHashMap<ResourceLocation, Boolean>();
+    private static final Map<ResourceLocation, Boolean> MISSING = new ConcurrentHashMap<ResourceLocation, Boolean>();
 
     private SoundLevels() {
     }
@@ -103,7 +107,7 @@ public final class SoundLevels {
         if (rm instanceof IReloadableResourceManager) {
             ((IReloadableResourceManager) rm).registerReloadListener(SoundLevels::apply);
         }
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Events());
+        MinecraftForge.EVENT_BUS.register(new Events());
     }
 
     /** Forge event handlers; public for the event bus. */
@@ -133,7 +137,7 @@ public final class SoundLevels {
         String vanilla = vanillaPack();
         Map<ResourceLocation, Map<ResourceLocation, Integer>> far = new HashMap<ResourceLocation, Map<ResourceLocation, Integer>>();
         int changed = 0;
-        java.util.Set<String> events = ModernSounds.changedEvents();
+        Set<String> events = ModernSounds.changedEvents();
         if (!events.isEmpty()) {
             Map<String, List<ModernSounds.Entry>> own = vanillaEntries(rm, vanilla, events);
             for (Map.Entry<String, List<ModernSounds.Entry>> e : own.entrySet()) {
@@ -171,7 +175,7 @@ public final class SoundLevels {
     }
 
     /** @return 1.12.2's entries of these events, as its own {@code sounds.json} has them; without the ones a pack replaced */
-    private static Map<String, List<ModernSounds.Entry>> vanillaEntries(IResourceManager rm, String vanilla, java.util.Set<String> events) {
+    private static Map<String, List<ModernSounds.Entry>> vanillaEntries(IResourceManager rm, String vanilla, Set<String> events) {
         Map<String, List<ModernSounds.Entry>> out = new HashMap<String, List<ModernSounds.Entry>>();
         List<IResource> files;
         try {

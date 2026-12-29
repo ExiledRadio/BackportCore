@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.locate;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.structure.RegistryMark;
 import com.exiledradio.backportcore.structure.ScatteredPlacement;
 import com.exiledradio.backportcore.structure.ScatteredStructure;
 import com.exiledradio.backportcore.worldgen.FlatWorlds;
@@ -13,6 +14,7 @@ import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraftforge.common.DimensionManager;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -305,7 +307,7 @@ public final class StructureLocate {
     }
 
     /** For {@code structure.DataStructures}: what a load registers here from now on can be taken back. Since 1.9.0. */
-    public static synchronized void mark(com.exiledradio.backportcore.structure.RegistryMark mark) {
+    public static synchronized void mark(RegistryMark mark) {
         mark.map(SETS, StructureLocate.class);
         mark.map(SET_OF, StructureLocate.class);
         mark.map(FINDERS, StructureLocate.class);
@@ -447,7 +449,7 @@ public final class StructureLocate {
     /** The game's structures data packs' dimensions build themselves. */
     private static Set<String> built() {
         Set<String> out = new LinkedHashSet<String>();
-        for (WorldServer world : net.minecraftforge.common.DimensionManager.getWorlds()) {
+        for (WorldServer world : DimensionManager.getWorlds()) {
             out.addAll(PackWorlds.built(world));
         }
         return out;

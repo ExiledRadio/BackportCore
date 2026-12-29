@@ -13,8 +13,10 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.zip.ZipFile;
@@ -97,7 +99,7 @@ public final class LightTakeover {
                 break;
             }
             try (ZipFile zip = new ZipFile(jar)) {
-                for (java.util.Iterator<String> it = left.iterator(); it.hasNext(); ) {
+                for (Iterator<String> it = left.iterator(); it.hasNext(); ) {
                     String config = it.next();
                     if (zip.getEntry(config) != null) {
                         LOGGER.debug("Light engine: {} is in {}.", config, jar.getName());
@@ -133,7 +135,7 @@ public final class LightTakeover {
                 continue;
             }
             for (File f : files) {
-                String name = f.getName().toLowerCase(java.util.Locale.ROOT);
+                String name = f.getName().toLowerCase(Locale.ROOT);
                 if (f.isFile() && (name.endsWith(".jar") || name.endsWith(".zip"))) {
                     jars.add(f);
                 }
@@ -171,7 +173,7 @@ public final class LightTakeover {
     }
 
     /** {@code B:engine} inside the {@code lighting} category of Core's config file; on (its default) when not there. */
-    private static boolean engineOn() throws java.io.IOException {
+    private static boolean engineOn() throws IOException {
         File home = Launch.minecraftHome != null ? Launch.minecraftHome : new File(".");
         File cfg = new File(new File(home, "config"), "backportcore.cfg");
         if (!cfg.isFile()) {

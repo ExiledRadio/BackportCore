@@ -2,6 +2,8 @@ package com.exiledradio.backportcore.shape;
 
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.util.EnumFacing;
+import net.minecraft.util.Mirror;
+import net.minecraft.util.Rotation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.RayTraceResult;
@@ -266,7 +268,7 @@ public final class Shape {
     }
 
     /** Turned about the block's vertical center line: {@code CLOCKWISE_90} turns a north side to the east, as {@code Rotation} turns facings. */
-    public Shape rotate(net.minecraft.util.Rotation rotation) {
+    public Shape rotate(Rotation rotation) {
         switch (rotation) {
             case CLOCKWISE_90:
                 return map(b -> new AxisAlignedBB(1 - b.maxZ, b.minY, b.minX, 1 - b.minZ, b.maxY, b.maxX));
@@ -280,7 +282,7 @@ public final class Shape {
     }
 
     /** Mirrored across the block's center, as {@code Mirror} mirrors facings ({@code LEFT_RIGHT} swaps north and south). */
-    public Shape mirror(net.minecraft.util.Mirror mirror) {
+    public Shape mirror(Mirror mirror) {
         switch (mirror) {
             case LEFT_RIGHT:
                 return map(b -> new AxisAlignedBB(b.minX, b.minY, 1 - b.maxZ, b.maxX, b.maxY, 1 - b.minZ));
@@ -300,11 +302,11 @@ public final class Shape {
             case NORTH:
                 return this;
             case EAST:
-                return rotate(net.minecraft.util.Rotation.CLOCKWISE_90);
+                return rotate(Rotation.CLOCKWISE_90);
             case SOUTH:
-                return rotate(net.minecraft.util.Rotation.CLOCKWISE_180);
+                return rotate(Rotation.CLOCKWISE_180);
             case WEST:
-                return rotate(net.minecraft.util.Rotation.COUNTERCLOCKWISE_90);
+                return rotate(Rotation.COUNTERCLOCKWISE_90);
             case UP:
                 return map(b -> new AxisAlignedBB(b.minX, 1 - b.maxZ, b.minY, b.maxX, 1 - b.minZ, b.maxY));
             default:

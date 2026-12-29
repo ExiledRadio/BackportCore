@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 import com.exiledradio.backportcore.presentation.option.OptionStore;
+import com.mojang.text2speech.Narrator;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Gui;
@@ -26,6 +27,7 @@ import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.opengl.Display;
 
 import java.io.IOException;
 import java.util.List;
@@ -131,7 +133,7 @@ public final class AccessibilityOnboarding {
         public void updateScreen() {
             this.ticks++;
             // 26.3's handleInitialNarrationDelay: once, about two seconds in, while the window has the focus.
-            if (!this.narrated && this.ticks >= 40 && org.lwjgl.opengl.Display.isActive()) {
+            if (!this.narrated && this.ticks >= 40 && Display.isActive()) {
                 this.narrated = true;
                 say(I18n.format("accessibility.onboarding.screen.narrator"));
             }
@@ -304,7 +306,7 @@ public final class AccessibilityOnboarding {
             return;
         }
         try {
-            ((com.mojang.text2speech.Narrator) narrator()).say(text);
+            ((Narrator) narrator()).say(text);
         } catch (ReflectiveOperationException | RuntimeException e) {
             BackportCore.LOGGER.debug("Presentation: could not narrate the onboarding", e);
         }
@@ -312,7 +314,7 @@ public final class AccessibilityOnboarding {
 
     static void clearNarrator() {
         try {
-            ((com.mojang.text2speech.Narrator) narrator()).clear();
+            ((Narrator) narrator()).clear();
         } catch (ReflectiveOperationException | RuntimeException e) {
             BackportCore.LOGGER.debug("Presentation: could not clear the narrator", e);
         }

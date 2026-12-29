@@ -6,18 +6,26 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.monster.EntityZombie;
+import net.minecraft.entity.passive.EntityVillager;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.IContainerListener;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.SlotCrafting;
 import net.minecraft.item.ItemStack;
+import net.minecraft.potion.PotionType;
 import net.minecraft.util.DamageSource;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.DimensionType;
+import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.FakePlayer;
 import net.minecraftforge.event.entity.living.AnimalTameEvent;
 import net.minecraftforge.event.entity.living.BabyEntitySpawnEvent;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
@@ -29,10 +37,14 @@ import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
@@ -59,11 +71,11 @@ public final class NativeTriggers {
 
     // ---- patch P170: 1.12.2's own triggers, for criteria only Core can test (asm.NativeTriggersTransformer)
 
-    public static void villagerTrade(EntityPlayerMP player, net.minecraft.entity.passive.EntityVillager villager, ItemStack stack) {
+    public static void villagerTrade(EntityPlayerMP player, EntityVillager villager, ItemStack stack) {
         T.fire(player, "minecraft:villager_trade", i -> i.only("villager", "item") && i.entity("villager", villager, player) && i.item("item", stack));
     }
 
-    public static void curedZombieVillager(EntityPlayerMP player, net.minecraft.entity.monster.EntityZombie zombie, net.minecraft.entity.passive.EntityVillager villager) {
+    public static void curedZombieVillager(EntityPlayerMP player, EntityZombie zombie, EntityVillager villager) {
         T.fire(player, "minecraft:cured_zombie_villager", i -> i.only("zombie", "villager") && i.entity("zombie", zombie, player)
                 && i.entity("villager", villager, player));
     }
@@ -72,11 +84,11 @@ public final class NativeTriggers {
         T.fire(player, "minecraft:summoned_entity", i -> i.only("entity") && i.entity("entity", entity, player));
     }
 
-    public static void brewedPotion(EntityPlayerMP player, net.minecraft.potion.PotionType potion) {
+    public static void brewedPotion(EntityPlayerMP player, PotionType potion) {
         T.fire(player, "minecraft:brewed_potion", i -> i.only("potion") && potionIs(i.conditions.get("potion"), potion));
     }
 
-    public static void enterBlock(EntityPlayerMP player, net.minecraft.block.state.IBlockState state) {
+    public static void enterBlock(EntityPlayerMP player, IBlockState state) {
         T.fire(player, "minecraft:enter_block", i -> i.only("block", "blocks", "state") && i.block("block", state) && blocksAre(i, state));
     }
 
@@ -86,7 +98,7 @@ public final class NativeTriggers {
     }
 
     /** A potion id, a list of them, or {"potions": either}. */
-    public static boolean potionIs(JsonElement want, net.minecraft.potion.PotionType potion) {
+    public static boolean potionIs(JsonElement want, PotionType potion) {
         if (want == null) {
             return true;
         }
@@ -109,7 +121,7 @@ public final class NativeTriggers {
     }
 
     /** {@code blocks}: an id or a list of them. */
-    static boolean blocksAre(ModernTrigger.Instance i, net.minecraft.block.state.IBlockState state) {
+    static boolean blocksAre(ModernTrigger.Instance i, IBlockState state) {
         JsonElement b = i.conditions.get("blocks");
         if (b == null) {
             return true;
@@ -149,8 +161,8 @@ public final class NativeTriggers {
     public static final class Events {
 
         /** What each hit dealt before armor, until 1.12.2 says what it took. */
-        private final Map<EntityLivingBase, Float> dealt = java.util.Collections.synchronizedMap(new WeakHashMap<EntityLivingBase, Float>());
-        private final Map<EntityPlayerMP, Listener> listening = java.util.Collections.synchronizedMap(new WeakHashMap<EntityPlayerMP, Listener>());
+        private final Map<EntityLivingBase, Float> dealt = Collections.synchronizedMap(new WeakHashMap<EntityLivingBase, Float>());
+        private final Map<EntityPlayerMP, Listener> listening = Collections.synchronizedMap(new WeakHashMap<EntityPlayerMP, Listener>());
 
         // -- kills and hurts
 
@@ -257,7 +269,7 @@ public final class NativeTriggers {
         }
 
         /** Players whose effects changed: tested once the change is done, at the end of their tick. */
-        private final java.util.Set<EntityPlayerMP> effectsChanged = java.util.Collections.newSetFromMap(java.util.Collections.synchronizedMap(new WeakHashMap<EntityPlayerMP, Boolean>()));
+        private final Set<EntityPlayerMP> effectsChanged = Collections.newSetFromMap(Collections.synchronizedMap(new WeakHashMap<EntityPlayerMP, Boolean>()));
 
         @SubscribeEvent(priority = EventPriority.LOWEST)
         public void onEffectAdded(PotionEvent.PotionAddedEvent event) {
@@ -282,8 +294,8 @@ public final class NativeTriggers {
 
         /** Today's effects_changed: the player's effects after the change; what caused it ({@code source}) is not known. */
         @SubscribeEvent
-        public void onPlayerTick(net.minecraftforge.fml.common.gameevent.TickEvent.PlayerTickEvent event) {
-            if (event.phase != net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END || !(event.player instanceof EntityPlayerMP)
+        public void onPlayerTick(TickEvent.PlayerTickEvent event) {
+            if (event.phase != TickEvent.Phase.END || !(event.player instanceof EntityPlayerMP)
                     || !this.effectsChanged.remove(event.player)) {
                 return;
             }
@@ -314,8 +326,8 @@ public final class NativeTriggers {
             listen(event.player);
         }
 
-        private void listen(net.minecraft.entity.player.EntityPlayer p) {
-            if (p instanceof EntityPlayerMP && !(p instanceof net.minecraftforge.common.util.FakePlayer)) {
+        private void listen(EntityPlayer p) {
+            if (p instanceof EntityPlayerMP && !(p instanceof FakePlayer)) {
                 EntityPlayerMP player = (EntityPlayerMP) p;
                 Listener l = new Listener(player);
                 this.listening.put(player, l);
@@ -326,11 +338,11 @@ public final class NativeTriggers {
 
     /** 1.12.2's player is told of each slot of its own inventory; this one fires today's inventory_changed. */
     private static final class Listener implements IContainerListener {
-        private final java.lang.ref.WeakReference<EntityPlayerMP> player;
+        private final WeakReference<EntityPlayerMP> player;
         private boolean ready;
 
         Listener(EntityPlayerMP player) {
-            this.player = new java.lang.ref.WeakReference<EntityPlayerMP>(player);
+            this.player = new WeakReference<EntityPlayerMP>(player);
         }
 
         @Override
@@ -425,8 +437,8 @@ public final class NativeTriggers {
             case 1:
                 return "minecraft:the_end";
             default:
-                net.minecraft.world.DimensionType type = net.minecraftforge.common.DimensionManager.isDimensionRegistered(id)
-                        ? net.minecraftforge.common.DimensionManager.getProviderType(id) : null;
+                DimensionType type = DimensionManager.isDimensionRegistered(id)
+                        ? DimensionManager.getProviderType(id) : null;
                 return type == null ? "dim" + id : full(type.getName());
         }
     }

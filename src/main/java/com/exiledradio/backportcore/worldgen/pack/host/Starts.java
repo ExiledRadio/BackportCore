@@ -11,6 +11,7 @@ import com.exiledradio.backportcore.structure.StartRule;
 import com.exiledradio.backportcore.structure.StructureRandoms;
 import com.exiledradio.backportcore.structure.Structures;
 import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
+import com.exiledradio.backportcore.worldgen.pack.gen.Numbers;
 import com.exiledradio.backportcore.worldgen.pack.gen.PackData;
 import com.exiledradio.backportcore.worldgen.pack.gen.Tags;
 import com.exiledradio.backportcore.worldgen.pack.gen.Vanilla;
@@ -283,7 +284,7 @@ final class Starts {
         }
         for (Group g : this.of(full)) {
             for (Member m : g.members) {
-                for (String b : full.contains(m.id) ? m.biomes : java.util.Collections.<String>emptySet()) {
+                for (String b : full.contains(m.id) ? m.biomes : Collections.<String>emptySet()) {
                     if (this.possible.contains(b)) {
                         return true;
                     }
@@ -600,7 +601,7 @@ final class Starts {
     }
 
     private HeightProviders.Context heights() {
-        com.exiledradio.backportcore.worldgen.pack.gen.Numbers.Heights h = this.level.heights();
+        Numbers.Heights h = this.level.heights();
         return new HeightProviders.Context(h.minY, h.height, h.seaLevel, true);
     }
 

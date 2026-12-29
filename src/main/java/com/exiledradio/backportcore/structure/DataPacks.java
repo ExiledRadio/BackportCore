@@ -7,6 +7,7 @@ import com.exiledradio.backportcore.datapack.PackFormats;
 import com.exiledradio.backportcore.datapack.PackMeta;
 import com.exiledradio.backportcore.datapack.PackRepository;
 
+import com.exiledradio.backportcore.worldgen.pack.gen.Layer;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 
@@ -30,12 +31,14 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.Enumeration;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -63,7 +66,7 @@ public final class DataPacks {
     private static volatile List<Root> templateRoots;
     private static volatile List<PackRepository.Pack> worldPacks = Collections.emptyList();
     /** Each mod jar's {@code data/} files, read once per {@link #scanDropIns}. */
-    private static final Map<File, List<String>> JAR_NAMES = new java.util.HashMap<File, List<String>>();
+    private static final Map<File, List<String>> JAR_NAMES = new HashMap<File, List<String>>();
     @Nullable
     private static List<File> classPathRoots;
     private static boolean dropInsScanned;
@@ -181,7 +184,7 @@ public final class DataPacks {
                         names.add(e.getName().replace('\\', '/'));
                     }
                 }
-                for (String n : forcedBase != null ? java.util.Collections.<String>emptyList() : names) {
+                for (String n : forcedBase != null ? Collections.<String>emptyList() : names) {
                     if (n.startsWith("data/")) {
                         base = "";
                         break;
@@ -273,7 +276,7 @@ public final class DataPacks {
 
         @Override
         List<String> list(String prefix) throws IOException {
-            Set<String> out = new java.util.TreeSet<String>();
+            Set<String> out = new TreeSet<String>();
             for (Root r : this.layers) {
                 out.addAll(r.list(prefix));
             }
@@ -414,8 +417,8 @@ public final class DataPacks {
      * Every data pack in force, lowest first, for world generation: the drop-in data packs, then the open world's.
      * Since 1.9.0.
      */
-    public static List<com.exiledradio.backportcore.worldgen.pack.gen.Layer> layers() {
-        List<com.exiledradio.backportcore.worldgen.pack.gen.Layer> out = new ArrayList<com.exiledradio.backportcore.worldgen.pack.gen.Layer>();
+    public static List<Layer> layers() {
+        List<Layer> out = new ArrayList<Layer>();
         for (Root r : dropIns()) {
             if (r.format != null) {
                 out.add(new PackLayer(r));
@@ -431,8 +434,8 @@ public final class DataPacks {
     }
 
     /** The same of any packs, lowest first, whether a world has them or not. */
-    public static List<com.exiledradio.backportcore.worldgen.pack.gen.Layer> layers(List<PackRepository.Pack> packs) {
-        List<com.exiledradio.backportcore.worldgen.pack.gen.Layer> out = new ArrayList<com.exiledradio.backportcore.worldgen.pack.gen.Layer>();
+    public static List<Layer> layers(List<PackRepository.Pack> packs) {
+        List<Layer> out = new ArrayList<Layer>();
         for (PackRepository.Pack p : packs) {
             Root r = dataPackRoot(p);
             if (r != null) {
@@ -442,13 +445,13 @@ public final class DataPacks {
         return out;
     }
 
-    private static final class PackLayer implements com.exiledradio.backportcore.worldgen.pack.gen.Layer {
+    private static final class PackLayer implements Layer {
         private final Root root;
         private final Set<String> paths;
 
         PackLayer(Root root) {
             this.root = root;
-            Set<String> all = new java.util.LinkedHashSet<String>();
+            Set<String> all = new LinkedHashSet<String>();
             try {
                 all.addAll(root.list("data"));
             } catch (IOException e) {
@@ -465,7 +468,7 @@ public final class DataPacks {
                 return null;
             }
             try (InputStream in = this.root.open(full)) {
-                return in == null ? null : new com.google.gson.JsonParser().parse(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+                return in == null ? null : new JsonParser().parse(new InputStreamReader(in, StandardCharsets.UTF_8));
             } catch (IOException | RuntimeException e) {
                 BackportCore.LOGGER.error("Could not read {} of data pack {}.", full, this.root, e);
                 return null;

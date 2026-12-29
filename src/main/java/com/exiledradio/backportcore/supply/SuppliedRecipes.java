@@ -4,6 +4,7 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.recipe.PackRecipes;
 import com.exiledradio.backportcore.recipe.RecipeUnlocks;
+import com.exiledradio.backportcore.shared.SharedBlocks;
 import com.exiledradio.backportcore.tag.ItemTag;
 import com.exiledradio.backportcore.settings.Family;
 import com.exiledradio.backportcore.structure.ModernItems;
@@ -17,6 +18,7 @@ import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
 import net.minecraft.inventory.Container;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -371,7 +373,7 @@ public final class SuppliedRecipes {
 
     /** @return this game's stack for today's item id (no namespace), or EMPTY */
     static ItemStack stack(String id) {
-        if (com.exiledradio.backportcore.shared.SharedBlocks.registers(id)) {
+        if (SharedBlocks.registers(id)) {
             // Core's own real block (shared/SharedBlocks), never a supplied copy.
             ItemStack shared = registered(new ResourceLocation(BackportCore.MOD_ID, id));
             if (!shared.isEmpty()) {
@@ -421,7 +423,7 @@ public final class SuppliedRecipes {
         }
 
         @Override
-        public void onCraftMatrixChanged(net.minecraft.inventory.IInventory inventory) {
+        public void onCraftMatrixChanged(IInventory inventory) {
         }
     }
 

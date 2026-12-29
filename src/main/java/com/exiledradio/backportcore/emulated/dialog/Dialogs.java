@@ -1,7 +1,9 @@
 package com.exiledradio.backportcore.emulated.dialog;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.datapack.PackFolders;
 import com.exiledradio.backportcore.datapack.WorldPackSync;
+import com.exiledradio.backportcore.emulated.dialog.client.DialogClient;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.structure.WorldFiles;
@@ -9,6 +11,7 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 import com.google.gson.stream.JsonReader;
 
 import io.netty.buffer.ByteBuf;
@@ -156,7 +159,7 @@ public final class Dialogs {
 
     @Nullable
     private static JsonElement read(File file) {
-        try (Reader r = new InputStreamReader(com.exiledradio.backportcore.datapack.PackFolders.open(file), StandardCharsets.UTF_8)) {
+        try (Reader r = new InputStreamReader(PackFolders.open(file), StandardCharsets.UTF_8)) {
             return new JsonParser().parse(r);
         } catch (Exception e) {
             BackportCore.LOGGER.error("Could not read dialog file {}.", file, e);
@@ -208,7 +211,7 @@ public final class Dialogs {
                 d.getAsJsonArray().forEach(refs::add);
             } else if (d.isJsonPrimitive() && d.getAsString().startsWith("#")) {
                 for (ResourceLocation id : tag(id(d.getAsString().substring(1)), 8)) {
-                    refs.add(new com.google.gson.JsonPrimitive(id.toString()));
+                    refs.add(new JsonPrimitive(id.toString()));
                 }
             } else {
                 refs.add(d);
@@ -488,7 +491,7 @@ public final class Dialogs {
     public static final class ShowHandler implements IMessageHandler<Show, IMessage> {
         @Override
         public IMessage onMessage(Show message, MessageContext ctx) {
-            com.exiledradio.backportcore.emulated.dialog.client.DialogClient.receive(message.json);
+            DialogClient.receive(message.json);
             return null;
         }
     }

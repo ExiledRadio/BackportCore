@@ -8,6 +8,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Blocks;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Rotation;
@@ -64,8 +65,8 @@ public final class StructureUtils {
             }
             IBlockState state = p.getY() < floor ? stone : air;
             TileEntity te = world.getTileEntity(p);
-            if (te instanceof net.minecraft.inventory.IInventory) {
-                ((net.minecraft.inventory.IInventory) te).clear();
+            if (te instanceof IInventory) {
+                ((IInventory) te).clear();
             }
             BlockPos at = p.toImmutable();
             world.setBlockState(at, state, 2 | 16);

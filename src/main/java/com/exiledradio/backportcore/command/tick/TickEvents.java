@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.command.tick;
 
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -48,7 +49,7 @@ public final class TickEvents {
         join(event.player);
     }
 
-    private static void join(net.minecraft.entity.player.EntityPlayer player) {
+    private static void join(EntityPlayer player) {
         ServerTickRateManager manager = Ticks.server();
         if (manager != null && player instanceof EntityPlayerMP) {
             manager.updateJoiningPlayer((EntityPlayerMP) player);

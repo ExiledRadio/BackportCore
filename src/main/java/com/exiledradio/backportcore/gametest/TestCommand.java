@@ -11,6 +11,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.tileentity.CommandBlockBaseLogic;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
@@ -32,9 +33,11 @@ import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
 
@@ -395,7 +398,7 @@ public final class TestCommand extends CommandBase {
         sender.sendMessage(new TextComponentTranslation("commands.test.locate.started"));
         BlockPos from = sender.getPosition();
         int count = 0;
-        java.util.Set<ResourceLocation> wanted = new java.util.HashSet<ResourceLocation>();
+        Set<ResourceLocation> wanted = new HashSet<ResourceLocation>();
         for (GameTestInstance t : tests) {
             wanted.add(t.id());
         }
@@ -622,8 +625,8 @@ public final class TestCommand extends CommandBase {
             return;
         }
         // As 1.12.2's notifyListener tells the sender: by the sendCommandFeedback rule, a command block by its output.
-        boolean feedback = sender instanceof net.minecraft.tileentity.CommandBlockBaseLogic
-                ? ((net.minecraft.tileentity.CommandBlockBaseLogic) sender).shouldTrackOutput()
+        boolean feedback = sender instanceof CommandBlockBaseLogic
+                ? ((CommandBlockBaseLogic) sender).shouldTrackOutput()
                 : sender.getServer() == null || sender.getServer().worlds[0].getGameRules().getBoolean("sendCommandFeedback");
         if (feedback) {
             ITextComponent c = new TextComponentTranslation(key, args);

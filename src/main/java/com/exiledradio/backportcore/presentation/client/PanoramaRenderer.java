@@ -1,6 +1,8 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.PanoramaChoice;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
@@ -11,16 +13,32 @@ import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.BufferBuilder;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.SimpleTexture;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
+import net.minecraft.client.shader.Framebuffer;
+import net.minecraft.client.shader.Shader;
+import net.minecraft.client.shader.ShaderGroup;
+import net.minecraft.client.shader.ShaderUniform;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 import org.lwjgl.util.glu.Project;
 
 import javax.annotation.Nullable;
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.File;
+import java.io.IOException;
 import java.lang.ref.WeakReference;
+import java.util.List;
 import java.util.Random;
 
 /**
@@ -66,7 +84,7 @@ public final class PanoramaRenderer {
 
     /** @return true when the title screen is drawn as 1.13 and later draw it: any backport is installed */
     public static boolean modern() {
-        return Presentation.isAtLeast(com.exiledradio.backportcore.presentation.LookArea.TITLE, "1.13");
+        return Presentation.isAtLeast(LookArea.TITLE, "1.13");
     }
 
     /** Where a resource pack can put the custom panorama's faces when no mod sets one. */
@@ -84,7 +102,7 @@ public final class PanoramaRenderer {
             if (PanoramaChoice.ROTATE.equalsIgnoreCase(CoreConfig.presentation.panorama.trim())) {
                 OptionStore.put(PanoramaChoice.LAST_ROTATED_KEY, choice.key());
             }
-            com.exiledradio.backportcore.BackportCore.LOGGER.info("Presentation: title screen shows {}", choice);
+            BackportCore.LOGGER.info("Presentation: title screen shows {}", choice);
         }
         return choice;
     }
@@ -107,18 +125,18 @@ public final class PanoramaRenderer {
         Minecraft mc = Minecraft.getMinecraft();
         if (PanoramaChoice.folderHasFaces()) {
             try {
-                java.io.File dir = PanoramaChoice.folder();
+                File dir = PanoramaChoice.folder();
                 ResourceLocation[] faces = new ResourceLocation[6];
                 for (int i = 0; i < 6; i++) {
-                    faces[i] = loadFile(mc, new java.io.File(dir, "panorama_" + i + ".png"), "custom_panorama_" + i);
+                    faces[i] = loadFile(mc, new File(dir, "panorama_" + i + ".png"), "custom_panorama_" + i);
                 }
-                java.io.File overlay = new java.io.File(dir, "panorama_overlay.png");
+                File overlay = new File(dir, "panorama_overlay.png");
                 if (overlay.isFile()) {
                     customOverlay = loadFile(mc, overlay, "custom_panorama_overlay");
                 }
                 return faces;
             } catch (Exception e) {
-                com.exiledradio.backportcore.BackportCore.LOGGER.warn("Presentation: the custom panorama in {} could not be read", PanoramaChoice.folder(), e);
+                BackportCore.LOGGER.warn("Presentation: the custom panorama in {} could not be read", PanoramaChoice.folder(), e);
             }
         }
         ResourceLocation[] mod = Presentation.customPanorama();
@@ -139,14 +157,14 @@ public final class PanoramaRenderer {
         return faces;
     }
 
-    private static ResourceLocation loadFile(Minecraft mc, java.io.File file, String name) throws java.io.IOException {
-        java.awt.image.BufferedImage image = javax.imageio.ImageIO.read(file);
+    private static ResourceLocation loadFile(Minecraft mc, File file, String name) throws IOException {
+        BufferedImage image = ImageIO.read(file);
         if (image == null) {
-            throw new java.io.IOException(file + " is not an image");
+            throw new IOException(file + " is not an image");
         }
         ResourceLocation loc = new ResourceLocation("backportcore", "dynamic/" + name);
         mc.getTextureManager().deleteTexture(loc);
-        mc.getTextureManager().loadTexture(loc, new net.minecraft.client.renderer.texture.DynamicTexture(image));
+        mc.getTextureManager().loadTexture(loc, new DynamicTexture(image));
         return loc;
     }
 
@@ -190,15 +208,15 @@ public final class PanoramaRenderer {
      * null image, and 1.12.2's TextureManager turns that into a crash) shows 1.12.2's panorama instead.
      */
     private static boolean loads(ResourceLocation[] faces) {
-        net.minecraft.client.renderer.texture.TextureManager tm = Minecraft.getMinecraft().getTextureManager();
+        TextureManager tm = Minecraft.getMinecraft().getTextureManager();
         for (ResourceLocation face : faces) {
             try {
-                if (tm.getTexture(face) == null && !tm.loadTexture(face, new net.minecraft.client.renderer.texture.SimpleTexture(face))) {
-                    com.exiledradio.backportcore.BackportCore.LOGGER.warn("Panorama: {} could not be loaded; 1.12.2's panorama is shown instead.", face);
+                if (tm.getTexture(face) == null && !tm.loadTexture(face, new SimpleTexture(face))) {
+                    BackportCore.LOGGER.warn("Panorama: {} could not be loaded; 1.12.2's panorama is shown instead.", face);
                     return false;
                 }
             } catch (Throwable t) {
-                com.exiledradio.backportcore.BackportCore.LOGGER.warn("Panorama: {} could not be loaded ({}); 1.12.2's panorama is shown instead.", face, t.toString());
+                BackportCore.LOGGER.warn("Panorama: {} could not be loaded ({}); 1.12.2's panorama is shown instead.", face, t.toString());
                 return false;
             }
         }
@@ -209,7 +227,7 @@ public final class PanoramaRenderer {
     public static void render(GuiScreen menu) {
         long now = Minecraft.getSystemTime();
         float speed = Presentation.PANORAMA_SPEED.isShown() ? (float) Presentation.PANORAMA_SPEED.get() : 1.0F;
-        if (VanillaRevisions.panoramaSpinOnly(Presentation.newest(com.exiledradio.backportcore.presentation.LookArea.TITLE))) {
+        if (VanillaRevisions.panoramaSpinOnly(Presentation.newest(LookArea.TITLE))) {
             if (screen.get() != menu) {
                 // A new screen's last panorama time is 0, so its first frame advances half a tick.
                 screen = new WeakReference<GuiScreen>(menu);
@@ -257,9 +275,9 @@ public final class PanoramaRenderer {
     public static final float MENU_BLUR = 5.0F;
 
     @Nullable
-    private static net.minecraft.client.shader.Framebuffer blurTarget;
+    private static Framebuffer blurTarget;
     @Nullable
-    private static net.minecraft.client.shader.ShaderGroup blur;
+    private static ShaderGroup blur;
     private static boolean blurFailed;
     /** For the client self-test: frames drawn blurred. */
     public static volatile int blurredFrames;
@@ -273,31 +291,31 @@ public final class PanoramaRenderer {
      */
     public static void renderBlurred(@Nullable GuiScreen menu, float radius) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (blurFailed || !net.minecraft.client.renderer.OpenGlHelper.shadersSupported || !net.minecraft.client.renderer.OpenGlHelper.isFramebufferEnabled()) {
+        if (blurFailed || !OpenGlHelper.shadersSupported || !OpenGlHelper.isFramebufferEnabled()) {
             render(menu);
             return;
         }
-        int previous = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL30.GL_FRAMEBUFFER_BINDING);
+        int previous = GL11.glGetInteger(GL30.GL_FRAMEBUFFER_BINDING);
         int w = mc.displayWidth;
         int h = mc.displayHeight;
         try {
             if (blurTarget == null || blurTarget.framebufferWidth != w || blurTarget.framebufferHeight != h) {
                 if (blurTarget == null) {
-                    blurTarget = new net.minecraft.client.shader.Framebuffer(w, h, true);
+                    blurTarget = new Framebuffer(w, h, true);
                 } else {
                     blurTarget.createBindFramebuffer(w, h);
                 }
                 if (blur != null) {
                     blur.deleteShaderGroup();
                 }
-                blur = new net.minecraft.client.shader.ShaderGroup(mc.getTextureManager(), mc.getResourceManager(), blurTarget,
+                blur = new ShaderGroup(mc.getTextureManager(), mc.getResourceManager(), blurTarget,
                         new ResourceLocation("backportcore", "shaders/post/menu_blur.json"));
                 blur.createBindFramebuffers(w, h);
             }
-            java.util.List<net.minecraft.client.shader.Shader> passes = net.minecraftforge.fml.common.ObfuscationReflectionHelper
-                    .getPrivateValue(net.minecraft.client.shader.ShaderGroup.class, blur, "field_148031_d");
-            for (net.minecraft.client.shader.Shader pass : passes) {
-                net.minecraft.client.shader.ShaderUniform r = pass.getShaderManager().getShaderUniform("Radius");
+            List<Shader> passes = ObfuscationReflectionHelper
+                    .getPrivateValue(ShaderGroup.class, blur, "field_148031_d");
+            for (Shader pass : passes) {
+                ShaderUniform r = pass.getShaderManager().getShaderUniform("Radius");
                 if (r != null) {
                     r.set(radius);
                 }
@@ -310,7 +328,7 @@ public final class PanoramaRenderer {
             GlStateManager.matrixMode(5888);
             GlStateManager.pushMatrix();
             blur.render(mc.getRenderPartialTicks());
-            net.minecraft.client.renderer.OpenGlHelper.glBindFramebuffer(net.minecraft.client.renderer.OpenGlHelper.GL_FRAMEBUFFER, previous);
+            OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, previous);
             GlStateManager.viewport(0, 0, w, h);
             blurTarget.framebufferRenderExt(w, h, true);
             GlStateManager.matrixMode(5889);
@@ -322,8 +340,8 @@ public final class PanoramaRenderer {
             blurredFrames++;
         } catch (Exception e) {
             blurFailed = true;
-            com.exiledradio.backportcore.BackportCore.LOGGER.warn("Presentation: the blurred panorama is not available; drawn sharp.", e);
-            net.minecraft.client.renderer.OpenGlHelper.glBindFramebuffer(net.minecraft.client.renderer.OpenGlHelper.GL_FRAMEBUFFER, previous);
+            BackportCore.LOGGER.warn("Presentation: the blurred panorama is not available; drawn sharp.", e);
+            OpenGlHelper.glBindFramebuffer(OpenGlHelper.GL_FRAMEBUFFER, previous);
             GlStateManager.viewport(0, 0, w, h);
             render(menu);
         }
@@ -351,7 +369,7 @@ public final class PanoramaRenderer {
         }
         GlStateManager.disableDepth();
         drawCube(mc, faces(), lastPitch, lastYaw, hi);
-        net.minecraft.util.ResourceLocation overlay = overlay();
+        ResourceLocation overlay = overlay();
         if (overlay != null) {
             mc.getTextureManager().bindTexture(overlay);
             GlStateManager.enableBlend();

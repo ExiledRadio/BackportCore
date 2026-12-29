@@ -1,10 +1,12 @@
 package com.exiledradio.backportcore.client.modernpacks;
 
 import java.awt.image.BufferedImage;
+import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Function;
 
@@ -65,7 +67,7 @@ final class PackSprite extends TextureAtlasSprite {
 
     @Override
     public Collection<ResourceLocation> getDependencies() {
-        return java.util.Collections.emptyList();
+        return Collections.emptyList();
     }
 
     @Override
@@ -217,7 +219,7 @@ final class PackSprite extends TextureAtlasSprite {
                     s.meta = json(a);
                 }
                 return s;
-            } catch (java.io.FileNotFoundException e) {
+            } catch (FileNotFoundException e) {
                 // the next name
             }
         }

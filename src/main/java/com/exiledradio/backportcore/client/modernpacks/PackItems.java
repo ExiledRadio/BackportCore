@@ -1,10 +1,13 @@
 package com.exiledradio.backportcore.client.modernpacks;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -27,12 +30,16 @@ import com.google.gson.JsonParser;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.block.model.IBakedModel;
+import net.minecraft.client.renderer.block.model.ItemCameraTransforms;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.renderer.texture.TextureMap;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.client.resources.IResourceManager;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTBase;
+import net.minecraft.nbt.NBTTagString;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.client.event.TextureStitchEvent;
@@ -179,7 +186,7 @@ public final class PackItems {
     }
 
     /** Predicates 1.12.2 tells apart itself: overrides of these alone stay with {@link ModernItemModels}. */
-    private static final Set<String> NATIVE = new TreeSet<>(java.util.Arrays.asList("pulling", "pull", "blocking", "cast", "angle", "time", "broken",
+    private static final Set<String> NATIVE = new TreeSet<>(Arrays.asList("pulling", "pull", "blocking", "cast", "angle", "time", "broken",
             "damage", "damaged", "lefthanded", "cooldown"));
 
     private static void overrides(ModernPack p, String id) {
@@ -340,7 +347,7 @@ public final class PackItems {
                     }
                 }
             } catch (IOException e) {
-                throw new java.io.UncheckedIOException(e);
+                throw new UncheckedIOException(e);
             }
         }
         return more.getAsJsonObject("models").getAsJsonObject(name);
@@ -399,8 +406,8 @@ public final class PackItems {
     /** @return the stack's {@code item_model} component, or null */
     @Nullable
     private static String itemModel(ItemStack stack) {
-        net.minecraft.nbt.NBTBase n = stack.hasTagCompound() ? Components.kept(stack, "minecraft:item_model") : null;
-        return n instanceof net.minecraft.nbt.NBTTagString ? Components.full(((net.minecraft.nbt.NBTTagString) n).getString()) : null;
+        NBTBase n = stack.hasTagCompound() ? Components.kept(stack, "minecraft:item_model") : null;
+        return n instanceof NBTTagString ? Components.full(((NBTTagString) n).getString()) : null;
     }
 
     private static String id(ItemStack stack) {
@@ -459,7 +466,7 @@ public final class PackItems {
 
     /** @return the picture of a stack's crumbs, its model's as it lies on the ground, or null for 1.12.2's */
     @Nullable
-    static net.minecraft.client.renderer.texture.TextureAtlasSprite crumbs(ItemStack stack, @Nullable World world) {
+    static TextureAtlasSprite crumbs(ItemStack stack, @Nullable World world) {
         Definition d = stack.isEmpty() || definitions.isEmpty() && !stack.hasTagCompound() ? null : definition(stack);
         return d == null ? null : new PackItemModel(d, stack, world, null).crumb();
     }
@@ -530,7 +537,7 @@ public final class PackItems {
 
     /** @return the top pack's picture {@code <ns>:<file>} itself, or null */
     @Nullable
-    public static java.awt.image.BufferedImage image(ResourceLocation file) throws IOException {
+    public static BufferedImage image(ResourceLocation file) throws IOException {
         for (ModernPack p : ModernPacks.topDown()) {
             String f = p.find(file.getNamespace(), file.getPath());
             if (f != null) {
@@ -557,7 +564,7 @@ public final class PackItems {
      */
     @Nullable
     public static List<String> describe(ItemStack stack, @Nullable World world, @Nullable EntityLivingBase holder,
-                                        net.minecraft.client.renderer.block.model.ItemCameraTransforms.TransformType type) {
+                                        ItemCameraTransforms.TransformType type) {
         IBakedModel m = model(stack, world, holder);
         return m == null ? null : ((PackItemModel) ((PackItemModel) m).handlePerspective(type).getLeft()).describe();
     }

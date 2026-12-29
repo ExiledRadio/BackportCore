@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.block;
 
+import com.exiledradio.backportcore.block.client.TestBlocksClient;
 import com.exiledradio.backportcore.gametest.GameTestInstance;
 import com.exiledradio.backportcore.gametest.GameTestRegistry;
 import com.exiledradio.backportcore.gametest.TestStructures;
@@ -288,7 +289,7 @@ public final class TestBlocksNetwork {
     public static final class StatusHandler implements IMessageHandler<InstanceStatus, IMessage> {
         @Override
         public IMessage onMessage(InstanceStatus message, MessageContext ctx) {
-            com.exiledradio.backportcore.block.client.TestBlocksClient.status(message);
+            TestBlocksClient.status(message);
             return null;
         }
     }

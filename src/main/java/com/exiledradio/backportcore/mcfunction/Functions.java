@@ -3,6 +3,8 @@ package com.exiledradio.backportcore.mcfunction;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
 
+import com.exiledradio.backportcore.smithing.TrimRecipes;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -88,7 +90,7 @@ public final class Functions {
         Functions f = new Functions(functions, tags, failed);
         current = f;
         // Functions can give items a trim material (provides_trim_material): the recipe viewer's trim pages read them again.
-        com.exiledradio.backportcore.smithing.TrimRecipes.forget();
+        TrimRecipes.forget();
         BackportCore.LOGGER.info("Loaded {} pack functions ({} failed) and {} function tags in {} ms.", functions.size(), failed.size(),
                 tags.size(), (System.nanoTime() - start) / 1000000);
         return f;
@@ -163,7 +165,7 @@ public final class Functions {
     }
 
     public static ResourceLocation id(String s) {
-        return com.exiledradio.backportcore.util.ResourceIds.of(s);
+        return ResourceIds.of(s);
     }
 
     @Nullable

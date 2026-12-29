@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.datapack;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.structure.DataPacks;
 
 import javax.annotation.Nullable;
 import java.io.ByteArrayInputStream;
@@ -13,6 +14,7 @@ import java.nio.file.attribute.BasicFileAttributes;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -66,7 +68,7 @@ public final class PackFolders {
         final Map<File, Child[]> folders = new ConcurrentHashMap<File, Child[]>();
         final Map<File, Child> files = new ConcurrentHashMap<File, Child>();
         final Map<File, byte[]> text = new ConcurrentHashMap<File, byte[]>();
-        final Map<File, ZipFile> zips = new java.util.HashMap<File, ZipFile>();
+        final Map<File, ZipFile> zips = new HashMap<File, ZipFile>();
 
         /** @return true for a file or folder under a folder this holds all of */
         boolean knows(File f) {
@@ -111,7 +113,7 @@ public final class PackFolders {
         long start = System.nanoTime();
         Listing l = new Listing();
         List<File> roots = new ArrayList<File>();
-        roots.add(com.exiledradio.backportcore.structure.DataPacks.dropInFolder());
+        roots.add(DataPacks.dropInFolder());
         roots.add(PackRepository.globalFolder());
         if (world != null) {
             roots.add(new File(world, "datapacks"));

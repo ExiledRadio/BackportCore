@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.worldgen.pack.block;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -184,7 +185,7 @@ public final class State {
         }
         State out = this.changed(property, value);
         if (known.length < MOST_CHANGED) {
-            Object[] more = java.util.Arrays.copyOf(known, known.length + 3);
+            Object[] more = Arrays.copyOf(known, known.length + 3);
             more[known.length] = property;
             more[known.length + 1] = value;
             more[known.length + 2] = out;

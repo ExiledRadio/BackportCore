@@ -8,6 +8,7 @@ import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTPrimitive;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagIntArray;
+import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.EnumDifficulty;
 import net.minecraft.world.EnumSkyBlock;
@@ -88,8 +89,8 @@ public final class SpawnRules {
         int[] ends = {0, 15};
         if (range instanceof NBTTagIntArray && ((NBTTagIntArray) range).getIntArray().length == 2) {
             ends = ((NBTTagIntArray) range).getIntArray();
-        } else if (range instanceof net.minecraft.nbt.NBTTagList && ((net.minecraft.nbt.NBTTagList) range).tagCount() == 2) {
-            net.minecraft.nbt.NBTTagList list = (net.minecraft.nbt.NBTTagList) range;
+        } else if (range instanceof NBTTagList && ((NBTTagList) range).tagCount() == 2) {
+            NBTTagList list = (NBTTagList) range;
             ends = new int[] {((NBTPrimitive) list.get(0)).getInt(), ((NBTPrimitive) list.get(1)).getInt()};
         } else if (range instanceof NBTTagCompound) {
             ends = new int[] {((NBTTagCompound) range).getInteger("min_inclusive"), ((NBTTagCompound) range).getInteger("max_inclusive")};

@@ -7,6 +7,7 @@ import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiDisconnected;
+import net.minecraft.client.gui.GuiLabel;
 import net.minecraft.client.gui.GuiMemoryErrorScreen;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiScreenWorking;
@@ -394,8 +395,8 @@ public final class MessageScreens {
         for (GuiButton b : buttons) {
             b.drawButton(gui.mc, mouseX, mouseY, partialTicks);
         }
-        List<net.minecraft.client.gui.GuiLabel> labels = ObfuscationReflectionHelper.getPrivateValue(GuiScreen.class, gui, "field_146293_o");
-        for (net.minecraft.client.gui.GuiLabel l : labels) {
+        List<GuiLabel> labels = ObfuscationReflectionHelper.getPrivateValue(GuiScreen.class, gui, "field_146293_o");
+        for (GuiLabel l : labels) {
             l.drawLabel(gui.mc, mouseX, mouseY);
         }
     }

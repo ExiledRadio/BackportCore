@@ -4,7 +4,11 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.asm.LightTakeover;
 import com.exiledradio.backportcore.terrain.WorldHeights;
+import com.exiledradio.backportcore.waterlog.builtin.BuiltinWater;
+import com.exiledradio.backportcore.waterlog.builtin.ChunkWater;
 import com.exiledradio.backportcore.waterlog.builtin.WaterHooks;
+import com.exiledradio.backportcore.waterlog.builtin.WaterStore;
+import it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import it.unimi.dsi.fastutil.longs.LongArrayFIFOQueue;
@@ -13,8 +17,10 @@ import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
+import net.minecraft.server.management.PlayerChunkMapEntry;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.util.math.ChunkPos;
@@ -31,7 +37,14 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.Map;
@@ -81,7 +94,7 @@ public final class LightEngine {
     private static final int MAX_WAITING = 1 << 20;
     /** Tests: after each batch, every block it changed is checked against the rule; mismatches are logged. */
     private static final boolean VERIFY = Boolean.getBoolean("backportcore.lightVerify");
-    private final it.unimi.dsi.fastutil.longs.LongArrayList touched = new it.unimi.dsi.fastutil.longs.LongArrayList();
+    private final LongArrayList touched = new LongArrayList();
     long verifyBad;
     /** Tests: "x,y,z" of one block whose checks and writes are logged. */
     private static final LongOpenHashSet TRACED = traceKeys(System.getProperty("backportcore.lightTrace"));
@@ -103,7 +116,7 @@ public final class LightEngine {
     private static void trace(String what, long p, Object... more) {
         if (!TRACED.isEmpty() && TRACED.contains(p)) {
             BackportCore.LOGGER.info("Light trace {},{},{} {} {}", unpackX(p), unpackY(p), unpackZ(p), what,
-                    java.util.Arrays.toString(more));
+                    Arrays.toString(more));
         }
     }
 
@@ -190,9 +203,9 @@ public final class LightEngine {
     /** Checks the thread could not do (a block that reads the world, a new section, a chunk it was not given). */
     private final LongLinkedOpenHashSet[] deferred = {new LongLinkedOpenHashSet(), new LongLinkedOpenHashSet()};
     /** Light changes made on the thread, told to the world's listeners on the server thread. */
-    private final it.unimi.dsi.fastutil.longs.LongArrayList lit = new it.unimi.dsi.fastutil.longs.LongArrayList();
+    private final LongArrayList lit = new LongArrayList();
     /** Chunks loaded while a batch ran: their waiting checks go back once it is joined. */
-    private final it.unimi.dsi.fastutil.longs.LongArrayList loadedLater = new it.unimi.dsi.fastutil.longs.LongArrayList();
+    private final LongArrayList loadedLater = new LongArrayList();
     /** The chunks the thread was given (present in chunks, or known to be absent). */
     private final LongOpenHashSet known = new LongOpenHashSet();
     /** Given chunks that hold built-in water (its opacity is read from the world). */
@@ -254,7 +267,7 @@ public final class LightEngine {
             active = true;
         }
         BackportCore.LOGGER.info(active ? "Light engine on." : "Light engine off: " + off + ".");
-        java.util.List<String> taken = new java.util.ArrayList<String>();
+        List<String> taken = new ArrayList<String>();
         if (Loader.isModLoaded("alfheim") && LightTakeover.OFF.contains("mixins.alfheim.json")) {
             taken.add("Alfheim");
         }
@@ -459,7 +472,7 @@ public final class LightEngine {
             }
             // The new section: the light it read while absent (15 from each column's old height up). The columns whose
             // height changed are checked below.
-            java.util.Arrays.fill(data, (byte) 0);
+            Arrays.fill(data, (byte) 0);
             int base = s.getYLocation();
             for (int lz = 0; lz < 16; lz++) {
                 for (int lx = 0; lx < 16; lx++) {
@@ -536,7 +549,7 @@ public final class LightEngine {
                         continue;
                     }
                     for (int ly = 15; ly >= 0; ly--) {
-                        if (s.get(lx, ly, lz).getMaterial() != net.minecraft.block.material.Material.AIR) {
+                        if (s.get(lx, ly, lz).getMaterial() != Material.AIR) {
                             top = s.getYLocation() + ly;
                             break;
                         }
@@ -646,7 +659,7 @@ public final class LightEngine {
 
     long lightPopulations;
     /** Chunks whose light population is queued and that wait for the chunks around them (server thread only). */
-    private final java.util.Set<Chunk> lightQueued = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<Chunk, Boolean>());
+    private final Set<Chunk> lightQueued = Collections.newSetFromMap(new WeakHashMap<Chunk, Boolean>());
 
     /** HEAD of {@code Chunk.getLightFor} and {@code Chunk.getLightSubtracted}. */
     public static void read(Chunk chunk) {
@@ -662,7 +675,7 @@ public final class LightEngine {
      * them instead of the send's sync on the server thread. A chunk is held {@link #HOLD_TICKS} times at most; then
      * it is sent and its 3 x 3 synced here, as before.
      */
-    public static boolean holdSend(net.minecraft.server.management.PlayerChunkMapEntry entry) {
+    public static boolean holdSend(PlayerChunkMapEntry entry) {
         if (executor == null || entry.isSentToPlayers()) {
             return false;
         }
@@ -705,7 +718,7 @@ public final class LightEngine {
 
     /** Ticks a chunk's first send waits for the light thread at most. */
     static final int HOLD_TICKS = 3;
-    private final it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap held = new it.unimi.dsi.fastutil.longs.Long2IntOpenHashMap();
+    private final Long2IntOpenHashMap held = new Long2IntOpenHashMap();
     long sendsHeld;
     long sendsHeldOut;
 
@@ -919,7 +932,7 @@ public final class LightEngine {
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("interrupted waiting for the light thread", ex);
-        } catch (java.util.concurrent.ExecutionException ex) {
+        } catch (ExecutionException ex) {
             // The task catches everything itself (thread()).
             BackportCore.LOGGER.error("Light engine: light thread task failed", ex);
         }
@@ -973,7 +986,7 @@ public final class LightEngine {
         this.waterChunks.clear();
         this.chunks.clear();
         this.forget();
-        boolean water = com.exiledradio.backportcore.waterlog.builtin.BuiltinWater.active();
+        boolean water = BuiltinWater.active();
         LongOpenHashSet centers = new LongOpenHashSet();
         long last = Long.MIN_VALUE;
         for (int t = 0; t < 2; t++) {
@@ -997,8 +1010,8 @@ public final class LightEngine {
                         if (c != null) {
                             this.chunks.put(k, c);
                             if (water) {
-                                com.exiledradio.backportcore.waterlog.builtin.ChunkWater w =
-                                        com.exiledradio.backportcore.waterlog.builtin.WaterStore.of(c);
+                                ChunkWater w =
+                                        WaterStore.of(c);
                                 if (w != null && w.size() > 0) {
                                     this.waterChunks.add(k);
                                 }
@@ -1024,7 +1037,7 @@ public final class LightEngine {
             }
             for (int i = 0; i < 2; i++) {
                 if (this.batchTodo[i] != null) {
-                    this.deferred[i].addAll(it.unimi.dsi.fastutil.longs.LongArrayList.wrap(this.batchTodo[i]));
+                    this.deferred[i].addAll(LongArrayList.wrap(this.batchTodo[i]));
                 }
                 this.deferred[i].addAll(this.queued[i]);
                 this.queued[i].clear();

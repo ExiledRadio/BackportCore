@@ -12,6 +12,7 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeProvider;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.gen.IChunkGenerator;
+import net.minecraft.world.gen.MapGenBase;
 import net.minecraft.world.gen.structure.ComponentScatteredFeaturePieces;
 import net.minecraft.world.gen.structure.MapGenScatteredFeature;
 import net.minecraft.world.gen.structure.MapGenStronghold;
@@ -289,7 +290,7 @@ public final class OverworldDump {
 
     /** A generator that has not generated anything yet has no world; give it this one. */
     private static void prepare(MapGenStructure gen, World world) throws Exception {
-        Field f = ReflectionHelper.findField(net.minecraft.world.gen.MapGenBase.class, "world", "field_75039_c");
+        Field f = ReflectionHelper.findField(MapGenBase.class, "world", "field_75039_c");
         if (f.get(gen) == null) {
             f.set(gen, world);
         }

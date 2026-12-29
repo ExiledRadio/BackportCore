@@ -11,6 +11,8 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Predicate;
 
 import javax.annotation.Nullable;
 
@@ -106,7 +108,7 @@ public final class TextureLayers {
      */
     @Nullable
     static Layer serving(String file, List<Layer> active) {
-        for (java.util.function.Predicate<String> held : WITHHELD) {
+        for (Predicate<String> held : WITHHELD) {
             if (held.test(file)) {
                 return null;
             }
@@ -123,8 +125,8 @@ public final class TextureLayers {
         return null;
     }
 
-    private static final List<java.util.function.Predicate<String>> WITHHELD =
-            new java.util.concurrent.CopyOnWriteArrayList<java.util.function.Predicate<String>>();
+    private static final List<Predicate<String>> WITHHELD =
+            new CopyOnWriteArrayList<Predicate<String>>();
 
     /**
      * Holds back files no layer may serve while {@code test} says so ({@code assets/<domain>/<path>}), for textures
@@ -132,7 +134,7 @@ public final class TextureLayers {
      * another mod draws with 1.12.2's model, vex.client.VexLook 1.19.3's vex textures. Each call adds a hold; a file
      * any hold names is withheld. Asked at each lookup. Since Core 1.6.0.
      */
-    public static void withhold(java.util.function.Predicate<String> test) {
+    public static void withhold(Predicate<String> test) {
         WITHHELD.add(test);
     }
 

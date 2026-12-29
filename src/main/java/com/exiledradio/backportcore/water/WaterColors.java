@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.water;
 
 import com.exiledradio.backportcore.advancement.AdventuringTime;
 import com.exiledradio.backportcore.locate.BiomeLocate;
+import com.exiledradio.backportcore.worldgen.UndergroundBiomes;
 
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -101,7 +102,7 @@ public final class WaterColors {
      */
     @Nullable
     public static int[] at(World world, BlockPos pos) {
-        Biome under = com.exiledradio.backportcore.worldgen.UndergroundBiomes.at(world, pos);
+        Biome under = UndergroundBiomes.at(world, pos);
         if (under != null) {
             int[] u = of(under);
             if (u != null) {

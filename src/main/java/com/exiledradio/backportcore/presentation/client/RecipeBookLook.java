@@ -3,15 +3,26 @@ package com.exiledradio.backportcore.presentation.client;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
+import net.minecraft.client.gui.recipebook.GuiRecipeBook;
+import net.minecraft.client.gui.recipebook.IRecipeShownListener;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.util.text.TextFormatting;
+import net.minecraftforge.client.event.GuiScreenEvent;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import org.lwjgl.input.Mouse;
+
+import java.lang.reflect.Field;
 import java.util.Collections;
 import java.util.Set;
 import java.util.WeakHashMap;
+
+import javax.annotation.Nullable;
 
 /**
  * The recipe book's search box as the newer versions draw it, for 1.12.2's crafting book (patch P58 on
@@ -72,14 +83,14 @@ public final class RecipeBookLook {
     /** For the client self-test: magnifier clicks. */
     public static volatile int magnifierClicks;
 
-    private static java.lang.reflect.Field searchBar;
+    private static Field searchBar;
 
     /** @return a 1.12.2 recipe book's search box, or null */
-    @javax.annotation.Nullable
-    public static GuiTextField searchBox(net.minecraft.client.gui.recipebook.GuiRecipeBook book) {
+    @Nullable
+    public static GuiTextField searchBox(GuiRecipeBook book) {
         try {
             if (searchBar == null) {
-                searchBar = net.minecraftforge.fml.relauncher.ReflectionHelper.findField(net.minecraft.client.gui.recipebook.GuiRecipeBook.class,
+                searchBar = ReflectionHelper.findField(GuiRecipeBook.class,
                         "searchBar", "field_193962_q");
             }
             return (GuiTextField) searchBar.get(book);
@@ -91,20 +102,20 @@ public final class RecipeBookLook {
     /** Forge's handler; registered by Core's client init. */
     public static final class Events {
         /** 1.12.2's crafting books (the inventory's and the crafting table's): the magnifier. */
-        @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
-        public void onMouse(net.minecraftforge.client.event.GuiScreenEvent.MouseInputEvent.Pre event) {
-            if (!org.lwjgl.input.Mouse.getEventButtonState() || org.lwjgl.input.Mouse.getEventButton() != 0
-                    || !(event.getGui() instanceof net.minecraft.client.gui.recipebook.IRecipeShownListener)) {
+        @SubscribeEvent
+        public void onMouse(GuiScreenEvent.MouseInputEvent.Pre event) {
+            if (!Mouse.getEventButtonState() || Mouse.getEventButton() != 0
+                    || !(event.getGui() instanceof IRecipeShownListener)) {
                 return;
             }
-            net.minecraft.client.gui.recipebook.GuiRecipeBook book = ((net.minecraft.client.gui.recipebook.IRecipeShownListener) event.getGui()).func_194310_f();
+            GuiRecipeBook book = ((IRecipeShownListener) event.getGui()).func_194310_f();
             if (book == null || !book.isVisible()) {
                 return;
             }
             Minecraft mc = Minecraft.getMinecraft();
-            net.minecraft.client.gui.GuiScreen gui = event.getGui();
-            int x = org.lwjgl.input.Mouse.getEventX() * gui.width / mc.displayWidth;
-            int y = gui.height - org.lwjgl.input.Mouse.getEventY() * gui.height / mc.displayHeight - 1;
+            GuiScreen gui = event.getGui();
+            int x = Mouse.getEventX() * gui.width / mc.displayWidth;
+            int y = gui.height - Mouse.getEventY() * gui.height / mc.displayHeight - 1;
             if (magnifierClick(searchBox(book), x, y)) {
                 event.setCanceled(true);
             }

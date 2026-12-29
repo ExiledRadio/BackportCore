@@ -27,6 +27,7 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
+import net.minecraft.util.EntityDamageSource;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.ResourceLocation;
@@ -688,7 +689,7 @@ public final class EnchantmentEffects {
                 return owner instanceof EntityPlayer ? DamageSource.causePlayerDamage((EntityPlayer) owner)
                         : owner instanceof EntityLivingBase ? DamageSource.causeMobDamage((EntityLivingBase) owner) : DamageSource.GENERIC;
             default:
-                return owner instanceof EntityLivingBase ? new net.minecraft.util.EntityDamageSource(t, owner) : DamageSource.GENERIC;
+                return owner instanceof EntityLivingBase ? new EntityDamageSource(t, owner) : DamageSource.GENERIC;
         }
     }
 

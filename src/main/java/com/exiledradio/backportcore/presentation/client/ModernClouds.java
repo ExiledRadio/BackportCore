@@ -21,11 +21,14 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
 
 import java.awt.image.BufferedImage;
+import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.lang.reflect.Field;
+import java.nio.ByteBuffer;
 import javax.imageio.ImageIO;
 
 /**
@@ -82,8 +85,8 @@ public final class ModernClouds {
     private static final boolean[] listUsed = new boolean[6];
     private static Field tickCounter;
     /** The faces as 1.21.6 to 26.4 hand them to {@code clouds.vsh}, for a resource pack's. */
-    private static final java.io.ByteArrayOutputStream FACES = new java.io.ByteArrayOutputStream();
-    private static java.nio.ByteBuffer faces;
+    private static final ByteArrayOutputStream FACES = new ByteArrayOutputStream();
+    private static ByteBuffer faces;
 
     private ModernClouds() {
     }
@@ -165,7 +168,7 @@ public final class ModernClouds {
         }
         boolean fresh = faces == null;
         if (fresh) {
-            faces = org.lwjgl.BufferUtils.createByteBuffer(FACES.size());
+            faces = BufferUtils.createByteBuffer(FACES.size());
             faces.put(FACES.toByteArray()).flip();
         }
         if (quads == 0) {

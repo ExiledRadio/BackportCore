@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.loot;
 
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Method;
@@ -19,7 +20,7 @@ public final class MobTables {
     @Nullable
     public static ResourceLocation of(EntityLiving e) {
         try {
-            ResourceLocation set = net.minecraftforge.fml.common.ObfuscationReflectionHelper.getPrivateValue(EntityLiving.class, e, "field_184659_bA");
+            ResourceLocation set = ObfuscationReflectionHelper.getPrivateValue(EntityLiving.class, e, "field_184659_bA");
             if (set != null) {
                 return set;
             }

@@ -1,6 +1,8 @@
 package com.exiledradio.backportcore.settings.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.presentation.client.MenuScreens;
+import com.exiledradio.backportcore.presentation.client.PresentationHooks;
 import com.exiledradio.backportcore.settings.BackportSettings;
 import com.exiledradio.backportcore.settings.BiomeWeightsPage;
 import com.exiledradio.backportcore.settings.Family;
@@ -9,7 +11,12 @@ import com.exiledradio.backportcore.settings.SettingsModel;
 import com.exiledradio.backportcore.settings.SettingsModel.Entry;
 import com.exiledradio.backportcore.settings.SettingsModel.Group;
 import com.exiledradio.backportcore.settings.SettingsModel.Page;
+import com.exiledradio.backportcore.settings.SliderStops;
+import com.exiledradio.backportcore.settings.Updates;
+import com.exiledradio.backportcore.worldgen.BiomeWeights;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -17,8 +24,11 @@ import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.MathHelper;
+import net.minecraftforge.fml.client.config.GuiUnicodeGlyphButton;
+import net.minecraftforge.fml.client.config.GuiUtils;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.relauncher.Side;
@@ -30,6 +40,7 @@ import org.lwjgl.opengl.GL11;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -61,7 +72,7 @@ public class SettingsScreen extends GuiScreen {
     private String selected;
     private View view = View.FEATURES;
     /** The Biome Weights page's tab; null for its first. */
-    private com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension biomeTab;
+    private BiomeWeights.Dimension biomeTab;
     final Map<Entry, String[]> staged = new LinkedHashMap<Entry, String[]>();
     private final Set<Group> expanded = new HashSet<Group>();
     private final List<Row> rows = new ArrayList<Row>();
@@ -261,7 +272,7 @@ public class SettingsScreen extends GuiScreen {
         boolean installed = page() != null;
         boolean searching = !this.query.isEmpty();
         String[] views = {"backportcore.settings.view.features", "backportcore.settings.view.all", "backportcore.settings.view.changed"};
-        List<com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension> tabs = biomeTabs();
+        List<BiomeWeights.Dimension> tabs = biomeTabs();
         for (int i = 0; i < 3; i++) {
             if (tabs != null) {
                 // The Biome Weights page: the chips are its dimension tabs.
@@ -281,14 +292,14 @@ public class SettingsScreen extends GuiScreen {
     }
 
     /** @return the Biome Weights page's tabs while it is shown, else null */
-    private List<com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension> biomeTabs() {
+    private List<BiomeWeights.Dimension> biomeTabs() {
         Page page = page();
         return page != null && BiomeWeightsPage.ID.equals(page.modid) && this.query.isEmpty() ? BiomeWeightsPage.dimensions(page) : null;
     }
 
     /** @return the Biome Weights tab shown */
-    com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension biomeTab() {
-        List<com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension> tabs = biomeTabs();
+    BiomeWeights.Dimension biomeTab() {
+        List<BiomeWeights.Dimension> tabs = biomeTabs();
         if (tabs == null || tabs.isEmpty()) {
             return this.biomeTab;
         }
@@ -296,7 +307,7 @@ public class SettingsScreen extends GuiScreen {
     }
 
     /** Shows a Biome Weights tab (the settings shots use it). */
-    public void showBiomeTab(com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension d) {
+    public void showBiomeTab(BiomeWeights.Dimension d) {
         this.biomeTab = d;
         this.scroll = 0;
         rebuild();
@@ -336,7 +347,7 @@ public class SettingsScreen extends GuiScreen {
 
     private void buildPage(Page page) {
         // Newer releases: every outdated family mod on the Family page, a mod's own on its page.
-        for (Family.Member m : com.exiledradio.backportcore.settings.Updates.outdated()) {
+        for (Family.Member m : Updates.outdated()) {
             if (BackportCore.MOD_ID.equals(page.modid) || m.modid.equals(page.modid)) {
                 this.rows.add(new UpdateRow(m));
             }
@@ -367,7 +378,7 @@ public class SettingsScreen extends GuiScreen {
             }
             return;
         }
-        com.exiledradio.backportcore.worldgen.BiomeWeights.Dimension biomeHeading = null;
+        BiomeWeights.Dimension biomeHeading = null;
         for (Group g : page.groups) {
             if (g.toggle == null && g.entries.isEmpty()) {
                 continue;
@@ -515,7 +526,7 @@ public class SettingsScreen extends GuiScreen {
             String name = SettingsClient.modName(id);
             if (ih >= 20) {
                 this.fontRenderer.drawString(SettingsStyle.trim(this.fontRenderer, name, tw), tx, y + 2, installed ? SettingsStyle.TEXT : SettingsStyle.DIM);
-                String newer = installed ? com.exiledradio.backportcore.settings.Updates.newer(id) : null;
+                String newer = installed ? Updates.newer(id) : null;
                 String sub = LookFeelPage.ID.equals(id) ? I18n.format("backportcore.settings.look.sub")
                         : BiomeWeightsPage.ID.equals(id) ? I18n.format("backportcore.settings.biomes.sub")
                         : newer != null ? I18n.format("backportcore.settings.update.short", newer)
@@ -691,7 +702,7 @@ public class SettingsScreen extends GuiScreen {
         } else if (button.id == ID_GET) {
             Family.Member m = Family.get(this.selected);
             if (m != null) {
-                com.exiledradio.backportcore.presentation.client.MenuScreens.confirmLink(this, m.curseForgeUrl());
+                MenuScreens.confirmLink(this, m.curseForgeUrl());
             }
         }
     }
@@ -849,8 +860,8 @@ public class SettingsScreen extends GuiScreen {
     }
 
     void playClick() {
-        this.mc.getSoundHandler().playSound(net.minecraft.client.audio.PositionedSoundRecord.getMasterRecord(
-                net.minecraft.init.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+        this.mc.getSoundHandler().playSound(PositionedSoundRecord.getMasterRecord(
+                SoundEvents.UI_BUTTON_CLICK, 1.0F));
     }
 
     /** Back from the list editor with a new value (null when cancelled). */
@@ -911,7 +922,7 @@ public class SettingsScreen extends GuiScreen {
         UpdateRow(Family.Member member) {
             this.member = member;
             this.h = 16;
-            String newer = com.exiledradio.backportcore.settings.Updates.newer(member.modid);
+            String newer = Updates.newer(member.modid);
             this.text = I18n.format("backportcore.settings.update.row", SettingsClient.modName(member.modid), newer, modVersion(member.modid));
         }
 
@@ -928,7 +939,7 @@ public class SettingsScreen extends GuiScreen {
 
         @Override
         boolean click(int mouseX, int mouseY) {
-            com.exiledradio.backportcore.presentation.client.MenuScreens.confirmLink(SettingsScreen.this, this.member.curseForgeUrl());
+            MenuScreens.confirmLink(SettingsScreen.this, this.member.curseForgeUrl());
             return true;
         }
     }
@@ -1307,7 +1318,7 @@ public class SettingsScreen extends GuiScreen {
         @Override
         void press() {
             String[] values = this.e.validValues();
-            int i = java.util.Arrays.asList(values).indexOf(value(this.e)[0]);
+            int i = Arrays.asList(values).indexOf(value(this.e)[0]);
             i = (i + (isShiftKeyDown() ? values.length - 1 : 1)) % values.length;
             stage(this.e, new String[]{values[i]});
             updateButtons();
@@ -1346,8 +1357,8 @@ public class SettingsScreen extends GuiScreen {
     /** "Reset to default", shown only while the value is not the default: Forge's undo arrow, as its config screen draws it. */
     final class ResetControl extends ButtonControl {
         ResetControl(Entry e) {
-            super(e, 20, new net.minecraftforge.fml.client.config.GuiUnicodeGlyphButton(-1, 0, 0, 20, 20, "",
-                    net.minecraftforge.fml.client.config.GuiUtils.UNDO_CHAR, 2.0F));
+            super(e, 20, new GuiUnicodeGlyphButton(-1, 0, 0, 20, 20, "",
+                    GuiUtils.UNDO_CHAR, 2.0F));
         }
 
         @Override
@@ -1424,7 +1435,7 @@ public class SettingsScreen extends GuiScreen {
                 }
 
                 @Override
-                protected void mouseDragged(net.minecraft.client.Minecraft mc, int mouseX, int mouseY) {
+                protected void mouseDragged(Minecraft mc, int mouseX, int mouseY) {
                     if (this.visible) {
                         if (SliderControl.this.drag) {
                             setFrom(mouseX);
@@ -1432,8 +1443,8 @@ public class SettingsScreen extends GuiScreen {
                         mc.getTextureManager().bindTexture(BUTTON_TEXTURES);
                         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
                         int knob = this.x + (int) (fraction() * (double) (this.width - 8));
-                        drawTexturedModalRect(knob, this.y, 0, com.exiledradio.backportcore.presentation.client.PresentationHooks.sliderHandleRow(this, 66), 4, 20);
-                        drawTexturedModalRect(knob + 4, this.y, 196, com.exiledradio.backportcore.presentation.client.PresentationHooks.sliderHandleRow(this, 66), 4, 20);
+                        drawTexturedModalRect(knob, this.y, 0, PresentationHooks.sliderHandleRow(this, 66), 4, 20);
+                        drawTexturedModalRect(knob + 4, this.y, 196, PresentationHooks.sliderHandleRow(this, 66), 4, 20);
                     }
                 }
 
@@ -1459,18 +1470,18 @@ public class SettingsScreen extends GuiScreen {
         /** @return where a value sits along the slider, 0 to 1 */
         double fractionOf(double v) {
             if (this.stops != null) {
-                return com.exiledradio.backportcore.settings.SliderStops.fraction(this.stops, v);
+                return SliderStops.fraction(this.stops, v);
             }
             return MathHelper.clamp((v - this.min) / (this.max - this.min), 0.0D, 1.0D);
         }
 
         String text(double v) {
-            return this.e.bound != null ? com.exiledradio.backportcore.worldgen.BiomeWeights.format(v) : Long.toString(Math.round(v));
+            return this.e.bound != null ? BiomeWeights.format(v) : Long.toString(Math.round(v));
         }
 
         void setFrom(int mouseX) {
             double f = MathHelper.clamp((double) (mouseX - (this.button.x + 4)) / (double) (this.button.width - 8), 0.0D, 1.0D);
-            double v = this.stops != null ? com.exiledradio.backportcore.settings.SliderStops.value(this.stops, f)
+            double v = this.stops != null ? SliderStops.value(this.stops, f)
                     : this.min + Math.round(f * (this.max - this.min) / this.step) * this.step;
             if (v != current()) {
                 stage(this.e, new String[]{text(v)});

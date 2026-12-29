@@ -1,5 +1,8 @@
 package com.exiledradio.backportcore.duplicate;
 
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -43,8 +46,8 @@ public final class QuarkPairs {
     private static final String NETHER_UPDATE = "netherupdatebackport";
 
     private static boolean has(String modId, String path) {
-        net.minecraft.util.ResourceLocation name = new net.minecraft.util.ResourceLocation(modId, path);
-        return net.minecraftforge.fml.common.registry.ForgeRegistries.BLOCKS.containsKey(name);
+        ResourceLocation name = new ResourceLocation(modId, path);
+        return ForgeRegistries.BLOCKS.containsKey(name);
     }
 
     static List<String[]> pairs() {

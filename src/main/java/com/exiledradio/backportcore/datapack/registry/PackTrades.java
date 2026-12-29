@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.datapack.registry;
 
+import com.exiledradio.backportcore.datapack.PackFolders;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.loot.ModernLoot;
@@ -7,6 +8,7 @@ import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.structure.WorldFiles;
 import com.exiledradio.backportcore.trade.TradeRegistry;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -16,6 +18,7 @@ import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.init.Items;
+import net.minecraft.item.ItemEnchantedBook;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.village.MerchantRecipe;
@@ -285,7 +288,7 @@ public final class PackTrades {
     /** @return the {@code trades} of the jars' copy of a trade set, or null */
     @Nullable
     private static JsonElement builtInTrades(String set) {
-        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(set);
+        ResourceLocation rl = ResourceIds.of(set);
         for (DataPacks.Sourced c : DataPacks.jsonAllSourced("data/" + rl.getNamespace() + "/trade_set/" + rl.getPath() + ".json")) {
             if (c.format == null && c.json.isJsonObject()) {
                 return c.json.getAsJsonObject().get("trades");
@@ -320,7 +323,7 @@ public final class PackTrades {
         if (!visiting.add(id)) {
             return;
         }
-        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(id);
+        ResourceLocation rl = ResourceIds.of(id);
         String path = "data/" + rl.getNamespace() + "/tags/villager_trade/" + rl.getPath() + ".json";
         List<JsonObject> files = new ArrayList<JsonObject>();
         for (DataPacks.Sourced c : DataPacks.jsonAllSourced(path)) {
@@ -358,7 +361,7 @@ public final class PackTrades {
 
     @Nullable
     private static JsonObject readFile(File file) {
-        try (Reader r = new InputStreamReader(com.exiledradio.backportcore.datapack.PackFolders.open(file), StandardCharsets.UTF_8)) {
+        try (Reader r = new InputStreamReader(PackFolders.open(file), StandardCharsets.UTF_8)) {
             JsonElement e = new JsonParser().parse(r);
             return e.isJsonObject() ? e.getAsJsonObject() : null;
         } catch (Exception e) {
@@ -434,10 +437,10 @@ public final class PackTrades {
                 JsonObject fn = m.getAsJsonObject();
                 String type = ModernLoot.name(ModernLoot.string(fn, "function", ModernLoot.string(fn, "type", "")));
                 boolean withCost = fn.has("include_additional_cost_component") && fn.get("include_additional_cost_component").getAsBoolean();
-                if (type.startsWith("enchant_") && gives.getItem() == net.minecraft.init.Items.ENCHANTED_BOOK
-                        && net.minecraft.item.ItemEnchantedBook.getEnchantments(gives).isEmpty()) {
+                if (type.startsWith("enchant_") && gives.getItem() == Items.ENCHANTED_BOOK
+                        && ItemEnchantedBook.getEnchantments(gives).isEmpty()) {
                     // Today's enchanted book with nothing stored is enchanted as a book; 1.12.2 enchants only a book.
-                    gives = new ItemStack(net.minecraft.init.Items.BOOK, gives.getCount());
+                    gives = new ItemStack(Items.BOOK, gives.getCount());
                 }
                 if ("filtered".equals(type)) {
                     JsonObject next = filter(fn, gives) ? (fn.has("on_pass") ? fn.getAsJsonObject("on_pass") : null)

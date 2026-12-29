@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.waterlog;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
@@ -32,7 +33,7 @@ public interface WaterBackend {
 
     /** One tick of the water kept in a block: Fluidlogged API runs the flowing water's tick on it. */
     default void flow(World world, BlockPos pos) {
-        net.minecraft.init.Blocks.FLOWING_WATER.updateTick(world, pos, net.minecraft.init.Blocks.FLOWING_WATER.getDefaultState(), world.rand);
+        Blocks.FLOWING_WATER.updateTick(world, pos, Blocks.FLOWING_WATER.getDefaultState(), world.rand);
     }
 
     /**

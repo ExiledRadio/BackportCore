@@ -3,37 +3,59 @@ package com.exiledradio.backportcore.loot;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.catalog.Catalog;
 import com.exiledradio.backportcore.catalog.Entry;
+import com.exiledradio.backportcore.datapack.PackFiles;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.datapack.component.Components;
+import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
+import com.exiledradio.backportcore.predicate.ModernPredicates;
 import com.exiledradio.backportcore.structure.ModernPalette;
+import com.exiledradio.backportcore.structure.Structures;
 import com.exiledradio.backportcore.tag.Tags;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentData;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.init.Items;
+import net.minecraft.init.MobEffects;
 import net.minecraft.item.ItemEnchantedBook;
+import net.minecraft.item.ItemMap;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.FurnaceRecipes;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTException;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTUtil;
+import net.minecraft.potion.Potion;
+import net.minecraft.potion.PotionEffect;
 import net.minecraft.potion.PotionType;
 import net.minecraft.potion.PotionUtils;
+import net.minecraft.scoreboard.ScoreObjective;
+import net.minecraft.scoreboard.Scoreboard;
+import net.minecraft.util.DamageSource;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.storage.MapData;
+import net.minecraft.world.storage.MapDecoration;
 import net.minecraft.world.storage.loot.LootContext;
 import net.minecraft.world.storage.loot.LootTable;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
+import net.minecraftforge.oredict.OreDictionary;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
@@ -41,6 +63,8 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
  * Rolls a loot table file of today's game (any release from 1.13 to 26.x) on 1.12.2. Ids are read at roll time, as
@@ -61,16 +85,16 @@ public final class ModernLoot {
     private static final Set<String> REPORTED = Collections.synchronizedSet(new HashSet<String>());
 
     /** Functions that change only what 1.12.2 cannot show or keep (components, banners, maps): the item stays as it is. */
-    private static final Set<String> KEEP = new HashSet<String>(java.util.Arrays.asList(
+    private static final Set<String> KEEP = new HashSet<String>(Arrays.asList(
             "explosion_decay", "copy_state", "set_instrument", "set_ominous_bottle_amplifier", "set_random_dyes"));
 
     /** Functions a mod adds or reads its own way, by name without namespace; read before the built-in ones. */
-    private static final Map<String, List<Function>> FUNCTIONS = new java.util.concurrent.ConcurrentHashMap<String, List<Function>>();
+    private static final Map<String, List<Function>> FUNCTIONS = new ConcurrentHashMap<String, List<Function>>();
 
     /** What a {@link Function} returns for a function it leaves to the next one (another mod's, then Core's). */
     public static final ItemStack PASS = new ItemStack(Items.AIR);
     /** Where tables no pack has come from (a mod's own modern tables), in the order they were added. */
-    private static final List<TableSource> SOURCES = new java.util.concurrent.CopyOnWriteArrayList<TableSource>();
+    private static final List<TableSource> SOURCES = new CopyOnWriteArrayList<TableSource>();
 
     private ModernLoot() {
     }
@@ -89,7 +113,7 @@ public final class ModernLoot {
 
     /** Reads a function the way a mod needs, before Core's own reading of that name; the newest first. Return {@link #PASS} to leave it to the next. */
     public static void registerFunction(String name, Function function) {
-        FUNCTIONS.computeIfAbsent(name(name), k -> new java.util.concurrent.CopyOnWriteArrayList<Function>()).add(0, function);
+        FUNCTIONS.computeIfAbsent(name(name), k -> new CopyOnWriteArrayList<Function>()).add(0, function);
     }
 
     /** A loot condition a mod adds or reads its own way. */
@@ -97,7 +121,7 @@ public final class ModernLoot {
         boolean test(JsonObject condition, Context ctx);
     }
 
-    private static final Map<String, Condition> CONDITIONS = new java.util.concurrent.ConcurrentHashMap<String, Condition>();
+    private static final Map<String, Condition> CONDITIONS = new ConcurrentHashMap<String, Condition>();
 
     /** Reads a condition the way a mod needs; replaces Core's own reading of that name. */
     public static void registerCondition(String name, Condition condition) {
@@ -115,7 +139,7 @@ public final class ModernLoot {
         return FUNCTIONS.containsKey(n) || KEEP.contains(n) || BUILT_IN.contains(n);
     }
 
-    private static final Set<String> BUILT_IN = new HashSet<String>(java.util.Arrays.asList(
+    private static final Set<String> BUILT_IN = new HashSet<String>(Arrays.asList(
             "set_count", "set_damage", "set_name", "set_lore", "set_enchantments", "enchant_randomly", "enchant_with_levels",
             "set_potion", "set_nbt", "set_custom_data", "furnace_smelt", "looting_enchant", "enchanted_count_increase",
             "limit_count", "apply_bonus", "set_item", "sequence", "exploration_map", "reference", "discard", "set_attributes",
@@ -133,7 +157,7 @@ public final class ModernLoot {
     }
 
     /** {@link #roll(WorldServer, String, Random, float)} inside a 1.12.2 roll, at an origin (a container's block) or null. */
-    public static List<ItemStack> roll(String id, Random random, LootContext legacy, @Nullable net.minecraft.util.math.BlockPos origin) {
+    public static List<ItemStack> roll(String id, Random random, LootContext legacy, @Nullable BlockPos origin) {
         WorldServer world = legacy.getWorld();
         List<ItemStack> out;
         PackLootTables.Found found = PackLootTables.find(id);
@@ -185,19 +209,19 @@ public final class ModernLoot {
         private ItemStack tool = ItemStack.EMPTY;
         int depth;
         @Nullable
-        private net.minecraft.util.math.BlockPos origin;
+        private BlockPos origin;
         /** The broken block's block entity as NBT, or null. Since 1.9.0. */
         @Nullable
-        private net.minecraft.nbt.NBTTagCompound blockEntity;
+        private NBTTagCompound blockEntity;
         /** The entity a predicate is about ({@code this}), when there is no 1.12.2 loot context. Since 1.9.0. */
         @Nullable
         private Entity self;
         /** The broken block, or null. Since 1.9.0. */
         @Nullable
-        private net.minecraft.block.state.IBlockState state;
+        private IBlockState state;
 
         /** The block a roll or a predicate is about ({@code block_state_property}, {@code match_block}). Since 1.9.0. */
-        public Context withState(@Nullable net.minecraft.block.state.IBlockState state) {
+        public Context withState(@Nullable IBlockState state) {
             this.state = state;
             return this;
         }
@@ -207,10 +231,10 @@ public final class ModernLoot {
          * is the entity (null for none, with an origin), the origin is where distances count from (the entity itself
          * with none). Since 1.9.0.
          */
-        public Context about(@Nullable Entity entity, WorldServer world, @Nullable net.minecraft.util.math.Vec3d origin) {
+        public Context about(@Nullable Entity entity, WorldServer world, @Nullable Vec3d origin) {
             this.self = entity;
             this.blockWorld = world;
-            this.origin = origin == null ? new net.minecraft.util.math.BlockPos(entity) : new net.minecraft.util.math.BlockPos(origin);
+            this.origin = origin == null ? new BlockPos(entity) : new BlockPos(origin);
             return this;
         }
 
@@ -221,30 +245,30 @@ public final class ModernLoot {
         }
 
         /** The broken block's block entity, saved as NBT (null for none), for the copy functions. Since 1.9.0. */
-        public Context withBlockEntity(@Nullable net.minecraft.nbt.NBTTagCompound nbt) {
+        public Context withBlockEntity(@Nullable NBTTagCompound nbt) {
             this.blockEntity = nbt;
             return this;
         }
 
         @Nullable
-        net.minecraft.nbt.NBTTagCompound blockEntity() {
+        NBTTagCompound blockEntity() {
             return this.blockEntity;
         }
 
         /** The roll's origin (a container's or a block's position). */
-        public Context at(@Nullable net.minecraft.util.math.BlockPos origin) {
+        public Context at(@Nullable BlockPos origin) {
             this.origin = origin;
             return this;
         }
 
         /** @return the origin; else the looted entity's or the player's block; null with none */
         @Nullable
-        public net.minecraft.util.math.BlockPos origin() {
+        public BlockPos origin() {
             if (this.origin != null) {
                 return this.origin;
             }
             Entity e = this.legacy == null ? null : this.legacy.getLootedEntity() != null ? this.legacy.getLootedEntity() : this.legacy.getKillerPlayer();
-            return e == null ? null : new net.minecraft.util.math.BlockPos(e);
+            return e == null ? null : new BlockPos(e);
         }
 
         public Context(Random random, @Nullable LootContext legacy, @Nullable PackFormat format) {
@@ -319,12 +343,12 @@ public final class ModernLoot {
 
         /** The damage that killed the looted entity, or null. Since 1.9.0. */
         @Nullable
-        net.minecraft.util.DamageSource damageSource() {
+        DamageSource damageSource() {
             if (this.legacy == null) {
                 return null;
             }
             try {
-                return net.minecraftforge.fml.common.ObfuscationReflectionHelper.getPrivateValue(LootContext.class, this.legacy, "field_186503_f");
+                return ObfuscationReflectionHelper.getPrivateValue(LootContext.class, this.legacy, "field_186503_f");
             } catch (RuntimeException e) {
                 return null;
             }
@@ -452,7 +476,7 @@ public final class ModernLoot {
                 List<ItemStack> stacks = new ArrayList<ItemStack>();
                 for (ItemStack s : Tags.item(tag).stacks()) {
                     ItemStack one = s.copy();
-                    if (one.getMetadata() == net.minecraftforge.oredict.OreDictionary.WILDCARD_VALUE) {
+                    if (one.getMetadata() == OreDictionary.WILDCARD_VALUE) {
                         one.setItemDamage(0);
                     }
                     stacks.add(one);
@@ -803,21 +827,21 @@ public final class ModernLoot {
             case "match_tool":
                 return matchTool(c.has("predicate") && c.get("predicate").isJsonObject() ? c.getAsJsonObject("predicate") : new JsonObject(), ctx);
             case "damage_source_properties": {
-                net.minecraft.util.DamageSource source = ctx.damageSource();
-                net.minecraft.util.math.BlockPos at = ctx.origin();
-                return source != null && (!c.has("predicate") || com.exiledradio.backportcore.predicate.ModernPredicates.damageSource(
-                        c.getAsJsonObject("predicate"), source, at == null ? null : new net.minecraft.util.math.Vec3d(at), ctx.format));
+                DamageSource source = ctx.damageSource();
+                BlockPos at = ctx.origin();
+                return source != null && (!c.has("predicate") || ModernPredicates.damageSource(
+                        c.getAsJsonObject("predicate"), source, at == null ? null : new Vec3d(at), ctx.format));
             }
             case "entity_scores":
                 return entityScores(c, ctx);
             case "reference":
                 return reference(string(c, "name", string(c, "id", "")), ctx);
             case "block_state_property":
-                return ctx.state != null && (!c.has("block") || com.exiledradio.backportcore.predicate.ModernPredicates.isBlock(
+                return ctx.state != null && (!c.has("block") || ModernPredicates.isBlock(
                         c.get("block").getAsString(), ctx.state, ctx.format))
-                        && (!c.has("properties") || com.exiledradio.backportcore.predicate.ModernPredicates.state(c.getAsJsonObject("properties"), ctx.state));
+                        && (!c.has("properties") || ModernPredicates.state(c.getAsJsonObject("properties"), ctx.state));
             case "match_block":
-                return ctx.state != null && com.exiledradio.backportcore.predicate.ModernPredicates.matchBlock(
+                return ctx.state != null && ModernPredicates.matchBlock(
                         c.has("predicate") ? c.getAsJsonObject("predicate") : c, ctx.state, ctx.format);
             case "int_value_check":
             case "float_value_check": {
@@ -827,20 +851,20 @@ public final class ModernLoot {
                 if (test != null && (test.isJsonPrimitive() || test.isJsonObject() && test.getAsJsonObject().has("type"))) {
                     return value == (whole ? intOf(test, ctx, 0) : floatOf(test, ctx, 0.0F));
                 }
-                return com.exiledradio.backportcore.predicate.ModernPredicates.within(range(test, ctx), value);
+                return ModernPredicates.within(range(test, ctx), value);
             }
             case "location_check": {
                 WorldServer w = ctx.world();
-                net.minecraft.util.math.BlockPos at = ctx.origin();
+                BlockPos at = ctx.origin();
                 if (w == null || at == null) {
                     return false;
                 }
                 at = at.add(c.has("offsetX") ? c.get("offsetX").getAsInt() : 0, c.has("offsetY") ? c.get("offsetY").getAsInt() : 0,
                         c.has("offsetZ") ? c.get("offsetZ").getAsInt() : 0);
-                return !c.has("predicate") || com.exiledradio.backportcore.predicate.ModernPredicates.location(c.getAsJsonObject("predicate"), w, at, ctx.format);
+                return !c.has("predicate") || ModernPredicates.location(c.getAsJsonObject("predicate"), w, at, ctx.format);
             }
             case "value_check":
-                return com.exiledradio.backportcore.predicate.ModernPredicates.within(range(c.get("range"), ctx), floatOf(c.get("value"), ctx, 0.0F));
+                return ModernPredicates.within(range(c.get("range"), ctx), floatOf(c.get("value"), ctx, 0.0F));
             case "time_check": {
                 WorldServer w = ctx.world();
                 if (w == null) {
@@ -850,7 +874,7 @@ public final class ModernLoot {
                 if (c.has("period")) {
                     time %= c.get("period").getAsLong();
                 }
-                return com.exiledradio.backportcore.predicate.ModernPredicates.within(range(c.get("value"), ctx), time);
+                return ModernPredicates.within(range(c.get("value"), ctx), time);
             }
             default:
                 report("condition " + type);
@@ -865,15 +889,15 @@ public final class ModernLoot {
         if (e == null || w == null || !c.has("scores")) {
             return false;
         }
-        net.minecraft.scoreboard.Scoreboard board = w.getScoreboard();
-        String name = e instanceof net.minecraft.entity.player.EntityPlayer ? e.getName() : e.getCachedUniqueIdString();
+        Scoreboard board = w.getScoreboard();
+        String name = e instanceof EntityPlayer ? e.getName() : e.getCachedUniqueIdString();
         for (Map.Entry<String, JsonElement> s : c.getAsJsonObject("scores").entrySet()) {
-            net.minecraft.scoreboard.ScoreObjective objective = board.getObjective(s.getKey());
+            ScoreObjective objective = board.getObjective(s.getKey());
             if (objective == null || !board.entityHasObjective(name, objective)) {
                 return false;
             }
             int score = board.getOrCreateScore(name, objective).getScorePoints();
-            if (!com.exiledradio.backportcore.predicate.ModernPredicates.within(range(s.getValue(), ctx), score)) {
+            if (!ModernPredicates.within(range(s.getValue(), ctx), score)) {
                 return false;
             }
         }
@@ -889,7 +913,7 @@ public final class ModernLoot {
      * has is false. Since 1.9.0.
      */
     private static boolean reference(String id, Context ctx) {
-        com.exiledradio.backportcore.datapack.PackFiles.Found f = com.exiledradio.backportcore.datapack.PackFiles.find(PREDICATES, id);
+        PackFiles.Found f = PackFiles.find(PREDICATES, id);
         if (f == null) {
             report("predicate " + id + " (no pack has it)");
             return false;
@@ -914,7 +938,7 @@ public final class ModernLoot {
      */
     @Nullable
     private static ItemStack referenceFunction(String id, ItemStack stack, Context ctx) {
-        com.exiledradio.backportcore.datapack.PackFiles.Found f = com.exiledradio.backportcore.datapack.PackFiles.find(ITEM_MODIFIERS, id);
+        PackFiles.Found f = PackFiles.find(ITEM_MODIFIERS, id);
         if (f == null) {
             report("item modifier " + id + " (no pack has it)");
             return stack;
@@ -1062,7 +1086,7 @@ public final class ModernLoot {
         if (want.hasKey("Damage", 99) && expect.getItemDamage() != tool.getItemDamage()) {
             return false;
         }
-        return net.minecraft.nbt.NBTUtil.areNBTEquals(expect.getTagCompound(), tool.getTagCompound(), true);
+        return NBTUtil.areNBTEquals(expect.getTagCompound(), tool.getTagCompound(), true);
     }
 
     private static JsonArray single(JsonElement e) {
@@ -1107,9 +1131,9 @@ public final class ModernLoot {
     /** {@code entity_properties}: today's entity predicate ({@link com.exiledradio.backportcore.predicate.ModernPredicates#entity}). */
     private static boolean entityProperties(JsonObject c, Context ctx) {
         Entity entity = ctx.entity(string(c, "entity", "this"));
-        net.minecraft.util.math.BlockPos o = ctx.origin();
-        return com.exiledradio.backportcore.predicate.ModernPredicates.entity(c.get("predicate"), entity,
-                o == null ? null : new net.minecraft.util.math.Vec3d(o.getX() + 0.5, o.getY(), o.getZ() + 0.5), ctx.format);
+        BlockPos o = ctx.origin();
+        return ModernPredicates.entity(c.get("predicate"), entity,
+                o == null ? null : new Vec3d(o.getX() + 0.5, o.getY(), o.getZ() + 0.5), ctx.format);
     }
 
     /** A range whose ends may be number providers, as numbers. */
@@ -1167,13 +1191,13 @@ public final class ModernLoot {
      * @return the changed stack, EMPTY when a function removes it
      */
     public static ItemStack modify(JsonElement modifier, ItemStack stack, WorldServer world, @Nullable Entity self,
-            @Nullable net.minecraft.util.math.Vec3d origin, @Nullable PackFormat format) {
+            @Nullable Vec3d origin, @Nullable PackFormat format) {
         Context ctx = new Context(world.rand, null, format);
         if (self != null) {
             ctx.about(self, world, origin);
         } else {
             ctx.blockWorld = world;
-            ctx.origin = origin == null ? null : new net.minecraft.util.math.BlockPos(origin);
+            ctx.origin = origin == null ? null : new BlockPos(origin);
         }
         ItemStack out = functions(modifier.isJsonArray() ? modifier.getAsJsonArray() : single(modifier), stack.copy(), ctx);
         return out == null ? ItemStack.EMPTY : out;
@@ -1181,8 +1205,8 @@ public final class ModernLoot {
 
     /** A data pack's item modifier file by id, or null. Since 1.9.0. */
     @Nullable
-    public static com.exiledradio.backportcore.datapack.PackFiles.Found itemModifier(String id) {
-        return com.exiledradio.backportcore.datapack.PackFiles.find(ITEM_MODIFIERS, id);
+    public static PackFiles.Found itemModifier(String id) {
+        return PackFiles.find(ITEM_MODIFIERS, id);
     }
 
     @Nullable
@@ -1580,7 +1604,7 @@ public final class ModernLoot {
         JsonObject e = effects.get(ctx.random.nextInt(effects.size())).getAsJsonObject();
         JsonObject effect = new JsonObject();
         String id = string(e, "type", "");
-        net.minecraft.potion.Potion p = net.minecraft.potion.Potion.getPotionFromResourceLocation(id.indexOf(':') < 0 ? "minecraft:" + id : id);
+        Potion p = Potion.getPotionFromResourceLocation(id.indexOf(':') < 0 ? "minecraft:" + id : id);
         // Seconds, made ticks unless the effect is instant (saturation), as SetStewEffectFunction does.
         int seconds = intOf(e.get("duration"), ctx, 8);
         effect.addProperty("id", id);
@@ -1596,7 +1620,7 @@ public final class ModernLoot {
         if (tag == null) {
             return stack;
         }
-        NBTTagCompound nbt = Components.nbt(tag.isJsonPrimitive() ? tag : new com.google.gson.JsonPrimitive(tag.toString()));
+        NBTTagCompound nbt = Components.nbt(tag.isJsonPrimitive() ? tag : new JsonPrimitive(tag.toString()));
         if (nbt == null) {
             report("bad nbt " + tag);
             return stack;
@@ -1609,7 +1633,7 @@ public final class ModernLoot {
             return stack;
         }
         try {
-            NBTTagCompound nbt = com.exiledradio.backportcore.mcfunction.nbt.Snbt.ofPack(tag.isJsonPrimitive() ? tag.getAsString() : tag.toString());
+            NBTTagCompound nbt = Snbt.ofPack(tag.isJsonPrimitive() ? tag.getAsString() : tag.toString());
             NBTTagCompound mine = stack.hasTagCompound() ? stack.getTagCompound() : new NBTTagCompound();
             mine.merge(nbt);
             stack.setTagCompound(mine);
@@ -1662,7 +1686,7 @@ public final class ModernLoot {
         String destination = name(string(fn, "destination", "on_treasure_maps").replace("#", ""));
         String kind = explorationKind(destination);
         WorldServer world = ctx.world();
-        net.minecraft.util.math.BlockPos origin = ctx.origin();
+        BlockPos origin = ctx.origin();
         if (kind == null || world == null || origin == null) {
             if (kind == null) {
                 report("exploration_map to " + destination);
@@ -1670,21 +1694,21 @@ public final class ModernLoot {
             return stack;
         }
         boolean skip = !fn.has("skip_existing_chunks") || fn.get("skip_existing_chunks").getAsBoolean();
-        net.minecraft.util.math.BlockPos target = "Monument".equals(kind) || "Mansion".equals(kind)
+        BlockPos target = "Monument".equals(kind) || "Mansion".equals(kind)
                 ? world.findNearestStructure(kind, origin, skip)
-                : com.exiledradio.backportcore.structure.Structures.nearest(world, kind, origin, intOf(fn.get("search_radius"), ctx, 50));
+                : Structures.nearest(world, kind, origin, intOf(fn.get("search_radius"), ctx, 50));
         if (target == null) {
             return stack;
         }
-        net.minecraft.world.storage.MapDecoration.Type type;
+        MapDecoration.Type type;
         try {
-            type = net.minecraft.world.storage.MapDecoration.Type.valueOf(name(string(fn, "decoration", "mansion")).toUpperCase(Locale.ROOT));
+            type = MapDecoration.Type.valueOf(name(string(fn, "decoration", "mansion")).toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
-            type = net.minecraft.world.storage.MapDecoration.Type.TARGET_X;
+            type = MapDecoration.Type.TARGET_X;
         }
-        ItemStack map = net.minecraft.item.ItemMap.setupNewMap(world, target.getX(), target.getZ(), (byte) intOf(fn.get("zoom"), ctx, 2), true, true);
-        net.minecraft.item.ItemMap.renderBiomePreviewMap(world, map);
-        net.minecraft.world.storage.MapData.addTargetDecoration(map, target, "+", type);
+        ItemStack map = ItemMap.setupNewMap(world, target.getX(), target.getZ(), (byte) intOf(fn.get("zoom"), ctx, 2), true, true);
+        ItemMap.renderBiomePreviewMap(world, map);
+        MapData.addTargetDecoration(map, target, "+", type);
         map.setTranslatableName("filled_map." + kind.toLowerCase(Locale.ROOT));
         map.setCount(stack.getCount());
         return map;
@@ -1703,7 +1727,7 @@ public final class ModernLoot {
             case "woodland_mansion":
                 return "Mansion";
             case "on_treasure_maps":
-                return com.exiledradio.backportcore.structure.Structures.BURIED_TREASURE;
+                return Structures.BURIED_TREASURE;
             default:
                 break;
         }
@@ -1713,7 +1737,7 @@ public final class ModernLoot {
             kind = kind.endsWith("_explorer_maps") ? kind.substring(0, kind.length() - 14)
                     : kind.endsWith("_maps") ? kind.substring(0, kind.length() - 5) : kind;
         }
-        return com.exiledradio.backportcore.structure.Structures.has(kind) ? kind : null;
+        return Structures.has(kind) ? kind : null;
     }
 
     // ---- potions
@@ -1733,10 +1757,10 @@ public final class ModernLoot {
 
     /** A potion today has and 1.12.2 lacks, as its effects; null when there is none of that name. */
     @Nullable
-    private static List<net.minecraft.potion.PotionEffect> effectsOnly(String id) {
+    private static List<PotionEffect> effectsOnly(String id) {
         if ("minecraft:strong_slowness".equals(id)) {
             // 1.13's Slowness IV, 20 seconds.
-            return Collections.singletonList(new net.minecraft.potion.PotionEffect(net.minecraft.init.MobEffects.SLOWNESS, 400, 3));
+            return Collections.singletonList(new PotionEffect(MobEffects.SLOWNESS, 400, 3));
         }
         return null;
     }
@@ -1749,7 +1773,7 @@ public final class ModernLoot {
     public static ItemStack withPotion(ItemStack stack, String id) {
         String name = id.indexOf(':') < 0 ? "minecraft:" + id : id;
         PotionType type = potion(name);
-        List<net.minecraft.potion.PotionEffect> effects = type == null ? effectsOnly(name) : null;
+        List<PotionEffect> effects = type == null ? effectsOnly(name) : null;
         if (type == null && effects == null) {
             report("potion " + name);
             return null;

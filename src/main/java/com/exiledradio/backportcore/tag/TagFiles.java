@@ -9,12 +9,15 @@ import com.google.gson.JsonObject;
 import net.minecraft.util.ResourceLocation;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+
+import javax.annotation.Nullable;
 
 /**
  * Reads tag files the way today's game merges them: every copy of {@code data/<ns>/tags/<folder>/<path>.json} in the
@@ -34,14 +37,14 @@ public final class TagFiles {
      * pack first: read from the world on a server, from the server's sync packet on a client. Merged after the jars'
      * and the global packs' copies, as today's game puts a world's packs on top. Since 1.9.0.
      */
-    private static volatile Map<String, List<DataPacks.Sourced>> world = java.util.Collections.emptyMap();
+    private static volatile Map<String, List<DataPacks.Sourced>> world = Collections.emptyMap();
 
     private TagFiles() {
     }
 
     /** Sets the world packs' tag files (null: none); call {@link Tags#filesChanged} after. Since 1.9.0. */
-    public static void setWorld(@javax.annotation.Nullable Map<String, List<DataPacks.Sourced>> copies) {
-        world = copies == null ? java.util.Collections.<String, List<DataPacks.Sourced>>emptyMap() : copies;
+    public static void setWorld(@Nullable Map<String, List<DataPacks.Sourced>> copies) {
+        world = copies == null ? Collections.<String, List<DataPacks.Sourced>>emptyMap() : copies;
         forget();
     }
 

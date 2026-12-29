@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.boat;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
@@ -76,7 +77,7 @@ public final class BoatNetwork {
     public static final class LeashHandler implements IMessageHandler<LeashSync, IMessage> {
         @Override
         public IMessage onMessage(final LeashSync message, MessageContext ctx) {
-            net.minecraftforge.fml.common.FMLCommonHandler.instance().getWorldThread(ctx.netHandler).addScheduledTask(() -> {
+            FMLCommonHandler.instance().getWorldThread(ctx.netHandler).addScheduledTask(() -> {
                 if (message.holder < 0) {
                     BoatLeash.CLIENT_HOLDERS.remove(message.boat);
                 } else {

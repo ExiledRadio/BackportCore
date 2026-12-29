@@ -1,13 +1,18 @@
 package com.exiledradio.backportcore.datapack.component;
 
 import com.exiledradio.backportcore.attribute.CoreAttributes;
+import com.exiledradio.backportcore.creative.VanillaOrder;
 import com.exiledradio.backportcore.datapack.component.Components.Component;
 import com.exiledradio.backportcore.datapack.component.Components.Context;
 import com.exiledradio.backportcore.datapack.registry.JukeboxSongs;
 import com.exiledradio.backportcore.loot.ModernLoot;
+import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.smithing.ArmorTrims;
 import com.exiledradio.backportcore.structure.ModernPalette;
+import com.exiledradio.backportcore.tag.EntityTypeTag;
 import com.exiledradio.backportcore.tag.Tags;
+import com.exiledradio.backportcore.util.ResourceIds;
+import com.exiledradio.backportcore.worn.Equippables;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -16,7 +21,13 @@ import com.google.gson.JsonPrimitive;
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.enchantment.Enchantment;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.ai.attributes.IAttribute;
+import net.minecraft.entity.passive.HorseArmorType;
+import net.minecraft.init.Blocks;
 import net.minecraft.init.Items;
+import net.minecraft.inventory.EntityEquipmentSlot;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -32,12 +43,15 @@ import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
+import net.minecraftforge.fml.common.registry.EntityEntry;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
@@ -493,7 +507,7 @@ public final class StandardComponents {
                     String id = data.getString("id");
                     data.removeTag("id");
                     if (!id.isEmpty()) {
-                        net.minecraftforge.fml.common.registry.EntityEntry legacy = com.exiledradio.backportcore.tag.EntityTypeTag.legacy(id);
+                        EntityEntry legacy = EntityTypeTag.legacy(id);
                         s.getOrCreateSubCompound("EntityTag").setString("id", legacy == null ? Components.full(id) : legacy.getRegistryName().toString());
                     }
                 }
@@ -1266,7 +1280,7 @@ public final class StandardComponents {
     /** @return a mob effect by today's id: 1.12.2's, else a family mod's of the same path */
     @Nullable
     static Potion effect(String id) {
-        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(Components.full(id));
+        ResourceLocation rl = ResourceIds.of(Components.full(id));
         Potion p = ForgeRegistries.POTIONS.getValue(rl);
         if (p != null) {
             return p;
@@ -1407,13 +1421,13 @@ public final class StandardComponents {
     }
 
     public static String modernAttribute(String legacy) {
-        net.minecraft.entity.ai.attributes.IAttribute known = null;
-        for (net.minecraft.entity.ai.attributes.IAttribute a : new net.minecraft.entity.ai.attributes.IAttribute[] {
-                net.minecraft.entity.SharedMonsterAttributes.MAX_HEALTH, net.minecraft.entity.SharedMonsterAttributes.FOLLOW_RANGE,
-                net.minecraft.entity.SharedMonsterAttributes.KNOCKBACK_RESISTANCE, net.minecraft.entity.SharedMonsterAttributes.MOVEMENT_SPEED,
-                net.minecraft.entity.SharedMonsterAttributes.FLYING_SPEED, net.minecraft.entity.SharedMonsterAttributes.ATTACK_DAMAGE,
-                net.minecraft.entity.SharedMonsterAttributes.ATTACK_SPEED, net.minecraft.entity.SharedMonsterAttributes.ARMOR,
-                net.minecraft.entity.SharedMonsterAttributes.ARMOR_TOUGHNESS, net.minecraft.entity.SharedMonsterAttributes.LUCK}) {
+        IAttribute known = null;
+        for (IAttribute a : new IAttribute[] {
+                SharedMonsterAttributes.MAX_HEALTH, SharedMonsterAttributes.FOLLOW_RANGE,
+                SharedMonsterAttributes.KNOCKBACK_RESISTANCE, SharedMonsterAttributes.MOVEMENT_SPEED,
+                SharedMonsterAttributes.FLYING_SPEED, SharedMonsterAttributes.ATTACK_DAMAGE,
+                SharedMonsterAttributes.ATTACK_SPEED, SharedMonsterAttributes.ARMOR,
+                SharedMonsterAttributes.ARMOR_TOUGHNESS, SharedMonsterAttributes.LUCK}) {
             if (a.getName().equals(legacy)) {
                 known = a;
             }
@@ -1447,15 +1461,15 @@ public final class StandardComponents {
     static List<String> slots(String group) {
         switch (ModernLoot.name(group)) {
             case "any":
-                return java.util.Collections.singletonList(null);
+                return Collections.singletonList(null);
             case "hand":
                 return Arrays.asList("mainhand", "offhand");
             case "armor":
                 return Arrays.asList("head", "chest", "legs", "feet");
             case "body":
-                return java.util.Collections.singletonList("chest");
+                return Collections.singletonList("chest");
             default:
-                return java.util.Collections.singletonList(ModernLoot.name(group));
+                return Collections.singletonList(ModernLoot.name(group));
         }
     }
 
@@ -1788,7 +1802,7 @@ public final class StandardComponents {
     // ---- trims
 
     @Nullable
-    static <T> T trimPart(java.util.Collection<T> parts, String vanillaId) {
+    static <T> T trimPart(Collection<T> parts, String vanillaId) {
         String full = Components.full(vanillaId);
         String path = full.substring(full.indexOf(':') + 1);
         T byPath = null;
@@ -1823,17 +1837,17 @@ public final class StandardComponents {
 
     /** @return whether the item is worn or glides by itself, so that taking {@code equippable} or {@code glider} off it counts */
     static boolean wornByDefault(String id, ItemStack s) {
-        return "minecraft:glider".equals(id) && s.getItem() == net.minecraft.init.Items.ELYTRA
-                || com.exiledradio.backportcore.worn.Equippables.ID.equals(id)
-                        && (net.minecraft.entity.EntityLiving.getSlotForItemStack(s) != net.minecraft.inventory.EntityEquipmentSlot.MAINHAND
-                        || s.getItem() == net.minecraft.init.Items.SADDLE
-                        || s.getItem() == net.minecraft.item.Item.getItemFromBlock(net.minecraft.init.Blocks.CARPET)
-                        || net.minecraft.entity.passive.HorseArmorType.getByItemStack(s) != net.minecraft.entity.passive.HorseArmorType.NONE);
+        return "minecraft:glider".equals(id) && s.getItem() == Items.ELYTRA
+                || Equippables.ID.equals(id)
+                        && (EntityLiving.getSlotForItemStack(s) != EntityEquipmentSlot.MAINHAND
+                        || s.getItem() == Items.SADDLE
+                        || s.getItem() == Item.getItemFromBlock(Blocks.CARPET)
+                        || HorseArmorType.getByItemStack(s) != HorseArmorType.NONE);
     }
 
     /** @return today's id of a registered pattern or material: a family copy of a vanilla one under {@code minecraft:} */
     static String vanillaTrim(String registered) {
-        ResourceLocation rl = com.exiledradio.backportcore.util.ResourceIds.of(registered);
+        ResourceLocation rl = ResourceIds.of(registered);
         return VANILLA_TRIMS.contains(rl.getPath()) ? "minecraft:" + rl.getPath() : rl.toString();
     }
 
@@ -1846,7 +1860,7 @@ public final class StandardComponents {
 
     /** @return today's id of a 1.12.2 stack: vanilla's renames, a family mod's copy under {@code minecraft:}, else its own name */
     static String modernId(ItemStack s) {
-        String vanilla = com.exiledradio.backportcore.creative.VanillaOrder.modernId(s);
+        String vanilla = VanillaOrder.modernId(s);
         if (vanilla != null) {
             return vanilla;
         }
@@ -1901,11 +1915,11 @@ public final class StandardComponents {
         if (page.isJsonPrimitive()) {
             String s = page.getAsString();
             if ((ctx.format == null || !ctx.inlineText()) && Nbt.looksJson(s)) {
-                return com.exiledradio.backportcore.mcfunction.text.Texts.fallbacks(s);
+                return Texts.fallbacks(s);
             }
             return ITextComponent.Serializer.componentToJson(new TextComponentString(s));
         }
-        return com.exiledradio.backportcore.mcfunction.text.Texts.fallbacks(page).toString();
+        return Texts.fallbacks(page).toString();
     }
 
     static UUID uuid(JsonElement e) {

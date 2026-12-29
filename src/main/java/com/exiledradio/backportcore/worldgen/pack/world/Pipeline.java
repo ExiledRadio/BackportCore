@@ -14,6 +14,8 @@ import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -203,7 +205,7 @@ public final class Pipeline {
             return;
         }
         List<Long> far = new ArrayList<Long>(this.held.keySet());
-        java.util.Collections.sort(far, new java.util.Comparator<Long>() {
+        Collections.sort(far, new Comparator<Long>() {
             private int away(long key) {
                 return Math.max(Math.abs((int) (key >> 32) - x), Math.abs((int) key - z));
             }

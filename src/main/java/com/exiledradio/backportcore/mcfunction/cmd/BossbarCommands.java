@@ -14,6 +14,7 @@ import com.exiledradio.backportcore.mcfunction.arg.Ids;
 import com.exiledradio.backportcore.mcfunction.arg.Misc;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 
@@ -24,6 +25,7 @@ import net.minecraft.nbt.NBTUtil;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.BossInfo;
 import net.minecraft.world.BossInfoServer;
 import net.minecraft.world.WorldServer;
@@ -100,7 +102,7 @@ public final class BossbarCommands {
             bars.clear();
             for (String key : nbt.getKeySet()) {
                 NBTTagCompound c = nbt.getCompoundTag(key);
-                ResourceLocation id = com.exiledradio.backportcore.util.ResourceIds.of(key);
+                ResourceLocation id = ResourceIds.of(key);
                 String json = c.getString("Name");
                 Bar b = new Bar(id, json, text(json));
                 b.value = c.getInteger("Value");
@@ -204,7 +206,7 @@ public final class BossbarCommands {
         try {
             return Texts.build(new JsonParser().parse(json));
         } catch (RuntimeException e) {
-            return new net.minecraft.util.text.TextComponentString(json);
+            return new TextComponentString(json);
         }
     }
 
@@ -306,7 +308,7 @@ public final class BossbarCommands {
                 .then(literal("list").executes(ctx -> {
                     Collection<Bar> bars = data(ctx.getSource().server).bars.values();
                     if (bars.isEmpty()) {
-                        ctx.getSource().success(new net.minecraft.util.text.TextComponentString("There are no custom bossbars active"), false);
+                        ctx.getSource().success(new TextComponentString("There are no custom bossbars active"), false);
                     } else {
                         List<String> names = new ArrayList<String>();
                         for (Bar b : bars) {

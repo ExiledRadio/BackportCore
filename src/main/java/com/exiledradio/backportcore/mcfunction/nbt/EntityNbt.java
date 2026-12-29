@@ -1,23 +1,53 @@
 package com.exiledradio.backportcore.mcfunction.nbt;
 
+import com.exiledradio.backportcore.attribute.CoreAttributes;
+import com.exiledradio.backportcore.command.InfiniteEffects;
+import com.exiledradio.backportcore.entity.HangingRules;
+import com.exiledradio.backportcore.mcfunction.arg.Dimensions;
+import com.exiledradio.backportcore.mcfunction.cmd.EntityCommands;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.structure.ModernItems;
+import com.exiledradio.backportcore.structure.ModernNbt;
+import com.exiledradio.backportcore.structure.ModernPalette;
+import com.exiledradio.backportcore.util.ResourceIds;
+import com.exiledradio.backportcore.worn.AnimalGear;
 
+import net.minecraft.enchantment.Enchantment;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityHanging;
+import net.minecraft.entity.EntityLeashKnot;
+import net.minecraft.entity.EntityList;
+import net.minecraft.entity.EntityLiving;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.item.EntityItemFrame;
+import net.minecraft.entity.item.EntityPainting;
+import net.minecraft.entity.monster.EntityZombieVillager;
+import net.minecraft.entity.passive.EntityVillager;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTPrimitive;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagFloat;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraft.potion.Potion;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.TextComponentString;
+import net.minecraft.village.MerchantRecipeList;
+import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.WorldServer;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.registry.VillagerRegistry;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Entity and item NBT as today's commands see it, over 1.12.2's own: items carry today's id with both
@@ -56,8 +86,8 @@ public final class EntityNbt {
             }
             raw.setTag("warden_spawn_tracker", warden);
             // Its name, not its number: packs ask for nbt={Dimension:"minecraft:overworld"}.
-            if (e.world instanceof net.minecraft.world.WorldServer) {
-                raw.setString("Dimension", com.exiledradio.backportcore.mcfunction.arg.Dimensions.name((net.minecraft.world.WorldServer) e.world));
+            if (e.world instanceof WorldServer) {
+                raw.setString("Dimension", Dimensions.name((WorldServer) e.world));
             }
         }
         NBTTagCompound out = toModern(raw);
@@ -66,23 +96,23 @@ public final class EntityNbt {
         if ("tadpole".equals(path)) {
             out.setBoolean("FromBucket", raw.getBoolean("PersistenceRequired"));
         }
-        if (e instanceof net.minecraft.entity.EntityLeashKnot || "cushion".equals(path)) {
-            net.minecraft.util.math.BlockPos at = new net.minecraft.util.math.BlockPos(e);
+        if (e instanceof EntityLeashKnot || "cushion".equals(path)) {
+            BlockPos at = new BlockPos(e);
             out.setIntArray("block_pos", new int[] {at.getX(), at.getY(), at.getZ()});
         }
-        if (e instanceof net.minecraft.entity.item.EntityItemFrame && ((net.minecraft.entity.EntityHanging) e).facingDirection != null) {
-            out.setByte("Facing", (byte) ((net.minecraft.entity.EntityHanging) e).facingDirection.getIndex());
-        } else if (e instanceof net.minecraft.entity.item.EntityPainting) {
+        if (e instanceof EntityItemFrame && ((EntityHanging) e).facingDirection != null) {
+            out.setByte("Facing", (byte) ((EntityHanging) e).facingDirection.getIndex());
+        } else if (e instanceof EntityPainting) {
             out.setTag("facing", raw.getTag("Facing").copy());
             if (!raw.hasKey("variant", 8)) {
-                out.setString("variant", com.exiledradio.backportcore.entity.HangingRules.variant(raw.getString("Motive")));
+                out.setString("variant", HangingRules.variant(raw.getString("Motive")));
             }
         }
         return out;
     }
 
     private static String path(Entity e) {
-        net.minecraft.util.ResourceLocation id = net.minecraft.entity.EntityList.getKey(e);
+        ResourceLocation id = EntityList.getKey(e);
         return id == null ? "" : id.getPath();
     }
 
@@ -91,7 +121,7 @@ public final class EntityNbt {
         NBTTagCompound out = (NBTTagCompound) modernize(raw);
         if (raw.hasKey("Career", 99) && raw.hasKey("Profession", 99) && !out.hasKey("VillagerData")) {
             // a villager: today's VillagerData, for nbt tests
-            out.setTag("VillagerData", com.exiledradio.backportcore.structure.ModernNbt.villagerData(raw));
+            out.setTag("VillagerData", ModernNbt.villagerData(raw));
         }
         // 1.12.2 writes these only when they are true; today's game always does
         if (raw.hasKey("ExplosionRadius", 99) && !out.hasKey("powered")) {
@@ -108,14 +138,14 @@ public final class EntityNbt {
             out.setTag("data", forge.getCompoundTag(DATA).copy());
         }
         if (raw.hasKey("UUIDMost")) {
-            out.setTag("UUID", Snbt.uuidTag(new java.util.UUID(raw.getLong("UUIDMost"), raw.getLong("UUIDLeast"))));
+            out.setTag("UUID", Snbt.uuidTag(new UUID(raw.getLong("UUIDMost"), raw.getLong("UUIDLeast"))));
         }
         if (raw.hasKey("CustomName", 8)) {
             String name = raw.getString("CustomName");
             if (name.isEmpty()) {
                 out.removeTag("CustomName");
             } else {
-                out.setString("CustomName", name.indexOf('\u00a7') < 0 ? Texts.toJson(new net.minecraft.util.text.TextComponentString(name))
+                out.setString("CustomName", name.indexOf('\u00a7') < 0 ? Texts.toJson(new TextComponentString(name))
                         : Texts.toJson(Texts.ofNbt(Texts.ofLegacy(name))));
             }
         }
@@ -131,7 +161,7 @@ public final class EntityNbt {
                 NBTTagCompound m = new NBTTagCompound();
                 m.setString("id", p.getRegistryName().toString());
                 m.setByte("amplifier", fx.getByte("Amplifier"));
-                m.setInteger("duration", fx.getInteger("Duration") >= com.exiledradio.backportcore.command.InfiniteEffects.INFINITE ? -1 : fx.getInteger("Duration"));
+                m.setInteger("duration", fx.getInteger("Duration") >= InfiniteEffects.INFINITE ? -1 : fx.getInteger("Duration"));
                 m.setBoolean("ambient", fx.getBoolean("Ambient"));
                 m.setBoolean("show_particles", fx.getBoolean("ShowParticles"));
                 modern.appendTag(m);
@@ -166,17 +196,17 @@ public final class EntityNbt {
         NBTTagCompound now = e.writeToNBT(new NBTTagCompound());
         legacy.setLong("UUIDMost", now.getLong("UUIDMost"));
         legacy.setLong("UUIDLeast", now.getLong("UUIDLeast"));
-        if (e instanceof net.minecraft.entity.EntityLivingBase) {
-            MobAttributes.fit(legacy, MobAttributes.names((net.minecraft.entity.EntityLivingBase) e));
+        if (e instanceof EntityLivingBase) {
+            MobAttributes.fit(legacy, MobAttributes.names((EntityLivingBase) e));
         }
         sameModifiers(now.getTagList("Attributes", 10), legacy.getTagList("Attributes", 10));
-        if (e instanceof net.minecraft.entity.EntityHanging) {
-            com.exiledradio.backportcore.entity.HangingRules.write(e, modern, now, legacy);
+        if (e instanceof EntityHanging) {
+            HangingRules.write(e, modern, now, legacy);
         }
         if (modern.getBoolean("FromBucket") && "tadpole".equals(path(e))) {
             legacy.setBoolean("PersistenceRequired", true);
         }
-        com.exiledradio.backportcore.worn.AnimalGear.reread(e, () -> e.readFromNBT(legacy));
+        AnimalGear.reread(e, () -> e.readFromNBT(legacy));
         EntityExtras.apply(e);
     }
 
@@ -211,12 +241,12 @@ public final class EntityNbt {
         NBTTagCompound out = toLegacy(modern);
         if (modern.hasKey("id", 8)) {
             String id = modern.getString("id");
-            net.minecraft.util.ResourceLocation known = com.exiledradio.backportcore.mcfunction.cmd.EntityCommands
-                    .legacyEntity(com.exiledradio.backportcore.util.ResourceIds.of(id));
-            out.setString("id", known == null ? com.exiledradio.backportcore.structure.ModernPalette.entity(id) : known.toString());
-            String full = com.exiledradio.backportcore.util.ResourceIds.of(id).toString();
-            if (com.exiledradio.backportcore.entity.HangingRules.handles(full)
-                    && !com.exiledradio.backportcore.entity.HangingRules.toLegacy(full, modern, out)) {
+            ResourceLocation known = EntityCommands
+                    .legacyEntity(ResourceIds.of(id));
+            out.setString("id", known == null ? ModernPalette.entity(id) : known.toString());
+            String full = ResourceIds.of(id).toString();
+            if (HangingRules.handles(full)
+                    && !HangingRules.toLegacy(full, modern, out)) {
                 out.removeTag("id"); // nothing here can hang there, so it is left out
             }
         }
@@ -225,15 +255,15 @@ public final class EntityNbt {
     }
 
     /** Gives a villager its career's trades up to this level; 1.12.2 would add a level, or roll another career at one. */
-    private static void trades(net.minecraft.entity.passive.EntityVillager villager, int level) {
+    private static void trades(EntityVillager villager, int level) {
         NBTTagCompound nbt = villager.writeToNBT(new NBTTagCompound());
-        net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerCareer career =
+        VillagerRegistry.VillagerCareer career =
                 villager.getProfessionForge().getCareer(nbt.getInteger("Career") - 1);
-        net.minecraft.village.MerchantRecipeList list = new net.minecraft.village.MerchantRecipeList();
+        MerchantRecipeList list = new MerchantRecipeList();
         for (int i = 0; i < level; i++) {
-            java.util.List<net.minecraft.entity.passive.EntityVillager.ITradeList> tier = career.getTrades(i);
+            List<EntityVillager.ITradeList> tier = career.getTrades(i);
             if (tier != null) {
-                for (net.minecraft.entity.passive.EntityVillager.ITradeList trade : tier) {
+                for (EntityVillager.ITradeList trade : tier) {
                     trade.addMerchantRecipe(villager, list, villager.getRNG());
                 }
             }
@@ -251,23 +281,23 @@ public final class EntityNbt {
      * the file gives none stays unemployed with Village &amp; Pillage, which has no one else born with a job; without
      * it 1.12.2's roll is all there is. Since 1.9.0.
      */
-    public static void initialSpawn(net.minecraft.entity.EntityLiving mob, NBTTagCompound modern) {
-        net.minecraft.world.DifficultyInstance difficulty = mob.world.getDifficultyForLocation(new net.minecraft.util.math.BlockPos(mob));
+    public static void initialSpawn(EntityLiving mob, NBTTagCompound modern) {
+        DifficultyInstance difficulty = mob.world.getDifficultyForLocation(new BlockPos(mob));
         String profession = modern.getCompoundTag("VillagerData").getString("profession");
-        boolean job = !profession.isEmpty() && !"none".equals(com.exiledradio.backportcore.util.ResourceIds.of(profession).getPath());
-        boolean workstations = net.minecraftforge.fml.common.Loader.isModLoaded("villagerbackport");
-        if (mob instanceof net.minecraft.entity.passive.EntityVillager && (job || !profession.isEmpty() && workstations)) {
+        boolean job = !profession.isEmpty() && !"none".equals(ResourceIds.of(profession).getPath());
+        boolean workstations = Loader.isModLoaded("villagerbackport");
+        if (mob instanceof EntityVillager && (job || !profession.isEmpty() && workstations)) {
             // Without trades Village & Pillage takes a newcomer's job away until it finds a workstation, as today's
             // game does below level two.
             int level = modern.getCompoundTag("VillagerData").getInteger("level");
             if (job && !modern.hasKey("Offers", 10) && (level >= 2 || !workstations)) {
-                trades((net.minecraft.entity.passive.EntityVillager) mob, Math.max(1, Math.min(5, level)));
+                trades((EntityVillager) mob, Math.max(1, Math.min(5, level)));
             }
             return;
         }
-        if (job && mob instanceof net.minecraft.entity.monster.EntityZombieVillager) {
-            net.minecraft.entity.monster.EntityZombieVillager zombie = (net.minecraft.entity.monster.EntityZombieVillager) mob;
-            net.minecraftforge.fml.common.registry.VillagerRegistry.VillagerProfession own = zombie.getForgeProfession();
+        if (job && mob instanceof EntityZombieVillager) {
+            EntityZombieVillager zombie = (EntityZombieVillager) mob;
+            VillagerRegistry.VillagerProfession own = zombie.getForgeProfession();
             mob.onInitialSpawn(difficulty, null);
             zombie.setForgeProfession(own);
             return;
@@ -285,7 +315,7 @@ public final class EntityNbt {
         NBTTagCompound out = (NBTTagCompound) legacify(modern);
         out.removeTag("UUID");
         if (modern.hasKey("VillagerData", 10)) {
-            com.exiledradio.backportcore.structure.ModernNbt.legacyVillager(modern.getCompoundTag("VillagerData"), out);
+            ModernNbt.legacyVillager(modern.getCompoundTag("VillagerData"), out);
         }
         if (out.hasKey("Attributes", 9)) {
             // 1.16 to 1.20's list: 1.12.2's shape with today's names (minecraft:generic.movement_speed).
@@ -293,8 +323,8 @@ public final class EntityNbt {
             for (int i = 0; i < list.tagCount(); i++) {
                 NBTTagCompound a = list.getCompoundTagAt(i);
                 String name = a.getString("Name");
-                if (com.exiledradio.backportcore.attribute.CoreAttributes.isModern(name)) {
-                    a.setString("Name", com.exiledradio.backportcore.attribute.CoreAttributes.legacyName(name));
+                if (CoreAttributes.isModern(name)) {
+                    a.setString("Name", CoreAttributes.legacyName(name));
                 }
                 NBTTagList modifiers = a.getTagList("Modifiers", 10);
                 for (int j = 0; j < modifiers.tagCount(); j++) {
@@ -303,7 +333,7 @@ public final class EntityNbt {
                     int[] id = m.getIntArray("UUID");
                     if (id.length == 4) {
                         m.removeTag("UUID");
-                        m.setUniqueId("UUID", new java.util.UUID((long) id[0] << 32 | id[1] & 0xFFFFFFFFL, (long) id[2] << 32 | id[3] & 0xFFFFFFFFL));
+                        m.setUniqueId("UUID", new UUID((long) id[0] << 32 | id[1] & 0xFFFFFFFFL, (long) id[2] << 32 | id[3] & 0xFFFFFFFFL));
                     }
                 }
             }
@@ -322,7 +352,7 @@ public final class EntityNbt {
             NBTTagList legacy = new NBTTagList();
             for (int i = 0; i < effects.tagCount(); i++) {
                 NBTTagCompound fx = effects.getCompoundTagAt(i);
-                Potion p = Potion.REGISTRY.getObject(com.exiledradio.backportcore.util.ResourceIds.of(fx.getString("id")));
+                Potion p = Potion.REGISTRY.getObject(ResourceIds.of(fx.getString("id")));
                 if (p == null) {
                     continue;
                 }
@@ -330,7 +360,7 @@ public final class EntityNbt {
                 l.setByte("Id", (byte) Potion.getIdFromPotion(p));
                 l.setByte("Amplifier", fx.getByte("amplifier"));
                 int ticks = fx.hasKey("duration") ? fx.getInteger("duration") : 1;
-                l.setInteger("Duration", ticks < 0 ? com.exiledradio.backportcore.command.InfiniteEffects.INFINITE : ticks);
+                l.setInteger("Duration", ticks < 0 ? InfiniteEffects.INFINITE : ticks);
                 l.setBoolean("Ambient", fx.getBoolean("ambient"));
                 l.setBoolean("ShowParticles", !fx.hasKey("show_particles") || fx.getBoolean("show_particles"));
                 legacy.appendTag(l);
@@ -377,7 +407,7 @@ public final class EntityNbt {
             NBTTagList legacy = new NBTTagList();
             for (int i = 0; i < list.tagCount(); i++) {
                 NBTTagCompound a = list.getCompoundTagAt(i);
-                String name = com.exiledradio.backportcore.attribute.CoreAttributes.legacyName(a.getString("id"));
+                String name = CoreAttributes.legacyName(a.getString("id"));
                 if (name.isEmpty() || !a.hasKey("base", 99)) {
                     continue;
                 }
@@ -400,7 +430,7 @@ public final class EntityNbt {
     private static NBTTagList chances(NBTTagCompound modern, String... slots) {
         NBTTagList out = new NBTTagList();
         for (String slot : slots) {
-            out.appendTag(new net.minecraft.nbt.NBTTagFloat(modern.hasKey(slot, 99) ? modern.getFloat(slot) : 0.085F));
+            out.appendTag(new NBTTagFloat(modern.hasKey(slot, 99) ? modern.getFloat(slot) : 0.085F));
         }
         return out;
     }
@@ -517,11 +547,11 @@ public final class EntityNbt {
      * components; EMPTY for anything else.
      */
     private static ItemStack oak(String id) {
-        java.util.regex.Matcher m = WOODEN.matcher(id);
+        Matcher m = WOODEN.matcher(id);
         return !m.matches() ? ItemStack.EMPTY : ModernItems.stack("minecraft:oak_" + m.group(1));
     }
 
-    private static final java.util.regex.Pattern WOODEN = java.util.regex.Pattern.compile(
+    private static final Pattern WOODEN = Pattern.compile(
             "(?:minecraft:)?(?:spruce|birch|jungle|acacia|dark_oak|mangrove|cherry|bamboo|pale_oak|crimson|warped)_(button|pressure_plate|trapdoor)");
 
     /** A stack from today's item compound: {@code {id, Count, tag}} or {@code {id, count, components}}; EMPTY if unknown. */
@@ -529,7 +559,7 @@ public final class EntityNbt {
         String id = modern.getString("id");
         ItemStack base = ModernItems.stack(id);
         if (base.isEmpty()) {
-            Item item = Item.REGISTRY.getObject(com.exiledradio.backportcore.util.ResourceIds.of(id));
+            Item item = Item.REGISTRY.getObject(ResourceIds.of(id));
             base = item == null ? oak(id) : new ItemStack(item);
             if (base.isEmpty()) {
                 return base;
@@ -578,11 +608,11 @@ public final class EntityNbt {
         NBTTagList out = new NBTTagList();
         for (int i = 0; i < modern.tagCount(); i++) {
             NBTTagCompound c = modern.getCompoundTagAt(i);
-            net.minecraft.enchantment.Enchantment e = net.minecraft.enchantment.Enchantment.REGISTRY.getObject(
-                    com.exiledradio.backportcore.util.ResourceIds.of(ItemComponents.Basic.legacyEnchantment(c.getString("id"))));
+            Enchantment e = Enchantment.REGISTRY.getObject(
+                    ResourceIds.of(ItemComponents.Basic.legacyEnchantment(c.getString("id"))));
             if (e != null) {
                 NBTTagCompound l = new NBTTagCompound();
-                l.setShort("id", (short) net.minecraft.enchantment.Enchantment.getEnchantmentID(e));
+                l.setShort("id", (short) Enchantment.getEnchantmentID(e));
                 l.setShort("lvl", c.getShort("lvl"));
                 out.appendTag(l);
             }

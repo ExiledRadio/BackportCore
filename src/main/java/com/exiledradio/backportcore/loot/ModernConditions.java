@@ -17,6 +17,7 @@ import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.JsonUtils;
@@ -28,6 +29,7 @@ import net.minecraft.world.storage.loot.conditions.LootConditionManager;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 
 /**
@@ -103,10 +105,10 @@ public final class ModernConditions {
     /** A serializer from two lambdas. */
     private static final class Simple<T extends LootCondition> extends LootCondition.Serializer<T> {
         private final BiFunction<JsonObject, JsonDeserializationContext, T> read;
-        private final java.util.function.BiConsumer<JsonObject, T> write;
+        private final BiConsumer<JsonObject, T> write;
 
         Simple(String name, Class<T> type, BiFunction<JsonObject, JsonDeserializationContext, T> read,
-                java.util.function.BiConsumer<JsonObject, T> write) {
+                BiConsumer<JsonObject, T> write) {
             super(new ResourceLocation(name), type);
             this.read = read;
             this.write = write;
@@ -182,7 +184,7 @@ public final class ModernConditions {
                         throw new JsonSyntaxException("Unknown item '" + name + "'");
                     }
                     one.addProperty("item", String.valueOf(modern.getItem().getRegistryName()));
-                    if (modern.getItem() == net.minecraft.init.Items.SPAWN_EGG && !one.has("nbt")) {
+                    if (modern.getItem() == Items.SPAWN_EGG && !one.has("nbt")) {
                         one.addProperty("nbt", String.valueOf(modern.getTagCompound()));
                     }
                     if (modern.getHasSubtypes() && !one.has("data")) {

@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.waterlog.builtin;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.light.LateLight;
 import com.exiledradio.backportcore.waterlog.WaterBackend;
 import com.exiledradio.backportcore.waterlog.Waterloggable;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
@@ -172,7 +173,7 @@ public final class BuiltinWater implements WaterBackend {
      */
     static void relight(World world, BlockPos pos) {
         if (!world.isRemote && !world.isAreaLoaded(pos, 17, false)) {
-            com.exiledradio.backportcore.light.LateLight.later(world, pos);
+            LateLight.later(world, pos);
             return;
         }
         world.checkLight(pos);

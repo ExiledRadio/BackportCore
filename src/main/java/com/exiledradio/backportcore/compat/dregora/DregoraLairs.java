@@ -22,6 +22,7 @@ import net.minecraft.world.gen.structure.template.Template;
 import net.minecraft.world.gen.structure.template.TemplateManager;
 import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.fml.common.IWorldGenerator;
+import net.minecraftforge.fml.common.registry.GameRegistry;
 
 /**
  * RLCraft Dregora turns off Ice and Fire's own gorgon temples and cyclops caves and places its own from its OTG preset
@@ -66,7 +67,7 @@ public final class DregoraLairs implements IWorldGenerator {
             } catch (ReflectiveOperationException | ClassCastException e) {
                 BackportCore.LOGGER.warn("Dregora: Ice and Fire's cyclops cave not found; no cyclops caves in other world types.");
             }
-            net.minecraftforge.fml.common.registry.GameRegistry.registerWorldGenerator(
+            GameRegistry.registerWorldGenerator(
                     new DregoraLairs(worldgen, worldgen.getClass(), cave), 10);
         } catch (ReflectiveOperationException | RuntimeException e) {
             BackportCore.LOGGER.warn("Dregora: Ice and Fire's world generation settings not found; no gorgon temples or cyclops caves in other world types.", e);

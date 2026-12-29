@@ -11,11 +11,13 @@ import net.minecraft.item.crafting.IRecipe;
 import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.registries.IForgeRegistryModifiable;
 
 import javax.annotation.Nullable;
+import java.util.Iterator;
 import java.util.function.BooleanSupplier;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
@@ -218,7 +220,7 @@ public final class SmithingUpgrades {
         SmithingUpgrades.nameMatching = guessByName;
         SmithingUpgrades.removeCraftingUpgrades = removeCraftingUpgrades;
         // The table's owner applies mods.backport.Smithing (the upgrades are kept here).
-        net.minecraftforge.fml.common.ModContainer owner = Loader.instance().activeModContainer();
+        ModContainer owner = Loader.instance().activeModContainer();
         RecipeTweaks.register(RecipeTweaks.SMITHING, owner != null ? owner.getModId() : BackportCore.MOD_ID,
                 SmithingUpgrades::probe);
     }
@@ -440,9 +442,9 @@ public final class SmithingUpgrades {
             return;
         }
         int removed = 0;
-        for (java.util.Iterator<Map.Entry<Item, List<Upgrade>>> it = map.entrySet().iterator(); it.hasNext(); ) {
+        for (Iterator<Map.Entry<Item, List<Upgrade>>> it = map.entrySet().iterator(); it.hasNext(); ) {
             List<Upgrade> options = it.next().getValue();
-            for (java.util.Iterator<Upgrade> each = options.iterator(); each.hasNext(); ) {
+            for (Iterator<Upgrade> each = options.iterator(); each.hasNext(); ) {
                 Upgrade upgrade = each.next();
                 if (!tweaks.keeps(new TweakRecipe(Ingredient.fromStacks(new ItemStack(upgrade.base)), upgrade.result,
                         upgrade.addition, 0.0F))) {

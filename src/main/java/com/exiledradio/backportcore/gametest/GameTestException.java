@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.gametest;
 
 import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 
 /**
@@ -77,7 +78,7 @@ public abstract class GameTestException extends RuntimeException {
 
         @Override
         public ITextComponent getDescription() {
-            return new net.minecraft.util.text.TextComponentString(super.getMessageRaw());
+            return new TextComponentString(super.getMessageRaw());
         }
     }
 

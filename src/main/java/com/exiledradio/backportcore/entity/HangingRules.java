@@ -4,6 +4,7 @@ import com.google.common.base.Predicate;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityHanging;
+import net.minecraft.entity.EntityList;
 import net.minecraft.entity.item.EntityItemFrame;
 import net.minecraft.entity.item.EntityPainting;
 import net.minecraft.entity.player.EntityPlayer;
@@ -120,7 +121,7 @@ public final class HangingRules {
     public static void write(Entity e, NBTTagCompound modern, NBTTagCompound now, NBTTagCompound legacy) {
         if (e instanceof EntityItemFrame) {
             EnumFacing facing = EnumFacing.byIndex(modern.getByte("Facing"));
-            boolean floor = FLOOR_FRAME.equals(net.minecraft.entity.EntityList.getKey(e));
+            boolean floor = FLOOR_FRAME.equals(EntityList.getKey(e));
             if (floor || facing.getAxis().isHorizontal()) {
                 legacy.setByte("Facing", (byte) (floor ? facing.getIndex() : facing.getHorizontalIndex()));
             } else {

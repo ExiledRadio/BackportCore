@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.supply.tile.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.shared.campfire.BlockCampfire;
 import com.exiledradio.backportcore.supply.SuppliedBlocks;
 import com.exiledradio.backportcore.supply.tile.SuppliedArchaeology;
 import com.exiledradio.backportcore.supply.tile.SuppliedContainers;
@@ -17,6 +18,7 @@ import net.minecraft.client.renderer.block.statemap.IStateMapper;
 import net.minecraft.client.renderer.block.statemap.StateMap;
 import net.minecraft.client.renderer.block.statemap.StateMapperBase;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
@@ -74,7 +76,7 @@ public final class SuppliedTilesClient {
             return new StateMap.Builder().ignore(SuppliedFurniture.Lectern.HAS_BOOK, SuppliedFurniture.Lectern.POWERED).build();
         }
         if (block instanceof SuppliedLights.SoulCampfire) {
-            return new StateMap.Builder().ignore(com.exiledradio.backportcore.shared.campfire.BlockCampfire.SIGNAL_FIRE).build();
+            return new StateMap.Builder().ignore(BlockCampfire.SIGNAL_FIRE).build();
         }
         if (block instanceof SuppliedContainers.CopperChest || block instanceof SuppliedArchaeology.Pot) {
             return new OneModel(block);
@@ -86,7 +88,7 @@ public final class SuppliedTilesClient {
     public static void itemRenderer(Block block) {
         if (block instanceof SuppliedContainers.CopperChest || block instanceof SuppliedArchaeology.Pot) {
             Item item = SuppliedBlocks.itemOf(block);
-            if (item != null && item != net.minecraft.init.Items.AIR) {
+            if (item != null && item != Items.AIR) {
                 item.setTileEntityItemStackRenderer(ITEMS);
             }
         }

@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.render.client;
 
+import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.versions.BiomeBlend;
 
 import net.minecraft.block.material.Material;
@@ -17,6 +18,7 @@ import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
+import java.util.Arrays;
 
 /**
  * Patch P133 (docs/PATCHES.md): smooth water colors. 1.12.2's {@code BlockFluidRenderer.renderFluid} tints all of a
@@ -82,7 +84,7 @@ public final class SmoothWater {
             recolor(s, world, state, pos, buffer);
         } catch (Throwable t) {
             broken = true;
-            com.exiledradio.backportcore.BackportCore.LOGGER.warn("Smooth water colors turned off: {}", t.toString());
+            BackportCore.LOGGER.warn("Smooth water colors turned off: {}", t.toString());
         }
         return drawn;
     }
@@ -210,7 +212,7 @@ public final class SmoothWater {
                 originZ = z;
                 radius = BiomeBlend.radius;
                 if (++generation == Integer.MAX_VALUE) {
-                    java.util.Arrays.fill(stamp, 0);
+                    Arrays.fill(stamp, 0);
                     generation = 1;
                 }
             }

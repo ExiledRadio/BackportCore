@@ -4,7 +4,9 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.structure.WorldFiles;
 
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonElement;
+import com.google.gson.JsonNull;
 import com.google.gson.JsonParser;
 
 import net.minecraft.util.ResourceLocation;
@@ -18,6 +20,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -31,7 +34,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class PackFiles {
 
     /** Says that no pack has the file. */
-    private static final Found NONE = new Found(com.google.gson.JsonNull.INSTANCE, null, "");
+    private static final Found NONE = new Found(JsonNull.INSTANCE, null, "");
 
     /** Files read since the packs last changed: predicates and structure tags are asked for many times a tick. */
     private static volatile Map<String, Found> read = new ConcurrentHashMap<String, Found>();
@@ -71,7 +74,7 @@ public final class PackFiles {
             return null;
         }
         File world = PackRepository.worldRoot();
-        if (!java.util.Objects.equals(world, readIn)) {
+        if (!Objects.equals(world, readIn)) {
             forget();
             readIn = world;
         }
@@ -113,7 +116,7 @@ public final class PackFiles {
     @Nullable
     public static Found find(String[] folders, String id) {
         try {
-            return find(folders, com.exiledradio.backportcore.util.ResourceIds.of(id));
+            return find(folders, ResourceIds.of(id));
         } catch (RuntimeException e) {
             return null;
         }

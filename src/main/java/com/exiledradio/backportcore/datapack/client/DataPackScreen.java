@@ -27,6 +27,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.input.Keyboard;
 
 import javax.annotation.Nullable;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -561,7 +562,7 @@ public final class DataPackScreen extends GuiScreen {
         }
         ResourceLocation icon = UNKNOWN_PACK;
         try {
-            java.awt.image.BufferedImage image = null;
+            BufferedImage image = null;
             if (p == null) {
                 image = this.mc.getResourcePackRepository().rprDefaultResourcePack.getPackImage();
             } else {

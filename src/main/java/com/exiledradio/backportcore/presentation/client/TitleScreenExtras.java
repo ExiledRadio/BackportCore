@@ -1,16 +1,22 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 import com.exiledradio.backportcore.presentation.option.OptionStore;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.PositionedSoundRecord;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
+import net.minecraft.client.gui.GuiButtonLanguage;
+import net.minecraft.client.gui.GuiLanguage;
 import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.client.gui.GuiMultiplayer;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
+import net.minecraft.init.SoundEvents;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.client.event.GuiOpenEvent;
@@ -19,6 +25,12 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
+
+import org.lwjgl.input.Mouse;
+
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
 
 /**
  * The title screen's later pieces, on Forge's GUI events (no patch):
@@ -51,7 +63,7 @@ public final class TitleScreenExtras {
             return;
         }
         TITLE_ICONS.clear();
-        if (Presentation.isAtLeast(com.exiledradio.backportcore.presentation.LookArea.TITLE, "1.13")) {
+        if (Presentation.isAtLeast(LookArea.TITLE, "1.13")) {
             for (GuiButton b : event.getButtonList()) {
                 if (b.id == REALMS_BUTTON) {
                     b.displayString = I18n.format("menu.online");
@@ -82,23 +94,23 @@ public final class TitleScreenExtras {
      */
     @SubscribeEvent
     public void onMouse(GuiScreenEvent.MouseInputEvent.Pre event) {
-        if (!(event.getGui() instanceof GuiMainMenu) || !org.lwjgl.input.Mouse.getEventButtonState() || org.lwjgl.input.Mouse.getEventButton() != 0
-                || !VanillaRevisions.creditsAndAttribution(Presentation.newest(com.exiledradio.backportcore.presentation.LookArea.TITLE))) {
+        if (!(event.getGui() instanceof GuiMainMenu) || !Mouse.getEventButtonState() || Mouse.getEventButton() != 0
+                || !VanillaRevisions.creditsAndAttribution(Presentation.newest(LookArea.TITLE))) {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
-        net.minecraft.client.gui.GuiScreen gui = event.getGui();
-        int x = org.lwjgl.input.Mouse.getEventX() * gui.width / mc.displayWidth;
-        int y = gui.height - org.lwjgl.input.Mouse.getEventY() * gui.height / mc.displayHeight - 1;
+        GuiScreen gui = event.getGui();
+        int x = Mouse.getEventX() * gui.width / mc.displayWidth;
+        int y = gui.height - Mouse.getEventY() * gui.height / mc.displayHeight - 1;
         if (copyrightAt(gui, x, y)) {
             event.setCanceled(true);
-            mc.getSoundHandler().playSound(net.minecraft.client.audio.PositionedSoundRecord.getMasterRecord(net.minecraft.init.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+            mc.getSoundHandler().playSound(PositionedSoundRecord.getMasterRecord(SoundEvents.UI_BUTTON_CLICK, 1.0F));
             mc.displayGuiScreen(new CreditsAndAttributionScreen(gui));
         }
     }
 
     /** @return whether (x, y) is on the title screen's copyright text, as 1.12.2's own test */
-    static boolean copyrightAt(net.minecraft.client.gui.GuiScreen gui, int x, int y) {
+    static boolean copyrightAt(GuiScreen gui, int x, int y) {
         int w = Minecraft.getMinecraft().fontRenderer.getStringWidth(COPYRIGHT);
         int left = gui.width - w - 2;
         return x > left && x < left + w && y > gui.height - 10 && y < gui.height;
@@ -107,7 +119,7 @@ public final class TitleScreenExtras {
     static final String LANGUAGE_SPRITE = "textures/gui/sprites/icon/language.png";
     static final String ACCESSIBILITY_SPRITE = "textures/gui/sprites/icon/accessibility.png";
     /** The title screen's 26.2 icon buttons (for their tooltips and the client self-test). */
-    public static final java.util.List<MenuScreens.IconAction> TITLE_ICONS = new java.util.ArrayList<MenuScreens.IconAction>();
+    public static final List<MenuScreens.IconAction> TITLE_ICONS = new ArrayList<MenuScreens.IconAction>();
 
     /**
      * 26.2's {@code TitleScreen.init}: under Singleplayer, Multiplayer and (Forge's) Mods and Minecraft Realms, one row
@@ -120,16 +132,16 @@ public final class TitleScreenExtras {
      *
      * @return whether the row replaced 1.12.2's Language button and 1.14's Accessibility icon
      */
-    static boolean iconRow(GuiMainMenu menu, java.util.List<GuiButton> buttons) {
+    static boolean iconRow(GuiMainMenu menu, List<GuiButton> buttons) {
         if (!VanillaRevisions.titleIconRow() || Presentation.asset(LANGUAGE_SPRITE) == null
                 || Presentation.asset(ACCESSIBILITY_SPRITE) == null) {
             return false;
         }
         Minecraft mc = Minecraft.getMinecraft();
         int j = menu.height / 4 + 48;
-        for (java.util.Iterator<GuiButton> it = buttons.iterator(); it.hasNext(); ) {
+        for (Iterator<GuiButton> it = buttons.iterator(); it.hasNext(); ) {
             GuiButton b = it.next();
-            if (b.id == 5 && b instanceof net.minecraft.client.gui.GuiButtonLanguage) {
+            if (b.id == 5 && b instanceof GuiButtonLanguage) {
                 it.remove();
             } else if (b.id == 0 || b.id == 4) {
                 // Options... and Quit Game: 1.12.2's j + 84, 26.2's a row under the icons.
@@ -144,7 +156,7 @@ public final class TitleScreenExtras {
             TITLE_ICONS.add(friends);
         }
         TITLE_ICONS.add(new MenuScreens.IconAction(I18n.format("options.language.tooltip"), LANGUAGE_SPRITE,
-                () -> mc.displayGuiScreen(new net.minecraft.client.gui.GuiLanguage(menu, mc.gameSettings, mc.getLanguageManager()))));
+                () -> mc.displayGuiScreen(new GuiLanguage(menu, mc.gameSettings, mc.getLanguageManager()))));
         TITLE_ICONS.add(new MenuScreens.IconAction(I18n.format("options.accessibility.tooltip"), ACCESSIBILITY_SPRITE,
                 () -> mc.displayGuiScreen(OptionsListScreen.accessibility(menu))));
         int count = TITLE_ICONS.size();
@@ -247,7 +259,7 @@ public final class TitleScreenExtras {
     }
 
     /** Opens the server list past the warning (its Proceed button). */
-    static void openServerList(net.minecraft.client.gui.GuiScreen parent) {
+    static void openServerList(GuiScreen parent) {
         bypassWarning = true;
         try {
             Minecraft.getMinecraft().displayGuiScreen(new GuiMultiplayer(parent));
@@ -257,7 +269,7 @@ public final class TitleScreenExtras {
     }
 
     /** For tests: the button list's first icon button, or null. */
-    static IconButton iconButton(java.util.List<GuiButton> buttons) {
+    static IconButton iconButton(List<GuiButton> buttons) {
         for (GuiButton b : buttons) {
             if (b instanceof IconButton) {
                 return (IconButton) b;

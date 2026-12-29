@@ -35,7 +35,7 @@ public final class PackWorldsTransformer implements IClassTransformer {
             Asm.skipped(PATCH, WHAT, "createChunkProvider not found");
             return basicClass;
         }
-        java.util.List<MethodInsnNode> calls = Asm.calls(m, Opcodes.INVOKEVIRTUAL, PROVIDER, "createChunkGenerator", "func_186060_c", GENERATOR);
+        List<MethodInsnNode> calls = Asm.calls(m, Opcodes.INVOKEVIRTUAL, PROVIDER, "createChunkGenerator", "func_186060_c", GENERATOR);
         if (calls.size() != 1) {
             Asm.skipped(PATCH, WHAT, calls.size() + " calls of createChunkGenerator");
             return basicClass;

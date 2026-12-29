@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.worldgen.pack.gen.Tags;
 import com.exiledradio.backportcore.worldgen.pack.gen.Vanilla;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -62,7 +63,7 @@ public final class Presets {
             String preset = options.trim();
             if (preset.startsWith("{")) {
                 try {
-                    JsonElement e = new com.google.gson.JsonParser().parse(preset).getAsJsonObject().get("preset");
+                    JsonElement e = new JsonParser().parse(preset).getAsJsonObject().get("preset");
                     preset = e != null && e.isJsonPrimitive() ? e.getAsString() : "";
                 } catch (RuntimeException e) {
                     preset = "";

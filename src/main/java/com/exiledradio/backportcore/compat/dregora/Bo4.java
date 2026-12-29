@@ -8,7 +8,9 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
+import java.util.Enumeration;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -106,7 +108,7 @@ final class Bo4 {
             File source = mod == null ? null : mod.getSource();
             if (source != null && source.isFile()) {
                 jar = new JarFile(source);
-                java.util.Enumeration<JarEntry> entries = jar.entries();
+                Enumeration<JarEntry> entries = jar.entries();
                 while (entries.hasMoreElements()) {
                     String name = entries.nextElement().getName();
                     if (name.startsWith(PRESET)) {
@@ -404,10 +406,10 @@ final class Bo4 {
         }
         if (this.count == this.bx.length) {
             int n = this.count * 2;
-            this.bx = java.util.Arrays.copyOf(this.bx, n);
-            this.by = java.util.Arrays.copyOf(this.by, n);
-            this.bz = java.util.Arrays.copyOf(this.bz, n);
-            this.first = java.util.Arrays.copyOf(this.first, n + 1);
+            this.bx = Arrays.copyOf(this.bx, n);
+            this.by = Arrays.copyOf(this.by, n);
+            this.bz = Arrays.copyOf(this.bz, n);
+            this.first = Arrays.copyOf(this.first, n + 1);
         }
         this.bx[this.count] = (short) x;
         this.by[this.count] = (short) y;
@@ -423,9 +425,9 @@ final class Bo4 {
     private void option(int mat, int nbt, int chance) {
         if (this.options == this.optMat.length) {
             int n = this.options * 2;
-            this.optMat = java.util.Arrays.copyOf(this.optMat, n);
-            this.optNbt = java.util.Arrays.copyOf(this.optNbt, n);
-            this.optChance = java.util.Arrays.copyOf(this.optChance, n);
+            this.optMat = Arrays.copyOf(this.optMat, n);
+            this.optNbt = Arrays.copyOf(this.optNbt, n);
+            this.optChance = Arrays.copyOf(this.optChance, n);
         }
         this.optMat[this.options] = (short) mat;
         this.optNbt[this.options] = (short) nbt;

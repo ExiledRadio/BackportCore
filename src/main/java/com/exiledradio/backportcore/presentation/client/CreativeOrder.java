@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.creative.client.ModernTab;
 import com.exiledradio.backportcore.presentation.Presentation;
 
 import net.minecraft.client.gui.inventory.GuiContainerCreative;
@@ -65,7 +66,7 @@ public final class CreativeOrder {
             }
             int tab = selectedTab.getInt(null);
             if (tab == CreativeTabs.SEARCH.getIndex() || tab == CreativeTabs.INVENTORY.getIndex()
-                    || CreativeTabs.CREATIVE_TAB_ARRAY[tab] instanceof com.exiledradio.backportcore.creative.client.ModernTab) {
+                    || CreativeTabs.CREATIVE_TAB_ARRAY[tab] instanceof ModernTab) {
                 // 1.19.3's tabs list in their own version's order.
                 return;
             }

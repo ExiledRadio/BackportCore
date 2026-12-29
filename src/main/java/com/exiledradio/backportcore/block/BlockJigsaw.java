@@ -1,13 +1,17 @@
 package com.exiledradio.backportcore.block;
 
+import com.exiledradio.backportcore.block.client.JigsawClient;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.material.MapColor;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.PropertyEnum;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumFacing;
@@ -98,14 +102,14 @@ public class BlockJigsaw extends Block {
         }
         if (world.isRemote) {
             // Only this branch names the client class, so a dedicated server never loads it.
-            com.exiledradio.backportcore.block.client.JigsawClient.open(pos);
+            JigsawClient.open(pos);
         }
         return true;
     }
 
     @Override
     public Item getItemDropped(IBlockState state, Random rand, int fortune) {
-        return net.minecraft.init.Items.AIR;
+        return Items.AIR;
     }
 
     @Override
@@ -114,7 +118,7 @@ public class BlockJigsaw extends Block {
     }
 
     @Override
-    public boolean canEntityDestroy(IBlockState state, IBlockAccess world, BlockPos pos, net.minecraft.entity.Entity entity) {
+    public boolean canEntityDestroy(IBlockState state, IBlockAccess world, BlockPos pos, Entity entity) {
         return false;
     }
 

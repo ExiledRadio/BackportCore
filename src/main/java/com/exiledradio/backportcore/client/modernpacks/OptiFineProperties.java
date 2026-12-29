@@ -1,6 +1,8 @@
 package com.exiledradio.backportcore.client.modernpacks;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -23,9 +25,9 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 final class OptiFineProperties {
 
     /** Block lists: OptiFine's connected textures, colormaps, emissive blocks, natural textures. */
-    private static final Set<String> BLOCK_KEYS = new LinkedHashSet<>(java.util.Arrays.asList(
+    private static final Set<String> BLOCK_KEYS = new LinkedHashSet<>(Arrays.asList(
             "matchBlocks", "connectBlocks", "blocks"));
-    private static final Set<String> TILE_KEYS = new LinkedHashSet<>(java.util.Arrays.asList("matchTiles", "connectTiles"));
+    private static final Set<String> TILE_KEYS = new LinkedHashSet<>(Arrays.asList("matchTiles", "connectTiles"));
 
     private OptiFineProperties() {
     }
@@ -118,7 +120,7 @@ final class OptiFineProperties {
                 }
             }
             Map<String, Map<String, String>> legacy = "minecraft".equals(ns) && !props.values().toString().contains(",")
-                    ? LegacyStates.legacyBlocks(ns + ":" + name, props) : java.util.Collections.<String, Map<String, String>>emptyMap();
+                    ? LegacyStates.legacyBlocks(ns + ":" + name, props) : Collections.<String, Map<String, String>>emptyMap();
             if (legacy.isEmpty()) {
                 out.add(spec);
                 continue;

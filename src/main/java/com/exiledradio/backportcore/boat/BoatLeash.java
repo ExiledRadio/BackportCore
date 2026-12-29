@@ -41,6 +41,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 /**
@@ -112,13 +114,13 @@ public final class BoatLeash {
 
     // --- API --------------------------------------------------------------------------------------
 
-    private static final List<java.util.function.BooleanSupplier> SWITCHES = new java.util.concurrent.CopyOnWriteArrayList<java.util.function.BooleanSupplier>();
+    private static final List<BooleanSupplier> SWITCHES = new CopyOnWriteArrayList<BooleanSupplier>();
 
     /**
      * Puts leashed boats behind a backport's own setting (Tricky Trials': its lead stream). Once any mod has, boats can
      * be leashed while one of the switches is on.
      */
-    public static void require(java.util.function.BooleanSupplier enabled) {
+    public static void require(BooleanSupplier enabled) {
         SWITCHES.add(enabled);
     }
 
@@ -127,7 +129,7 @@ public final class BoatLeash {
         if (SWITCHES.isEmpty()) {
             return Presentation.installedNewest().isAtLeast("1.21");
         }
-        for (java.util.function.BooleanSupplier s : SWITCHES) {
+        for (BooleanSupplier s : SWITCHES) {
             if (s.getAsBoolean()) {
                 return true;
             }

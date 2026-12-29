@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.worldgen.pack.host;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.structure.FreezeTopLayer;
 import com.exiledradio.backportcore.structure.StructureGenerators;
+import com.exiledradio.backportcore.structure.StructureSteps;
 import com.exiledradio.backportcore.structure.Structures;
 import com.exiledradio.backportcore.structure.TerrainAdaptation;
 import com.exiledradio.backportcore.worldgen.pack.gen.Beard;
@@ -29,6 +30,7 @@ import net.minecraftforge.event.terraingen.InitMapGenEvent.EventType;
 import net.minecraftforge.event.terraingen.TerrainGen;
 
 import javax.annotation.Nullable;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,6 +38,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
+import java.util.function.Function;
 
 /**
  * The game's own structures in the dimensions packs make: 1.12.2's, or a backport's in their place, on the pack's ground.
@@ -184,7 +187,7 @@ final class Structures112 {
         }
     }
 
-    private static final Map<String, String[]> IDS = new java.util.HashMap<String, String[]>();
+    private static final Map<String, String[]> IDS = new HashMap<String, String[]>();
 
     static {
         IDS.put("Mineshaft", new String[] {"mineshaft", "mineshaft_mesa"});
@@ -198,13 +201,13 @@ final class Structures112 {
     }
 
     @Nullable
-    private Map<MapGenStructure, java.util.function.Function<StructureStart, String>> named;
+    private Map<MapGenStructure, Function<StructureStart, String>> named;
 
     /** Each with what names a start of its. */
-    Map<MapGenStructure, java.util.function.Function<StructureStart, String>> named() {
+    Map<MapGenStructure, Function<StructureStart, String>> named() {
         if (this.named == null) {
-            Map<MapGenStructure, java.util.function.Function<StructureStart, String>> out =
-                    new LinkedHashMap<MapGenStructure, java.util.function.Function<StructureStart, String>>();
+            Map<MapGenStructure, Function<StructureStart, String>> out =
+                    new LinkedHashMap<MapGenStructure, Function<StructureStart, String>>();
             for (Map.Entry<String, MapGenStructure> e : this.all.entrySet()) {
                 Starts.Kind kind = this.starts.kind(IDS.get(e.getKey()));
                 String first = IDS.get(e.getKey())[0];
@@ -220,7 +223,7 @@ final class Structures112 {
 
     /** @return whether a village is here */
     boolean build(Random random, int x, int z) {
-        if (com.exiledradio.backportcore.structure.StructureSteps.placesAll(this.world)) {
+        if (StructureSteps.placesAll(this.world)) {
             // Built as the chunk was decorated.
             MapGenStructure village = this.all.get("Village");
             return village != null && village.isInsideStructure(new BlockPos((x << 4) + 16, 64, (z << 4) + 16));

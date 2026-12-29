@@ -7,6 +7,7 @@ import com.exiledradio.backportcore.brigadier.arguments.IntegerArgumentType;
 import com.exiledradio.backportcore.brigadier.builder.ArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.context.CommandContext;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
+import com.exiledradio.backportcore.command.InfiniteEffects;
 import com.exiledradio.backportcore.mcfunction.Errors;
 import com.exiledradio.backportcore.entity.HangingRules;
 import com.exiledradio.backportcore.mcfunction.Source;
@@ -20,6 +21,7 @@ import com.exiledradio.backportcore.mcfunction.nbt.NbtArgs;
 import com.exiledradio.backportcore.tag.EntityTypeTag;
 
 import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLiving;
@@ -29,9 +31,11 @@ import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.SoundEvents;
+import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.network.play.server.SPacketPlayerPosLook;
+import net.minecraft.network.play.server.SPacketSetExperience;
 import net.minecraft.potion.Potion;
 import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.DamageSource;
@@ -45,11 +49,16 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameType;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.storage.AnvilChunkLoader;
+import net.minecraftforge.common.util.ITeleporter;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 
 import javax.annotation.Nullable;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.EnumSet;
+import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.Predicate;
 
 import static com.exiledradio.backportcore.mcfunction.Engine.argument;
@@ -82,15 +91,15 @@ public final class EntityCommands {
 
         // ---- kill
         d.register(literal("kill").requires(level(2))
-                .executes(ctx -> kill(ctx.getSource(), java.util.Collections.singletonList(ctx.getSource().entityOrFail())))
+                .executes(ctx -> kill(ctx.getSource(), Collections.singletonList(ctx.getSource().entityOrFail())))
                 .then(argument("targets", EntityArg.entities()).executes(ctx -> kill(ctx.getSource(), EntityArg.getEntities(ctx, "targets")))));
 
         // ---- tp / teleport
         for (String name : new String[] {"teleport", "tp"}) {
             d.register(literal(name).requires(level(2))
-                    .then(argument("location", Coords.vec3()).executes(ctx -> tpTo(ctx, java.util.Collections.singletonList(ctx.getSource().entityOrFail()))))
+                    .then(argument("location", Coords.vec3()).executes(ctx -> tpTo(ctx, Collections.singletonList(ctx.getSource().entityOrFail()))))
                     .then(argument("destination", EntityArg.entity()).executes(ctx -> tpToEntity(ctx,
-                            java.util.Collections.singletonList(ctx.getSource().entityOrFail()), EntityArg.getEntity(ctx, "destination"))))
+                            Collections.singletonList(ctx.getSource().entityOrFail()), EntityArg.getEntity(ctx, "destination"))))
                     .then(argument("targets", EntityArg.entities())
                             .then(argument("location", Coords.vec3())
                                     .executes(ctx -> tpTo(ctx, EntityArg.getEntities(ctx, "targets")))
@@ -107,7 +116,7 @@ public final class EntityCommands {
         // ---- effect
         d.register(literal("effect").requires(level(2))
                 .then(literal("clear")
-                        .executes(ctx -> clearEffects(ctx.getSource(), java.util.Collections.singletonList(ctx.getSource().entityOrFail()), null))
+                        .executes(ctx -> clearEffects(ctx.getSource(), Collections.singletonList(ctx.getSource().entityOrFail()), null))
                         .then(argument("targets", EntityArg.entities())
                                 .executes(ctx -> clearEffects(ctx.getSource(), EntityArg.getEntities(ctx, "targets"), null))
                                 .then(argument("effect", Ids.id()).executes(ctx -> clearEffects(ctx.getSource(), EntityArg.getEntities(ctx, "targets"),
@@ -163,7 +172,7 @@ public final class EntityCommands {
                 })))
                 .then(literal("list").executes(ctx -> {
                     Collection<Entity> list = EntityArg.getEntities(ctx, "targets");
-                    java.util.Set<String> all = new java.util.TreeSet<String>();
+                    Set<String> all = new TreeSet<String>();
                     for (Entity e : list) {
                         all.addAll(e.getTags());
                     }
@@ -178,7 +187,7 @@ public final class EntityCommands {
 
         // ---- clear
         d.register(literal("clear").requires(level(2))
-                .executes(ctx -> clear(ctx.getSource(), java.util.Collections.singletonList(ctx.getSource().playerOrFail()), s -> true, -1))
+                .executes(ctx -> clear(ctx.getSource(), Collections.singletonList(ctx.getSource().playerOrFail()), s -> true, -1))
                 .then(argument("targets", EntityArg.players())
                         .executes(ctx -> clear(ctx.getSource(), EntityArg.getPlayers(ctx, "targets"), s -> true, -1))
                         .then(argument("item", Things.itemPredicate())
@@ -213,12 +222,12 @@ public final class EntityCommands {
 
         // ---- gamemode
         d.register(literal("gamemode").requires(level(2)).then(argument("gamemode", Misc.gameMode())
-                .executes(ctx -> gamemode(ctx, java.util.Collections.singletonList(ctx.getSource().playerOrFail())))
+                .executes(ctx -> gamemode(ctx, Collections.singletonList(ctx.getSource().playerOrFail())))
                 .then(argument("target", EntityArg.players()).executes(ctx -> gamemode(ctx, EntityArg.getPlayers(ctx, "target"))))));
 
         // ---- spawnpoint
         d.register(literal("spawnpoint").requires(level(2))
-                .executes(ctx -> spawnpoint(ctx.getSource(), java.util.Collections.singletonList(ctx.getSource().playerOrFail()), ctx.getSource().blockPos()))
+                .executes(ctx -> spawnpoint(ctx.getSource(), Collections.singletonList(ctx.getSource().playerOrFail()), ctx.getSource().blockPos()))
                 .then(argument("targets", EntityArg.players())
                         .executes(ctx -> spawnpoint(ctx.getSource(), EntityArg.getPlayers(ctx, "targets"), ctx.getSource().blockPos()))
                         .then(argument("pos", Coords.blockPos())
@@ -407,7 +416,7 @@ public final class EntityCommands {
     }
 
     static String fmt(double d) {
-        return String.format(java.util.Locale.ROOT, "%f", d).replaceAll("0+$", "").replaceAll("\\.$", "");
+        return String.format(Locale.ROOT, "%f", d).replaceAll("0+$", "").replaceAll("\\.$", "");
     }
 
     /**
@@ -419,7 +428,7 @@ public final class EntityCommands {
         float clampedPitch = MathHelper.clamp(MathHelper.wrapDegrees(pitch), -90, 90);
         if (e.world != to) {
             int dim = to.provider.getDimension();
-            net.minecraftforge.common.util.ITeleporter place = (world, entity, entityYaw) -> entity.setLocationAndAngles(x, y, z, wrappedYaw, clampedPitch);
+            ITeleporter place = (world, entity, entityYaw) -> entity.setLocationAndAngles(x, y, z, wrappedYaw, clampedPitch);
             if (e instanceof EntityPlayerMP) {
                 ((EntityPlayerMP) e).changeDimension(dim, place);
                 ((EntityPlayerMP) e).connection.setPlayerLocation(x, y, z, wrappedYaw, clampedPitch);
@@ -492,7 +501,7 @@ public final class EntityCommands {
         if (seconds == null) {
             ticks = p.isInstant() ? 1 : 600;
         } else if (seconds < 0) {
-            ticks = com.exiledradio.backportcore.command.InfiniteEffects.INFINITE;
+            ticks = InfiniteEffects.INFINITE;
         } else {
             ticks = p.isInstant() ? seconds : seconds * 20;
         }
@@ -577,7 +586,7 @@ public final class EntityCommands {
     /** Removes up to {@code max} matching items (-1 all, 0 only counts). @return how many matched */
     public static int clearInventory(EntityPlayerMP p, Predicate<ItemStack> test, int max) {
         int found = 0;
-        net.minecraft.inventory.IInventory inv = p.inventory;
+        IInventory inv = p.inventory;
         for (int i = 0; i < inv.getSizeInventory(); i++) {
             ItemStack st = inv.getStackInSlot(i);
             if (st.isEmpty() || !test.test(st)) {
@@ -625,7 +634,7 @@ public final class EntityCommands {
                 continue;
             }
             ItemStack held = ((EntityLivingBase) e).getHeldItemMainhand();
-            if (held.isEmpty() || !en.canApply(held) || !net.minecraft.enchantment.EnchantmentHelper.getEnchantments(held).keySet().stream().allMatch(o -> o == en || o.isCompatibleWith(en))) {
+            if (held.isEmpty() || !en.canApply(held) || !EnchantmentHelper.getEnchantments(held).keySet().stream().allMatch(o -> o == en || o.isCompatibleWith(en))) {
                 continue;
             }
             held.addEnchantment(en, levelWanted);
@@ -667,7 +676,7 @@ public final class EntityCommands {
                 p.experience = amount / (float) p.xpBarCap();
                 p.addExperience(0);
             }
-            p.connection.sendPacket(new net.minecraft.network.play.server.SPacketSetExperience(p.experience, p.experienceTotal, p.experienceLevel));
+            p.connection.sendPacket(new SPacketSetExperience(p.experience, p.experienceTotal, p.experienceLevel));
         }
         ctx.getSource().success(msg("%s %s experience %s %s", add ? "Gave" : "Set", amount, levels ? "levels" : "points", targets(players, "players")), true);
         return players.size();

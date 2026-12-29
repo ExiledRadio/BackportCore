@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.worldgen.FlatStartRules;
 
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
@@ -69,7 +70,7 @@ public final class StartRules {
                 return null;
             }
             rule = generator instanceof StructureSource ? ((StructureSource) generator).startRule(world, kind)
-                    : com.exiledradio.backportcore.worldgen.FlatStartRules.of(world, kind);
+                    : FlatStartRules.of(world, kind);
             if (rule == null) {
                 rule = NONE;
             } else {

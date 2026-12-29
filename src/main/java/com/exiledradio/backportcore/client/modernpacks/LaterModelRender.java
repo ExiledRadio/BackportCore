@@ -7,6 +7,7 @@ import javax.annotation.Nullable;
 import com.exiledradio.backportcore.BackportCore;
 
 import net.minecraft.client.model.ModelBase;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.culling.ICamera;
 import net.minecraft.client.renderer.entity.Render;
 import net.minecraft.client.renderer.entity.RenderLiving;
@@ -45,8 +46,8 @@ final class LaterModelRender<T extends EntityLiving> extends Render<T> {
             protected void preRenderCallback(T entity, float partialTicks) {
                 if (entity.isChild()) {
                     // No later baby model here (Game Drops draws those): the adult's, at half size.
-                    net.minecraft.client.renderer.GlStateManager.scale(0.5F, 0.5F, 0.5F);
-                    net.minecraft.client.renderer.GlStateManager.translate(0.0F, 1.5F, 0.0F);
+                    GlStateManager.scale(0.5F, 0.5F, 0.5F);
+                    GlStateManager.translate(0.0F, 1.5F, 0.0F);
                 }
             }
         };

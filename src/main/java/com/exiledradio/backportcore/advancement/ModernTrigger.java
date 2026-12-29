@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.advancement;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFormat;
+import com.exiledradio.backportcore.datapack.codec.DecodeException;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.predicate.ModernPredicates;
 
@@ -14,19 +15,26 @@ import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.advancements.ICriterionTrigger;
 import net.minecraft.advancements.PlayerAdvancements;
 import net.minecraft.advancements.critereon.AbstractCriterionInstance;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.projectile.EntityArrow;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.item.ItemFishingRod;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.util.DamageSource;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.EntityMountEvent;
+import net.minecraftforge.event.entity.living.LivingDeathEvent;
+import net.minecraftforge.event.entity.living.LivingEntityUseItemEvent;
 import net.minecraftforge.event.entity.player.ItemFishedEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.event.entity.player.PlayerWakeUpEvent;
@@ -40,12 +48,15 @@ import javax.annotation.Nullable;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.function.Predicate;
 
 /**
@@ -81,7 +92,7 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
     public static final ResourceLocation ID = new ResourceLocation(BackportCore.MOD_ID, "modern");
     public static final ModernTrigger INSTANCE = new ModernTrigger();
 
-    private static final Set<String> HANDLES = Collections.synchronizedSet(new java.util.LinkedHashSet<String>(Arrays.asList(
+    private static final Set<String> HANDLES = Collections.synchronizedSet(new LinkedHashSet<String>(Arrays.asList(
             "minecraft:location", "minecraft:tick", "minecraft:slept_in_bed", "minecraft:player_interacted_with_entity",
             "minecraft:item_used_on_block", "minecraft:any_block_use", "minecraft:default_block_use",
             "minecraft:started_riding", "minecraft:fishing_rod_hooked", "minecraft:recipe_crafted", "minecraft:using_item",
@@ -152,7 +163,7 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
         if (json.has("format")) {
             try {
                 format = PackFormat.CODEC.decode(json.get("format"), "format");
-            } catch (RuntimeException | com.exiledradio.backportcore.datapack.codec.DecodeException e) {
+            } catch (RuntimeException | DecodeException e) {
                 format = null;
             }
         }
@@ -210,7 +221,7 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
         }
 
         public boolean player(EntityPlayerMP player) {
-            return ModernPredicates.entity(this.conditions.get("player"), player, new net.minecraft.util.math.Vec3d(player.posX, player.posY, player.posZ), this.format);
+            return ModernPredicates.entity(this.conditions.get("player"), player, new Vec3d(player.posX, player.posY, player.posZ), this.format);
         }
 
         /** @return true when every key but {@code player} is one of these (an unknown one makes the criterion false) */
@@ -251,11 +262,11 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
         }
 
         public boolean entity(String key, @Nullable Entity entity, EntityPlayerMP player) {
-            return ModernPredicates.entity(this.conditions.get(key), entity, new net.minecraft.util.math.Vec3d(player.posX, player.posY, player.posZ), this.format);
+            return ModernPredicates.entity(this.conditions.get(key), entity, new Vec3d(player.posX, player.posY, player.posZ), this.format);
         }
 
         /** A list of entity tests ({@code victims}): each one holds for some entity. Since 1.9.0. */
-        public boolean entities(String key, java.util.Collection<? extends Entity> entities, EntityPlayerMP player) {
+        public boolean entities(String key, Collection<? extends Entity> entities, EntityPlayerMP player) {
             JsonElement p = this.conditions.get(key);
             if (p == null) {
                 return true;
@@ -284,7 +295,7 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
         }
 
         /** A location: today's predicate object, or 1.20's list of loot conditions at the position. Since 1.9.0. */
-        public boolean location(String key, EntityPlayerMP player, net.minecraft.world.World world, BlockPos pos, ItemStack tool) {
+        public boolean location(String key, EntityPlayerMP player, World world, BlockPos pos, ItemStack tool) {
             JsonElement location = this.conditions.get(key);
             if (location == null) {
                 return true;
@@ -301,7 +312,7 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
         }
 
         /** A block id ({@code block}) and its {@code state} properties. Since 1.9.0. */
-        public boolean block(String key, net.minecraft.block.state.IBlockState state) {
+        public boolean block(String key, IBlockState state) {
             JsonElement b = this.conditions.get(key);
             if (b != null && (!b.isJsonPrimitive() || !ModernPredicates.isBlock(b.getAsString(), state, this.format))) {
                 return false;
@@ -311,7 +322,7 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
         }
 
         /** A damage source predicate ({@code killing_blow}). Since 1.9.0. */
-        public boolean damage(String key, net.minecraft.util.DamageSource source, EntityPlayerMP player) {
+        public boolean damage(String key, DamageSource source, EntityPlayerMP player) {
             JsonElement d = this.conditions.get(key);
             return d == null || d.isJsonObject() && ModernPredicates.damageSource(d.getAsJsonObject(), source,
                     new Vec3d(player.posX, player.posY, player.posZ), this.format);
@@ -381,7 +392,7 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
         public void onFished(ItemFishedEvent event) {
             if (event.getEntityPlayer() instanceof EntityPlayerMP) {
                 EntityPlayerMP player = (EntityPlayerMP) event.getEntityPlayer();
-                ItemStack rod = player.getHeldItemMainhand().getItem() instanceof net.minecraft.item.ItemFishingRod
+                ItemStack rod = player.getHeldItemMainhand().getItem() instanceof ItemFishingRod
                         ? player.getHeldItemMainhand() : player.getHeldItemOffhand();
                 INSTANCE.fire(player, "minecraft:fishing_rod_hooked", i -> {
                     if (!i.only("rod", "item") || !i.item("rod", rod)) {
@@ -401,7 +412,7 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
         }
 
         /** Where each player last stood before falling. */
-        private final Map<EntityPlayerMP, Vec3d> fallStart = new java.util.WeakHashMap<EntityPlayerMP, Vec3d>();
+        private final Map<EntityPlayerMP, Vec3d> fallStart = new WeakHashMap<EntityPlayerMP, Vec3d>();
 
         @SubscribeEvent
         public void onFallTick(TickEvent.PlayerTickEvent event) {
@@ -429,7 +440,7 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
         }
 
         @SubscribeEvent
-        public void onUsing(net.minecraftforge.event.entity.living.LivingEntityUseItemEvent.Tick event) {
+        public void onUsing(LivingEntityUseItemEvent.Tick event) {
             if (event.getEntityLiving() instanceof EntityPlayerMP) {
                 EntityPlayerMP player = (EntityPlayerMP) event.getEntityLiving();
                 ItemStack stack = event.getItem();
@@ -454,9 +465,9 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
         }
 
         @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = false)
-        public void onArrowKill(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
-            net.minecraft.util.DamageSource source = event.getSource();
-            if (!(source.getImmediateSource() instanceof net.minecraft.entity.projectile.EntityArrow)
+        public void onArrowKill(LivingDeathEvent event) {
+            DamageSource source = event.getSource();
+            if (!(source.getImmediateSource() instanceof EntityArrow)
                     || !(source.getTrueSource() instanceof EntityPlayerMP)) {
                 return;
             }

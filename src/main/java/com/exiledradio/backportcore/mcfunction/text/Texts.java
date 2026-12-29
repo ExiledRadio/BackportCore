@@ -6,8 +6,10 @@ import com.exiledradio.backportcore.brigadier.context.CommandContext;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
 import com.exiledradio.backportcore.mcfunction.Errors;
 import com.exiledradio.backportcore.mcfunction.Source;
+import com.exiledradio.backportcore.mcfunction.arg.Objectives;
 import com.exiledradio.backportcore.mcfunction.arg.Selector;
 import com.exiledradio.backportcore.mcfunction.nbt.DataTarget;
+import com.exiledradio.backportcore.mcfunction.nbt.EntityNbt;
 import com.exiledradio.backportcore.mcfunction.nbt.NbtPath;
 import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
 
@@ -18,8 +20,10 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTPrimitive;
+import net.minecraft.nbt.NBTTagByte;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
@@ -33,11 +37,14 @@ import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
 import net.minecraft.util.text.event.ClickEvent;
 import net.minecraft.util.text.event.HoverEvent;
+import net.minecraft.util.text.translation.I18n;
 
 import javax.annotation.Nullable;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Today's text components (1.13-1.21.4's JSON and 1.21.5's SNBT, read alike) into 1.12.2's, with {@code selector},
@@ -132,19 +139,19 @@ public final class Texts {
         }
     }
 
-    private static final java.util.regex.Pattern ARGUMENT = java.util.regex.Pattern.compile("%(?:(\\d+)\\$)?([%s])");
+    private static final Pattern ARGUMENT = Pattern.compile("%(?:(\\d+)\\$)?([%s])");
 
     /** @return the component with its fallback as text, the arguments in their places, where its key has no translation; else itself */
     private static JsonObject withFallback(JsonObject o) {
         if (o.has("text") || !o.has("translate") || !o.has("fallback") || !o.get("translate").isJsonPrimitive() || !o.get("fallback").isJsonPrimitive()
-                || net.minecraft.util.text.translation.I18n.canTranslate(o.get("translate").getAsString())) {
+                || I18n.canTranslate(o.get("translate").getAsString())) {
             return o;
         }
         JsonArray with = o.has("with") && o.get("with").isJsonArray() ? o.getAsJsonArray("with") : new JsonArray();
         String text = o.get("fallback").getAsString();
         JsonArray parts = new JsonArray();
         StringBuilder plain = new StringBuilder();
-        java.util.regex.Matcher m = ARGUMENT.matcher(text);
+        Matcher m = ARGUMENT.matcher(text);
         int at = 0;
         int next = 0;
         while (m.find()) {
@@ -156,15 +163,15 @@ public final class Texts {
             }
             int i = m.group(1) == null ? next++ : Integer.parseInt(m.group(1)) - 1;
             if (i >= 0 && i < with.size()) {
-                parts.add(new com.google.gson.JsonPrimitive(plain.toString()));
+                parts.add(new JsonPrimitive(plain.toString()));
                 plain.setLength(0);
                 JsonElement a = with.get(i);
-                parts.add(a.isJsonPrimitive() ? new com.google.gson.JsonPrimitive(a.getAsString()) : a);
+                parts.add(a.isJsonPrimitive() ? new JsonPrimitive(a.getAsString()) : a);
             }
         }
         plain.append(text, at, text.length());
         JsonObject out = new JsonObject();
-        for (java.util.Map.Entry<String, JsonElement> e : o.entrySet()) {
+        for (Map.Entry<String, JsonElement> e : o.entrySet()) {
             if (!"translate".equals(e.getKey()) && !"fallback".equals(e.getKey()) && !"with".equals(e.getKey()) && !"type".equals(e.getKey())) {
                 out.add(e.getKey(), e.getValue());
             }
@@ -174,7 +181,7 @@ public final class Texts {
             return out;
         }
         out.addProperty("text", "");
-        parts.add(new com.google.gson.JsonPrimitive(plain.toString()));
+        parts.add(new JsonPrimitive(plain.toString()));
         if (o.has("extra") && o.get("extra").isJsonArray()) {
             parts.addAll(o.getAsJsonArray("extra"));
         }
@@ -195,7 +202,7 @@ public final class Texts {
             return json;
         }
         JsonObject out = new JsonObject();
-        for (java.util.Map.Entry<String, JsonElement> e : withFallback(json.getAsJsonObject()).entrySet()) {
+        for (Map.Entry<String, JsonElement> e : withFallback(json.getAsJsonObject()).entrySet()) {
             out.add(e.getKey(), fallbacks(e.getValue()));
         }
         return out;
@@ -379,7 +386,7 @@ public final class Texts {
                 NBTTagCompound modern = new NBTTagCompound();
                 modern.setString("id", id);
                 modern.setInteger("count", item.has("count") ? item.get("count").getAsInt() : 1);
-                net.minecraft.item.ItemStack stack = com.exiledradio.backportcore.mcfunction.nbt.EntityNbt.stack(modern);
+                ItemStack stack = EntityNbt.stack(modern);
                 return new HoverEvent(HoverEvent.Action.SHOW_ITEM, new TextComponentString(stack.writeToNBT(new NBTTagCompound()).toString()));
             }
             default:
@@ -428,7 +435,7 @@ public final class Texts {
         String name = sc.get("name").getAsString();
         String objective = sc.get("objective").getAsString();
         Scoreboard board = s.server.getWorld(0).getScoreboard();
-        ScoreObjective o = com.exiledradio.backportcore.mcfunction.arg.Objectives.find(board, s.server, objective);
+        ScoreObjective o = Objectives.find(board, s.server, objective);
         if (o == null) {
             return "";
         }
@@ -553,7 +560,7 @@ public final class Texts {
             JsonArray a = new JsonArray();
             NBTTagList l = (NBTTagList) t;
             for (int i = 0; i < l.tagCount(); i++) {
-                a.add(nbtToJson(com.exiledradio.backportcore.mcfunction.nbt.Snbt.unwrap(l.get(i)), false));
+                a.add(nbtToJson(Snbt.unwrap(l.get(i)), false));
             }
             return a;
         }
@@ -564,7 +571,7 @@ public final class Texts {
         if (v instanceof NBTTagString) {
             return new JsonPrimitive(((NBTTagString) v).getString());
         }
-        if (v instanceof net.minecraft.nbt.NBTTagByte) {
+        if (v instanceof NBTTagByte) {
             byte b = ((NBTPrimitive) v).getByte();
             return b == 0 || b == 1 ? new JsonPrimitive(b == 1) : new JsonPrimitive(b);
         }
@@ -610,7 +617,7 @@ public final class Texts {
     /** 1.12.2's text with its section codes as today's NBT text: a plain string, or texts with color and style. */
     public static NBTBase ofLegacy(String s) {
         if (s.indexOf('\u00a7') < 0) {
-            return new net.minecraft.nbt.NBTTagString(s);
+            return new NBTTagString(s);
         }
         NBTTagList parts = new NBTTagList();
         NBTTagCompound style = new NBTTagCompound();
@@ -647,7 +654,7 @@ public final class Texts {
             }
         }
         if (parts.tagCount() == 0) {
-            return new net.minecraft.nbt.NBTTagString("");
+            return new NBTTagString("");
         }
         if (parts.tagCount() == 1) {
             return parts.get(0);

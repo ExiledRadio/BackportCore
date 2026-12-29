@@ -16,6 +16,7 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.gen.structure.MapGenStronghold;
 import net.minecraft.world.gen.structure.MapGenStructure;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureComponent;
@@ -27,6 +28,8 @@ import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -34,6 +37,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -41,7 +45,9 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 /**
  * When a data pack's structures are built: 26.4's {@code ChunkGenerator.applyBiomeDecoration}. A chunk is decorated in
@@ -208,8 +214,8 @@ public final class StructureSteps {
     }
 
     /** Generators neither {@link ScatteredStructure} nor the world's chunk generator has. */
-    private static final Map<String, java.util.function.Function<World, ? extends MapGenStructure>> OTHERS =
-            new java.util.LinkedHashMap<String, java.util.function.Function<World, ? extends MapGenStructure>>();
+    private static final Map<String, Function<World, ? extends MapGenStructure>> OTHERS =
+            new LinkedHashMap<String, Function<World, ? extends MapGenStructure>>();
 
     /**
      * Has a structure a mod drives itself built in its step where {@link #placesAll}; the mod then builds none there.
@@ -218,7 +224,7 @@ public final class StructureSteps {
      * @param generator a world's, or null where it has none
      * @since 1.9.0
      */
-    public static void register(String id, java.util.function.Function<World, ? extends MapGenStructure> generator) {
+    public static void register(String id, Function<World, ? extends MapGenStructure> generator) {
         synchronized (OTHERS) {
             OTHERS.put(id, generator);
         }
@@ -241,28 +247,28 @@ public final class StructureSteps {
             }
         }
         synchronized (OTHERS) {
-            for (Map.Entry<String, java.util.function.Function<World, ? extends MapGenStructure>> e : OTHERS.entrySet()) {
+            for (Map.Entry<String, Function<World, ? extends MapGenStructure>> e : OTHERS.entrySet()) {
                 MapGenStructure s = e.getValue().apply(world);
                 if (s != null) {
                     reach(world, cx, cz, s, start -> e.getKey(), out);
                 }
             }
         }
-        for (Map.Entry<MapGenStructure, java.util.function.Function<StructureStart, String>> e : PackWorlds.generator(world).structures().entrySet()) {
+        for (Map.Entry<MapGenStructure, Function<StructureStart, String>> e : PackWorlds.generator(world).structures().entrySet()) {
             reach(world, cx, cz, e.getKey(), e.getValue(), out);
         }
     }
 
     /** The chunks each generator laid its starts out around already: it keeps them, so asking again finds nothing new. */
-    private static final Map<MapGenStructure, it.unimi.dsi.fastutil.longs.LongOpenHashSet> ASKED = new java.util.WeakHashMap<MapGenStructure,
-            it.unimi.dsi.fastutil.longs.LongOpenHashSet>();
+    private static final Map<MapGenStructure, LongOpenHashSet> ASKED = new WeakHashMap<MapGenStructure,
+            LongOpenHashSet>();
     private static final int MOST_ASKED = 4096;
 
     private static boolean asking(MapGenStructure s, int cx, int cz) {
         synchronized (ASKED) {
-            it.unimi.dsi.fastutil.longs.LongOpenHashSet asked = ASKED.get(s);
+            LongOpenHashSet asked = ASKED.get(s);
             if (asked == null) {
-                asked = new it.unimi.dsi.fastutil.longs.LongOpenHashSet();
+                asked = new LongOpenHashSet();
                 ASKED.put(s, asked);
             } else if (asked.size() >= MOST_ASKED) {
                 asked.clear();
@@ -271,7 +277,7 @@ public final class StructureSteps {
         }
     }
 
-    private static void reach(WorldServer world, int cx, int cz, MapGenStructure s, java.util.function.Function<StructureStart, String> id, List<Entry> out) {
+    private static void reach(WorldServer world, int cx, int cz, MapGenStructure s, Function<StructureStart, String> id, List<Entry> out) {
         int x0 = cx << 4;
         int z0 = cz << 4;
         try {
@@ -310,7 +316,7 @@ public final class StructureSteps {
             DecorationRegion region = (DecorationRegion) world;
             region.building(true);
             // Today no water keeps a stronghold's rooms out.
-            region.dry(e.start instanceof net.minecraft.world.gen.structure.MapGenStronghold.Start);
+            region.dry(e.start instanceof MapGenStronghold.Start);
             List<StructureComponent> pieces = e.start.getComponents();
             List<StructureComponent> all = new ArrayList<StructureComponent>(pieces);
             try {

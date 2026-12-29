@@ -10,6 +10,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.MinecraftServer;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -58,7 +59,7 @@ public final class Args {
             return found;
         }
         try {
-            return java.util.Collections.singletonList(CommandBase.getEntity(server, sender, word));
+            return Collections.singletonList(CommandBase.getEntity(server, sender, word));
         } catch (EntityNotFoundException e) {
             throw new CommandException("argument.entity.notfound.entity");
         }
@@ -76,7 +77,7 @@ public final class Args {
             }
             return found;
         }
-        return java.util.Collections.singletonList(player(server, sender, word));
+        return Collections.singletonList(player(server, sender, word));
     }
 
     /** {@code IntegerArgumentType.integer(min, max)}: "Integer must not be less than %s: found %s" and the like. */

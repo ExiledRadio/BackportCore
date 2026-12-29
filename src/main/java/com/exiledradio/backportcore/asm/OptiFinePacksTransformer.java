@@ -4,8 +4,10 @@ import net.minecraft.launchwrapper.IClassTransformer;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
 
 /**
  * Patch P137: OptiFine reads a modern resource pack through Core's view. OptiFine's {@code Config.getResourcePacks}
@@ -87,10 +89,10 @@ public final class OptiFinePacksTransformer implements IClassTransformer {
                 returns++;
             }
         }
-        org.objectweb.asm.tree.InsnList head = new org.objectweb.asm.tree.InsnList();
-        head.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 0));
-        head.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 1));
-        head.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.ALOAD, 2));
+        InsnList head = new InsnList();
+        head.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        head.add(new VarInsnNode(Opcodes.ALOAD, 1));
+        head.add(new VarInsnNode(Opcodes.ALOAD, 2));
         head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "optiFineList",
                 "(Lnet/minecraft/client/resources/IResourcePack;[Ljava/lang/String;[Ljava/lang/String;)V", false));
         method.instructions.insert(head);

@@ -82,7 +82,7 @@ public final class CoreBlocks {
     /** Today's game-master rule: only a player who may use operator blocks breaks one, even in creative mode. */
     @SubscribeEvent
     public static void onBreak(BlockEvent.BreakEvent event) {
-        net.minecraft.block.Block b = event.getState().getBlock();
+        Block b = event.getState().getBlock();
         if ((b instanceof BlockJigsaw || b instanceof BlockTestBlock || b instanceof BlockTestInstance)
                 && !event.getPlayer().canUseCommandBlock()) {
             event.setCanceled(true);

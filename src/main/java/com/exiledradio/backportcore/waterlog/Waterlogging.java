@@ -1,17 +1,27 @@
 package com.exiledradio.backportcore.waterlog;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.structure.DecorationRegion;
+import com.exiledradio.backportcore.waterlog.builtin.BuiltinWater;
+import com.exiledradio.backportcore.waterlog.builtin.WaterNetwork;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.BlockLiquid;
+import net.minecraft.block.material.Material;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.ChunkPrimer;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.ModContainer;
+import net.minecraftforge.fml.common.versioning.ComparableVersion;
+
+import java.util.Map;
 
 /**
  * Reading and setting a position's water, for generation, tests and the blocks themselves.
@@ -55,9 +65,9 @@ public final class Waterlogging {
                 if (b == null) {
                     if (Loader.isModLoaded(FLUIDLOGGED_API)) {
                         b = load("fluidlogged.FluidloggedWater");
-                    } else if (com.exiledradio.backportcore.CoreConfig.waterlogging.builtIn && !olderFamilyMod()) {
-                        b = new com.exiledradio.backportcore.waterlog.builtin.BuiltinWater();
-                        com.exiledradio.backportcore.waterlog.builtin.BuiltinWater.start();
+                    } else if (CoreConfig.waterlogging.builtIn && !olderFamilyMod()) {
+                        b = new BuiltinWater();
+                        BuiltinWater.start();
                     } else {
                         b = WaterBackend.NONE;
                     }
@@ -79,9 +89,9 @@ public final class Waterlogging {
 
     /** @return true (and logs why) when an installed family mod predates the built-in waterlogging */
     private static boolean olderFamilyMod() {
-        java.util.Map<String, net.minecraftforge.fml.common.ModContainer> mods = Loader.instance().getIndexedModList();
+        Map<String, ModContainer> mods = Loader.instance().getIndexedModList();
         for (String[] gate : FLUIDLOGGED_ONLY) {
-            net.minecraftforge.fml.common.ModContainer mod = mods.get(gate[0]);
+            ModContainer mod = mods.get(gate[0]);
             if (mod == null) {
                 continue;
             }
@@ -89,8 +99,8 @@ public final class Waterlogging {
             if (version == null || version.isEmpty() || !Character.isDigit(version.charAt(0))) {
                 continue;
             }
-            if (new net.minecraftforge.fml.common.versioning.ComparableVersion(version)
-                    .compareTo(new net.minecraftforge.fml.common.versioning.ComparableVersion(gate[2])) < 0) {
+            if (new ComparableVersion(version)
+                    .compareTo(new ComparableVersion(gate[2])) < 0) {
                 BackportCore.LOGGER.warn("Backport Core's own waterlogging is off: {} {} expects Fluidlogged API whenever "
                         + "waterlogging is available and would crash without it. Update {} to {} or later.",
                         gate[1], version, gate[1], gate[2]);
@@ -119,7 +129,7 @@ public final class Waterlogging {
 
     /** @return true when Backport Core's own waterlogging is in use (Fluidlogged API not installed, setting on) */
     public static boolean isBuiltIn() {
-        return backend() instanceof com.exiledradio.backportcore.waterlog.builtin.BuiltinWater;
+        return backend() instanceof BuiltinWater;
     }
 
     /**
@@ -128,9 +138,9 @@ public final class Waterlogging {
      */
     public static IBlockState fluidOrReal(IBlockAccess world, BlockPos pos) {
         IBlockState state = world.getBlockState(pos);
-        if (state.getMaterial() != net.minecraft.block.material.Material.WATER && hasWaterSource(world, pos)
-                && !(state.getBlock() instanceof net.minecraft.block.BlockLiquid)) {
-            return net.minecraft.init.Blocks.WATER.getDefaultState();
+        if (state.getMaterial() != Material.WATER && hasWaterSource(world, pos)
+                && !(state.getBlock() instanceof BlockLiquid)) {
+            return Blocks.WATER.getDefaultState();
         }
         return state;
     }
@@ -139,7 +149,7 @@ public final class Waterlogging {
     public static boolean hasWater(IBlockAccess world, BlockPos pos) {
         if (world instanceof DecorationRegion) {
             return ((DecorationRegion) world).hasWaterSource(pos)
-                    || world.getBlockState(pos).getMaterial() == net.minecraft.block.material.Material.WATER;
+                    || world.getBlockState(pos).getMaterial() == Material.WATER;
         }
         return backend().hasWater(world, pos);
     }
@@ -231,7 +241,7 @@ public final class Waterlogging {
      * @since 1.9.0
      */
     public static void flow(World world, BlockPos pos) {
-        if (!(world.getBlockState(pos).getBlock() instanceof net.minecraft.block.BlockLiquid) && hasWaterSource(world, pos)) {
+        if (!(world.getBlockState(pos).getBlock() instanceof BlockLiquid) && hasWaterSource(world, pos)) {
             backend().flow(world, pos);
         }
     }
@@ -253,7 +263,7 @@ public final class Waterlogging {
     public static void init() {
         if (!isFluidloggedApi()) {
             // The water channels and the login message, whatever the setting (server and client may differ).
-            com.exiledradio.backportcore.waterlog.builtin.WaterNetwork.init();
+            WaterNetwork.init();
         }
         if (isBuiltIn()) {
             WaterlogMigration.listen();

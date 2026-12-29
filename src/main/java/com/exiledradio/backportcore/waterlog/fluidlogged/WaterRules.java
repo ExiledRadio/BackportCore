@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.waterlog.fluidlogged;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.waterlog.Waterloggable;
+import com.exiledradio.backportcore.waterlog.builtin.Holders;
 
 import git.jbredwards.fluidlogged_api.api.block.IFluidloggable;
 import git.jbredwards.fluidlogged_api.api.event.FluidloggableEvent;
@@ -66,6 +67,8 @@ import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.common.versioning.ArtifactVersion;
 
 import javax.annotation.Nullable;
@@ -165,9 +168,9 @@ public final class WaterRules {
     }
 
     @SubscribeEvent
-    public static void serverTick(net.minecraftforge.fml.common.gameevent.TickEvent.ServerTickEvent event) {
+    public static void serverTick(TickEvent.ServerTickEvent event) {
         Placer.clear();
-        if (event.phase == net.minecraftforge.fml.common.gameevent.TickEvent.Phase.START && flowOverridesPending) {
+        if (event.phase == TickEvent.Phase.START && flowOverridesPending) {
             flowOverridesPending = false;
             clearFlowOverrides();
         }
@@ -176,7 +179,7 @@ public final class WaterRules {
     /** Hands flow back to {@link Waterloggable#waterFlowsThrough} for each block that overrides it; leaves keep their water. */
     public static void clearFlowOverrides() {
         int states = 0;
-        for (Block block : net.minecraftforge.fml.common.registry.ForgeRegistries.BLOCKS) {
+        for (Block block : ForgeRegistries.BLOCKS) {
             if (!(block instanceof Waterloggable)) {
                 if (block instanceof BlockLeaves) {
                     // 26.x's leaves are full blocks: their water never flows out (canPassThroughWall), where Fluidlogged
@@ -190,8 +193,8 @@ public final class WaterRules {
                 continue;
             }
             try {
-                if (block.getClass().getMethod("waterFlowsThrough", IBlockState.class, net.minecraft.world.IBlockAccess.class,
-                        net.minecraft.util.math.BlockPos.class, net.minecraft.util.EnumFacing.class).getDeclaringClass() == Waterloggable.class) {
+                if (block.getClass().getMethod("waterFlowsThrough", IBlockState.class, IBlockAccess.class,
+                        BlockPos.class, EnumFacing.class).getDeclaringClass() == Waterloggable.class) {
                     continue;
                 }
             } catch (NoSuchMethodException e) {
@@ -218,7 +221,7 @@ public final class WaterRules {
 
     /** See {@code builtin.Holders#isGroundRock}: the same rocks under Fluidlogged API. */
     static boolean isGroundRock(Block block) {
-        return com.exiledradio.backportcore.waterlog.builtin.Holders.isGroundRock(block);
+        return Holders.isGroundRock(block);
     }
 
     /**
@@ -337,12 +340,12 @@ public final class WaterRules {
     }
 
     @SubscribeEvent
-    public static void worldTick(net.minecraftforge.fml.common.gameevent.TickEvent.WorldTickEvent event) {
+    public static void worldTick(TickEvent.WorldTickEvent event) {
         Placer.clear();
     }
 
     @SubscribeEvent
-    public static void clientTick(net.minecraftforge.fml.common.gameevent.TickEvent.ClientTickEvent event) {
+    public static void clientTick(TickEvent.ClientTickEvent event) {
         Placer.clear();
     }
 

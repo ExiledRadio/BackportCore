@@ -7,6 +7,7 @@ import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.TreeSet;
 
 /**
  * What today's game accepts, for {@link ModernExport}: every block with its properties and default state, and the
@@ -75,12 +77,12 @@ public final class ModernIds {
     /** @return every id of the kind (see {@link #has}), sorted. Since 1.9.0. */
     public static Set<String> names(String kind) {
         Set<String> set = ids().get(kind);
-        return set == null ? Collections.<String>emptySet() : new java.util.TreeSet<String>(set);
+        return set == null ? Collections.<String>emptySet() : new TreeSet<String>(set);
     }
 
     /** @return every block of today's game, sorted. Since 1.9.0. */
     public static Set<String> blockNames() {
-        return new java.util.TreeSet<String>(blocks().keySet());
+        return new TreeSet<String>(blocks().keySet());
     }
 
     /**
@@ -166,7 +168,7 @@ public final class ModernIds {
                 if (cells.length > 1 && !cells[1].isEmpty()) {
                     for (String prop : cells[1].split(";")) {
                         int eq = prop.indexOf('=');
-                        values.put(prop.substring(0, eq), java.util.Arrays.asList(prop.substring(eq + 1).split(",")));
+                        values.put(prop.substring(0, eq), Arrays.asList(prop.substring(eq + 1).split(",")));
                     }
                 }
                 Map<String, String> defaults = new LinkedHashMap<String, String>();

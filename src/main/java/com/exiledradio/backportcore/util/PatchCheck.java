@@ -3,13 +3,22 @@ package com.exiledradio.backportcore.util;
 import com.exiledradio.backportcore.asm.Asm;
 import net.minecraft.launchwrapper.IClassTransformer;
 import net.minecraft.launchwrapper.Launch;
+import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.asm.transformers.deobf.FMLDeobfuscatingRemapper;
 import org.apache.logging.log4j.Level;
+import org.apache.logging.log4j.Logger;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 /**
  * A Core patch that found its target looking different (another coremod or a mixin changed it first) is skipped, and
@@ -23,8 +32,8 @@ import java.util.Map;
 public final class PatchCheck {
 
     /** Patches already reported: each class is put through the other transformers once. */
-    private static final java.util.Set<String> DONE = java.util.Collections.newSetFromMap(
-            new java.util.concurrent.ConcurrentHashMap<String, Boolean>());
+    private static final Set<String> DONE = Collections.newSetFromMap(
+            new ConcurrentHashMap<String, Boolean>());
 
     private PatchCheck() {
     }
@@ -65,13 +74,13 @@ public final class PatchCheck {
      * @param note     added after the side in the ok line (", extended height on"), or ""
      * @since 1.6.0
      */
-    public static void verifyPatchedClasses(String modId, org.apache.logging.log4j.Logger log,
-                                            java.util.function.Function<Boolean, List<String>> targets,
+    public static void verifyPatchedClasses(String modId, Logger log,
+                                            Function<Boolean, List<String>> targets,
                                             List<String> optional, String note) {
         if (!Boolean.getBoolean(modId + ".loadPatched")) {
             return;
         }
-        boolean client = net.minecraftforge.fml.common.FMLCommonHandler.instance().getSide().isClient();
+        boolean client = FMLCommonHandler.instance().getSide().isClient();
         ClassLoader loader = PatchCheck.class.getClassLoader();
         int failed = 0;
         int loaded = 0;
@@ -97,9 +106,9 @@ public final class PatchCheck {
     }
 
     /** {@link #verifyPatchedClasses(String, org.apache.logging.log4j.Logger, java.util.function.Function, List, String)} with no other mods' classes and no note. */
-    public static void verifyPatchedClasses(String modId, org.apache.logging.log4j.Logger log,
-                                            java.util.function.Function<Boolean, List<String>> targets) {
-        verifyPatchedClasses(modId, log, targets, java.util.Collections.<String>emptyList(), "");
+    public static void verifyPatchedClasses(String modId, Logger log,
+                                            Function<Boolean, List<String>> targets) {
+        verifyPatchedClasses(modId, log, targets, Collections.<String>emptyList(), "");
     }
 
     private static String orNone(List<String> list) {
@@ -120,7 +129,7 @@ public final class PatchCheck {
         String internal = className.replace('.', '/');
         String untransformed;
         try {
-            untransformed = net.minecraftforge.fml.common.asm.transformers.deobf.FMLDeobfuscatingRemapper.INSTANCE
+            untransformed = FMLDeobfuscatingRemapper.INSTANCE
                     .unmap(internal).replace('/', '.');
         } catch (Throwable t) {
             untransformed = className;
@@ -145,7 +154,7 @@ public final class PatchCheck {
             }
             try {
                 byte[] next = t.transform(untransformed, className, bytes);
-                if (next != null && next != bytes && !java.util.Arrays.equals(next, bytes) && !ModOwner.isPlatform(name)) {
+                if (next != null && next != bytes && !Arrays.equals(next, bytes) && !ModOwner.isPlatform(name)) {
                     out.add(ModOwner.ofClassName(name) + " (" + name + ")");
                 }
                 if (next != null) {
@@ -165,7 +174,7 @@ public final class PatchCheck {
      * its transformer, or how many it has.
      */
     static List<String> transformersBeforeCore() {
-        Map<String, List<String>> byMod = new java.util.LinkedHashMap<String, List<String>>();
+        Map<String, List<String>> byMod = new LinkedHashMap<String, List<String>>();
         if (Launch.classLoader == null) {
             return new ArrayList<String>();
         }

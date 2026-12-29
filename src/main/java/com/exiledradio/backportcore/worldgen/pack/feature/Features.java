@@ -1,10 +1,12 @@
 package com.exiledradio.backportcore.worldgen.pack.feature;
 
 import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
+import com.exiledradio.backportcore.worldgen.pack.block.Pos;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.gen.PackData;
 import com.exiledradio.backportcore.worldgen.pack.gen.Tags;
 import com.exiledradio.backportcore.worldgen.pack.gen.Vanilla;
+import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -27,7 +29,7 @@ public final class Features {
     /** In place of one that can't be read. */
     private static final Feature NOTHING = new Feature() {
         @Override
-        public boolean place(Region r, com.exiledradio.backportcore.worldgen.pack.noise.Rng random, com.exiledradio.backportcore.worldgen.pack.block.Pos at) {
+        public boolean place(Region r, Rng random, Pos at) {
             return false;
         }
     };

@@ -1,14 +1,18 @@
 package com.exiledradio.backportcore.mcfunction.nbt;
 
 import com.exiledradio.backportcore.mcfunction.text.Texts;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import net.minecraft.enchantment.Enchantment;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTPrimitive;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
+import net.minecraft.nbt.NBTUtil;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.text.TextComponentString;
 
 import javax.annotation.Nullable;
 
@@ -35,27 +39,27 @@ public interface ItemComponents {
         if (!mine.hasKey(key)) {
             return false;
         }
-        return value == null || net.minecraft.nbt.NBTUtil.areNBTEquals(value, mine.getTag(key), true);
+        return value == null || NBTUtil.areNBTEquals(value, mine.getTag(key), true);
     }
 
     /** A stack with components applied (give, item NBT). The default goes through {@link #toLegacy}. */
-    default net.minecraft.item.ItemStack apply(net.minecraft.item.ItemStack stack, NBTTagCompound components) {
+    default ItemStack apply(ItemStack stack, NBTTagCompound components) {
         NBTTagCompound tag = stack.hasTagCompound() ? stack.getTagCompound().copy() : new NBTTagCompound();
         int[] damage = {stack.getItemDamage()};
         toLegacy(components, tag, damage);
-        net.minecraft.item.ItemStack out = stack.copy();
+        ItemStack out = stack.copy();
         out.setItemDamage(damage[0]);
         out.setTagCompound(tag.isEmpty() ? null : tag);
         return out;
     }
 
     /** A stack's components. The default goes through {@link #fromLegacy}. */
-    default NBTTagCompound read(net.minecraft.item.ItemStack stack) {
+    default NBTTagCompound read(ItemStack stack) {
         return fromLegacy(stack.getTagCompound(), stack.getItemDamage(), stack.isItemStackDamageable());
     }
 
     /** @return true when the stack has the component with that value */
-    default boolean has(net.minecraft.item.ItemStack stack, String component, @Nullable NBTBase value) {
+    default boolean has(ItemStack stack, String component, @Nullable NBTBase value) {
         return has(stack.getTagCompound(), stack.getItemDamage(), stack.isItemStackDamageable(), component, value);
     }
 
@@ -174,7 +178,7 @@ public interface ItemComponents {
                 levels = levels.getCompoundTag("levels");
             }
             for (String id : levels.getKeySet()) {
-                Enchantment e = Enchantment.REGISTRY.getObject(com.exiledradio.backportcore.util.ResourceIds.of(legacyEnchantment(id)));
+                Enchantment e = Enchantment.REGISTRY.getObject(ResourceIds.of(legacyEnchantment(id)));
                 if (e == null) {
                     continue;
                 }
@@ -214,13 +218,13 @@ public interface ItemComponents {
             }
             NBTTagCompound d = tag.getCompoundTag("display");
             if (d.hasKey("Name", 8)) {
-                out.setString("minecraft:custom_name", Texts.toJson(new net.minecraft.util.text.TextComponentString(d.getString("Name"))));
+                out.setString("minecraft:custom_name", Texts.toJson(new TextComponentString(d.getString("Name"))));
             }
             if (d.hasKey("Lore", 9)) {
                 NBTTagList lore = new NBTTagList();
                 NBTTagList l = d.getTagList("Lore", 8);
                 for (int i = 0; i < l.tagCount(); i++) {
-                    lore.appendTag(new NBTTagString(Texts.toJson(new net.minecraft.util.text.TextComponentString(l.getStringTagAt(i)))));
+                    lore.appendTag(new NBTTagString(Texts.toJson(new TextComponentString(l.getStringTagAt(i)))));
                 }
                 out.setTag("minecraft:lore", lore);
             }

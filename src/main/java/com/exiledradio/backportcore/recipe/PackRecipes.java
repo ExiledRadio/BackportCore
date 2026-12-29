@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.datapack.component.Components;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.structure.DataPacks;
+import com.exiledradio.backportcore.structure.ModernItems;
 import com.exiledradio.backportcore.tag.ItemTag;
 import com.exiledradio.backportcore.tag.Tags;
 import com.google.gson.JsonArray;
@@ -13,6 +14,7 @@ import com.google.gson.JsonObject;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntComparators;
 import it.unimi.dsi.fastutil.ints.IntList;
+import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
@@ -22,7 +24,9 @@ import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.client.util.RecipeItemHelper;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
 import net.minecraftforge.common.crafting.CraftingHelper;
+import net.minecraftforge.common.crafting.IShapedRecipe;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -30,9 +34,11 @@ import net.minecraftforge.oredict.OreDictionary;
 import net.minecraftforge.oredict.ShapedOreRecipe;
 import net.minecraftforge.oredict.ShapelessOreRecipe;
 import net.minecraftforge.registries.IForgeRegistry;
+import net.minecraftforge.registries.IForgeRegistryEntry;
 import net.minecraftforge.registries.IForgeRegistryModifiable;
 
 import javax.annotation.Nullable;
+import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Iterator;
@@ -206,7 +212,7 @@ public final class PackRecipes {
         return out;
     }
 
-    private static java.lang.reflect.Field registryName;
+    private static Field registryName;
 
     /**
      * Names a pack's recipe with the pack's id. {@code setRegistryName} logs FML's "Potentially Dangerous alternative
@@ -214,8 +220,8 @@ public final class PackRecipes {
      * {@code GameData.forceRegistryName} does. Since 1.9.0.
      */
     public static void name(IRecipe recipe, ResourceLocation id) {
-        if (recipe instanceof net.minecraftforge.registries.IForgeRegistryEntry.Impl) {
-            forceName((net.minecraftforge.registries.IForgeRegistryEntry.Impl<?>) recipe, id);
+        if (recipe instanceof IForgeRegistryEntry.Impl) {
+            forceName((IForgeRegistryEntry.Impl<?>) recipe, id);
         } else {
             recipe.setRegistryName(id);
         }
@@ -225,11 +231,11 @@ public final class PackRecipes {
      * Names any registry entry as {@code GameData.forceRegistryName} does, with no prefix warning: for entries Core
      * makes while another mod is the active one (its goat sounds, made when a backport asks for the goat). Since 1.9.0.
      */
-    public static void forceName(net.minecraftforge.registries.IForgeRegistryEntry.Impl<?> entry, ResourceLocation id) {
+    public static void forceName(IForgeRegistryEntry.Impl<?> entry, ResourceLocation id) {
         if (entry.getRegistryName() == null) {
             try {
                 if (registryName == null) {
-                    java.lang.reflect.Field f = net.minecraftforge.registries.IForgeRegistryEntry.Impl.class.getDeclaredField("registryName");
+                    Field f = IForgeRegistryEntry.Impl.class.getDeclaredField("registryName");
                     f.setAccessible(true);
                     registryName = f;
                 }
@@ -446,16 +452,16 @@ public final class PackRecipes {
     }
 
     private static boolean sameShape(IRecipe a, IRecipe b) {
-        boolean shapedA = a instanceof net.minecraftforge.common.crafting.IShapedRecipe;
-        boolean shapedB = b instanceof net.minecraftforge.common.crafting.IShapedRecipe;
+        boolean shapedA = a instanceof IShapedRecipe;
+        boolean shapedB = b instanceof IShapedRecipe;
         List<Ingredient> ia = filled(a.getIngredients());
         List<Ingredient> ib = filled(b.getIngredients());
         if (shapedA != shapedB || ia.size() != ib.size()) {
             return false;
         }
         if (shapedA) {
-            net.minecraftforge.common.crafting.IShapedRecipe sa = (net.minecraftforge.common.crafting.IShapedRecipe) a;
-            net.minecraftforge.common.crafting.IShapedRecipe sb = (net.minecraftforge.common.crafting.IShapedRecipe) b;
+            IShapedRecipe sa = (IShapedRecipe) a;
+            IShapedRecipe sb = (IShapedRecipe) b;
             if (sa.getRecipeWidth() != sb.getRecipeWidth() || sa.getRecipeHeight() != sb.getRecipeHeight()) {
                 return false;
             }
@@ -525,14 +531,14 @@ public final class PackRecipes {
     }
 
     /** A recipe that is no longer there: matches nothing, makes nothing, not in the book. Since 1.9.0. */
-    public static final class Retired extends net.minecraftforge.registries.IForgeRegistryEntry.Impl<IRecipe> implements IRecipe {
+    public static final class Retired extends IForgeRegistryEntry.Impl<IRecipe> implements IRecipe {
         @Override
-        public boolean matches(net.minecraft.inventory.InventoryCrafting inv, net.minecraft.world.World world) {
+        public boolean matches(InventoryCrafting inv, World world) {
             return false;
         }
 
         @Override
-        public ItemStack getCraftingResult(net.minecraft.inventory.InventoryCrafting inv) {
+        public ItemStack getCraftingResult(InventoryCrafting inv) {
             return ItemStack.EMPTY;
         }
 
@@ -813,7 +819,7 @@ public final class PackRecipes {
         private static void expand(ItemStack s, List<ItemStack> into) {
             if (s.getMetadata() == OreDictionary.WILDCARD_VALUE) {
                 NonNullList<ItemStack> subs = NonNullList.create();
-                s.getItem().getSubItems(net.minecraft.creativetab.CreativeTabs.SEARCH, subs);
+                s.getItem().getSubItems(CreativeTabs.SEARCH, subs);
                 if (subs.isEmpty()) {
                     into.add(s);
                 } else {
@@ -830,7 +836,7 @@ public final class PackRecipes {
                 return false;
             }
             for (ItemStack s : this.items) {
-                if (OreDictionary.itemMatches(s, stack, false) && com.exiledradio.backportcore.structure.ModernItems.sameEgg(s, stack)) {
+                if (OreDictionary.itemMatches(s, stack, false) && ModernItems.sameEgg(s, stack)) {
                     return true;
                 }
             }

@@ -5,16 +5,23 @@ import com.exiledradio.backportcore.brigadier.StringReader;
 import com.exiledradio.backportcore.brigadier.arguments.ArgumentType;
 import com.exiledradio.backportcore.brigadier.arguments.IntegerArgumentType;
 import com.exiledradio.backportcore.brigadier.builder.ArgumentBuilder;
+import com.exiledradio.backportcore.brigadier.builder.LiteralArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.context.CommandContext;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
 import com.exiledradio.backportcore.brigadier.exceptions.DynamicCommandExceptionType;
 import com.exiledradio.backportcore.datapack.PackFiles;
+import com.exiledradio.backportcore.datapack.PackFormat;
+import com.exiledradio.backportcore.datapack.component.Components;
+import com.exiledradio.backportcore.loot.MobTables;
 import com.exiledradio.backportcore.loot.ModernLoot;
+import com.exiledradio.backportcore.loot.PackLootTables;
+import com.exiledradio.backportcore.loot.PlayerLoot;
 import com.exiledradio.backportcore.mcfunction.Errors;
 import com.exiledradio.backportcore.mcfunction.Source;
 import com.exiledradio.backportcore.mcfunction.arg.Coords;
 import com.exiledradio.backportcore.mcfunction.arg.EntityArg;
 import com.exiledradio.backportcore.mcfunction.arg.Ids;
+import com.exiledradio.backportcore.mcfunction.arg.SlotSources;
 import com.exiledradio.backportcore.mcfunction.arg.Slots;
 import com.exiledradio.backportcore.mcfunction.arg.Things;
 import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
@@ -51,6 +58,7 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.loot.LootContext;
 import net.minecraft.world.storage.loot.LootTable;
+import net.minecraftforge.event.ForgeEventFactory;
 
 import javax.annotation.Nullable;
 import java.lang.reflect.Method;
@@ -105,7 +113,7 @@ public final class ItemCommands {
 
         ItemStack apply(Source s, ItemStack stack) throws CommandSyntaxException {
             JsonElement json = inline;
-            com.exiledradio.backportcore.datapack.PackFormat format = null;
+            PackFormat format = null;
             if (json == null) {
                 PackFiles.Found f = ModernLoot.itemModifier(id.toString());
                 if (f == null) {
@@ -152,7 +160,7 @@ public final class ItemCommands {
             return new JsonPrimitive(((NBTTagByte) t).getByte() == 1);
         }
         if (t instanceof NBTPrimitive) {
-            return com.exiledradio.backportcore.datapack.component.Components.number((NBTPrimitive) t);
+            return Components.number((NBTPrimitive) t);
         }
         return new JsonPrimitive(t.toString());
     }
@@ -343,9 +351,9 @@ public final class ItemCommands {
     private static int modifySources(CommandContext<Source> ctx, boolean block, ModifySlot slot, Modifier m) throws CommandSyntaxException {
         Source s = ctx.getSource();
         JsonElement json = slot.inline;
-        com.exiledradio.backportcore.datapack.PackFormat format = null;
+        PackFormat format = null;
         if (json == null) {
-            PackFiles.Found f = com.exiledradio.backportcore.mcfunction.arg.SlotSources.find(slot.source.toString());
+            PackFiles.Found f = SlotSources.find(slot.source.toString());
             if (f == null) {
                 throw UNKNOWN_SLOT_SOURCE.create(slot.source);
             }
@@ -356,14 +364,14 @@ public final class ItemCommands {
         if (block) {
             BlockPos pos = Coords.loadedBlockPos(ctx, "pos");
             TileEntity te = container(s, pos, NOT_CONTAINER);
-            for (Slots.Slot sl : com.exiledradio.backportcore.mcfunction.arg.SlotSources.slots(json, null, te, format)) {
+            for (Slots.Slot sl : SlotSources.slots(json, null, te, format)) {
                 if (sl.set(m.apply(s, sl.get()))) {
                     changed++;
                 }
             }
         } else {
             for (Entity e : EntityArg.getEntities(ctx, "targets")) {
-                for (Slots.Slot sl : com.exiledradio.backportcore.mcfunction.arg.SlotSources.slots(json, e, null, format)) {
+                for (Slots.Slot sl : SlotSources.slots(json, e, null, format)) {
                     if (sl.set(m.apply(s, sl.get()))) {
                         changed++;
                     }
@@ -395,7 +403,7 @@ public final class ItemCommands {
     }
 
     private static void registerLoot(CommandDispatcher<Source> d) {
-        com.exiledradio.backportcore.brigadier.builder.LiteralArgumentBuilder<Source> root = literal("loot");
+        LiteralArgumentBuilder<Source> root = literal("loot");
         root.requires(level(2));
         LootTarget give = (ctx, items) -> give(ctx, EntityArg.getPlayers(ctx, "players"), items);
         root.then(literal("give").then(sources(argument("players", EntityArg.players()), give)));
@@ -455,7 +463,7 @@ public final class ItemCommands {
     private static List<ItemStack> table(Source s, ResourceLocation id, @Nullable Entity looted, @Nullable DamageSource damage, float luck)
             throws CommandSyntaxException {
         LootTable table = s.world.getLootTableManager().getLootTableFromLocation(id);
-        if (table == LootTable.EMPTY_LOOT_TABLE && com.exiledradio.backportcore.loot.PackLootTables.find(id.toString()) == null) {
+        if (table == LootTable.EMPTY_LOOT_TABLE && PackLootTables.find(id.toString()) == null) {
             throw Errors.UNKNOWN_LOOT_TABLE.create(id);
         }
         LootContext.Builder b = new LootContext.Builder(s.world).withLuck(luck);
@@ -477,14 +485,14 @@ public final class ItemCommands {
         }
         ResourceLocation id;
         if (e instanceof EntityLiving) {
-            id = com.exiledradio.backportcore.loot.MobTables.of((EntityLiving) e);
+            id = MobTables.of((EntityLiving) e);
             if (id == null) {
-                id = com.exiledradio.backportcore.loot.PackLootTables.forTableless(e);
+                id = PackLootTables.forTableless(e);
             }
         } else {
             // Players and armor stands have a table today, empty unless a pack fills it.
-            id = e instanceof EntityPlayer ? com.exiledradio.backportcore.loot.PlayerLoot.TABLE : new ResourceLocation("minecraft", "entities/armor_stand");
-            if (com.exiledradio.backportcore.loot.PackLootTables.find(id.toString()) == null) {
+            id = e instanceof EntityPlayer ? PlayerLoot.TABLE : new ResourceLocation("minecraft", "entities/armor_stand");
+            if (PackLootTables.find(id.toString()) == null) {
                 return Collections.emptyList();
             }
         }
@@ -523,7 +531,7 @@ public final class ItemCommands {
             block.getDrops(drops, w, pos, state, fortune);
         }
         List<ItemStack> list = new ArrayList<ItemStack>(drops);
-        net.minecraftforge.event.ForgeEventFactory.fireBlockHarvesting(list, w, pos, state, fortune, 1.0F, silk, player);
+        ForgeEventFactory.fireBlockHarvesting(list, w, pos, state, fortune, 1.0F, silk, player);
         List<ItemStack> out = new ArrayList<ItemStack>();
         for (ItemStack st : list) {
             if (!st.isEmpty()) {

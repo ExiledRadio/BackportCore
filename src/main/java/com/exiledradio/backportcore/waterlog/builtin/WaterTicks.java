@@ -5,12 +5,14 @@ import com.exiledradio.backportcore.waterlog.Waterloggable;
 
 import net.minecraft.block.BlockDynamicLiquid;
 import net.minecraft.block.BlockLiquid;
+import net.minecraft.block.BlockTrapDoor;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
@@ -107,7 +109,7 @@ public final class WaterTicks {
      */
     @SubscribeEvent
     public void chunkLoad(ChunkEvent.Load event) {
-        net.minecraft.world.chunk.Chunk chunk = event.getChunk();
+        Chunk chunk = event.getChunk();
         World world = chunk.getWorld();
         if (world == null || world.isRemote || !BuiltinWater.active()) {
             return;
@@ -194,7 +196,7 @@ public final class WaterTicks {
                 return flows;
             }
         }
-        if (holder.getBlock() instanceof net.minecraft.block.BlockTrapDoor) {
+        if (holder.getBlock() instanceof BlockTrapDoor) {
             return side != trapdoorClosedFace(holder);
         }
         return holder.getBlockFaceShape(world, pos, side) != BlockFaceShape.SOLID;
@@ -206,10 +208,10 @@ public final class WaterTicks {
      * every other face, as {@code canPassThroughWall} works it out from the shapes.
      */
     static EnumFacing trapdoorClosedFace(IBlockState trapdoor) {
-        if (trapdoor.getValue(net.minecraft.block.BlockTrapDoor.OPEN)) {
-            return trapdoor.getValue(net.minecraft.block.BlockTrapDoor.FACING).getOpposite();
+        if (trapdoor.getValue(BlockTrapDoor.OPEN)) {
+            return trapdoor.getValue(BlockTrapDoor.FACING).getOpposite();
         }
-        return trapdoor.getValue(net.minecraft.block.BlockTrapDoor.HALF) == net.minecraft.block.BlockTrapDoor.DoorHalf.TOP
+        return trapdoor.getValue(BlockTrapDoor.HALF) == BlockTrapDoor.DoorHalf.TOP
                 ? EnumFacing.UP : EnumFacing.DOWN;
     }
 

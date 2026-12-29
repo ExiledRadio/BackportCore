@@ -7,9 +7,11 @@ import net.minecraft.item.EnumRarity;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemRecord;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagByte;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagString;
+import net.minecraft.util.ChatAllowedCharacters;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.translation.I18n;
 
@@ -172,7 +174,7 @@ public final class JoinItems {
                 NBTTagCompound sent = out.writeToNBT(new NBTTagCompound());
                 // The box's own copy has the real ones.
                 sent.getCompoundTag("tag").removeTag(REAL);
-                sent.setTag("Slot", one.getTag("Slot") == null ? new net.minecraft.nbt.NBTTagByte((byte) i) : one.getTag("Slot"));
+                sent.setTag("Slot", one.getTag("Slot") == null ? new NBTTagByte((byte) i) : one.getTag("Slot"));
                 items.set(i, sent);
             }
         }
@@ -280,7 +282,7 @@ public final class JoinItems {
 
     /** What {@code ChatAllowedCharacters} leaves of a name: no section signs. */
     private static String letters(String name) {
-        return net.minecraft.util.ChatAllowedCharacters.filterAllowedCharacters(name);
+        return ChatAllowedCharacters.filterAllowedCharacters(name);
     }
 
     private static String strip(String typed, String made) {

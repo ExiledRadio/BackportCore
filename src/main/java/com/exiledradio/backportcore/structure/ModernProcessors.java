@@ -1,15 +1,21 @@
 package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.catalog.Catalog;
+import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
 import com.exiledradio.backportcore.tag.BlockTag;
 import com.exiledradio.backportcore.tag.Tags;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonPrimitive;
 
+import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
+import net.minecraft.nbt.NBTException;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -26,6 +32,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.IntBinaryOperator;
+import java.util.function.Predicate;
 
 /**
  * Today's structure processors as Mojang's data files write them ({@code worldgen/processor_list}),
@@ -182,7 +191,7 @@ public final class ModernProcessors {
     }
 
     /** Today's {@code GravityProcessor}: the block's own height in the file above the heightmap at its column. */
-    static Step gravity(java.util.function.IntBinaryOperator surface, int offset) {
+    static Step gravity(IntBinaryOperator surface, int offset) {
         return (world, p) -> {
             p.pos = new BlockPos(p.pos.getX(), surface.applyAsInt(p.pos.getX(), p.pos.getZ()) + offset + p.local.getY(), p.pos.getZ());
             return true;
@@ -352,14 +361,14 @@ public final class ModernProcessors {
             }
             case "minecraft:block_rot": {
                 float integrity = p.has("integrity") ? p.get("integrity").getAsFloat() : 1.0F;
-                java.util.function.Predicate<TemplateBlock> rottable = p.has("rottable_blocks") ? holders(p.get("rottable_blocks")) : b -> true;
+                Predicate<TemplateBlock> rottable = p.has("rottable_blocks") ? holders(p.get("rottable_blocks")) : b -> true;
                 return pivot -> (world, b) -> !rottable.test(b.block)
                         || new Random(ModernTemplate.positionSeed(b.pos)).nextFloat() <= integrity;
             }
             case "minecraft:protected_blocks": {
                 // What stands in the world there and is one of them is never replaced.
                 DataFeatures.Blocky blocks = DataFeatures.blocks(p.has("value") ? p.get("value")
-                        : new com.google.gson.JsonPrimitive("#minecraft:features_cannot_replace"));
+                        : new JsonPrimitive("#minecraft:features_cannot_replace"));
                 return pivot -> (world, b) -> !blocks.holds(here(world, b.pos));
             }
             case "minecraft:block_ignore": {
@@ -384,11 +393,11 @@ public final class ModernProcessors {
 
     /** The block in the world, for a test: air in a chunk that is not there yet (none is loaded for it). */
     private static IBlockState here(World world, BlockPos pos) {
-        return world.isBlockLoaded(pos) ? world.getBlockState(pos) : net.minecraft.init.Blocks.AIR.getDefaultState();
+        return world.isBlockLoaded(pos) ? world.getBlockState(pos) : Blocks.AIR.getDefaultState();
     }
 
     /** Today's holder set of blocks ({@code #tag}, an id or a list of ids) over a template's blocks. */
-    private static java.util.function.Predicate<TemplateBlock> holders(JsonElement json) {
+    private static Predicate<TemplateBlock> holders(JsonElement json) {
         if (json.isJsonArray()) {
             Set<String> names = new HashSet<String>();
             for (JsonElement e : json.getAsJsonArray()) {
@@ -454,8 +463,8 @@ public final class ModernProcessors {
                     tile = tile == null ? new NBTTagCompound() : tile;
                     JsonElement data = this.modifier.get("data");
                     try {
-                        tile.merge(com.exiledradio.backportcore.mcfunction.nbt.Snbt.ofPack(data.isJsonPrimitive() ? data.getAsString() : data.toString()));
-                    } catch (net.minecraft.nbt.NBTException e) {
+                        tile.merge(Snbt.ofPack(data.isJsonPrimitive() ? data.getAsString() : data.toString()));
+                    } catch (NBTException e) {
                         if (REPORTED.add(data.toString())) {
                             BackportCore.LOGGER.warn("A rule processor's block_entity_modifier could not be read: {}", data, e);
                         }
@@ -480,7 +489,7 @@ public final class ModernProcessors {
             if (r.has("output_nbt")) {
                 try {
                     JsonElement n = r.get("output_nbt");
-                    nbt = com.exiledradio.backportcore.mcfunction.nbt.Snbt.ofPack(n.isJsonPrimitive() ? n.getAsString() : n.toString());
+                    nbt = Snbt.ofPack(n.isJsonPrimitive() ? n.getAsString() : n.toString());
                 } catch (Exception ex) {
                     BackportCore.LOGGER.warn("A rule processor's output_nbt could not be read: {}", r.get("output_nbt"), ex);
                 }
@@ -600,7 +609,7 @@ public final class ModernProcessors {
             case "minecraft:height_match":
                 return (s, pos, r) -> within(p, pos);
             case "minecraft:tag_match": {
-                DataFeatures.Blocky blocks = DataFeatures.blocks(new com.google.gson.JsonPrimitive(
+                DataFeatures.Blocky blocks = DataFeatures.blocks(new JsonPrimitive(
                         "#" + ModernPalette.full(p.get("tag").getAsString())));
                 return (s, pos, r) -> blocks.holds(s);
             }
@@ -634,9 +643,9 @@ public final class ModernProcessors {
             case "minecraft:void_air":
                 return state.getMaterial() == Material.AIR;
             case "minecraft:water":
-                return state.getMaterial() == Material.WATER && state.getBlock() instanceof net.minecraft.block.BlockLiquid;
+                return state.getMaterial() == Material.WATER && state.getBlock() instanceof BlockLiquid;
             case "minecraft:lava":
-                return state.getMaterial() == Material.LAVA && state.getBlock() instanceof net.minecraft.block.BlockLiquid;
+                return state.getMaterial() == Material.LAVA && state.getBlock() instanceof BlockLiquid;
             default:
                 IBlockState want = ModernPalette.state(modernName);
                 return want != null && want.getBlock() == state.getBlock();
@@ -785,7 +794,7 @@ public final class ModernProcessors {
     public static TemplateProcessor lavaSubmerged() {
         return (world, pos, block, random) -> {
             IBlockState here = world.getBlockState(pos);
-            boolean lava = here.getMaterial() == Material.LAVA && here.getBlock() instanceof net.minecraft.block.BlockLiquid;
+            boolean lava = here.getMaterial() == Material.LAVA && here.getBlock() instanceof BlockLiquid;
             IBlockState state = block.state();
             boolean full = state != null && state.isFullCube();
             return lava && !full ? block.replacedBy("minecraft:lava") : block;
@@ -795,7 +804,7 @@ public final class ModernProcessors {
     // ---- helpers
 
     /** Vanilla's block tags by today's names ({@code minecraft:deepslate_bricks}). */
-    private static final Map<String, Set<String>> VANILLA_TAGS = new java.util.concurrent.ConcurrentHashMap<String, Set<String>>();
+    private static final Map<String, Set<String>> VANILLA_TAGS = new ConcurrentHashMap<String, Set<String>>();
 
     /** @return true if today's block of this name, as a structure file has it, is in the tag */
     private static boolean inTag(String tag, String name) {
@@ -806,7 +815,7 @@ public final class ModernProcessors {
             }
         }
         // Core's own tag files list 1.12.2's blocks, so vanilla's members by today's names come from the catalog.
-        if (VANILLA_TAGS.computeIfAbsent(tag, t -> com.exiledradio.backportcore.catalog.Catalog.today().tag("block", t)).contains(name)) {
+        if (VANILLA_TAGS.computeIfAbsent(tag, t -> Catalog.today().tag("block", t)).contains(name)) {
             return true;
         }
         // Today's own file or a pack's (since 1.9.0).

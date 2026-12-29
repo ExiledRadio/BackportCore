@@ -7,6 +7,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.event.world.BlockEvent;
 import net.minecraftforge.event.world.WorldEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -51,7 +52,7 @@ public final class SourceForming {
             return;
         }
         BlockPos pos = event.getPos();
-        net.minecraft.world.chunk.Chunk chunk = world.getChunk(pos);
+        Chunk chunk = world.getChunk(pos);
         consider(world, chunk, pos);
         for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
             consider(world, chunk, pos.offset(side));
@@ -59,7 +60,7 @@ public final class SourceForming {
         consider(world, chunk, pos.up());
     }
 
-    private static void consider(World world, net.minecraft.world.chunk.Chunk chunk, BlockPos pos) {
+    private static void consider(World world, Chunk chunk, BlockPos pos) {
         IBlockState state;
         if (pos.getX() >> 4 == chunk.x && pos.getZ() >> 4 == chunk.z) {
             // In the changed block's chunk (loaded): read it there, as isBlockLoaded and getBlockState would.

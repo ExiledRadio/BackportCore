@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Lets players join without Core, or with a Core older than data pack support, while the world's packs add enchantments
@@ -64,7 +65,7 @@ public final class ClientViews {
         } else {
             return null;
         }
-        String key = kind + " " + new java.util.TreeSet<String>(absent);
+        String key = kind + " " + new TreeSet<String>(absent);
         ClientView view = VIEWS.get(key);
         if (view == null) {
             long start = System.nanoTime();

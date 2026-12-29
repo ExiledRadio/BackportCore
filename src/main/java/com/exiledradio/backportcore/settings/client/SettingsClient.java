@@ -2,7 +2,9 @@ package com.exiledradio.backportcore.settings.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.settings.BackportSettings;
+import com.exiledradio.backportcore.settings.BiomeWeightsPage;
 import com.exiledradio.backportcore.settings.Family;
+import com.exiledradio.backportcore.settings.LookFeelPage;
 import com.exiledradio.backportcore.settings.SettingsModel;
 import com.exiledradio.backportcore.settings.SettingsNetwork;
 
@@ -18,6 +20,7 @@ import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.client.event.GuiOpenEvent;
 import net.minecraftforge.client.event.GuiScreenEvent;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.client.DefaultGuiFactory;
 import net.minecraftforge.fml.client.FMLClientHandler;
 import net.minecraftforge.fml.client.IModGuiFactory;
 import net.minecraftforge.fml.common.Loader;
@@ -187,7 +190,7 @@ public final class SettingsClient {
             if (current instanceof Factory) {
                 continue;
             }
-            if (current != null && !(current instanceof net.minecraftforge.fml.client.DefaultGuiFactory)) {
+            if (current != null && !(current instanceof DefaultGuiFactory)) {
                 continue; // the mod has a screen of its own
             }
             factories.forcePut(mc, new Factory(modid));
@@ -258,10 +261,10 @@ public final class SettingsClient {
 
     /** @return the family member's short name, or the mod's own name */
     static String modName(String modid) {
-        if (com.exiledradio.backportcore.settings.LookFeelPage.ID.equals(modid)) {
+        if (LookFeelPage.ID.equals(modid)) {
             return I18n.format("backportcore.settings.look.page");
         }
-        if (com.exiledradio.backportcore.settings.BiomeWeightsPage.ID.equals(modid)) {
+        if (BiomeWeightsPage.ID.equals(modid)) {
             return I18n.format("backportcore.settings.biomes.page");
         }
         Family.Member m = Family.get(modid);

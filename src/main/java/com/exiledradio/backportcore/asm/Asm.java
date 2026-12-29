@@ -5,12 +5,17 @@ import org.apache.logging.log4j.Logger;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.InsnList;
+import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.VarInsnNode;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -42,25 +47,25 @@ public final class Asm {
     private static final ThreadLocal<String> READING = new ThreadLocal<String>();
 
     /** The patches applied or skipped on each class, dotted name to patch ids (util/CrashCheck reads it). */
-    private static final Map<String, java.util.Set<String>> BY_CLASS = new ConcurrentHashMap<String, java.util.Set<String>>();
+    private static final Map<String, Set<String>> BY_CLASS = new ConcurrentHashMap<String, Set<String>>();
 
     /** Each skipped patch's class and reason, by patch id (util/PatchCheck reports them). */
     private static final Map<String, String[]> SKIPPED = new ConcurrentHashMap<String, String[]>();
 
     /** @return the ids of Core's patches on this class (dotted name), applied or skipped; empty for none */
-    public static java.util.Set<String> patchesOn(String className) {
-        java.util.Set<String> ids = BY_CLASS.get(className);
-        return ids == null ? java.util.Collections.<String>emptySet() : java.util.Collections.unmodifiableSet(ids);
+    public static Set<String> patchesOn(String className) {
+        Set<String> ids = BY_CLASS.get(className);
+        return ids == null ? Collections.<String>emptySet() : Collections.unmodifiableSet(ids);
     }
 
     /** @return every class Core patched (dotted names), applied or skipped */
-    public static java.util.Set<String> patchedClasses() {
-        return java.util.Collections.unmodifiableSet(BY_CLASS.keySet());
+    public static Set<String> patchedClasses() {
+        return Collections.unmodifiableSet(BY_CLASS.keySet());
     }
 
     /** @return each skipped patch: id to {class (dotted, or "unknown"), what, why} */
     public static Map<String, String[]> skippedPatches() {
-        return java.util.Collections.unmodifiableMap(SKIPPED);
+        return Collections.unmodifiableMap(SKIPPED);
     }
 
     private static String record(String patch) {
@@ -68,10 +73,10 @@ public final class Asm {
         if (c == null) {
             return "unknown";
         }
-        java.util.Set<String> ids = BY_CLASS.get(c);
+        Set<String> ids = BY_CLASS.get(c);
         if (ids == null) {
-            ids = java.util.Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
-            java.util.Set<String> was = BY_CLASS.putIfAbsent(c, ids);
+            ids = Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
+            Set<String> was = BY_CLASS.putIfAbsent(c, ids);
             ids = was == null ? ids : was;
         }
         ids.add(patch);
@@ -144,9 +149,9 @@ public final class Asm {
                          int... floatLocals) {
         List<MethodInsnNode> found = calls(method, opcode, owner, mcp, srg, desc);
         for (MethodInsnNode call : found) {
-            org.objectweb.asm.tree.InsnList after = new org.objectweb.asm.tree.InsnList();
+            InsnList after = new InsnList();
             for (int local : floatLocals) {
-                after.add(new org.objectweb.asm.tree.VarInsnNode(Opcodes.FLOAD, local));
+                after.add(new VarInsnNode(Opcodes.FLOAD, local));
             }
             after.add(new MethodInsnNode(Opcodes.INVOKESTATIC, PRESENTATION_HOOKS, hookName, hookDesc, false));
             method.instructions.insert(call, after);
@@ -155,7 +160,7 @@ public final class Asm {
     }
 
     /** @return every {@code LDC} of exactly this constant in the method */
-    static List<org.objectweb.asm.tree.LdcInsnNode> constants(MethodNode method, Object constant) {
+    static List<LdcInsnNode> constants(MethodNode method, Object constant) {
         return AsmUtil.constants(method, constant);
     }
 
@@ -166,8 +171,8 @@ public final class Asm {
      * @return how many constants were wrapped
      */
     static int wrapConstants(MethodNode method, Object constant, String hookName, String hookDesc) {
-        List<org.objectweb.asm.tree.LdcInsnNode> found = constants(method, constant);
-        for (org.objectweb.asm.tree.LdcInsnNode ldc : found) {
+        List<LdcInsnNode> found = constants(method, constant);
+        for (LdcInsnNode ldc : found) {
             method.instructions.insert(ldc, new MethodInsnNode(Opcodes.INVOKESTATIC, PRESENTATION_HOOKS, hookName, hookDesc, false));
         }
         return found.size();

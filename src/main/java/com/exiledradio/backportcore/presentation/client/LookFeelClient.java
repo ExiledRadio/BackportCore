@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.client.ModernTextures;
 import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 
@@ -68,7 +69,7 @@ public final class LookFeelClient {
         this.state = now;
         BackportCore.LOGGER.info("Look and feel: now {} ({})", Presentation.newest(), now);
         PanoramaRenderer.resetChoice();
-        com.exiledradio.backportcore.client.ModernTextures.sync();
+        ModernTextures.sync();
         String res = resources();
         if (!res.equals(this.resources)) {
             this.resources = res;

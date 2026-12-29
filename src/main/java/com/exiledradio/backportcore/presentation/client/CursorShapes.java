@@ -12,7 +12,10 @@ import net.minecraft.client.gui.GuiScreenBook;
 import net.minecraft.client.gui.GuiSlot;
 import net.minecraft.client.gui.GuiTextField;
 import net.minecraft.client.gui.inventory.GuiContainerCreative;
+import net.minecraft.client.gui.recipebook.GuiButtonRecipe;
+import net.minecraft.client.gui.recipebook.GuiButtonRecipeTab;
 import net.minecraft.creativetab.CreativeTabs;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.inventory.ContainerEnchantment;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.Style;
@@ -21,6 +24,7 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.lwjgl.input.Mouse;
@@ -164,8 +168,8 @@ public final class CursorShapes {
         if (!b.visible || mouseX < b.x || mouseY < b.y || mouseX >= b.x + b.width || mouseY >= b.y + b.height) {
             return null;
         }
-        if (b instanceof net.minecraft.client.gui.recipebook.GuiButtonRecipe
-                || b instanceof net.minecraft.client.gui.recipebook.GuiButtonRecipeTab && ((net.minecraft.client.gui.recipebook.GuiButtonRecipeTab) b).isStateTriggered()) {
+        if (b instanceof GuiButtonRecipe
+                || b instanceof GuiButtonRecipeTab && ((GuiButtonRecipeTab) b).isStateTriggered()) {
             return null;
         }
         if (b.getClass().getName().startsWith("net.minecraft.client.gui.recipebook.GuiRecipeOverlay")) {
@@ -254,9 +258,9 @@ public final class CursorShapes {
         }
         try {
             if (overTab == null) {
-                overTab = net.minecraftforge.fml.relauncher.ReflectionHelper.findMethod(GuiContainerCreative.class, "isMouseOverTab",
+                overTab = ReflectionHelper.findMethod(GuiContainerCreative.class, "isMouseOverTab",
                         "func_147049_a", CreativeTabs.class, int.class, int.class);
-                scrolling = net.minecraftforge.fml.relauncher.ReflectionHelper.findField(GuiContainerCreative.class, "isScrolling", "field_147066_y");
+                scrolling = ReflectionHelper.findField(GuiContainerCreative.class, "isScrolling", "field_147066_y");
             }
             int selected = screen.getSelectedTabIndex();
             for (CreativeTabs tab : CreativeTabs.CREATIVE_TAB_ARRAY) {
@@ -284,7 +288,7 @@ public final class CursorShapes {
     /** 26.3's enchantment rows (108 by 19 from 60, 14), only one the player can take (lapis, levels, or creative). */
     private static void enchanting(GuiEnchantment screen, int mouseX, int mouseY) {
         ContainerEnchantment container = (ContainerEnchantment) screen.inventorySlots;
-        net.minecraft.entity.player.EntityPlayer player = Minecraft.getMinecraft().player;
+        EntityPlayer player = Minecraft.getMinecraft().player;
         if (player == null) {
             return;
         }

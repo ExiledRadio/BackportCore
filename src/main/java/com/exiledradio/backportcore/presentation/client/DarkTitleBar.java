@@ -10,6 +10,8 @@ import com.sun.jna.ptr.IntByReference;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import org.lwjgl.opengl.Display;
+
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
@@ -69,7 +71,7 @@ public final class DarkTitleBar {
         }
         // Windows 10 keeps the old color until the frame is drawn the other way and back (SetWindowPos does not do it).
         Function send = NativeLibrary.getInstance("user32").getFunction("SendMessageW", Function.ALT_CONVENTION);
-        long active = org.lwjgl.opengl.Display.isActive() ? 1L : 0L;
+        long active = Display.isActive() ? 1L : 0L;
         send.invokePointer(new Object[] {window, WM_NCACTIVATE, new Pointer(1L - active), Pointer.NULL});
         send.invokePointer(new Object[] {window, WM_NCACTIVATE, new Pointer(active), Pointer.NULL});
     }
@@ -103,7 +105,7 @@ public final class DarkTitleBar {
     /** Cleanroom's lwjglx Display has getWindow (and no display_impl), whatever the borderless check found. */
     private static boolean lwjglx() {
         try {
-            org.lwjgl.opengl.Display.class.getMethod("getWindow");
+            Display.class.getMethod("getWindow");
             return true;
         } catch (NoSuchMethodException e) {
             return false;
@@ -115,7 +117,7 @@ public final class DarkTitleBar {
         ClassLoader loader = DarkTitleBar.class.getClassLoader();
         if (VanillaRevisions.lwjglxBorderless() != null || lwjglxWindow != null || lwjglx()) {
             if (lwjglxWindow == null) {
-                lwjglxWindow = org.lwjgl.opengl.Display.class.getMethod("getWindow");
+                lwjglxWindow = Display.class.getMethod("getWindow");
                 glfwWindow = Class.forName("org.lwjgl.glfw.GLFWNativeWin32", true, loader).getMethod("glfwGetWin32Window", long.class);
             }
             long window = (Long) lwjglxWindow.invoke(null);

@@ -4,6 +4,7 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.enchantment.EffectContext;
 import com.exiledradio.backportcore.enchantment.FunctionRunner;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
+import com.exiledradio.backportcore.util.ResourceIds;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.Vec3d;
@@ -42,7 +43,7 @@ final class EffectFunctions extends FunctionRunner {
         McFunction fn = null;
         if (engine != null && functions != null && !function.isEmpty() && ctx.world instanceof WorldServer) {
             try {
-                fn = functions.function(com.exiledradio.backportcore.util.ResourceIds.of(function));
+                fn = functions.function(ResourceIds.of(function));
             } catch (RuntimeException e) {
                 fn = null;
             }

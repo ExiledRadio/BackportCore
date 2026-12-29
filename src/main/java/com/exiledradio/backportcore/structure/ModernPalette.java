@@ -3,6 +3,8 @@ package com.exiledradio.backportcore.structure;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.duplicate.DuplicateBlocks;
 import com.exiledradio.backportcore.ownership.BlockOwnership;
+import com.exiledradio.backportcore.supply.SuppliedBlocks;
+import com.exiledradio.backportcore.supply.tile.SuppliedTiles;
 import com.exiledradio.backportcore.util.BlockStates;
 
 import net.minecraft.block.Block;
@@ -11,6 +13,7 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
@@ -23,7 +26,10 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
@@ -201,7 +207,7 @@ public final class ModernPalette {
      */
     public static synchronized String modernLootTable(String legacy) {
         String full = full(legacy);
-        for (Map.Entry<String, String> e : new java.util.TreeMap<String, String>(LOOT_TABLES).entrySet()) {
+        for (Map.Entry<String, String> e : new TreeMap<String, String>(LOOT_TABLES).entrySet()) {
             if (e.getValue().equals(full)) {
                 return e.getKey();
             }
@@ -241,7 +247,7 @@ public final class ModernPalette {
         return resolve(name, props, Integer.MAX_VALUE);
     }
 
-    private static final Map<String, java.util.Optional<IBlockState>> STATES = new java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<IBlockState>>();
+    private static final Map<String, Optional<IBlockState>> STATES = new ConcurrentHashMap<String, Optional<IBlockState>>();
 
     /**
      * {@link #resolve(String)}'s state, remembered while the world's blocks stay the same: for rules asked of every block.
@@ -250,9 +256,9 @@ public final class ModernPalette {
      */
     @Nullable
     static IBlockState state(String stateText) {
-        java.util.Optional<IBlockState> known = STATES.get(stateText);
+        Optional<IBlockState> known = STATES.get(stateText);
         if (known == null) {
-            known = java.util.Optional.ofNullable(resolve(stateText).state);
+            known = Optional.ofNullable(resolve(stateText).state);
             STATES.put(stateText, known);
         }
         return known.orElse(null);
@@ -352,10 +358,10 @@ public final class ModernPalette {
                 return new Resolved(DuplicateBlocks.preferred(flattened, props), null, water, "1.12.2");
             }
             // A decorative copy Core supplies (supply/SuppliedBlocks), when nothing above has the block.
-            Block supplied = com.exiledradio.backportcore.supply.SuppliedBlocks.block(path);
+            Block supplied = SuppliedBlocks.block(path);
             if (supplied != null) {
-                return new Resolved(family(supplied, com.exiledradio.backportcore.supply.SuppliedBlocks.props(supplied, props)),
-                        com.exiledradio.backportcore.supply.tile.SuppliedTiles.tileFromProps(supplied, props), water, "supplied");
+                return new Resolved(family(supplied, SuppliedBlocks.props(supplied, props)),
+                        SuppliedTiles.tileFromProps(supplied, props), water, "supplied");
             }
         } else {
             Block block = registered(modern);
@@ -459,8 +465,8 @@ public final class ModernPalette {
         if (sameValue(key, a, b)) {
             return 2;
         }
-        net.minecraft.util.EnumFacing fa = net.minecraft.util.EnumFacing.byName(a);
-        net.minecraft.util.EnumFacing fb = net.minecraft.util.EnumFacing.byName(b);
+        EnumFacing fa = EnumFacing.byName(a);
+        EnumFacing fb = EnumFacing.byName(b);
         return fa != null && fb != null && fa.getAxis() == fb.getAxis() ? 1 : -1;
     }
 

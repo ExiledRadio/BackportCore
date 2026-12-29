@@ -2,6 +2,8 @@ package com.exiledradio.backportcore.boat;
 
 import com.exiledradio.backportcore.BackportCore;
 
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.item.EntityBoat;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.util.ResourceLocation;
@@ -18,6 +20,10 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import javax.annotation.Nullable;
 
 /**
  * The family's one boat and one chest boat (Wild Update's request 4, Tricky Trials' #9, Game Drops' stream 5):
@@ -60,10 +66,10 @@ public final class Boats {
      *
      * @return {id, wood}, or null when it is no boat or nobody's here
      */
-    @javax.annotation.Nullable
+    @Nullable
     public static String[] ofToday(String id) {
         ResourceLocation rl = new ResourceLocation(id);
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(.+?)(_chest)?_(?:boat|raft)").matcher(rl.getPath());
+        Matcher m = Pattern.compile("(.+?)(_chest)?_(?:boat|raft)").matcher(rl.getPath());
         if (!"minecraft".equals(rl.getNamespace()) || !m.matches()) {
             return null;
         }
@@ -80,15 +86,15 @@ public final class Boats {
     }
 
     /** Whether today's id is this very boat's: one entity here is every wood's. True for what is no boat. Since 1.9.0. */
-    public static boolean matches(String id, net.minecraft.entity.Entity e) {
-        String[] boat = e instanceof net.minecraft.entity.item.EntityBoat ? ofToday(id) : null;
+    public static boolean matches(String id, Entity e) {
+        String[] boat = e instanceof EntityBoat ? ofToday(id) : null;
         if (boat == null) {
             return true;
         }
         if (e instanceof EntityWoodBoat) {
             return (e instanceof EntityWoodChestBoat) == boat[0].equals(CHEST_BOAT.toString()) && ((EntityWoodBoat) e).getWood().id.equals(boat[1]);
         }
-        return ((net.minecraft.entity.item.EntityBoat) e).getBoatType().getName().equals(boat[1]);
+        return ((EntityBoat) e).getBoatType().getName().equals(boat[1]);
     }
 
     /** Core's data version; 1 renames the backports' old boat entities. */

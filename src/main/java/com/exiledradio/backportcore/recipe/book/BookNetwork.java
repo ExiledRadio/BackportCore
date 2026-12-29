@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.recipe.book;
 
+import com.exiledradio.backportcore.presentation.CommandUsageNetwork;
+
 import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.util.ResourceLocation;
@@ -57,7 +59,7 @@ public final class BookNetwork {
 
     static void send(IMessage message, EntityPlayerMP player) {
         if (channel != null && player.connection != null
-                && com.exiledradio.backportcore.presentation.CommandUsageNetwork.remoteHasCore(player.connection.getNetworkManager())) {
+                && CommandUsageNetwork.remoteHasCore(player.connection.getNetworkManager())) {
             channel.sendTo(message, player);
         }
     }

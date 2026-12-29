@@ -11,6 +11,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Villager and wandering trader trades added by other mods.
@@ -104,8 +106,8 @@ public final class TradeRegistry {
      * @return every career key with trades added, sorted (for dumps)
      * @since 1.8.0
      */
-    public static synchronized java.util.Set<String> villagerCareerKeys() {
-        return new java.util.TreeSet<String>(VILLAGER.keySet());
+    public static synchronized Set<String> villagerCareerKeys() {
+        return new TreeSet<String>(VILLAGER.keySet());
     }
 
     /** @return the trades other mods added to a career at one level, in the order they were added */

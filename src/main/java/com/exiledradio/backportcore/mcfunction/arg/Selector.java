@@ -1,7 +1,9 @@
 package com.exiledradio.backportcore.mcfunction.arg;
 
+import com.exiledradio.backportcore.boat.Boats;
 import com.exiledradio.backportcore.brigadier.StringReader;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
+import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.mcfunction.Errors;
 import com.exiledradio.backportcore.mcfunction.Source;
 import com.exiledradio.backportcore.mcfunction.nbt.EntityNbt;
@@ -10,6 +12,7 @@ import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
 import com.exiledradio.backportcore.tag.EntityTypeTag;
 import com.exiledradio.backportcore.tag.Tags;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import net.minecraft.advancements.Advancement;
@@ -29,6 +32,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.GameType;
 import net.minecraft.world.WorldServer;
 import net.minecraftforge.fml.common.registry.EntityEntry;
@@ -349,7 +353,7 @@ public final class Selector {
                 boolean not = negated(r);
                 String name = r.readString();
                 tests.add(e -> (e.getName().equals(name)
-                        || name.equals(net.minecraft.util.text.TextFormatting.getTextWithoutFormattingCodes(e.getName()))) != not);
+                        || name.equals(TextFormatting.getTextWithoutFormattingCodes(e.getName()))) != not);
                 break;
             }
             case "distance": {
@@ -469,7 +473,7 @@ public final class Selector {
                     } else {
                         Class<? extends Entity> cls = entry.getEntityClass();
                         String boat = type.id.toString();
-                        tests.add(e -> (e.getClass() == cls && com.exiledradio.backportcore.boat.Boats.matches(boat, e)) != not);
+                        tests.add(e -> (e.getClass() == cls && Boats.matches(boat, e)) != not);
                     }
                     if (!not) {
                         typeGiven = true;
@@ -651,7 +655,7 @@ public final class Selector {
     }
 
     /** Tests a predicate written out (1.20.5's inline {@code execute if predicate {...}}): one condition or a list. */
-    public static boolean predicate(com.google.gson.JsonElement ref, @Nullable Entity e, Source s) {
+    public static boolean predicate(JsonElement ref, @Nullable Entity e, Source s) {
         return predicate(ref, e, s.world, s.pos);
     }
 
@@ -659,9 +663,9 @@ public final class Selector {
      * {@code execute if predicate} asks in the source's world and place, with or without an entity (the console, a
      * command block, {@code positioned}, {@code in}); {@code predicate=} where each entity is.
      */
-    private static boolean predicate(com.google.gson.JsonElement ref, @Nullable Entity e, WorldServer world, net.minecraft.util.math.Vec3d at) {
-        return com.exiledradio.backportcore.loot.ModernLoot.test(ref,
-                new com.exiledradio.backportcore.loot.ModernLoot.Context(new Random(), null, null).about(e, world, at));
+    private static boolean predicate(JsonElement ref, @Nullable Entity e, WorldServer world, Vec3d at) {
+        return ModernLoot.test(ref,
+                new ModernLoot.Context(new Random(), null, null).about(e, world, at));
     }
 
     /** @return a living entity's effective health, for checks */

@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.loot;
 
 import com.exiledradio.backportcore.BackportCore;
 
+import com.exiledradio.backportcore.predicate.EntityTests;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
@@ -127,7 +128,7 @@ public final class LootModifiers {
         MinecraftForge.EVENT_BUS.register(new LootHooks());
         MinecraftForge.EVENT_BUS.register(new PackLootTables());
         MinecraftForge.EVENT_BUS.register(new PlayerLoot());
-        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.predicate.EntityTests());
+        MinecraftForge.EVENT_BUS.register(new EntityTests());
     }
 
     // ---------------------------------------------------------------------------------------------

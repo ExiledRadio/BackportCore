@@ -13,8 +13,11 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
+import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.io.InputStream;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -107,7 +110,7 @@ final class IconShapes {
         Map<EntityEquipmentSlot, boolean[]> over = new EnumMap<EntityEquipmentSlot, boolean[]>(EntityEquipmentSlot.class);
         for (EntityEquipmentSlot slot : TrimLayer.ORDER) {
             String piece = ArmorTrimsClient.slotName(slot);
-            java.util.List<boolean[]> list = new java.util.ArrayList<boolean[]>();
+            List<boolean[]> list = new ArrayList<boolean[]>();
             for (String m : MATERIALS) {
                 boolean[] mask = mask(new ResourceLocation("minecraft", "textures/items/" + m + "_" + piece + ".png"));
                 if (mask != null) {
@@ -146,24 +149,24 @@ final class IconShapes {
         }
         boolean[] core = opening(full);
         // The armor's own hue: the median of its inner pixels that have a color.
-        java.util.List<float[]> inner = new java.util.ArrayList<float[]>();
+        List<float[]> inner = new ArrayList<float[]>();
         for (int i = 0; i < 256; i++) {
             if (core[i]) {
-                inner.add(java.awt.Color.RGBtoHSB((px[i] >> 16) & 0xFF, (px[i] >> 8) & 0xFF, px[i] & 0xFF, null));
+                inner.add(Color.RGBtoHSB((px[i] >> 16) & 0xFF, (px[i] >> 8) & 0xFF, px[i] & 0xFF, null));
             }
         }
         boolean[] body = core;
         if (!inner.isEmpty()) {
-            java.util.List<Float> sats = new java.util.ArrayList<Float>();
-            java.util.List<Float> hues = new java.util.ArrayList<Float>();
+            List<Float> sats = new ArrayList<Float>();
+            List<Float> hues = new ArrayList<Float>();
             for (float[] h : inner) {
                 sats.add(h[1]);
                 if (h[1] >= 0.18F) {
                     hues.add(h[0]);
                 }
             }
-            java.util.Collections.sort(sats);
-            java.util.Collections.sort(hues);
+            Collections.sort(sats);
+            Collections.sort(hues);
             if (sats.get(sats.size() / 2) >= 0.18F && !hues.isEmpty()) {
                 float med = hues.get(hues.size() / 2);
                 body = new boolean[256];
@@ -171,7 +174,7 @@ final class IconShapes {
                     if (!core[i]) {
                         continue;
                     }
-                    float[] h = java.awt.Color.RGBtoHSB((px[i] >> 16) & 0xFF, (px[i] >> 8) & 0xFF, px[i] & 0xFF, null);
+                    float[] h = Color.RGBtoHSB((px[i] >> 16) & 0xFF, (px[i] >> 8) & 0xFF, px[i] & 0xFF, null);
                     float dh = Math.abs(h[0] - med);
                     dh = Math.min(dh, 1.0F - dh);
                     body[i] = (h[1] >= 0.18F && dh < 0.09F) || h[2] < 0.25F;

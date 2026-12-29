@@ -11,6 +11,7 @@ import java.util.Set;
 
 import com.exiledradio.backportcore.BackportCore;
 
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.versioning.ArtifactVersion;
@@ -166,12 +167,12 @@ final class BackportTextures {
     }
 
     /** @return where a backport may keep its copy of vanilla's texture {@code name} (today's): the way back of {@link #vanillaNames} */
-    static List<net.minecraft.util.ResourceLocation> backportNames(String name) {
-        List<net.minecraft.util.ResourceLocation> out = new ArrayList<>();
+    static List<ResourceLocation> backportNames(String name) {
+        List<ResourceLocation> out = new ArrayList<>();
         for (Map.Entry<String, String> e : (name.startsWith("entity/") ? ENTITY_ALIASES : ALIASES).entrySet()) {
             if (e.getValue().equals(name)) {
                 for (String ns : namespaces()) {
-                    out.add(new net.minecraft.util.ResourceLocation(ns, "textures/" + e.getKey() + ".png"));
+                    out.add(new ResourceLocation(ns, "textures/" + e.getKey() + ".png"));
                 }
             }
         }
@@ -182,7 +183,7 @@ final class BackportTextures {
                 : name.startsWith("entity/") ? new String[] {"entity/"} : new String[0];
         for (String ns : namespaces()) {
             for (String folder : folders) {
-                out.add(new net.minecraft.util.ResourceLocation(ns, "textures/" + folder + rest + ".png"));
+                out.add(new ResourceLocation(ns, "textures/" + folder + rest + ".png"));
             }
         }
         return out;

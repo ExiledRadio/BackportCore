@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.recipe.book.client;
 
+import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.recipe.book.BookNetwork;
 import com.exiledradio.backportcore.recipe.book.SmeltingBook;
 import com.exiledradio.backportcore.recipe.book.SmeltingBooks;
@@ -144,7 +145,7 @@ public final class ClientBooks implements BookNetwork.ClientSide {
                 IInventory furnace = ObfuscationReflectionHelper.getPrivateValue(GuiFurnace.class, vanilla, "field_147086_v");
                 event.setGui(new GuiFurnaceBook(player, furnace));
             } catch (RuntimeException e) {
-                com.exiledradio.backportcore.BackportCore.LOGGER.warn("Smelting book: could not open the furnace with its book: {}", e.toString());
+                BackportCore.LOGGER.warn("Smelting book: could not open the furnace with its book: {}", e.toString());
             }
         }
     }

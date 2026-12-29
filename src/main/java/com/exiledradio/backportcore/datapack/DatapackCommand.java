@@ -7,6 +7,7 @@ import net.minecraft.command.WrongUsageException;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.Style;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
@@ -15,6 +16,7 @@ import net.minecraft.util.text.event.HoverEvent;
 import javax.annotation.Nullable;
 import java.io.File;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -111,7 +113,7 @@ public final class DatapackCommand extends CommandBase {
      * (with {@code \"} and {@code \\} escapes, or in single quotes), or bare. Since 1.9.0.
      */
     static String name(String[] args) {
-        String s = String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length));
+        String s = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
         if (s.length() >= 2 && (s.charAt(0) == '"' || s.charAt(0) == '\'') && s.charAt(s.length() - 1) == s.charAt(0)) {
             StringBuilder out = new StringBuilder();
             for (int i = 1; i < s.length() - 1; i++) {
@@ -174,7 +176,7 @@ public final class DatapackCommand extends CommandBase {
             }
             TextComponentString line = new TextComponentString("[" + e.pack.id + "] ");
             line.getStyle().setColor(e.pack.enabled() ? TextFormatting.GREEN : TextFormatting.GRAY);
-            line.appendSibling(new TextComponentString(e.countText()).setStyle(new net.minecraft.util.text.Style().setColor(TextFormatting.WHITE)));
+            line.appendSibling(new TextComponentString(e.countText()).setStyle(new Style().setColor(TextFormatting.WHITE)));
             sender.sendMessage(line);
             if (only != null) {
                 for (String n : e.notes) {
@@ -209,7 +211,7 @@ public final class DatapackCommand extends CommandBase {
         }
         if (args.length >= 2 && (args[0].equals("enable") || args[0].equals("disable") || args[0].equals("report"))) {
             // Names are quoted as today's (a name with a space spans words: the client replaces only the last one).
-            String typed = String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length));
+            String typed = String.join(" ", Arrays.copyOfRange(args, 1, args.length));
             String last = args[args.length - 1];
             List<String> out = new ArrayList<String>();
             for (PackRepository.Pack p : PackRepository.all()) {

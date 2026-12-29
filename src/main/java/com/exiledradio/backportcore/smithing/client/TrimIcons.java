@@ -12,6 +12,7 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 import javax.annotation.Nullable;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.Collection;
@@ -60,7 +61,7 @@ public final class TrimIcons {
                     BackportCore.LOGGER.warn("Armor trims: cannot read {} from {}", FILE, res.getResourcePackName(), e);
                 }
             }
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             // None anywhere.
         }
         byItem = out;

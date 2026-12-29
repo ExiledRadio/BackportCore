@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.emulated;
 
+import com.exiledradio.backportcore.waterlog.Waterloggable;
+
 import net.minecraft.block.Block;
 import net.minecraft.block.material.MapColor;
 import net.minecraft.block.material.Material;
@@ -9,12 +11,14 @@ import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.BlockStateContainer;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 
@@ -31,7 +35,7 @@ import java.util.function.BooleanSupplier;
  *
  * @since 1.9.0
  */
-public class BlockModernLight extends Block implements com.exiledradio.backportcore.waterlog.Waterloggable {
+public class BlockModernLight extends Block implements Waterloggable {
 
     public static final PropertyInteger LEVEL = PropertyInteger.create("level", 0, 15);
 
@@ -141,7 +145,7 @@ public class BlockModernLight extends Block implements com.exiledradio.backportc
     public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumHand hand, EnumFacing facing, float hitX,
             float hitY, float hitZ) {
         ItemStack held = player.getHeldItem(hand);
-        if (held.isEmpty() || held.getItem() != net.minecraft.item.Item.getItemFromBlock(this) || !player.capabilities.isCreativeMode) {
+        if (held.isEmpty() || held.getItem() != Item.getItemFromBlock(this) || !player.capabilities.isCreativeMode) {
             return false;
         }
         if (!world.isRemote) {
@@ -152,7 +156,7 @@ public class BlockModernLight extends Block implements com.exiledradio.backportc
     }
 
     @Override
-    public ItemStack getPickBlock(IBlockState state, net.minecraft.util.math.RayTraceResult target, World world, BlockPos pos, EntityPlayer player) {
+    public ItemStack getPickBlock(IBlockState state, RayTraceResult target, World world, BlockPos pos, EntityPlayer player) {
         return new ItemStack(this, 1, state.getValue(LEVEL));
     }
 }

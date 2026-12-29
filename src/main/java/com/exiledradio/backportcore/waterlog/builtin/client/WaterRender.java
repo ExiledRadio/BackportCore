@@ -7,6 +7,7 @@ import com.exiledradio.backportcore.waterlog.builtin.WaterHooks;
 import com.exiledradio.backportcore.waterlog.builtin.WaterNetwork;
 import com.exiledradio.backportcore.waterlog.builtin.WaterStore;
 
+import net.minecraft.block.BlockLeaves;
 import net.minecraft.block.state.BlockFaceShape;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -21,7 +22,13 @@ import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.client.MinecraftForgeClient;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
+
+import java.lang.reflect.Method;
 
 /**
  * The client side of Backport Core's built-in waterlogging: the server's water into the client's chunks, and the
@@ -42,13 +49,13 @@ public final class WaterRender {
     public static void init() {
         WaterStore.setClientWorld(WaterRender::clientWorld);
         WaterNetwork.setClient(WaterRender::receive);
-        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new Connect());
+        MinecraftForge.EVENT_BUS.register(new Connect());
     }
 
     /** A new server has said nothing yet: until it does (an older Core never does), the water applies. */
     public static final class Connect {
-        @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
-        public void connect(net.minecraftforge.fml.common.network.FMLNetworkEvent.ClientConnectedToServerEvent event) {
+        @SubscribeEvent
+        public void connect(FMLNetworkEvent.ClientConnectedToServerEvent event) {
             WaterNetwork.forgetServer();
         }
     }
@@ -67,13 +74,13 @@ public final class WaterRender {
         mc.addScheduledTask(() -> apply(message));
     }
 
-    private static java.lang.reflect.Method heightMap;
+    private static Method heightMap;
 
     /** {@code Chunk.generateHeightMap} (protected): the client's heightmap, from the blocks and their kept water. */
     private static void rebuildHeightMap(Chunk chunk) {
         try {
             if (heightMap == null) {
-                heightMap = net.minecraftforge.fml.common.ObfuscationReflectionHelper.findMethod(Chunk.class, "func_76590_a", void.class);
+                heightMap = ObfuscationReflectionHelper.findMethod(Chunk.class, "func_76590_a", void.class);
             }
             heightMap.invoke(chunk);
         } catch (ReflectiveOperationException | RuntimeException e) {
@@ -180,14 +187,14 @@ public final class WaterRender {
     static boolean occludedByNeighbor(IBlockAccess world, BlockPos next, EnumFacing side) {
         IBlockState there = world.getBlockState(next);
         if (there.getMaterial().isLiquid() || there.getBlock().getRenderLayer() != BlockRenderLayer.SOLID
-                || there.getBlock() instanceof net.minecraft.block.BlockLeaves) {
+                || there.getBlock() instanceof BlockLeaves) {
             return false;
         }
         return there.getBlockFaceShape(world, next, side.getOpposite()) == BlockFaceShape.SOLID;
     }
 
     static boolean occludesOwnWater(IBlockState here, IBlockAccess world, BlockPos pos, EnumFacing side) {
-        if (here.getBlock() instanceof net.minecraft.block.BlockLeaves) {
+        if (here.getBlock() instanceof BlockLeaves) {
             return false;
         }
         return here.getBlockFaceShape(world, pos, side) == BlockFaceShape.SOLID;

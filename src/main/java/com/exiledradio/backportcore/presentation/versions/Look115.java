@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.presentation.versions;
 
 import com.exiledradio.backportcore.presentation.Contribution;
+import com.exiledradio.backportcore.presentation.Feature;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.option.CycleOption;
 import com.exiledradio.backportcore.presentation.option.OptionScreen;
@@ -43,8 +44,8 @@ public final class Look115 {
 
     /** From Backport Core's construction, both sides, before any backport registers. */
     static void register() {
-        TOGGLE_SNEAK.feature(com.exiledradio.backportcore.presentation.Feature.SNEAK_SPRINT_TOGGLES);
-        TOGGLE_SPRINT.feature(com.exiledradio.backportcore.presentation.Feature.SNEAK_SPRINT_TOGGLES);
+        TOGGLE_SNEAK.feature(Feature.SNEAK_SPRINT_TOGGLES);
+        TOGGLE_SPRINT.feature(Feature.SNEAK_SPRINT_TOGGLES);
         Contribution v115 = Presentation.core("1.15");
         v115.addSplashes("In case it isn't obvious, foxes aren't players.", "Buzzy Bees!",
                         "Minecraft Java Edition presents: Disgusting Bugs")

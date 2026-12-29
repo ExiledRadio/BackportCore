@@ -8,6 +8,7 @@ import com.exiledradio.backportcore.gamerules.client.GameRulesScreen;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.audio.SoundHandler;
 import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
@@ -778,7 +779,7 @@ public final class CreateWorldTabs {
         }
 
         @Override
-        public void playPressSound(net.minecraft.client.audio.SoundHandler soundHandler) {
+        public void playPressSound(SoundHandler soundHandler) {
             // 26.3's TabButton.playDownSound does nothing.
         }
 

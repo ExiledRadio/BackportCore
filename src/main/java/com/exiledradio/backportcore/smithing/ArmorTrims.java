@@ -1,5 +1,11 @@
 package com.exiledradio.backportcore.smithing;
 
+import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.tweak.RecipeTweaks;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
@@ -7,14 +13,22 @@ import net.minecraft.item.crafting.Ingredient;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.fml.common.Loader;
 
 import javax.annotation.Nullable;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
@@ -191,8 +205,8 @@ public final class ArmorTrims {
     // ---------------------------------------------------------------------------------------------
 
     /** What packs changed, to put back when the packs in force change: each object's own values, and what they added. */
-    private static final Map<Pattern, Object[]> PATTERNS_BEFORE = new java.util.IdentityHashMap<Pattern, Object[]>();
-    private static final Map<Material, Object[]> MATERIALS_BEFORE = new java.util.IdentityHashMap<Material, Object[]>();
+    private static final Map<Pattern, Object[]> PATTERNS_BEFORE = new IdentityHashMap<Pattern, Object[]>();
+    private static final Map<Material, Object[]> MATERIALS_BEFORE = new IdentityHashMap<Material, Object[]>();
     private static final List<Pattern> PACK_PATTERNS = new ArrayList<Pattern>();
     private static final List<Material> PACK_MATERIALS = new ArrayList<Material>();
     private static boolean packs;
@@ -364,10 +378,10 @@ public final class ArmorTrims {
 
     /** Each mod with trims applies the scripts' trim changes; {@code /backporttweaks armortrims} lists them. */
     private static void tweaksFrom(String modid) {
-        if (!net.minecraftforge.fml.common.Loader.isModLoaded(modid)) {
+        if (!Loader.isModLoaded(modid)) {
             return; // a script's own id
         }
-        com.exiledradio.backportcore.tweak.RecipeTweaks.register(com.exiledradio.backportcore.tweak.RecipeTweaks.ARMOR_TRIMS,
+        RecipeTweaks.register(RecipeTweaks.ARMOR_TRIMS,
                 modid, args -> probe());
     }
 
@@ -499,7 +513,7 @@ public final class ArmorTrims {
         if (!bag.hasKey(PROVIDES_MATERIAL, Constants.NBT.TAG_STRING)) {
             return null;
         }
-        String id = bag.getString(PROVIDES_MATERIAL).trim().toLowerCase(java.util.Locale.ROOT);
+        String id = bag.getString(PROVIDES_MATERIAL).trim().toLowerCase(Locale.ROOT);
         return id.isEmpty() ? null : id.indexOf(':') < 0 ? "minecraft:" + id : id;
     }
 
@@ -562,27 +576,27 @@ public final class ArmorTrims {
         return m == null ? ModdedArmor.CHECKED : m;
     }
 
-    private static java.util.Set<String> untrimmable;
+    private static Set<String> untrimmable;
 
     /**
      * The items Backport Core's {@code assets/backportcore/armor_trim_icons.json} marks {@code "untrimmable"}: wearables
      * that are no armor to look at. Read from Core's own jar, so the server and the client agree.
      */
-    private static synchronized java.util.Set<String> untrimmable() {
+    private static synchronized Set<String> untrimmable() {
         if (untrimmable == null) {
-            java.util.Set<String> out = new java.util.HashSet<String>();
-            try (java.io.InputStream in = ArmorTrims.class.getResourceAsStream("/assets/backportcore/armor_trim_icons.json")) {
+            Set<String> out = new HashSet<String>();
+            try (InputStream in = ArmorTrims.class.getResourceAsStream("/assets/backportcore/armor_trim_icons.json")) {
                 if (in != null) {
-                    com.google.gson.JsonObject root = new com.google.gson.JsonParser()
-                            .parse(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
-                    for (java.util.Map.Entry<String, com.google.gson.JsonElement> e : root.entrySet()) {
+                    JsonObject root = new JsonParser()
+                            .parse(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+                    for (Map.Entry<String, JsonElement> e : root.entrySet()) {
                         if (e.getValue().isJsonPrimitive() && "untrimmable".equals(e.getValue().getAsString())) {
                             out.add(e.getKey());
                         }
                     }
                 }
             } catch (Exception e) {
-                com.exiledradio.backportcore.BackportCore.LOGGER.warn("Armor trims: cannot read the untrimmable list", e);
+                BackportCore.LOGGER.warn("Armor trims: cannot read the untrimmable list", e);
             }
             untrimmable = out;
         }

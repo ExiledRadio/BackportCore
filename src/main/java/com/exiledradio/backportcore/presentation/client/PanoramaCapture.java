@@ -4,15 +4,21 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.PanoramaChoice;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ScreenShotHelper;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TextComponentString;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.text.event.ClickEvent;
+import net.minecraft.util.text.event.HoverEvent;
 import net.minecraftforge.client.event.DrawBlockHighlightEvent;
 import net.minecraftforge.client.event.EntityViewRenderEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
@@ -24,8 +30,12 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 
 import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.File;
+import java.io.IOException;
+import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -150,9 +160,9 @@ public final class PanoramaCapture {
         @SubscribeEvent(priority = EventPriority.LOWEST)
         public void eye(EntityViewRenderEvent.CameraSetup event) {
             if (capturing && Minecraft.getMinecraft().gameSettings.thirdPersonView == 0
-                    && !(event.getEntity() instanceof net.minecraft.entity.EntityLivingBase
-                            && ((net.minecraft.entity.EntityLivingBase) event.getEntity()).isPlayerSleeping())) {
-                net.minecraft.client.renderer.GlStateManager.translate(0.0F, 0.0F, -0.05F);
+                    && !(event.getEntity() instanceof EntityLivingBase
+                            && ((EntityLivingBase) event.getEntity()).isPlayerSleeping())) {
+                GlStateManager.translate(0.0F, 0.0F, -0.05F);
             }
         }
 
@@ -182,11 +192,11 @@ public final class PanoramaCapture {
         private static final String[] HOLDERS = {"org.taumc.celeritas.impl.render.terrain.CeleritasWorldRenderer"};
         private static boolean looked;
         @Nullable
-        private static java.lang.reflect.Method instance;
+        private static Method instance;
         @Nullable
-        private static java.lang.reflect.Method schedule;
+        private static Method schedule;
         @Nullable
-        private static java.lang.reflect.Method complete;
+        private static Method complete;
 
         @Nullable
         static Object instance() {
@@ -234,20 +244,20 @@ public final class PanoramaCapture {
      * The folder as vanilla's screenshot message names its file: underlined, opening it on a click. Shown from the game
      * folder ({@code config/backportcore/panorama}), the full path on hover.
      */
-    static net.minecraft.util.text.ITextComponent folderLink(File dir) {
+    static ITextComponent folderLink(File dir) {
         File game = Minecraft.getMinecraft().gameDir;
         String shown = dir.getAbsolutePath();
         try {
             shown = game.getCanonicalFile().toPath().relativize(dir.getCanonicalFile().toPath()).toString();
-        } catch (java.io.IOException | IllegalArgumentException e) {
+        } catch (IOException | IllegalArgumentException e) {
             // A folder outside the game folder keeps its full path.
         }
-        net.minecraft.util.text.ITextComponent link = new net.minecraft.util.text.TextComponentString(shown);
+        ITextComponent link = new TextComponentString(shown);
         link.getStyle().setUnderlined(true)
-                .setClickEvent(new net.minecraft.util.text.event.ClickEvent(net.minecraft.util.text.event.ClickEvent.Action.OPEN_FILE,
+                .setClickEvent(new ClickEvent(ClickEvent.Action.OPEN_FILE,
                         dir.getAbsolutePath()))
-                .setHoverEvent(new net.minecraft.util.text.event.HoverEvent(net.minecraft.util.text.event.HoverEvent.Action.SHOW_TEXT,
-                        new net.minecraft.util.text.TextComponentString(dir.getAbsolutePath())));
+                .setHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
+                        new TextComponentString(dir.getAbsolutePath())));
         return link;
     }
 
@@ -357,8 +367,8 @@ public final class PanoramaCapture {
             int side = Math.min(w, h);
             BufferedImage square = window.getSubimage((w - side) / 2, (h - side) / 2, side, side);
             BufferedImage out = new BufferedImage(this.size, this.size, BufferedImage.TYPE_INT_RGB);
-            java.awt.Graphics2D g = out.createGraphics();
-            g.setRenderingHint(java.awt.RenderingHints.KEY_INTERPOLATION, java.awt.RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            Graphics2D g = out.createGraphics();
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
             g.drawImage(square, 0, 0, this.size, this.size, null);
             g.dispose();
             ImageIO.write(out, "png", new File(this.dir, "panorama_" + this.face + ".png"));

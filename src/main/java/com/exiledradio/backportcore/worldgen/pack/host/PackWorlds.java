@@ -3,36 +3,75 @@ package com.exiledradio.backportcore.worldgen.pack.host;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.datapack.PackRepository;
+import com.exiledradio.backportcore.datapack.WorldEntries;
+import com.exiledradio.backportcore.locate.StructureLocate;
 import com.exiledradio.backportcore.structure.ConcentricRings;
 import com.exiledradio.backportcore.structure.DataPacks;
+import com.exiledradio.backportcore.structure.DataPlacement;
+import com.exiledradio.backportcore.structure.DataTags;
+import com.exiledradio.backportcore.structure.DecorationRegion;
 import com.exiledradio.backportcore.terrain.WorldHeights;
+import com.exiledradio.backportcore.worldgen.BiomeNumbers;
+import com.exiledradio.backportcore.worldgen.UndergroundBiomes;
+import com.exiledradio.backportcore.worldgen.WideBiomes;
 import com.exiledradio.backportcore.worldgen.pack.biome.BiomeSet;
 import com.exiledradio.backportcore.worldgen.pack.biome.PackBiome;
 import com.exiledradio.backportcore.worldgen.pack.biome.Source;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.gen.Layer;
 import com.exiledradio.backportcore.worldgen.pack.gen.Layers;
+import com.exiledradio.backportcore.worldgen.pack.gen.Numbers;
+import com.exiledradio.backportcore.worldgen.pack.gen.Tags;
+import com.exiledradio.backportcore.worldgen.pack.gen.Vanilla;
 import com.exiledradio.backportcore.worldgen.pack.world.Level;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
+import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.entity.monster.AbstractSkeleton;
+import net.minecraft.entity.monster.EntityBlaze;
+import net.minecraft.entity.monster.EntityHusk;
+import net.minecraft.entity.monster.EntityMob;
+import net.minecraft.entity.monster.EntityPigZombie;
+import net.minecraft.entity.monster.EntityWitherSkeleton;
+import net.minecraft.entity.monster.EntityZombie;
+import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.dedicated.DedicatedServer;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
+import net.minecraft.util.text.Style;
+import net.minecraft.util.text.TextComponentTranslation;
+import net.minecraft.util.text.TextFormatting;
 import net.minecraft.world.DimensionType;
+import net.minecraft.world.EnumSkyBlock;
+import net.minecraft.world.World;
 import net.minecraft.world.WorldProvider;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.biome.Biome;
 import net.minecraft.world.biome.BiomeProvider;
 import net.minecraft.world.gen.IChunkGenerator;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.event.entity.living.LivingEvent;
 import net.minecraftforge.event.entity.living.LivingSpawnEvent;
+import net.minecraftforge.event.entity.player.SleepingTimeCheckEvent;
 import net.minecraftforge.event.world.WorldEvent;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
+import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.io.File;
@@ -42,14 +81,18 @@ import java.lang.reflect.Field;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * The open world's data packs' dimensions, biomes and terrain (since 1.9.0). As a world opens, before it loads, this
@@ -73,9 +116,9 @@ public final class PackWorlds {
     private static volatile Layers data;
     /** The same, only while packs make a dimension. */
     private static volatile Layers active;
-    private static final Map<String, java.util.Optional<com.exiledradio.backportcore.structure.DataPlacement>> PLACEMENTS =
-            new java.util.concurrent.ConcurrentHashMap<String, java.util.Optional<com.exiledradio.backportcore.structure.DataPlacement>>();
-    private static volatile java.util.Map<String, com.exiledradio.backportcore.worldgen.pack.gen.Tags> tags = Collections.emptyMap();
+    private static final Map<String, Optional<DataPlacement>> PLACEMENTS =
+            new ConcurrentHashMap<String, Optional<DataPlacement>>();
+    private static volatile Map<String, Tags> tags = Collections.emptyMap();
     /** Whether these are a server's, told to this client. */
     private static boolean remote;
 
@@ -97,7 +140,7 @@ public final class PackWorlds {
         MinecraftForge.EVENT_BUS.register(new Later());
         MinecraftForge.EVENT_BUS.register(new WorldSpawn());
         MinecraftForge.EVENT_BUS.register(new Chunk112());
-        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.worldgen.WideBiomes.Events());
+        MinecraftForge.EVENT_BUS.register(new WideBiomes.Events());
         PackBiomeProvider.locate();
     }
 
@@ -132,8 +175,8 @@ public final class PackWorlds {
 
     /** @return the generator of a world its packs make, or null */
     @Nullable
-    public static PackGenerator generator(net.minecraft.world.World world) {
-        world = com.exiledradio.backportcore.structure.DecorationRegion.real(world);
+    public static PackGenerator generator(World world) {
+        world = DecorationRegion.real(world);
         if (!(world instanceof WorldServer) || ((WorldServer) world).getChunkProvider() == null) {
             return null;
         }
@@ -154,26 +197,26 @@ public final class PackWorlds {
 
     /** @return the chunk a world its packs make has its middle in, or null in any other world */
     @Nullable
-    public static ChunkPos origin(net.minecraft.world.World world) {
+    public static ChunkPos origin(World world) {
         PackGenerator g = generator(world);
         return g == null ? null : new ChunkPos(g.level.origin()[0], g.level.origin()[1]);
     }
 
     /** @return the rings' chunks in a world its packs make with one biome, or null in any other world */
     @Nullable
-    public static List<ChunkPos> rings(net.minecraft.world.World world, ConcentricRings rings) {
+    public static List<ChunkPos> rings(World world, ConcentricRings rings) {
         PackGenerator g = generator(world);
         return g == null || g.level.fixed() == null ? null : rings.generate(g.level.flat() ? 0L : world.getSeed(), null, g.level.fixed());
     }
 
     /** @return false in a world its packs make that has none of these biomes anywhere */
-    public static boolean canHave(net.minecraft.world.World world, Set<String> biomes) {
+    public static boolean canHave(World world, Set<String> biomes) {
         PackGenerator g = generator(world);
         return g == null || g.canHave(biomes);
     }
 
     /** @return false in a flat world its packs make whose settings name other structure sets than this one */
-    public static boolean hasSet(net.minecraft.world.World world, String set) {
+    public static boolean hasSet(World world, String set) {
         PackGenerator g = generator(world);
         return g == null || g.level.hasSet(set);
     }
@@ -197,13 +240,13 @@ public final class PackWorlds {
 
     /** What a tag of {@code worldgen/biome} or {@code worldgen/structure} holds in 26.4 and the packs; empty where no packs make a dimension. */
     public static Set<String> tag(String kind, String id) {
-        com.exiledradio.backportcore.worldgen.pack.gen.Tags t = tags.get(kind);
+        Tags t = tags.get(kind);
         return t == null ? Collections.<String>emptySet() : t.get(id);
     }
 
     /** The placement of a structure set as the open world's packs have it; null where no packs make a dimension. */
     @Nullable
-    public static com.exiledradio.backportcore.structure.DataPlacement placement(String set) {
+    public static DataPlacement placement(String set) {
         Layers l = active;
         if (l == null) {
             return null;
@@ -211,18 +254,18 @@ public final class PackWorlds {
         return PLACEMENTS.computeIfAbsent(set, id -> {
             JsonElement e = l.other("worldgen/structure_set", id);
             if (e == null) {
-                return java.util.Optional.empty();
+                return Optional.empty();
             }
             try {
-                return java.util.Optional.of(com.exiledradio.backportcore.structure.DataPlacement.readAny(e.getAsJsonObject().getAsJsonObject("placement")));
+                return Optional.of(DataPlacement.readAny(e.getAsJsonObject().getAsJsonObject("placement")));
             } catch (RuntimeException bad) {
-                return java.util.Optional.empty();
+                return Optional.empty();
             }
         }).orElse(null);
     }
 
     /** Whether data packs make this world's terrain: it has 26.4's caves, ores, biomes and ground under its structures already. Since 1.9.0. */
-    public static boolean makes(net.minecraft.world.World world) {
+    public static boolean makes(World world) {
         return generator(world) != null;
     }
 
@@ -233,7 +276,7 @@ public final class PackWorlds {
      * @param field the dimension type's older field for it, or null; with a {@code !} before it, one that says the opposite
      * @param other what the game itself says; the answer in a world no pack has touched
      */
-    public static boolean allows(net.minecraft.world.World world, net.minecraft.util.math.BlockPos pos, String attribute, @Nullable String field, boolean other) {
+    public static boolean allows(World world, BlockPos pos, String attribute, @Nullable String field, boolean other) {
         PackDimension d = DIMENSIONS.isEmpty() ? null : dimension(world.provider.getDimension());
         if (d == null || d.vanilla() && !d.changed) {
             return other;
@@ -241,45 +284,45 @@ public final class PackWorlds {
         boolean not = field != null && field.startsWith("!");
         boolean is = d.looks.attribute(attribute) != null || field == null ? d.looks.yes(attribute, null, other)
                 : not != d.looks.yes(null, not ? field.substring(1) : field, not != other);
-        Looks l = PackBiomes.looks(com.exiledradio.backportcore.worldgen.UndergroundBiomes.biomeAt(world, pos));
+        Looks l = PackBiomes.looks(UndergroundBiomes.biomeAt(world, pos));
         is = l == null ? is : l.yes(attribute, null, is);
         return d.timeline.at(attribute, is, (double) world.getWorldTime());
     }
 
     /** A column of the bare ground of a world its packs make, from {@link #columnBottom} up: 0 air, 1 a fluid, 2 the ground. Since 1.9.0. */
-    public static byte[] column(net.minecraft.world.World world, int x, int z) {
+    public static byte[] column(World world, int x, int z) {
         return generator(world).level().whole(x, z);
     }
 
     /** @return the lowest y, the height and the sea level of the terrain its packs make, or null where they make none. Since 1.9.0. */
     @Nullable
-    public static int[] terrain(net.minecraft.world.World world) {
+    public static int[] terrain(World world) {
         PackGenerator g = generator(world);
-        com.exiledradio.backportcore.worldgen.pack.gen.Numbers.Heights h = g == null ? null : g.level().heights();
+        Numbers.Heights h = g == null ? null : g.level().heights();
         return h == null ? null : new int[] {h.minY, h.height, h.seaLevel};
     }
 
     /** The lowest y of {@link #column}. Since 1.9.0. */
-    public static int columnBottom(net.minecraft.world.World world) {
+    public static int columnBottom(World world) {
         return generator(world).level().minY;
     }
 
     /** Whether 26.4 has snow at a block of a world its packs make, by the biome there before it is blended. Since 1.9.0. */
-    public static boolean cold(net.minecraft.world.World world, net.minecraft.util.math.BlockPos pos) {
-        com.exiledradio.backportcore.worldgen.pack.world.Level level = generator(world).level();
+    public static boolean cold(World world, BlockPos pos) {
+        Level level = generator(world).level();
         return level.coarse(pos.getX() >> 2, pos.getY() >> 2, pos.getZ() >> 2).cold(pos.getX(), pos.getY(), pos.getZ(), level.seaLevel());
     }
 
     /** Where 26.4 lays the nether fossil of a chunk of a world its packs make, or null. Since 1.9.0. */
     @Nullable
-    public static net.minecraft.util.math.BlockPos fossil(net.minecraft.world.World world, int chunkX, int chunkZ) {
+    public static BlockPos fossil(World world, int chunkX, int chunkZ) {
         PackGenerator g = generator(world);
         Starts s = g == null ? null : g.starts();
         return s == null ? null : s.fossil(chunkX, chunkZ);
     }
 
     /** The game's structures a world its packs make builds itself; empty in any other world. */
-    public static Set<String> built(net.minecraft.world.World world) {
+    public static Set<String> built(World world) {
         PackGenerator g = generator(world);
         Starts s = g == null ? null : g.starts();
         return s == null ? Collections.<String>emptySet() : s.built();
@@ -287,8 +330,8 @@ public final class PackWorlds {
 
     /** {@link Starts#locate}, of a world with {@link #built} structures. */
     @Nullable
-    public static com.exiledradio.backportcore.locate.StructureLocate.Found locate(WorldServer world, net.minecraft.util.math.BlockPos from, Set<String> wanted,
-                            List<com.exiledradio.backportcore.locate.StructureLocate.Placement> grids, List<Set<String>> ids) {
+    public static StructureLocate.Found locate(WorldServer world, BlockPos from, Set<String> wanted,
+                            List<StructureLocate.Placement> grids, List<Set<String>> ids) {
         return generator(world).starts().locate(from, wanted, grids, ids);
     }
 
@@ -330,7 +373,7 @@ public final class PackWorlds {
             BackportCore.LOGGER.error("No data pack has the world preset \"{}\"; the world is made without it.", preset);
         }
         Map<String, JsonObject> biomes = new LinkedHashMap<String, JsonObject>();
-        List<List<String>> each = new java.util.ArrayList<List<String>>();
+        List<List<String>> each = new ArrayList<List<String>>();
         Set<Integer> taken = new HashSet<Integer>();
         for (Map.Entry<String, JsonElement> e : had.entrySet()) {
             taken.add(e.getValue().getAsJsonObject().get("number").getAsInt());
@@ -354,26 +397,26 @@ public final class PackWorlds {
         }
         if (!now.entrySet().isEmpty() || saved != null) {
             Map<String, JsonObject> own = new LinkedHashMap<String, JsonObject>();
-            for (String id : com.exiledradio.backportcore.worldgen.pack.gen.Vanilla.get().ids("worldgen/biome")) {
+            for (String id : Vanilla.get().ids("worldgen/biome")) {
                 own.put(id, layers.json("biome", id).getAsJsonObject());
             }
-            List<String> had112 = new java.util.ArrayList<String>();
+            List<String> had112 = new ArrayList<String>();
             for (Map.Entry<String, JsonElement> e : known.entrySet()) {
                 had112.add(e.getKey());
             }
             PackBiomes.open(biomes, new HashSet<String>(layers.packed("worldgen/biome")), had112, each, own,
-                    com.exiledradio.backportcore.worldgen.BiomeNumbers.unusable(world));
+                    BiomeNumbers.unusable(world));
         }
         data = layers;
         if (!now.entrySet().isEmpty()) {
-            Map<String, com.exiledradio.backportcore.worldgen.pack.gen.Tags> kinds = new java.util.HashMap<String, com.exiledradio.backportcore.worldgen.pack.gen.Tags>();
+            Map<String, Tags> kinds = new HashMap<String, Tags>();
             for (String kind : new String[] {"worldgen/biome", "worldgen/structure"}) {
-                kinds.put(kind, new com.exiledradio.backportcore.worldgen.pack.gen.Tags(layers, kind));
+                kinds.put(kind, new Tags(layers, kind));
             }
             tags = kinds;
             PLACEMENTS.clear();
             active = layers;
-            com.exiledradio.backportcore.structure.DataTags.clear();
+            DataTags.clear();
         }
         if (now.entrySet().isEmpty() && saved == null && named == null) {
             return;
@@ -406,8 +449,8 @@ public final class PackWorlds {
         }
         if (made > 0) {
             BackportCore.LOGGER.info("Data pack biomes: {} with a number of their own, {} that this game has; {} of {} numbers are left.", made,
-                    biomes.size() - made - missed.size(), com.exiledradio.backportcore.datapack.WorldEntries.room(
-                            net.minecraftforge.fml.common.registry.ForgeRegistries.BIOMES, Chunk112.most()), Chunk112.most() + 1);
+                    biomes.size() - made - missed.size(), WorldEntries.room(
+                            ForgeRegistries.BIOMES, Chunk112.most()), Chunk112.most() + 1);
         }
         out.add("biomes", kept);
         if (!out.equals(saved)) {
@@ -432,7 +475,7 @@ public final class PackWorlds {
 
     private static void one(String name, Layers layers, boolean none, JsonObject had, JsonObject now, File world, JsonObject stems, boolean packed, boolean none112,
                             Map<String, JsonObject> biomes, List<List<String>> each, Set<Integer> taken) {
-        int vanilla = java.util.Arrays.asList(VANILLA).indexOf(name);
+        int vanilla = Arrays.asList(VANILLA).indexOf(name);
         JsonObject before = had.has(name) ? had.getAsJsonObject(name) : null;
         JsonElement file = layers.other("dimension", name);
         boolean ofPreset = false;
@@ -464,7 +507,7 @@ public final class PackWorlds {
         type = timelines(type.getAsJsonObject(), layers);
         BiomeSet set = new BiomeSet(layers);
         Reach reach = new Reach(layers).from(generator);
-        Collection<PackBiome> possible = Source.read(com.exiledradio.backportcore.worldgen.pack.world.Level.biomes(generator), set, layers).biomes;
+        Collection<PackBiome> possible = Source.read(Level.biomes(generator), set, layers).biomes;
         for (PackBiome b : possible) {
             reach.file("worldgen/biome", b.id);
         }
@@ -493,7 +536,7 @@ public final class PackWorlds {
         entry.addProperty("number", number);
         entry.add("type", type);
         now.add(name, entry);
-        List<String> ids = new java.util.ArrayList<String>();
+        List<String> ids = new ArrayList<String>();
         for (PackBiome b : possible) {
             biomes.put(b.id, b.json);
             ids.add(b.id);
@@ -508,7 +551,7 @@ public final class PackWorlds {
         if (named == null) {
             return type;
         }
-        com.google.gson.JsonArray out = new com.google.gson.JsonArray();
+        JsonArray out = new JsonArray();
         Set<String> seen = new HashSet<String>();
         for (JsonElement e : named.isJsonArray() ? named.getAsJsonArray() : one(named)) {
             timeline(e, layers, out, seen);
@@ -520,13 +563,13 @@ public final class PackWorlds {
         return copy;
     }
 
-    private static com.google.gson.JsonArray one(JsonElement e) {
-        com.google.gson.JsonArray out = new com.google.gson.JsonArray();
+    private static JsonArray one(JsonElement e) {
+        JsonArray out = new JsonArray();
         out.add(e);
         return out;
     }
 
-    private static void timeline(JsonElement e, Layers layers, com.google.gson.JsonArray out, Set<String> seen) {
+    private static void timeline(JsonElement e, Layers layers, JsonArray out, Set<String> seen) {
         if (e.isJsonObject() && !e.getAsJsonObject().has("id")) {
             out.add(e);
             return;
@@ -550,7 +593,7 @@ public final class PackWorlds {
                 }
             }
         } else if (key.startsWith("minecraft:") && !layers.packed("timeline").contains(key)) {
-            out.add(new com.google.gson.JsonPrimitive(key));
+            out.add(new JsonPrimitive(key));
         } else if (layers.other("timeline", key) != null) {
             out.add(layers.other("timeline", key));
         }
@@ -632,8 +675,8 @@ public final class PackWorlds {
             }
         }
         if ((type == null || type.isEmpty()) && server.isDedicatedServer()) {
-            type = ((net.minecraft.server.dedicated.DedicatedServer) server).getStringProperty("level-type", "DEFAULT");
-            options = ((net.minecraft.server.dedicated.DedicatedServer) server).getStringProperty("generator-settings", "");
+            type = ((DedicatedServer) server).getStringProperty("level-type", "DEFAULT");
+            options = ((DedicatedServer) server).getStringProperty("generator-settings", "");
             if (type.equalsIgnoreCase(Presets.TYPE.getName())) {
                 return options;
             }
@@ -707,7 +750,7 @@ public final class PackWorlds {
         if (active != null) {
             active = null;
             tags = Collections.emptyMap();
-            com.exiledradio.backportcore.structure.DataTags.clear();
+            DataTags.clear();
         }
     }
 
@@ -753,7 +796,7 @@ public final class PackWorlds {
     private static final class Events {
         /** Once a world, and again if it becomes another number: whoever can install a mod. */
         @SubscribeEvent
-        public void onLogin(net.minecraftforge.fml.common.gameevent.PlayerEvent.PlayerLoggedInEvent event) {
+        public void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
             int missed = PackBiomes.missed().size();
             MinecraftServer server = event.player.getServer();
             if (state == null || missed == told(state) || server == null
@@ -761,16 +804,16 @@ public final class PackWorlds {
                 return;
             }
             if (missed > 0) {
-                event.player.sendMessage(new net.minecraft.util.text.TextComponentTranslation("backportcore.datapacks.biomes_missed", missed, Chunk112.most() + 1)
-                        .setStyle(new net.minecraft.util.text.Style().setColor(net.minecraft.util.text.TextFormatting.YELLOW)));
+                event.player.sendMessage(new TextComponentTranslation("backportcore.datapacks.biomes_missed", missed, Chunk112.most() + 1)
+                        .setStyle(new Style().setColor(TextFormatting.YELLOW)));
             }
             state.addProperty("missed", missed);
             write(stateFile, state);
         }
 
         @SubscribeEvent
-        public void onTick(net.minecraftforge.fml.common.gameevent.TickEvent.WorldTickEvent event) {
-            PackGenerator g = event.phase == net.minecraftforge.fml.common.gameevent.TickEvent.Phase.END && !DIMENSIONS.isEmpty() ? generator(event.world) : null;
+        public void onTick(TickEvent.WorldTickEvent event) {
+            PackGenerator g = event.phase == TickEvent.Phase.END && !DIMENSIONS.isEmpty() ? generator(event.world) : null;
             if (g != null) {
                 g.tick();
             }
@@ -787,18 +830,18 @@ public final class PackWorlds {
         /** The light a dimension's type lets monsters start in. Where this game's own rule wants less of it, that stays. */
         @SubscribeEvent
         public void onSpawn(LivingSpawnEvent.CheckSpawn event) {
-            net.minecraft.world.World world = event.getWorld();
+            World world = event.getWorld();
             PackDimension d = world.isRemote ? null : dimension(world.provider.getDimension());
-            if (d == null || d.vanilla() && !d.changed || !(event.getEntityLiving() instanceof net.minecraft.entity.monster.EntityMob)
-                    || event.getEntityLiving() instanceof net.minecraft.entity.monster.EntityBlaze) {
+            if (d == null || d.vanilla() && !d.changed || !(event.getEntityLiving() instanceof EntityMob)
+                    || event.getEntityLiving() instanceof EntityBlaze) {
                 return;
             }
             int most = d.monsterLight(world.rand);
-            net.minecraft.util.math.BlockPos pos = new net.minecraft.util.math.BlockPos(event.getX(), event.getY(), event.getZ());
-            int block = world.getLightFor(net.minecraft.world.EnumSkyBlock.BLOCK, pos);
+            BlockPos pos = new BlockPos(event.getX(), event.getY(), event.getZ());
+            int block = world.getLightFor(EnumSkyBlock.BLOCK, pos);
             if (d.monsterBlockLight() < 15 && block > d.monsterBlockLight()
-                    || most >= 0 && Math.max(block, world.getLightFor(net.minecraft.world.EnumSkyBlock.SKY, pos) - (world.isThundering() ? 10 : world.getSkylightSubtracted())) > most) {
-                event.setResult(net.minecraftforge.fml.common.eventhandler.Event.Result.DENY);
+                    || most >= 0 && Math.max(block, world.getLightFor(EnumSkyBlock.SKY, pos) - (world.isThundering() ? 10 : world.getSkylightSubtracted())) > most) {
+                event.setResult(Event.Result.DENY);
             }
         }
 
@@ -807,9 +850,9 @@ public final class PackWorlds {
          * tells of them right after ({@link #read}). A save's, whose packs are gone, are no loss either.
          */
         @SubscribeEvent
-        public void onMissing(net.minecraftforge.event.RegistryEvent.MissingMappings<net.minecraft.world.biome.Biome> event) {
-            for (net.minecraftforge.event.RegistryEvent.MissingMappings.Mapping<net.minecraft.world.biome.Biome> m : event.getAllMappings()) {
-                if (!net.minecraftforge.fml.common.Loader.isModLoaded(m.key.getNamespace()) || m.key.getNamespace().equals("minecraft")) {
+        public void onMissing(RegistryEvent.MissingMappings<Biome> event) {
+            for (RegistryEvent.MissingMappings.Mapping<Biome> m : event.getAllMappings()) {
+                if (!Loader.isModLoaded(m.key.getNamespace()) || m.key.getNamespace().equals("minecraft")) {
                     m.ignore();
                 }
             }
@@ -817,43 +860,43 @@ public final class PackWorlds {
 
         /** {@code gameplay/bed_rule}: when a bed lets the player sleep, and wakes them. */
         @SubscribeEvent
-        public void onSleep(net.minecraftforge.event.entity.player.SleepingTimeCheckEvent event) {
+        public void onSleep(SleepingTimeCheckEvent event) {
             WorldProvider provider = event.getEntityPlayer().world.provider;
             int sleeps = provider instanceof PackProvider ? ((PackProvider) provider).sleeps() : -1;
             if (sleeps >= 0) {
-                event.setResult(sleeps == 1 ? net.minecraftforge.fml.common.eventhandler.Event.Result.ALLOW
-                        : net.minecraftforge.fml.common.eventhandler.Event.Result.DENY);
+                event.setResult(sleeps == 1 ? Event.Result.ALLOW
+                        : Event.Result.DENY);
             }
         }
 
         /** {@code gameplay/monsters_burn} where it isn't day: the undead burn under the sky. By day they do anyway. */
         @SubscribeEvent
-        public void onBurn(net.minecraftforge.event.entity.living.LivingEvent.LivingUpdateEvent event) {
-            net.minecraft.entity.EntityLivingBase e = event.getEntityLiving();
-            if (DIMENSIONS.isEmpty() || e.world.isRemote || !(e instanceof net.minecraft.entity.monster.EntityZombie && !(e instanceof net.minecraft.entity.monster.EntityHusk)
-                    && !(e instanceof net.minecraft.entity.monster.EntityPigZombie) || e instanceof net.minecraft.entity.monster.AbstractSkeleton
-                    && !(e instanceof net.minecraft.entity.monster.EntityWitherSkeleton)) || e.isChild() || e.world.isDaytime()) {
+        public void onBurn(LivingEvent.LivingUpdateEvent event) {
+            EntityLivingBase e = event.getEntityLiving();
+            if (DIMENSIONS.isEmpty() || e.world.isRemote || !(e instanceof EntityZombie && !(e instanceof EntityHusk)
+                    && !(e instanceof EntityPigZombie) || e instanceof AbstractSkeleton
+                    && !(e instanceof EntityWitherSkeleton)) || e.isChild() || e.world.isDaytime()) {
                 return;
             }
             PackDimension d = dimension(e.world.provider.getDimension());
             if (d == null || d.vanilla() && !d.changed) {
                 return;
             }
-            net.minecraft.util.math.BlockPos pos = new net.minecraft.util.math.BlockPos(e.posX, e.posY + e.getEyeHeight(), e.posZ);
-            Looks l = PackBiomes.looks(com.exiledradio.backportcore.worldgen.UndergroundBiomes.biomeAt(e.world, pos));
+            BlockPos pos = new BlockPos(e.posX, e.posY + e.getEyeHeight(), e.posZ);
+            Looks l = PackBiomes.looks(UndergroundBiomes.biomeAt(e.world, pos));
             boolean burns = d.looks.yes("gameplay/monsters_burn", null, false);
             burns = l == null ? burns : l.yes("gameplay/monsters_burn", null, burns);
             burns = d.timeline.at("gameplay/monsters_burn", burns, (double) e.world.getWorldTime());
             float light = burns ? e.getBrightness() : 0.0F;
             if (light > 0.5F && e.getRNG().nextFloat() * 30.0F < (light - 0.4F) * 2.0F && e.world.canSeeSky(pos)) {
-                net.minecraft.item.ItemStack hat = e.getItemStackFromSlot(net.minecraft.inventory.EntityEquipmentSlot.HEAD);
+                ItemStack hat = e.getItemStackFromSlot(EntityEquipmentSlot.HEAD);
                 if (hat.isEmpty()) {
                     e.setFire(8);
                 } else if (hat.isItemStackDamageable()) {
                     hat.setItemDamage(hat.getItemDamage() + e.getRNG().nextInt(2));
                     if (hat.getItemDamage() >= hat.getMaxDamage()) {
                         e.renderBrokenItemStack(hat);
-                        e.setItemStackToSlot(net.minecraft.inventory.EntityEquipmentSlot.HEAD, net.minecraft.item.ItemStack.EMPTY);
+                        e.setItemStackToSlot(EntityEquipmentSlot.HEAD, ItemStack.EMPTY);
                     }
                 }
             }

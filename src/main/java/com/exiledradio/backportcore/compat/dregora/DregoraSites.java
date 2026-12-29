@@ -22,6 +22,8 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.nbt.NBTTagLong;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
@@ -31,10 +33,14 @@ import net.minecraft.world.WorldServer;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.storage.ExtendedBlockStorage;
+import net.minecraft.world.gen.ChunkProviderServer;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraft.world.gen.structure.StructureComponent;
 import net.minecraft.world.gen.structure.StructureStart;
 import net.minecraft.world.gen.structure.template.TemplateManager;
+import net.minecraft.world.storage.MapStorage;
+import net.minecraft.world.storage.WorldSavedData;
+import net.minecraftforge.common.BiomeDictionary;
 import net.minecraftforge.common.DimensionManager;
 import net.minecraftforge.event.world.ChunkEvent;
 import net.minecraftforge.event.world.WorldEvent;
@@ -225,7 +231,7 @@ public final class DregoraSites {
         for (int i = 0; i < site.parts.size(); i += step) {
             Part p = site.parts.get(i);
             Biome b = world.getBiomeProvider().getBiome(new BlockPos((p.minX + p.maxX) >> 1, 64, (p.minZ + p.maxZ) >> 1), null);
-            if (b != patch.biome && (b == null || net.minecraftforge.common.BiomeDictionary.hasType(b, net.minecraftforge.common.BiomeDictionary.Type.OCEAN))) {
+            if (b != patch.biome && (b == null || BiomeDictionary.hasType(b, BiomeDictionary.Type.OCEAN))) {
                 BackportCore.LOGGER.info("Dregora: no {} site at {}, {}: part of it would be over the ocean.",
                         kind == Kind.TOWER ? "Brutal Tower" : "city", patch.x, patch.z);
                 return null;
@@ -245,7 +251,7 @@ public final class DregoraSites {
      * gets a tower or city cut off by ground that was already there. Once allowed it stays allowed, as its chunks fill
      * in over later sessions.
      */
-    public static final class Decisions extends net.minecraft.world.storage.WorldSavedData {
+    public static final class Decisions extends WorldSavedData {
         static final String NAME = "backportcore_dregora_sites";
         private static final int MARGIN = 4;
         private final Set<Long> allowed = new HashSet<>();
@@ -256,7 +262,7 @@ public final class DregoraSites {
         }
 
         static Decisions of(World world) {
-            net.minecraft.world.storage.MapStorage storage = world.getPerWorldStorage();
+            MapStorage storage = world.getPerWorldStorage();
             Decisions d = (Decisions) storage.getOrLoadData(Decisions.class, NAME);
             if (d == null) {
                 d = new Decisions(NAME);
@@ -274,7 +280,7 @@ public final class DregoraSites {
             }
             boolean fresh = true;
             if (world instanceof WorldServer) {
-                net.minecraft.world.gen.ChunkProviderServer p = ((WorldServer) world).getChunkProvider();
+                ChunkProviderServer p = ((WorldServer) world).getChunkProvider();
                 // The site and the ground around it that blends it in (up to four chunks out).
                 outer:
                 for (int cx = site.minCX - MARGIN; cx <= site.maxCX + MARGIN; cx++) {
@@ -308,10 +314,10 @@ public final class DregoraSites {
         }
 
         private static long[] longs(NBTTagCompound nbt, String key) {
-            net.minecraft.nbt.NBTTagList list = nbt.getTagList(key + "L", 4);
+            NBTTagList list = nbt.getTagList(key + "L", 4);
             long[] out = new long[list.tagCount()];
             for (int i = 0; i < out.length; i++) {
-                out[i] = ((net.minecraft.nbt.NBTTagLong) list.get(i)).getLong();
+                out[i] = ((NBTTagLong) list.get(i)).getLong();
             }
             return out;
         }
@@ -323,10 +329,10 @@ public final class DregoraSites {
             return nbt;
         }
 
-        private static net.minecraft.nbt.NBTTagList list(Set<Long> set) {
-            net.minecraft.nbt.NBTTagList l = new net.minecraft.nbt.NBTTagList();
+        private static NBTTagList list(Set<Long> set) {
+            NBTTagList l = new NBTTagList();
             for (long k : set) {
-                l.appendTag(new net.minecraft.nbt.NBTTagLong(k));
+                l.appendTag(new NBTTagLong(k));
             }
             return l;
         }

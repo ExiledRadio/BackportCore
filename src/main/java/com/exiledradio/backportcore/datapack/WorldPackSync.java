@@ -1,18 +1,31 @@
 package com.exiledradio.backportcore.datapack;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.datapack.client.PackResourcesClient;
+import com.exiledradio.backportcore.datapack.client.WorldPackSyncClient;
+import com.exiledradio.backportcore.enchantment.ModernEnchantments;
+import com.exiledradio.backportcore.join.ClientViews;
 import com.exiledradio.backportcore.recipe.WorldRecipes;
+import com.exiledradio.backportcore.supply.SuppliedBlocks;
 import com.exiledradio.backportcore.tag.WorldTags;
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.CompressedStreamTools;
+import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.NetHandlerPlayServer;
 import net.minecraft.network.NetworkManager;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.stats.RecipeBook;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.event.entity.EntityJoinWorldEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
+import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraftforge.fml.common.network.NetworkRegistry;
 import net.minecraftforge.fml.common.network.handshake.NetworkDispatcher;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
@@ -32,6 +45,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 /**
  * Phase 9: what a world's data packs change that a client must also hold, sent to clients with Core 1.9.0 or later
@@ -117,7 +131,7 @@ public final class WorldPackSync {
     /** Server: the world's packs were (re)read; every client with Core gets them again. */
     public static void loaded(@Nullable MinecraftServer server) {
         generation++;
-        com.exiledradio.backportcore.join.ClientViews.clear();
+        ClientViews.clear();
         if (server == null) {
             return;
         }
@@ -209,7 +223,7 @@ public final class WorldPackSync {
 
     /** Server stopped: forget every player. */
     public static void serverStopped() {
-        com.exiledradio.backportcore.join.ClientViews.clear();
+        ClientViews.clear();
         synchronized (KNOWN) {
             KNOWN.clear();
         }
@@ -228,8 +242,8 @@ public final class WorldPackSync {
                 }
             }
         }
-        com.exiledradio.backportcore.supply.SuppliedBlocks.clearRemote();
-        com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.clearRemote();
+        SuppliedBlocks.clearRemote();
+        PackWorlds.clearRemote();
         WorldTags.clear();
         WorldRecipes.leftServer();
     }
@@ -238,7 +252,7 @@ public final class WorldPackSync {
      * Client, on the client thread: applies a packet (tags, parts, recipes) and answers. {@code book} is the player's
      * recipe book (or null); the recipe book table is rebuilt by the caller.
      */
-    public static void applyClient(NBTTagCompound root, @Nullable net.minecraft.stats.RecipeBook book) {
+    public static void applyClient(NBTTagCompound root, @Nullable RecipeBook book) {
         WorldTags.read(root.getCompoundTag("tags"));
         NBTTagCompound parts = root.getCompoundTag("parts");
         synchronized (WorldPackSync.class) {
@@ -308,7 +322,7 @@ public final class WorldPackSync {
 
         /** @return the compressed size (for the self-test) */
         public int size() {
-            toBytes(io.netty.buffer.Unpooled.buffer());
+            toBytes(Unpooled.buffer());
             return this.bytes.length;
         }
     }
@@ -326,7 +340,7 @@ public final class WorldPackSync {
     public static final class EntriesHandler implements IMessageHandler<Entries, IMessage> {
         @Override
         public IMessage onMessage(Entries message, MessageContext ctx) {
-            com.exiledradio.backportcore.datapack.client.WorldPackSyncClient.receiveEntries(message.root);
+            WorldPackSyncClient.receiveEntries(message.root);
             return null;
         }
     }
@@ -344,7 +358,7 @@ public final class WorldPackSync {
     public static final class WorldsHandler implements IMessageHandler<Worlds, IMessage> {
         @Override
         public IMessage onMessage(Worlds message, MessageContext ctx) {
-            com.exiledradio.backportcore.datapack.client.WorldPackSyncClient.receiveWorlds(message.root);
+            WorldPackSyncClient.receiveWorlds(message.root);
             return null;
         }
     }
@@ -362,7 +376,7 @@ public final class WorldPackSync {
     public static final class ResourcesHandler implements IMessageHandler<Resources, IMessage> {
         @Override
         public IMessage onMessage(Resources message, MessageContext ctx) {
-            com.exiledradio.backportcore.datapack.client.PackResourcesClient.receive(message.root);
+            PackResourcesClient.receive(message.root);
             return null;
         }
     }
@@ -379,7 +393,7 @@ public final class WorldPackSync {
             return;
         }
         NBTTagCompound out = root.copy();
-        for (net.minecraft.nbt.NBTBase one : out.getTagList("packs", net.minecraftforge.common.util.Constants.NBT.TAG_COMPOUND)) {
+        for (NBTBase one : out.getTagList("packs", Constants.NBT.TAG_COMPOUND)) {
             ((NBTTagCompound) one).removeTag("file");
         }
         channel.sendTo(new Resources(out), player);
@@ -388,15 +402,15 @@ public final class WorldPackSync {
     /** Server: what {@link Entries} holds now. */
     public static NBTTagCompound buildEntries() {
         NBTTagCompound root = new NBTTagCompound();
-        root.setTag("enchantments", com.exiledradio.backportcore.enchantment.ModernEnchantments.writeNumbers());
-        root.setTag("blocks", com.exiledradio.backportcore.supply.SuppliedBlocks.write());
+        root.setTag("enchantments", ModernEnchantments.writeNumbers());
+        root.setTag("blocks", SuppliedBlocks.write());
         return root;
     }
 
     /** Client, on the client thread. */
     public static void applyEntries(NBTTagCompound root) {
-        com.exiledradio.backportcore.enchantment.ModernEnchantments.readNumbers(root.getCompoundTag("enchantments"));
-        com.exiledradio.backportcore.supply.SuppliedBlocks.read(root.getCompoundTag("blocks"));
+        ModernEnchantments.readNumbers(root.getCompoundTag("enchantments"));
+        SuppliedBlocks.read(root.getCompoundTag("blocks"));
     }
 
     /** Client to server: the sync of this load is in. */
@@ -424,7 +438,7 @@ public final class WorldPackSync {
     public static final class SyncHandler implements IMessageHandler<Sync, IMessage> {
         @Override
         public IMessage onMessage(Sync message, MessageContext ctx) {
-            com.exiledradio.backportcore.datapack.client.WorldPackSyncClient.receive(message.root);
+            WorldPackSyncClient.receive(message.root);
             return null;
         }
     }
@@ -445,22 +459,22 @@ public final class WorldPackSync {
     public static final class Events {
         /** Before the join packet, which may name a pack's dimension: the client makes its world by this. */
         @SubscribeEvent
-        public void onConnection(net.minecraftforge.fml.common.network.FMLNetworkEvent.ServerConnectionFromClientEvent event) {
-            if (!(event.getHandler() instanceof net.minecraft.network.NetHandlerPlayServer)) {
+        public void onConnection(FMLNetworkEvent.ServerConnectionFromClientEvent event) {
+            if (!(event.getHandler() instanceof NetHandlerPlayServer)) {
                 return;
             }
-            EntityPlayerMP player = ((net.minecraft.network.NetHandlerPlayServer) event.getHandler()).player;
-            if (player != null && readsSince(player, WORLDS_SINCE) && com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.told()) {
-                channel.sendTo(new Worlds(com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.write()), player);
+            EntityPlayerMP player = ((NetHandlerPlayServer) event.getHandler()).player;
+            if (player != null && readsSince(player, WORLDS_SINCE) && PackWorlds.told()) {
+                channel.sendTo(new Worlds(PackWorlds.write()), player);
             }
         }
 
         /** The connections that have the entries: a player joins a world again when it respawns or changes dimension. */
-        private final Set<NetworkManager> told = Collections.newSetFromMap(new java.util.WeakHashMap<NetworkManager, Boolean>());
+        private final Set<NetworkManager> told = Collections.newSetFromMap(new WeakHashMap<NetworkManager, Boolean>());
 
         /** A joining player is put in its world, then gets its chunks, then is logged in: this is before the chunks. */
         @SubscribeEvent
-        public void onJoin(net.minecraftforge.event.entity.EntityJoinWorldEvent event) {
+        public void onJoin(EntityJoinWorldEvent event) {
             if (event.getWorld().isRemote || !(event.getEntity() instanceof EntityPlayerMP)) {
                 return;
             }

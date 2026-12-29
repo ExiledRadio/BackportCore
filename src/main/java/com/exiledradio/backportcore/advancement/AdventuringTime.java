@@ -7,6 +7,7 @@ import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.terrain.ModernGeneration;
 import com.exiledradio.backportcore.worldgen.UndergroundBiomes;
 
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonObject;
 import net.minecraft.advancements.Advancement;
@@ -281,7 +282,7 @@ public final class AdventuringTime {
     /** @return today's id of the biome a player stands in: the generator's 3D biome in a modern world, else the column's */
     public static String biomeAt(World world, BlockPos pos) {
         // Where packs make the world its chunks have every biome, and /fillbiome changes those.
-        String modern = com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.generator(world) != null ? null : ModernGeneration.biomeId(world, pos);
+        String modern = PackWorlds.generator(world) != null ? null : ModernGeneration.biomeId(world, pos);
         return modern != null ? modern : BiomeLocate.id(world.getBiome(pos));
     }
 

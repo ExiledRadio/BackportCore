@@ -1,10 +1,14 @@
 package com.exiledradio.backportcore.util;
 
+import com.exiledradio.backportcore.settings.Family;
+
+import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 
 import javax.annotation.Nullable;
 import java.io.File;
+import java.io.IOException;
 import java.net.URL;
 import java.net.URLDecoder;
 import java.security.CodeSource;
@@ -71,7 +75,7 @@ public final class ModOwner {
             instance = null;
         }
         return instance != null && instance.getClass().getName().startsWith("com.exiledradio.")
-                || "backportcore".equals(mod.getModId()) || com.exiledradio.backportcore.settings.Family.get(mod.getModId()) != null
+                || "backportcore".equals(mod.getModId()) || Family.get(mod.getModId()) != null
                 || "dtbackport".equals(mod.getModId());
     }
 
@@ -155,7 +159,7 @@ public final class ModOwner {
     private static File canonical(File f) {
         try {
             return f.getCanonicalFile();
-        } catch (java.io.IOException e) {
+        } catch (IOException e) {
             return f.getAbsoluteFile();
         }
     }
@@ -174,7 +178,7 @@ public final class ModOwner {
     @Nullable
     private static File sourceOfResource(String path) {
         try {
-            ClassLoader loader = net.minecraft.launchwrapper.Launch.classLoader;
+            ClassLoader loader = Launch.classLoader;
             if (loader == null) {
                 loader = ModOwner.class.getClassLoader();
             }

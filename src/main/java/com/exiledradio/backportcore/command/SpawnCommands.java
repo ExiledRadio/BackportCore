@@ -1,10 +1,12 @@
 package com.exiledradio.backportcore.command;
 
+import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
 import net.minecraft.command.CommandSetSpawnpoint;
 import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.command.server.CommandSetDefaultSpawnpoint;
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.network.play.server.SPacketSpawnPosition;
 import net.minecraft.server.MinecraftServer;
@@ -35,13 +37,13 @@ public final class SpawnCommands {
 
     /** The two rotation words, checked as 26.3's {@code RotationArgument} (relative to the command's own). */
     static void angle(ICommandSender sender, String yaw, String pitch) throws CommandException {
-        net.minecraft.entity.Entity self = sender.getCommandSenderEntity();
+        Entity self = sender.getCommandSenderEntity();
         parseDouble(self != null ? self.rotationYaw : 0.0, yaw);
         parseDouble(self != null ? self.rotationPitch : 0.0, pitch);
     }
 
     private static void parseDouble(double base, String word) throws CommandException {
-        net.minecraft.command.CommandBase.parseDouble(base, word, false);
+        CommandBase.parseDouble(base, word, false);
     }
 
     /** {@code /setworldspawn}. */

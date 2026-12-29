@@ -1,10 +1,14 @@
 package com.exiledradio.backportcore.datapack.component;
 
+import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
+import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
+import com.google.gson.stream.JsonReader;
 
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTPrimitive;
@@ -18,10 +22,15 @@ import net.minecraft.nbt.NBTTagIntArray;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.nbt.NBTTagLong;
 import net.minecraft.nbt.NBTTagLongArray;
+import net.minecraft.nbt.NBTTagShort;
 import net.minecraft.nbt.NBTTagString;
 import net.minecraftforge.common.util.Constants;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentTranslation;
+
+import java.io.StringReader;
+import java.math.BigDecimal;
+import java.util.Map;
 
 import javax.annotation.Nullable;
 
@@ -65,7 +74,7 @@ public final class Nbt {
             JsonArray a = new JsonArray();
             NBTTagList list = (NBTTagList) tag;
             for (int i = 0; i < list.tagCount(); i++) {
-                a.add(toJson(com.exiledradio.backportcore.mcfunction.nbt.Snbt.unwrap(list.get(i))));
+                a.add(toJson(Snbt.unwrap(list.get(i))));
             }
             return a;
         }
@@ -106,7 +115,7 @@ public final class Nbt {
             return new NBTTagByte(n.byteValue());
         }
         if (n instanceof Short) {
-            return new net.minecraft.nbt.NBTTagShort(n.shortValue());
+            return new NBTTagShort(n.shortValue());
         }
         if (n instanceof Integer) {
             return new NBTTagInt(n.intValue());
@@ -117,10 +126,10 @@ public final class Nbt {
         if (n instanceof Float) {
             return new NBTTagFloat(n.floatValue());
         }
-        java.math.BigDecimal d = new java.math.BigDecimal(text);
+        BigDecimal d = new BigDecimal(text);
         try {
             long l = d.longValueExact();
-            return l == (byte) l ? new NBTTagByte((byte) l) : l == (short) l ? new net.minecraft.nbt.NBTTagShort((short) l)
+            return l == (byte) l ? new NBTTagByte((byte) l) : l == (short) l ? new NBTTagShort((short) l)
                     : l == (int) l ? new NBTTagInt((int) l) : new NBTTagLong(l);
         } catch (ArithmeticException decimal) {
             return d.floatValue() == d.doubleValue() ? new NBTTagFloat(d.floatValue()) : new NBTTagDouble(d.doubleValue());
@@ -133,7 +142,7 @@ public final class Nbt {
             case Constants.NBT.TAG_BYTE:
                 return n.copy();
             case Constants.NBT.TAG_SHORT:
-                return new net.minecraft.nbt.NBTTagShort(n.getShort());
+                return new NBTTagShort(n.getShort());
             case Constants.NBT.TAG_INT:
                 return new NBTTagInt(n.getInt());
             case Constants.NBT.TAG_LONG:
@@ -179,7 +188,7 @@ public final class Nbt {
             return list;
         }
         NBTTagCompound c = new NBTTagCompound();
-        for (java.util.Map.Entry<String, JsonElement> en : e.getAsJsonObject().entrySet()) {
+        for (Map.Entry<String, JsonElement> en : e.getAsJsonObject().entrySet()) {
             c.setTag(en.getKey(), fromJson(en.getValue()));
         }
         return c;
@@ -251,12 +260,12 @@ public final class Nbt {
                 if (!json) {
                     return new Text(null, s);
                 }
-                com.google.gson.stream.JsonReader r = new com.google.gson.stream.JsonReader(new java.io.StringReader(s));
+                JsonReader r = new JsonReader(new StringReader(s));
                 r.setLenient(true);
-                c = com.exiledradio.backportcore.mcfunction.text.Texts.build(new com.google.gson.JsonParser().parse(r));
+                c = Texts.build(new JsonParser().parse(r));
             } else {
                 // with 1.19.4's fallback for a translation no mod or pack has
-                c = com.exiledradio.backportcore.mcfunction.text.Texts.build(e);
+                c = Texts.build(e);
             }
         } catch (RuntimeException ex) {
             return e.isJsonPrimitive() ? new Text(null, e.getAsString()) : null;

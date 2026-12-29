@@ -2,21 +2,25 @@ package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.GraphicsPreset;
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 import com.exiledradio.backportcore.presentation.VideoSections;
 import com.exiledradio.backportcore.presentation.option.CycleOption;
+import com.exiledradio.backportcore.presentation.option.OptionStore;
 import com.exiledradio.backportcore.presentation.option.PresentationOption;
 import com.exiledradio.backportcore.presentation.option.SliderOption;
 import com.exiledradio.backportcore.presentation.option.ToggleOption;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiOptionsRowList;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.client.settings.GameSettings;
+import net.minecraft.util.text.TextFormatting;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
@@ -24,6 +28,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import javax.annotation.Nullable;
 
 /**
  * 1.21.11's Video Settings on 1.12.2's screen ({@link VideoSections}): the rows of {@code GuiVideoSettings}' list
@@ -46,7 +52,7 @@ public final class VideoLayout {
 
     /** @return true when the newest installed version lays Video Settings out in sections */
     public static boolean active() {
-        return VanillaRevisions.videoSections(Presentation.newest(com.exiledradio.backportcore.presentation.LookArea.VIDEO));
+        return VanillaRevisions.videoSections(Presentation.newest(LookArea.VIDEO));
     }
 
     /** Builds the rows from the screen's entries ({@code entries} and {@code keys} in step). */
@@ -56,7 +62,7 @@ public final class VideoLayout {
 
     /** As {@link #rows(GuiScreen, List, List)}, with {@code fullscreen} (Fullscreen Resolution) the first row of Display. */
     public static List<GuiOptionsRowList.Row> rows(GuiScreen gui, List<GuiButton> entries, List<String> keys,
-                                                   @javax.annotation.Nullable GuiButton fullscreen) {
+                                                   @Nullable GuiButton fullscreen) {
         List<GuiOptionsRowList.Row> rows = new ArrayList<GuiOptionsRowList.Row>();
         int left = gui.width / 2 - 155;
         for (VideoSections.Section s : VideoSections.arrange(keys)) {
@@ -224,7 +230,7 @@ public final class VideoLayout {
         if (!active()) {
             return;
         }
-        if (com.exiledradio.backportcore.presentation.option.OptionStore.get(Presentation.CUTOUT_LEAVES.id()) == null) {
+        if (OptionStore.get(Presentation.CUTOUT_LEAVES.id()) == null) {
             Presentation.CUTOUT_LEAVES.set(mc.gameSettings.fancyGraphics);
         } else if (mc.gameSettings.fancyGraphics != Presentation.CUTOUT_LEAVES.get()) {
             mc.gameSettings.fancyGraphics = Presentation.CUTOUT_LEAVES.get();
@@ -246,10 +252,10 @@ public final class VideoLayout {
         @Override
         public void drawEntry(int slotIndex, int x, int y, int listWidth, int slotHeight, int mouseX, int mouseY, boolean isSelected, float partialTicks) {
             // 1.21.11's header text sits 4 pixels above the row below it; 26.3's is bold, underlined and centered.
-            net.minecraft.client.gui.FontRenderer font = Minecraft.getMinecraft().fontRenderer;
+            FontRenderer font = Minecraft.getMinecraft().fontRenderer;
             int top = y + slotHeight - 9 - 4 - 4;
             if (VanillaRevisions.centeredOptionHeaders()) {
-                String styled = net.minecraft.util.text.TextFormatting.BOLD + "" + net.minecraft.util.text.TextFormatting.UNDERLINE + this.text;
+                String styled = TextFormatting.BOLD + "" + TextFormatting.UNDERLINE + this.text;
                 GuiScreen screen = Minecraft.getMinecraft().currentScreen;
                 int center = screen != null ? screen.width / 2 : this.x + 155;
                 font.drawStringWithShadow(styled, center - font.getStringWidth(styled) / 2, top, 0xFFFFFF);

@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.enchantment;
 
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.loot.ModernLoot;
+import com.exiledradio.backportcore.structure.ModernItems;
 import com.exiledradio.backportcore.tag.Tags;
 
 import com.google.gson.JsonArray;
@@ -141,7 +142,7 @@ public final class EnchantmentDef {
         ItemStack want = ModernLoot.item(s, format);
         return !want.isEmpty() && want.getItem() == stack.getItem()
                 && (!want.getHasSubtypes() || want.getMetadata() == stack.getMetadata())
-                && com.exiledradio.backportcore.structure.ModernItems.sameEgg(want, stack);
+                && ModernItems.sameEgg(want, stack);
     }
 
     /** An enchantment holder set: {@code "#tag"}, one id, or a list of ids. */

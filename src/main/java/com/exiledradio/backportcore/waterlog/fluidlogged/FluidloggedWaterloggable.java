@@ -9,7 +9,9 @@ import git.jbredwards.fluidlogged_api.api.util.FluidloggedUtils;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.EnumActionResult;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fluids.Fluid;
 import net.minecraftforge.fluids.FluidRegistry;
@@ -61,8 +63,8 @@ public interface FluidloggedWaterloggable extends IFluidloggable {
     }
 
     @Override
-    default boolean canFluidFlow(@Nonnull net.minecraft.world.IBlockAccess world, @Nonnull BlockPos pos, @Nonnull IBlockState here,
-                                 @Nonnull net.minecraft.util.EnumFacing side) {
+    default boolean canFluidFlow(@Nonnull IBlockAccess world, @Nonnull BlockPos pos, @Nonnull IBlockState here,
+                                 @Nonnull EnumFacing side) {
         Boolean flows = ((Waterloggable) this).waterFlowsThrough(here, world, pos, side);
         return flows != null ? flows : IFluidloggable.super.canFluidFlow(world, pos, here, side);
     }

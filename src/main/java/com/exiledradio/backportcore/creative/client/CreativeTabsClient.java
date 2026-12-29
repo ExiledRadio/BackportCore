@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.creative.CreativePlacement;
 import com.exiledradio.backportcore.creative.CreativePlacement.Placement;
 import com.exiledradio.backportcore.creative.VanillaOrder;
 
+import net.minecraft.client.gui.GuiMainMenu;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
@@ -12,14 +13,21 @@ import net.minecraft.item.ItemMonsterPlacer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.client.event.GuiOpenEvent;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fml.common.Loader;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 import javax.annotation.Nullable;
 import java.io.File;
 import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -160,7 +168,7 @@ public final class CreativeTabsClient {
                 order[i] = i;
             }
             final List<Double> pk = pendingKeys;
-            java.util.Arrays.sort(order, Comparator.comparingDouble(i -> pk.get(i)));
+            Arrays.sort(order, Comparator.comparingDouble(i -> pk.get(i)));
             for (int idx : order) {
                 double key = pendingKeys.get(idx);
                 Placement p = pendingPlacements.get(idx);
@@ -198,7 +206,7 @@ public final class CreativeTabsClient {
                 order[i] = i;
             }
             // Stable: equal keys (the variants of one item, the stacks 26.3 does not list) keep their order.
-            java.util.Arrays.sort(order, Comparator.comparingDouble(i -> keys[i]));
+            Arrays.sort(order, Comparator.comparingDouble(i -> keys[i]));
             for (int i = 0; i < order.length; i++) {
                 items.set(start + i, stacks.get(order[i]));
             }
@@ -529,7 +537,7 @@ public final class CreativeTabsClient {
         ModernTabs.install();
         String file = System.getProperty(DUMP);
         if (file != null && !file.isEmpty()) {
-            net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new DumpAtTitle());
+            MinecraftForge.EVENT_BUS.register(new DumpAtTitle());
         }
     }
 
@@ -537,9 +545,9 @@ public final class CreativeTabsClient {
     public static final class DumpAtTitle {
         private boolean done;
 
-        @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
-        public void onGui(net.minecraftforge.client.event.GuiOpenEvent event) {
-            if (!this.done && event.getGui() instanceof net.minecraft.client.gui.GuiMainMenu) {
+        @SubscribeEvent
+        public void onGui(GuiOpenEvent event) {
+            if (!this.done && event.getGui() instanceof GuiMainMenu) {
                 this.done = true;
                 writeDump();
             }
@@ -550,7 +558,7 @@ public final class CreativeTabsClient {
         String file = System.getProperty(DUMP);
         File out = new File(file);
         try (PrintWriter w = new PrintWriter(out, StandardCharsets.UTF_8.name())) {
-            java.io.StringWriter text = new java.io.StringWriter();
+            StringWriter text = new StringWriter();
             dump(new PrintWriter(text));
             w.print(text);
             for (String line : text.toString().split("\r?\n")) {
@@ -662,10 +670,10 @@ public final class CreativeTabsClient {
         for (String m : missing) {
             w.println("  missing: " + m);
         }
-        if (net.minecraftforge.fml.common.Loader.isModLoaded("jei")) {
+        if (Loader.isModLoaded("jei")) {
             try {
                 Object registry = Class.forName("mezz.jei.Internal").getMethod("getIngredientRegistry").invoke(null);
-                java.util.Collection<?> all = (java.util.Collection<?>) registry.getClass()
+                Collection<?> all = (Collection<?>) registry.getClass()
                         .getMethod("getAllIngredients", Class.class).invoke(registry, ItemStack.class);
                 int found = 0;
                 Set<Item> seen = new HashSet<Item>();

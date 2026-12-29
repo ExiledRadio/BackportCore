@@ -1,7 +1,9 @@
 package com.exiledradio.backportcore.structure;
 
+import com.exiledradio.backportcore.BackportCore;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.Mirror;
@@ -91,7 +93,7 @@ public abstract class JigsawElement {
 
     /** @return the element as its pool file wrote it */
     public JsonObject json() {
-        return new com.google.gson.JsonParser().parse(this.json.toString()).getAsJsonObject();
+        return new JsonParser().parse(this.json.toString()).getAsJsonObject();
     }
 
     @Override
@@ -178,7 +180,7 @@ public abstract class JigsawElement {
             this.legacy = legacy;
             if (json.has("corner_constraint") && !cornersReported) {
                 cornersReported = true;
-                com.exiledradio.backportcore.BackportCore.LOGGER.warn("A structure piece ({}) has a corner_constraint (26.4), which "
+                BackportCore.LOGGER.warn("A structure piece ({}) has a corner_constraint (26.4), which "
                         + "asks the terrain's density functions: not supported, the piece is placed anywhere.", location);
             }
         }

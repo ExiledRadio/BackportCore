@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import com.exiledradio.backportcore.presentation.LookArea;
+import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.option.CycleOption;
 import com.exiledradio.backportcore.presentation.option.PresentationOption;
 import com.exiledradio.backportcore.presentation.option.SliderOption;
@@ -216,7 +218,7 @@ public final class OptionWidgets {
 
         /** 1.21.11 (25w41a): the knob follows the mouse and snaps to the nearest value when let go. */
         static boolean snapsOnRelease() {
-            return com.exiledradio.backportcore.presentation.Presentation.isAtLeast(com.exiledradio.backportcore.presentation.LookArea.OPTIONS, "1.21.11");
+            return Presentation.isAtLeast(LookArea.OPTIONS, "1.21.11");
         }
     }
 }

@@ -10,6 +10,7 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.World;
 import net.minecraft.world.gen.structure.StructureBoundingBox;
 
 import javax.annotation.Nullable;
@@ -192,7 +193,7 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
      * @return the pieces, start piece first; null when nothing can be placed (no pool, an empty pick, no such jigsaw)
      */
     @Nullable
-    public static List<GeneratedPiece> layout(net.minecraft.world.World world, ResourceLocation poolId, String target, int levels,
+    public static List<GeneratedPiece> layout(World world, ResourceLocation poolId, String target, int levels,
                                               BlockPos position) {
         JigsawPools.Pool pool = JigsawPools.pool(poolId);
         if (pool == null) {
@@ -250,7 +251,7 @@ public final class ModernJigsaw<P extends JigsawPiece & ModernJigsaw.Joined> {
      *
      * @return whether anything was placed
      */
-    public static boolean generate(net.minecraft.world.World world, ResourceLocation poolId, String target, int levels, BlockPos position,
+    public static boolean generate(World world, ResourceLocation poolId, String target, int levels, BlockPos position,
                                    boolean keepJigsaws) {
         ModernTemplate.forgetWorldTemplates();
         List<GeneratedPiece> pieces = layout(world, poolId, target, levels, position);

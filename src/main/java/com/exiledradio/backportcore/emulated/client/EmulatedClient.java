@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.block.statemap.StateMapperBase;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
+import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.client.registry.RenderingRegistry;
@@ -52,7 +53,7 @@ public final class EmulatedClient {
         }
         for (int level = 0; level < 16; level++) {
             ModelLoader.setCustomModelResourceLocation(item, level, new ModelResourceLocation(
-                    new net.minecraft.util.ResourceLocation(BackportCore.MOD_ID, String.format("light_%02d", level)), "inventory"));
+                    new ResourceLocation(BackportCore.MOD_ID, String.format("light_%02d", level)), "inventory"));
         }
         // Never drawn: one blockstate variant for every level.
         ModelLoader.setCustomStateMapper(EmulatedContent.light(), new StateMapperBase() {

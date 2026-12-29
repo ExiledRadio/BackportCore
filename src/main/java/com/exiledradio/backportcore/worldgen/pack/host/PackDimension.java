@@ -4,6 +4,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.minecraft.world.DimensionType;
 
+import java.util.Random;
+
 import javax.annotation.Nullable;
 
 /** A dimension the open world's packs describe: a new one, or one of the game's three made by a pack's files. */
@@ -79,7 +81,7 @@ public final class PackDimension {
     }
 
     /** The most light a monster may start in, sky light in it; -1 where the type doesn't say. */
-    int monsterLight(java.util.Random random) {
+    int monsterLight(Random random) {
         JsonElement e = this.type.get("monster_spawn_light_level");
         if (e == null) {
             return -1;

@@ -2,10 +2,12 @@ package com.exiledradio.backportcore.datapack.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.WorldPackSync;
+import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.recipebook.IRecipeShownListener;
 import net.minecraft.client.gui.recipebook.RecipeList;
+import net.minecraft.client.renderer.BannerTextures;
 import net.minecraft.client.util.RecipeBookClient;
 import net.minecraft.client.util.SearchTree;
 import net.minecraft.client.util.SearchTreeManager;
@@ -78,7 +80,7 @@ public final class WorldPackSyncClient {
                 return;
             }
             try {
-                com.exiledradio.backportcore.worldgen.pack.host.PackWorlds.read(root);
+                PackWorlds.read(root);
             } catch (RuntimeException e) {
                 BackportCore.LOGGER.error("The server's data packs' dimensions and biomes could not be registered here.", e);
             }
@@ -143,10 +145,10 @@ public final class WorldPackSyncClient {
     /** A data pack changed (or gave back) a banner pattern's picture: the banners' finished textures are made again. */
     public static void bannerPicturesChanged() {
         Minecraft.getMinecraft().addScheduledTask(() -> {
-            for (net.minecraft.client.renderer.BannerTextures.Cache cache : new net.minecraft.client.renderer.BannerTextures.Cache[] {
-                    net.minecraft.client.renderer.BannerTextures.BANNER_DESIGNS, net.minecraft.client.renderer.BannerTextures.SHIELD_DESIGNS}) {
+            for (BannerTextures.Cache cache : new BannerTextures.Cache[] {
+                    BannerTextures.BANNER_DESIGNS, BannerTextures.SHIELD_DESIGNS}) {
                 try {
-                    Map<?, ?> made = ObfuscationReflectionHelper.getPrivateValue(net.minecraft.client.renderer.BannerTextures.Cache.class, cache,
+                    Map<?, ?> made = ObfuscationReflectionHelper.getPrivateValue(BannerTextures.Cache.class, cache,
                             "field_187479_a");
                     made.clear();
                 } catch (RuntimeException e) {

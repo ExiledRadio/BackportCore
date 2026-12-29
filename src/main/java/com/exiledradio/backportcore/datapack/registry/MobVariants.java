@@ -4,9 +4,12 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.predicate.ModernPredicates;
 
+import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -442,9 +445,9 @@ public final class MobVariants {
         }
     }
 
-    static synchronized net.minecraft.nbt.NBTTagCompound writeInts() {
+    static synchronized NBTTagCompound writeInts() {
         loadInts();
-        net.minecraft.nbt.NBTTagCompound out = new net.minecraft.nbt.NBTTagCompound();
+        NBTTagCompound out = new NBTTagCompound();
         for (Map.Entry<String, Integer> e : ints.entrySet()) {
             out.setInteger(e.getKey(), e.getValue());
         }
@@ -452,7 +455,7 @@ public final class MobVariants {
     }
 
     /** Client: the server's numbers, or null to go back to this game folder's. */
-    static synchronized void readInts(@Nullable net.minecraft.nbt.NBTTagCompound tag) {
+    static synchronized void readInts(@Nullable NBTTagCompound tag) {
         remoteInts = tag != null;
         ints = null;
         if (tag != null) {
@@ -529,7 +532,7 @@ public final class MobVariants {
             return;
         }
         try (Reader r = new InputStreamReader(new FileInputStream(f), StandardCharsets.UTF_8)) {
-            JsonObject o = new com.google.gson.JsonParser().parse(r).getAsJsonObject();
+            JsonObject o = new JsonParser().parse(r).getAsJsonObject();
             for (Map.Entry<String, JsonElement> kind : o.entrySet()) {
                 for (Map.Entry<String, JsonElement> e : kind.getValue().getAsJsonObject().entrySet()) {
                     ints.put(kind.getKey() + " " + e.getKey(), e.getValue().getAsInt());
@@ -556,7 +559,7 @@ public final class MobVariants {
         File f = intsFile();
         f.getParentFile().mkdirs();
         try (Writer w = new OutputStreamWriter(new FileOutputStream(f), StandardCharsets.UTF_8)) {
-            new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(o, w);
+            new GsonBuilder().setPrettyPrinting().create().toJson(o, w);
         } catch (IOException e) {
             BackportCore.LOGGER.error("Could not write {}.", f, e);
         }

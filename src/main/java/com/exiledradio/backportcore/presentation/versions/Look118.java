@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.presentation.versions;
 
 import com.exiledradio.backportcore.presentation.Contribution;
+import com.exiledradio.backportcore.presentation.Feature;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.option.OptionScreen;
 import com.exiledradio.backportcore.presentation.option.ToggleOption;
@@ -74,7 +75,7 @@ public final class Look118 {
         HIDE_LIGHTNING_FLASHES.tooltip("options.hideLightningFlashes.tooltip");
         v118.option(HIDE_LIGHTNING_FLASHES.after(Presentation.MONOCHROME_LOGO.id()));
         // 1.18.2's Video Settings end with it (after FOV Effects): no anchor, so it goes last.
-        v118.option(AUTOSAVE_INDICATOR.feature(com.exiledradio.backportcore.presentation.Feature.AUTOSAVE_INDICATOR));
+        v118.option(AUTOSAVE_INDICATOR.feature(Feature.AUTOSAVE_INDICATOR));
         // 1.18.1's fog and 1.18.2's F3 rows are client steps (client.Look118Client).
     }
 

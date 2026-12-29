@@ -12,6 +12,8 @@ import net.minecraft.client.model.PositionTextureVertex;
 import net.minecraft.client.model.TexturedQuad;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.ITextureObject;
+import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.client.resources.IResource;
 import net.minecraft.entity.Entity;
 import net.minecraft.inventory.EntityEquipmentSlot;
@@ -24,15 +26,22 @@ import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
+import org.lwjgl.opengl.GL11;
+
 import javax.annotation.Nullable;
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Field;
+import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.WeakHashMap;
 
 /**
@@ -109,7 +118,7 @@ final class ProjectedTrim {
         int texels;
     }
 
-    private static final java.util.Set<String> REPORTED = new java.util.HashSet<String>();
+    private static final Set<String> REPORTED = new HashSet<String>();
 
     /**
      * Draws the trim over the armor just drawn: the model it was drawn with, posed and showing only this slot's parts,
@@ -210,9 +219,9 @@ final class ProjectedTrim {
 
     /** Each piece's texture as its layer really bound it (item, damage and slot to the texture), found once. */
     private static final Map<String, ResourceLocation> BOUND = new HashMap<String, ResourceLocation>();
-    private static final java.util.Set<String> LOOKED = new java.util.HashSet<String>();
+    private static final Set<String> LOOKED = new HashSet<String>();
     @Nullable
-    private static java.lang.reflect.Field textures;
+    private static Field textures;
 
     private static String boundKey(ItemStack stack, EntityEquipmentSlot slot) {
         return stack.getItem().getRegistryName() + "@" + stack.getMetadata() + "/" + slot.getName();
@@ -228,15 +237,15 @@ final class ProjectedTrim {
         if (!LOOKED.add(key)) {
             return;
         }
-        int id = org.lwjgl.opengl.GL11.glGetInteger(org.lwjgl.opengl.GL11.GL_TEXTURE_BINDING_2D);
+        int id = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         try {
             if (textures == null) {
-                textures = ObfuscationReflectionHelper.findField(net.minecraft.client.renderer.texture.TextureManager.class, "field_110585_a");
+                textures = ObfuscationReflectionHelper.findField(TextureManager.class, "field_110585_a");
             }
             @SuppressWarnings("unchecked")
-            Map<ResourceLocation, net.minecraft.client.renderer.texture.ITextureObject> map =
-                    (Map<ResourceLocation, net.minecraft.client.renderer.texture.ITextureObject>) textures.get(Minecraft.getMinecraft().getTextureManager());
-            for (Map.Entry<ResourceLocation, net.minecraft.client.renderer.texture.ITextureObject> e : map.entrySet()) {
+            Map<ResourceLocation, ITextureObject> map =
+                    (Map<ResourceLocation, ITextureObject>) textures.get(Minecraft.getMinecraft().getTextureManager());
+            for (Map.Entry<ResourceLocation, ITextureObject> e : map.entrySet()) {
                 if (e.getValue() != null && e.getValue().getGlTextureId() == id) {
                     BOUND.put(key, e.getKey());
                     return;
@@ -274,7 +283,7 @@ final class ProjectedTrim {
         if (out != null) {
             return out;
         }
-        out = new java.util.IdentityHashMap<ModelRenderer, String>();
+        out = new IdentityHashMap<ModelRenderer, String>();
         out.put(m.bipedHead, "head");
         out.put(m.bipedHeadwear, "headwear");
         out.put(m.bipedBody, "body");
@@ -283,8 +292,8 @@ final class ProjectedTrim {
         out.put(m.bipedRightLeg, "rightLeg");
         out.put(m.bipedLeftLeg, "leftLeg");
         for (Class<?> c = m.getClass(); c != null && c != ModelBiped.class && c != Object.class; c = c.getSuperclass()) {
-            for (java.lang.reflect.Field f : c.getDeclaredFields()) {
-                if (!ModelRenderer.class.isAssignableFrom(f.getType()) || java.lang.reflect.Modifier.isStatic(f.getModifiers())) {
+            for (Field f : c.getDeclaredFields()) {
+                if (!ModelRenderer.class.isAssignableFrom(f.getType()) || Modifier.isStatic(f.getModifiers())) {
                     continue;
                 }
                 try {

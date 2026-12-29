@@ -1,13 +1,16 @@
 package com.exiledradio.backportcore.presentation;
 
 import com.exiledradio.backportcore.presentation.option.PresentationOption;
+import com.exiledradio.backportcore.presentation.option.ToggleOption;
 
 import net.minecraft.util.ResourceLocation;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * What one installed version brings to the look of the game: get it with {@link Presentation#version(String)}
@@ -40,7 +43,7 @@ public final class Contribution {
     final List<Integer> debugRemoves = new ArrayList<Integer>();
     final List<VersionedDefaults.Entry> defaults = new ArrayList<VersionedDefaults.Entry>();
     final List<PresentationOption> options = new ArrayList<PresentationOption>();
-    final java.util.Map<String, ResourceLocation> assets = new java.util.LinkedHashMap<String, ResourceLocation>();
+    final Map<String, ResourceLocation> assets = new LinkedHashMap<String, ResourceLocation>();
     final List<ResourceLocation> texts = new ArrayList<ResourceLocation>();
     @Nullable
     ResourceLocation accessibilityIcon;
@@ -49,7 +52,7 @@ public final class Contribution {
     @Nullable
     ResourceLocation creativeOrder;
     @Nullable
-    com.exiledradio.backportcore.presentation.option.ToggleOption commandSuggestions;
+    ToggleOption commandSuggestions;
     @Nullable
     SuggestionLook suggestionLook;
     @Nullable
@@ -250,7 +253,7 @@ public final class Contribution {
      * {@code action} on the client, with no screen open. {@code helpKey} is its line in the F3+Q list (null for none, since 1.3.2; a lang
      * key, as vanilla's {@code "debug.copy_location.help"}). A key vanilla 1.12.2 already has is replaced.
      */
-    public Contribution debugKey(int keyCode, @javax.annotation.Nullable String helpKey, DebugKeys.Action action) {
+    public Contribution debugKey(int keyCode, @Nullable String helpKey, DebugKeys.Action action) {
         this.debugAdds.add(new DebugKeys.Key(keyCode, helpKey, action));
         return this;
     }
@@ -264,8 +267,8 @@ public final class Contribution {
     // ---- Vanilla assets and text ----
 
     /** @return the vanilla assets this version replaces, by path under {@code assets/minecraft/} (since Core 1.3.0) */
-    public java.util.Map<String, ResourceLocation> replacedAssets() {
-        return java.util.Collections.unmodifiableMap(this.assets);
+    public Map<String, ResourceLocation> replacedAssets() {
+        return Collections.unmodifiableMap(this.assets);
     }
 
     /**
@@ -358,7 +361,7 @@ public final class Contribution {
      * "Command Suggestions" option (Chat Settings); off, the list shows only on Tab. Register the option with
      * {@link #option} too. Client side; works on any server.
      */
-    public Contribution commandSuggestions(com.exiledradio.backportcore.presentation.option.ToggleOption autoSuggest) {
+    public Contribution commandSuggestions(ToggleOption autoSuggest) {
         this.commandSuggestions = autoSuggest;
         return this;
     }

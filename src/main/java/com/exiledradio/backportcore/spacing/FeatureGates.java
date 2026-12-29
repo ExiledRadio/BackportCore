@@ -4,12 +4,16 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.asm.FeatureGateTargets;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraft.world.chunk.Chunk;
 
+import java.lang.reflect.Field;
 import java.util.ArrayDeque;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import javax.annotation.Nullable;
 
 /**
  * Gates single {@code WorldGenerator} features of other mods, for a mod whose one world generator builds many
@@ -103,8 +107,8 @@ public final class FeatureGates {
         return t;
     }
 
-    @javax.annotation.Nullable
-    private static java.lang.reflect.Field populating;
+    @Nullable
+    private static Field populating;
     private static boolean populatingMissing;
 
     /** Forge's {@code Chunk.populating}, set while a chunk is populated; true when it cannot be read. */
@@ -114,7 +118,7 @@ public final class FeatureGates {
         }
         try {
             if (populating == null) {
-                java.lang.reflect.Field f = net.minecraft.world.chunk.Chunk.class.getDeclaredField("populating");
+                Field f = Chunk.class.getDeclaredField("populating");
                 f.setAccessible(true);
                 populating = f;
             }

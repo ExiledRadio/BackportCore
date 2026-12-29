@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.client.modernpacks.ModernPack;
 import com.exiledradio.backportcore.client.modernpacks.ModernPacks;
 import com.exiledradio.backportcore.util.ResourceIds;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -19,6 +20,7 @@ import org.lwjgl.opengl.GL20;
 import javax.annotation.Nullable;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
@@ -41,7 +43,7 @@ public final class PackEffects {
     /** Id to a resource pack's file for it, or null. */
     private static final Map<String, Source> SOURCES = new HashMap<String, Source>();
     /** The game's own. */
-    private static final Set<String> FIVE = Collections.unmodifiableSet(new TreeSet<String>(java.util.Arrays.asList("minecraft:blur", "minecraft:creeper",
+    private static final Set<String> FIVE = Collections.unmodifiableSet(new TreeSet<String>(Arrays.asList("minecraft:blur", "minecraft:creeper",
             "minecraft:entity_outline", "minecraft:invert", "minecraft:spider")));
     private static final Frame FRAME = new Frame();
 
@@ -130,7 +132,7 @@ public final class PackEffects {
         try {
             JsonObject root = new JsonParser().parse(text).getAsJsonObject();
             ChainFile c = ChainFile.read(id, root, format, new ShaderFiles(Minecraft.getMinecraft().getResourceManager()));
-            for (com.google.gson.JsonElement p : root.getAsJsonArray("passes")) {
+            for (JsonElement p : root.getAsJsonArray("passes")) {
                 if (changed.contains("minecraft:" + p.getAsJsonObject().get("name").getAsString() + ".json")) {
                     return true;
                 }

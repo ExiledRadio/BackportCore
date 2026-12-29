@@ -1,19 +1,31 @@
 package com.exiledradio.backportcore.waterlog.builtin;
 
+import com.exiledradio.backportcore.waterlog.WaterloggingEvent;
+
+import net.minecraft.block.BlockDispenser;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.dispenser.BehaviorDefaultDispenseItem;
+import net.minecraft.dispenser.IBehaviorDispenseItem;
+import net.minecraft.dispenser.IBlockSource;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.tileentity.TileEntityDispenser;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.init.Items;
 import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RayTraceResult;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 import net.minecraftforge.event.entity.player.FillBucketEvent;
 import net.minecraftforge.fml.common.eventhandler.Event;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+
+import javax.annotation.Nullable;
 
 /**
  * Buckets and kept water, as 1.13 and later: an empty bucket on a block holding water takes it (not from a block that
@@ -38,7 +50,7 @@ public final class WaterBuckets {
             // The water in a block's open part (above a closed trapdoor): 1.12.2's ray passes through to the block
             // behind, where 26.3's bucket stops at the water itself.
             EnumFacing side = hit != null && hit.typeOfHit == RayTraceResult.Type.BLOCK ? hit.sideHit : EnumFacing.UP;
-            hit = new RayTraceResult(new net.minecraft.util.math.Vec3d(keptOnRay), side, keptOnRay);
+            hit = new RayTraceResult(new Vec3d(keptOnRay), side, keptOnRay);
         }
         if (hit == null || hit.typeOfHit != RayTraceResult.Type.BLOCK) {
             return;
@@ -64,7 +76,7 @@ public final class WaterBuckets {
                 event.setCanceled(true);
                 return;
             }
-            if (!com.exiledradio.backportcore.waterlog.WaterloggingEvent.drain(world, pos, state, com.exiledradio.backportcore.waterlog.WaterloggingEvent.Cause.BUCKET, player)) {
+            if (!WaterloggingEvent.drain(world, pos, state, WaterloggingEvent.Cause.BUCKET, player)) {
                 event.setCanceled(true);
                 return;
             }
@@ -82,7 +94,7 @@ public final class WaterBuckets {
             event.setResult(Event.Result.ALLOW);
         } else if (stack.getItem() == Items.WATER_BUCKET && !world.provider.doesWaterVaporize()
                 && Backend.INSTANCE.canHoldWater(state, world, pos)) {
-            if (!com.exiledradio.backportcore.waterlog.WaterloggingEvent.fill(world, pos, state, com.exiledradio.backportcore.waterlog.WaterloggingEvent.Cause.BUCKET, player)) {
+            if (!WaterloggingEvent.fill(world, pos, state, WaterloggingEvent.Cause.BUCKET, player)) {
                 event.setCanceled(true);
                 return;
             }
@@ -99,17 +111,17 @@ public final class WaterBuckets {
      * The first block along the empty bucket's ray (as {@code Item.rayTrace} aims it) that keeps water, before
      * whatever vanilla's ray hit; null if none. A block keeping water counts as full of it, as 26.3's fluid shapes do.
      */
-    @javax.annotation.Nullable
-    static BlockPos keptOnRay(World world, @javax.annotation.Nullable EntityPlayer player, @javax.annotation.Nullable RayTraceResult hit) {
+    @Nullable
+    static BlockPos keptOnRay(World world, @Nullable EntityPlayer player, @Nullable RayTraceResult hit) {
         if (player == null) {
             return null;
         }
-        net.minecraft.util.math.Vec3d eyes = new net.minecraft.util.math.Vec3d(player.posX, player.posY + player.getEyeHeight(), player.posZ);
-        float yawCos = net.minecraft.util.math.MathHelper.cos(-player.rotationYaw * 0.017453292F - (float) Math.PI);
-        float yawSin = net.minecraft.util.math.MathHelper.sin(-player.rotationYaw * 0.017453292F - (float) Math.PI);
-        float pitchCos = -net.minecraft.util.math.MathHelper.cos(-player.rotationPitch * 0.017453292F);
-        float pitchSin = net.minecraft.util.math.MathHelper.sin(-player.rotationPitch * 0.017453292F);
-        net.minecraft.util.math.Vec3d look = new net.minecraft.util.math.Vec3d(yawSin * pitchCos, pitchSin, yawCos * pitchCos);
+        Vec3d eyes = new Vec3d(player.posX, player.posY + player.getEyeHeight(), player.posZ);
+        float yawCos = MathHelper.cos(-player.rotationYaw * 0.017453292F - (float) Math.PI);
+        float yawSin = MathHelper.sin(-player.rotationYaw * 0.017453292F - (float) Math.PI);
+        float pitchCos = -MathHelper.cos(-player.rotationPitch * 0.017453292F);
+        float pitchSin = MathHelper.sin(-player.rotationPitch * 0.017453292F);
+        Vec3d look = new Vec3d(yawSin * pitchCos, pitchSin, yawCos * pitchCos);
         double reach = player.getEntityAttribute(EntityPlayer.REACH_DISTANCE).getAttributeValue();
         double limit = hit != null && hit.typeOfHit == RayTraceResult.Type.BLOCK ? Math.min(reach, hit.hitVec.distanceTo(eyes) + 0.01D) : reach;
         BlockPos last = null;
@@ -133,32 +145,32 @@ public final class WaterBuckets {
      * behavior that was registered before (vanilla's, or another mod's).
      */
     static void registerDispense() {
-        final net.minecraft.dispenser.IBehaviorDispenseItem empty =
-                net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.BUCKET);
-        final net.minecraft.dispenser.IBehaviorDispenseItem full =
-                net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.WATER_BUCKET);
-        net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.BUCKET, new Dispense(empty, false));
-        net.minecraft.block.BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.WATER_BUCKET, new Dispense(full, true));
+        final IBehaviorDispenseItem empty =
+                BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.BUCKET);
+        final IBehaviorDispenseItem full =
+                BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.WATER_BUCKET);
+        BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.BUCKET, new Dispense(empty, false));
+        BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.WATER_BUCKET, new Dispense(full, true));
     }
 
-    static final class Dispense implements net.minecraft.dispenser.IBehaviorDispenseItem {
-        private final net.minecraft.dispenser.IBehaviorDispenseItem before;
+    static final class Dispense implements IBehaviorDispenseItem {
+        private final IBehaviorDispenseItem before;
         private final boolean water;
 
-        Dispense(net.minecraft.dispenser.IBehaviorDispenseItem before, boolean water) {
+        Dispense(IBehaviorDispenseItem before, boolean water) {
             this.before = before;
             this.water = water;
         }
 
         @Override
-        public ItemStack dispense(net.minecraft.dispenser.IBlockSource source, ItemStack stack) {
+        public ItemStack dispense(IBlockSource source, ItemStack stack) {
             World world = source.getWorld();
-            BlockPos pos = source.getBlockPos().offset(source.getBlockState().getValue(net.minecraft.block.BlockDispenser.FACING));
+            BlockPos pos = source.getBlockPos().offset(source.getBlockState().getValue(BlockDispenser.FACING));
             IBlockState state = world.getBlockState(pos);
             if (BuiltinWater.active() && Holders.holds(state.getBlock())) {
                 boolean kept = BuiltinWater.kept(world, pos);
                 if (!this.water && kept && bucketable(state)) {
-                    if (!com.exiledradio.backportcore.waterlog.WaterloggingEvent.drain(world, pos, state, com.exiledradio.backportcore.waterlog.WaterloggingEvent.Cause.DISPENSER, null)) {
+                    if (!WaterloggingEvent.drain(world, pos, state, WaterloggingEvent.Cause.DISPENSER, null)) {
                         return stack;
                     }
                     Backend.INSTANCE.setWater(world, pos, false, 11);
@@ -167,14 +179,14 @@ public final class WaterBuckets {
                     if (stack.isEmpty()) {
                         return new ItemStack(Items.WATER_BUCKET);
                     }
-                    if (((net.minecraft.tileentity.TileEntityDispenser) source.getBlockTileEntity())
+                    if (((TileEntityDispenser) source.getBlockTileEntity())
                             .addItemStack(new ItemStack(Items.WATER_BUCKET)) < 0) {
-                        new net.minecraft.dispenser.BehaviorDefaultDispenseItem().dispense(source, new ItemStack(Items.WATER_BUCKET));
+                        new BehaviorDefaultDispenseItem().dispense(source, new ItemStack(Items.WATER_BUCKET));
                     }
                     return stack;
                 }
                 if (this.water && !kept && !world.provider.doesWaterVaporize() && Backend.INSTANCE.canHoldWater(state, world, pos)) {
-                    if (!com.exiledradio.backportcore.waterlog.WaterloggingEvent.fill(world, pos, state, com.exiledradio.backportcore.waterlog.WaterloggingEvent.Cause.DISPENSER, null)) {
+                    if (!WaterloggingEvent.fill(world, pos, state, WaterloggingEvent.Cause.DISPENSER, null)) {
                         return stack;
                     }
                     Backend.INSTANCE.setWater(world, pos, true, 11);
@@ -193,10 +205,10 @@ public final class WaterBuckets {
         }
 
         /** The dispenser's click and smoke, as vanilla's bucket behaviors make them. */
-        private static void effects(net.minecraft.dispenser.IBlockSource source) {
+        private static void effects(IBlockSource source) {
             source.getWorld().playEvent(1000, source.getBlockPos(), 0);
             source.getWorld().playEvent(2000, source.getBlockPos(),
-                    source.getBlockState().getValue(net.minecraft.block.BlockDispenser.FACING).getIndex());
+                    source.getBlockState().getValue(BlockDispenser.FACING).getIndex());
         }
     }
 
@@ -208,7 +220,7 @@ public final class WaterBuckets {
         if (!Holders.required(state)) {
             return true;
         }
-        net.minecraft.util.ResourceLocation name = state.getBlock().getRegistryName();
+        ResourceLocation name = state.getBlock().getRegistryName();
         return name != null && "bubble_column".equals(name.getPath());
     }
 

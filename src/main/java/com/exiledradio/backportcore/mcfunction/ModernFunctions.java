@@ -2,23 +2,45 @@ package com.exiledradio.backportcore.mcfunction;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.advancement.PackAdvancements;
+import com.exiledradio.backportcore.brigadier.ParseResults;
+import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
+import com.exiledradio.backportcore.brigadier.suggestion.Suggestion;
+import com.exiledradio.backportcore.brigadier.suggestion.Suggestions;
+import com.exiledradio.backportcore.datapack.PackFolders;
 import com.exiledradio.backportcore.datapack.PackRepository;
+import com.exiledradio.backportcore.datapack.component.CommandComponents;
+import com.exiledradio.backportcore.mcfunction.arg.Objectives;
+import com.exiledradio.backportcore.mcfunction.cmd.BossbarCommands;
+import com.exiledradio.backportcore.mcfunction.cmd.TimeCommands;
+import com.exiledradio.backportcore.structure.DataPacks;
 
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
+import net.minecraft.command.CommandResultStats;
 import net.minecraft.command.ICommand;
 import net.minecraft.command.ICommandSender;
+import net.minecraft.scoreboard.IScoreCriteria;
+import net.minecraft.scoreboard.ScoreObjective;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.event.entity.player.AdvancementEvent;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import net.minecraftforge.fml.relauncher.Side;
 
 import javax.annotation.Nullable;
+import java.lang.ref.WeakReference;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Where pack functions meet the game: the engine starts once every mod's commands are registered, packs' functions
@@ -45,7 +67,7 @@ public final class ModernFunctions {
             // An enchantment's run_function (Phase 6b) through this engine.
             EffectFunctions.install();
             // Item components in commands through Phase 5's codec.
-            com.exiledradio.backportcore.datapack.component.CommandComponents.install();
+            CommandComponents.install();
         }
         ModernStats.preInit();
         MinecraftForge.EVENT_BUS.register(new ModernFunctions.Ticker());
@@ -53,8 +75,8 @@ public final class ModernFunctions {
         ScoreSync.init();
         // 26.3's /posteffect: the player's list reaches the client (PostEffects, client.PostEffectsClient).
         PostEffects.init();
-        net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(new ScoreSync.Events());
-        MinecraftForge.EVENT_BUS.register(new com.exiledradio.backportcore.mcfunction.cmd.BossbarCommands.Events());
+        FMLCommonHandler.instance().bus().register(new ScoreSync.Events());
+        MinecraftForge.EVENT_BUS.register(new BossbarCommands.Events());
     }
 
     /** Registers the chat commands; the engine itself waits for {@link #serverStarted}, when other mods' commands exist. */
@@ -85,7 +107,7 @@ public final class ModernFunctions {
         Functions.stop();
         Engine.stop();
         ForcedChunks.serverStopped();
-        com.exiledradio.backportcore.mcfunction.cmd.BossbarCommands.serverStopped();
+        BossbarCommands.serverStopped();
         ScoreSync.serverStopped();
     }
 
@@ -98,12 +120,12 @@ public final class ModernFunctions {
      */
     public static final class Ticker {
         /** The server and tick the functions last ran in. */
-        private java.lang.ref.WeakReference<MinecraftServer> ranServer = new java.lang.ref.WeakReference<MinecraftServer>(null);
+        private WeakReference<MinecraftServer> ranServer = new WeakReference<MinecraftServer>(null);
         private int ranTick;
 
-        @SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.HIGHEST)
+        @SubscribeEvent(priority = EventPriority.HIGHEST)
         public void worldTick(TickEvent.WorldTickEvent event) {
-            if (event.phase == TickEvent.Phase.START && event.side == net.minecraftforge.fml.relauncher.Side.SERVER) {
+            if (event.phase == TickEvent.Phase.START && event.side == Side.SERVER) {
                 runOnce();
             }
         }
@@ -124,14 +146,14 @@ public final class ModernFunctions {
             if (e == null || e.server() == ranServer.get() && e.server().getTickCounter() == ranTick) {
                 return;
             }
-            ranServer = new java.lang.ref.WeakReference<MinecraftServer>(e.server());
+            ranServer = new WeakReference<MinecraftServer>(e.server());
             ranTick = e.server().getTickCounter();
             run(e);
         }
 
         private static void run(Engine e) {
             Functions f = Functions.get();
-            com.exiledradio.backportcore.mcfunction.cmd.TimeCommands.tick(e.server());
+            TimeCommands.tick(e.server());
             if (f != null) {
                 try {
                     f.tick(e, e.server());
@@ -144,11 +166,11 @@ public final class ModernFunctions {
 
     /** A pack advancement's reward function, run as and at the player at permission level 2, as today's game does. */
     public static final class Rewards {
-        private static final java.util.Set<ResourceLocation> MISSING_REWARDS = java.util.concurrent.ConcurrentHashMap.newKeySet();
+        private static final Set<ResourceLocation> MISSING_REWARDS = ConcurrentHashMap.newKeySet();
 
         @SubscribeEvent
-        public void done(net.minecraftforge.event.entity.player.AdvancementEvent event) {
-            ResourceLocation fn = com.exiledradio.backportcore.advancement.PackAdvancements.REWARD_FUNCTIONS.get(event.getAdvancement().getId());
+        public void done(AdvancementEvent event) {
+            ResourceLocation fn = PackAdvancements.REWARD_FUNCTIONS.get(event.getAdvancement().getId());
             Engine e = Engine.get();
             Functions f = Functions.get();
             if (fn == null || e == null || f == null || event.getEntityPlayer().world.isRemote) {
@@ -164,7 +186,7 @@ public final class ModernFunctions {
             }
             try {
                 Exec.call(e, mf, Source.entity(event.getEntityPlayer(), Functions.LEVEL), null);
-            } catch (com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException | RuntimeException ex) {
+            } catch (CommandSyntaxException | RuntimeException ex) {
                 BackportCore.LOGGER.error("Reward function {} of advancement {} failed: {}", fn, event.getAdvancement().getId(), ex.getMessage());
             }
         }
@@ -202,7 +224,7 @@ public final class ModernFunctions {
             Functions f = Functions.get();
             if (args.length >= 1 && e != null && f != null && isPackFunction(f, args[0])) {
                 int r = e.run(Source.of(sender), "function " + String.join(" ", args));
-                sender.setCommandStat(net.minecraft.command.CommandResultStats.Type.QUERY_RESULT, r);
+                sender.setCommandStat(CommandResultStats.Type.QUERY_RESULT, r);
                 return;
             }
             if (vanilla == null) {
@@ -213,10 +235,10 @@ public final class ModernFunctions {
 
         @Override
         public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos pos) {
-            List<String> base = vanilla == null ? new java.util.ArrayList<String>() : new java.util.ArrayList<String>(vanilla.getTabCompletions(server, sender, args, pos));
+            List<String> base = vanilla == null ? new ArrayList<String>() : new ArrayList<String>(vanilla.getTabCompletions(server, sender, args, pos));
             Functions f = Functions.get();
             if (args.length == 1 && f != null) {
-                java.util.List<String> ids = new java.util.ArrayList<String>();
+                List<String> ids = new ArrayList<String>();
                 for (ResourceLocation id : f.functionIds()) {
                     ids.add(id.toString());
                 }
@@ -266,12 +288,12 @@ public final class ModernFunctions {
 
         @Override
         public void execute(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
-            com.exiledradio.backportcore.datapack.PackFolders.once(() -> reload(server, sender, args));
+            PackFolders.once(() -> reload(server, sender, args));
         }
 
         private void reload(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
             PackRepository.reload();
-            com.exiledradio.backportcore.structure.DataPacks.scanDropIns();
+            DataPacks.scanDropIns();
             if (vanilla != null) {
                 vanilla.execute(server, sender, args);
             } else {
@@ -318,7 +340,7 @@ public final class ModernFunctions {
                 throw new CommandException("Pack functions are off (dataPacks.functions).");
             }
             int r = e.run(Source.of(sender), String.join(" ", args));
-            sender.setCommandStat(net.minecraft.command.CommandResultStats.Type.QUERY_RESULT, r);
+            sender.setCommandStat(CommandResultStats.Type.QUERY_RESULT, r);
         }
 
         @Override
@@ -329,10 +351,10 @@ public final class ModernFunctions {
             }
             String line = String.join(" ", args);
             try {
-                com.exiledradio.backportcore.brigadier.ParseResults<Source> p = e.dispatcher().parse(line, Source.of(sender));
-                com.exiledradio.backportcore.brigadier.suggestion.Suggestions s = e.dispatcher().getCompletionSuggestions(p).get();
-                List<String> out = new java.util.ArrayList<String>();
-                for (com.exiledradio.backportcore.brigadier.suggestion.Suggestion one : s.getList()) {
+                ParseResults<Source> p = e.dispatcher().parse(line, Source.of(sender));
+                Suggestions s = e.dispatcher().getCompletionSuggestions(p).get();
+                List<String> out = new ArrayList<String>();
+                for (Suggestion one : s.getList()) {
                     out.add(one.getText());
                 }
                 return out;
@@ -371,16 +393,16 @@ public final class ModernFunctions {
                 throw new CommandException("commands.trigger.usage");
             }
             int r = e.run(Source.of(sender), "trigger " + String.join(" ", args));
-            sender.setCommandStat(net.minecraft.command.CommandResultStats.Type.QUERY_RESULT, r);
+            sender.setCommandStat(CommandResultStats.Type.QUERY_RESULT, r);
         }
 
         @Override
         public List<String> getTabCompletions(MinecraftServer server, ICommandSender sender, String[] args, @Nullable BlockPos pos) {
             if (args.length == 1) {
-                java.util.List<String> names = new java.util.ArrayList<String>();
-                for (net.minecraft.scoreboard.ScoreObjective o : server.getWorld(0).getScoreboard().getScoreObjectives()) {
-                    if (o.getCriteria() == net.minecraft.scoreboard.IScoreCriteria.TRIGGER) {
-                        names.add(com.exiledradio.backportcore.mcfunction.arg.Objectives.name(o));
+                List<String> names = new ArrayList<String>();
+                for (ScoreObjective o : server.getWorld(0).getScoreboard().getScoreObjectives()) {
+                    if (o.getCriteria() == IScoreCriteria.TRIGGER) {
+                        names.add(Objectives.name(o));
                     }
                 }
                 return getListOfStringsMatchingLastWord(args, names);
@@ -416,7 +438,7 @@ public final class ModernFunctions {
                 throw new CommandException(getUsage(sender));
             }
             int r = e.run(Source.of(sender), "posteffect " + String.join(" ", args));
-            sender.setCommandStat(net.minecraft.command.CommandResultStats.Type.QUERY_RESULT, r);
+            sender.setCommandStat(CommandResultStats.Type.QUERY_RESULT, r);
         }
 
         @Override
@@ -428,7 +450,7 @@ public final class ModernFunctions {
                 return getListOfStringsMatchingLastWord(args, server.getOnlinePlayerNames());
             }
             if (args.length == 3 && ("add".equals(args[0]) || "remove".equals(args[0]))) {
-                List<ResourceLocation> ids = new java.util.ArrayList<ResourceLocation>();
+                List<ResourceLocation> ids = new ArrayList<ResourceLocation>();
                 for (String id : PostEffects.known(sender.getCommandSenderEntity())) {
                     ids.add(new ResourceLocation(id));
                 }

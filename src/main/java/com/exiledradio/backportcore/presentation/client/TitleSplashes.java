@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.presentation.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.Contribution;
+import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.Splashes;
 
@@ -46,7 +47,7 @@ public final class TitleSplashes {
 
     /** The title screen was just made: pick its splash from the pool. */
     static void pick(GuiMainMenu menu) {
-        List<Contribution> installed = Presentation.installed(com.exiledradio.backportcore.presentation.LookArea.SPLASHES);
+        List<Contribution> installed = Presentation.installed(LookArea.SPLASHES);
         if (!Splashes.changed(installed)) {
             return;
         }

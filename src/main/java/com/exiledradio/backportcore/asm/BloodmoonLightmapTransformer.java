@@ -1,15 +1,19 @@
 package com.exiledradio.backportcore.asm;
 
+import java.lang.reflect.Proxy;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 import net.minecraft.launchwrapper.IClassTransformer;
+import net.minecraft.launchwrapper.Launch;
+import net.minecraftforge.fml.common.Loader;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldInsnNode;
+import org.objectweb.asm.tree.FrameNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
@@ -62,7 +66,7 @@ public final class BloodmoonLightmapTransformer implements IClassTransformer {
             Class<?> delegate = Class.forName(FOUNDATION, false, BloodmoonLightmapTransformer.class.getClassLoader());
             Class<?> type = Class.forName("top.outlands.foundation.IExplicitTransformer", false, delegate.getClassLoader());
             final BloodmoonLightmapTransformer self = new BloodmoonLightmapTransformer();
-            Object proxy = java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, (p, m, args) -> {
+            Object proxy = Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[] {type}, (p, m, args) -> {
                 switch (m.getName()) {
                     case "transform":
                         return self.transform(TARGET, TARGET, (byte[]) args[0]);
@@ -92,11 +96,11 @@ public final class BloodmoonLightmapTransformer implements IClassTransformer {
      * Called while mods are built: Forge makes EntityRenderer later, in Minecraft.init.
      */
     public static void register() {
-        if (explicit || !net.minecraftforge.fml.common.Loader.isModLoaded("bloodmoon")) {
+        if (explicit || !Loader.isModLoaded("bloodmoon")) {
             return;
         }
         try {
-            net.minecraft.launchwrapper.Launch.classLoader.registerTransformer(BloodmoonLightmapTransformer.class.getName());
+            Launch.classLoader.registerTransformer(BloodmoonLightmapTransformer.class.getName());
         } catch (RuntimeException | LinkageError e) {
             Asm.skipped(PATCH, WHAT, "could not register the transformer (" + e + ")");
         }
@@ -134,7 +138,7 @@ public final class BloodmoonLightmapTransformer implements IClassTransformer {
                     }
                     seen.add(var);
                 }
-            } else if (insn.getOpcode() < 0 && insn instanceof org.objectweb.asm.tree.FrameNode && last == null) {
+            } else if (insn.getOpcode() < 0 && insn instanceof FrameNode && last == null) {
                 break; // a branch target between the stores and the packing: not the straight line this expects
             }
         }

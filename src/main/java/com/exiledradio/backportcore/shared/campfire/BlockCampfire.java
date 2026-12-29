@@ -35,12 +35,14 @@ import net.minecraft.util.DamageSource;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
+import net.minecraft.util.EnumParticleTypes;
 import net.minecraft.util.Mirror;
 import net.minecraft.util.NonNullList;
 import net.minecraft.util.Rotation;
 import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
@@ -366,7 +368,7 @@ public class BlockCampfire extends Block implements ITileEntityProvider, Waterlo
     }
 
     @Override
-    public ItemStack getPickBlock(IBlockState state, net.minecraft.util.math.RayTraceResult target, World world,
+    public ItemStack getPickBlock(IBlockState state, RayTraceResult target, World world,
                                   BlockPos pos, EntityPlayer player) {
         return new ItemStack(this);
     }
@@ -451,7 +453,7 @@ public class BlockCampfire extends Block implements ITileEntityProvider, Waterlo
                     SoundCategory.BLOCKS, 0.5F + rand.nextFloat(), rand.nextFloat() * 0.7F + 0.6F, false);
         }
         if (rand.nextInt(5) == 0) {
-            world.spawnParticle(net.minecraft.util.EnumParticleTypes.LAVA,
+            world.spawnParticle(EnumParticleTypes.LAVA,
                     pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D,
                     rand.nextFloat() / 2.0F, 5.0E-5D, rand.nextFloat() / 2.0F);
         }

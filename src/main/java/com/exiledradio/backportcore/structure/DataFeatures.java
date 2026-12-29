@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.locate.BiomeLocate;
+import com.exiledradio.backportcore.mcfunction.cmd.PlaceCommands;
 import com.exiledradio.backportcore.tag.BlockTag;
 import com.exiledradio.backportcore.tag.Tags;
 import com.exiledradio.backportcore.terrain.WorldHeights;
@@ -31,6 +32,7 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3i;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
+import net.minecraft.world.gen.feature.WorldGenerator;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
@@ -44,6 +46,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Features a data pack writes itself ({@code worldgen/placed_feature}, and {@code worldgen/feature} or, before 26.3,
@@ -357,8 +360,8 @@ public final class DataFeatures {
     /** 1.12.2's own generator for a configured feature's id (a tree). */
     @Nullable
     private static Feature legacy(String id) {
-        java.util.function.Supplier<net.minecraft.world.gen.feature.WorldGenerator> gen =
-                com.exiledradio.backportcore.mcfunction.cmd.PlaceCommands.vanillaFeature(id);
+        Supplier<WorldGenerator> gen =
+                PlaceCommands.vanillaFeature(id);
         return gen == null ? null : (world, random, pos) -> gen.get().generate(world, random, pos);
     }
 

@@ -1,11 +1,18 @@
 package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.catalog.Catalog;
+import com.exiledradio.backportcore.creative.CreativePlacement;
+import com.exiledradio.backportcore.settings.Family;
+import com.exiledradio.backportcore.util.ResourceIds;
 
+import net.minecraft.entity.EntityList;
 import net.minecraft.init.Items;
 import net.minecraft.item.Item;
+import net.minecraft.item.ItemMonsterPlacer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import javax.annotation.Nullable;
@@ -15,8 +22,10 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.function.Supplier;
 
 /**
@@ -85,7 +94,7 @@ public final class ModernItems {
             }
             // The table's older name may be one 1.12.2 never had (oak_bark was a snapshot's): then it is a backport's.
         }
-        Item item = registered(com.exiledradio.backportcore.util.ResourceIds.of(key));
+        Item item = registered(ResourceIds.of(key));
         if (item == null) {
             item = family(key);
         }
@@ -103,14 +112,14 @@ public final class ModernItems {
      * the mob is 1.12.2's or a family backport's and has an egg. Since 1.9.0.
      */
     private static ItemStack egg(String key) {
-        for (ResourceLocation mob : net.minecraft.entity.EntityList.ENTITY_EGGS.keySet()) {
-            String today = com.exiledradio.backportcore.creative.CreativePlacement.modernEggId(mob);
-            if (today == null && com.exiledradio.backportcore.settings.Family.get(mob.getNamespace()) != null) {
+        for (ResourceLocation mob : EntityList.ENTITY_EGGS.keySet()) {
+            String today = CreativePlacement.modernEggId(mob);
+            if (today == null && Family.get(mob.getNamespace()) != null) {
                 today = "minecraft:" + mob.getPath() + EGG;
             }
             if (key.equals(today)) {
                 ItemStack s = new ItemStack(Items.SPAWN_EGG);
-                net.minecraft.item.ItemMonsterPlacer.applyEntityIdToItemStack(s, mob);
+                ItemMonsterPlacer.applyEntityIdToItemStack(s, mob);
                 return s;
             }
         }
@@ -125,8 +134,8 @@ public final class ModernItems {
         if (want.getItem() != Items.SPAWN_EGG) {
             return true;
         }
-        ResourceLocation mob = net.minecraft.item.ItemMonsterPlacer.getNamedIdFrom(want);
-        return mob == null || stack.getItem() == Items.SPAWN_EGG && mob.equals(net.minecraft.item.ItemMonsterPlacer.getNamedIdFrom(stack));
+        ResourceLocation mob = ItemMonsterPlacer.getNamedIdFrom(want);
+        return mob == null || stack.getItem() == Items.SPAWN_EGG && mob.equals(ItemMonsterPlacer.getNamedIdFrom(stack));
     }
 
     /**
@@ -140,8 +149,8 @@ public final class ModernItems {
             return null;
         }
         String path = key.substring("minecraft:".length());
-        for (com.exiledradio.backportcore.settings.Family.Member m : com.exiledradio.backportcore.settings.Family.MEMBERS) {
-            if (!BackportCore.MOD_ID.equals(m.modid) && net.minecraftforge.fml.common.Loader.isModLoaded(m.modid)) {
+        for (Family.Member m : Family.MEMBERS) {
+            if (!BackportCore.MOD_ID.equals(m.modid) && Loader.isModLoaded(m.modid)) {
                 Item item = registered(new ResourceLocation(m.modid, path));
                 if (item != null) {
                     return item;
@@ -190,7 +199,7 @@ public final class ModernItems {
      * registry name. For the command engine's NBT views. Since 1.9.0.
      */
     public static String todayName(Item item, int meta) {
-        net.minecraft.util.ResourceLocation id = item.getRegistryName();
+        ResourceLocation id = item.getRegistryName();
         String legacy = id == null ? "minecraft:air" : id.toString();
         String name = modernName(legacy, meta);
         if (name == null) {
@@ -199,7 +208,7 @@ public final class ModernItems {
         if (name == null && id != null && id.getNamespace().endsWith("backport")) {
             // A family mod's item by the name it has in today's game: updateaquaticbackport:trident.
             String today = "minecraft:" + id.getPath();
-            name = com.exiledradio.backportcore.catalog.Catalog.item(today) == null ? null : today;
+            name = Catalog.item(today) == null ? null : today;
         }
         return name == null ? legacy : name;
     }
@@ -211,7 +220,7 @@ public final class ModernItems {
     static String mappedName(Item item, int meta) {
         Map<String, Supplier<ItemStack>> copy;
         synchronized (ModernItems.class) {
-            copy = new java.util.TreeMap<String, Supplier<ItemStack>>(MAPPED);
+            copy = new TreeMap<String, Supplier<ItemStack>>(MAPPED);
         }
         for (Map.Entry<String, Supplier<ItemStack>> e : copy.entrySet()) {
             ItemStack s;
@@ -258,7 +267,7 @@ public final class ModernItems {
     }
 
     private static Map<String, Legacy> load() {
-        Map<String, Legacy> out = new java.util.LinkedHashMap<String, Legacy>();
+        Map<String, Legacy> out = new LinkedHashMap<String, Legacy>();
         String path = "/assets/" + BackportCore.MOD_ID + "/structure/item_names.txt";
         InputStream in = ModernItems.class.getResourceAsStream(path);
         if (in == null) {

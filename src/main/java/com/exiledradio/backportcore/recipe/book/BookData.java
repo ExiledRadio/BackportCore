@@ -8,6 +8,7 @@ import net.minecraftforge.common.util.Constants;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -70,7 +71,7 @@ public final class BookData {
     }
 
     public Set<String> unlocked() {
-        return java.util.Collections.unmodifiableSet(this.unlocked);
+        return Collections.unmodifiableSet(this.unlocked);
     }
 
     /** @return the ids that were not unlocked before */
