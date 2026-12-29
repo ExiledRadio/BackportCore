@@ -37,9 +37,9 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Core 1.4.7's own 1.16, 1.17 and 1.18 pieces (versions.Look116 and Look118, moved out of Nether Update and Caves &amp;
- * Cliffs Backport): Core's contributions and options, the assets, splashes, vanilla text and lang keys in the jar,
- * the hooks' numbers, and patches P70 and P71 on the dev and SRG classes.
+ * The looks of 1.16, 1.17 and 1.18 ({@code versions.Look116} and {@code Look118}): Core's contributions and options, the
+ * assets, splashes, vanilla text and lang keys in the jar, the hooks' numbers, and patches P70 and P71 on the dev and SRG
+ * classes.
  */
 public final class Look116To118Tests {
 

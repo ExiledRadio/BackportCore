@@ -20,9 +20,9 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Core 1.4.4's world generation answers to Game Drops Backport's sulfur caves: {@link DeferredPlacement} (writes past
- * the population window, finished when the chunks are ready, saved with the world) and {@link UndergroundBiomes}
- * (column and height spans, saved with the chunk; water colors and patch P44's color blend read them).
+ * {@link DeferredPlacement} (writes past the population window, finished when the chunks are ready, saved with the
+ * world) and {@link UndergroundBiomes} (column and height spans, saved with the chunk; water colors and patch P44's
+ * color blend read them).
  */
 public final class CaveWorldgenTests {
 

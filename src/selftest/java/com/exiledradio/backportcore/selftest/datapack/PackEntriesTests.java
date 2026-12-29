@@ -45,9 +45,9 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Play-test fixes to registries and the report: structure spawn overrides find renamed and backported mobs, global
- * packs' dialogs show and report as read, a world pack's recipes report as read, pack recipes are named without FML's
- * prefix warning, and vanilla's wolf and cat variants stay beside a pack's. Group {@code playtestregistries} (also in
+ * What packs add and how the game names it: structure spawn overrides find renamed and backported mobs, global packs'
+ * dialogs show and report as read, a world pack's recipes report as read, pack recipes are named without FML's prefix
+ * warning, and vanilla's wolf and cat variants stay beside a pack's. Group {@code playtestregistries} (also in
  * {@code datapacks}).
  */
 public final class PackEntriesTests {

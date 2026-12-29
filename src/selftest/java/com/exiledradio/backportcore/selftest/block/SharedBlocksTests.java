@@ -38,11 +38,10 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Blocks more than one backport needs, owned by Core since 1.5.1 ({@code shared/SharedBlocks}, docs/SHARED_BLOCKS.md):
+ * Blocks more than one backport needs, owned by Core since 1.5.1 ({@code shared/SharedBlocks}):
  * one registration each under {@code backportcore:}, Core the owner in the table, every older family name a rename
  * onto Core's, the same metadata as Core's decorative copies of the same names, and the behavior V&amp;P and Update
- * Aquatic gave them. Worlds saved by V&amp;P 2.8.0 and Update Aquatic 1.3.0 are checked by the upgrade rig
- * (docs/SHARED_BLOCKS.md, "Tests").
+ * Aquatic gave them. Worlds saved by V&amp;P 2.8.0 and Update Aquatic 1.3.0 are not checked here.
  */
 public final class SharedBlocksTests {
 

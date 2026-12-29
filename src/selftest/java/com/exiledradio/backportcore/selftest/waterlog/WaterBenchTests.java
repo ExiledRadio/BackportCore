@@ -17,7 +17,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Budgets for the built-in waterlogging (waterlogging-plan.md): the cost of the hooks where no water is kept, memory per
+ * Budgets for the built-in waterlogging: the cost of the hooks where no water is kept, memory per
  * section, a change packet's size and the tick cost of 1,000 live kept-water ticks. Logs "WATERBENCH ..." lines; a
  * check fails only when a number is far (3x) over its budget, since a shared machine's timings vary.
  * {@code gradlew runServer -x getAssets -Pselftest -PselftestOnly=waterbench -PnoFluidlogged}.

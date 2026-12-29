@@ -26,10 +26,9 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * The advancement bugs the Core 1.9.0 play-test instances found, each with a cut-down copy of the pack lines that
- * showed it: Blaze and Cave's criteria (one loot condition object, {@code entity_type}, {@code blocks},
- * {@code {"potions": ...}}, villagers' today's nbt, a player's vehicle) and Advancements+'s parents that the family
- * registers under its own namespace. Group {@code playtestadvancements}.
+ * Criteria real packs use, each with a cut-down copy of the pack's lines: Blaze and Cave's criteria (one loot condition
+ * object, {@code entity_type}, {@code blocks}, {@code {"potions": ...}}, villagers' today's nbt, a player's vehicle)
+ * and Advancements+'s parents that the family registers under its own namespace. Group {@code playtestadvancements}.
  */
 public final class AdvancementCriteriaTests {
 

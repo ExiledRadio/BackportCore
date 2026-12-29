@@ -30,7 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The menu shots' part for Core 1.4.5's options rows (docs/SCREEN_AUDIT.md items 12, 14, 15, 16, 22): the accessibility
+ * The menu shots' part for the options rows: the accessibility
  * onboarding on the first title screen, Accessibility Settings (High Contrast, Notification Time, Rotate With Minecarts,
  * 26.3's order), Mouse Settings without Touchscreen (26.2), Controls' Quit Shortcuts, Music and Sounds' Device and
  * Directional Audio, the High Contrast pack, and patches P50 to P52. Checks of a later version's rows run only when the

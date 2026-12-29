@@ -17,9 +17,9 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Core 1.4.7's own version-feel pieces: Core's contributions apply up to the newest installed version without declaring
- * one, an older backport jar's copy of an option Core owns follows Core's, a step of the same version and name is left
- * out, and LegacyCopies finds classes without loading them. The self-test mod's dummy 1.14 and 1.16 are installed.
+ * Core beside backport jars from before Core 1.4.7, which still hold looks Core has now: Core's contributions apply up to
+ * the newest installed version, an older jar's copy of an option follows Core's, a step of the same version and name is
+ * left out, and LegacyCopies finds classes without loading them. The self-test mod's dummy 1.14 and 1.16 are installed.
  */
 public final class OlderBackportTests {
 

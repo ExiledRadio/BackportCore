@@ -28,7 +28,7 @@ import net.minecraftforge.common.util.FakePlayerFactory;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
-/** BACKPORT_CORE_WATERLOGGING.md section 4, tests 1-11, plus the helpers. */
+/** Waterlogging through Fluidlogged API, and the helpers the other water tests use. */
 public final class WaterTests {
 
     private static BlockPos base;

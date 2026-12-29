@@ -47,11 +47,10 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * What the DP Test 1 play-test reported on 2026-12-12: who hears a command run {@code as} an entity, objective names,
- * {@code /data}'s wording, biomes sent alone, the last item of a stack (P183), golems in water (P184); on
- * 2026-12-13: when golems fight (P185) and doors as mobs see them (P186, P187). With
- * {@code BCST_ASA} naming an unpacked Armor Stand Arms pack, also that pack played by a fake player. Group
- * {@code playreport}.
+ * A fake player's session: who hears a command run {@code as} an entity, objective names, {@code /data}'s wording, biomes
+ * sent alone, the last item of a stack (P183), golems in water (P184) and when they fight (P185), and doors as mobs see
+ * them (P186, P187). With {@code BCST_ASA} naming an unpacked Armor Stand Arms pack, also that pack played by the fake
+ * player. Group {@code playreport}.
  */
 public final class PlaySessionTests {
 

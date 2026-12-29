@@ -23,9 +23,8 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Core 1.4.7's 1.13, 1.14 and 1.15 pieces moved out of Update Aquatic, Village &amp; Pillage and Buzzy Bees, as far as a
- * server can see them: the core contributions, the options under the backports' ids, the assets in the jar, the
- * scroll arithmetic, the Biome Blend square and the lang keys.
+ * The looks of 1.13, 1.14 and 1.15, as far as a server can see them: the core contributions, the options under the
+ * backports' ids, the assets in the jar, the scroll arithmetic, the Biome Blend square and the lang keys.
  */
 public final class Look113To115Tests {
 

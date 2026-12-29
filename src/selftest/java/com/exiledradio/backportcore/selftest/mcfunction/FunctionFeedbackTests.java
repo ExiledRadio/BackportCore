@@ -24,8 +24,8 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * DP Test 1 play-test fixes: commands in functions send no feedback (BlazeandCave's tick functions flooded chat), and
- * score holder names longer than 40 (P182; BlazeandCave keeps scores on advancement ids). Group {@code playtestfixes}.
+ * Commands in functions send no feedback (a pack that runs some every tick would flood the chat), and score holder names
+ * may be longer than 40 (P182; packs keep scores on advancement ids). Group {@code playtestfixes}.
  */
 public final class FunctionFeedbackTests {
 

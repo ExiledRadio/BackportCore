@@ -37,11 +37,16 @@ if (project.findProperty('selftestOnly') == 'packworlds') {
 	}
 }
 
-// Prints the table of selftest/SelfTestGroups, without a game.
-//task selftestGroups(type: JavaExec, dependsOn: classes) {
-//	main = 'com.exiledradio.backportcore.selftest.SelfTestGroups'
-//	classpath = sourceSets.main.runtimeClasspath
-//}
+// Prints the table of selftest/SelfTestGroups, without a game. Not a JavaExec task: ForgeGradle makes those download the
+// game's assets first.
+task selftestGroups(dependsOn: classes) {
+	doLast {
+		javaexec {
+			main = 'com.exiledradio.backportcore.selftest.SelfTestGroups'
+			classpath = sourceSets.main.output + sourceSets.main.compileClasspath
+		}
+	}
+}
 
 // Check mods: one package of the self-tests as a jar of its own, for a real instance or server beside Core's release jar
 // and other mods. `<name>Jar` packs it and `reobf<Name>Jar` renames it to the game's own names, so for lookShots:

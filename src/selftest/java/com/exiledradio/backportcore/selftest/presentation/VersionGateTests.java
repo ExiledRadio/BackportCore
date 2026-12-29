@@ -32,10 +32,9 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Core 1.3.2's answers to Trails &amp; Tales Backport's requests 10.5, 10.6, 10.8 and 11.2 and Wild Update Backport's
- * request 10, as far as a server sees them: the version gates, Narrator Hotkey's option, the presets' blur scale,
- * Adventuring Time's lists (against the files in vanilla's jars) and its criterion granted to a player, and the water
- * colors.
+ * Looks and lists that depend on the newest installed version: 1.20.5's gates, Narrator Hotkey's option, the presets'
+ * blur, F3 + 3's charts and the water fog colors; and Adventuring Time's biomes, against the files in vanilla's jars and
+ * as a criterion granted to a player.
  */
 public final class VersionGateTests {
 

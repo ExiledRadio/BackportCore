@@ -35,10 +35,10 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Engine fixes from play-testing real packs, each with a cut-down pack of the failing lines: a one-letter namespace
- * (Health), {@code /advancement} with today's selectors (BlazeandCave's), wrapping rotation ranges (Mine Treasure),
- * statistics 1.12.2 lacks (Mine Treasure, Enchants Plus), inline predicates and slot sources (Dungeons & Taverns),
- * line continuation (Enchantments Encore), {@code fill ... replace <filter> destroy} (More Enchants) and quoted
+ * Lines real packs write that are easy to read wrong, each in a cut-down pack: a one-letter namespace (Health),
+ * {@code /advancement} with today's selectors (BlazeandCave's), wrapping rotation ranges (Mine Treasure), statistics
+ * 1.12.2 lacks (Mine Treasure, Enchants Plus), inline predicates and slot sources (Dungeons & Taverns), line
+ * continuation (Enchantments Encore), {@code fill ... replace <filter> destroy} (More Enchants) and quoted
  * {@code /datapack} names. Group {@code playtestfixes} (also run with {@code functions}).
  */
 public final class FunctionSyntaxTests {

@@ -34,9 +34,9 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Core 1.4.4's answers to Game Drops Backport's requests (docs/CORE_REQUESTS.md there): the jukebox's signal for a
- * disc that gives its own (P41), {@code addDampener}, {@code GameEvent.BOUNCE}, the exploration map search (radius and
- * claims), today's item names, the age lock's {@code AgeLockable}, the baby model gate and the off-map player facing (P43).
+ * What the backports call or switch on in Core, one step each: the jukebox's signal for a disc that gives its own
+ * (P41), {@code addDampener}, {@code GameEvent.BOUNCE}, the exploration map's search (radius and claims), today's item
+ * names, the age lock's {@code AgeLockable}, the baby model gate, and a player off the map keeping their facing (P43).
  */
 public final class BackportHooksTests {
 

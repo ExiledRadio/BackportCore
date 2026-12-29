@@ -36,9 +36,9 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Core 1.4.7's 1.19 and 1.20 pieces (moved out of Wild Update and Trails &amp; Tales): what Core registers on its own
- * contributions, the files they name, the options, the hooks of P73 to P76 at vanilla's values (nothing is installed on
- * Core's own server) and the rules the client code uses. The patches themselves are in {@code PatchTests}.
+ * The looks of 1.19 and 1.20: what Core registers on its own contributions, the files they name, the options, the hooks
+ * of P73 to P76 at vanilla's values (nothing is installed on Core's own server) and the rules the client code uses. The
+ * patches themselves are in {@code PatchTests}.
  */
 public final class Look119To120Tests {
 

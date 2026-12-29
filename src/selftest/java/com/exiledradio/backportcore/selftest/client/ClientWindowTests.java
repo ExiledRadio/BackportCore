@@ -22,9 +22,8 @@ import java.lang.reflect.Method;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 
 /**
- * Core 1.4.4's answers to Game Drops Backport's look-and-feel requests, in the dev client: P42 and a real borderless
- * window (in and out again), the debug overlay's own GUI Scale (the arithmetic, the slider), and both left as 1.12.2's
- * below 26.1 and 26.3, where the dummy versions stop.
+ * In the dev client: patch P42 and a real borderless window (in and out again), the debug overlay's own GUI Scale (the
+ * arithmetic, the slider), and both left as 1.12.2's below 26.1 and 26.3, where the dummy versions stop.
  */
 @SideOnly(Side.CLIENT)
 public final class ClientWindowTests {
