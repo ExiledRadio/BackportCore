@@ -103,15 +103,18 @@ final class StartDrawer {
     private int mark;
     private int reloads;
     private int ground = RED;
-    /** A place of the logo that is white all around, as parts of its left half; null for a logo without one. */
+    /** A place of the logo that is white all around, and an empty one, as parts of its left half; null for a logo without them. */
     private float[] solid;
-    /** Where that place is in the last picture, from the window's lower left, or below 0. */
-    private int solidX = -1;
-    private int solidY = -1;
+    private float[] empty;
+    /** Where the logo's left half is in the last picture, in pixels from the upper left: x, y, width, height; null without it. */
+    private double[] logoBox;
+    /** This picture had to make textures. */
+    private static boolean made;
 
     /**
      * Draws a mark into the lower left corner after all else, another color each time, and reads it back. Then the corner
-     * is covered again. When the logo is not where it was drawn, its texture is made anew for the next picture.
+     * is covered again. Textures made for a picture that did not arrive did not arrive either, and stay white: they are made
+     * anew for the next one, and so are those of a logo that does not look like one.
      *
      * @return whether what was drawn is in the window
      */
@@ -121,18 +124,34 @@ final class StartDrawer {
         ortho(w, h);
         fill(0, h - 4, 4, h, MARKS[this.mark], 1F);
         if (!near(read(1, 1), MARKS[this.mark])) {
+            if (made) {
+                forget();
+            }
             return false;
         }
-        if (this.solidX >= 0 && this.solidY >= 0 && this.solidX < w && this.solidY < h && !near(read(this.solidX, this.solidY), 0xFFFFFF)
-                && this.reloads < RELOADS) {
-            this.reloads++;
-            // Not deleted: the names may be another's by now.
-            this.logo = this.smallLogo = this.font = this.anvil = 0;
-            this.glyphs = null;
-            this.logoPath = null;
+        if (this.logoBox != null) {
+            if (shows(this.solid, 0xFFFFFF, w, h) && shows(this.empty, this.ground, w, h)) {
+                this.reloads = 0;
+            } else if (this.reloads < RELOADS) {
+                this.reloads++;
+                forget();
+            }
         }
         fill(0, h - 4, 4, h, this.ground, 1F);
         return true;
+    }
+
+    /** The next picture makes its textures again. They are not deleted: the names may be another's by now. */
+    private void forget() {
+        this.logo = this.smallLogo = this.font = this.anvil = 0;
+        this.glyphs = null;
+        this.logoPath = null;
+    }
+
+    private boolean shows(float[] place, int rgb, int w, int h) {
+        int x = (int) (this.logoBox[0] + place[0] * this.logoBox[2]);
+        int y = h - 1 - (int) (this.logoBox[1] + place[1] * this.logoBox[3]);
+        return x < 0 || y < 0 || x >= w || y >= h || near(read(x, y), rgb);
     }
 
     private int read(int x, int y) {
@@ -151,8 +170,8 @@ final class StartDrawer {
         return true;
     }
 
-    /** @return a place in the left half (the upper one of the file) with nothing but the logo's white around it, in parts of that half */
-    static float[] solid(BufferedImage img) {
+    /** @return a place in the left half (the upper one of the file) with only the logo's white around it, or nothing at all, in parts of that half */
+    static float[] place(BufferedImage img, boolean white) {
         int w = img.getWidth();
         int h = img.getHeight() / 2;
         int r = Math.max(1, w / 100);
@@ -162,7 +181,7 @@ final class StartDrawer {
                 for (int i = -r; i <= r; i++) {
                     for (int j = -r; j <= r; j++) {
                         int argb = img.getRGB(x + i, y + j);
-                        if (argb >>> 24 < 250 || !near(argb, 0xFFFFFF)) {
+                        if (white ? argb >>> 24 < 250 || !near(argb, 0xFFFFFF) : argb >>> 24 > 5) {
                             continue next;
                         }
                     }
@@ -174,10 +193,9 @@ final class StartDrawer {
     }
 
     /** The logo's left half was drawn into this part of the window, in pixels from the upper left. */
-    private void logoAt(double x, double y, double width, double height, int h) {
-        if (this.solid != null) {
-            this.solidX = (int) (x + this.solid[0] * width);
-            this.solidY = h - 1 - (int) (y + this.solid[1] * height);
+    private void logoAt(double x, double y, double width, double height) {
+        if (this.solid != null && this.empty != null) {
+            this.logoBox = new double[] {x, y, width, height};
         }
     }
 
@@ -187,7 +205,8 @@ final class StartDrawer {
     void start(StartEra era, GameVersion version, boolean dark, int w, int h, int guiScale, StartProgress p, String forge, long now)
             throws IOException {
         boolean game = p.game();
-        this.solidX = this.solidY = -1;
+        this.logoBox = null;
+        made = false;
         if (this.eased) {
             motion(now);
             loadAll(version);
@@ -288,7 +307,7 @@ final class StartDrawer {
             texture(this.smallLogo, (WIDTH - 512) / 2, 96, (WIDTH + 512) / 2, 96 + 128, 0F, 0F, 1F, 1F, white,
                     Math.min((now - this.logoSince) / 50L * 10L, 255L) / 255F * fade);
             if (now - this.logoSince > 1500L && fade >= 1F) {
-                logoAt(left + (WIDTH - 512) / 2 * scale, top + 96 * scale, 256 * scale, 128 * scale, h);
+                logoAt(left + (WIDTH - 512) / 2 * scale, top + 96 * scale, 256 * scale, 128 * scale);
             }
         }
         GL11.glViewport(0, 0, w, h);
@@ -372,7 +391,7 @@ final class StartDrawer {
         float in = 0.0625F / 120F;
         texture(this.logo, cx - half, top, cx, top + (int) unit, -in, 0F, 1F - in, 0.5F, 0xFFFFFF, 1F);
         texture(this.logo, cx, top, cx + half, top + (int) unit, in, 0.5F, 1F + in, 1F, 0xFFFFFF, 1F);
-        logoAt((cx - half + in * half) * (double) scale, top * (double) scale, half * (double) scale, (int) unit * (double) scale, h);
+        logoAt((cx - half + in * half) * (double) scale, top * (double) scale, half * (double) scale, (int) unit * (double) scale);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         int x1 = gw / 2 - half;
         int x2 = gw / 2 + half;
@@ -549,7 +568,9 @@ final class StartDrawer {
     private void loadLogo(GameVersion version, boolean small) throws IOException {
         String path = logoOf(version);
         if (this.eased && !path.equals(this.logoPath)) {
-            this.solid = version.isAtLeast("1.16") ? solid(image(path)) : null;
+            BufferedImage img = version.isAtLeast("1.16") ? image(path) : null;
+            this.solid = img == null ? null : place(img, true);
+            this.empty = img == null ? null : place(img, false);
         }
         if (!path.equals(this.logoPath)) {
             delete(this.logo);
@@ -612,6 +633,7 @@ final class StartDrawer {
     }
 
     private static int upload(BufferedImage img, boolean smooth) {
+        made = true;
         int w = img.getWidth();
         int h = img.getHeight();
         IntBuffer pixels = BufferUtils.createIntBuffer(w * h);
