@@ -5,6 +5,7 @@ This update is for people who make packs and mods.
 *   **25 examples for pack and mod makers.** Small packs you can download, try and change into your own: recipes, items, enchantments, structures, dimensions, loot, menus, music discs and more, and one example mod. Most need no code. [See the examples](https://github.com/ExiledRadio/BackportCore/tree/main/docs/examples).
 *   **A clearer start for mod makers.** The [mod guide](https://github.com/ExiledRadio/BackportCore/blob/main/docs/API.md) covers old and new versions of ForgeGradle, and the code is tidied up and explained, for anyone who wants to read it or help.
 *   Fixed: in single player, a data pack's dialog showed as chat. It opens the real menu now, also for the host of an Open to LAN world.
+*   Fixed: a data pack's dialog closed after going back and forth between its pages a few times.
 *   Fixed: a data pack's own banner patterns were left out of banners made with item components, such as in `/modern give`, recipes and loot, and with `/modern setblock`.
 *   Fixed: a data pack's banner patterns could be missing after playing for a while, and their names showed as a raw key in tooltips.
 *   `/modern give` can now give a painting of your choice, such as `painting[painting/variant="mypack:sunset"]`.
