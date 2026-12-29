@@ -112,6 +112,16 @@ public final class StructureOrderTests {
             return new Random(31L * step + index);
         }
 
+        int count(Block block, StructureBoundingBox inside) {
+            int n = 0;
+            for (Map.Entry<BlockPos, IBlockState> e : this.blocks.entrySet()) {
+                if (e.getValue().getBlock() == block && inside.isVecInside(e.getKey())) {
+                    n++;
+                }
+            }
+            return n;
+        }
+
         int count(Block block) {
             int n = 0;
             for (IBlockState s : this.blocks.values()) {
@@ -335,8 +345,10 @@ public final class StructureOrderTests {
                     }
                 }
             }
-            check("structure order: a decorating generator gets the whole tower", t.count(Blocks.LAPIS_BLOCK) == 10
-                    && t.count(Blocks.GOLD_BLOCK) == 3 && t.count(Blocks.EMERALD_BLOCK) == 1, t.count(Blocks.LAPIS_BLOCK));
+            // Only inside this tower: another set of the test pack has the same tower, and one of those may stand in the same chunks.
+            check("structure order: a decorating generator gets the whole tower", t.count(Blocks.LAPIS_BLOCK, box) == 10
+                    && t.count(Blocks.GOLD_BLOCK, box) == 3 && t.count(Blocks.EMERALD_BLOCK, box) == 1,
+                    t.count(Blocks.LAPIS_BLOCK, box) + " of " + t.count(Blocks.LAPIS_BLOCK));
             for (int cx = box.minX >> 4; cx <= box.maxX >> 4; cx++) {
                 for (int k = 0; k < StructureSteps.COUNT; k++) {
                     StructureSteps.stamp(world, cx, box.minZ >> 4, k, new MapTarget());
