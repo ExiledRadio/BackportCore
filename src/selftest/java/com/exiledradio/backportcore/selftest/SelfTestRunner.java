@@ -12,6 +12,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** Runs the steps tick by tick, then stops the server. */
@@ -205,6 +206,9 @@ public final class SelfTestRunner {
                     default: fail("unknown self-test group", group); break;
                 }
             }
+            if (Arrays.asList(only.split("\\s*,\\s*")).contains("datastructures")) {
+                DataStructureTests.scheduleAuthors();
+            }
             return;
         }
         scheduleFluidloggedWater(true, true);
@@ -305,6 +309,7 @@ public final class SelfTestRunner {
         TextureLayerTests.schedule();
         PresentationTests.schedule();
         PresentationTests.scheduleFinish();
+        DataStructureTests.scheduleAuthors();
     }
 
     private boolean repeating;
