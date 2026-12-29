@@ -7,6 +7,7 @@ import com.exiledradio.backportcore.emulated.EntityMarker;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.emulated.dialog.Dialogs;
 import com.exiledradio.backportcore.structure.ModernPalette;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import net.minecraft.block.Block;
@@ -214,6 +215,11 @@ public final class EmulatedTests {
                     + "\"exit_action\":{\"label\":\"Back\"}}");
             write(new File(pack(), "data/bcst/dialog/list.json"), "{\"type\":\"minecraft:dialog_list\",\"title\":\"All\",\"dialogs\":\"#bcst:all\"}");
             write(new File(pack(), "data/bcst/tags/dialog/all.json"), "{\"values\":[\"bcst:hello\",\"bcst:menu\"]}");
+            // Two dialogs that lead to each other, one through a list by its tag.
+            write(new File(pack(), "data/bcst/dialog/there.json"), "{\"type\":\"minecraft:notice\",\"title\":\"There\","
+                    + "\"action\":{\"label\":\"On\",\"action\":{\"type\":\"minecraft:show_dialog\",\"dialog\":\"bcst:back\"}}}");
+            write(new File(pack(), "data/bcst/dialog/back.json"), "{\"type\":\"minecraft:dialog_list\",\"title\":\"Back\",\"dialogs\":\"#bcst:loop\"}");
+            write(new File(pack(), "data/bcst/tags/dialog/loop.json"), "{\"values\":[\"bcst:there\"]}");
             com.exiledradio.backportcore.datapack.PackRepository.reload();
 
             check("emulated: dialog ids listed", Dialogs.ids().contains(new ResourceLocation("bcst", "hello")), Dialogs.ids());
@@ -223,6 +229,16 @@ public final class EmulatedTests {
                     && "Hello".equals(inner.getAsJsonObject("dialog").get("title").getAsString()), menu);
             JsonObject list = Dialogs.parse("bcst:list");
             check("emulated: dialog_list reads its tag", list != null && list.getAsJsonArray("dialogs").size() == 2, list);
+            check("emulated: a dialog with all it names in place is sent without a table", menu != null && !menu.toString().contains("backportcore:named"), menu);
+            JsonObject on = Dialogs.parse("bcst:there");
+            int steps = 0;
+            while (on != null && steps < 20) {
+                boolean there = "There".equals(on.get("title").getAsString());
+                JsonElement next = there ? on.getAsJsonObject("action").getAsJsonObject("action").get("dialog") : on.getAsJsonArray("dialogs").get(0);
+                on = Dialogs.open(on, next);
+                steps++;
+            }
+            check("emulated: dialogs that lead to each other do so for as long as they are asked", steps == 20 && on != null, steps + " steps, " + on);
             JsonObject inline = Dialogs.parse("{type:\"minecraft:confirmation\",title:\"Sure?\",yes:{label:\"Yes\"},no:{label:\"No\"}}");
             check("emulated: a dialog written out (SNBT-ish)", inline != null && "confirmation".equals(Dialogs.type(inline)), inline);
             check("emulated: an unknown dialog", Dialogs.parse("bcst:nope") == null, "");

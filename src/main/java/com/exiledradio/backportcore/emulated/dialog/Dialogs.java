@@ -57,7 +57,8 @@ import net.minecraftforge.fml.relauncher.Side;
  *
  * <p>The server reads the dialog and puts every dialog it names (a {@code show_dialog} action's, a
  * {@code dialog_list}'s) in its place, four deep, and sends the whole JSON to a client with Core 1.9.0+, which draws
- * it ({@code dialog/client/GuiDialog}). A client without Core gets the dialog as chat: its title, its text and its
+ * it ({@code dialog/client/GuiDialog}). What is still named below that, as in two dialogs that lead to each other, goes
+ * along once in a table ({@link #NAMED}). A client without Core gets the dialog as chat: its title, its text and its
  * buttons as clickable words.
  *
  * <p>A {@code custom} or {@code dynamic/custom} action comes back to the server as its id and payload, for the
@@ -71,6 +72,8 @@ public final class Dialogs {
     public static final String CHANNEL = "backportcore_dlg";
     /** How deep named dialogs are put in place. */
     static final int DEPTH = 4;
+    /** The field of a sent dialog with the dialogs it only names, by id. Core 1.9.4 and older pass over it. */
+    static final String NAMED = "backportcore:named";
 
     private static SimpleNetworkWrapper channel;
     private static final List<BiConsumer<EntityPlayerMP, Custom>> CUSTOM = new ArrayList<BiConsumer<EntityPlayerMP, Custom>>();
@@ -178,7 +181,7 @@ public final class Dialogs {
         String t = text.trim();
         if (!t.startsWith("{")) {
             JsonObject found = find(id(t));
-            return found == null ? null : resolve(found, DEPTH);
+            return found == null ? null : withNamed(resolve(found, DEPTH));
         }
         JsonElement e;
         try {
@@ -193,33 +196,28 @@ public final class Dialogs {
                 return null; // neither: the caller says there is no such dialog
             }
         }
-        return e != null && e.isJsonObject() ? resolve(e.getAsJsonObject(), DEPTH) : null;
+        return e != null && e.isJsonObject() ? withNamed(resolve(e.getAsJsonObject(), DEPTH)) : null;
     }
 
     /**
      * @return a copy of the dialog with every dialog it names (by id or tag) written in place, {@code depth} deep (a
-     *         name left at the bottom stays a name; the client leaves its button out)
+     *         name left at the bottom stays a name, for {@link #open})
      */
     public static JsonObject resolve(JsonObject dialog, int depth) {
         JsonObject out = copy(dialog);
         if (depth <= 0) {
+            if ("dialog_list".equals(type(out)) && out.has("dialogs") && !out.get("dialogs").isJsonArray()) {
+                // The client has no tags: their names go in one by one.
+                JsonArray names = new JsonArray();
+                refs(out.get("dialogs")).forEach(names::add);
+                out.add("dialogs", names);
+            }
             return out;
         }
         String type = type(out);
         if ("dialog_list".equals(type) && out.has("dialogs")) {
             JsonArray list = new JsonArray();
-            JsonElement d = out.get("dialogs");
-            List<JsonElement> refs = new ArrayList<JsonElement>();
-            if (d.isJsonArray()) {
-                d.getAsJsonArray().forEach(refs::add);
-            } else if (d.isJsonPrimitive() && d.getAsString().startsWith("#")) {
-                for (ResourceLocation id : tag(id(d.getAsString().substring(1)), 8)) {
-                    refs.add(new JsonPrimitive(id.toString()));
-                }
-            } else {
-                refs.add(d);
-            }
-            for (JsonElement r : refs) {
+            for (JsonElement r : refs(out.get("dialogs"))) {
                 JsonObject one = ref(r, depth - 1);
                 if (one != null) {
                     list.add(one);
@@ -233,6 +231,93 @@ public final class Dialogs {
             }
         }
         return out;
+    }
+
+    /** @return what a {@code dialog_list} lists: a list's entries, a {@code #tag}'s ids, or the one dialog */
+    private static List<JsonElement> refs(JsonElement dialogs) {
+        List<JsonElement> refs = new ArrayList<JsonElement>();
+        if (dialogs.isJsonArray()) {
+            dialogs.getAsJsonArray().forEach(refs::add);
+        } else if (dialogs.isJsonPrimitive() && dialogs.getAsString().startsWith("#")) {
+            for (ResourceLocation id : tag(id(dialogs.getAsString().substring(1)), 8)) {
+                refs.add(new JsonPrimitive(id.toString()));
+            }
+        } else {
+            refs.add(dialogs);
+        }
+        return refs;
+    }
+
+    /** Adds {@link #NAMED} to a resolved dialog that still names others: those, and each one they name in turn. */
+    private static JsonObject withNamed(JsonObject dialog) {
+        JsonObject table = new JsonObject();
+        List<JsonElement> open = new ArrayList<JsonElement>();
+        open.add(dialog);
+        while (!open.isEmpty()) {
+            Set<String> names = new LinkedHashSet<String>();
+            names(open.remove(open.size() - 1), names);
+            for (String name : names) {
+                String id = id(name).toString();
+                JsonObject found = table.has(id) ? null : find(id(name));
+                if (found != null) {
+                    JsonObject one = resolve(found, 0);
+                    table.add(id, one);
+                    open.add(one);
+                }
+            }
+        }
+        if (table.size() > 0) {
+            dialog.add(NAMED, table);
+        }
+        return dialog;
+    }
+
+    /** Collects the ids {@code show_dialog} actions and {@code dialog_list}s in this element still name. */
+    private static void names(JsonElement e, Set<String> out) {
+        if (e.isJsonArray()) {
+            e.getAsJsonArray().forEach(x -> names(x, out));
+        } else if (e.isJsonObject()) {
+            JsonObject o = e.getAsJsonObject();
+            String type = type(o);
+            JsonElement to = "show_dialog".equals(type) ? o.get("dialog") : null;
+            if (to != null && to.isJsonPrimitive()) {
+                out.add(to.getAsString());
+            }
+            if ("dialog_list".equals(type) && o.has("dialogs") && o.get("dialogs").isJsonArray()) {
+                for (JsonElement d : o.getAsJsonArray("dialogs")) {
+                    if (d.isJsonPrimitive()) {
+                        out.add(d.getAsString());
+                    }
+                }
+            }
+            for (Map.Entry<String, JsonElement> x : o.entrySet()) {
+                names(x.getValue(), out);
+            }
+        }
+    }
+
+    /**
+     * @param from the dialog on the screen, as {@link #parse} or this method gave it
+     * @param to a dialog in place or an id
+     * @return the dialog to show next, able to lead on in the same way, or null when {@code from} does not know it
+     */
+    @Nullable
+    public static JsonObject open(JsonObject from, @Nullable JsonElement to) {
+        JsonElement table = from.get(NAMED);
+        if (to != null && to.isJsonPrimitive() && table != null && table.isJsonObject()) {
+            to = table.getAsJsonObject().get(id(to.getAsString()).toString());
+        }
+        if (to == null || !to.isJsonObject()) {
+            return null;
+        }
+        JsonObject next = new JsonObject();
+        for (Map.Entry<String, JsonElement> e : to.getAsJsonObject().entrySet()) {
+            next.add(e.getKey(), e.getValue());
+        }
+        if (table != null) {
+            next.add(NAMED, table);
+        }
+        return next;
     }
 
     /** Puts {@code show_dialog} actions' dialogs in place, anywhere in this element. */

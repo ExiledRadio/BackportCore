@@ -111,10 +111,10 @@ public class GuiDialog extends GuiScreen {
                 List<Button> grid = new ArrayList<Button>();
                 if (this.dialog.has("dialogs") && this.dialog.get("dialogs").isJsonArray()) {
                     for (JsonElement d : this.dialog.getAsJsonArray("dialogs")) {
-                        if (!d.isJsonObject()) {
+                        JsonObject o = Dialogs.open(this.dialog, d);
+                        if (o == null) {
                             continue;
                         }
-                        JsonObject o = d.getAsJsonObject();
                         JsonObject b = new JsonObject();
                         b.add("label", o.has("external_title") ? o.get("external_title") : o.get("title"));
                         JsonObject action = new JsonObject();
@@ -382,12 +382,14 @@ public class GuiDialog extends GuiScreen {
             JsonObject a = action.getAsJsonObject();
             String t = Dialogs.type(a);
             switch (t) {
-                case "show_dialog":
-                    if (a.has("dialog") && a.get("dialog").isJsonObject()) {
-                        this.mc.displayGuiScreen(new GuiDialog(a.getAsJsonObject("dialog")));
+                case "show_dialog": {
+                    JsonObject next = Dialogs.open(this.dialog, a.get("dialog"));
+                    if (next != null) {
+                        this.mc.displayGuiScreen(new GuiDialog(next));
                         return;
                     }
                     break;
+                }
                 case "suggest_command": {
                     String command = a.has("command") ? a.get("command").getAsString() : "";
                     this.mc.displayGuiScreen(new GuiChat(command));
