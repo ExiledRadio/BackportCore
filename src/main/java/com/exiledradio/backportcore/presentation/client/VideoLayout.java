@@ -45,7 +45,7 @@ import javax.annotation.Nullable;
 public final class VideoLayout {
 
     /** For the client self-test: presets applied. */
-    public static volatile int applied;
+    private static volatile int applied;
 
     private VideoLayout() {
     }
@@ -375,5 +375,10 @@ public final class VideoLayout {
             }
             refresh();
         }
+    }
+
+    /** For Core's self-tests: {@link #applied}. */
+    public static int appliedForTests() {
+        return applied;
     }
 }

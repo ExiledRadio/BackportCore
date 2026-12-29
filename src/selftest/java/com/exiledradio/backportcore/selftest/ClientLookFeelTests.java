@@ -66,10 +66,10 @@ final class ClientLookFeelTests {
                 && "applied".equals(com.exiledradio.backportcore.asm.Asm.state("P32")));
         check("client: before 1.20.5 the screens keep 1.12.2's dirt (no menu background, no 1.20.5 lists)",
                 !com.exiledradio.backportcore.presentation.client.MenuBackground.active()
-                        && com.exiledradio.backportcore.presentation.client.MenuBackground.menuFrames == 0
-                        && com.exiledradio.backportcore.presentation.client.MenuBackground.listFrames == 0,
-                com.exiledradio.backportcore.presentation.client.MenuBackground.menuFrames + "/"
-                        + com.exiledradio.backportcore.presentation.client.MenuBackground.listFrames);
+                        && com.exiledradio.backportcore.presentation.client.MenuBackground.menuFramesForTests() == 0
+                        && com.exiledradio.backportcore.presentation.client.MenuBackground.listFramesForTests() == 0,
+                com.exiledradio.backportcore.presentation.client.MenuBackground.menuFramesForTests() + "/"
+                        + com.exiledradio.backportcore.presentation.client.MenuBackground.listFramesForTests());
         check("client: before 1.20.2 Ctrl + B is always the narrator's", com.exiledradio.backportcore.presentation.client.PresentationHooks.narratorHotkeyOn());
         float[] a = com.exiledradio.backportcore.presentation.client.PanoramaRenderer.lastAngles();
         check("client: before 1.20.5 the panorama nods between 20 and 30 degrees", a[0] >= 20.0F && a[0] <= 30.0F, a[0]);
@@ -113,9 +113,9 @@ final class ClientLookFeelTests {
         int particles = s.particleSetting;
         int mip = s.mipmapLevels;
         boolean shadows = s.entityShadows;
-        int before = VideoLayout.applied;
+        int before = VideoLayout.appliedForTests();
         VideoLayout.apply(mc, GraphicsPreset.FAST);
-        check("client: Fast sets 1.12.2's settings", VideoLayout.applied == before + 1 && s.renderDistanceChunks == 8 && s.ambientOcclusion == 0
+        check("client: Fast sets 1.12.2's settings", VideoLayout.appliedForTests() == before + 1 && s.renderDistanceChunks == 8 && s.ambientOcclusion == 0
                 && s.clouds == 1 && s.particleSetting == 1 && s.mipmapLevels == 2 && !s.entityShadows,
                 s.renderDistanceChunks + " ao" + s.ambientOcclusion + " c" + s.clouds + " p" + s.particleSetting + " m" + s.mipmapLevels);
         check("client: and Core's", Presentation.CLOUD_RANGE.get() == 32.0 && Presentation.WEATHER_RADIUS.get() == 5.0

@@ -36,7 +36,7 @@ public final class Widgets {
     public static final int BOX = 9 + 8;
 
     /** For the client self-test. */
-    public static volatile int checkboxFrames;
+    private static volatile int checkboxFrames;
 
     private Widgets() {
     }
@@ -66,5 +66,10 @@ public final class Widgets {
         mc.fontRenderer.drawStringWithShadow(b.displayString, b.x + BOX + 4, b.y + BOX / 2 - 9 / 2, 0xFFFFFF);
         checkboxFrames++;
         return true;
+    }
+
+    /** For Core's self-tests: {@link #checkboxFrames}. */
+    public static int checkboxFramesForTests() {
+        return checkboxFrames;
     }
 }

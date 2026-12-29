@@ -57,13 +57,13 @@ final class OptionsRowsShots {
             boolean due = VanillaRevisions.accessibilityOnboarding(Presentation.newest(LookArea.OPTIONS));
             s.check("1.19.4: the first title screen is the accessibility onboarding", onboarding(mc) == due,
                     mc.currentScreen == null ? "none" : mc.currentScreen.getClass().getName());
-            s.check("the onboarding opened once", AccessibilityOnboarding.shown == (due ? 1 : 0), AccessibilityOnboarding.shown);
+            s.check("the onboarding opened once", AccessibilityOnboarding.shownForTests() == (due ? 1 : 0), AccessibilityOnboarding.shownForTests());
             return true;
         });
         s.add(null, () -> {
             mc.displayGuiScreen(new GuiMainMenu());
             // 26.3's onboarding is over the blurred panorama; the title screen's own check counts from here.
-            com.exiledradio.backportcore.presentation.client.MenuBackground.menuFrames = 0;
+            com.exiledradio.backportcore.presentation.client.MenuBackground.resetMenuFramesForTests();
             s.check("leaving the onboarding ends it (saved)", !AccessibilityOnboarding.pending(), OptionStore.get(AccessibilityOnboarding.STORE_KEY));
             return true;
         });
@@ -172,7 +172,7 @@ final class OptionsRowsShots {
         });
         s.add(null, () -> true);
         s.add(null, () -> {
-            if (SoundDevices.deviceShown() && !SoundDevices.lastListed.isEmpty()) {
+            if (SoundDevices.deviceShown() && !SoundDevices.lastListedForTests().isEmpty()) {
                 s.check("Device: the sound system restarted on the chosen device", SoundDevices.opened().equals(Presentation.SOUND_DEVICE.get())
                         && !SoundDevices.opened().isEmpty(), SoundDevices.opened() + " / " + Presentation.SOUND_DEVICE.get());
             }
@@ -187,7 +187,7 @@ final class OptionsRowsShots {
         s.add("high-contrast", () -> show(mc, new GuiOptions(new GuiMainMenu(), mc.gameSettings)));
         s.add(null, () -> {
             boolean pack = Presentation.highContrastPack() != null;
-            s.check("High Contrast on: widgets.png made from the pack's sprites", !pack || HighContrastPack.composed > 0, HighContrastPack.composed);
+            s.check("High Contrast on: widgets.png made from the pack's sprites", !pack || HighContrastPack.composedForTests() > 0, HighContrastPack.composedForTests());
             s.check("High Contrast answers only with a pack", HighContrastPack.active() == (pack && Presentation.HIGH_CONTRAST.isShown()));
             Presentation.HIGH_CONTRAST.set(false);
             return true;

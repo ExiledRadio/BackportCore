@@ -33,7 +33,7 @@ import org.lwjgl.input.Mouse;
 public final class DropSwing {
 
     /** For the client self-test: swings started by a drop. */
-    public static volatile int swings;
+    private static volatile int swings;
 
     @SubscribeEvent
     public void onKey(InputEvent.KeyInputEvent event) {
@@ -72,5 +72,10 @@ public final class DropSwing {
     private static void swing(EntityPlayerSP player) {
         player.swingArm(EnumHand.MAIN_HAND);
         swings++;
+    }
+
+    /** For Core's self-tests: {@link #swings}. */
+    public static int swingsForTests() {
+        return swings;
     }
 }

@@ -194,7 +194,7 @@ public final class SystemToasts {
      * 1.19.4's Notification Time ({@code ToastManager.getNotificationDisplayTimeMultiplier}): how many times its id's
      * time a toast stays. 1 until the option that sets it is installed.
      */
-    public static volatile DoubleSupplier notificationTime = () -> 1.0;
+    private static volatile DoubleSupplier notificationTime = () -> 1.0;
 
     private static final List<Shown> VISIBLE = new ArrayList<Shown>();
     private static final BitSet OCCUPIED = new BitSet(SLOT_COUNT);
@@ -436,5 +436,10 @@ public final class SystemToasts {
                 Gui.drawModalRectWithCustomSizedTexture(x + dx, y + dy, (float) u, (float) v, cw, ch, (float) tw, (float) th);
             }
         }
+    }
+
+    /** What today's Notification Time option multiplies the time of a toast by. */
+    public static void setNotificationTime(DoubleSupplier value) {
+        notificationTime = value;
     }
 }

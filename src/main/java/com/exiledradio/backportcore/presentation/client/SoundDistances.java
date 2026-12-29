@@ -45,7 +45,7 @@ public final class SoundDistances {
     private static volatile Map<ResourceLocation, Map<ResourceLocation, Integer>> distances = new HashMap<>();
 
     /** For the client self-test: sources whose distance was set. */
-    public static volatile int applied;
+    private static volatile int applied;
 
     private SoundDistances() {
     }
@@ -154,5 +154,10 @@ public final class SoundDistances {
         public void onStream(PlayStreamingSourceEvent event) {
             apply(event);
         }
+    }
+
+    /** For Core's self-tests: {@link #applied}. */
+    public static int appliedForTests() {
+        return applied;
     }
 }

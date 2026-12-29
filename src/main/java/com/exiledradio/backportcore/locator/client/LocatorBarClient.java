@@ -60,8 +60,8 @@ public final class LocatorBarClient {
     /** The waypoints the server sent last, in its order. */
     private static volatile List<LocatorBar.Waypoint> waypoints = Collections.emptyList();
     /** For the client self-test and a look in game: frames the bar was drawn, and dots drawn on the last one. */
-    public static volatile int frames;
-    public static volatile int lastDots;
+    private static volatile int frames;
+    private static volatile int lastDots;
 
     /** The server answered the last subscribe (a set of waypoints arrived). */
     private static volatile boolean answered;
@@ -82,10 +82,10 @@ public final class LocatorBarClient {
 
     /** From Core's client pre-init. */
     public static void init() {
-        LocatorBar.onWaypoints = list -> Minecraft.getMinecraft().addScheduledTask(() -> {
+        LocatorBar.setWaypointHandler(list -> Minecraft.getMinecraft().addScheduledTask(() -> {
             answered = true;
             waypoints = list;
-        });
+        }));
         MinecraftForge.EVENT_BUS.register(new LocatorBarClient());
     }
 
@@ -320,5 +320,15 @@ public final class LocatorBarClient {
         } catch (Exception e) {
             return mc.gameSettings.fovSetting;
         }
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
+    }
+
+    /** For Core's self-tests: {@link #lastDots}. */
+    public static int lastDotsForTests() {
+        return lastDots;
     }
 }

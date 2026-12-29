@@ -105,8 +105,8 @@ final class ClientEffectsTests {
                 int[] a = checkPanel(mc, gui, "window width " + gui.width, 4);
                 boolean jei = Loader.isModLoaded("jei");
                 if (jei) {
-                    check("effects: JEI handed Core its item list, and it is shown", InventoryEffects.itemListShown != null
-                            && InventoryEffects.itemListShown.getAsBoolean(), InventoryEffects.itemListShown);
+                    check("effects: JEI handed Core its item list, and it is shown", InventoryEffects.itemListShownForTests() != null
+                            && InventoryEffects.itemListShownForTests().getAsBoolean(), InventoryEffects.itemListShownForTests());
                 }
                 boolean compact = jei || room < 120;
                 check("effects: " + (jei ? "compact beside JEI's item list (room " + room + ")" : room >= 120 ? "fitted to the text (room " + room + ")"
@@ -139,20 +139,20 @@ final class ClientEffectsTests {
             case 4: {
                 GuiInventory gui = (GuiInventory) mc.currentScreen;
                 int[] a = InventoryEffects.areas(gui);
-                check("effects: none under 32 pixels of room, and no area for JEI", a.length == 0 && InventoryEffects.lastBackgrounds.length == 0
+                check("effects: none under 32 pixels of room, and no area for JEI", a.length == 0 && InventoryEffects.lastBackgroundsForTests().length == 0
                         && !InventoryEffects.canSeeEffects(gui), Arrays.toString(a));
                 // The inventory look off: 1.12.2's column left of the inventory, kept clear by JEI 1.12's bookmarks.
                 CoreConfig.lookAndFeel.inventory = false;
                 mc.displayGuiScreen(new GuiInventory(mc.player));
-                drawnAt = InventoryEffects.drawn;
+                drawnAt = InventoryEffects.drawnForTests();
                 step = 5;
                 wait = 20;
                 return;
             }
             case 5: {
                 GuiInventory gui = (GuiInventory) mc.currentScreen;
-                check("effects, look off: 1.12.2's own draw", !VanillaRevisions.effectsBesideInventory() && InventoryEffects.drawn == drawnAt,
-                        InventoryEffects.drawn - drawnAt);
+                check("effects, look off: 1.12.2's own draw", !VanillaRevisions.effectsBesideInventory() && InventoryEffects.drawnForTests() == drawnAt,
+                        InventoryEffects.drawnForTests() - drawnAt);
                 checkLeft(gui, "look off");
                 shot(mc, "lookoff");
                 CoreConfig.lookAndFeel.inventory = true;
@@ -184,8 +184,8 @@ final class ClientEffectsTests {
             }
             case 8: {
                 GuiInventory gui = (GuiInventory) mc.currentScreen;
-                check("effects, LEFT: 1.12.2's own draw in the newer look", VanillaRevisions.effectsBesideInventory() && InventoryEffects.drawn == drawnAt,
-                        InventoryEffects.drawn - drawnAt);
+                check("effects, LEFT: 1.12.2's own draw in the newer look", VanillaRevisions.effectsBesideInventory() && InventoryEffects.drawnForTests() == drawnAt,
+                        InventoryEffects.drawnForTests() - drawnAt);
                 checkLeft(gui, "LEFT");
                 shot(mc, "left");
                 reopen(mc, CoreConfig.InventoryEffectsPlacement.HIDDEN);
@@ -194,9 +194,9 @@ final class ClientEffectsTests {
             }
             case 9: {
                 GuiInventory gui = (GuiInventory) mc.currentScreen;
-                check("effects, HIDDEN: none drawn, no area, the inventory centered", InventoryEffects.drawn == drawnAt
+                check("effects, HIDDEN: none drawn, no area, the inventory centered", InventoryEffects.drawnForTests() == drawnAt
                         && InventoryEffects.areas(gui).length == 0 && gui.getGuiLeft() == (gui.width - gui.getXSize()) / 2,
-                        (InventoryEffects.drawn - drawnAt) + " " + Arrays.toString(InventoryEffects.areas(gui)) + " left " + gui.getGuiLeft());
+                        (InventoryEffects.drawnForTests() - drawnAt) + " " + Arrays.toString(InventoryEffects.areas(gui)) + " left " + gui.getGuiLeft());
                 shot(mc, "hidden");
                 finish(mc);
                 return;
@@ -210,7 +210,7 @@ final class ClientEffectsTests {
     private static void reopen(Minecraft mc, CoreConfig.InventoryEffectsPlacement placement) {
         CoreConfig.lookAndFeel.inventoryEffects = placement;
         mc.displayGuiScreen(new GuiInventory(mc.player));
-        drawnAt = InventoryEffects.drawn;
+        drawnAt = InventoryEffects.drawnForTests();
         wait = 20;
     }
 
@@ -240,7 +240,7 @@ final class ClientEffectsTests {
     private static int[] checkPanel(Minecraft mc, GuiInventory gui, String what, int count) {
         int[] a = InventoryEffects.areas(gui);
         check("effects (" + what + "): " + count + " drawn, where the JEI area says", a.length == count * 4 && sameAsDrawn(a),
-                Arrays.toString(a) + " drawn " + Arrays.toString(InventoryEffects.lastBackgrounds));
+                Arrays.toString(a) + " drawn " + Arrays.toString(InventoryEffects.lastBackgroundsForTests()));
         boolean onScreen = true;
         for (int i = 0; i < a.length; i += 4) {
             onScreen &= a[i] >= gui.getGuiLeft() + gui.getXSize() && a[i] + a[i + 2] <= gui.width && a[i + 1] >= 0 && a[i + 1] + a[i + 3] <= gui.height;
@@ -250,7 +250,7 @@ final class ClientEffectsTests {
     }
 
     private static boolean sameAsDrawn(int[] a) {
-        int[] bg = InventoryEffects.lastBackgrounds;
+        int[] bg = InventoryEffects.lastBackgroundsForTests();
         if (bg.length * 4 != a.length * 3) {
             return false;
         }

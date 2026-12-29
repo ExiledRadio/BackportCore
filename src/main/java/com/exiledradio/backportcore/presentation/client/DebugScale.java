@@ -37,9 +37,6 @@ public final class DebugScale {
     public static final int UNCHANGED = -1;
     public static final int AUTO = 0;
 
-    /** For the client self-test: frames drawn at the overlay's own scale. */
-    public static volatile int frames;
-
     private DebugScale() {
     }
 
@@ -172,7 +169,6 @@ public final class DebugScale {
             }
             try {
                 drawColumns(mc.fontRenderer, event.getLeft(), event.getRight(), size[0]);
-                frames++;
             } finally {
                 end();
             }

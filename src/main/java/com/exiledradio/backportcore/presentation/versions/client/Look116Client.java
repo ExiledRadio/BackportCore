@@ -60,11 +60,6 @@ public final class Look116Client {
 
     static final ResourceLocation NAUSEA = new ResourceLocation("backportcore", "look/1.16/textures/misc/nausea.png");
 
-    /** Counters for the client self-tests. */
-    public static volatile int nauseaFrames;
-    public static volatile int createWorldRedirects;
-    public static volatile int debugEdits;
-
     private Look116Client() {
     }
 
@@ -128,7 +123,6 @@ public final class Look116Client {
                 lines.left.add(difficulty + 1, spawn);
             }
         }
-        debugEdits++;
     }
 
     private static Field spawner;
@@ -277,7 +271,6 @@ public final class Look116Client {
             }
             if (noWorlds(Minecraft.getMinecraft())) {
                 event.setGui(new GuiCreateWorld(null));
-                createWorldRedirects++;
             }
         }
     }
@@ -309,6 +302,5 @@ public final class Look116Client {
         GlStateManager.disableBlend();
         GlStateManager.depthMask(true);
         GlStateManager.enableDepth();
-        nauseaFrames++;
     }
 }

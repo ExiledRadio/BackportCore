@@ -68,7 +68,7 @@ public final class HighContrastPack implements IResourcePack {
     private static Field textureMap;
 
     /** For the client self-test: sheets composed. */
-    public static volatile int composed;
+    private static volatile int composed;
 
     private HighContrastPack() {
     }
@@ -319,5 +319,10 @@ public final class HighContrastPack implements IResourcePack {
         } catch (IOException e) {
             return null;
         }
+    }
+
+    /** For Core's self-tests: {@link #composed}. */
+    public static int composedForTests() {
+        return composed;
     }
 }

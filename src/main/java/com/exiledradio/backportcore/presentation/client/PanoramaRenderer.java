@@ -279,8 +279,6 @@ public final class PanoramaRenderer {
     @Nullable
     private static ShaderGroup blur;
     private static boolean blurFailed;
-    /** For the client self-test: frames drawn blurred. */
-    public static volatile int blurredFrames;
 
     /**
      * 1.20.5's menu panorama ({@code Screen.renderPanorama} then {@code renderBlurredBackground}): {@link #render} into a
@@ -337,7 +335,6 @@ public final class PanoramaRenderer {
             GlStateManager.popMatrix();
             GlStateManager.enableTexture2D();
             GlStateManager.disableDepth();
-            blurredFrames++;
         } catch (Exception e) {
             blurFailed = true;
             BackportCore.LOGGER.warn("Presentation: the blurred panorama is not available; drawn sharp.", e);

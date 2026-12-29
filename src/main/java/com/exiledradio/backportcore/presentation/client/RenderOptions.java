@@ -48,13 +48,6 @@ import java.util.WeakHashMap;
 @SideOnly(Side.CLIENT)
 public final class RenderOptions {
 
-    /** For the client self-test: frames each hook changed something. */
-    public static volatile int cloudFrames;
-    public static volatile int fadedChunks;
-    public static volatile int vignettes;
-    /** For the client self-test: the anisotropy last set on the block atlas (0 until set). */
-    public static volatile float anisotropy;
-
     private static Method renderVignette;
     private static boolean vignetteBroken;
     private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
@@ -117,7 +110,6 @@ public final class RenderOptions {
             GlStateManager.setFogStart(0.0F);
             GlStateManager.setFogEnd(blocks + (15.0F - blocks) * darkness);
         }
-        cloudFrames++;
     }
 
     /** P26: 1.12.2's fast clouds run from -256 to 256 blocks; from 1.21.6, to the cloud distance (in 32-block steps). */
@@ -209,7 +201,6 @@ public final class RenderOptions {
         GL11.glFogi(GL14.GL_FOG_COORDINATE_SOURCE, GL14.GL_FOG_COORDINATE);
         GL14.glFogCoordf(coord);
         fogCoord = true;
-        fadedChunks++;
     }
 
     /**
@@ -268,7 +259,6 @@ public final class RenderOptions {
             }
             GlStateManager.bindTexture(mc.getTextureMapBlocks().getGlTextureId());
             GL11.glTexParameterf(GL11.GL_TEXTURE_2D, EXTTextureFilterAnisotropic.GL_TEXTURE_MAX_ANISOTROPY_EXT, level);
-            anisotropy = level;
         } catch (RuntimeException e) {
             BackportCore.LOGGER.warn("Presentation: anisotropic filtering could not be set: {}", e.toString());
         }
@@ -353,7 +343,6 @@ public final class RenderOptions {
                 }
                 GlStateManager.enableBlend();
                 renderVignette.invoke(mc.ingameGUI, mc.player.getBrightness(), res);
-                vignettes++;
             } catch (Exception e) {
                 BackportCore.LOGGER.warn("Presentation: vignette could not be drawn: {}", e.toString());
                 vignetteBroken = true;

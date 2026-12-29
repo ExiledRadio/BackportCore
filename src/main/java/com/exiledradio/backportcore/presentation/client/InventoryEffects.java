@@ -61,13 +61,11 @@ public final class InventoryEffects {
     private static Method vanilla;
 
     /** For the client self-test: effects drawn by Core, and the last frame's backgrounds (x, y, width each). */
-    public static volatile int drawn;
-    public static volatile int[] lastBackgrounds = new int[0];
-    /** For the client self-test: the last frame's compact tooltip, or null. */
-    public static volatile List<String> lastTooltip;
+    private static volatile int drawn;
+    private static volatile int[] lastBackgrounds = new int[0];
 
     /** JEI's or HEI's item list is on screen; set by {@code compat/InventoryEffectsJei} when JEI's runtime starts. */
-    public static volatile BooleanSupplier itemListShown;
+    private static volatile BooleanSupplier itemListShown;
 
     private InventoryEffects() {
     }
@@ -321,7 +319,6 @@ public final class InventoryEffects {
         }
         GlStateManager.enableDepth();
         lastBackgrounds = backgrounds;
-        lastTooltip = tooltip;
         drawn++;
         if (tooltip != null) {
             gui.drawHoveringText(tooltip, mouseX, mouseY);
@@ -379,5 +376,25 @@ public final class InventoryEffects {
                 event.setCanceled(true);
             }
         }
+    }
+
+    /** For Core's self-tests: {@link #drawn}. */
+    public static int drawnForTests() {
+        return drawn;
+    }
+
+    /** For Core's self-tests: {@link #lastBackgrounds}. */
+    public static int[] lastBackgroundsForTests() {
+        return lastBackgrounds;
+    }
+
+    /** JEI's or HEI's item list: whether it is on screen. */
+    public static void setItemList(BooleanSupplier value) {
+        itemListShown = value;
+    }
+
+    /** For Core's self-tests: {@link #itemListShown}. */
+    public static BooleanSupplier itemListShownForTests() {
+        return itemListShown;
     }
 }

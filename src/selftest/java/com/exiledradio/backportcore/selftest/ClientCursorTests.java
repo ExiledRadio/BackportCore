@@ -58,8 +58,8 @@ final class ClientCursorTests {
         check("cursor: shown at 1.21.9, not at 1.21.8", Look121.ALLOW_CURSOR_CHANGES.isShownAt(GameVersion.parse("1.21.9"))
                 && !Look121.ALLOW_CURSOR_CHANGES.isShownAt(GameVersion.parse("1.21.8")));
         check("cursor: off in the suite's 1.16 look", !CursorShapes.enabled(), Look121.ALLOW_CURSOR_CHANGES.isShown());
-        check("cursor: frames so far ended with the arrow", CursorShapes.lastFrame == Shape.ARROW && CursorShapes.current() == Shape.ARROW,
-                CursorShapes.lastFrame + "/" + CursorShapes.current());
+        check("cursor: frames so far ended with the arrow", CursorShapes.lastFrameForTests() == Shape.ARROW && CursorShapes.current() == Shape.ARROW,
+                CursorShapes.lastFrameForTests() + "/" + CursorShapes.current());
 
         // What each widget asks for (26.3's AbstractWidget, AbstractSliderButton, RecipeButton).
         GuiButton b = new GuiButton(900, 10, 10, 100, 20, "cursor test");
@@ -87,14 +87,14 @@ final class ClientCursorTests {
                         && !clickable(new Style(), true));
 
         // The hooks in the real draw methods, and the window's own cursor.
-        int changes = CursorShapes.changes;
+        int changes = CursorShapes.changesForTests();
         CursorShapes.beginFrame(true);
         b.drawButton(mc, 20, 20, 0.0F);
         CursorShapes.endFrame();
         BackportCore.LOGGER.info("CURSOR backend: {}", CursorShapes.backend());
         check("cursor: drawing a button under the mouse gives the window the pointing hand",
-                CursorShapes.lastFrame == Shape.POINTING_HAND && CursorShapes.current() == Shape.POINTING_HAND && CursorShapes.changes == changes + 1,
-                CursorShapes.lastFrame + "/" + CursorShapes.current() + " via " + CursorShapes.backend());
+                CursorShapes.lastFrameForTests() == Shape.POINTING_HAND && CursorShapes.current() == Shape.POINTING_HAND && CursorShapes.changesForTests() == changes + 1,
+                CursorShapes.lastFrameForTests() + "/" + CursorShapes.current() + " via " + CursorShapes.backend());
         check("cursor: the system's own cursors are used (Windows' on LWJGL 2, GLFW's on LWJGL 3)",
                 CursorShapes.backend().contains("system") || CursorShapes.backend().contains("GLFW") || !windows(), CursorShapes.backend());
         CursorShapes.beginFrame(true);
@@ -108,18 +108,18 @@ final class ClientCursorTests {
             CursorShapes.beginFrame(true);
             field.drawTextBox();
             CursorShapes.endFrame();
-            check("cursor: a text field under the mouse: I-beam", CursorShapes.lastFrame == Shape.IBEAM && CursorShapes.current() == Shape.IBEAM,
-                    CursorShapes.lastFrame + "/" + CursorShapes.current());
+            check("cursor: a text field under the mouse: I-beam", CursorShapes.lastFrameForTests() == Shape.IBEAM && CursorShapes.current() == Shape.IBEAM,
+                    CursorShapes.lastFrameForTests() + "/" + CursorShapes.current());
             field.setEnabled(false);
             CursorShapes.beginFrame(true);
             field.drawTextBox();
             CursorShapes.endFrame();
-            check("cursor: a text field that cannot be edited: not allowed", CursorShapes.lastFrame == Shape.NOT_ALLOWED, CursorShapes.lastFrame);
+            check("cursor: a text field that cannot be edited: not allowed", CursorShapes.lastFrameForTests() == Shape.NOT_ALLOWED, CursorShapes.lastFrameForTests());
             field.setVisible(false);
             CursorShapes.beginFrame(true);
             field.drawTextBox();
             CursorShapes.endFrame();
-            check("cursor: a hidden text field: the arrow", CursorShapes.lastFrame == Shape.ARROW && CursorShapes.current() == Shape.ARROW, CursorShapes.lastFrame);
+            check("cursor: a hidden text field: the arrow", CursorShapes.lastFrameForTests() == Shape.ARROW && CursorShapes.current() == Shape.ARROW, CursorShapes.lastFrameForTests());
         }
         // Every shape the window can be given, then the arrow (a frame where nothing asks, as with no screen open).
         for (Shape s : Shape.values()) {

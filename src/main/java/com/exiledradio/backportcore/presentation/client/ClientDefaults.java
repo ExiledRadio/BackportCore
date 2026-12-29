@@ -30,7 +30,7 @@ public final class ClientDefaults {
 
     private static boolean done;
     /** For the client self-test: how many entries were applied this launch. */
-    public static int applied = -1;
+    private static int applied = -1;
 
     private ClientDefaults() {
     }
@@ -76,5 +76,10 @@ public final class ClientDefaults {
             BackportCore.LOGGER.warn("Presentation: could not write versioned defaults into options.txt: {}", e.toString());
             return false;
         }
+    }
+
+    /** For Core's self-tests: {@link #applied}. */
+    public static int appliedForTests() {
+        return applied;
     }
 }

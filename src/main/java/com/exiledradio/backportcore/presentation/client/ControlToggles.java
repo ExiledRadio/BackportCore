@@ -26,9 +26,6 @@ public final class ControlToggles {
     private boolean attack;
     private boolean use;
 
-    /** For the client self-test. */
-    public static volatile int toggles;
-
     @SubscribeEvent
     public void mouse(InputEvent.MouseInputEvent event) {
         if (Mouse.getEventButtonState()) {
@@ -48,11 +45,9 @@ public final class ControlToggles {
         Minecraft mc = Minecraft.getMinecraft();
         if (on(Presentation.TOGGLE_ATTACK) && mc.gameSettings.keyBindAttack.getKeyCode() == code) {
             this.attack = !this.attack;
-            toggles++;
         }
         if (on(Presentation.TOGGLE_USE) && mc.gameSettings.keyBindUseItem.getKeyCode() == code) {
             this.use = !this.use;
-            toggles++;
         }
     }
 

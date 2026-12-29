@@ -121,7 +121,7 @@ public final class ClientNetherrackShots {
                 break;
             case 1:
                 // Each shot's textures: modern with the repaint off, on; then 1.12.2's with it off, on.
-                ModdedBaseTextures.disabledForTest = this.index % 2 == 0;
+                ModdedBaseTextures.disableForTests(this.index % 2 == 0);
                 if (this.index == 2) {
                     CoreConfig.textures.modernTextures = false;
                     ModernTextures.sync();

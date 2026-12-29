@@ -20,7 +20,7 @@ public final class CopyToClipboard {
 
     /** The added action, or null if 1.12.2's enum could not take it (then the JSON is dropped as before). */
     @Nullable
-    public static ClickEvent.Action ACTION;
+    private static ClickEvent.Action added;
 
     private CopyToClipboard() {
     }
@@ -28,7 +28,7 @@ public final class CopyToClipboard {
     /** From Core's pre-init, both sides. */
     @SuppressWarnings("unchecked")
     public static void init() {
-        if (ACTION != null) {
+        if (added != null) {
             return;
         }
         try {
@@ -47,9 +47,15 @@ public final class CopyToClipboard {
                     ((Map<String, ClickEvent.Action>) f.get(null)).put("copy_to_clipboard", action);
                 }
             }
-            ACTION = ClickEvent.Action.getValueByCanonicalName("copy_to_clipboard") == action ? action : null;
+            added = ClickEvent.Action.getValueByCanonicalName("copy_to_clipboard") == action ? action : null;
         } catch (ReflectiveOperationException | RuntimeException e) {
             BackportCore.LOGGER.warn("Could not add the copy_to_clipboard click action; such clicks are dropped as in 1.12.2.", e);
         }
+    }
+
+    /** @return the added action, or null if 1.12.2's enum could not take it */
+    @Nullable
+    public static ClickEvent.Action action() {
+        return added;
     }
 }

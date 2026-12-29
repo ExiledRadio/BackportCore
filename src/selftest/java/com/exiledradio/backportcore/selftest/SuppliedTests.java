@@ -238,7 +238,7 @@ final class SuppliedTests {
             ItemStack smelted = FurnaceRecipes.instance().getSmeltingResult(new ItemStack(SuppliedBlocks.itemOf(cobbled)));
             check("supplied: cobbled deepslate smelts to deepslate", smelted.getItem() == SuppliedBlocks.itemOf(deepslate), smelted);
         }
-        check("supplied: recipe counts", true, SuppliedRecipes.added + " added, " + SuppliedRecipes.decorative + " decorative, "
+        check("supplied: recipe counts", true, SuppliedRecipes.addedForTests() + " added, " + SuppliedRecipes.decorativeForTests() + " decorative, "
                 + ownerRows + " owner rows, missing " + SuppliedRecipes.missing());
         // One line per supplied recipe, to compare one build's recipes with another's.
         for (String name : added.keySet()) {

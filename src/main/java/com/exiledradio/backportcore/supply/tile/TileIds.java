@@ -27,7 +27,7 @@ public final class TileIds {
     /** By the id a tile is renamed to: what its data needs on the way (today's sherd names to the owner's items). */
     private static volatile Map<String, Consumer<NBTTagCompound>> fixes = Collections.emptyMap();
     /** For the self-test and the log. */
-    public static volatile int renamed;
+    private static volatile int renamed;
 
     private TileIds() {
     }

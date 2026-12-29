@@ -33,8 +33,6 @@ public final class DarkTitleBar {
     /** The window Core made dark; 0 for none. */
     private long dark;
     private boolean broken;
-    /** For the client self-test: the window that is dark now, 0 for none. */
-    public static volatile long darkWindow;
 
     /** Once a second ({@link PresentationClient.TitleBar}), as borderless fullscreen makes a new window on LWJGL 2. */
     void update(boolean want) {
@@ -50,7 +48,7 @@ public final class DarkTitleBar {
             if (want || window == this.dark) {
                 set(window, want);
             }
-            darkWindow = this.dark = want ? window : 0L;
+            this.dark = want ? window : 0L;
         } catch (Throwable t) {
             this.broken = true;
             BackportCore.LOGGER.warn("Couldn't change the window's title bar; it stays as it is.", t);

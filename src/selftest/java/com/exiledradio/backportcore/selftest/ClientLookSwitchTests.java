@@ -110,8 +110,8 @@ final class ClientLookSwitchTests {
                 case 5:
                     if (mc.world != null && mc.player != null && ticks >= 20) {
                         check("client look: World Loading Screens off: Core drew no frame, 1.12.2's screen showed",
-                                WorldLoadingScreen.frames == framesBefore && WorldLoadingScreen.lastRevision == revisionBefore,
-                                WorldLoadingScreen.frames - framesBefore + " frames, last " + WorldLoadingScreen.lastRevision);
+                                WorldLoadingScreen.framesForTests() == framesBefore && WorldLoadingScreen.lastRevisionForTests() == revisionBefore,
+                                WorldLoadingScreen.framesForTests() - framesBefore + " frames, last " + WorldLoadingScreen.lastRevisionForTests());
                         shot(mc, "in-world");
                         mc.loadWorld(null);
                         mc.displayGuiScreen(new GuiMainMenu());
@@ -188,7 +188,7 @@ final class ClientLookSwitchTests {
     }
 
     private static void masterOff(Minecraft mc) throws ReflectiveOperationException {
-        int reloads = LookFeelClient.reloads;
+        int reloads = LookFeelClient.reloadsForTests();
         boolean commandSuggestions = Presentation.commandSuggestions() != null;
         press(mc, "newerLook", "false");
         check("client look: Done saved the master switch off", !CoreConfig.lookAndFeel.newerLook);
@@ -214,7 +214,7 @@ final class ClientLookSwitchTests {
                 && com.exiledradio.backportcore.presentation.client.FogPipeline.steps().steps().isEmpty()
                 && com.exiledradio.backportcore.presentation.client.GameMusic.steps().steps().isEmpty());
         check("client look: off, no command suggestions (were " + commandSuggestions + ")", Presentation.commandSuggestions() == null);
-        check("client look: off, the resources load again once", LookFeelClient.reloads == reloads + 1, LookFeelClient.reloads - reloads);
+        check("client look: off, the resources load again once", LookFeelClient.reloadsForTests() == reloads + 1, LookFeelClient.reloadsForTests() - reloads);
         check("client look: each switch keeps its own choice", CoreConfig.lookAndFeel.loadingScreens && CoreConfig.lookAndFeel.titleScreen
                 && CoreConfig.lookAndFeel.debug && CoreConfig.textures.modernTextures);
     }
@@ -260,8 +260,8 @@ final class ClientLookSwitchTests {
         FileUtils.deleteDirectory(new File(mc.gameDir, "saves/" + WORLD));
         check("client look: Core's loading screen is still in place, to draw again when switched on", mc.loadingScreen instanceof WorldLoadingScreen,
                 mc.loadingScreen == null ? "none" : mc.loadingScreen.getClass().getName());
-        framesBefore = WorldLoadingScreen.frames;
-        revisionBefore = WorldLoadingScreen.lastRevision;
+        framesBefore = WorldLoadingScreen.framesForTests();
+        revisionBefore = WorldLoadingScreen.lastRevisionForTests();
         mc.launchIntegratedServer(WORLD, WORLD, new WorldSettings(20261117L, GameType.CREATIVE, true, false, WorldType.DEFAULT));
     }
 }

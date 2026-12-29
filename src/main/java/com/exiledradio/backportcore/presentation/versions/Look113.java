@@ -50,7 +50,7 @@ public final class Look113 {
             OptionScreen.CHAT, true);
 
     /** For the self-tests: whether the furnace's recipe book was registered (an installed version is 1.13 or later). */
-    public static volatile boolean furnaceBook;
+    private static volatile boolean furnaceBook;
 
     private Look113() {
     }
@@ -87,5 +87,10 @@ public final class Look113 {
             // An older Update Aquatic jar registers the same book; the same id replaces it, so there is one.
             SmeltingBooks.register(SmeltingBook.furnace());
         }
+    }
+
+    /** For Core's self-tests: {@link #furnaceBook}. */
+    public static boolean furnaceBookForTests() {
+        return furnaceBook;
     }
 }

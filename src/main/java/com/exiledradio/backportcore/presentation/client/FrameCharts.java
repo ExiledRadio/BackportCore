@@ -70,16 +70,16 @@ public final class FrameCharts {
     private static long tickStart = -1L;
     private static long lastTickStart = -1L;
     /** 26.3's {@code smoothedTickTimeMillis}, of the integrated server's {@code tick()}. */
-    public static volatile float smoothedTickMillis;
+    static volatile float smoothedTickMillis;
 
     private static Method displayDebugInfo;
     private static Field profilerName;
 
     /** For the client self-test: chart frames drawn, and pies drawn. */
-    public static volatile int frames;
-    public static volatile int pies;
+    private static volatile int frames;
+    private static volatile int pies;
     /** For the client self-test: the pie's last box (left, top, right, bottom). */
-    public static volatile int[] lastPie;
+    private static volatile int[] lastPie;
 
     private FrameCharts() {
     }
@@ -456,5 +456,20 @@ public final class FrameCharts {
             lines.add(name);
         }
         return lines;
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
+    }
+
+    /** For Core's self-tests: {@link #pies}. */
+    public static int piesForTests() {
+        return pies;
+    }
+
+    /** For Core's self-tests: {@link #lastPie}. */
+    public static int[] lastPieForTests() {
+        return lastPie;
     }
 }

@@ -62,7 +62,7 @@ public final class ModdedBaseTextures {
     private static volatile BufferedImage[][] bases = new BufferedImage[0][];
     private static final Map<ResourceLocation, byte[]> DONE = new ConcurrentHashMap<ResourceLocation, byte[]>();
     /** The self-tests' before shot: nothing repainted from the next resource load on. */
-    public static volatile boolean disabledForTest;
+    private static volatile boolean disabledForTest;
 
     private ModdedBaseTextures() {
     }
@@ -288,5 +288,10 @@ public final class ModdedBaseTextures {
         public String getPackName() {
             return BackportCore.MOD_ID + ":modded_bases";
         }
+    }
+
+    /** For Core's self-tests: {@link #disabledForTest}. */
+    public static void disableForTests(boolean value) {
+        disabledForTest = value;
     }
 }

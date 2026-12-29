@@ -126,8 +126,7 @@ public final class SuppliedBlocksClient {
     // ---- one world's (since 1.9.0)
 
     /** For the self-test: blocks given their models after startup, and those that got none. */
-    public static volatile int baked;
-    public static volatile int unbaked;
+    private static volatile int baked;
 
     /**
      * Every supplied block's textures are in the block atlas from the start, so a world whose data packs need one that
@@ -184,7 +183,6 @@ public final class SuppliedBlocksClient {
             color(block, mc.getBlockColors(), mc.getItemColors());
         }
         baked = 0;
-        unbaked = 0;
         try {
             IRegistry<ModelResourceLocation, IBakedModel> registry = ObfuscationReflectionHelper.getPrivateValue(ModelManager.class, manager,
                     "field_174958_a");
@@ -224,7 +222,6 @@ public final class SuppliedBlocksClient {
                 if (whole) {
                     baked++;
                 } else {
-                    unbaked++;
                     BackportCore.LOGGER.warn("Supplied blocks: {} has no model for some of its states.", block.getRegistryName());
                 }
             }

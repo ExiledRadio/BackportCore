@@ -79,7 +79,7 @@ public final class OptionsInjector {
     /** For the client self-test: the screens injected into this session. */
     public static final List<String> INJECTED = new ArrayList<String>();
     /** For the client self-test: screens Core could not add its options to. */
-    public static volatile int failures;
+    private static volatile int failures;
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public void onInit(GuiScreenEvent.InitGuiEvent.Post event) {
@@ -202,7 +202,7 @@ public final class OptionsInjector {
 
     /** For the client self-test: the last Options screen's Telemetry Data button. */
     @Nullable
-    public static volatile GuiButton telemetry;
+    private static volatile GuiButton telemetry;
 
     private static void options(GuiScreen gui, List<GuiButton> buttons) {
         GameVersion newest = Presentation.newest(LookArea.OPTIONS);
@@ -793,5 +793,15 @@ public final class OptionsInjector {
             }
         }
         return null;
+    }
+
+    /** For Core's self-tests: {@link #failures}. */
+    public static int failuresForTests() {
+        return failures;
+    }
+
+    /** For Core's self-tests: {@link #telemetry}. */
+    public static GuiButton telemetryForTests() {
+        return telemetry;
     }
 }

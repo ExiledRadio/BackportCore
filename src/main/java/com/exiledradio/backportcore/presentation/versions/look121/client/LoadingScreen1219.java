@@ -33,9 +33,6 @@ import javax.annotation.Nullable;
 @SideOnly(Side.CLIENT)
 public final class LoadingScreen1219 implements LoadingScreens.Drawer {
 
-    /** For a look in game: frames drawn. */
-    public static volatile int frames;
-
     private float smoothed;
     private long last = -1L;
 
@@ -68,7 +65,6 @@ public final class LoadingScreen1219 implements LoadingScreens.Drawer {
         } else {
             this.smoothed = 0.0F;
         }
-        frames++;
     }
 
     /** {@code LevelLoadingScreen.renderChunks} with scale 2 and spacing 0. */

@@ -111,14 +111,14 @@ final class ClientMenuShots {
         add(null, () -> {
             float[] a = PanoramaRenderer.lastAngles();
             check("the title panorama holds its pitch at 10", a[0] == 10.0F, a[0]);
-            check("the title screen is not blurred (1.20.5's title has no menu background)", MenuBackground.menuFrames == 0, MenuBackground.menuFrames);
+            check("the title screen is not blurred (1.20.5's title has no menu background)", MenuBackground.menuFramesForTests() == 0, MenuBackground.menuFramesForTests());
             return true;
         });
         add("options", () -> show(new GuiOptions(new GuiMainMenu(), mc.gameSettings)));
         add(null, () -> {
-            check("options: the menu background drawn", MenuBackground.menuFrames > 0, MenuBackground.menuFrames);
-            check("options: blurred", !OpenGlHelper.shadersSupported || MenuBackground.blurFrames > 0, MenuBackground.blurFrames);
-            this.menuAt = MenuBackground.menuFrames;
+            check("options: the menu background drawn", MenuBackground.menuFramesForTests() > 0, MenuBackground.menuFramesForTests());
+            check("options: blurred", !OpenGlHelper.shadersSupported || MenuBackground.blurFramesForTests() > 0, MenuBackground.blurFramesForTests());
+            this.menuAt = MenuBackground.menuFramesForTests();
             this.yawAt = PanoramaRenderer.lastAngles()[1];
             return true;
         });
@@ -129,9 +129,9 @@ final class ClientMenuShots {
         add("worlds", () -> show(new GuiWorldSelection(new GuiMainMenu())));
         add(null, () -> {
             check("P31 (lists) applied", "applied".equals(Asm.state("P31-list")), Asm.state("P31-list"));
-            check("lists: drawn as 1.20.5's", MenuBackground.listFrames > 0, MenuBackground.listFrames);
+            check("lists: drawn as 1.20.5's", MenuBackground.listFramesForTests() > 0, MenuBackground.listFramesForTests());
             check("lists: the screen behind the world list is drawn (it has no background of its own)",
-                    MenuBackground.menuFrames > this.menuAt, MenuBackground.menuFrames + " after " + this.menuAt);
+                    MenuBackground.menuFramesForTests() > this.menuAt, MenuBackground.menuFramesForTests() + " after " + this.menuAt);
             check("lists: color writes are back on after the list", colorMaskOn());
             check("lists: the scissor is off after the list", !GL11.glIsEnabled(GL11.GL_SCISSOR_TEST));
             return true;
@@ -164,7 +164,7 @@ final class ClientMenuShots {
         add("modlist", () -> selectCore(mc));
         add(null, () -> {
             float now = PanoramaRenderer.lastAngles()[1];
-            this.listAt = MenuBackground.listFrames;
+            this.listAt = MenuBackground.listFramesForTests();
             check("the panorama kept turning across five screens (one spin, never restarted)", now < this.yawAt - 5.0F,
                     now + " after " + this.yawAt);
             return true;
@@ -190,18 +190,18 @@ final class ClientMenuShots {
             return true;
         });
         add("pause", () -> {
-            this.worldAt = MenuBackground.worldFrames;
+            this.worldAt = MenuBackground.worldFramesForTests();
             return show(new GuiIngameMenu());
         });
         add(null, () -> {
-            check("pause: the blurred world under inworld_menu_background", MenuBackground.worldFrames > this.worldAt, MenuBackground.worldFrames);
+            check("pause: the blurred world under inworld_menu_background", MenuBackground.worldFramesForTests() > this.worldAt, MenuBackground.worldFramesForTests());
             return true;
         });
         add(null, () -> show(new net.minecraftforge.fml.client.GuiModList(new GuiIngameMenu())));
         add("ingame-modlist", () -> selectCore(mc));
         add("ingame-video", () -> show(new GuiVideoSettings(new GuiIngameMenu(), mc.gameSettings)));
         add(null, () -> {
-            check("in a world: lists as 1.20.5's", MenuBackground.listFrames > this.listAt, MenuBackground.listFrames);
+            check("in a world: lists as 1.20.5's", MenuBackground.listFramesForTests() > this.listAt, MenuBackground.listFramesForTests());
             return true;
         });
         add(null, () -> {
@@ -222,8 +222,8 @@ final class ClientMenuShots {
         });
         add(null, () -> {
             BackportCore.LOGGER.info("MENU network charts: {} pings, {} pongs, {} samples",
-                    com.exiledradio.backportcore.presentation.client.NetworkCharts.pings,
-                    com.exiledradio.backportcore.presentation.client.NetworkCharts.pongs,
+                    com.exiledradio.backportcore.presentation.client.NetworkCharts.pingsForTests(),
+                    com.exiledradio.backportcore.presentation.client.NetworkCharts.pongsForTests(),
                     com.exiledradio.backportcore.presentation.client.NetworkCharts.PING.size());
             return true;
         });
@@ -236,11 +236,11 @@ final class ClientMenuShots {
             }
             check("bandwidth: the bytes a connection receives are logged in the tick", counted, b.size());
             check("ping: the integrated server (with Core) answers each tick's request",
-                    com.exiledradio.backportcore.presentation.client.NetworkCharts.pongs > 5
+                    com.exiledradio.backportcore.presentation.client.NetworkCharts.pongsForTests() > 5
                             && com.exiledradio.backportcore.presentation.client.NetworkCharts.PING.size() > 5,
-                    com.exiledradio.backportcore.presentation.client.NetworkCharts.pings + " sent, "
-                            + com.exiledradio.backportcore.presentation.client.NetworkCharts.pongs + " back");
-            check("charts: drawn", com.exiledradio.backportcore.presentation.client.NetworkCharts.frames > 0);
+                    com.exiledradio.backportcore.presentation.client.NetworkCharts.pingsForTests() + " sent, "
+                            + com.exiledradio.backportcore.presentation.client.NetworkCharts.pongsForTests() + " back");
+            check("charts: drawn", com.exiledradio.backportcore.presentation.client.NetworkCharts.framesForTests() > 0);
             String line = com.exiledradio.backportcore.presentation.client.NetworkCharts.chartsLine(mc);
             check("the debug line is 1.20.2's", line.equals("Debug charts: [F3+1] Profiler hidden; [F3+2] FPS + TPS hidden; [F3+3] Ping visible"), line);
             return true;
@@ -257,12 +257,12 @@ final class ClientMenuShots {
         });
         add("inventory", () -> {
             show(new GuiInventory(mc.player));
-            this.worldAt = MenuBackground.worldFrames;
+            this.worldAt = MenuBackground.worldFramesForTests();
             return true;
         });
         add(null, () -> {
-            check("inventory: the transparent gradient kept (no blur)", MenuBackground.worldFrames == this.worldAt,
-                    MenuBackground.worldFrames + " after " + this.worldAt);
+            check("inventory: the transparent gradient kept (no blur)", MenuBackground.worldFramesForTests() == this.worldAt,
+                    MenuBackground.worldFramesForTests() + " after " + this.worldAt);
             check("Narrator Hotkey shows from 1.20.2, on", Presentation.NARRATOR_HOTKEY.isShown() && PresentationHooks.narratorHotkeyOn());
             Presentation.NARRATOR_HOTKEY.set(false);
             check("Narrator Hotkey off: Ctrl + B is not the narrator's", !PresentationHooks.narratorHotkeyOn());
@@ -289,7 +289,7 @@ final class ClientMenuShots {
             GuiScreen gui = mc.currentScreen;
             List<String> lines = MessageScreens.lines(gui);
             check("confirm: laid out as " + layout, layout == VanillaRevisions.ConfirmLayout.CLASSIC ? lines == null
-                    : lines != null && MessageScreens.confirmFrames > 0, MessageScreens.confirmFrames);
+                    : lines != null && MessageScreens.confirmFramesForTests() > 0, MessageScreens.confirmFramesForTests());
             if (lines != null) {
                 String title = net.minecraft.client.resources.I18n.format("selectWorld.deleteQuestion");
                 int[] p = MessageScreens.confirmPositions(layout, mc.fontRenderer, gui.width, gui.height, title, lines);
@@ -318,14 +318,14 @@ final class ClientMenuShots {
             VanillaRevisions.DisconnectedLayout layout = VanillaRevisions.disconnectedLayout();
             GuiButton back = button(mc.currentScreen, 0);
             int want = layout == VanillaRevisions.DisconnectedLayout.GRID_1_20 ? 150 : 200;
-            check("disconnected: drawn as " + layout, layout == VanillaRevisions.DisconnectedLayout.CLASSIC || MessageScreens.disconnectedFrames > 0,
-                    MessageScreens.disconnectedFrames);
+            check("disconnected: drawn as " + layout, layout == VanillaRevisions.DisconnectedLayout.CLASSIC || MessageScreens.disconnectedFramesForTests() > 0,
+                    MessageScreens.disconnectedFramesForTests());
             check("disconnected: the button " + want + " wide", back != null && back.width == want, back == null ? null : back.width);
             return true;
         });
         add("out-of-memory", () -> show(new net.minecraft.client.gui.GuiMemoryErrorScreen()));
         add(null, () -> {
-            check("out of memory: 1.20.5's layout drawn", !VanillaRevisions.outOfMemoryLayout() || MessageScreens.memoryFrames > 0, MessageScreens.memoryFrames);
+            check("out of memory: 1.20.5's layout drawn", !VanillaRevisions.outOfMemoryLayout() || MessageScreens.memoryFramesForTests() > 0, MessageScreens.memoryFramesForTests());
             GuiButton quit = button(mc.currentScreen, 1);
             check("out of memory: Quit Game in the 33-high footer", !VanillaRevisions.outOfMemoryLayout()
                     || quit != null && quit.y == mc.currentScreen.height - 27, quit == null ? null : quit.y);
@@ -333,8 +333,8 @@ final class ClientMenuShots {
         });
         add("working", () -> show(new net.minecraft.client.gui.GuiScreenWorking()));
         add(null, () -> {
-            check("working: drawn without the empty progress line", !VanillaRevisions.progressLineWhenStarted() || MessageScreens.workingFrames > 0,
-                    MessageScreens.workingFrames);
+            check("working: drawn without the empty progress line", !VanillaRevisions.progressLineWhenStarted() || MessageScreens.workingFramesForTests() > 0,
+                    MessageScreens.workingFramesForTests());
             return true;
         });
         add("warning-checkbox", () -> {
@@ -350,8 +350,8 @@ final class ClientMenuShots {
             }
         });
         add(null, () -> {
-            check("check box: 1.20.2's sprites when supplied (" + Widgets.spriteCheckbox() + ")", !Widgets.spriteCheckbox() || Widgets.checkboxFrames > 0,
-                    Widgets.checkboxFrames);
+            check("check box: 1.20.2's sprites when supplied (" + Widgets.spriteCheckbox() + ")", !Widgets.spriteCheckbox() || Widgets.checkboxFramesForTests() > 0,
+                    Widgets.checkboxFramesForTests());
             GuiButton box = button(mc.currentScreen, 2);
             check("check box: 17 high with the sprites", !Widgets.spriteCheckbox() || box != null && box.height == Widgets.BOX, box == null ? null : box.height);
             return true;
@@ -382,7 +382,7 @@ final class ClientMenuShots {
         });
         add(null, () -> {
             boolean json = VanillaRevisions.jsonCredits() && Presentation.asset("texts/credits.json") != null;
-            List<String> lines = Credits.lastLines;
+            List<String> lines = Credits.lastLinesForTests();
             check("credits: 26.3's credits.json when a backport supplies it (" + json + ")", !json || lines != null && lines.size() > 100
                     && lines.get(0).endsWith("============") && lines.get(1).contains("Mojang Studios"), lines == null ? null : lines.size());
             mc.displayGuiScreen(new GuiMainMenu());
@@ -415,15 +415,15 @@ final class ClientMenuShots {
             });
         }
         add(null, () -> {
-            this.frames = WorldLoadingScreen.savingFrames;
+            this.frames = WorldLoadingScreen.savingFramesForTests();
             mc.displayGuiScreen(null);
             mc.world.sendQuittingDisconnectingPacket();
             mc.loadWorld(null);
             ScreenShotHelper.saveScreenshot(mc.gameDir, "menu-saving.png", mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
             mc.displayGuiScreen(new GuiMainMenu());
             check("leaving the world: Saving world drawn as " + VanillaRevisions.messageScreen(),
-                    VanillaRevisions.messageScreen() == VanillaRevisions.MessageScreen.NONE || WorldLoadingScreen.savingFrames > this.frames,
-                    WorldLoadingScreen.savingFrames);
+                    VanillaRevisions.messageScreen() == VanillaRevisions.MessageScreen.NONE || WorldLoadingScreen.savingFramesForTests() > this.frames,
+                    WorldLoadingScreen.savingFramesForTests());
             return true;
         });
     }
@@ -464,7 +464,7 @@ final class ClientMenuShots {
             int w = g.width;
             int h = g.height;
             check("create world: the tabbed screen, Game tab first", CreateWorldTabs.applies(g) && CreateWorldTabs.tab(g) == CreateWorldTabs.GAME
-                    && CreateWorldTabs.frames > 0, CreateWorldTabs.frames);
+                    && CreateWorldTabs.framesForTests() > 0, CreateWorldTabs.framesForTests());
             check("create world: Difficulty starts at the Difficulty option (1.12.2's new worlds take it)",
                     CreateWorldTabs.difficulty(g) == mc.gameSettings.difficulty, CreateWorldTabs.difficulty(g));
             net.minecraft.client.gui.GuiButton mode = byId(g, 2);
@@ -647,7 +647,7 @@ final class ClientMenuShots {
         add("inventory-effects", () -> show(new GuiInventory(mc.player)));
         add(null, () -> {
             GuiInventory gui = (GuiInventory) mc.currentScreen;
-            int[] bg = com.exiledradio.backportcore.presentation.client.InventoryEffects.lastBackgrounds;
+            int[] bg = com.exiledradio.backportcore.presentation.client.InventoryEffects.lastBackgroundsForTests();
             check("effects: the inventory stays centered (no 1.12.2 shift)", gui.getGuiLeft() == (gui.width - gui.getXSize()) / 2, gui.getGuiLeft());
             check("effects: four backgrounds right of the inventory, 33 apart", bg.length == 12 && bg[0] == gui.getGuiLeft() + gui.getXSize() + 2
                     && bg[4] == bg[1] + 33, Arrays.toString(bg));
@@ -665,7 +665,7 @@ final class ClientMenuShots {
         });
         add(null, () -> {
             GuiContainerCreative gui = (GuiContainerCreative) mc.currentScreen;
-            int[] bg = com.exiledradio.backportcore.presentation.client.InventoryEffects.lastBackgrounds;
+            int[] bg = com.exiledradio.backportcore.presentation.client.InventoryEffects.lastBackgroundsForTests();
             int room = gui.width - (gui.getGuiLeft() + gui.getXSize() + 2);
             check("creative: effects beside it, compact (32 wide, icon only) when names do not fit", room >= 120 || bg.length == 12 && bg[2] == 32,
                     Arrays.toString(bg) + " room " + room);
@@ -677,10 +677,10 @@ final class ClientMenuShots {
         });
         add("recipe-book", () -> show(new GuiInventory(mc.player)));
         add(null, () -> {
-            int[] box = com.exiledradio.backportcore.presentation.client.RecipeBookLook.lastBox;
+            int[] box = com.exiledradio.backportcore.presentation.client.RecipeBookLook.lastBoxForTests();
             int j = (mc.currentScreen.height - 166) / 2;
-            check("recipe book: \"Search...\" in the empty box (1.16)", com.exiledradio.backportcore.presentation.client.RecipeBookLook.hints > 0,
-                    com.exiledradio.backportcore.presentation.client.RecipeBookLook.hints);
+            check("recipe book: \"Search...\" in the empty box (1.16)", com.exiledradio.backportcore.presentation.client.RecipeBookLook.hintsForTests() > 0,
+                    com.exiledradio.backportcore.presentation.client.RecipeBookLook.hintsForTests());
             check("recipe book: the box at 1.20.5's place (yo + 13, 81 wide)", box != null && box[1] == j + 13 && box[2] == 81, box == null ? null
                     : Arrays.toString(box) + " j " + j);
             net.minecraft.client.gui.GuiTextField field = com.exiledradio.backportcore.presentation.client.RecipeBookLook.searchBox(
@@ -704,8 +704,8 @@ final class ClientMenuShots {
             return com.exiledradio.backportcore.presentation.client.FrameCharts.TICKS.size() > 100;
         });
         add("fps-charts", () -> {
-            check("F3 + 2: the charts drawn in place of the lagometer", com.exiledradio.backportcore.presentation.client.FrameCharts.frames > 0,
-                    com.exiledradio.backportcore.presentation.client.FrameCharts.frames);
+            check("F3 + 2: the charts drawn in place of the lagometer", com.exiledradio.backportcore.presentation.client.FrameCharts.framesForTests() > 0,
+                    com.exiledradio.backportcore.presentation.client.FrameCharts.framesForTests());
             check("F3 + 2: the integrated server's ticks logged (start to start, with tick()'s share)",
                     com.exiledradio.backportcore.presentation.client.FrameCharts.TICKS.size() > 100
                             && com.exiledradio.backportcore.presentation.client.FrameCharts.TICKS.get(0, 0) >= com.exiledradio.backportcore.presentation.client.FrameCharts.TICKS.get(0, 1),
@@ -720,10 +720,10 @@ final class ClientMenuShots {
         });
         add("!profiler-pie", () -> true);
         add(null, () -> {
-            int[] pie = com.exiledradio.backportcore.presentation.client.FrameCharts.lastPie;
+            int[] pie = com.exiledradio.backportcore.presentation.client.FrameCharts.lastPieForTests();
             net.minecraft.client.gui.ScaledResolution res = new net.minecraft.client.gui.ScaledResolution(mc);
             int[] d = com.exiledradio.backportcore.presentation.client.DebugScale.size(mc, res);
-            check("F3 + 1: 1.20.2's pie at the GUI scale, above the F3 + 2 charts", com.exiledradio.backportcore.presentation.client.FrameCharts.pies > 0
+            check("F3 + 1: 1.20.2's pie at the GUI scale, above the F3 + 2 charts", com.exiledradio.backportcore.presentation.client.FrameCharts.piesForTests() > 0
                     && pie != null && pie[3] == d[1] - 69 - 5 + 5 && pie[2] == d[0] - 10 + 5, pie == null ? null : Arrays.toString(pie) + " in " + Arrays.toString(d));
             mc.gameSettings.showDebugProfilerChart = false;
             mc.gameSettings.showLagometer = false;
@@ -769,7 +769,7 @@ final class ClientMenuShots {
             mc.gameSettings.showSubtitles = true;
             Presentation.TEXT_BACKGROUND.set("everywhere");
             Presentation.TEXT_BACKGROUND_OPACITY.set(0.75);
-            this.subtitleAt = PresentationHooks.subtitleBoxes;
+            this.subtitleAt = PresentationHooks.subtitleBoxesForTests();
             return true;
         });
         // The subtitle overlay listens for sounds from the first frame drawn with subtitles on.
@@ -796,8 +796,8 @@ final class ClientMenuShots {
             int lines = mc.fontRenderer.listFormattedStringToWidth("Might not be able to save the world. Free up some space on the disk, then try again.", 200).size();
             check("toasts: addOrUpdate rewraps the shown toast (26.2) at 200", disk != null && lines > 1 && disk.height() == 20 + 12 * lines
                     && disk.width() <= 230, disk == null ? null : disk.width() + "x" + disk.height() + ", " + lines + " lines");
-            check("subtitles: drawn through P59 with Text Background Everywhere", PresentationHooks.subtitleBoxes > this.subtitleAt
-                    && PresentationHooks.subtitleBoxColor(0xCC000000) == 0xBF000000, PresentationHooks.subtitleBoxes);
+            check("subtitles: drawn through P59 with Text Background Everywhere", PresentationHooks.subtitleBoxesForTests() > this.subtitleAt
+                    && PresentationHooks.subtitleBoxColor(0xCC000000) == 0xBF000000, PresentationHooks.subtitleBoxesForTests());
             return true;
         });
         add(null, () -> {
@@ -1077,14 +1077,14 @@ final class ClientMenuShots {
             GuiScreen s = mc.currentScreen;
             check("Options: Online... (1.18) in Realms Notifications' place", !Presentation.isAtLeast(com.exiledradio.backportcore.presentation.LookArea.OPTIONS, "1.18")
                     || hasButton(s, net.minecraft.client.resources.I18n.format("options.online")), s);
-            net.minecraft.client.gui.GuiButton t = com.exiledradio.backportcore.presentation.client.OptionsInjector.telemetry;
+            net.minecraft.client.gui.GuiButton t = com.exiledradio.backportcore.presentation.client.OptionsInjector.telemetryForTests();
             check("Options: Telemetry Data (1.19.3) greyed out", !Presentation.isAtLeast(com.exiledradio.backportcore.presentation.LookArea.OPTIONS, "1.19.3")
                     || t != null && !t.enabled, t);
             check("Options: Credits & Attribution (1.19.4)", !Presentation.isAtLeast(com.exiledradio.backportcore.presentation.LookArea.OPTIONS, "1.19.4")
                     || hasButton(s, net.minecraft.client.resources.I18n.format("options.credits_and_attribution")), s);
             net.minecraft.client.gui.GuiButton done = find(s, 200);
             check("Options: Done (200 wide) in the 33-high footer", !modern || done != null && done.width == 200 && done.y == s.height - 27, done == null ? null : done.y);
-            this.headerFrames = com.exiledradio.backportcore.presentation.client.HeaderFooterLayout.frames;
+            this.headerFrames = com.exiledradio.backportcore.presentation.client.HeaderFooterLayout.framesForTests();
             return true;
         });
         add("online", () -> show(com.exiledradio.backportcore.presentation.client.OptionsListScreen.online(new GuiOptions(new GuiMainMenu(), mc.gameSettings))));
@@ -1094,8 +1094,8 @@ final class ClientMenuShots {
             boolean modern = com.exiledradio.backportcore.presentation.client.HeaderFooterLayout.active(com.exiledradio.backportcore.presentation.LookArea.OPTIONS);
             check("Skin Customization: its buttons a list between the separators", !modern
                     || com.exiledradio.backportcore.presentation.client.HeaderFooterLayout.list(mc.currentScreen) != null, mc.currentScreen);
-            check("header and footer: titles drawn", !modern || com.exiledradio.backportcore.presentation.client.HeaderFooterLayout.frames > this.headerFrames,
-                    com.exiledradio.backportcore.presentation.client.HeaderFooterLayout.frames);
+            check("header and footer: titles drawn", !modern || com.exiledradio.backportcore.presentation.client.HeaderFooterLayout.framesForTests() > this.headerFrames,
+                    com.exiledradio.backportcore.presentation.client.HeaderFooterLayout.framesForTests());
             return true;
         });
         add("sounds", () -> show(new net.minecraft.client.gui.GuiScreenOptionsSounds(new GuiOptions(new GuiMainMenu(), mc.gameSettings), mc.gameSettings)));

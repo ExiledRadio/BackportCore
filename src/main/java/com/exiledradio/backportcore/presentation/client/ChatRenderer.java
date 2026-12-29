@@ -51,7 +51,7 @@ public final class ChatRenderer {
     private static final Deque<ITextComponent> QUEUE = new ConcurrentLinkedDeque<ITextComponent>();
     private static long lastMessage;
     /** For the client self-test: frames Core's chat drew. */
-    public static volatile int frames;
+    private static volatile int frames;
 
     private ChatRenderer() {
     }
@@ -303,5 +303,10 @@ public final class ChatRenderer {
     /** For the self-test: queue a line as the chat event would. */
     public static void enqueueForTest(ITextComponent line) {
         QUEUE.add(line);
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
     }
 }

@@ -234,7 +234,7 @@ final class ClientPresentationTests {
                     ClientGameRulesTests.tick(mc);
                     if (ClientGameRulesTests.done) {
                         // 1.4.6: an LWJGL without LWJGL 2's OpenAL calls (Android launchers) still gets sound.
-                        com.exiledradio.backportcore.presentation.client.SoundDevices.testMissingCalls = true;
+                        com.exiledradio.backportcore.presentation.client.SoundDevices.setMissingCallsForTests(true);
                         com.exiledradio.backportcore.presentation.client.SoundDevices.reload();
                         this.soundTicks = 0;
                         this.stage = 8;
@@ -244,7 +244,7 @@ final class ClientPresentationTests {
                     if (++this.soundTicks == 200) {
                         check("client: sound starts on an LWJGL without alcIsExtensionPresent", soundLoaded(mc)
                                 && !com.exiledradio.backportcore.presentation.client.SoundDevices.hrtfOn(), "loaded " + soundLoaded(mc));
-                        com.exiledradio.backportcore.presentation.client.SoundDevices.testMissingCalls = false;
+                        com.exiledradio.backportcore.presentation.client.SoundDevices.setMissingCallsForTests(false);
                         com.exiledradio.backportcore.presentation.client.SoundDevices.reload();
                     } else if (this.soundTicks == 400) {
                         check("client: sound starts again on LWJGL 2's OpenAL", soundLoaded(mc), "loaded " + soundLoaded(mc));
@@ -278,11 +278,11 @@ final class ClientPresentationTests {
         check("client: the shown splash comes from the pool", pool != null && splash != null
                 && (pool.contains(splash) || splash.endsWith(" IS YOU") || splash.equals("Merry X-mas!") || splash.equals("Happy new year!")
                 || splash.equals("OOoooOOOoooo! Spooky!")), splash);
-        check("client: the dummy vanilla default was applied once", ClientDefaults.applied >= 1 && !mc.gameSettings.chatLinksPrompt,
-                "applied=" + ClientDefaults.applied + " chatLinksPrompt=" + mc.gameSettings.chatLinksPrompt);
+        check("client: the dummy vanilla default was applied once", ClientDefaults.appliedForTests() >= 1 && !mc.gameSettings.chatLinksPrompt,
+                "applied=" + ClientDefaults.appliedForTests() + " chatLinksPrompt=" + mc.gameSettings.chatLinksPrompt);
         check("client: the loading screen is Core's", mc.loadingScreen instanceof WorldLoadingScreen, mc.loadingScreen.getClass().getName());
         // The ticker starts the menu music within its first 20 to 600 ticks; 400 have passed.
-        check("client: the menu music came from the pool", MenuMusicPlayer.lastPick != null, MenuMusicPlayer.lastPick);
+        check("client: the menu music came from the pool", MenuMusicPlayer.lastPickForTests() != null, MenuMusicPlayer.lastPickForTests());
         soundChannels(mc);
     }
 
@@ -311,11 +311,11 @@ final class ClientPresentationTests {
             Integer d = com.exiledradio.backportcore.presentation.client.SoundDistances.distance(far,
                     new net.minecraft.util.ResourceLocation("minecraft", "ambient/cave/cave1"));
             check("client: attenuation_distance is read from sounds.json", d != null && d == 35, d);
-            int before = com.exiledradio.backportcore.presentation.client.SoundDistances.applied;
+            int before = com.exiledradio.backportcore.presentation.client.SoundDistances.appliedForTests();
             mc.getSoundHandler().playSound(new net.minecraft.client.audio.PositionedSoundRecord(new net.minecraft.util.SoundEvent(far),
                     net.minecraft.util.SoundCategory.AMBIENT, 0.01F, 1.0F, 0.0F, 64.0F, 0.0F));
-            check("client: and set on the source as it plays", com.exiledradio.backportcore.presentation.client.SoundDistances.applied == before + 1,
-                    before + " -> " + com.exiledradio.backportcore.presentation.client.SoundDistances.applied);
+            check("client: and set on the source as it plays", com.exiledradio.backportcore.presentation.client.SoundDistances.appliedForTests() == before + 1,
+                    before + " -> " + com.exiledradio.backportcore.presentation.client.SoundDistances.appliedForTests());
         } catch (Exception e) {
             check("client: the sound library's channels are readable", false, e);
         }
@@ -460,26 +460,26 @@ final class ClientPresentationTests {
                 Presentation.loadingRevision() + " at " + Presentation.newest(com.exiledradio.backportcore.presentation.LookArea.LOADING));
         WorldLoadingScreen.resetStats();
         mc.launchIntegratedServer(WORLD, WORLD, new WorldSettings(20261107L, GameType.CREATIVE, true, false, WorldType.DEFAULT));
-        check("client: the world-loading screen drew frames", WorldLoadingScreen.frames > 0, WorldLoadingScreen.frames);
+        check("client: the world-loading screen drew frames", WorldLoadingScreen.framesForTests() > 0, WorldLoadingScreen.framesForTests());
         // 1.14 on: the grid from the moment the overworld exists, filled chunk by chunk at 1.14's 16 ms a frame (P100), and
         // the whole square at 100% once the spawn area is ready.
-        String grid = "shown=" + WorldLoadingScreen.gridShown + " steps=" + WorldLoadingScreen.fillSteps + " beforeSpawn="
-                + WorldLoadingScreen.gridBeforeSpawn + " last=" + WorldLoadingScreen.lastTracked + "@" + WorldLoadingScreen.lastPercent
-                + "% over " + WorldLoadingScreen.gridSpanMs + " ms";
-        check("client: the grid showed before the spawn was set", WorldLoadingScreen.gridBeforeSpawn > 0, grid);
-        check("client: the grid filled chunk by chunk", WorldLoadingScreen.fillSteps >= 20, grid);
+        String grid = "shown=" + WorldLoadingScreen.gridShownForTests() + " steps=" + WorldLoadingScreen.fillStepsForTests() + " beforeSpawn="
+                + WorldLoadingScreen.gridBeforeSpawnForTests() + " last=" + WorldLoadingScreen.lastTrackedForTests() + "@" + WorldLoadingScreen.lastPercentForTests()
+                + "% over " + WorldLoadingScreen.gridSpanMsForTests() + " ms";
+        check("client: the grid showed before the spawn was set", WorldLoadingScreen.gridBeforeSpawnForTests() > 0, grid);
+        check("client: the grid filled chunk by chunk", WorldLoadingScreen.fillStepsForTests() >= 20, grid);
         check("client: its frames came about every 16 ms, not 1.12.2's 200",
-                WorldLoadingScreen.gridShown > 1 && WorldLoadingScreen.gridSpanMs / (WorldLoadingScreen.gridShown - 1) < 60, grid);
+                WorldLoadingScreen.gridShownForTests() > 1 && WorldLoadingScreen.gridSpanMsForTests() / (WorldLoadingScreen.gridShownForTests() - 1) < 60, grid);
         check("client: the last frame showed the whole spawn square at 100%",
-                WorldLoadingScreen.lastTracked >= 625 && WorldLoadingScreen.lastPercent == 100, grid);
+                WorldLoadingScreen.lastTrackedForTests() >= 625 && WorldLoadingScreen.lastPercentForTests() == 100, grid);
         // Spawn chunks prepared: the screen closes as the server starts, as before 1.21.9.
         check("client: spawn chunks prepared: no player stage, no join screen",
                 !com.exiledradio.backportcore.presentation.SpawnProgress.isActive()
                         && !(mc.currentScreen instanceof com.exiledradio.backportcore.presentation.client.JoinLoadingScreen),
                 mc.currentScreen == null ? "none" : mc.currentScreen.getClass().getSimpleName());
-        check("client: it drew 1.16's revision", WorldLoadingScreen.lastRevision == LoadingRevision.DATA_1_16, WorldLoadingScreen.lastRevision);
-        check("client: it drew the chunk grid", WorldLoadingScreen.gridFrames > 0,
-                "grid=" + WorldLoadingScreen.gridFrames + " data=" + WorldLoadingScreen.dataFrames);
+        check("client: it drew 1.16's revision", WorldLoadingScreen.lastRevisionForTests() == LoadingRevision.DATA_1_16, WorldLoadingScreen.lastRevisionForTests());
+        check("client: it drew the chunk grid", WorldLoadingScreen.gridFramesForTests() > 0,
+                "grid=" + WorldLoadingScreen.gridFramesForTests() + " data=" + WorldLoadingScreen.dataFramesForTests());
     }
 
     private static void inWorld(Minecraft mc) {
@@ -542,8 +542,8 @@ final class ClientPresentationTests {
                         && com.exiledradio.backportcore.presentation.client.StartupScreen.fadeStartForTest() < 0,
                 com.exiledradio.backportcore.presentation.client.StartupScreen.fadeStartForTest());
         com.exiledradio.backportcore.presentation.client.StartupScreen.stopForTest();
-        check("client: the first title screen faded in (1.13)", com.exiledradio.backportcore.presentation.client.TitleScreenExtras.fadeFrames > 0
-                && com.exiledradio.backportcore.presentation.client.TitleScreenExtras.fadeDone(), com.exiledradio.backportcore.presentation.client.TitleScreenExtras.fadeFrames);
+        check("client: the first title screen faded in (1.13)", com.exiledradio.backportcore.presentation.client.TitleScreenExtras.fadeFramesForTests() > 0
+                && com.exiledradio.backportcore.presentation.client.TitleScreenExtras.fadeDone(), com.exiledradio.backportcore.presentation.client.TitleScreenExtras.fadeFramesForTests());
         List<GuiButton> tb = buttons(mc.currentScreen);
         GuiButton icon = null;
         for (GuiButton b : tb) {
@@ -559,7 +559,7 @@ final class ClientPresentationTests {
                 mc.getMusicTicker().getClass().getName());
         check("client: the music step is asked every tick, even at the menu", musicAsks > 100, musicAsks);
         missingMusic(mc);
-        check("client: the menu music still comes from the pool through Core's ticker", MenuMusicPlayer.lastPick != null);
+        check("client: the menu music still comes from the pool through Core's ticker", MenuMusicPlayer.lastPickForTests() != null);
         List<String> tip = com.exiledradio.backportcore.presentation.client.OptionTooltips.lines("one\\ntwo");
         check("client: a tooltip keeps its line breaks", tip.size() == 2 && "two".equals(tip.get(1)), tip);
         List<String> debugSteps = new java.util.ArrayList<String>();
@@ -611,18 +611,18 @@ final class ClientPresentationTests {
     }
 
     private static void finishWorld(Minecraft mc) throws Exception {
-        check("client: P13: Core's chat drew (1.14 and later)", com.exiledradio.backportcore.presentation.client.ChatRenderer.frames > 0,
-                com.exiledradio.backportcore.presentation.client.ChatRenderer.frames);
+        check("client: P13: Core's chat drew (1.14 and later)", com.exiledradio.backportcore.presentation.client.ChatRenderer.framesForTests() > 0,
+                com.exiledradio.backportcore.presentation.client.ChatRenderer.framesForTests());
         check("client: the held line came out after the delay", com.exiledradio.backportcore.presentation.client.ChatRenderer.queued() == 0,
                 com.exiledradio.backportcore.presentation.client.ChatRenderer.queued());
         Presentation.CHAT_DELAY.set(0.0);
         check("client: the debug text steps ran while F3 showed", debugEdits > 0
-                && com.exiledradio.backportcore.presentation.client.DebugText.frames > 0, debugEdits);
+                && com.exiledradio.backportcore.presentation.client.DebugText.framesForTests() > 0, debugEdits);
         check("client: P15/P16: the sky and cloud steps were asked", skyAsks > 0 && cloudAsks > 0, "sky " + skyAsks + " clouds " + cloudAsks);
         check("client: the cloud step moves the cloud layer too", PresentationHooks.cloudLayer(128.0D) == mc.world.provider.getCloudHeight() + 64.0F,
                 PresentationHooks.cloudLayer(128.0D));
-        check("client: the in-game music choice was made", com.exiledradio.backportcore.presentation.client.GameMusic.lastChoice != null,
-                com.exiledradio.backportcore.presentation.client.GameMusic.lastChoice);
+        check("client: the in-game music choice was made", com.exiledradio.backportcore.presentation.client.GameMusic.lastChoiceForTests() != null,
+                com.exiledradio.backportcore.presentation.client.GameMusic.lastChoiceForTests());
 
         // Another mod's button in 1.12.2's free row (a "Cheats: ON" toggle) moves below Core's layout.
         CheatsButtonMod cheatsMod = new CheatsButtonMod();
@@ -642,7 +642,7 @@ final class ClientPresentationTests {
         GuiButton quitRow = find(pb, 1);
         check("client: pause menu: another mod's button in 1.12.2's free row moves below Save and Quit, overlapping nothing",
                 clear && quitRow != null && cheats.y == quitRow.y + quitRow.height + 4
-                        && com.exiledradio.backportcore.presentation.client.MenuScreens.movedForeign == 1, describe(pb));
+                        && com.exiledradio.backportcore.presentation.client.MenuScreens.movedForeignForTests() == 1, describe(pb));
         pb.remove(cheats);
         int top = pause.height / 4 - 16;
         GuiButton feedback = null;
@@ -707,11 +707,11 @@ final class ClientPresentationTests {
         java.lang.reflect.Method setTab = ReflectionHelper.findMethod(net.minecraft.client.gui.inventory.GuiContainerCreative.class, "setCurrentCreativeTab",
                 "func_147050_b", net.minecraft.creativetab.CreativeTabs.class);
         setTab.invoke(creative, net.minecraft.creativetab.CreativeTabs.COMBAT);
-        int sortsBefore = com.exiledradio.backportcore.presentation.client.CreativeOrder.sorts;
+        int sortsBefore = com.exiledradio.backportcore.presentation.client.CreativeOrder.sortsForTests();
         MinecraftForge.EVENT_BUS.post(new net.minecraftforge.client.event.GuiScreenEvent.DrawScreenEvent.Pre(creative, 0, 0, 0.0F));
         net.minecraft.util.NonNullList<net.minecraft.item.ItemStack> items = ((net.minecraft.client.gui.inventory.GuiContainerCreative.ContainerCreative) creative.inventorySlots).itemList;
         check("client: the open creative tab is sorted by the newest order (the diamond sword first in Combat)",
-                com.exiledradio.backportcore.presentation.client.CreativeOrder.sorts > sortsBefore && !items.isEmpty()
+                com.exiledradio.backportcore.presentation.client.CreativeOrder.sortsForTests() > sortsBefore && !items.isEmpty()
                         && items.get(0).getItem() == net.minecraft.init.Items.DIAMOND_SWORD, items.isEmpty() ? "empty" : items.get(0));
         mc.displayGuiScreen(null);
         modernCreativeOrder();
@@ -925,7 +925,7 @@ final class ClientPresentationTests {
             if (this.bookAdded) {
                 com.exiledradio.backportcore.presentation.Presentation.version("1.20.5");
             }
-            BookLike.blursBefore = com.exiledradio.backportcore.presentation.client.MenuBackground.blurFrames;
+            BookLike.blursBefore = com.exiledradio.backportcore.presentation.client.MenuBackground.blurFramesForTests();
             mc.displayGuiScreen(new BookLike());
         }
         if (++this.bookTicks < 10) {
@@ -934,7 +934,7 @@ final class ClientPresentationTests {
         if (this.bookTicks == 10) {
             check("client: the alpha test is on after the in-world menu background (book textures not drawn white)",
                     BookLike.frames > 0 && BookLike.alphaOff == 0, BookLike.frames + " frames, " + BookLike.alphaOff
-                            + " with the alpha test off, blurred " + (com.exiledradio.backportcore.presentation.client.MenuBackground.blurFrames > BookLike.blursBefore));
+                            + " with the alpha test off, blurred " + (com.exiledradio.backportcore.presentation.client.MenuBackground.blurFramesForTests() > BookLike.blursBefore));
             mc.displayGuiScreen(null);
             if (this.bookAdded) {
                 try {

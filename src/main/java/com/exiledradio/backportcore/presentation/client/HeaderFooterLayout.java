@@ -72,7 +72,7 @@ public final class HeaderFooterLayout {
     private static Attached current;
 
     /** For the client self-test: frames in which an attached screen's title or list was drawn. */
-    public static volatile int frames;
+    private static volatile int frames;
 
     private HeaderFooterLayout() {
     }
@@ -356,5 +356,10 @@ public final class HeaderFooterLayout {
                 a.list.handleMouseInput();
             }
         }
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
     }
 }

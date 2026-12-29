@@ -110,18 +110,18 @@ final class ClientPreviewTests {
                     return;
                 }
                 mc.displayGuiScreen(new GuiInventory(mc.player));
-                drawnAt = InventoryPreview.drawn;
+                drawnAt = InventoryPreview.drawnForTests();
                 step = 10;
                 wait = 20;
                 return;
             case 10: {
                 GuiInventory gui = (GuiInventory) mc.currentScreen;
                 checkBox(mc, "survival, standing", gui.getGuiLeft(), gui.getGuiTop(), new int[] {26, 8, 75, 78});
-                check("preview (survival, standing): a standing player's height", InventoryPreview.lastHeight > 1.4F, InventoryPreview.lastHeight);
+                check("preview (survival, standing): a standing player's height", InventoryPreview.lastHeightForTests() > 1.4F, InventoryPreview.lastHeightForTests());
                 shot(mc, "standing");
                 elytra = true;
                 flag(mc, true);
-                drawnAt = InventoryPreview.drawn;
+                drawnAt = InventoryPreview.drawnForTests();
                 step = 2;
                 wait = 20;
                 return;
@@ -131,7 +131,7 @@ final class ClientPreviewTests {
                 check("preview (survival, elytra): the player is elytra flying", mc.player.isElytraFlying() && mc.player.height < 1.0F,
                         mc.player.isElytraFlying() + " height " + mc.player.height);
                 checkBox(mc, "survival, elytra", gui.getGuiLeft(), gui.getGuiTop(), new int[] {26, 8, 75, 78});
-                check("preview (survival, elytra): drawn at the elytra pose's height", InventoryPreview.lastHeight < 1.0F, InventoryPreview.lastHeight);
+                check("preview (survival, elytra): drawn at the elytra pose's height", InventoryPreview.lastHeightForTests() < 1.0F, InventoryPreview.lastHeightForTests());
                 shot(mc, "elytra");
                 elytra = false;
                 flag(mc, false);
@@ -151,7 +151,7 @@ final class ClientPreviewTests {
                     check("preview: the creative Inventory tab selected", false, e);
                 }
                 mc.displayGuiScreen(new GuiContainerCreative(mc.player));
-                drawnAt = InventoryPreview.drawn;
+                drawnAt = InventoryPreview.drawnForTests();
                 step = 3;
                 wait = 20;
                 return;
@@ -168,16 +168,16 @@ final class ClientPreviewTests {
                 depthAt = GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH);
                 thrower = new Thrower();
                 MinecraftForge.EVENT_BUS.register(thrower);
-                drawnAt = InventoryPreview.drawn;
+                drawnAt = InventoryPreview.drawnForTests();
                 step = 40;
                 wait = 10;
                 return;
             }
             case 40: {
-                check("preview (handler throws): the error is caught", InventoryPreview.failure != null, InventoryPreview.failure);
+                check("preview (handler throws): the error is caught", InventoryPreview.failureForTests() != null, InventoryPreview.failureForTests());
                 check("preview (handler throws): the creative screen is still open", mc.currentScreen instanceof GuiContainerCreative, mc.currentScreen);
-                check("preview (handler throws): the preview stops", !InventoryPreview.shown() && InventoryPreview.drawn <= drawnAt + 1,
-                        (InventoryPreview.drawn - drawnAt) + " drawn");
+                check("preview (handler throws): the preview stops", !InventoryPreview.shown() && InventoryPreview.drawnForTests() <= drawnAt + 1,
+                        (InventoryPreview.drawnForTests() - drawnAt) + " drawn");
                 check("preview (handler throws): the matrix stack as before", GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH) == depthAt,
                         GL11.glGetInteger(GL11.GL_MODELVIEW_STACK_DEPTH) + " want " + depthAt);
                 check("preview (handler throws): the scissor test off", !GL11.glIsEnabled(GL11.GL_SCISSOR_TEST), "");
@@ -186,14 +186,14 @@ final class ClientPreviewTests {
                 InventoryPreview.clearFailure();
                 // The setting off: no player drawn.
                 CoreConfig.lookAndFeel.inventoryPlayer = false;
-                drawnAt = InventoryPreview.drawn;
+                drawnAt = InventoryPreview.drawnForTests();
                 step = 41;
                 wait = 10;
                 return;
             }
             case 41:
-                check("preview (setting off): no player drawn", InventoryPreview.drawn == drawnAt && !InventoryPreview.shown(),
-                        (InventoryPreview.drawn - drawnAt) + " drawn");
+                check("preview (setting off): no player drawn", InventoryPreview.drawnForTests() == drawnAt && !InventoryPreview.shown(),
+                        (InventoryPreview.drawnForTests() - drawnAt) + " drawn");
                 CoreConfig.lookAndFeel.inventoryPlayer = true;
                 // The look off: 1.12.2's drawEntityOnScreen, nothing of Core's.
                 CoreConfig.lookAndFeel.inventory = false;
@@ -210,13 +210,13 @@ final class ClientPreviewTests {
                 wait = 10;
                 return;
             case 4:
-                drawnAt = InventoryPreview.drawn;
+                drawnAt = InventoryPreview.drawnForTests();
                 step = 5;
                 wait = 10;
                 return;
             case 5:
-                check("preview (look off): 1.12.2's preview, none of Core's", !VanillaRevisions.inventoryPreviewClipped() && InventoryPreview.drawn == drawnAt,
-                        (InventoryPreview.drawn - drawnAt) + " drawn");
+                check("preview (look off): 1.12.2's preview, none of Core's", !VanillaRevisions.inventoryPreviewClipped() && InventoryPreview.drawnForTests() == drawnAt,
+                        (InventoryPreview.drawnForTests() - drawnAt) + " drawn");
                 shot(mc, "off");
                 finish(mc);
                 return;
@@ -230,14 +230,14 @@ final class ClientPreviewTests {
         int f = new ScaledResolution(mc).getScaleFactor();
         int[] wantBox = {left + box[0], top + box[1], left + box[2], top + box[3]};
         int[] wantScissor = {wantBox[0] * f, mc.displayHeight - wantBox[3] * f, (box[2] - box[0]) * f, (box[3] - box[1]) * f};
-        check("preview (" + what + "): drawn by Core", InventoryPreview.drawn > drawnAt, (InventoryPreview.drawn - drawnAt) + " drawn");
-        check("preview (" + what + "): the box", Arrays.equals(InventoryPreview.lastBox, wantBox), Arrays.toString(InventoryPreview.lastBox)
+        check("preview (" + what + "): drawn by Core", InventoryPreview.drawnForTests() > drawnAt, (InventoryPreview.drawnForTests() - drawnAt) + " drawn");
+        check("preview (" + what + "): the box", Arrays.equals(InventoryPreview.lastBoxForTests(), wantBox), Arrays.toString(InventoryPreview.lastBoxForTests())
                 + " want " + Arrays.toString(wantBox));
-        check("preview (" + what + "): the scissor test on while drawn", InventoryPreview.lastClipped, "");
-        check("preview (" + what + "): the scissor is the box at GUI scale " + f, Arrays.equals(InventoryPreview.lastScissor, wantScissor),
-                Arrays.toString(InventoryPreview.lastScissor) + " want " + Arrays.toString(wantScissor));
-        check("preview (" + what + "): the feet inside the box", InventoryPreview.lastFeetY > wantBox[1] && InventoryPreview.lastFeetY <= wantBox[3],
-                InventoryPreview.lastFeetY + " in " + wantBox[1] + ".." + wantBox[3]);
+        check("preview (" + what + "): the scissor test on while drawn", InventoryPreview.lastClippedForTests(), "");
+        check("preview (" + what + "): the scissor is the box at GUI scale " + f, Arrays.equals(InventoryPreview.lastScissorForTests(), wantScissor),
+                Arrays.toString(InventoryPreview.lastScissorForTests()) + " want " + Arrays.toString(wantScissor));
+        check("preview (" + what + "): the feet inside the box", InventoryPreview.lastFeetYForTests() > wantBox[1] && InventoryPreview.lastFeetYForTests() <= wantBox[3],
+                InventoryPreview.lastFeetYForTests() + " in " + wantBox[1] + ".." + wantBox[3]);
         check("preview (" + what + "): the scissor test off after the screen", !GL11.glIsEnabled(GL11.GL_SCISSOR_TEST), "");
     }
 

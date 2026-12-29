@@ -47,7 +47,7 @@ public final class Credits {
     static final int WIDTH = 274;
 
     /** For the client self-test: the lines Core gave the last credits screen. */
-    public static volatile List<String> lastLines;
+    private static volatile List<String> lastLines;
 
     @SubscribeEvent
     public void onOpen(GuiOpenEvent event) {
@@ -152,5 +152,10 @@ public final class Credits {
                 }
             }
         }
+    }
+
+    /** For Core's self-tests: {@link #lastLines}. */
+    public static List<String> lastLinesForTests() {
+        return lastLines;
     }
 }

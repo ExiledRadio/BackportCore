@@ -172,9 +172,6 @@ public final class DebugEntries {
     private static final Map<String, Status> STATUSES = new LinkedHashMap<String, Status>();
     private static String profile;
 
-    /** For the client self-test. */
-    public static volatile int filtered;
-
     private static Field[] rendererFlags;
 
     private DebugEntries() {
@@ -612,7 +609,6 @@ public final class DebugEntries {
         left.addAll(l);
         right.clear();
         right.addAll(r);
-        filtered++;
     }
 
     /** 1.12.2's own debug lines, for the Always parts while F3 is hidden. */

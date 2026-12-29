@@ -81,8 +81,6 @@ public final class SuppliedBlocks {
     private static final Map<String, Block> BLOCKS = new LinkedHashMap<String, Block>();
     /** Each block's item; a door's is an ItemDoor, which {@code Item.getItemFromBlock} does not know. */
     private static final Map<Block, Item> ITEMS = new HashMap<Block, Item>();
-    /** For the self-test and the log. */
-    public static volatile int remapped;
 
     /** Made for some world this game, by path: the same objects when a world needs them again. */
     private static final Map<String, Block> MADE = new LinkedHashMap<String, Block>();
@@ -640,7 +638,6 @@ public final class SuppliedBlocks {
     }
 
     private static void log(ResourceLocation from, ResourceLocation to) {
-        remapped++;
         BackportCore.LOGGER.info("Supplied blocks: {} is now {}.", from, to);
     }
 }

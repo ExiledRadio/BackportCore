@@ -19,7 +19,7 @@ import java.util.List;
  * ({@link InventoryEffects#areas}), as modern JEI keeps clear of vanilla's; its bookmarks keep clear of 1.12.2's
  * column on the left. JEI 1.12 knows neither: its list sits right of the inventory, under the effects, and its
  * bookmarks left of it. While the list is shown Core draws the right column compact, icons only, as modern JEI has
- * vanilla do ({@link InventoryEffects#itemListShown}). Only JEI (or HEI, same API) loads this class, on the client.
+ * vanilla do ({@link InventoryEffects#setItemList}). Only JEI (or HEI, same API) loads this class, on the client.
  */
 @JEIPlugin
 public final class InventoryEffectsJei implements IModPlugin {
@@ -33,7 +33,7 @@ public final class InventoryEffectsJei implements IModPlugin {
     public void onRuntimeAvailable(IJeiRuntime runtime) {
         final IIngredientListOverlay list = runtime.getIngredientListOverlay();
         // JEI 1.12's getVisibleIngredients is empty unless the list is displayed (on, with room, not hidden until a search).
-        InventoryEffects.itemListShown = () -> !list.getVisibleIngredients().isEmpty();
+        InventoryEffects.setItemList(() -> !list.getVisibleIngredients().isEmpty());
     }
 
     /** For every {@code InventoryEffectRenderer}: the survival and creative inventories, and mods' that extend it. */

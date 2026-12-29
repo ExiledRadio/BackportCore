@@ -61,8 +61,7 @@ public final class DimensionScreen1205 {
     private static Integer lastDimension;
     /** For the open screen. */
     public static volatile Reason reason = Reason.OTHER;
-    /** For the client self-test: the reason of the last screen opened, and how many frames this class drew. */
-    public static volatile Reason lastReason;
+    /** For the client self-test: how many frames this class drew. */
     public static volatile int framesDrawn;
 
     @SubscribeEvent
@@ -83,7 +82,6 @@ public final class DimensionScreen1205 {
         int to = mc.player != null ? mc.player.dimension : 0;
         boolean dead = mc.player != null && (mc.player.isDead || mc.player.getHealth() <= 0.0F);
         reason = Look120.dimensionReason(dead, from, to);
-        lastReason = reason;
     }
 
     /** @return true while the game's world-loading screens look like 1.20.5 or later (Core's Look &amp; Feel page) */

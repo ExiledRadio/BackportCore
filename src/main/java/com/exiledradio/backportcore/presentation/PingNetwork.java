@@ -21,7 +21,7 @@ public final class PingNetwork {
 
     private static SimpleNetworkWrapper channel;
     /** The client's pong handler (the time sent); null on a server. */
-    public static volatile LongConsumer onPong;
+    private static volatile LongConsumer onPong;
 
     private PingNetwork() {
     }
@@ -102,5 +102,10 @@ public final class PingNetwork {
             }
             return null;
         }
+    }
+
+    /** The client's ping chart takes the time of each answer. */
+    public static void setPongHandler(LongConsumer value) {
+        onPong = value;
     }
 }

@@ -58,7 +58,7 @@ final class CoreLook113To115Tests {
             check("Biome Blend's values: OFF at 0, 5x5 at 2", "options.off".equals(Look113.BIOME_BLEND.zeroKey()), Look113.BIOME_BLEND.zeroKey());
             check("Biome Blend defaults to 5x5", Look113.BIOME_BLEND.defaultValue() == 2.0, Look113.BIOME_BLEND.defaultValue());
             check("furnace book registered exactly when a 1.13 backport is installed",
-                    Look113.furnaceBook == Presentation.installedNewest().isAtLeast("1.13"), Look113.furnaceBook);
+                    Look113.furnaceBookForTests() == Presentation.installedNewest().isAtLeast("1.13"), Look113.furnaceBookForTests());
         });
         then(1, "core look 1.13 to 1.15: assets in Core's jar", world -> {
             Map<String, ResourceLocation> a113 = Presentation.coreContribution("1.13").replacedAssets();

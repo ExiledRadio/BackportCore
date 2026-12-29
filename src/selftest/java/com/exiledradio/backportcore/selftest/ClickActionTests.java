@@ -16,12 +16,12 @@ final class ClickActionTests {
 
     static void schedule() {
         then(1, "click actions: copy_to_clipboard", world -> {
-            check("the action is added", CopyToClipboard.ACTION != null && ClickEvent.Action.getValueByCanonicalName("copy_to_clipboard")
-                    == CopyToClipboard.ACTION && CopyToClipboard.ACTION.shouldAllowInChat(), CopyToClipboard.ACTION);
+            check("the action is added", CopyToClipboard.action() != null && ClickEvent.Action.getValueByCanonicalName("copy_to_clipboard")
+                    == CopyToClipboard.action() && CopyToClipboard.action().shouldAllowInChat(), CopyToClipboard.action());
             ITextComponent text = ITextComponent.Serializer.jsonToComponent(
                     "{\"text\":\"seed\",\"clickEvent\":{\"action\":\"copy_to_clipboard\",\"value\":\"-650\"}}");
             ClickEvent click = text == null ? null : text.getStyle().getClickEvent();
-            check("tellraw JSON with copy_to_clipboard keeps its click", click != null && click.getAction() == CopyToClipboard.ACTION
+            check("tellraw JSON with copy_to_clipboard keeps its click", click != null && click.getAction() == CopyToClipboard.action()
                     && "-650".equals(click.getValue()), click);
             String back = ITextComponent.Serializer.componentToJson(text);
             check("and writes it back for the clients", back.contains("\"copy_to_clipboard\"") && back.contains("-650"), back);

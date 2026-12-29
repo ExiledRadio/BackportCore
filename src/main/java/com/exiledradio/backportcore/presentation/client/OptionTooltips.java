@@ -28,7 +28,7 @@ public final class OptionTooltips {
 
     private static Field buttonList;
     /** For the client self-test: the last tooltip drawn. */
-    public static volatile String lastShown;
+    private static volatile String lastShown;
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public void onDraw(GuiScreenEvent.DrawScreenEvent.Post event) {
@@ -80,5 +80,10 @@ public final class OptionTooltips {
             return null;
         }
         return null;
+    }
+
+    /** For Core's self-tests: {@link #lastShown}. */
+    public static String lastShownForTests() {
+        return lastShown;
     }
 }

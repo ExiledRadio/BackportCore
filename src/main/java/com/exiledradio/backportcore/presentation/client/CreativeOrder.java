@@ -46,7 +46,7 @@ public final class CreativeOrder {
     private static ResourceLocation loadedFrom;
     private static Map<String, Integer> index = new HashMap<String, Integer>();
     /** For the self-test: tabs sorted. */
-    public static volatile int sorts;
+    private static volatile int sorts;
 
     @SubscribeEvent
     public void onDraw(GuiScreenEvent.DrawScreenEvent.Pre event) {
@@ -138,5 +138,10 @@ public final class CreativeOrder {
         loadedFrom = file;
         index = out;
         return out;
+    }
+
+    /** For Core's self-tests: {@link #sorts}. */
+    public static int sortsForTests() {
+        return sorts;
     }
 }

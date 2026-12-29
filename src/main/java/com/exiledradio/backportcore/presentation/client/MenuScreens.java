@@ -86,16 +86,13 @@ public final class MenuScreens {
         }
     }
 
-    /** For the client self-test. */
-    public static volatile int hardcoreExits;
-
     /** The vanilla and Forge pause-menu buttons Core lays out (Back to Game, Advancements, Statistics, Options, LAN, Quit, Mods). */
     private static final Set<Integer> LAID_OUT_IDS = new HashSet<Integer>(Arrays.asList(4, 5, 6, 0, 7, 1, MOD_OPTIONS));
     /** The pause menu Core last laid out, and the buttons of it that are Core's layout. */
     private static GuiScreen laidOut;
     private static final Set<GuiButton> OURS = Collections.newSetFromMap(new IdentityHashMap<GuiButton, Boolean>());
     /** For the client self-test: how many other mods' buttons the last pause menu moved below Core's layout. */
-    public static volatile int movedForeign;
+    private static volatile int movedForeign;
 
     private static void remember(GuiScreen gui, List<GuiButton> before, List<GuiButton> after) {
         laidOut = gui;
@@ -184,7 +181,6 @@ public final class MenuScreens {
             return;
         }
         event.setCanceled(true);
-        hardcoreExits++;
         mc.world.sendQuittingDisconnectingPacket();
         mc.loadWorld(null);
         mc.displayGuiScreen(new GuiMainMenu());
@@ -455,5 +451,10 @@ public final class MenuScreens {
             }
         }
         return null;
+    }
+
+    /** For Core's self-tests: {@link #movedForeign}. */
+    public static int movedForeignForTests() {
+        return movedForeign;
     }
 }

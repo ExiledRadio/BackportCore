@@ -30,7 +30,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 
 /**
  * The world-loading screen with no spawn chunks prepared (1.21.9's rule, Tricky Trials Backport's default), which the dev
- * client has no backport for: {@code SpawnProgress.testRadius} stands in for Tricky Trials' answer. A new world then
+ * client has no backport for: {@code SpawnProgress.testRadiusForTests()} stands in for Tricky Trials' answer. A new world then
  * prepares nothing; the screen must stay up through the join, follow the chunks loading around the player, and close
  * once the player's 7 by 7 has loaded and the player's own section has been built, as 1.21.9's {@code LevelLoadTracker}.
  * The main presentation tests cover the other case (1.12.2's 25 by 25, the screen closing as the server starts).
@@ -138,7 +138,7 @@ final class ClientJoinLoadingTests {
                 case 2:
                     if (ticks >= 10) {
                         mc.gameSettings.renderDistanceChunks = distanceBefore;
-                        SpawnProgress.testRadius = null;
+                        SpawnProgress.setRadiusForTests(null);
                         mc.loadWorld(null);
                         mc.displayGuiScreen(new GuiMainMenu());
                         done = true;
@@ -151,14 +151,14 @@ final class ClientJoinLoadingTests {
         } catch (Throwable t) {
             SelfTestRunner.fail("client join stage " + stage + " threw", t.toString());
             BackportCore.LOGGER.error("CLIENT SELFTEST join stage {} threw", stage, t);
-            SpawnProgress.testRadius = null;
+            SpawnProgress.setRadiusForTests(null);
             done = true;
         }
     }
 
     private static void loadWorld(Minecraft mc) throws Exception {
         FileUtils.deleteDirectory(new File(mc.gameDir, "saves/" + WORLD));
-        SpawnProgress.testRadius = -1;
+        SpawnProgress.setRadiusForTests(-1);
         WorldLoadingScreen.resetStats();
         JoinLoadingScreen.resetStats();
         JoinShield.resetStats();
@@ -170,7 +170,7 @@ final class ClientJoinLoadingTests {
         if (SHORT) {
             mc.gameSettings.renderDistanceChunks = 2;
         }
-        JoinLoadingScreen.testHoldUntil = SLOW_MS > 0L ? launchedAt + SLOW_MS : 0L;
+        JoinLoadingScreen.holdUntilForTests(SLOW_MS > 0L ? launchedAt + SLOW_MS : 0L);
         mc.launchIntegratedServer(WORLD, WORLD, new WorldSettings(20261202L, GameType.CREATIVE, true, false, WorldType.DEFAULT));
         // The server has started, having prepared nothing: 1.21.9's 10 of 59 for its start, the screen still up.
         check("client join: no spawn chunks: the server goes on recording for the joining player", SpawnProgress.isPlayerStage(),
@@ -207,35 +207,35 @@ final class ClientJoinLoadingTests {
 
     private static void joined(Minecraft mc) {
         ChunkPos player = new ChunkPos(MathHelper.floor(mc.player.posX) >> 4, MathHelper.floor(mc.player.posZ) >> 4);
-        String what = "opened " + JoinLoadingScreen.opened + ", " + JoinLoadingScreen.framesDrawn + " frames (" + JoinLoadingScreen.framesInWorld
-                + " in the world), up " + JoinLoadingScreen.upMs + " ms, center " + JoinLoadingScreen.centerAtClose + " player " + player
-                + ", 7x7 " + JoinLoadingScreen.playerAreaAtClose + " (" + JoinLoadingScreen.fullAtClose + " full) at " + JoinLoadingScreen.percentAtClose
-                + "%, " + JoinLoadingScreen.shownAtClose + " cells (" + JoinLoadingScreen.outsideAtClose + " outside 11x11), grid steps "
-                + WorldLoadingScreen.fillSteps + (JoinLoadingScreen.timedOut ? ", timed out" : "")
-                + (JoinLoadingScreen.sectionGraceUsed ? ", section not built" : "") + "; player ticks held: client "
-                + JoinLoadingScreen.playerTicksHeld + " (sounds " + JoinLoadingScreen.soundsHeld + "), server " + JoinShield.ticksHeld + "; void hit shielded " + hitShielded
-                + ", health after " + healthAfterHit + ", damage cancelled " + JoinShield.damageCancelled;
+        String what = "opened " + JoinLoadingScreen.openedForTests() + ", " + JoinLoadingScreen.framesDrawnForTests() + " frames (" + JoinLoadingScreen.framesInWorldForTests()
+                + " in the world), up " + JoinLoadingScreen.upMsForTests() + " ms, center " + JoinLoadingScreen.centerAtCloseForTests() + " player " + player
+                + ", 7x7 " + JoinLoadingScreen.playerAreaAtCloseForTests() + " (" + JoinLoadingScreen.fullAtCloseForTests() + " full) at " + JoinLoadingScreen.percentAtCloseForTests()
+                + "%, " + JoinLoadingScreen.shownAtCloseForTests() + " cells (" + JoinLoadingScreen.outsideAtCloseForTests() + " outside 11x11), grid steps "
+                + WorldLoadingScreen.fillStepsForTests() + (JoinLoadingScreen.timedOutForTests() ? ", timed out" : "")
+                + (JoinLoadingScreen.sectionGraceUsedForTests() ? ", section not built" : "") + "; player ticks held: client "
+                + JoinLoadingScreen.playerTicksHeldForTests() + " (sounds " + JoinLoadingScreen.soundsHeldForTests() + "), server " + JoinShield.ticksHeldForTests() + "; void hit shielded " + hitShielded
+                + ", health after " + healthAfterHit + ", damage cancelled " + JoinShield.damageCancelledForTests();
         BackportCore.LOGGER.info("CLIENT SELFTEST join screen: {}", what);
-        check("client join: the screen stayed up through the join", JoinLoadingScreen.opened == 1 && JoinLoadingScreen.framesInWorld > 0, what);
-        JoinLoadingScreen.testHoldUntil = 0L;
+        check("client join: the screen stayed up through the join", JoinLoadingScreen.openedForTests() == 1 && JoinLoadingScreen.framesInWorldForTests() > 0, what);
+        JoinLoadingScreen.holdUntilForTests(0L);
         check("client join: it closed when the player's chunks were ready, not on a timeout",
-                JoinLoadingScreen.closedReady && !JoinLoadingScreen.timedOut, what);
+                JoinLoadingScreen.closedReadyForTests() && !JoinLoadingScreen.timedOutForTests(), what);
         if (SLOW_MS > 0L) {
-            check("client join (slow): it stayed up while loading went on, past 40 s", JoinLoadingScreen.upMs > 40000L, what);
+            check("client join (slow): it stayed up while loading went on, past 40 s", JoinLoadingScreen.upMsForTests() > 40000L, what);
         }
-        check("client join: it closed promptly once ready (within 10 s)", JoinLoadingScreen.upMs > 0
-                && JoinLoadingScreen.upMs < SLOW_MS + 10000L, what);
-        check("client join: the client did not tick its player behind the screen", JoinLoadingScreen.playerTicksHeld > 0, what);
-        check("client join: the server did not tick the joining player behind the screen", JoinShield.ticksHeld > 0, what);
+        check("client join: it closed promptly once ready (within 10 s)", JoinLoadingScreen.upMsForTests() > 0
+                && JoinLoadingScreen.upMsForTests() < SLOW_MS + 10000L, what);
+        check("client join: the client did not tick its player behind the screen", JoinLoadingScreen.playerTicksHeldForTests() > 0, what);
+        check("client join: the server did not tick the joining player behind the screen", JoinShield.ticksHeldForTests() > 0, what);
         check("client join: the player took no damage behind the screen",
-                hitShielded && healthAfterHit == mc.player.getMaxHealth() && JoinShield.damageCancelled > 0, what);
-        check("client join: the grid moved to the player's chunk", player.equals(JoinLoadingScreen.centerAtClose), what);
+                hitShielded && healthAfterHit == mc.player.getMaxHealth() && JoinShield.damageCancelledForTests() > 0, what);
+        check("client join: the grid moved to the player's chunk", player.equals(JoinLoadingScreen.centerAtCloseForTests()), what);
         check("client join: the player's 7 by 7 was full, at 100%",
-                JoinLoadingScreen.fullAtClose >= (SHORT ? 16 : 49) && JoinLoadingScreen.percentAtClose == 100, what);
+                JoinLoadingScreen.fullAtCloseForTests() >= (SHORT ? 16 : 49) && JoinLoadingScreen.percentAtCloseForTests() == 100, what);
         // 1.21.9 draws only the chunks its player ticket generates: a square, not 1.12.2's nearest-first disc.
         check("client join: the grid is a square around the player (11 by 11, nothing outside)",
-                JoinLoadingScreen.outsideAtClose == 0 && JoinLoadingScreen.shownAtClose >= (SHORT ? 49 : 81) && JoinLoadingScreen.shownAtClose <= 121, what);
-        check("client join: the grid filled chunk by chunk", WorldLoadingScreen.fillSteps >= 5, what);
+                JoinLoadingScreen.outsideAtCloseForTests() == 0 && JoinLoadingScreen.shownAtCloseForTests() >= (SHORT ? 49 : 81) && JoinLoadingScreen.shownAtCloseForTests() <= 121, what);
+        check("client join: the grid filled chunk by chunk", WorldLoadingScreen.fillStepsForTests() >= 5, what);
         check("client join: the player stage ended with the screen", !SpawnProgress.isActive(), "active " + SpawnProgress.isActive());
     }
 }

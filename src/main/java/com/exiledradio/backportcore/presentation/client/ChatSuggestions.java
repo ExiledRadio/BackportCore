@@ -123,9 +123,6 @@ public final class ChatSuggestions {
     /** Usages the server answered this connection, by command name ("" for none). */
     private final Map<String, String> usages = new HashMap<String, String>();
 
-    /** For the self-tests: requests sent this session. */
-    public static int sent;
-
     private static final class Asked {
         final String prefix;
         @Nullable
@@ -465,7 +462,6 @@ public final class ChatSuggestions {
         mc.getConnection().sendPacket(new CPacketTabComplete(prefix, target, false));
         this.inFlight.add(new Asked(prefix, client));
         this.sentAt = now;
-        sent++;
     }
 
     /** A tab-complete answer, on the client thread. */

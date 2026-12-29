@@ -30,9 +30,6 @@ public final class ModernDebugLines {
     private static final String[][] CATEGORIES = {{"MONSTER", "MO"}, {"CREATURE", "C"}, {"AMBIENT", "AM"}, {"AXOLOTLS", "AX"},
             {"UNDERGROUND_WATER_CREATURE", "UWC"}, {"WATER_CREATURE", "WC"}, {"WATER_AMBIENT", "WA"}, {"MISC", "MI"}};
 
-    /** For the client self-test. */
-    public static volatile int edits;
-
     private ModernDebugLines() {
     }
 
@@ -70,7 +67,6 @@ public final class ModernDebugLines {
             }
             lines.left.add("Post Effects: " + String.join(", ", effects));
         }
-        edits++;
     }
 
     /** 26.1's "Speed: %.3f blocks/tick": the camera entity's movement over its last tick. */

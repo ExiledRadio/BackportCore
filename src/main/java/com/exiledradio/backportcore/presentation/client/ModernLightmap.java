@@ -61,7 +61,7 @@ import java.lang.reflect.Method;
 public final class ModernLightmap {
 
     /** Frames filled by this class, for the self-tests. */
-    public static int frames;
+    private static int frames;
 
     private static final LightmapColors.Inputs INPUTS = new LightmapColors.Inputs();
 
@@ -339,5 +339,10 @@ public final class ModernLightmap {
         } catch (Throwable t) {
             return 1.0F;
         }
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
     }
 }

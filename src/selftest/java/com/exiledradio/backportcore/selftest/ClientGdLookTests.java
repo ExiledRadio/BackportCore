@@ -51,10 +51,10 @@ final class ClientGdLookTests {
         int w0 = Display.getWidth();
         int h0 = Display.getHeight();
         DisplayMode desktop = Display.getDesktopDisplayMode();
-        int entered = BorderlessFullscreen.entered;
+        int entered = BorderlessFullscreen.enteredForTests();
         boolean in = BorderlessFullscreen.toggle(mc, true);
         check("client: borderless: in, the game fullscreen, LWJGL not exclusive", in && mc.isFullScreen() && mc.gameSettings.fullScreen
-                && BorderlessFullscreen.active() && !Display.isFullscreen() && BorderlessFullscreen.entered == entered + 1,
+                && BorderlessFullscreen.active() && !Display.isFullscreen() && BorderlessFullscreen.enteredForTests() == entered + 1,
                 in + " " + mc.isFullScreen() + " " + Display.isFullscreen());
         check("client: borderless: an undecorated window the monitor's size at its corner",
                 "true".equals(System.getProperty("org.lwjgl.opengl.Window.undecorated"))

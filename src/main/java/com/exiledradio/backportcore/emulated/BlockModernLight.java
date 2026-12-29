@@ -47,7 +47,7 @@ public class BlockModernLight extends Block implements Waterloggable {
     };
 
     /** Client: true while the player holds the light item (set by the client side); else it cannot be targeted. */
-    public static volatile BooleanSupplier targetable = () -> false;
+    private static volatile BooleanSupplier targetable = () -> false;
 
     public BlockModernLight() {
         super(MATERIAL);
@@ -158,5 +158,10 @@ public class BlockModernLight extends Block implements Waterloggable {
     @Override
     public ItemStack getPickBlock(IBlockState state, RayTraceResult target, World world, BlockPos pos, EntityPlayer player) {
         return new ItemStack(this, 1, state.getValue(LEVEL));
+    }
+
+    /** Core's client says whether the player can point at light blocks now. */
+    public static void setTargetable(BooleanSupplier value) {
+        targetable = value;
     }
 }

@@ -35,11 +35,6 @@ public final class Look115Client {
     /** The older Buzzy Bees jar's own window title handler. */
     static final String LEGACY_TITLE = "com.exiledradio.buzzybeesbackport.lookfeel.client.LookAndFeelClient";
 
-    /** For the client self-test. */
-    public static volatile String lastTitle;
-    /** For the client self-test. */
-    public static volatile int debugEdits;
-
     /** What the window was called before any mod's pre-init, then what Core last called it. */
     private static final TitleOwner OWNER = new TitleOwner();
 
@@ -57,7 +52,6 @@ public final class Look115Client {
     /** 19w38a: "(N chunk updates)" leaves the second line of the F3 text (1.12.2's {@code Minecraft.debug}). */
     static void debugText(DebugText.Lines lines) {
         lines.replaceLeft(1, s -> s.replaceFirst(" \\(\\d+ chunk updates?\\)", ""));
-        debugEdits++;
     }
 
     /** From Core's construction: the title the game itself gave the window. */
@@ -86,7 +80,6 @@ public final class Look115Client {
         }
         String title = title(Minecraft.getMinecraft());
         if (OWNER.set(current(), title)) {
-            lastTitle = title;
             Display.setTitle(title);
         }
     }

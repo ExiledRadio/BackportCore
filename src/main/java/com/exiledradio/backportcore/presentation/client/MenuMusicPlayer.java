@@ -49,7 +49,7 @@ public final class MenuMusicPlayer {
     private static Field accessorList;
 
     /** For the client self-test: the last track picked. */
-    public static volatile String lastPick;
+    private static volatile String lastPick;
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public void onPlaySound(PlaySoundEvent event) {
@@ -147,5 +147,10 @@ public final class MenuMusicPlayer {
             this.sound = this.chosen;
             return accessor;
         }
+    }
+
+    /** For Core's self-tests: {@link #lastPick}. */
+    public static String lastPickForTests() {
+        return lastPick;
     }
 }

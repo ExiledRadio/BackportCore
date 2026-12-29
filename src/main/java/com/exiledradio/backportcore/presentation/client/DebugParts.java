@@ -85,9 +85,6 @@ public final class DebugParts {
     private static Field playingSounds;
     private static Field soundManager;
 
-    /** For the client self-test: edits made. */
-    public static volatile int edits;
-
     private DebugParts() {
     }
 
@@ -120,7 +117,6 @@ public final class DebugParts {
         if (!entity.isEmpty()) {
             block(lines.right, entity.toArray(new String[0]));
         }
-        edits++;
     }
 
     static void heightmapStep(DebugText.Lines lines) {

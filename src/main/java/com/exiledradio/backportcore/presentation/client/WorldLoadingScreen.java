@@ -43,21 +43,21 @@ import java.nio.FloatBuffer;
 public final class WorldLoadingScreen extends LoadingScreenRenderer {
 
     /** Frames drawn, by kind, for the client self-test. */
-    public static volatile int frames;
-    public static volatile int gridFrames;
-    public static volatile int dataFrames;
-    public static volatile LoadingRevision lastRevision;
+    private static volatile int frames;
+    static volatile int gridFrames;
+    static volatile int dataFrames;
+    private static volatile LoadingRevision lastRevision;
     /**
      * For the client self-test, of the frames that showed the grid: how many showed more chunks than the one before,
      * how many showed it before the spawn was set, the chunks and percentage the last one showed, and the time
      * between the first and the last.
      */
-    public static volatile int fillSteps;
-    public static volatile int gridBeforeSpawn;
-    public static volatile int lastTracked;
-    public static volatile int lastPercent;
-    public static volatile int gridShown;
-    public static volatile long gridSpanMs;
+    private static volatile int fillSteps;
+    private static volatile int gridBeforeSpawn;
+    private static volatile int lastTracked;
+    private static volatile int lastPercent;
+    private static volatile int gridShown;
+    private static volatile long gridSpanMs;
     private static long firstGridAt;
 
     /** Clears the counters above, for a self-test about to load a world. */
@@ -200,7 +200,7 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
     /** True from the internal server's shutdown until the loading screen next shows a title. */
     private boolean saving;
     /** "Saving world" frames drawn, for the client self-test. */
-    public static volatile int savingFrames;
+    private static volatile int savingFrames;
 
     /**
      * One "Saving world" frame ({@code menu.savingLevel}) as the newest version's message screen: over 1.20.5's menu
@@ -416,5 +416,60 @@ public final class WorldLoadingScreen extends LoadingScreenRenderer {
         }
         this.mc.updateDisplay();
         Thread.yield();
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
+    }
+
+    /** For Core's self-tests: {@link #gridFrames}. */
+    public static int gridFramesForTests() {
+        return gridFrames;
+    }
+
+    /** For Core's self-tests: {@link #dataFrames}. */
+    public static int dataFramesForTests() {
+        return dataFrames;
+    }
+
+    /** For Core's self-tests: {@link #lastRevision}. */
+    public static LoadingRevision lastRevisionForTests() {
+        return lastRevision;
+    }
+
+    /** For Core's self-tests: {@link #fillSteps}. */
+    public static int fillStepsForTests() {
+        return fillSteps;
+    }
+
+    /** For Core's self-tests: {@link #gridBeforeSpawn}. */
+    public static int gridBeforeSpawnForTests() {
+        return gridBeforeSpawn;
+    }
+
+    /** For Core's self-tests: {@link #lastTracked}. */
+    public static int lastTrackedForTests() {
+        return lastTracked;
+    }
+
+    /** For Core's self-tests: {@link #lastPercent}. */
+    public static int lastPercentForTests() {
+        return lastPercent;
+    }
+
+    /** For Core's self-tests: {@link #gridShown}. */
+    public static int gridShownForTests() {
+        return gridShown;
+    }
+
+    /** For Core's self-tests: {@link #gridSpanMs}. */
+    public static long gridSpanMsForTests() {
+        return gridSpanMs;
+    }
+
+    /** For Core's self-tests: {@link #savingFrames}. */
+    public static int savingFramesForTests() {
+        return savingFrames;
     }
 }

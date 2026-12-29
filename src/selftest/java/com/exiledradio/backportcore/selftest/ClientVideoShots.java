@@ -301,20 +301,20 @@ final class ClientVideoShots {
         add(null, () -> ++this.waited > 10);
         add("transparency-off", () -> {
             mc.world.setRainStrength(1.0F);
-            this.framesAt = ImprovedTransparency.frames;
+            this.framesAt = ImprovedTransparency.framesForTests();
             return true;
         });
         add(null, () -> {
-            check("off: no second weather pass", ImprovedTransparency.frames == this.framesAt, ImprovedTransparency.frames - this.framesAt);
+            check("off: no second weather pass", ImprovedTransparency.framesForTests() == this.framesAt, ImprovedTransparency.framesForTests() - this.framesAt);
             Presentation.IMPROVED_TRANSPARENCY.set(true);
             mc.world.setRainStrength(1.0F);
-            this.framesAt = ImprovedTransparency.frames;
+            this.framesAt = ImprovedTransparency.framesForTests();
             return true;
         });
         add("transparency-on", () -> true);
         add(null, () -> {
-            check("on: the second weather pass runs each frame it rains", ImprovedTransparency.frames > this.framesAt,
-                    ImprovedTransparency.frames - this.framesAt);
+            check("on: the second weather pass runs each frame it rains", ImprovedTransparency.framesForTests() > this.framesAt,
+                    ImprovedTransparency.framesForTests() - this.framesAt);
             Presentation.IMPROVED_TRANSPARENCY.set(false);
             Presentation.GRAPHICS_PRESET.set(this.presetAt);
             // 1.21.2's clouds: clear sky, noon, the camera under the layer looking up at it.
@@ -330,13 +330,13 @@ final class ClientVideoShots {
         });
         add(null, () -> pause(6));
         add(null, () -> {
-            this.framesAt = ModernClouds.frames;
+            this.framesAt = ModernClouds.framesForTests();
             return true;
         });
         add("clouds-below", () -> true);
         add(null, () -> {
-            check("1.21.2's clouds draw at 26.3", VanillaRevisions.modernClouds() && ModernClouds.frames > this.framesAt,
-                    (ModernClouds.frames - this.framesAt) + " frames, " + ModernClouds.quads + " quads");
+            check("1.21.2's clouds draw at 26.3", VanillaRevisions.modernClouds() && ModernClouds.framesForTests() > this.framesAt,
+                    (ModernClouds.framesForTests() - this.framesAt) + " frames, " + ModernClouds.quadsForTests() + " quads");
             check("P26 applied (with the modern clouds' return)", "applied".equals(Asm.state("P26")), Asm.state("P26"));
             EntityPlayerMP p = mc.getIntegratedServer().getPlayerList().getPlayers().get(0);
             p.connection.setPlayerLocation(p.posX, 160, p.posZ, 30.0F, 35.0F);
@@ -362,12 +362,12 @@ final class ClientVideoShots {
         add(null, () -> {
             mc.gameSettings.clouds = 2;
             CoreConfig.lookAndFeel.sky = false;
-            this.framesAt = ModernClouds.frames;
+            this.framesAt = ModernClouds.framesForTests();
             return true;
         });
         add("clouds-1.12.2", () -> true);
         add(null, () -> {
-            check("sky look off: 1.12.2's clouds", ModernClouds.frames == this.framesAt, ModernClouds.frames - this.framesAt);
+            check("sky look off: 1.12.2's clouds", ModernClouds.framesForTests() == this.framesAt, ModernClouds.framesForTests() - this.framesAt);
             CoreConfig.lookAndFeel.sky = true;
             // 1.16: throwing from the inventory swings the arm. An apple in the first hotbar slot, then a THROW click on it.
             EntityPlayerMP p = mc.getIntegratedServer().getPlayerList().getPlayers().get(0);
@@ -377,12 +377,12 @@ final class ClientVideoShots {
         });
         add(null, () -> pause(2));
         add(null, () -> {
-            this.framesAt = DropSwing.swings;
+            this.framesAt = DropSwing.swingsForTests();
             mc.player.swingProgressInt = 0;
             mc.player.isSwingInProgress = false;
             mc.playerController.windowClick(mc.player.inventoryContainer.windowId, 36, 0, net.minecraft.inventory.ClickType.THROW, mc.player);
-            check("1.16: a throw from the inventory swings the arm", DropSwing.swings == this.framesAt + 1 && mc.player.isSwingInProgress,
-                    (DropSwing.swings - this.framesAt) + " swings, swinging " + mc.player.isSwingInProgress);
+            check("1.16: a throw from the inventory swings the arm", DropSwing.swingsForTests() == this.framesAt + 1 && mc.player.isSwingInProgress,
+                    (DropSwing.swingsForTests() - this.framesAt) + " swings, swinging " + mc.player.isSwingInProgress);
             return true;
         });
         add(null, () -> {
@@ -430,7 +430,7 @@ final class ClientVideoShots {
             check("still one toast", toastCount(mc) <= 1, toastCount(mc));
             // P66: vanilla's own toast, which only a mod adding one itself now shows, keeps its crafting table.
             mc.getToastGui().clear();
-            this.framesAt = com.exiledradio.backportcore.presentation.client.PresentationHooks.recipeToastIcons;
+            this.framesAt = com.exiledradio.backportcore.presentation.client.PresentationHooks.recipeToastIconsForTests();
             mc.getToastGui().add(new net.minecraft.client.gui.toasts.RecipeToast(new net.minecraft.item.ItemStack(Blocks.CRAFTING_TABLE)));
             return true;
         });
@@ -438,8 +438,8 @@ final class ClientVideoShots {
         add(null, () -> {
             check("P66 applied", "applied".equals(Asm.state("P66")), Asm.state("P66"));
             check("1.13: vanilla's toast drew its crafting table",
-                    com.exiledradio.backportcore.presentation.client.PresentationHooks.recipeToastIcons > this.framesAt,
-                    com.exiledradio.backportcore.presentation.client.PresentationHooks.recipeToastIcons - this.framesAt);
+                    com.exiledradio.backportcore.presentation.client.PresentationHooks.recipeToastIconsForTests() > this.framesAt,
+                    com.exiledradio.backportcore.presentation.client.PresentationHooks.recipeToastIconsForTests() - this.framesAt);
             // The toasts' look off: 1.12.2's toast, the outputs alone, for both kinds, still one toast.
             CoreConfig.lookAndFeel.toasts = false;
             mc.getToastGui().clear();
@@ -589,25 +589,25 @@ final class ClientVideoShots {
             return pause(settle);
         });
         add(null, () -> {
-            this.framesAt = ModernLightmap.frames;
+            this.framesAt = ModernLightmap.framesForTests();
             return true;
         });
         add("light-" + name + "-26.1", () -> true);
         add(null, () -> {
-            check(name + ": 26.1's lightmap fills the frames", VanillaRevisions.modernLightmap() && ModernLightmap.frames > this.framesAt,
-                    ModernLightmap.frames - this.framesAt);
+            check(name + ": 26.1's lightmap fills the frames", VanillaRevisions.modernLightmap() && ModernLightmap.framesForTests() > this.framesAt,
+                    ModernLightmap.framesForTests() - this.framesAt);
             if (checks != null) {
                 checks.run();
             }
             CoreConfig.lookAndFeel.sky = false;
-            this.framesAt = ModernLightmap.frames;
+            this.framesAt = ModernLightmap.framesForTests();
             return true;
         });
         add(null, () -> pause(2));
         add("light-" + name + "-1.12.2", () -> true);
         add(null, () -> {
-            check(name + ": sky look off, 1.12.2's lightmap", !VanillaRevisions.modernLightmap() && ModernLightmap.frames == this.framesAt,
-                    ModernLightmap.frames - this.framesAt);
+            check(name + ": sky look off, 1.12.2's lightmap", !VanillaRevisions.modernLightmap() && ModernLightmap.framesForTests() == this.framesAt,
+                    ModernLightmap.framesForTests() - this.framesAt);
             CoreConfig.lookAndFeel.sky = true;
             return mc.world != null;
         });

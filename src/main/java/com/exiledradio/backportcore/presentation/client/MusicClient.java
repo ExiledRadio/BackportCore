@@ -90,11 +90,6 @@ public final class MusicClient {
     private static final long TOAST_MS = 5000L;
     private static final long SLIDE_MS = 600L;
 
-    /** For the client self-test. */
-    public static volatile int toastFrames;
-    public static volatile int resumedChannels;
-    public static volatile int previews;
-
     @Nullable
     private ISound lastTrack;
     private long toastStart = -1L;
@@ -184,7 +179,6 @@ public final class MusicClient {
             for (String channel : music.toArray(new String[0])) {
                 if (paused.remove(channel)) {
                     ((paulscode.sound.SoundSystem) system).play(channel);
-                    resumedChannels++;
                 }
             }
         } catch (RuntimeException e) {
@@ -254,7 +248,6 @@ public final class MusicClient {
         }
         mc.getSoundHandler().playSound(new PositionedSoundRecord(sample.getSoundName(), category, 1.0F, 1.0F,
                 false, 0, ISound.AttenuationType.NONE, 0.0F, 0.0F, 0.0F));
-        previews++;
     }
 
     @Nullable
@@ -338,7 +331,6 @@ public final class MusicClient {
             Gui.drawModalRectWithCustomSizedTexture(7, 7, 0.0F, frame * 16.0F, 16, 16, 16.0F, 128.0F);
         }
         font.drawString(name, 30, 15 - 9 / 2, TEXT_COLOR);
-        toastFrames++;
     }
 
     /** A nine-slice sprite of {@code tw} by {@code th} with a {@code border}-pixel edge, stretched to w by h. */

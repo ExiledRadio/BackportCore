@@ -38,11 +38,11 @@ public final class EmulatedClient {
         RenderingRegistry.registerEntityRenderingHandler(EntityDisplay.BlockDisplay.class, RenderDisplay::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityDisplay.ItemDisplay.class, RenderDisplay::new);
         RenderingRegistry.registerEntityRenderingHandler(EntityDisplay.TextDisplay.class, RenderDisplay::new);
-        BlockModernLight.targetable = () -> {
+        BlockModernLight.setTargetable(() -> {
             EntityPlayer p = Minecraft.getMinecraft().player;
             Item light = EmulatedContent.lightItem();
             return p != null && light != null && (p.getHeldItemMainhand().getItem() == light || p.getHeldItemOffhand().getItem() == light);
-        };
+        });
     }
 
     @SubscribeEvent

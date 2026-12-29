@@ -89,8 +89,8 @@ public final class CursorShapes {
     private static Shape current = Shape.ARROW;
 
     /** For the client self-test: the cursor each frame ended with, and how many times the window's cursor changed. */
-    public static volatile Shape lastFrame = Shape.ARROW;
-    public static volatile int changes;
+    private static volatile Shape lastFrame = Shape.ARROW;
+    private static volatile int changes;
 
     private CursorShapes() {
     }
@@ -346,5 +346,15 @@ public final class CursorShapes {
     /** Which system cursors this game draws with: for the log and the self-test. */
     public static String backend() {
         return CursorBackend.describe();
+    }
+
+    /** For Core's self-tests: {@link #lastFrame}. */
+    public static Shape lastFrameForTests() {
+        return lastFrame;
+    }
+
+    /** For Core's self-tests: {@link #changes}. */
+    public static int changesForTests() {
+        return changes;
     }
 }

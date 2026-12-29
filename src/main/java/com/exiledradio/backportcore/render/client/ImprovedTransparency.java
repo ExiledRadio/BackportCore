@@ -40,7 +40,7 @@ import java.lang.reflect.Method;
 public final class ImprovedTransparency {
 
     /** For the client self-test: frames that drew the second weather pass. */
-    public static volatile int frames;
+    private static volatile int frames;
 
     private static Method renderRainSnow;
     private static boolean broken;
@@ -97,5 +97,10 @@ public final class ImprovedTransparency {
             renderRainSnow = ReflectionHelper.findMethod(EntityRenderer.class, "renderRainSnow", "func_78474_d", float.class);
         }
         return renderRainSnow;
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
     }
 }

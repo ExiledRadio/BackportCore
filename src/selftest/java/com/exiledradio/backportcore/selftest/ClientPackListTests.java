@@ -116,17 +116,17 @@ final class ClientPackListTests {
                         check("client packs: the pack above it shows no down arrow", !dummy.down());
                         selected.remove(entry);
                         selected.add(selected.indexOf(dummy), entry);
-                        framesBefore = TexturesPackEntry.frames;
+                        framesBefore = TexturesPackEntry.framesForTests();
                         stage = 2;
                         ticks = 0;
                     }
                     break;
                 case 2:
-                    if (TexturesPackEntry.frames >= framesBefore + 3 || ticks >= 100) {
+                    if (TexturesPackEntry.framesForTests() >= framesBefore + 3 || ticks >= 100) {
                         GuiScreenResourcePacks screen = (GuiScreenResourcePacks) mc.currentScreen;
                         TexturesPackEntry entry = TexturesPackEntry.on(screen);
                         check("client packs: moved above another pack, it is back above Default", aboveDefault(screen, entry),
-                                (TexturesPackEntry.frames - framesBefore) + " frames, " + screen.getSelectedResourcePacks());
+                                (TexturesPackEntry.framesForTests() - framesBefore) + " frames, " + screen.getSelectedResourcePacks());
                         screen.getSelectedResourcePacks().remove(dummy);
                         entry.click(true);
                         check("client packs: its left arrow moves it to the available column", !entry.selected()

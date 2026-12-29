@@ -27,8 +27,6 @@ import java.lang.reflect.Method;
 @SideOnly(Side.CLIENT)
 public final class QuitShortcuts {
 
-    /** For the client self-test: quits ignored. */
-    public static volatile int ignored;
     private static boolean clearFailed;
 
     private QuitShortcuts() {
@@ -39,7 +37,6 @@ public final class QuitShortcuts {
         if (!requested || !Presentation.QUIT_SHORTCUTS.isShown() || Presentation.QUIT_SHORTCUTS.get() || !shortcutDown()) {
             return requested;
         }
-        ignored++;
         clearGlfw();
         BackportCore.LOGGER.info("Quit Shortcuts is off: {} ignored", VanillaRevisions.macOs() ? "Cmd + Q" : "Alt + F4");
         return false;

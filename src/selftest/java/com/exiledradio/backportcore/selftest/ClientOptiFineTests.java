@@ -85,8 +85,8 @@ final class ClientOptiFineTests {
         add("video-bottom", () -> this.video.scrollTo(10000));
         add("tooltip-optifine", () -> hover(byId(GameSettings.Options.FRAMERATE_LIMIT.getOrdinal())));
         add("tooltip-core", () -> hover(byOption(Presentation.CUTOUT_LEAVES)));
-        add(null, () -> check("options.cutoutLeaves.tooltip".equals(com.exiledradio.backportcore.presentation.client.OptionTooltips.lastShown),
-                "Core's tooltip shows over See-Through Leaves (" + com.exiledradio.backportcore.presentation.client.OptionTooltips.lastShown + ")"));
+        add(null, () -> check("options.cutoutLeaves.tooltip".equals(com.exiledradio.backportcore.presentation.client.OptionTooltips.lastShownForTests()),
+                "Core's tooltip shows over See-Through Leaves (" + com.exiledradio.backportcore.presentation.client.OptionTooltips.lastShownForTests() + ")"));
         add(null, this::clickThroughList);
         add("video-after-clicks", this::checkClicks);
         for (int i = 0; i < OptiFineVideoScreen.SUBMENUS.length; i++) {
@@ -106,7 +106,7 @@ final class ClientOptiFineTests {
         });
         add("accessibility-bottom", () -> scrollAccessibility(mc));
         add("skin", () -> openChecked(new GuiCustomizeSkin(this.options), "GuiCustomizeSkin"));
-        add(null, () -> check(OptionsInjector.failures == 0, "no screen failed to take its options (" + OptionsInjector.failures + ")"));
+        add(null, () -> check(OptionsInjector.failuresForTests() == 0, "no screen failed to take its options (" + OptionsInjector.failuresForTests() + ")"));
     }
 
     private void add(String name, Runnable r) {

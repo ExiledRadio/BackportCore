@@ -50,10 +50,10 @@ public final class MessageScreens {
     private static final Map<GuiScreen, List<String>> LINES = Collections.synchronizedMap(new WeakHashMap<GuiScreen, List<String>>());
 
     /** Frames Core drew, by screen, for the client self-test. */
-    public static volatile int confirmFrames;
-    public static volatile int disconnectedFrames;
-    public static volatile int memoryFrames;
-    public static volatile int workingFrames;
+    private static volatile int confirmFrames;
+    private static volatile int disconnectedFrames;
+    private static volatile int memoryFrames;
+    private static volatile int workingFrames;
 
     // ---- init: the buttons
 
@@ -406,4 +406,23 @@ public final class MessageScreens {
         return LINES.get(gui);
     }
 
+    /** For Core's self-tests: {@link #confirmFrames}. */
+    public static int confirmFramesForTests() {
+        return confirmFrames;
+    }
+
+    /** For Core's self-tests: {@link #disconnectedFrames}. */
+    public static int disconnectedFramesForTests() {
+        return disconnectedFrames;
+    }
+
+    /** For Core's self-tests: {@link #memoryFrames}. */
+    public static int memoryFramesForTests() {
+        return memoryFrames;
+    }
+
+    /** For Core's self-tests: {@link #workingFrames}. */
+    public static int workingFramesForTests() {
+        return workingFrames;
+    }
 }

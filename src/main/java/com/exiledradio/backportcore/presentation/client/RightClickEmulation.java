@@ -42,9 +42,6 @@ public final class RightClickEmulation {
     private static Method mouseReleased;
     private static boolean failed;
 
-    /** For the client self-test: clicks turned into right clicks. */
-    public static volatile int emulated;
-
     @SubscribeEvent(priority = EventPriority.HIGH)
     public void onMouse(MouseEvent event) {
         if (Mouse.getEventButton() != LEFT || failed) {
@@ -56,7 +53,6 @@ public final class RightClickEmulation {
                 return;
             }
             this.held = true;
-            emulated++;
         } else if (!this.held) {
             return;
         } else {

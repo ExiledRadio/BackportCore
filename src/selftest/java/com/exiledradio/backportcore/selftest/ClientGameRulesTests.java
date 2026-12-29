@@ -376,9 +376,9 @@ final class ClientGameRulesTests {
                     labels.equals(Arrays.asList(I18n.format("selectWorld.backupEraseCache"), I18n.format("selectWorld.backupJoinConfirmButton"),
                             I18n.format("selectWorld.backupJoinSkipButton"), I18n.format("gui.cancel"))), labels);
         }
-        int before = OptimizeWorldScreens.started;
+        int before = OptimizeWorldScreens.startedForTests();
         confirm.proceed(false, erase);
-        check("client optimize: proceeding shows the progress screen", OptimizeWorldScreens.started == before + 1
+        check("client optimize: proceeding shows the progress screen", OptimizeWorldScreens.startedForTests() == before + 1
                 && mc.currentScreen instanceof OptimizeWorldScreens.Progress);
         progress = (OptimizeWorldScreens.Progress) mc.currentScreen;
     }

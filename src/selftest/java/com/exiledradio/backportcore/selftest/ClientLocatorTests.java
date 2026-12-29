@@ -103,8 +103,8 @@ final class ClientLocatorTests {
                     break;
                 case 3:
                     if (this.ticks == 10) {
-                        check("client locator: the bar is drawn with four dots (one is behind)", LocatorBarClient.frames > 0 && LocatorBarClient.lastDots == 4,
-                                LocatorBarClient.frames + " frames, " + LocatorBarClient.lastDots + " dots");
+                        check("client locator: the bar is drawn with four dots (one is behind)", LocatorBarClient.framesForTests() > 0 && LocatorBarClient.lastDotsForTests() == 4,
+                                LocatorBarClient.framesForTests() + " frames, " + LocatorBarClient.lastDotsForTests() + " dots");
                         shot(mc, "locator_bar.png");
                         // Experience: the first change after joining only readies the timer (1.21's
                         // EXPERIENCE_DISPLAY_READY_TO_SET); the next shows the experience bar for 100 ticks.
@@ -114,15 +114,15 @@ final class ClientLocatorTests {
                         server(mc, s -> s.getPlayerList().getPlayers().get(0).addExperience(3));
                     }
                     if (this.ticks == 30) {
-                        this.framesAt = LocatorBarClient.frames;
+                        this.framesAt = LocatorBarClient.framesForTests();
                     }
                     if (this.ticks == 50) {
-                        check("client locator: gaining experience shows the experience bar", LocatorBarClient.frames == this.framesAt,
-                                (LocatorBarClient.frames - this.framesAt) + " frames");
+                        check("client locator: gaining experience shows the experience bar", LocatorBarClient.framesForTests() == this.framesAt,
+                                (LocatorBarClient.framesForTests() - this.framesAt) + " frames");
                         shot(mc, "locator_xp.png");
                     }
                     if (this.ticks == 150) {
-                        check("client locator: the bar is back 100 ticks later", LocatorBarClient.frames > this.framesAt);
+                        check("client locator: the bar is back 100 ticks later", LocatorBarClient.framesForTests() > this.framesAt);
                         server(mc, s -> this.fakes.get(0).setSneaking(true));
                         next();
                     }
@@ -152,7 +152,7 @@ final class ClientLocatorTests {
                     if (this.ticks == 40) {
                         check("client locator: OFF unsubscribes and clears it", LocatorBarClient.waypoints().isEmpty() && LocatorBar.subscribers() == 0);
                         Features.setForTests(null, null);
-                        LocatorBar.testSources = null;
+                        LocatorBar.setSourcesForTests(null);
                         next();
                         mc.loadWorld(null);
                         mc.displayGuiScreen(new GuiMainMenu());
@@ -207,7 +207,7 @@ final class ClientLocatorTests {
             team.setColor(TextFormatting.RED);
             world.getScoreboard().addPlayerToTeam(this.fakes.get(1).getName(), "bcst_red");
             List<EntityPlayer> list = new ArrayList<EntityPlayer>(this.fakes);
-            LocatorBar.testSources = () -> list;
+            LocatorBar.setSourcesForTests(() -> list);
         });
     }
 

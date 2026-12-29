@@ -77,9 +77,7 @@ public final class CreateWorldTabs {
     private static final Map<GuiScreen, State> STATES = Collections.synchronizedMap(new WeakHashMap<GuiScreen, State>());
 
     /** For the self-test: frames drawn, and the last tooltip shown. */
-    public static volatile int frames;
-    @Nullable
-    public static volatile String lastTooltip;
+    private static volatile int frames;
 
     private static boolean broken;
 
@@ -512,7 +510,6 @@ public final class CreateWorldTabs {
                 lines.addAll(font.listFormattedStringToWidth(part, 170));
             }
             gui.drawHoveringText(lines, mouseX, mouseY);
-            lastTooltip = tooltip;
         }
     }
 
@@ -835,5 +832,10 @@ public final class CreateWorldTabs {
             int top = this.y + this.height - 2;
             Gui.drawRect(left, top, left + width, top + 1, color);
         }
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
     }
 }

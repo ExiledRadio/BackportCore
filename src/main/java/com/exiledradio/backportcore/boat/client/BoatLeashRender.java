@@ -31,7 +31,7 @@ import java.util.Map;
 public final class BoatLeashRender {
 
     /** Half the rope's width (1.12.2's 0.025). */
-    public static volatile double halfWidth = 0.025D;
+    private static volatile double halfWidth = 0.025D;
 
     private BoatLeashRender() {
     }
@@ -137,5 +137,10 @@ public final class BoatLeashRender {
         GlStateManager.enableLighting();
         GlStateManager.enableTexture2D();
         GlStateManager.enableCull();
+    }
+
+    /** Half the rope's width, for a backport with another rope. */
+    public static void setHalfWidth(double value) {
+        halfWidth = value;
     }
 }
