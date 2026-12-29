@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import java.awt.image.BufferedImage;
 import java.io.File;

@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.presentation;
 
 import com.exiledradio.backportcore.presentation.CopyToClipboard;
 
@@ -9,12 +9,12 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** 1.15's copy_to_clipboard click action (presentation/CopyToClipboard): tellraw's JSON keeps it both ways. */
-final class ClickActionTests {
+public final class ClickActionTests {
 
     private ClickActionTests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "click actions: copy_to_clipboard", world -> {
             check("the action is added", CopyToClipboard.ACTION != null && ClickEvent.Action.getValueByCanonicalName("copy_to_clipboard")
                     == CopyToClipboard.ACTION && CopyToClipboard.ACTION.shouldAllowInChat(), CopyToClipboard.ACTION);

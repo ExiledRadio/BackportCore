@@ -1,10 +1,11 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.structure;
 
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.block.BlockJigsaw;
 import com.exiledradio.backportcore.block.CoreBlocks;
 import com.exiledradio.backportcore.block.FrontAndTop;
 import com.exiledradio.backportcore.block.TileEntityJigsaw;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
 import com.exiledradio.backportcore.structure.ModernExport;
 import com.exiledradio.backportcore.structure.ModernIds;
 import com.exiledradio.backportcore.structure.ModernTemplate;
@@ -79,7 +80,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * by Core and saved again, compared with the originals. The copy's files are left in
  * {@code <world>/generated/minecraft/structure/} for the real-game check (docs/PORTING_STRUCTURES.md).
  */
-final class StructureExportTests {
+public final class StructureExportTests {
 
     // cobbled_deepslate: what supplied deepslate drops (SuppliedTests checks it once deepslate is there).
     private static final String[] SUPPLIED = {"deepslate", "cobbled_deepslate", "copper_block", "cut_copper_stairs", "cut_copper_slab"};
@@ -88,7 +89,7 @@ final class StructureExportTests {
     }
 
     /** Before the registry events: the supplied copies this test builds with, as a game whose structures named them. */
-    static void preInit() {
+    public static void preInit() {
         File f = SuppliedBlocks.listFile();
         try {
             List<String> have = f.isFile() ? Files.readAllLines(f.toPath()) : new ArrayList<String>();
@@ -178,7 +179,7 @@ final class StructureExportTests {
         }
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "structexport: build", StructureExportTests::build);
         then(5, "structexport: save and check", StructureExportTests::saved);
         then(1, "structexport: switch and command", StructureExportTests::command);

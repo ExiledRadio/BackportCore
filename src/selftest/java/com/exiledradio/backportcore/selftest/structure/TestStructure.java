@@ -1,5 +1,6 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.structure;
 
+import com.exiledradio.backportcore.selftest.SelfTestMod;
 import com.exiledradio.backportcore.structure.ScatteredPlacement;
 import com.exiledradio.backportcore.structure.ScatteredStructure;
 import com.exiledradio.backportcore.structure.TemplatePiece;
@@ -25,7 +26,7 @@ import java.util.Random;
 /** Self-test only: a scattered structure of one ruin, near spawn, on land. */
 public final class TestStructure extends ScatteredStructure {
 
-    static final String KIND = "backportcore_selftest";
+    public static final String KIND = "backportcore_selftest";
     static final ResourceLocation RUIN = new ResourceLocation(SelfTestMod.MOD_ID, "v26/underwater_ruin/brick_3");
 
     /** Starts laid out in this session, for the test to find. */

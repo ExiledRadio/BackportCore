@@ -1,6 +1,6 @@
 package com.exiledradio.backportcore.selftest.packfx;
 
-import com.exiledradio.backportcore.selftest.ClientPackFxTests;
+import com.exiledradio.backportcore.selftest.client.ClientPackFxTests;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.MouseHelper;

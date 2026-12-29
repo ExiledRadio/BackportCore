@@ -1,6 +1,7 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.selftest.block.ShapeTests;
 import com.exiledradio.backportcore.shape.client.ShapeOutlines;
 import com.exiledradio.backportcore.supply.tile.SuppliedFurniture;
 

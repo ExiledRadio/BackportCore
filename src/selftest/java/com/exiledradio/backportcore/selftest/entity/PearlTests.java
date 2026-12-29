@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.entity;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.pearl.EnderPearls;
@@ -21,7 +21,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * collision box passed through, and 1.12.2's behavior with the switch off. Update Aquatic's PearlSelfTest covers the
  * columns, the stasis chamber, relogging, a server stop and another dimension.
  */
-final class PearlTests {
+public final class PearlTests {
 
     static boolean on;
     private static final BlockPos AT = new BlockPos(4800, 120, 4700);
@@ -43,7 +43,7 @@ final class PearlTests {
         return e;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "ender pearls: P180, P181, today's motion", world -> {
             EnderPearls.require(() -> on);
             check("P180 applied when EntityThrowable loaded", "applied".equals(Asm.state("P180")), Asm.state("P180"));

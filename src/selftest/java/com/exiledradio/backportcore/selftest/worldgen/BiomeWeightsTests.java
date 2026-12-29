@@ -1,8 +1,9 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.worldgen;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.config.BiomeWeightsImport;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
 import com.exiledradio.backportcore.settings.BackportSettings;
 import com.exiledradio.backportcore.settings.BiomeWeightsPage;
 import com.exiledradio.backportcore.settings.SettingsModel;
@@ -25,7 +26,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * own lists into it ({@link BiomeWeightsImport}, on files in a folder of its own), and the Biome Weights page, with a
  * test biome registered for this mod.
  */
-final class BiomeWeightsTests {
+public final class BiomeWeightsTests {
 
     static final String BIOME = "test_biome";
 
@@ -63,7 +64,7 @@ final class BiomeWeightsTests {
     }
 
     /** From the test mod's constructor, before the settings pages are built. */
-    static void register() {
+    public static void register() {
         if (System.getenv("BACKPORTCORE_SETTINGSSHOTS") != null) {
             return; // the client shots show only real mods
         }
@@ -73,7 +74,7 @@ final class BiomeWeightsTests {
 
     static final String NETHER_BIOME = "test_nether_biome";
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "biome weights: reading", world -> reading());
         then(1, "biome weights: import", world -> importing());
         then(1, "biome weights: page", world -> page());

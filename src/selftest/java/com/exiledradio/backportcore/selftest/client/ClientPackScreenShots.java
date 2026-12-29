@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
@@ -11,6 +11,8 @@ import com.exiledradio.backportcore.datapack.client.NewWorldPacksClient;
 import com.exiledradio.backportcore.gamerules.client.GameRulesClient;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.client.CreateWorldTabs;
+import com.exiledradio.backportcore.selftest.datapack.NewWorldPacksTests;
+import com.exiledradio.backportcore.selftest.datapack.WorldContentTests;
 import com.exiledradio.backportcore.structure.DataStructures;
 
 import net.minecraft.client.Minecraft;
@@ -52,16 +54,16 @@ import java.util.function.Supplier;
  * {@code screenshots/packscreen-*.png}, logs {@code PACK SCREEN DONE pass=N fail=M} and closes the game.
  */
 @SideOnly(Side.CLIENT)
-final class ClientPackScreenShots {
+public final class ClientPackScreenShots {
 
     private static final String WORLD = "backportcore_packscreen";
     private static final String ZIP = "file/bcst_ps_world.zip";
 
-    static boolean active() {
+    public static boolean active() {
         return System.getenv("BACKPORTCORE_PACKSCREEN") != null;
     }
 
-    static void register() {
+    public static void register() {
         Presentation.version("1.20.5");
         MinecraftForge.EVENT_BUS.register(new ClientPackScreenShots());
     }
@@ -298,7 +300,7 @@ final class ClientPackScreenShots {
                 if (FileDrops.state.startsWith("none")) {
                     paste(s, pack.getAbsoluteFile(), text.getAbsoluteFile());
                 } else {
-                    FileDropTest.drop(pack.getAbsoluteFile(), text.getAbsoluteFile());
+                    ClientFileDrop.drop(pack.getAbsoluteFile(), text.getAbsoluteFile());
                 }
             } catch (Throwable t) {
                 failed("files dropped on the window (" + FileDrops.state + ")", t);

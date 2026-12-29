@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.asm.Asm;
@@ -37,13 +37,13 @@ import java.util.List;
  * newest installed version has them (Game Drops' dev jar on {@code -PwithMods=} for 26.3).
  */
 @SideOnly(Side.CLIENT)
-final class OptionsRowsShots {
+public final class OptionsRowsShots {
 
     private OptionsRowsShots() {
     }
 
     /** From the self-test mod's construction: the onboarding is pending only for the menu shots. */
-    static void onboardingWanted(boolean wanted) {
+    public static void onboardingWanted(boolean wanted) {
         OptionStore.put(AccessibilityOnboarding.STORE_KEY, wanted ? "true" : "false");
     }
 

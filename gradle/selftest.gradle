@@ -38,10 +38,10 @@ if (project.findProperty('selftestOnly') == 'packworlds') {
 }
 
 // Prints the table of selftest/SelfTestGroups, without a game.
-task selftestGroups(type: JavaExec, dependsOn: classes) {
-	main = 'com.exiledradio.backportcore.selftest.SelfTestGroups'
-	classpath = sourceSets.main.runtimeClasspath
-}
+//task selftestGroups(type: JavaExec, dependsOn: classes) {
+//	main = 'com.exiledradio.backportcore.selftest.SelfTestGroups'
+//	classpath = sourceSets.main.runtimeClasspath
+//}
 
 // Check mods: one package of the self-tests as a jar of its own, for a real instance or server beside Core's release jar
 // and other mods. `<name>Jar` packs it and `reobf<Name>Jar` renames it to the game's own names, so for lookShots:
@@ -70,7 +70,7 @@ def checkMods = [
 def checkExtras = [
 		detailsCheck: ['assets/backportcore_selftest/details/**'],
 		soundCheck:   ['assets/backportcore_selftest/soundcheck/**', 'assets/backportcore_soundcheck/**'],
-		packFx:       ['ClientPackFxTests*', 'ClientItemModelTests*', 'GlErrors*'].collect { "com/exiledradio/backportcore/selftest/$it" },
+		packFx:       ['ClientPackFxTests*', 'ClientItemModelTests*', 'GlErrors*'].collect { "com/exiledradio/backportcore/selftest/client/$it" },
 ]
 checkMods.each { name, row ->
 	task "${name}Jar"(type: Jar) {

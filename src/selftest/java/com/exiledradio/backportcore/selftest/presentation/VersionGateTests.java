@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.presentation;
 
 import com.exiledradio.backportcore.advancement.AdventuringTime;
 import com.exiledradio.backportcore.presentation.GameVersion;
@@ -37,9 +37,9 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * Adventuring Time's lists (against the files in vanilla's jars) and its criterion granted to a player, and the water
  * colors.
  */
-final class TtRequestTests {
+public final class VersionGateTests {
 
-    private TtRequestTests() {
+    private VersionGateTests() {
     }
 
     private static GameVersion v(String s) {
@@ -55,7 +55,7 @@ final class TtRequestTests {
             "snowy_slopes", "snowy_taiga", "sparse_jungle", "stony_peaks", "stony_shore", "sunflower_plains", "swamp", "taiga", "warm_ocean",
             "windswept_forest", "windswept_gravelly_hills", "windswept_hills", "windswept_savanna", "wooded_badlands");
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "1.20.5 presentation gates", world -> {
             check("panorama: 1.20.4 still nods, 1.20.5 only turns", !VanillaRevisions.panoramaSpinOnly(v("1.20.4"))
                     && VanillaRevisions.panoramaSpinOnly(v("1.20.5")) && VanillaRevisions.panoramaSpinOnly(v("26.3")));

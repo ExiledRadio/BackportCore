@@ -1,7 +1,9 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.block;
 
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.recipe.RecipeUnlocks;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.init.Blocks;
@@ -22,7 +24,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * smithing table (vanilla: an iron ingot), sticks from bamboo (vanilla has two stick recipes; bamboo's applies),
  * a boat (vanilla: entering water, so any ingredient) and an item vanilla does not have (any ingredient).
  */
-final class RecipeTests {
+public final class RecipeTests {
 
     static Item smithingTable;
     static Item bamboo;
@@ -32,7 +34,7 @@ final class RecipeTests {
     private RecipeTests() {
     }
 
-    static void items(IForgeRegistry<Item> r) {
+    public static void items(IForgeRegistry<Item> r) {
         smithingTable = item(r, "smithing_table");
         bamboo = item(r, "bamboo");
         oakBoat = item(r, "oak_boat");
@@ -46,7 +48,7 @@ final class RecipeTests {
         return item;
     }
 
-    static void recipes(IForgeRegistry<IRecipe> r) {
+    public static void recipes(IForgeRegistry<IRecipe> r) {
         recipe(r, "smithing_table", new ItemStack(smithingTable), Items.IRON_INGOT, "plankWood");
         recipe(r, "stick_from_bamboo", new ItemStack(Items.STICK), bamboo, bamboo);
         recipe(r, "oak_boat", new ItemStack(oakBoat), "plankWood", Items.BOWL);
@@ -75,7 +77,7 @@ final class RecipeTests {
         return new ResourceLocation(SelfTestMod.MOD_ID, name);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "recipe unlocking", world -> {
             RecipeUnlocks.serverStarting();
             check("recipes: the test mod's four recipes are covered", RecipeUnlocks.count() >= 4, RecipeUnlocks.count());

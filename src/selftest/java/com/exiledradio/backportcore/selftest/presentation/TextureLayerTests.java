@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.presentation;
 
 import com.exiledradio.backportcore.client.TextureLayers;
 import com.exiledradio.backportcore.presentation.GameVersion;
@@ -22,14 +22,14 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * The modern pack's texture layers (client.TextureLayers): which apply at each backport's newest version, which
  * layer a few textures come from, and that every listed file is in the jar and reads.
  */
-final class TextureLayerTests {
+public final class TextureLayerTests {
 
     private static final String COAL_ORE = "assets/minecraft/textures/blocks/coal_ore.png";
 
     private TextureLayerTests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "texture layers", world -> {
             // newest installed version -> the layers that apply
             Map<String, String> expected = new LinkedHashMap<>();

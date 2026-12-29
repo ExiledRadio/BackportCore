@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.worldgen;
 
 import com.exiledradio.backportcore.locate.LocateChecks;
 import com.exiledradio.backportcore.locate.PoiLocate;
@@ -23,7 +23,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** Core's {@code /locate poi}: 26.3's types and tags, 1.12.2's blocks, today's 256-block search and messages. */
-final class PoiLocateTests {
+public final class PoiLocateTests {
 
     /** A test type over a block no world generates. */
     static final String MARKER = "backportcore_selftest:marker";
@@ -37,7 +37,7 @@ final class PoiLocateTests {
     private PoiLocateTests() {
     }
 
-    static void init() {
+    public static void init() {
         PoiLocate.register(MARKER, Blocks.BARRIER);
         PoiLocate.tag(MARKERS, MARKER, "minecraft:cleric");
     }
@@ -72,7 +72,7 @@ final class PoiLocateTests {
         }
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "locate poi types", world -> {
             List<String> ids = PoiLocate.ids();
             List<String> today = new ArrayList<String>();

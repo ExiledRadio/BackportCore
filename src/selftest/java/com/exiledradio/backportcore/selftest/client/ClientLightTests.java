@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.server.integrated.IntegratedServer;
@@ -19,7 +19,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * value. 1.12.2 never sends it: the client keeps the chunk's old light. Runs after {@link ClientSwingTests}.
  */
 @SideOnly(Side.CLIENT)
-final class ClientLightTests {
+public final class ClientLightTests {
 
     static boolean done;
     private static int step;

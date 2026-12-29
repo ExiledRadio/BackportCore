@@ -1,8 +1,9 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.pose.Pose;
 import com.exiledradio.backportcore.pose.Poses;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
@@ -39,7 +40,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * only the eyes' chunk there, and the camera looks out through the stone).
  */
 @SideOnly(Side.CLIENT)
-final class ClientCameraTests {
+public final class ClientCameraTests {
 
     private static final FloatBuffer MATRIX = BufferUtils.createFloatBuffer(16);
     private static final Pattern RENDERED = Pattern.compile("C: (\\d+)/");

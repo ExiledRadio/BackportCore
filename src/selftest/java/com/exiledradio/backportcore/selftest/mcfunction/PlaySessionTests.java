@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.mcfunction;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.datapack.PackRepository;
@@ -10,6 +10,8 @@ import com.exiledradio.backportcore.mcfunction.Engine;
 import com.exiledradio.backportcore.mcfunction.Source;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.presentation.versions.TitleOwner;
+import com.exiledradio.backportcore.selftest.TestBlocks;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 import com.exiledradio.backportcore.structure.ModernItems;
 
 import com.google.gson.JsonParser;
@@ -51,7 +53,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * {@code BCST_ASA} naming an unpacked Armor Stand Arms pack, also that pack played by a fake player. Group
  * {@code playreport}.
  */
-final class PlayReportTests {
+public final class PlaySessionTests {
 
     static BlockPos at;
     static EntityPlayerMP player;
@@ -60,11 +62,11 @@ final class PlayReportTests {
     static final float[] YAW = new float[2];
     static final int[] ARRIVED = {-1, -1};
 
-    private PlayReportTests() {
+    private PlaySessionTests() {
     }
 
     static List<String> heard(World world, String line) {
-        PlaytestChatTests.Recorder r = new PlaytestChatTests.Recorder(world.getMinecraftServer(), world);
+        FunctionFeedbackTests.Recorder r = new FunctionFeedbackTests.Recorder(world.getMinecraftServer(), world);
         Engine.get().run(Source.of(r), line);
         return r.heard;
     }
@@ -142,7 +144,7 @@ final class PlayReportTests {
                 at.add(2, 0, 0), EnumFacing.UP, 0.5F, 1F, 0.5F);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "play report: chat", world -> {
             at = new BlockPos(world.getSpawnPoint().getX() + 40, 200, world.getSpawnPoint().getZ() + 40);
             chat(world);
@@ -167,7 +169,7 @@ final class PlayReportTests {
             victim.setPosition(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
             killer.setPosition(at.getX() + 1.5, at.getY() + 1, at.getZ() + 0.5);
             File pack = new File(net.minecraftforge.common.DimensionManager.getCurrentSaveRootDirectory(), "datapacks/bcst_heads");
-            PlaytestChatTests.Recorder r = new PlaytestChatTests.Recorder(world.getMinecraftServer(), world);
+            FunctionFeedbackTests.Recorder r = new FunctionFeedbackTests.Recorder(world.getMinecraftServer(), world);
             Source asKiller = Source.of(r).withEntity(killer);
             world.spawnEntity(victim);
             Engine.get().run(asKiller, "loot spawn ~ ~ ~ kill " + victim.getUniqueID());

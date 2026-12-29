@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.presentation;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.gameevent.GameEvent;
@@ -13,6 +13,7 @@ import com.exiledradio.backportcore.map.MapFacing;
 import com.exiledradio.backportcore.mechanics.JukeboxSignal;
 import com.exiledradio.backportcore.presentation.GameVersion;
 import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.selftest.worldgen.LocateTests;
 import com.exiledradio.backportcore.structure.ModernItems;
 
 import net.minecraft.block.BlockJukebox;
@@ -37,7 +38,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * disc that gives its own (P41), {@code addDampener}, {@code GameEvent.BOUNCE}, the exploration map search (radius and
  * claims), today's item names, the age lock's {@code AgeLockable}, the baby model gate and the off-map player facing (P43).
  */
-final class GdRequestTests {
+public final class BackportHooksTests {
 
     /** A disc with 26.3's {@code comparator_output} 8, as Game Drops' Bounce. */
     static final class TestDisc extends ItemRecord {
@@ -52,7 +53,7 @@ final class GdRequestTests {
 
     private static TestDisc disc;
 
-    private GdRequestTests() {
+    private BackportHooksTests() {
     }
 
     private static int signal(net.minecraft.world.World world, BlockPos pos) {
@@ -83,7 +84,7 @@ final class GdRequestTests {
         }
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "GD 26.4: creative places for Deep Freeze's items", world -> {
             // Every item 26.4's creative menu adds has a vanilla place, so CreativePlacement.place(...) finds a tab.
             String[][] expected = {

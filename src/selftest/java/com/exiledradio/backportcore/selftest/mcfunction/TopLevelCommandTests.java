@@ -1,7 +1,9 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.mcfunction;
 
 import com.exiledradio.backportcore.mcfunction.Engine;
 import com.exiledradio.backportcore.mcfunction.TopLevelCommands;
+import com.exiledradio.backportcore.selftest.command.CommandTests;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.ICommand;
@@ -31,7 +33,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * completion, command blocks, and another mod's command of the same name left alone. Group {@code toplevel} (also run
  * with {@code commands} and {@code functions}).
  */
-final class TopLevelCommandTests {
+public final class TopLevelCommandTests {
 
     private TopLevelCommandTests() {
     }
@@ -83,7 +85,7 @@ final class TopLevelCommandTests {
         return server().getCommandManager().getTabCompletions(sender, input, null);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "toplevel: commands", world -> {
             if (Engine.get() == null) {
                 check("toplevel: engine running", false, "dataPacks.functions is off");

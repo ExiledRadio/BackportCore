@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.entity;
 
 import com.exiledradio.backportcore.advancement.AllEffects;
 import com.exiledradio.backportcore.advancement.StoneAge;
@@ -41,12 +41,12 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * The xisumavoid audit's two Core rows: 1.19's inventory key on a chest boat (the server side of {@link BoatNetwork}),
  * and How Did We Get Here? with the backports' effects ({@link AllEffects}); Stone Age's later stones ({@link StoneAge}).
  */
-final class RideEffectsTests {
+public final class RideEffectsTests {
 
     private RideEffectsTests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "Chest boat: the inventory key while riding opens its chest", world -> {
             EntityPlayerMP player = PoseTests.player(world, "chestboatkey");
             player.setPosition(4700.5, 120, 4700.5);

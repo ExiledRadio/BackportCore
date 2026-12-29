@@ -1,10 +1,11 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.map.MapIcons;
 import com.exiledradio.backportcore.pose.Pose;
 import com.exiledradio.backportcore.pose.Poses;
 import com.exiledradio.backportcore.pose.client.ClientHooks;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 
 import net.minecraft.block.BlockSlab;
 import net.minecraft.client.Minecraft;
@@ -31,7 +32,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * that a {@link MapIcons} decoration is drawn by Core (P34) and a vanilla one is not.
  */
 @SideOnly(Side.CLIENT)
-final class ClientCrouchTests {
+public final class ClientCrouchTests {
 
     private static BlockPos base;
     private static int stage;

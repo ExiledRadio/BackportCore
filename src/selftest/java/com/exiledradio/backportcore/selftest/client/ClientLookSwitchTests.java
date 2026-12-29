@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
@@ -11,6 +11,7 @@ import com.exiledradio.backportcore.presentation.client.LookFeelClient;
 import com.exiledradio.backportcore.presentation.client.PanoramaRenderer;
 import com.exiledradio.backportcore.presentation.client.WorldLoadingScreen;
 import com.exiledradio.backportcore.presentation.option.OptionScreen;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 import com.exiledradio.backportcore.settings.BackportSettings;
 import com.exiledradio.backportcore.settings.LookFeelPage;
 import com.exiledradio.backportcore.settings.SettingsModel;
@@ -42,7 +43,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * {@code screenshots/look-*.png}.
  */
 @SideOnly(Side.CLIENT)
-final class ClientLookSwitchTests {
+public final class ClientLookSwitchTests {
 
     private static final String WORLD = "bc-lookswitch-selftest";
 

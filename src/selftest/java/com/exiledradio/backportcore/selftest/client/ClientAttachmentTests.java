@@ -1,7 +1,9 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.attachment.Attachments;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
+import com.exiledradio.backportcore.selftest.entity.AttachmentTests;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
@@ -22,7 +24,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * client's copy. Runs after {@link ClientPreviewTests}.
  */
 @SideOnly(Side.CLIENT)
-final class ClientAttachmentTests {
+public final class ClientAttachmentTests {
 
     static boolean done;
     private static int step;

@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.advancement.PackAdvancements;
 import com.exiledradio.backportcore.datapack.PackFormat;
@@ -40,7 +40,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * item modifiers, and a 1.21 world pack's advancement, loaded through P143 and read by loot's {@code reference}.
  * Group {@code datapacks}.
  */
-final class AdvancementPackTests {
+public final class AdvancementPackTests {
 
     private static final String NS = "bcst_adv";
 
@@ -130,7 +130,7 @@ final class AdvancementPackTests {
                 new net.minecraftforge.common.crafting.JsonContext(mod));
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "advancements: switched-off things", world -> switchedOff());
         then(1, "advancements: setup", world -> {
             File g = global();

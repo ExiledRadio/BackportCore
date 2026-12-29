@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.asm.Asm;
@@ -32,7 +32,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * dummy 1.16, where the shapes are off; the frames here ask regardless, as a 1.21.9 look would.
  */
 @SideOnly(Side.CLIENT)
-final class ClientCursorTests {
+public final class ClientCursorTests {
 
     private ClientCursorTests() {
     }

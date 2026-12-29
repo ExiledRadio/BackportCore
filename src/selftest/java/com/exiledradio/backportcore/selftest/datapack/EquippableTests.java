@@ -1,7 +1,8 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.datapack.component.Components;
+import com.exiledradio.backportcore.selftest.mcfunction.FunctionTests;
 import com.exiledradio.backportcore.worn.AnimalGear;
 import com.exiledradio.backportcore.worn.Equippables;
 
@@ -27,7 +28,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** The {@code equippable} component, and what item models read of a stack. Group {@code equippable}. */
-final class EquippableTests {
+public final class EquippableTests {
 
     private EquippableTests() {
     }
@@ -56,7 +57,7 @@ final class EquippableTests {
         return z.isElytraFlying();
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "equippable: slots", world -> {
             ItemStack hat = with(Items.STICK, "{\"minecraft:equippable\":{\"slot\":\"head\",\"asset_id\":\"bcst:hat\"}}");
             check("equippable: a stick worn on the head", EntityLiving.getSlotForItemStack(hat) == EntityEquipmentSlot.HEAD

@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 
@@ -8,6 +8,7 @@ import com.exiledradio.backportcore.presentation.GameVersion;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 import com.exiledradio.backportcore.presentation.client.InventoryPreview;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.ScaledResolution;
@@ -40,7 +41,7 @@ import java.util.UUID;
  * longer crashes the creative Inventory tab: the preview stops, the matrix stack is as before. With
  * {@code lookAndFeel.inventoryPlayer} off, no player is drawn.
  */
-final class ClientPreviewTests {
+public final class ClientPreviewTests {
 
     static boolean done;
 

@@ -1,6 +1,8 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.structure.DataTags;
 import com.exiledradio.backportcore.tag.BlockTag;
@@ -42,7 +44,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * pack written into {@code config/backportcore/structures} before Core reads it, code's entries, and the Ore
  * Dictionary bridge.
  */
-final class TagTests {
+public final class TagTests {
 
     private static final String RES = "/assets/" + SelfTestMod.MOD_ID + "/tags_dropin/";
     private static final String[] DROP_IN_FILES = {"data/bcst_tags/tags/block/replaced.json",
@@ -54,7 +56,7 @@ final class TagTests {
     }
 
     /** Before Core reads its data (load complete): the drop-in pack, and entries from code. */
-    static void preInit() {
+    public static void preInit() {
         File dir = new File(DataPacks.dropInFolder(), PACK);
         try {
             for (String f : DROP_IN_FILES) {
@@ -81,7 +83,7 @@ final class TagTests {
         return tag.contains(state);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "tags: vanilla", world -> {
             BlockTag logs = Tags.block("minecraft:logs");
             check("tags: #minecraft:logs has oak and acacia logs, every axis",

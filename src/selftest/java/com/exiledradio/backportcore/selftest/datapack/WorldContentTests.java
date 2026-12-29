@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.datapack.WorldEntries;
 import com.exiledradio.backportcore.datapack.WorldPackSync;
@@ -46,10 +46,10 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * variants, song) and a modern block of its structure. Part of {@link NewWorldPacksTests}' world and of the client's
  * script. {@link #state} is the whole of it in words, so a game can be compared with and without the world.
  */
-final class WorldContentTests {
+public final class WorldContentTests {
 
     private static final String NS = "bcst_ps";
-    static final ResourceLocation ZAP = new ResourceLocation(NS, "zap");
+    public static final ResourceLocation ZAP = new ResourceLocation(NS, "zap");
     private static final String BLOCK = "polished_tuff";
 
     private static Map<String, String> startup;
@@ -104,7 +104,7 @@ final class WorldContentTests {
     }
 
     /** What of the pack is in the game now. With the world open all of it, without it none. */
-    static Map<String, String> state() {
+    public static Map<String, String> state() {
         Map<String, String> s = new LinkedHashMap<String, String>();
         Enchantment zap = ForgeRegistries.ENCHANTMENTS.getValue(ZAP);
         s.put("enchantment", String.valueOf(zap != null && ModernEnchantments.dataEnchantments().contains(zap)));
@@ -130,7 +130,7 @@ final class WorldContentTests {
     }
 
     /** @param on whether the world with the pack is open (or the server is joined) */
-    static List<String> wrong(boolean on) {
+    public static List<String> wrong(boolean on) {
         List<String> out = new ArrayList<String>();
         for (Map.Entry<String, String> e : state().entrySet()) {
             if (!e.getValue().equals(String.valueOf(on))) {
@@ -140,11 +140,11 @@ final class WorldContentTests {
         return out;
     }
 
-    static int enchantmentNumber() {
+    public static int enchantmentNumber() {
         return Enchantment.getEnchantmentID(ForgeRegistries.ENCHANTMENTS.getValue(ZAP));
     }
 
-    static int blockNumber() {
+    public static int blockNumber() {
         Block b = SuppliedBlocks.block(BLOCK);
         return b == null ? -1 : Block.getIdFromBlock(b);
     }

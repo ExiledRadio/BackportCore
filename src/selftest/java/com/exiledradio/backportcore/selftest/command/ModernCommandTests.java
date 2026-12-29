@@ -1,6 +1,7 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.command;
 
-import com.exiledradio.backportcore.selftest.CommandTests.Recorder;
+import com.exiledradio.backportcore.selftest.command.CommandTests.Recorder;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 
 import net.minecraft.entity.passive.EntityCow;
 import net.minecraft.entity.passive.EntityPig;
@@ -32,7 +33,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * the modern form and a bad line, run through the server's command manager as typed. Two connected test players stand
  * in for real ones (on the player list, so names and {@code @a} find them).
  */
-final class ModernCommandTests {
+public final class ModernCommandTests {
 
     private ModernCommandTests() {
     }

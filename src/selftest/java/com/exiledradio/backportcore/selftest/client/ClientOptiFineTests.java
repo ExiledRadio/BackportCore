@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.Presentation;
@@ -47,13 +47,13 @@ import java.util.List;
  * {@code selftest-client-report.txt} and closes the game.
  */
 @SideOnly(Side.CLIENT)
-final class ClientOptiFineTests {
+public final class ClientOptiFineTests {
 
-    static boolean active() {
+    public static boolean active() {
         return new File(Minecraft.getMinecraft().gameDir, "selftest-optifine").exists();
     }
 
-    static void register() {
+    public static void register() {
         MinecraftForge.EVENT_BUS.register(new ClientOptiFineTests());
     }
 

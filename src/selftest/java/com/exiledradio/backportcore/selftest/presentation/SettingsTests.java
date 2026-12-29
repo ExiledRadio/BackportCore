@@ -1,6 +1,7 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.presentation;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
 import com.exiledradio.backportcore.settings.BackportSettings;
 import com.exiledradio.backportcore.settings.Setting;
 import com.exiledradio.backportcore.settings.SettingsModel;
@@ -24,9 +25,9 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * The settings screen's common half on a dedicated server: a page built from a test {@code @Config}, the server's
  * values, value checks, the apply path (field, file, handler), and a non-operator's changes refused.
  */
-final class SettingsTests {
+public final class SettingsTests {
 
-    static int changedEvents;
+    public static int changedEvents;
 
     private SettingsTests() {
     }
@@ -61,7 +62,7 @@ final class SettingsTests {
         }
     }
 
-    static void register() {
+    public static void register() {
         if (System.getenv("BACKPORTCORE_SETTINGSSHOTS") != null) {
             return; // the client shots show only real mods in the sidebar
         }
@@ -81,7 +82,7 @@ final class SettingsTests {
         return null;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "settings: page", world -> {
             SettingsModel.Page page = BackportSettings.page(SelfTestMod.MOD_ID);
             check("settings: the test page was built", page != null);

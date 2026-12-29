@@ -1,9 +1,12 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.datapack.NewWorldPacks;
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.datapack.WorldPacks;
 import com.exiledradio.backportcore.locate.StructureLocate;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
+import com.exiledradio.backportcore.selftest.mcfunction.FunctionPackTests;
 import com.exiledradio.backportcore.structure.DataStructures;
 import com.exiledradio.backportcore.tag.Tags;
 
@@ -57,7 +60,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * advancement and tag), two global packs left on and off. Then the world that came of it is looked at, its first
  * chunks included, and what a turned-off pack did at startup is checked to come back when the world closes.
  */
-final class NewWorldPacksTests {
+public final class NewWorldPacksTests {
 
     private static final String ON = "bcst_ps_on";
     private static final String OFF = "bcst_ps_off";
@@ -107,7 +110,7 @@ final class NewWorldPacksTests {
     }
 
     /** Before Core reads the global packs. */
-    static void preInit() {
+    public static void preInit() {
         File on = new File(PackRepository.globalFolder(), ON);
         File off = new File(PackRepository.globalFolder(), OFF);
         delete(on);
@@ -140,7 +143,7 @@ final class NewWorldPacksTests {
     }
 
     /** The drop-in test tower under this test's namespace, close together in every overworld biome, and the rest. */
-    static File worldZip(File folder) throws IOException {
+    public static File worldZip(File folder) throws IOException {
         Map<String, byte[]> files = new LinkedHashMap<String, byte[]>();
         String res = "/assets/" + SelfTestMod.MOD_ID + "/dropin/dropin_folder/data/bcst_dropin/";
         for (String f : new String[] {"structure/tiny/base.nbt", "structure/tiny/middle.nbt", "structures/tiny/top.nbt",
@@ -194,7 +197,7 @@ final class NewWorldPacksTests {
     }
 
     /** What the Create button does, to the test server's world before it first loads. */
-    static void init() {
+    public static void init() {
         if (!wanted() || !net.minecraftforge.fml.common.FMLCommonHandler.instance().getSide().isServer()) {
             return;
         }
@@ -249,7 +252,7 @@ final class NewWorldPacksTests {
         return out;
     }
 
-    static File pack(File folder, String name, String mcmeta) throws IOException {
+    public static File pack(File folder, String name, String mcmeta) throws IOException {
         File f = new File(folder, name);
         write(new File(f, "pack.mcmeta"), mcmeta);
         write(new File(f, "data/bcst_m/tags/item/x.json"), "{\"values\":[\"minecraft:dirt\"]}");
@@ -260,7 +263,7 @@ final class NewWorldPacksTests {
         return "{\"pack\":{\"pack_format\":" + format + ",\"description\":{\"text\":\"words\",\"color\":\"red\"}}}";
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "packscreen: the choice", world -> {
             File scratch = new File("packscreen_model");
             delete(scratch);
@@ -528,7 +531,7 @@ final class NewWorldPacksTests {
     private static int held;
     private static boolean joined;
 
-    /** Keeps the server up until a client ({@link ClientPackScreenShots}' other mode) joined and left, ten minutes at most. */
+    /** Keeps the server up until a client ({@code ClientPackScreenShots}' other mode) joined and left, ten minutes at most. */
     private static void hold(WorldServer world) {
         List<net.minecraft.entity.player.EntityPlayerMP> players = world.getMinecraftServer().getPlayerList().getPlayers();
         if (held == 0) {

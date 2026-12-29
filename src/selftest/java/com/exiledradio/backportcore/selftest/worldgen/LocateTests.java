@@ -1,7 +1,8 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.worldgen;
 
 import com.exiledradio.backportcore.locate.LocateChecks;
 import com.exiledradio.backportcore.locate.StructureLocate;
+import com.exiledradio.backportcore.selftest.structure.TestStructure;
 import com.exiledradio.backportcore.structure.NetherStructureSlots;
 import com.exiledradio.backportcore.structure.ScatteredPlacement;
 import com.exiledradio.backportcore.structure.ScatteredStructure;
@@ -21,16 +22,16 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** Core's /locate: the registry, today's search order, the vanilla structures, the command and its completion. */
-final class LocateTests {
+public final class LocateTests {
 
     static final String TEST = "backportcore_selftest:test";
-    static final String GRID = "backportcore_selftest:grid";
+    public static final String GRID = "backportcore_selftest:grid";
     static final String BOTH = "#backportcore_selftest:both";
 
     private LocateTests() {
     }
 
-    static void init() {
+    public static void init() {
         StructureLocate.scattered("backportcore_selftest:tests", TestStructure.KIND, null, TEST);
         final ScatteredPlacement grid = new ScatteredPlacement(10, 3, 7654321);
         StructureLocate.placement("backportcore_selftest:grids", world -> world.provider.getDimension() != 0 ? null
@@ -42,7 +43,7 @@ final class LocateTests {
         return FMLCommonHandler.instance().getMinecraftServerInstance();
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "locate registry", world -> {
             List<String> ids = StructureLocate.ids();
             check("locate lists 1.12.2's structures by today's ids", ids.containsAll(Arrays.asList("minecraft:stronghold",

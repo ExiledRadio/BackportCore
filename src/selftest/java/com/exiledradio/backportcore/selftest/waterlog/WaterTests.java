@@ -1,5 +1,6 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.waterlog;
 
+import com.exiledradio.backportcore.selftest.TestBlocks;
 import com.exiledradio.backportcore.waterlog.MigrationAccess;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 
@@ -28,7 +29,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** BACKPORT_CORE_WATERLOGGING.md section 4, tests 1-11, plus the helpers. */
-final class WaterTests {
+public final class WaterTests {
 
     private static BlockPos base;
     private static EntityZombie swimmer;
@@ -68,7 +69,7 @@ final class WaterTests {
         return TestBlocks.CHANGES.contains(block + "@" + pos.getX() + "," + pos.getY() + "," + pos.getZ() + "=" + water);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "water setup", world -> {
             BlockPos spawn = world.getSpawnPoint();
             base = new BlockPos(spawn.getX(), 200, spawn.getZ());

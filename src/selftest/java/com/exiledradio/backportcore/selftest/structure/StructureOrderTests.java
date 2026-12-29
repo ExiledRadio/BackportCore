@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.structure;
 
 import com.exiledradio.backportcore.structure.DataStructures;
 import com.exiledradio.backportcore.structure.DecorationRegion;
@@ -45,7 +45,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * Data packs' structures in 26.4's order ({@link StructureSteps}) and their pieces as 26.4 places them
  * (docs/STRUCTURE_PARITY.md). Each fails on what Core did before: after the trees, capped processors and loot left out.
  */
-final class StructureOrderTests {
+public final class StructureOrderTests {
 
     private static final String TOWER = "bcst_data:tiny_tower";
 
@@ -151,7 +151,7 @@ final class StructureOrderTests {
         return "{'predicate_type':'minecraft:block_match','block':'minecraft:" + name + "'}";
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "structure order: steps and numbers", world -> {
             check("structure order: 26.4's eleven steps", StructureSteps.COUNT == 11 && StructureSteps.step("surface_structures") == 4
                     && StructureSteps.step("minecraft:underground_structures") == 3 && StructureSteps.step("vegetal_decoration") == 9

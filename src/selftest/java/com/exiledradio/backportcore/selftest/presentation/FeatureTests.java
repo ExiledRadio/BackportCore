@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.presentation;
 
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.locator.LocatorBar;
@@ -39,12 +39,12 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * ({@code locator.LocatorBar}, {@code LocatorMath}): the settings' resolution, the server's waypoint rules with fake
  * players, and the bar's arithmetic against 1.21.11's.
  */
-final class FeatureTests {
+public final class FeatureTests {
 
     private FeatureTests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "features: settings", world -> {
             check("features: ON, OFF, DEFAULT resolve to true, false, follow the look",
                     Boolean.TRUE.equals(Features.resolve(CoreConfig.FeatureSetting.ON))

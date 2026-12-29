@@ -1,6 +1,7 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.waterlog;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.selftest.TestBlocks;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 import com.exiledradio.backportcore.waterlog.builtin.ChunkWater;
 import com.exiledradio.backportcore.waterlog.builtin.WaterHooks;
@@ -21,7 +22,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * check fails only when a number is far (3x) over its budget, since a shared machine's timings vary.
  * {@code gradlew runServer -x getAssets -Pselftest -PselftestOnly=waterbench -PnoFluidlogged}.
  */
-final class WaterBenchTests {
+public final class WaterBenchTests {
 
     private static BlockPos base;
     private static double baselineMs;
@@ -53,7 +54,7 @@ final class WaterBenchTests {
         return max / 1.0E6D;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "water bench setup", world -> {
             check("bench: built-in waterlogging runs", Waterlogging.isBuiltIn());
             BlockPos spawn = world.getSpawnPoint();

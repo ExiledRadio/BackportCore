@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.presentation;
 
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.presentation.Contribution;
@@ -19,6 +19,7 @@ import com.exiledradio.backportcore.presentation.option.OptionScreen;
 import com.exiledradio.backportcore.presentation.option.PresentationOption;
 import com.exiledradio.backportcore.presentation.option.SliderOption;
 import com.exiledradio.backportcore.presentation.option.ToggleOption;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
 
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -41,26 +42,26 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * The client parts are checked by {@code ClientPresentationTests} in a dev client; this checks everything a
  * dedicated server can.
  */
-final class PresentationTests {
+public final class PresentationTests {
 
     static final String DOMAIN = SelfTestMod.MOD_ID;
 
     static ToggleOption toggle;
     static SliderOption slider;
-    static CycleOption cycle;
+    public static CycleOption cycle;
     static ToggleOption future;
     static ToggleOption retired;
-    static ToggleOption accessibility;
+    public static ToggleOption accessibility;
     static ToggleOption defaulted;
     static CycleOption overridden;
     static int actionRuns;
-    static int copyRuns;
+    public static int copyRuns;
 
     private PresentationTests() {
     }
 
     /** From the self-test mod's constructor, as a backport registers from its own. */
-    static void register() {
+    public static void register() {
         // Fresh option and defaults files every run, so a run never sees the last one's values.
         File dir = new File("selftest-presentation");
         for (String name : new String[] {"options.txt", "applied_defaults.txt"}) {
@@ -119,10 +120,10 @@ final class PresentationTests {
         Presentation.version("1.16").option(tooltipped);
     }
 
-    static SliderOption tooltipped;
+    public static SliderOption tooltipped;
 
     /** CORE_REQUESTS (Nether 8, Buzzy Bees 7, Village & Pillage, Update Aquatic): the rest of the module. */
-    static void scheduleFinish() {
+    public static void scheduleFinish() {
         then(1, "presentation: vanilla assets, text and single slots", world -> {
             Presentation.hideCoreForTests(true); // the registry's own resolution; Core's own pieces (1.4.7) aside
             try {
@@ -200,7 +201,7 @@ final class PresentationTests {
         return n;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "presentation: versions", world -> {
             check("1.14 equals 1.14.0", GameVersion.parse("1.14").equals(GameVersion.parse("1.14.0")));
             check("1.14 < 1.14.1 < 1.15 < 1.20.5 < 1.21", GameVersion.parse("1.14").compareTo(GameVersion.parse("1.14.1")) < 0

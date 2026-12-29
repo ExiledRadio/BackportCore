@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.entity;
 
 import com.exiledradio.backportcore.boat.BoatWood;
 import com.exiledradio.backportcore.boat.Boats;
@@ -36,7 +36,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * Forge's alias, made when a world with the old names loads; the release check loads worlds saved by each backport's
  * previous jar for that.
  */
-final class BoatTests {
+public final class BoatTests {
 
     private static final BlockPos AREA = new BlockPos(4620, 120, 4620);
 
@@ -67,7 +67,7 @@ final class BoatTests {
         }
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "Boats: woods and entities", world -> {
             check("backportcore:boat is registered", ForgeRegistries.ENTITIES.containsKey(Boats.BOAT), "");
             check("backportcore:chest_boat is registered", ForgeRegistries.ENTITIES.containsKey(Boats.CHEST_BOAT), "");

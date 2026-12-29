@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.worldgen;
 
 import com.exiledradio.backportcore.worldgen.climate.ModernClimate;
 import com.exiledradio.backportcore.worldgen.climate.OverworldSlots;
@@ -10,7 +10,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * Core 1.6.0's {@link ModernClimate}: seed 12345's climate at five blocks, exactly as Caves &amp; Cliffs Backport's 1.18
  * terrain core (checked bit for bit against vanilla's router) computes it; and {@link OverworldSlots}' bands.
  */
-final class ClimateTests {
+public final class ClimateTests {
 
     /** x, z, then temperature, humidity, continentalness, erosion, weirdness: Caves &amp; Cliffs 1.3.0's OverworldNoise. */
     private static final double[][] SEED_12345 = {
@@ -23,7 +23,7 @@ final class ClimateTests {
     private ClimateTests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "climate: the noises", world -> noises());
         then(1, "climate: the slots", world -> slots());
     }

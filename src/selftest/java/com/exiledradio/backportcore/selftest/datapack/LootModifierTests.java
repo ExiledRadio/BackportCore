@@ -1,8 +1,10 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.loot.ItemMatch;
 import com.exiledradio.backportcore.loot.LootModifiers;
 import com.exiledradio.backportcore.loot.ModernConditions;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.item.EntityItem;
@@ -44,7 +46,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * event), block breaks with and without the matching tool, fishing, the data files in
  * {@code data/bcst_data/loot_modifiers/} and a pack in {@code config/backportcore/loot_modifiers/}.
  */
-final class LootModifierTests {
+public final class LootModifierTests {
 
     private static final BlockPos AT = new BlockPos(1600, 200, -1600);
 
@@ -55,7 +57,7 @@ final class LootModifierTests {
         return new ResourceLocation("bcst_data", path);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "loot modifiers: setup", world -> {
             // Code modifiers. They run before the data files.
             LootModifiers.register(new ResourceLocation(SelfTestMod.MOD_ID, "zombie_star"), LootTableList.ENTITIES_ZOMBIE,

@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.presentation.GraphicsPreset;
 import com.exiledradio.backportcore.presentation.Presentation;
@@ -37,7 +37,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * versions stop at 1.16, so each piece is driven directly), the preset applied and put back, and the hooks' math.
  */
 @SideOnly(Side.CLIENT)
-final class ClientLookFeelTests {
+public final class ClientLookFeelTests {
 
     private ClientLookFeelTests() {
     }
@@ -76,7 +76,7 @@ final class ClientLookFeelTests {
         check("client: 1.20.6's panorama time: ticks, half a tick past seven", com.exiledradio.backportcore.presentation.client.PanoramaRenderer.advance(1100, 1000) == 2.0F
                 && com.exiledradio.backportcore.presentation.client.PanoramaRenderer.advance(5000, 0) == 0.5F
                 && com.exiledradio.backportcore.presentation.client.PanoramaRenderer.advanceSpin(359.9F, 2.0F, 1.0F) < 1.0F);
-        ClientGdLookTests.title(mc, menu);
+        ClientWindowTests.title(mc, menu);
         mc.displayGuiScreen(menu);
     }
 

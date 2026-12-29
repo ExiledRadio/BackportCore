@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.presentation.Presentation;
@@ -27,9 +27,9 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * below 26.1 and 26.3, where the dummy versions stop.
  */
 @SideOnly(Side.CLIENT)
-final class ClientGdLookTests {
+public final class ClientWindowTests {
 
-    private ClientGdLookTests() {
+    private ClientWindowTests() {
     }
 
     static void title(Minecraft mc, GuiScreen menu) throws Exception {

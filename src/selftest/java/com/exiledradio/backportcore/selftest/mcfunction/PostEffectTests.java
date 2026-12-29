@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.mcfunction;
 
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
 import com.exiledradio.backportcore.datapack.PackRepository;
@@ -7,6 +7,8 @@ import com.exiledradio.backportcore.mcfunction.Errors;
 import com.exiledradio.backportcore.mcfunction.Functions;
 import com.exiledradio.backportcore.mcfunction.PostEffects;
 import com.exiledradio.backportcore.mcfunction.Source;
+import com.exiledradio.backportcore.selftest.command.CommandTests;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 
 import net.minecraft.command.ICommand;
 import net.minecraft.enchantment.Enchantment;
@@ -44,7 +46,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * list, read on the server), that remove and clear take it away, that it survives a relog and a death, and today's
  * feedback and errors. Group {@code posteffect} (also run with {@code datapacks} and {@code functions}).
  */
-final class PostEffectTests {
+public final class PostEffectTests {
 
     static final String NS = "bcst_pfx";
     static final String[] IDS = {"minecraft:invert", "minecraft:creeper", "minecraft:spider", "enchantencore:nightvision", "enchantencore:blur",
@@ -170,7 +172,7 @@ final class PostEffectTests {
         return e == null ? Integer.MIN_VALUE : e.run(Source.of(r), line);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "posteffect: setup", world -> {
             write("pack.mcmeta", "{\"pack\":{\"pack_format\":129,\"description\":\"posteffect self-test\"}}");
             // Enchantments Encore's night_vision.mcfunction without its 9t reschedule, the enchantment swapped for one 1.12.2 has (trailing spaces kept).

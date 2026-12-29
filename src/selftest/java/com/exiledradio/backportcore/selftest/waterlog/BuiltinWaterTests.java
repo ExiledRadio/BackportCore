@@ -1,6 +1,8 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.waterlog;
 
 import com.exiledradio.backportcore.asm.Asm;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
+import com.exiledradio.backportcore.selftest.TestBlocks;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 import com.exiledradio.backportcore.waterlog.builtin.ChunkWater;
 import com.exiledradio.backportcore.waterlog.builtin.WaterTicks;
@@ -39,7 +41,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * Backport Core's built-in waterlogging (waterlog/builtin), run without Fluidlogged API:
  * {@code gradlew runServer -x getAssets -Pselftest -PselftestOnly=builtinwater -PnoFluidlogged}.
  */
-final class BuiltinWaterTests {
+public final class BuiltinWaterTests {
 
     private static BlockPos base;
 
@@ -63,7 +65,7 @@ final class BuiltinWaterTests {
     }
 
     /** The next run: what step 10 left is still there (saved and loaded under Fluidlogged API's key). */
-    static void scheduleReload() {
+    public static void scheduleReload() {
         then(1, "builtin water reload", world -> {
             BlockPos spawn = world.getSpawnPoint();
             base = new BlockPos(spawn.getX() + 64, 200, spawn.getZ());
@@ -107,7 +109,7 @@ final class BuiltinWaterTests {
         return false;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "builtin water setup", world -> {
             BlockPos spawn = world.getSpawnPoint();
             base = new BlockPos(spawn.getX() + 64, 200, spawn.getZ());

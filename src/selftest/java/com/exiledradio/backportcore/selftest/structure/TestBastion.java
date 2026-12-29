@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.structure;
 
 import com.exiledradio.backportcore.structure.Jigsaw;
 import com.exiledradio.backportcore.structure.NetherStructureSlots;

@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.mcfunction;
 
 import com.exiledradio.backportcore.mcfunction.text.ModernKeys;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
@@ -17,12 +17,12 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** Today's translation keys in data pack text ({@link ModernKeys}). Group {@code modernkeys}, also in {@code playtestfixes}. */
 @SuppressWarnings("deprecation")
-final class ModernKeyTests {
+public final class ModernKeyTests {
 
     private ModernKeyTests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "modern keys", world -> {
             String said = Texts.parse("{\"color\":\"green\",\"text\":\" +1 \",\"extra\":[{\"translate\":\"enchantment.minecraft.looting\"},{\"text\":\" \"},"
                     + "{\"translate\":\"enchantment.level.2\"},{\"text\":\" \"},{\"translate\":\"item.minecraft.enchanted_book\"}]}").getUnformattedText();

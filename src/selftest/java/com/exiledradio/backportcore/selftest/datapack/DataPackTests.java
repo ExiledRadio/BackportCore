@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.catalog.Catalog;
 import com.exiledradio.backportcore.catalog.Entry;
@@ -43,7 +43,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * <p>{@link #scheduleDump()}: every dump kind written, not empty, and the same when made twice. Group {@code dump}
  * ({@code -Pselftest=dump}).
  */
-final class DataPackTests {
+public final class DataPackTests {
 
     private static final String NS = "bcst_dp";
 
@@ -80,7 +80,7 @@ final class DataPackTests {
         return new File(global().getParentFile(), "datapacks.json");
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "datapacks: setup", world -> {
             globalStateExisted = globalState().isFile();
             // A: format 15, two overlays (one for 1.12.2's format 3 only, one for 4 on), a recipe and a loot table.
@@ -353,7 +353,7 @@ final class DataPackTests {
         });
     }
 
-    static void scheduleDump() {
+    public static void scheduleDump() {
         then(1, "dump: every kind", world -> {
             MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
             for (String kind : Dumps.KINDS) {

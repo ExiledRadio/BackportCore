@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.command;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.gamerules.GameRuleTable;
@@ -32,7 +32,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** The Game Rules screen's table and server side, Create World's rules, and Optimize World's worker (Core 1.4.4). */
-final class GameRulesTests {
+public final class GameRulesTests {
 
     private static WorldOptimizer optimizer;
     private static File synthetic;
@@ -41,7 +41,7 @@ final class GameRulesTests {
     private GameRulesTests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "game rules: the table", world -> table());
         then(1, "game rules: the server's answer and its checks", GameRulesTests::server);
         then(1, "game rules: a new world's chosen rules", world -> newWorld());

@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.worldgen;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.BlockPos;
@@ -22,7 +22,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * far from spawn, then runs chunk generation's spawning with the plains list (horses) over every chunk of it again, and
  * counts the mobs from those runs whose box starts inside a block.
  */
-final class WorldGenSpawnTests {
+public final class WorldGenSpawnTests {
 
     private static final int CX = 4000;
     private static final int CZ = 4000;
@@ -31,7 +31,7 @@ final class WorldGenSpawnTests {
     private WorldGenSpawnTests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(20, "worldgen spawning: room for the mob's box", WorldGenSpawnTests::run);
     }
 

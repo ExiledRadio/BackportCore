@@ -1,7 +1,8 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.command;
 
 import com.exiledradio.backportcore.freeze.FreezeTicks;
 import com.exiledradio.backportcore.freeze.FrozenHearts;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
 import com.exiledradio.backportcore.speleothem.BlockSpeleothem;
 import com.exiledradio.backportcore.speleothem.EntityFallingSpeleothem;
 import com.exiledradio.backportcore.speleothem.Thickness;
@@ -37,7 +38,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * Core 1.5.0's freeze ticks ({@code freeze/}, 26.4's rules) and speleothems ({@code speleothem/}, 26.4's
  * {@code SpeleothemBlock}), with a test effect (unluck, freezing at 1.5) and a test speleothem.
  */
-final class FreezeTests {
+public final class FreezeTests {
 
     static TestSpeleothem speleothem;
 
@@ -73,7 +74,7 @@ final class FreezeTests {
         }
     }
 
-    static void blocks(IForgeRegistry<net.minecraft.block.Block> registry) {
+    public static void blocks(IForgeRegistry<net.minecraft.block.Block> registry) {
         speleothem = new TestSpeleothem();
         registry.register(speleothem);
         FreezeTicks.registerEffect(MobEffects.UNLUCK, 1.5F);
@@ -84,7 +85,7 @@ final class FreezeTests {
         return new BlockPos(s.getX() + 300, 200, s.getZ() + 300);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "freeze ticks: rules", world -> {
             BlockPos at = area(world);
             world.getChunk(at);

@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.structure;
 
 import com.exiledradio.backportcore.block.BlockTestBlock;
 import com.exiledradio.backportcore.block.CoreBlocks;
@@ -46,7 +46,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * failing and a timed-out block-based test run by {@code /test run} from a world data pack, each checked by its chat
  * summary and its test instance block's status.
  */
-final class TestBlockTests {
+public final class TestBlockTests {
 
     private static final String NS = "bcst";
 
@@ -191,7 +191,7 @@ final class TestBlockTests {
         world.getMinecraftServer().getCommandManager().executeCommand(l, "test run " + NS + ":" + test);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "testblocks: placing and modes", world -> {
             BlockPos base = base(world);
             world.getChunk(base);

@@ -1,8 +1,10 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.structure;
 
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.locate.LocateChecks;
 import com.exiledradio.backportcore.locate.StructureLocate;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.structure.DataPlacement;
 import com.exiledradio.backportcore.structure.DataStructures;
@@ -58,7 +60,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * (tools/datastructs/make_selftest_pack.py), two drop-in packs copied into {@code config/backportcore/structures}
  * before Core reads them, and values worked out by hand from 26.3's code (tools/datastructs/oracle.py).
  */
-final class DataStructureTests {
+public final class DataStructureTests {
 
     /** The test datapack's namespace (not the self-test mod's, whose /locate completions LocateTests counts). */
     private static final String NS = "bcst_data";
@@ -77,7 +79,7 @@ final class DataStructureTests {
     }
 
     /** Before Core reads its data (load complete): the drop-in packs, and a blacklist entry. */
-    static void preInit() {
+    public static void preInit() {
         File folder = DataPacks.dropInFolder();
         try {
             // A folder pack with data/ at its root.
@@ -137,7 +139,7 @@ final class DataStructureTests {
         return n;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "data structures: loading", world -> {
             Map<ResourceLocation, DataStructures.SetDef> sets = DataStructures.sets();
             check("data structures: the jar's sets load", sets.containsKey(new ResourceLocation(NS, "tiny_towers"))

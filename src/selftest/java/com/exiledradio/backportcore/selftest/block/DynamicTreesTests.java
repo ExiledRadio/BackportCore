@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.block;
 
 import com.exiledradio.backportcore.compat.DynamicTrees;
 import net.minecraft.init.Biomes;
@@ -14,12 +14,12 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * compat/DynamicTrees: the decoration answer by the decorating biome, the species for today's tree features, and that
  * nothing changes without Dynamic Trees.
  */
-final class DynamicTreesTests {
+public final class DynamicTreesTests {
 
     private DynamicTreesTests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "dynamic trees: decoration answer", world -> {
             check("dt decide: decorating biome replaced -> DENY", DynamicTrees.decide(false, true, Event.Result.DEFAULT) == Event.Result.DENY);
             check("dt decide: both replaced -> DENY", DynamicTrees.decide(true, true, Event.Result.DENY) == Event.Result.DENY);

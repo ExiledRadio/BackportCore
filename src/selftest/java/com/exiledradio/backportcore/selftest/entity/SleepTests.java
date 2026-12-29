@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.entity;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.mechanics.SleepRules;
@@ -21,7 +21,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * 1.17's playersSleepingPercentage (mechanics/SleepRules, P86 and P87): who must sleep to skip the night, and what
  * each player is told above the hotbar. The players are fake ones put into the world's player list for the step.
  */
-final class SleepTests {
+public final class SleepTests {
 
     private SleepTests() {
     }
@@ -76,7 +76,7 @@ final class SleepTests {
         return out.toString();
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "sleep: playersSleepingPercentage (P86, P87)", world -> {
             check("P86 and P87 applied", "applied".equals(Asm.state("P86")) && "applied".equals(Asm.state("P87")),
                     Asm.state("P86") + " " + Asm.state("P87"));

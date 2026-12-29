@@ -1,6 +1,7 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.command;
 
 
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 import com.exiledradio.backportcore.simulation.SimulationDistance;
 
 import net.minecraft.block.BlockButton;
@@ -27,7 +28,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * button (a scheduled tick) at the spawn and the same far away; the distance's square edges with a stand-in player;
  * natural spawning; server.properties. The distance is 0 again after the last step.
  */
-final class SimulationTests {
+public final class SimulationTests {
 
     private static final int FAR = 3000;
     private static EntityPig nearPig;
@@ -61,7 +62,7 @@ final class SimulationTests {
 
     private static boolean savingWas;
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "simulation distance: set up", world -> {
             // The far chunks have no player: 1.12.2's autosave (every 900 ticks) queues every such chunk to unload,
             // which took the far button, water and waiting ticks away when it fell inside a test. No saving until the end.

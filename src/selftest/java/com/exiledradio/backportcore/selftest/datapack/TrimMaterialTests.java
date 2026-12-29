@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.datapack.registry.DataRegistries;
@@ -6,6 +6,8 @@ import com.exiledradio.backportcore.datapack.registry.PackTrims;
 import com.exiledradio.backportcore.mcfunction.Engine;
 import com.exiledradio.backportcore.mcfunction.ModernFunctions;
 import com.exiledradio.backportcore.mcfunction.Source;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
+import com.exiledradio.backportcore.selftest.mcfunction.FunctionTests;
 import com.exiledradio.backportcore.smithing.ArmorTrims;
 import com.exiledradio.backportcore.smithing.SmithingTemplates;
 import com.exiledradio.backportcore.smithing.TrimRecipes;
@@ -35,7 +37,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * {@code contents} and a player's {@code player.cursor} and {@code weapon.mainhand}, and the smithing table trims with
  * what the component names. Group {@code trimmaterials} (also in {@code datapacks}).
  */
-final class TrimMaterialTests {
+public final class TrimMaterialTests {
 
     private static final String NS = "bcst_tm";
     private static final String TAG = "bcst_tm_item";
@@ -94,7 +96,7 @@ final class TrimMaterialTests {
         return s + " " + s.getTagCompound();
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "trim materials: setup", world -> {
             write("pack.mcmeta", "{\"pack\":{\"min_format\":[94,1],\"max_format\":[121,0],\"description\":\"trim materials\"},"
                     + "\"overlays\":{\"entries\":[{\"directory\":\"old\",\"min_format\":94.1,\"max_format\":107.1}]}}");

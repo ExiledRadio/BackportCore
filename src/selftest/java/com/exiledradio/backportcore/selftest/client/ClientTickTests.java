@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.command.tick.TickRateManager;
@@ -33,7 +33,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * keeps ticking on both sides.
  */
 @SideOnly(Side.CLIENT)
-final class ClientTickTests {
+public final class ClientTickTests {
 
     static boolean done;
     private static int step;

@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.entity;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.attribute.AttributeHooks;
@@ -41,7 +41,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * default and range, saved and loaded, reachable by {@code /attribute}, and doing what today's game does with it.
  * PA9 and PA10 are client-only ({@code ClientAttributeShots}).
  */
-final class AttributeTests {
+public final class AttributeTests {
 
     private static BlockPos base;
 
@@ -83,7 +83,7 @@ final class AttributeTests {
         return pig;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "attributes setup", world -> {
             BlockPos spawn = world.getSpawnPoint();
             base = new BlockPos(spawn.getX() + 40, 200, spawn.getZ() - 96);

@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.presentation;
 
 import com.exiledradio.backportcore.presentation.client.start.StartScreenChecks;
 
@@ -8,12 +8,12 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** The start of the game as each version's Forge shows it: which screen, from which files, what it says. The drawing needs a client. */
-final class StartScreenTests {
+public final class StartScreenTests {
 
     private StartScreenTests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "start screen: eras, settings, progress and pictures", world -> {
             StartScreenChecks.Check c = (what, ok, got) -> check(what, ok, got);
             try {

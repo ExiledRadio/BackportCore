@@ -1,10 +1,11 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.client.ModernTextures;
 import com.exiledradio.backportcore.client.TextureLayers;
 import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
@@ -40,7 +41,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * {@code TEXTURE SELFTEST DONE pass=N fail=M} and closes the game. The other client self-tests do not run.
  */
 @SideOnly(Side.CLIENT)
-final class ClientTextureTests {
+public final class ClientTextureTests {
 
     private static final String[] ORES = {"coal", "iron", "gold", "diamond", "emerald", "lapis", "redstone"};
     private static final String CAT = "textures/entity/cat/siamese.png";
@@ -50,7 +51,7 @@ final class ClientTextureTests {
     private int shotTicks = -1;
 
     @Nullable
-    static String version() {
+    public static String version() {
         return System.getenv("BACKPORTCORE_TEXTURES");
     }
 
@@ -58,7 +59,7 @@ final class ClientTextureTests {
     static final ResourceLocation FAMILY_FOX = new ResourceLocation("bcselftestfamily", "fox");
     static final ResourceLocation OTHER_FOX = new ResourceLocation("bcselftestother", "fox");
 
-    static void register() {
+    public static void register() {
         Presentation.version(version());
         MinecraftForge.EVENT_BUS.register(new ClientTextureTests());
         // Eggs only: no mob behind them. Before the first stitch, so the family one gets its sprite.

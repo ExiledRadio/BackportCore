@@ -1,6 +1,7 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.worldgen;
 
 import com.exiledradio.backportcore.locate.StructureLocate;
+import com.exiledradio.backportcore.selftest.structure.TestStructure;
 import com.exiledradio.backportcore.structure.DataPlacement;
 import com.exiledradio.backportcore.structure.DataStructures;
 import com.exiledradio.backportcore.structure.ScatteredPlacement;
@@ -43,7 +44,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * world: the test structure, which starts on every candidate chunk of any Overworld, has none there, and
  * {@code /locate} finds none.
  */
-final class FlatTests {
+public final class FlatTests {
 
     /** A kind asked for the first time while the world says superflat. */
     private static final String FAKE_KIND = "backportcore_selftest_flat";
@@ -52,11 +53,11 @@ final class FlatTests {
     private FlatTests() {
     }
 
-    static void init() {
+    public static void init() {
         Structures.register("backportcore_selftest_flat_locator", (world, from, radius) -> from);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "flat: rules", FlatTests::rules);
     }
 
@@ -194,7 +195,7 @@ final class FlatTests {
 
     // ---- a real superflat world
 
-    static void scheduleFlat() {
+    public static void scheduleFlat() {
         then(1, "flat world: populate around spawn", world -> {
             if (FlatWorlds.modern(world)) {
                 modernWorld(world);

@@ -1,6 +1,7 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.block;
 
 import com.exiledradio.backportcore.duplicate.DuplicateBlocks;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
 
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.item.Item;
@@ -19,7 +20,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** CORE_REQUESTS (Nether section 6): items that refuse a null tab, and another mod's world generator. */
-final class DuplicateTests {
+public final class DuplicateTests {
 
     private DuplicateTests() {
     }
@@ -48,7 +49,7 @@ final class DuplicateTests {
         }
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "duplicates: refusing items and generators", world -> {
             RefusingItem item = new RefusingItem();
             item.setCreativeTab(CreativeTabs.MISC);

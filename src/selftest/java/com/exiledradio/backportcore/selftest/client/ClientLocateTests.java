@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 
@@ -24,7 +24,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * typed commands are sent as chat. Each step runs a few ticks after the one before, so replies have arrived.
  */
 @SideOnly(Side.CLIENT)
-final class ClientLocateTests {
+public final class ClientLocateTests {
 
     /** {typed, text after one Tab, text after a second Tab (null: not pressed)}. */
     static final String[][] TABS = {
@@ -66,7 +66,7 @@ final class ClientLocateTests {
 
     static ClientLocateTests instance;
 
-    static void register() {
+    public static void register() {
         instance = new ClientLocateTests();
         MinecraftForge.EVENT_BUS.register(instance);
     }

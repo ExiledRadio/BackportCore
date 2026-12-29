@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.waterlog;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
@@ -13,7 +13,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** P272: a water source with nowhere to flow stays still when a neighbor changes; with somewhere, it still flows. */
-final class CalmWaterTests {
+public final class CalmWaterTests {
 
     private static BlockPos base;
 
@@ -24,7 +24,7 @@ final class CalmWaterTests {
         return world.getBlockState(pos).getBlock() == Blocks.WATER;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "calm water", world -> {
             check("P272 applied (ocean water stays still)", "applied".equals(Asm.state("P272")), Asm.state("P272"));
             BlockPos spawn = world.getSpawnPoint();

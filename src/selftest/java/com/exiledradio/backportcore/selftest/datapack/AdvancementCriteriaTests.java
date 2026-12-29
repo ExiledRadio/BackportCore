@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.advancement.ModernTrigger;
 import com.exiledradio.backportcore.advancement.NativeTriggers;
@@ -31,9 +31,9 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * {@code {"potions": ...}}, villagers' today's nbt, a player's vehicle) and Advancements+'s parents that the family
  * registers under its own namespace. Group {@code playtestadvancements}.
  */
-final class PlaytestAdvancementTests {
+public final class AdvancementCriteriaTests {
 
-    private PlaytestAdvancementTests() {
+    private AdvancementCriteriaTests() {
     }
 
     private static JsonObject criterion(String trigger, String conditions, List<String> notes) {
@@ -58,7 +58,7 @@ final class PlaytestAdvancementTests {
     private static final String FARMER = "{\"villager\":{\"type\":\"minecraft:entity_properties\",\"entity\":\"this\","
             + "\"predicate\":{\"nbt\":\"{VillagerData:{profession:\\\"minecraft:farmer\\\"}}\"}}}";
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "playtest advancements: criteria", world -> {
             check("playtest advancements: P170 applied", "applied".equals(com.exiledradio.backportcore.asm.Asm.state("P170")),
                     com.exiledradio.backportcore.asm.Asm.state("P170"));

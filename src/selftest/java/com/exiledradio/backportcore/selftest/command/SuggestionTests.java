@@ -1,9 +1,10 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.command;
 
 import com.exiledradio.backportcore.presentation.CommandSuggestionModel;
 import com.exiledradio.backportcore.presentation.CommandSuggestionModel.Page;
 import com.exiledradio.backportcore.presentation.CommandSuggestionModel.Suggestions;
 import com.exiledradio.backportcore.presentation.CommandUsageNetwork;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -28,12 +29,12 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * middle of the text, the preview, the usage line's text, paging, the usage answer on a real server and the packets'
  * round trips (Core's and vanilla's tab-complete packets).
  */
-final class SuggestionTests {
+public final class SuggestionTests {
 
     private SuggestionTests() {
     }
 
-    static <T extends IMessage> T roundTrip(IMessage in, T out) {
+    public static <T extends IMessage> T roundTrip(IMessage in, T out) {
         ByteBuf buf = Unpooled.buffer();
         in.toBytes(buf);
         out.fromBytes(buf);
@@ -41,7 +42,7 @@ final class SuggestionTests {
         return out;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "suggestion model", world -> {
             check("suggest: a command asks the text before the cursor", "/gi".equals(CommandSuggestionModel.requestFor("/give", 3)));
             check("suggest: chat is not asked", CommandSuggestionModel.requestFor("hello", 3) == null);

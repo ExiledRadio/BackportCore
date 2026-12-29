@@ -1,8 +1,9 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.creative.client.ModernTabs;
 import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
@@ -32,17 +33,17 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * {@code MUSHROOM SELFTEST DONE pass=N fail=M} and closes the game.
  */
 @SideOnly(Side.CLIENT)
-final class ClientMushroomTests {
+public final class ClientMushroomTests {
 
     private int ticks;
     private int shotTicks = -1;
     private boolean done;
 
-    static boolean active() {
+    public static boolean active() {
         return System.getenv("BACKPORTCORE_MUSHROOMS") != null;
     }
 
-    static void register() {
+    public static void register() {
         Presentation.version(System.getenv("BACKPORTCORE_MUSHROOMS"));
         MinecraftForge.EVENT_BUS.register(new ClientMushroomTests());
     }

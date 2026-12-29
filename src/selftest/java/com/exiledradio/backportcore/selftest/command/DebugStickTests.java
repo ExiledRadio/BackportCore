@@ -1,7 +1,8 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.command;
 
 import com.exiledradio.backportcore.item.DebugStick;
 import com.exiledradio.backportcore.item.ItemDebugStick;
+import com.exiledradio.backportcore.selftest.structure.JigsawBlockTests;
 
 import net.minecraft.block.BlockFurnace;
 import net.minecraft.block.BlockOldLog;
@@ -28,7 +29,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * offered. A world's {@code updateaquaticbackport:debug_stick} becoming Core's is checked by loading a world saved with
  * Update Aquatic Backport 1.3.0 (the release check).
  */
-final class DebugStickTests {
+public final class DebugStickTests {
 
     private DebugStickTests() {
     }
@@ -48,7 +49,7 @@ final class DebugStickTests {
         player.getHeldItemMainhand().onItemUse(player, world, pos, EnumHand.MAIN_HAND, EnumFacing.UP, 0.5F, 1.0F, 0.5F);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "debug stick", world -> {
             Item legacy = ForgeRegistries.ITEMS.getValue(DebugStick.LEGACY_ID);
             boolean legacyRegistered = legacy != null && DebugStick.LEGACY_ID.equals(legacy.getRegistryName());

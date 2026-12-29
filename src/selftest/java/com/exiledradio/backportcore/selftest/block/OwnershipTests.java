@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.block;
 
 import com.exiledradio.backportcore.block.ModernWall;
 import com.exiledradio.backportcore.copper.Oxidation;
@@ -8,6 +8,7 @@ import com.exiledradio.backportcore.ownership.ItemOwnership;
 import com.exiledradio.backportcore.presentation.Contribution;
 import com.exiledradio.backportcore.presentation.MenuMusic;
 import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -28,16 +29,16 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * per-name switch, renaming copies when their owner is installed, the shared oxidation table, the modern wall, and
  * menu tracks with a volume and removal by path.
  */
-final class RequestTests {
+public final class OwnershipTests {
 
     static ModernWall wall;
     /** A honey block's shapes (Buzzy Bees': a full outline, collision a pixel in on each side but the bottom). */
     static Block honey;
 
-    private RequestTests() {
+    private OwnershipTests() {
     }
 
-    static void blocks(net.minecraftforge.registries.IForgeRegistry<Block> r) {
+    public static void blocks(net.minecraftforge.registries.IForgeRegistry<Block> r) {
         wall = new ModernWall(Blocks.STONE.getDefaultState());
         wall.setRegistryName(SelfTestMod.MOD_ID, "test_modern_wall");
         r.register(wall);
@@ -64,7 +65,7 @@ final class RequestTests {
         r.register(honey);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "ownership", world -> {
             check("ownership: tuff is Caves & Cliffs'", "cavesandcliffsbackport".equals(BlockOwnership.owner("tuff")));
             check("ownership: waxed oxidized cut copper slab is Caves & Cliffs'",
@@ -199,7 +200,7 @@ final class RequestTests {
         });
     }
 
-    static void schedulePresentation() {
+    public static void schedulePresentation() {
         then(1, "1.21 presentation options", world -> {
             java.util.Random r = new java.util.Random(1);
             int game = MenuMusic.frequencyDelay("default", 12000, 24000, r);

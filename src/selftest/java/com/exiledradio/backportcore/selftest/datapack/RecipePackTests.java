@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.recipe.PackRecipes;
@@ -29,7 +29,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * removes the bookshelf through a false loader condition and smelts netherrack into a diamond; a 1.21.4 pack
  * (format 61) uses string ingredients and an {@code id} result. Group {@code datapacks}.
  */
-final class RecipePackTests {
+public final class RecipePackTests {
 
     private RecipePackTests() {
     }
@@ -47,7 +47,7 @@ final class RecipePackTests {
         Files.write(f.toPath(), text.getBytes(StandardCharsets.UTF_8));
     }
 
-    static void preInit() {
+    public static void preInit() {
         try {
             File a = old();
             write(new File(a, "pack.mcmeta"), "{\"pack\":{\"pack_format\":15,\"description\":\"recipes\"}}");
@@ -143,7 +143,7 @@ final class RecipePackTests {
         return CraftingManager.findMatchingResult(inv, world);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "recipes: today's recipe order (P144)", world -> {
             check("recipes: P144 applied", "applied".equals(com.exiledradio.backportcore.asm.Asm.state("P144")), com.exiledradio.backportcore.asm.Asm.state("P144"));
             boolean was = com.exiledradio.backportcore.CoreConfig.recipes.modernRecipeOrder;

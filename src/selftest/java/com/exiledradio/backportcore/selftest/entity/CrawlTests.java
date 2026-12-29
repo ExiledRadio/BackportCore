@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.entity;
 
 import com.exiledradio.backportcore.pose.Crawling;
 import com.exiledradio.backportcore.pose.Pose;
@@ -20,20 +20,20 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * stand in for two backports. A player under a closed bottom-half trapdoor (1.0 of room) crawls while either
  * owner's switch is on, and stands as in 1.12.2 with both off.
  */
-final class CrawlTests {
+public final class CrawlTests {
 
     static final String OWNER_A = "backportcore_selftest_a";
     static final String OWNER_B = "backportcore_selftest_b";
 
-    static boolean aOn;
-    static boolean bOn;
+    public static boolean aOn;
+    public static boolean bOn;
 
     private static BlockPos base;
 
     private CrawlTests() {
     }
 
-    static void register() {
+    public static void register() {
         PoseRules.enableCrawling(OWNER_A, () -> aOn);
         PoseRules.enableCrawling(OWNER_B, () -> bOn);
     }
@@ -54,7 +54,7 @@ final class CrawlTests {
         return Poses.get(p) == Pose.SWIMMING && Poses.isCrawling(p) && p.height == 0.6F && Math.abs(p.getEyeHeight() - 0.4F) < 1.0E-6F;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "crawl setup: a closed trapdoor at head height", world -> {
             PoseTests.rulesOn = false;
             PoseTests.crawlOn = false;

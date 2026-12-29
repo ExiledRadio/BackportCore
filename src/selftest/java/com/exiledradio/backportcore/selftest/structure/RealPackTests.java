@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.structure;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.locate.StructureLocate;
@@ -24,7 +24,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * three, Improved Pillager Outpost). Each pack present is checked: what it replaces, and that each of its structures is
  * found and lays out.
  */
-final class RealPackTests {
+public final class RealPackTests {
 
     private RealPackTests() {
     }
@@ -38,7 +38,7 @@ final class RealPackTests {
         return false;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "real packs: what they replace", world -> {
             List<String> packs = DataPacks.dropInNames();
             BackportCore.LOGGER.info("Real packs: {}; {}; skipped {}", packs, StructureOverrides.describe(), DataStructures.skipped());

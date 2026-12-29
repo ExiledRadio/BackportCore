@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.datapack.PackRepository;
@@ -7,6 +7,7 @@ import com.exiledradio.backportcore.datapack.registry.DataRegistries;
 import com.exiledradio.backportcore.datapack.registry.JukeboxSongs;
 import com.exiledradio.backportcore.mechanics.JukeboxSignal;
 import com.exiledradio.backportcore.mechanics.Jukeboxes;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -38,7 +39,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** A pack's songs and the {@code jukebox_playable} component in a jukebox. Group {@code songs}. */
-final class SongTests {
+public final class SongTests {
 
     private static final PackFormat F26 = PackFormat.of(107);
     private static final PackFormat F121 = PackFormat.of(48);
@@ -71,7 +72,7 @@ final class SongTests {
         return e;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "songs: setup", world -> {
             write("pack.mcmeta", "{\"pack\":{\"pack_format\":48,\"description\":\"songs\"}}");
             write("data/bcst/jukebox_song/jingle.json", "{\"sound_event\":{\"sound_id\":\"bcst:jingle\",\"range\":16.0},"

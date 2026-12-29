@@ -1,7 +1,8 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.waterlog;
 
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.asm.Asm;
+import com.exiledradio.backportcore.selftest.TestBlocks;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 import com.exiledradio.backportcore.waterlog.fluidlogged.WaterRules;
 
@@ -33,7 +34,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * emptying a bucket (through the server's own interaction path, so the sneak flag is the server player's); ALWAYS
  * gives Fluidlogged API's own list back.
  */
-final class VanillaWaterTests {
+public final class VanillaWaterTests {
 
     private static BlockPos base;
 
@@ -140,7 +141,7 @@ final class VanillaWaterTests {
         return bad.toString();
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "vanilla water rules", world -> {
             check("vanilla rules: VANILLA by default", CoreConfig.waterlogging.vanillaBlocks == CoreConfig.WaterloggingMode.VANILLA);
             check("P95 applied (water stops at a dry door, as 1.12.2's isBlocked)", "applied".equals(Asm.state("P95")), Asm.state("P95"));

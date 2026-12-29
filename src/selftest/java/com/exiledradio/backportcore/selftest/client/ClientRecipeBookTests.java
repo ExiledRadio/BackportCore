@@ -1,8 +1,10 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.datapack.WorldPacks;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
+import com.exiledradio.backportcore.selftest.mcfunction.FunctionTests;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
@@ -39,7 +41,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * as the server. Run with {@code BACKPORTCORE_RECIPEBOOK=1 ./gradlew runClient -Pselftest=all}; it closes the game.
  */
 @SideOnly(Side.CLIENT)
-final class ClientRecipeBookTests {
+public final class ClientRecipeBookTests {
 
     private static final String WORLD = "bcst_recipebook";
     private static final ResourceLocation NEW = new ResourceLocation("bcst_book", "dirt_to_diamond");
@@ -48,11 +50,11 @@ final class ClientRecipeBookTests {
     private int ticks;
     private int before;
 
-    static boolean active() {
+    public static boolean active() {
         return System.getenv("BACKPORTCORE_RECIPEBOOK") != null;
     }
 
-    static void register() {
+    public static void register() {
         MinecraftForge.EVENT_BUS.register(new ClientRecipeBookTests());
     }
 

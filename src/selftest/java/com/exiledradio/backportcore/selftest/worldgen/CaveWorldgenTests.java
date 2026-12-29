@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.worldgen;
 
 import com.exiledradio.backportcore.water.WaterColors;
 import com.exiledradio.backportcore.worldgen.DeferredPlacement;
@@ -24,14 +24,14 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * the population window, finished when the chunks are ready, saved with the world) and {@link UndergroundBiomes}
  * (column and height spans, saved with the chunk; water colors and patch P44's color blend read them).
  */
-final class GdWorldgenTests {
+public final class CaveWorldgenTests {
 
     private static final ResourceLocation ID = new ResourceLocation("backportcore", "selftest_deferred");
     /** Never registered: its entries only wait. */
     private static final ResourceLocation ID_FAR = new ResourceLocation("backportcore", "selftest_deferred_far");
     private static int ran;
 
-    private GdWorldgenTests() {
+    private CaveWorldgenTests() {
     }
 
     private static void generate(WorldServer world, int cx, int cz, int r) {
@@ -57,7 +57,7 @@ final class GdWorldgenTests {
         q.readFromNBT(tag);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "GD sulfur gaps: deferred placement waits for its chunks", world -> {
             DeferredPlacement.register(ID, (w, min, max, data) -> {
                 ran++;

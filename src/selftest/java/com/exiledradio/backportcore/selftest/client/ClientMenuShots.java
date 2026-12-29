@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.creative.client.CreativeScreenHooks;
@@ -66,15 +66,15 @@ import java.util.function.Supplier;
  * to {@code screenshots/menu-*.png}, logs {@code MENU SHOTS DONE pass=N fail=M} and closes the game.
  */
 @SideOnly(Side.CLIENT)
-final class ClientMenuShots {
+public final class ClientMenuShots {
 
     static final String WORLD = "backportcore_menushots";
 
-    static boolean active() {
+    public static boolean active() {
         return System.getenv("BACKPORTCORE_MENUSHOTS") != null;
     }
 
-    static void register() {
+    public static void register() {
         if (!Loader.isModLoaded("trailsandtalesbackport") && !Loader.isModLoaded("gamedropsbackport")) {
             Presentation.version("1.20.5");
         }

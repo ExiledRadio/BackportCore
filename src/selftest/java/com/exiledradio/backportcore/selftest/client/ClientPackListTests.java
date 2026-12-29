@@ -1,9 +1,10 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.client.TexturesPackEntry;
 import com.exiledradio.backportcore.presentation.LookArea;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
@@ -32,7 +33,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * {@code screenshots/packs-*.png}.
  */
 @SideOnly(Side.CLIENT)
-final class ClientPackListTests {
+public final class ClientPackListTests {
 
     static boolean done;
     private static int stage;

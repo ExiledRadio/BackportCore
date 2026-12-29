@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.datapack.registry.BannerPatterns;
@@ -45,7 +45,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * variants, wolf and cat variants, banner pattern, jukebox song and villager trades, read by
  * {@link DataRegistries}. Group {@code registries} (also in {@code datapacks}' run of everything).
  */
-final class RegistryPackTests {
+public final class RegistryPackTests {
 
     private static final String NS = "bcst";
 
@@ -71,7 +71,7 @@ final class RegistryPackTests {
         }
     };
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "registries: setup", world -> {
             write("pack.mcmeta", "{\"pack\":{\"pack_format\":48,\"description\":\"registries\"}}");
             write("data/" + NS + "/damage_type/zap.json",

@@ -1,7 +1,8 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.mcfunction;
 
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.mcfunction.Functions;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.item.EntityArmorStand;
@@ -29,7 +30,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * Arms 2.7.3, each a 26.x pack. Group {@code functionpacks}: put the three zips (from Modrinth; not in git) in
  * {@code eclipse/config/backportcore/datapacks} first.
  */
-final class FunctionPackTests {
+public final class FunctionPackTests {
 
     static final String[] NAMESPACES = {"veinminer", "justwilly", "armor_stand_arms"};
 
@@ -56,7 +57,7 @@ final class FunctionPackTests {
         return n == 3;
     }
 
-    static Integer score(Scoreboard b, String holder, String objective) {
+    public static Integer score(Scoreboard b, String holder, String objective) {
         ScoreObjective o = com.exiledradio.backportcore.mcfunction.arg.Objectives.find(b, null, objective);
         if (o == null || !b.entityHasObjective(holder, o)) {
             return null;
@@ -64,7 +65,7 @@ final class FunctionPackTests {
         return b.getOrCreateScore(holder, o).getScorePoints();
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "functionpacks: present", world -> {
             if (!check("functionpacks: the three zips are in the global packs folder", present(), PackRepository.globalFolder())) {
                 return;

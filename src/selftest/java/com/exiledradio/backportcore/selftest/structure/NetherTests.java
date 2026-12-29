@@ -1,6 +1,8 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.structure;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
+import com.exiledradio.backportcore.selftest.TestBlocks;
 import com.exiledradio.backportcore.structure.Jigsaw;
 import com.exiledradio.backportcore.structure.JigsawElement;
 import com.exiledradio.backportcore.structure.JigsawPiece;
@@ -66,7 +68,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * Core 1.1.0's nether support, against Mojang's real 1.16.5 bastion and ruined portal files and
  * against what 1.16.5's own code decides (the oracle files, written by running 1.16.5's classes).
  */
-final class NetherTests {
+public final class NetherTests {
 
     static final String[] POOLS = {"bastion/blocks/gold", "bastion/bridge/bridge_pieces", "bastion/bridge/connectors",
             "bastion/bridge/legs", "bastion/bridge/rampart_plates", "bastion/bridge/ramparts", "bastion/bridge/starting_pieces",
@@ -102,7 +104,7 @@ final class NetherTests {
     private NetherTests() {
     }
 
-    static void init() {
+    public static void init() {
         JigsawPools.source(SelfTestMod.MOD_ID);
         // Its test_slab and test_double_slab serve a file's minecraft:test_slab (the family's slab convention).
         ModernPalette.source(SelfTestMod.MOD_ID);
@@ -194,7 +196,7 @@ final class NetherTests {
         return out;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "1.16.5 slots", world -> {
             int bastions = 0;
             int fortresses = 0;

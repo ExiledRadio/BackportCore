@@ -1,6 +1,7 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.selftest.block.SuppliedTileTests;
 import com.exiledradio.backportcore.structure.TemplatePlacement;
 
 import net.minecraft.client.Minecraft;

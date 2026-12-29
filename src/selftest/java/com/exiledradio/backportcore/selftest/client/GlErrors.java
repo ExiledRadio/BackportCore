@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 
@@ -11,7 +11,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 /** The driver's own word on each OpenGL error, with where it came from (Forge's LWJGL 2 only; {@code BACKPORTCORE_PACKFX_DEBUG}). */
-final class GlErrors {
+public final class GlErrors {
 
     private static final Set<String> SEEN = new HashSet<String>();
 

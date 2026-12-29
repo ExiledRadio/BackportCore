@@ -1,6 +1,9 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.worldgen;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
+import com.exiledradio.backportcore.selftest.client.Samples;
+import com.exiledradio.backportcore.selftest.command.CommandTests;
 import com.exiledradio.backportcore.terrain.WorldHeights;
 import com.exiledradio.backportcore.worldgen.pack.host.PackDimension;
 import com.exiledradio.backportcore.worldgen.pack.host.PackGenerator;
@@ -24,13 +27,13 @@ import java.util.TreeMap;
  * The world's data packs' dimensions ({@code -PselftestOnly=packworlds}, with packs in {@code eclipse/world/datapacks}):
  * each is made by its packs, its chunks hold the engine's blocks, populate and tick, and come back from the save.
  */
-final class PackWorldTests {
+public final class PackWorldTests {
     private static final int SIDE = Integer.getInteger("backportcore.selftest.packworlds.side", 6);
 
     private PackWorldTests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         final List<PackDimension> all = new ArrayList<PackDimension>();
         SelfTestRunner.then(20, "packworlds list", world -> {
             all.addAll(PackWorlds.dimensions());

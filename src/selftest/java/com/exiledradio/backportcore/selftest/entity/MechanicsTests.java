@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.entity;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.map.MapIcons;
@@ -24,18 +24,18 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** Map icons newer than 1.12.2 (map/, P34), torches on panes (mechanics/, P35) and gliding straight up (P79). */
-final class MechanicsTests {
+public final class MechanicsTests {
 
     static boolean panesOn;
 
     private MechanicsTests() {
     }
 
-    static void register() {
+    public static void register() {
         BlockRules.torchesOnPanes(() -> panesOn);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "creative eating", world -> {
             if (!(world instanceof net.minecraft.world.WorldServer)) {
                 return;

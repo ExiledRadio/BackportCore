@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.datapack.PackReport;
 import com.exiledradio.backportcore.datapack.PackRepository;
@@ -50,12 +50,12 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * prefix warning, and vanilla's wolf and cat variants stay beside a pack's. Group {@code playtestregistries} (also in
  * {@code datapacks}).
  */
-final class PlaytestRegistryFixTests {
+public final class PackEntriesTests {
 
     private static final String NS = "bcstr";
     private static final String WORLD_PACK = "bcst_pt_registries";
 
-    private PlaytestRegistryFixTests() {
+    private PackEntriesTests() {
     }
 
     private static File pack() {
@@ -79,7 +79,7 @@ final class PlaytestRegistryFixTests {
         DataRegistries.load();
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "playtest registries: setup", world -> {
             File p = pack();
             write(p, "pack.mcmeta", "{\"pack\":{\"pack_format\":48,\"description\":\"playtest registries\"}}");

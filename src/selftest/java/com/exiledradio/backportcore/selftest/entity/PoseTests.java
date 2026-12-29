@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.entity;
 
 import com.exiledradio.backportcore.pose.MovementHooks;
 import com.exiledradio.backportcore.pose.PlayerMovement;
@@ -38,11 +38,11 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * sizes and eyes, crawling in a one-block gap for 200 ticks with no suffocation, standing up when the ceiling
  * goes, rules off, the pose packet, and the movement hooks reached from inside vanilla's travel (patch P1).
  */
-final class PoseTests {
+public final class PoseTests {
 
-    static boolean rulesOn;
-    static boolean crawlOn;
-    static boolean crouchOn;
+    public static boolean rulesOn;
+    public static boolean crawlOn;
+    public static boolean crouchOn;
     static final Set<EntityPlayer> SWIMMERS = Collections.newSetFromMap(new MapMaker().weakKeys().<EntityPlayer, Boolean>makeMap());
     static int travelCalls;
     static float slowDown = -1.0F;
@@ -53,7 +53,7 @@ final class PoseTests {
     private PoseTests() {
     }
 
-    static void register() {
+    public static void register() {
         Poses.register(new PoseRules() {
             @Override
             public boolean enabled() {
@@ -93,7 +93,7 @@ final class PoseTests {
         });
     }
 
-    static EntityPlayerMP player(WorldServer world, String name) {
+    public static EntityPlayerMP player(WorldServer world, String name) {
         EntityPlayerMP player = new EntityPlayerMP(world.getMinecraftServer(), world,
                 new GameProfile(UUID.nameUUIDFromBytes(("coreselftest:" + name).getBytes()), "Pose" + name),
                 new PlayerInteractionManager(world));
@@ -121,7 +121,7 @@ final class PoseTests {
         return p.width + " x " + p.height + ", eyes " + p.getEyeHeight() + ", pose " + Poses.get(p);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "pose setup", world -> {
             // Core's own swimming (on by default) would keep the engine active; SwimTests turns it back on.
             com.exiledradio.backportcore.CoreConfig.movement.swimming = false;

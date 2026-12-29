@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.entity;
 
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.pose.MovementHooks;
@@ -29,7 +29,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * their switches decide (either one) and Core's no longer counts. Runs only without Update Aquatic Backport, which
  * owns swimming when installed (its own suite tests it through this rule).
  */
-final class SwimTests {
+public final class SwimTests {
 
     static final String OWNER_A = "backportcore_selftest_swim_a";
     static final String OWNER_B = "backportcore_selftest_swim_b";
@@ -69,7 +69,7 @@ final class SwimTests {
         return !Swimming.isSwimming(p) && Poses.get(p) != Pose.SWIMMING && p.height == 1.8F;
     }
 
-    static void schedule() {
+    public static void schedule() {
         if (Loader.isModLoaded("updateaquaticbackport")) {
             return;
         }

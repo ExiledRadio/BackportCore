@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.emulated.BlockModernLight;
 import com.exiledradio.backportcore.emulated.EmulatedContent;
@@ -43,7 +43,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * Data packs Phase 8: the marker, the light block, the block, item and text displays, and dialogs. Group
  * {@code emulated} (also in {@code datapacks}).
  */
-final class EmulatedTests {
+public final class EmulatedTests {
 
     private static final String PACK = "bcst_p8";
 
@@ -100,7 +100,7 @@ final class EmulatedTests {
         return Math.abs(a - b) < 1.0E-4F;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "emulated: marker, light, displays", world -> {
             check("emulated: content registered", EmulatedContent.entities() && EmulatedContent.light() != null && EmulatedContent.lightItem() != null, "");
             check("emulated: today's ids map to Core's", EmulatedContent.MARKER.toString().equals(ModernPalette.entity("minecraft:marker"))

@@ -1,6 +1,7 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.worldgen;
 
 import com.exiledradio.backportcore.mcfunction.nbt.EntityNbt;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
 import com.exiledradio.backportcore.structure.DataFeatures;
 import com.exiledradio.backportcore.structure.ModernTemplate;
 import com.exiledradio.backportcore.structure.TemplatePlacement;
@@ -29,7 +30,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** A data pack's own features ({@link DataFeatures}), chest halves in structures, and today's entity NBT on mobs. */
-final class DataFeatureTests {
+public final class DataFeatureTests {
 
     private DataFeatureTests() {
     }
@@ -62,7 +63,7 @@ final class DataFeatureTests {
                 + (in[2] + 0.5 - f.getZOffset() * 0.46875) + "d],nbt:{id:\"minecraft:" + id + "\",block_pos:[I;8,-58,47]," + more + "}}";
     }
 
-    static void schedule() {
+    public static void schedule() {
         structureContent();
         then(1, "data features", w -> {
             BlockPos spawn = w.getSpawnPoint();

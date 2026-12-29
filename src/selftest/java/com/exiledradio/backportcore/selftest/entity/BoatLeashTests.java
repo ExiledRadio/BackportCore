@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.entity;
 
 import com.exiledradio.backportcore.boat.BoatLeash;
 
@@ -32,7 +32,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * the elastic pull, the snap past 12 blocks, the holder or the boat gone, and the lead kept in the boat's saved data.
  * The test turns leashed boats on behind its own switch ({@link BoatLeash#require}).
  */
-final class BoatLeashTests {
+public final class BoatLeashTests {
 
     static boolean on;
     private static final BlockPos AT = new BlockPos(4700, 120, 4700);
@@ -76,7 +76,7 @@ final class BoatLeashTests {
         return s;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "boat leash: tying, untying, shears", world -> {
             BoatLeash.require(() -> on);
             on = true;

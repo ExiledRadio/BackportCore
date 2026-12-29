@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -8,7 +8,7 @@ import java.util.Map;
 import java.util.Set;
 
 /** Where threads spend their time: their stacks, looked at every few milliseconds until it is stopped. */
-final class Samples implements Runnable {
+public final class Samples implements Runnable {
     private final Map<String, Integer> self = new HashMap<String, Integer>();
     private final Map<String, Integer> within = new HashMap<String, Integer>();
     private final String[] names;
@@ -17,7 +17,7 @@ final class Samples implements Runnable {
     private final Thread thread = new Thread(this, "Samples");
 
     /** @param names how the threads' names begin */
-    Samples(String... names) {
+    public Samples(String... names) {
         this.names = names;
         this.thread.setDaemon(true);
         this.thread.start();
@@ -59,7 +59,7 @@ final class Samples implements Runnable {
         }
     }
 
-    String stop() {
+    public String stop() {
         this.stop = true;
         return this.all + " samples; on top " + top(this.self, 25) + "; within " + top(this.within, 70);
     }

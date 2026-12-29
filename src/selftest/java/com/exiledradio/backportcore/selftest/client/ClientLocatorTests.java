@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.locator.LocatorBar;
 import com.exiledradio.backportcore.locator.client.LocatorBarClient;
 import com.exiledradio.backportcore.presentation.Feature;
 import com.exiledradio.backportcore.presentation.Features;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 import com.mojang.authlib.GameProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
@@ -42,7 +43,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * {@code BACKPORTCORE_LOCATORTEST=1 ./gradlew runClient -Pselftest=all}; it closes the game.
  */
 @SideOnly(Side.CLIENT)
-final class ClientLocatorTests {
+public final class ClientLocatorTests {
 
     private static final String WORLD = "bcst_locator";
 
@@ -54,11 +55,11 @@ final class ClientLocatorTests {
     private ClientLocatorTests() {
     }
 
-    static boolean active() {
+    public static boolean active() {
         return System.getenv("BACKPORTCORE_LOCATORTEST") != null;
     }
 
-    static void register() {
+    public static void register() {
         MinecraftForge.EVENT_BUS.register(new ClientLocatorTests());
     }
 

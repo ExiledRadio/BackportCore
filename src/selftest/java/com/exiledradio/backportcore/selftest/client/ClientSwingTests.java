@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.command.swing.client.ClientSwings;
 
@@ -15,7 +15,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * arm still. Runs after {@link ClientTickTests}.
  */
 @SideOnly(Side.CLIENT)
-final class ClientSwingTests {
+public final class ClientSwingTests {
 
     static boolean done;
     private static int step;

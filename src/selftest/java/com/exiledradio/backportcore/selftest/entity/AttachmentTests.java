@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.entity;
 
 import com.exiledradio.backportcore.attachment.AttachmentHolder;
 import com.exiledradio.backportcore.attachment.AttachmentSync;
@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.attachment.AttachmentType;
 import com.exiledradio.backportcore.attachment.Attachments;
 import com.exiledradio.backportcore.attachment.NbtCodec;
 import com.exiledradio.backportcore.attachment.SyncMode;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
 import com.mojang.authlib.GameProfile;
 
 import net.minecraft.entity.passive.EntityPig;
@@ -34,30 +35,30 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 /**
  * Core 1.6.0's data attachments ({@code attachment/}): defaults, save and load on entities, tile entities, chunks and
  * worlds, saved values of unregistered types kept, death and End clones, and the sync queue. The client half is
- * {@link ClientAttachmentTests}.
+ * {@code ClientAttachmentTests}.
  */
-final class AttachmentTests {
+public final class AttachmentTests {
 
-    static final AttachmentType<Integer> POINTS = Attachments.register(new ResourceLocation(SelfTestMod.MOD_ID, "points"),
+    public static final AttachmentType<Integer> POINTS = Attachments.register(new ResourceLocation(SelfTestMod.MOD_ID, "points"),
             AttachmentType.ofInt(7).copyOnDeath().sync(SyncMode.TRACKING));
-    static final AttachmentType<Boolean> SECRET = Attachments.register(new ResourceLocation(SelfTestMod.MOD_ID, "secret"),
+    public static final AttachmentType<Boolean> SECRET = Attachments.register(new ResourceLocation(SelfTestMod.MOD_ID, "secret"),
             AttachmentType.ofBoolean(false).sync(SyncMode.OWNER));
     static final AttachmentType<String> LOST = Attachments.register(SelfTestMod.MOD_ID + ":lost",
             AttachmentType.ofString("none"));
     static final AttachmentType<List<String>> NAMES = Attachments.register(new ResourceLocation(SelfTestMod.MOD_ID, "names"),
             AttachmentType.ofList(NbtCodec.STRING).copyOnDeath());
-    static final AttachmentType<BlockPos> HOME = Attachments.register(new ResourceLocation(SelfTestMod.MOD_ID, "home"),
+    public static final AttachmentType<BlockPos> HOME = Attachments.register(new ResourceLocation(SelfTestMod.MOD_ID, "home"),
             AttachmentType.builder(() -> BlockPos.ORIGIN, NbtCodec.BLOCK_POS));
     static final AttachmentType<NBTTagCompound> EXTRA = Attachments.register(new ResourceLocation(SelfTestMod.MOD_ID, "extra"),
             AttachmentType.ofNbt().sync(SyncMode.TRACKING));
-    static final AttachmentType<String> REGION = Attachments.register(new ResourceLocation(SelfTestMod.MOD_ID, "region"),
+    public static final AttachmentType<String> REGION = Attachments.register(new ResourceLocation(SelfTestMod.MOD_ID, "region"),
             AttachmentType.ofString("").sync(SyncMode.TRACKING));
 
     private AttachmentTests() {
     }
 
     /** Loads the class, so both sides register the types in pre-init. */
-    static void preInit() {
+    public static void preInit() {
     }
 
     private static BlockPos area(WorldServer world) {
@@ -69,7 +70,7 @@ final class AttachmentTests {
         return saved.getCompoundTag("ForgeCaps").getCompoundTag(Attachments.KEY.toString());
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "attachments: entity", world -> {
             BlockPos at = area(world);
             world.getChunk(at);

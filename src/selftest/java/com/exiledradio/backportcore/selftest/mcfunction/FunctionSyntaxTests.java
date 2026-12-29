@@ -1,9 +1,10 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.mcfunction;
 
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.mcfunction.Engine;
 import com.exiledradio.backportcore.mcfunction.Functions;
 import com.exiledradio.backportcore.mcfunction.Source;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 import com.exiledradio.backportcore.structure.ModernItems;
 
 import net.minecraft.advancements.Advancement;
@@ -40,7 +41,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * line continuation (Enchantments Encore), {@code fill ... replace <filter> destroy} (More Enchants) and quoted
  * {@code /datapack} names. Group {@code playtestfixes} (also run with {@code functions}).
  */
-final class PlaytestFixTests {
+public final class FunctionSyntaxTests {
 
     static final String NS = "bcst_ptf";
     static final String OBJ = "bcst_ptf";
@@ -49,7 +50,7 @@ final class PlaytestFixTests {
     static BlockPos at;
     static EntityPlayerMP player;
 
-    private PlaytestFixTests() {
+    private FunctionSyntaxTests() {
     }
 
     static MinecraftServer server() {
@@ -109,7 +110,7 @@ final class PlaytestFixTests {
         }
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "playtest fixes: setup", world -> {
             at = new BlockPos(world.getSpawnPoint().getX() + 8, 220, world.getSpawnPoint().getZ() + 8);
             write("pack.mcmeta", "{\"pack\":{\"pack_format\":48,\"description\":\"playtest fixes self-test\"}}");

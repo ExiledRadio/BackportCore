@@ -1,9 +1,11 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.datapack.WorldPackSync;
 import com.exiledradio.backportcore.datapack.WorldPacks;
 import com.exiledradio.backportcore.recipe.WorldRecipes;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 import com.exiledradio.backportcore.tag.Tags;
 import com.exiledradio.backportcore.tag.WorldTags;
 
@@ -54,7 +56,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * for a client that never heard of a recipe a later reload added. Everything goes again when the pack is removed.
  * Group {@code worldpacks} (also in {@code datapacks}).
  */
-final class WorldPackTests {
+public final class WorldPackTests {
 
     private static final String PACK = "bcst_p9";
     private static final ResourceLocation NEW = new ResourceLocation("bcst", "dirt_diamond_block");
@@ -246,7 +248,7 @@ final class WorldPackTests {
         return out.toString();
     }
 
-    static void schedule() {
+    public static void schedule() {
         SelfTestRunner.then(5, "worldpacks rules", world -> {
             java.util.List<String> wrong = com.exiledradio.backportcore.worldgen.pack.host.PackRulesCheck.all();
             SelfTestRunner.check("worldpacks: biome numbers, old names and village templates", wrong.isEmpty(), wrong);
@@ -437,7 +439,7 @@ final class WorldPackTests {
         template(new File(pack(), "data/bcst/structure/reload_piece.nbt"), width);
     }
 
-    static void template(File f, int width) throws IOException {
+    public static void template(File f, int width) throws IOException {
         NBTTagCompound t = new NBTTagCompound();
         t.setInteger("DataVersion", 3955);
         NBTTagList size = new NBTTagList();

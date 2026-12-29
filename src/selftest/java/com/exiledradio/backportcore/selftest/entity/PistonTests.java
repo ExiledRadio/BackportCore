@@ -1,9 +1,10 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.entity;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.gameevent.GameEvent;
 import com.exiledradio.backportcore.gameevent.GameEvents;
 import com.exiledradio.backportcore.mechanics.PistonRules;
+import com.exiledradio.backportcore.selftest.TestBlocks;
 
 import net.minecraft.block.BlockPistonBase;
 import net.minecraft.block.state.IBlockState;
@@ -22,7 +23,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * unregistered one is refused as 1.12.2 does, and a block a piston destroys posts block_destroy (P85). Runs after the
  * game event tests, which turn game events on.
  */
-final class PistonTests {
+public final class PistonTests {
 
     private static final BlockPos AT = new BlockPos(4600, 120, 4600);
 
@@ -51,7 +52,7 @@ final class PistonTests {
         }
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "pistons: a registered tile-entity block moves (P84)", world -> {
             check("P84 and P85 applied", "applied".equals(Asm.state("P84")) && "applied".equals(Asm.state("P85")),
                     Asm.state("P84") + " " + Asm.state("P85"));

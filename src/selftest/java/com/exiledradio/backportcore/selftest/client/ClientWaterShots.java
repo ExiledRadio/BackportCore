@@ -1,7 +1,8 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 
 import net.minecraft.client.Minecraft;
@@ -37,7 +38,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * BACKPORTCORE_WATERSHOTS=1 ./gradlew runClient -Pselftest=all}; it closes the game.
  */
 @SideOnly(Side.CLIENT)
-final class ClientWaterShots {
+public final class ClientWaterShots {
 
     private static final String WORLD = "bcst_water";
     /** A flat world's surface: the grass is at y 3. */
@@ -52,11 +53,11 @@ final class ClientWaterShots {
     private ClientWaterShots() {
     }
 
-    static boolean active() {
+    public static boolean active() {
         return System.getenv("BACKPORTCORE_WATERSHOTS") != null;
     }
 
-    static void register() {
+    public static void register() {
         MinecraftForge.EVENT_BUS.register(new ClientWaterShots());
     }
 

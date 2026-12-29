@@ -1,7 +1,8 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.mcfunction;
 
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.mcfunction.Functions;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -33,7 +34,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * today's game runs them. Also its sneak setting ({@code input.sneak}). Group {@code veinminer} (also run with
  * {@code functions}).
  */
-final class VeinMinerTests {
+public final class VeinMinerTests {
 
     static final String NS = "bcst_vein";
     static final String[] OBJECTIVES = {NS + ".settings", NS + ".cooldown", NS + ".silk", NS + ".enchantment",
@@ -226,7 +227,7 @@ final class VeinMinerTests {
         digLikeAClient((WorldServer) world);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "veinminer: setup", world -> {
             at = new BlockPos(world.getSpawnPoint().getX() - 40, 200, world.getSpawnPoint().getZ() + 40);
             for (String o : OBJECTIVES) {

@@ -1,5 +1,6 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.waterlog;
 
+import com.exiledradio.backportcore.selftest.TestBlocks;
 import com.exiledradio.backportcore.waterlog.SourceForming;
 import com.exiledradio.backportcore.waterlog.fluidlogged.WaterRules;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
@@ -18,7 +19,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** CORE_REQUESTS (Nether section 7): Core's waterlogging rules before Fluidlogged API's list, and source forming. */
-final class WaterRuleTests {
+public final class WaterRuleTests {
 
     private static BlockPos base;
 
@@ -40,7 +41,7 @@ final class WaterRuleTests {
         }
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "water rules", world -> {
             BlockPos spawn = world.getSpawnPoint();
             base = new BlockPos(spawn.getX(), 210, spawn.getZ() + 40);

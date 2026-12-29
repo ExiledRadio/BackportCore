@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.waterlog;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.asm.Asm;
@@ -23,7 +23,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * Patch P211: one thread reads a chunk's fluids (as chunk building does) while another places and removes the chunk's
  * only waterlogged block. Fluidlogged API's own class, loaded unpatched beside the game's, shows what it did before.
  */
-final class FluidReadTests {
+public final class FluidReadTests {
 
     private static final FluidState WATER = FluidState.of(FluidRegistry.WATER);
     private static final FluidState LAVA = FluidState.of(FluidRegistry.LAVA);
@@ -32,7 +32,7 @@ final class FluidReadTests {
     private FluidReadTests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "fluids read while they change", world -> run());
     }
 

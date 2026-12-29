@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.entity;
 
 import com.exiledradio.backportcore.gameevent.GameEvent;
 import com.exiledradio.backportcore.gameevent.GameEventContext;
@@ -31,7 +31,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * (selector, travel, saving), the version-following tags, resonators, sensor activation and the 1.20 emitters.
  * The test requires "1.19" and "1.20" itself, each behind a switch it flips.
  */
-final class GameEventTests {
+public final class GameEventTests {
 
     static boolean on119;
     static boolean on120;
@@ -137,7 +137,7 @@ final class GameEventTests {
         }
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "game events off until required", world -> {
             BlockPos at = new BlockPos(4000, 120, 4000);
             Ears ears = new Ears(at);

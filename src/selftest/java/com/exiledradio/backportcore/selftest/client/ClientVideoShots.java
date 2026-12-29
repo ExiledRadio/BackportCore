@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
@@ -62,15 +62,15 @@ import java.util.function.Supplier;
  * and closes the game. The monitor's mode is never changed.
  */
 @SideOnly(Side.CLIENT)
-final class ClientVideoShots {
+public final class ClientVideoShots {
 
     static final String WORLD = "backportcore_videoshots";
 
-    static boolean active() {
+    public static boolean active() {
         return System.getenv("BACKPORTCORE_VIDEOSHOTS") != null;
     }
 
-    static void register() {
+    public static void register() {
         Presentation.version("26.3");
         MinecraftForge.EVENT_BUS.register(new ClientVideoShots());
     }

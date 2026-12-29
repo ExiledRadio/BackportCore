@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.gamerules.GameRulesNetwork;
@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.gamerules.NewWorldRules;
 import com.exiledradio.backportcore.gamerules.client.GameRulesClient;
 import com.exiledradio.backportcore.gamerules.client.GameRulesScreen;
 import com.exiledradio.backportcore.presentation.client.OptimizeWorldScreens;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 import com.exiledradio.backportcore.worldupgrade.WorldOptimizer;
 
 import net.minecraft.client.Minecraft;
@@ -43,7 +44,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * then fetched, edited, sent, and discarded with the question), Create World's button and its rules in a new world,
  * and Edit World's Optimize World on that world. No clicks or keys reach the window. Core 1.4.4.
  */
-final class ClientGameRulesTests {
+public final class ClientGameRulesTests {
 
     static final String WORLD = "bc-gamerules-selftest";
     static boolean inWorldDone;

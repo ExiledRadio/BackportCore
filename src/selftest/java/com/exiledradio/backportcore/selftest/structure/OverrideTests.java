@@ -1,6 +1,8 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.structure;
 
 import com.exiledradio.backportcore.locate.StructureLocate;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 import com.exiledradio.backportcore.structure.ChunkMarks;
 import com.exiledradio.backportcore.structure.ConcentricRings;
 import com.exiledradio.backportcore.structure.DataPacks;
@@ -45,7 +47,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * 1.12.2 (a hardcoded type). Only with {@code -PselftestOnly=overrides}: the pack changes vanilla structures the rest
  * of the suite checks, so any other run deletes it before Core reads its data.
  */
-final class OverrideTests {
+public final class OverrideTests {
 
     private static final String PACK = "selftest_overrides";
     private static final String RES = "/assets/" + SelfTestMod.MOD_ID + "/overrides/";
@@ -68,7 +70,7 @@ final class OverrideTests {
     }
 
     /** Before Core reads its data: the pack, only for this group. */
-    static void preInit() {
+    public static void preInit() {
         File dir = new File(DataPacks.dropInFolder(), PACK);
         try {
             if (!wanted()) {
@@ -130,7 +132,7 @@ final class OverrideTests {
         throw new IllegalStateException(mcp + " not found on " + owner);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "overrides: loading", world -> {
             check("overrides: P160 applied", "applied".equals(com.exiledradio.backportcore.asm.Asm.state("P160")),
                     com.exiledradio.backportcore.asm.Asm.state("P160"));

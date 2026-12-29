@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.entity;
 
 import com.exiledradio.backportcore.asm.Asm;
 
@@ -24,12 +24,12 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** P471: one packet given to the host and to friends stays whole for the friends once the host's game freed its own. */
-final class HostPacketTests {
+public final class HostPacketTests {
 
     private HostPacketTests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "packets", HostPacketTests::run);
     }
 

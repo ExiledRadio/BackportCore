@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.block;
 
 import com.exiledradio.backportcore.recipe.RecipeUnlocks;
 import com.exiledradio.backportcore.recipe.book.BookData;
@@ -7,6 +7,8 @@ import com.exiledradio.backportcore.recipe.book.SmeltingBook;
 import com.exiledradio.backportcore.recipe.book.SmeltingBooks;
 import com.exiledradio.backportcore.recipe.book.SmeltingPlacer;
 import com.exiledradio.backportcore.recipe.book.SmeltingRecipe;
+import com.exiledradio.backportcore.selftest.command.SuggestionTests;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 import com.mojang.authlib.GameProfile;
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -41,7 +43,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * when a full output would not fit back, the slot updates sent), the per-player state through death and a save, and
  * the packets' round trips.
  */
-final class SmeltingBookTests {
+public final class SmeltingBookTests {
 
     private SmeltingBookTests() {
     }
@@ -104,7 +106,7 @@ final class SmeltingBookTests {
         }
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "smelting book recipes", world -> {
             SmeltingBooks.register(SmeltingBook.furnace());
             SmeltingBook book = SmeltingBooks.get(SmeltingBook.FURNACE);

@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.presentation;
 
 import com.exiledradio.backportcore.presentation.Contribution;
 import com.exiledradio.backportcore.presentation.GameVersion;
@@ -21,9 +21,9 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * one, an older backport jar's copy of an option Core owns follows Core's, a step of the same version and name is left
  * out, and LegacyCopies finds classes without loading them. The self-test mod's dummy 1.14 and 1.16 are installed.
  */
-final class CoreFeelTests {
+public final class OlderBackportTests {
 
-    private CoreFeelTests() {
+    private OlderBackportTests() {
     }
 
     /** The options Core 1.4.7 moved out of the backports, by their (unchanged) ids. */
@@ -68,7 +68,7 @@ final class CoreFeelTests {
      * Group {@code legacyjars}: run with the live (pre-1.4.7) backport jars in eclipse/mods. Each older jar's own option
      * follows Core's, the option list has each moved id once, and Core sees each older jar's handler classes.
      */
-    static void scheduleLegacy() {
+    public static void scheduleLegacy() {
         then(1, "core feel: older backport jars", world -> {
             for (String id : MOVED_OPTIONS) {
                 com.exiledradio.backportcore.presentation.option.PresentationOption o = Presentation.option(id);
@@ -98,7 +98,7 @@ final class CoreFeelTests {
         });
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "core feel: Core's own contributions", world -> {
             GameVersion newest = Presentation.installedNewest();
             Contribution late = Presentation.core("1.20.9");

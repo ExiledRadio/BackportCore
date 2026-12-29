@@ -1,7 +1,8 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.PanoramaChoice;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
@@ -28,7 +29,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * closes the game; the faces stay in {@code config/backportcore/panorama/} to look at.
  */
 @SideOnly(Side.CLIENT)
-final class ClientPanoramaShots {
+public final class ClientPanoramaShots {
 
     private static final String WORLD = "selftest-panorama";
     private static final int SIZE = 512;
@@ -42,11 +43,11 @@ final class ClientPanoramaShots {
     private int ticks;
     private long started;
 
-    static boolean active() {
+    public static boolean active() {
         return System.getenv("BACKPORTCORE_PANORAMA") != null;
     }
 
-    static void register() {
+    public static void register() {
         MinecraftForge.EVENT_BUS.register(new ClientPanoramaShots());
     }
 

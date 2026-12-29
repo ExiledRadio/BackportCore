@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.command;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.command.RotateCommand;
@@ -7,6 +7,7 @@ import com.exiledradio.backportcore.command.random.Xoroshiro;
 import com.exiledradio.backportcore.command.tick.ServerTickRateManager;
 import com.exiledradio.backportcore.command.tick.TickHooks;
 import com.exiledradio.backportcore.command.tick.Ticks;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 
 import net.minecraft.command.ICommandSender;
 import net.minecraft.entity.Entity;
@@ -43,26 +44,26 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * against the 26.3 oracle, ranges, reset, saving), {@code /ride}, {@code /rotate}, {@code /spectate} and
  * {@code /teammsg}, {@code /swing}. Every command runs through the server's command manager, as typed.
  */
-final class CommandTests {
+public final class CommandTests {
 
     private CommandTests() {
     }
 
     /** A command source with a permission level that records what it is told (the translation keys). */
-    static final class Recorder implements ICommandSender {
+    public static final class Recorder implements ICommandSender {
         final MinecraftServer server;
         final int level;
         @Nullable final Entity entity;
-        final List<String> keys = new ArrayList<String>();
-        final List<ITextComponent> lines = new ArrayList<ITextComponent>();
+        public final List<String> keys = new ArrayList<String>();
+        public final List<ITextComponent> lines = new ArrayList<ITextComponent>();
 
-        Recorder(MinecraftServer server, int level, @Nullable Entity entity) {
+        public Recorder(MinecraftServer server, int level, @Nullable Entity entity) {
             this.server = server;
             this.level = level;
             this.entity = entity;
         }
 
-        List<String> run(String command) {
+        public List<String> run(String command) {
             keys.clear();
             lines.clear();
             server.getCommandManager().executeCommand(this, command);
@@ -186,7 +187,7 @@ final class CommandTests {
         time = world.getTotalWorldTime();
     }
 
-    static void schedule() {
+    public static void schedule() {
         scheduleTick();
         scheduleRandom();
         scheduleOthers();

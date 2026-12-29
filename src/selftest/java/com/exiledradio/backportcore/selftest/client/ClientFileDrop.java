@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.datapack.client.FileDrops;
 import com.exiledradio.backportcore.presentation.client.DarkTitleBar;
@@ -21,12 +21,12 @@ import java.util.List;
  * Drops files on the game's own window with no mouse: the {@code WM_DROPFILES} Windows itself would post (GLFW), or SDL's drop events on SDL's queue.
  */
 @SideOnly(Side.CLIENT)
-final class FileDropTest {
+public final class ClientFileDrop {
 
     /** SDL keeps the pointers until the events are read. */
     private static final List<Object> HELD = new ArrayList<Object>();
 
-    private FileDropTest() {
+    private ClientFileDrop() {
     }
 
     static void drop(File... files) throws Exception {

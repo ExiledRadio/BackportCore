@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.presentation;
 
 import com.exiledradio.backportcore.presentation.Contribution;
 import com.exiledradio.backportcore.presentation.DebugKeys;
@@ -40,12 +40,12 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * contributions, the files they name, the options, the hooks of P73 to P76 at vanilla's values (nothing is installed on
  * Core's own server) and the rules the client code uses. The patches themselves are in {@code PatchTests}.
  */
-final class Look119120Tests {
+public final class Look119To120Tests {
 
-    private Look119120Tests() {
+    private Look119To120Tests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "look 1.19/1.20: Core's contributions and their files", world -> {
             for (String v : new String[] {"1.19", "1.19.1", "1.19.3", "1.19.4", "1.20", "1.20.3", "1.20.5"}) {
                 Contribution c = Presentation.coreContribution(v);
@@ -248,7 +248,7 @@ final class Look119120Tests {
     /** @return the non-empty lines of a file under {@code assets/backportcore/} */
     private static List<String> lines(String path) {
         List<String> out = new ArrayList<String>();
-        InputStream in = Look119120Tests.class.getResourceAsStream("/assets/backportcore/" + path);
+        InputStream in = Look119To120Tests.class.getResourceAsStream("/assets/backportcore/" + path);
         if (in == null) {
             return out;
         }
@@ -268,7 +268,7 @@ final class Look119120Tests {
     }
 
     private static byte[] bytes(String path) {
-        InputStream in = Look119120Tests.class.getResourceAsStream(path);
+        InputStream in = Look119To120Tests.class.getResourceAsStream(path);
         if (in == null) {
             return null;
         }

@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.worldgen;
 
 import com.exiledradio.backportcore.locate.BiomeLocate;
 import com.exiledradio.backportcore.locate.LocateChecks;
@@ -18,14 +18,14 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** Core's {@code /locate biome}: today's ids for 1.12.2's biomes, 26.3's search order, the command and its completion. */
-final class BiomeLocateTests {
+public final class BiomeLocateTests {
 
     static final String WET = "#backportcore_selftest:wet";
 
     private BiomeLocateTests() {
     }
 
-    static void init() {
+    public static void init() {
         BiomeLocate.tag(WET, "minecraft:river", "minecraft:swamp");
         BiomeLocate.tag("#backportcore_selftest:empty", "nothing:here");
     }
@@ -42,7 +42,7 @@ final class BiomeLocateTests {
         return biome;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "locate biome ids", world -> {
             net.minecraft.world.biome.Biome bamboo = net.minecraftforge.fml.common.registry.ForgeRegistries.BIOMES
                     .getValue(new net.minecraft.util.ResourceLocation("villagerbackport", "bamboo_jungle_hills"));

@@ -1,10 +1,11 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.mcfunction;
 
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.mcfunction.Engine;
 import com.exiledradio.backportcore.mcfunction.Functions;
 import com.exiledradio.backportcore.mcfunction.ModernFunctions;
 import com.exiledradio.backportcore.mcfunction.Source;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 import com.exiledradio.backportcore.structure.DataPacks;
 
 import net.minecraft.block.BlockStairs;
@@ -35,7 +36,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * Data packs, phase 7 ({@code mcfunction/}): pack functions in today's syntax. Group {@code functions}
  * ({@code -Pselftest=functions}).
  */
-final class FunctionTests {
+public final class FunctionTests {
 
     static final String NS = "bcst_fn";
     static final String OBJ = "bcst_fn";
@@ -45,7 +46,7 @@ final class FunctionTests {
     private FunctionTests() {
     }
 
-    static MinecraftServer server() {
+    public static MinecraftServer server() {
         return FMLCommonHandler.instance().getMinecraftServerInstance();
     }
 
@@ -121,7 +122,7 @@ final class FunctionTests {
                 && copy.bytes() < 384L * 256L * 4L / 2L, wrong + " " + copy.bytes());
     }
 
-    static int run(String line) {
+    public static int run(String line) {
         Engine e = Engine.get();
         return e == null ? Integer.MIN_VALUE : e.run(Source.server(server()), line);
     }
@@ -159,7 +160,7 @@ final class FunctionTests {
         return out;
     }
 
-    static void deleteTree(File f) {
+    public static void deleteTree(File f) {
         File[] children = f.listFiles();
         if (children != null) {
             for (File c : children) {
@@ -416,7 +417,7 @@ final class FunctionTests {
         }
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "functions: setup", world -> {
             at = new BlockPos(world.getSpawnPoint().getX(), 200, world.getSpawnPoint().getZ());
             write("pack.mcmeta", "{\"pack\":{\"pack_format\":48,\"description\":\"functions self-test\"}}");

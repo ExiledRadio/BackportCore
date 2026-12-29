@@ -1,5 +1,6 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.block;
 
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.structure.ModernTemplate;
 import com.exiledradio.backportcore.structure.TemplatePlacement;
@@ -48,7 +49,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * facing, light and support; the tile id renames (P97) in both directions. With an owner installed
  * ({@code -PwithMods}) its rows resolve to its blocks and Core's tile ids load as the owner's.
  */
-final class SuppliedTileTests {
+public final class SuppliedTileTests {
 
     /** Rows this group places, listed in supplied_blocks.txt before the registry events so the full suite has them too. */
     private static final String[] PLACED = {"barrel", "spruce_sign", "spruce_wall_sign", "oak_hanging_sign", "oak_wall_hanging_sign",
@@ -64,7 +65,7 @@ final class SuppliedTileTests {
     private SuppliedTileTests() {
     }
 
-    static void preInit() {
+    public static void preInit() {
         File f = SuppliedBlocks.listFile();
         try {
             List<String> have = f.isFile() ? java.nio.file.Files.readAllLines(f.toPath()) : new ArrayList<String>();
@@ -81,7 +82,7 @@ final class SuppliedTileTests {
         }
     }
 
-    static void schedule() {
+    public static void schedule() {
         SelfTestRunner.then(1, "supplied tiles: table and ids", SuppliedTileTests::table);
         SelfTestRunner.then(1, "supplied tiles: placed from a template", SuppliedTileTests::placed);
         SelfTestRunner.then(1, "supplied tiles: renames", SuppliedTileTests::renames);
@@ -151,18 +152,18 @@ final class SuppliedTileTests {
         return list;
     }
 
-    static final class Builder {
+    public static final class Builder {
         final NBTTagList palette = new NBTTagList();
         final NBTTagList blocks = new NBTTagList();
         final List<String> keys = new ArrayList<String>();
         final int dataVersion;
         int width;
 
-        Builder(int dataVersion) {
+        public Builder(int dataVersion) {
             this.dataVersion = dataVersion;
         }
 
-        Builder put(int x, int y, int z, String state, String nbt) {
+        public Builder put(int x, int y, int z, String state, String nbt) {
             if (!this.keys.contains(state)) {
                 this.keys.add(state);
                 NBTTagCompound e = new NBTTagCompound();
@@ -195,11 +196,11 @@ final class SuppliedTileTests {
             return this;
         }
 
-        ModernTemplate build(String name) {
+        public ModernTemplate build(String name) {
             return build(name, 3, 3);
         }
 
-        ModernTemplate build(String name, int height, int depth) {
+        public ModernTemplate build(String name, int height, int depth) {
             NBTTagCompound root = new NBTTagCompound();
             root.setInteger("DataVersion", this.dataVersion);
             root.setTag("size", ints(this.width, height, depth));

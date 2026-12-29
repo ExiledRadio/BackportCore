@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.command;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.gamerules.GameRuleNames;
@@ -22,12 +22,12 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * from code and from {@code /gamerule}; what {@code /gamerule} suggests and answers with; {@code level.dat} keeps the
  * old names; the fire radius; and a paired mod rule when one is installed.
  */
-final class GameRuleNamesTests {
+public final class GameRuleNamesTests {
 
     private GameRuleNamesTests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "game rule names: one value under both names (P96)", world -> code());
         then(1, "game rule names: fire_spread_radius_around_player", world -> fire());
         then(1, "game rule names: level.dat keeps the old names", GameRuleNamesTests::levelDat);

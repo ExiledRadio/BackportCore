@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.presentation;
 
 import com.exiledradio.backportcore.asm.EntityDistanceTransformer;
 import com.exiledradio.backportcore.asm.PortalWobbleTransformer;
@@ -41,17 +41,17 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * Cliffs Backport): Core's contributions and options, the assets, splashes, vanilla text and lang keys in the jar,
  * the hooks' numbers, and patches P70 and P71 on the dev and SRG classes.
  */
-final class Look116118Tests {
+public final class Look116To118Tests {
 
     private static final String[] CODES = {"en_us", "de_de", "es_ar", "es_es", "es_mx", "es_uy", "es_ve", "fr_fr", "it_it",
             "ja_jp", "ko_kr", "nl_nl", "pl_pl", "pt_br", "ru_ru", "tr_tr", "uk_ua", "zh_cn", "zh_tw"};
     private static final String SRG_JAR = System.getProperty("user.home")
             + "/.gradle/caches/minecraft/net/minecraftforge/forge/1.12.2-14.23.5.2847/stable/39/forge-1.12.2-14.23.5.2847-srgBin.jar";
 
-    private Look116118Tests() {
+    private Look116To118Tests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "look 1.16/1.18: Core's contributions and options", world -> {
             for (String v : new String[] {"1.16", "1.16.2", "1.17", "1.18"}) {
                 Contribution c = Presentation.coreContribution(v);
@@ -205,7 +205,7 @@ final class Look116118Tests {
             };
             try {
                 for (String[] t : targets) {
-                    byte[] dev = readAll(Look116118Tests.class.getResourceAsStream("/" + t[0].replace('.', '/') + ".class"));
+                    byte[] dev = readAll(Look116To118Tests.class.getResourceAsStream("/" + t[0].replace('.', '/') + ".class"));
                     verify("dev " + t[0], dev == null ? null : patch(t[1], dev), t);
                 }
                 File srg = new File(SRG_JAR);
@@ -272,7 +272,7 @@ final class Look116118Tests {
 
     private static List<String> lines(String path) {
         List<String> out = new ArrayList<String>();
-        InputStream in = Look116118Tests.class.getResourceAsStream(path);
+        InputStream in = Look116To118Tests.class.getResourceAsStream(path);
         if (in == null) {
             return out;
         }
@@ -290,7 +290,7 @@ final class Look116118Tests {
 
     private static int[] pngSize(String path) {
         try {
-            byte[] b = readAll(Look116118Tests.class.getResourceAsStream(path));
+            byte[] b = readAll(Look116To118Tests.class.getResourceAsStream(path));
             if (b == null || b.length < 24 || b[1] != 'P' || b[2] != 'N' || b[3] != 'G') {
                 return null;
             }

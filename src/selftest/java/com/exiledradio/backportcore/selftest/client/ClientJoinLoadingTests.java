@@ -1,10 +1,11 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.JoinShield;
 import com.exiledradio.backportcore.presentation.SpawnProgress;
 import com.exiledradio.backportcore.presentation.client.JoinLoadingScreen;
 import com.exiledradio.backportcore.presentation.client.WorldLoadingScreen;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiMainMenu;
@@ -36,7 +37,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * The main presentation tests cover the other case (1.12.2's 25 by 25, the screen closing as the server starts).
  */
 @SideOnly(Side.CLIENT)
-final class ClientJoinLoadingTests {
+public final class ClientJoinLoadingTests {
 
     private static final String WORLD = "bc-joinload-selftest";
 
@@ -55,7 +56,7 @@ final class ClientJoinLoadingTests {
      * Dev only, environment variable {@code BACKPORTCORE_JOINLOADTEST=1} with {@code runClient -Pselftest=all}: only
      * this test, from the title screen; logs {@code CLIENT SELFTEST JOINLOAD DONE pass=N fail=M} and quits.
      */
-    static boolean active() {
+    public static boolean active() {
         return System.getenv("BACKPORTCORE_JOINLOADTEST") != null;
     }
 
@@ -73,7 +74,7 @@ final class ClientJoinLoadingTests {
     private static int distanceBefore;
     private static long launchedAt;
 
-    static void register() {
+    public static void register() {
         // The dev client has no backport: a 1.16 piece gives the grid screen (1.14 on), as the main suite's tests do.
         com.exiledradio.backportcore.presentation.Presentation.version("1.16");
         MinecraftForge.EVENT_BUS.register(new Alone());

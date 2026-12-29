@@ -1,5 +1,7 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.block;
 
+import com.exiledradio.backportcore.selftest.SelfTestMod;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 import com.exiledradio.backportcore.structure.ModernBlockScan;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.BackportCore;
@@ -42,7 +44,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * Cliffs) its rows are left to it and resolve to its blocks. The world round trip (a world saved with Core's copies,
  * the owner added, then removed) runs on a real server: docs/PORTING_STRUCTURES.md, "Supplied blocks".
  */
-final class SuppliedTests {
+public final class SuppliedTests {
 
     private SuppliedTests() {
     }
@@ -51,7 +53,7 @@ final class SuppliedTests {
      * Before the registry events, for {@code -PselftestOnly=supplied}: every row in the list, as a game that once needed
      * them all would have it. The full suite keeps what its own structure files need.
      */
-    static void preInit() {
+    public static void preInit() {
         if (!System.getProperty("backportcore.selftest.only", "").contains("supplied")) {
             listIronChain();
             return;
@@ -83,7 +85,7 @@ final class SuppliedTests {
         }
     }
 
-    static void schedule() {
+    public static void schedule() {
         SelfTestRunner.then(1, "supplied: blocks", SuppliedTests::blocks);
     }
 
@@ -106,7 +108,7 @@ final class SuppliedTests {
                 check("supplied: " + row.name + " is left to " + row.owner, mine == null && r.state != null
                         && row.owner.equals(r.state.getBlock().getRegistryName().getNamespace()), r.via);
             } else if (ForgeRegistries.BLOCKS.containsKey(new ResourceLocation(SelfTestMod.MOD_ID, row.name))) {
-                // The self-test mod's own stand-in (RequestTests' honey_block), a palette source: it wins.
+                // The self-test mod's own stand-in (OwnershipTests' honey_block), a palette source: it wins.
                 check("supplied: " + row.name + " is the self-test mod's", r.state != null
                         && SelfTestMod.MOD_ID.equals(r.state.getBlock().getRegistryName().getNamespace()), r.via);
             } else if (!ModernBlockScan.uses().containsKey("minecraft:" + row.name) && !listed(row.name)) {

@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.datapack.PackRepository;
@@ -49,7 +49,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * VeinMiner Enchantment in {@code config/backportcore/datapacks/}, its enchantment too. Groups {@code datapacks} and
  * {@code enchantments}.
  */
-final class EnchantmentPackTests {
+public final class EnchantmentPackTests {
 
     private EnchantmentPackTests() {
     }
@@ -89,7 +89,7 @@ final class EnchantmentPackTests {
         return stack;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "enchantments: patches and built-in pack", world -> {
             new EnchantmentData(Enchantments.SHARPNESS, 1); // P151's class may not have loaded yet
             for (String p : new String[] {"P150", "P151", "P152", "P153"}) {

@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.presentation;
 
 import com.exiledradio.backportcore.presentation.Contribution;
 import com.exiledradio.backportcore.presentation.GameVersion;
@@ -27,7 +27,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * server can see them: the core contributions, the options under the backports' ids, the assets in the jar, the
  * scroll arithmetic, the Biome Blend square and the lang keys.
  */
-final class CoreLook113To115Tests {
+public final class Look113To115Tests {
 
     private static final String[] LANGUAGES = {"de_de", "en_us", "es_ar", "es_es", "es_mx", "es_uy", "es_ve", "fr_fr", "it_it",
             "ja_jp", "ko_kr", "nl_nl", "pl_pl", "pt_br", "ru_ru", "tr_tr", "uk_ua", "zh_cn", "zh_tw"};
@@ -38,10 +38,10 @@ final class CoreLook113To115Tests {
             "title.singleplayer", "title.multiplayer.lan", "title.multiplayer.other", "title.multiplayer.realms",
             "options.key.hold", "options.key.toggle"};
 
-    private CoreLook113To115Tests() {
+    private Look113To115Tests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "core look 1.13 to 1.15: contributions and options", world -> {
             for (String v : new String[] {"1.13", "1.14", "1.14.1", "1.15", "1.15.2"}) {
                 Contribution c = Presentation.coreContribution(v);
@@ -137,12 +137,12 @@ final class CoreLook113To115Tests {
     }
 
     private static boolean exists(String path) {
-        return CoreLook113To115Tests.class.getResource(path) != null;
+        return Look113To115Tests.class.getResource(path) != null;
     }
 
     private static Map<String, String> lang(String code) {
         Map<String, String> out = new HashMap<String, String>();
-        InputStream in = CoreLook113To115Tests.class.getResourceAsStream("/assets/backportcore/lang/" + code + ".lang");
+        InputStream in = Look113To115Tests.class.getResourceAsStream("/assets/backportcore/lang/" + code + ".lang");
         if (in == null) {
             return out;
         }

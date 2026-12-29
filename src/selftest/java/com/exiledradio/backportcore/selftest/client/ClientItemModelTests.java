@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.client.modernpacks.PackItems;
@@ -30,11 +30,11 @@ import java.util.List;
  * asks my own test packs (fxitems, fxold) what each stack is drawn with and takes pictures; {@code look} gives what
  * {@code BACKPORTCORE_PACKFX_GIVE} lists (a file, one command a line) and shows it in every way an item is shown.
  */
-final class ClientItemModelTests {
+public final class ClientItemModelTests {
 
     private final ClientPackFxTests t;
 
-    ClientItemModelTests(ClientPackFxTests t) {
+    public ClientItemModelTests(ClientPackFxTests t) {
         this.t = t;
     }
 

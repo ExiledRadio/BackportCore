@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.presentation;
 
 import com.exiledradio.backportcore.presentation.Contribution;
 import com.exiledradio.backportcore.presentation.DebugKeys;
@@ -26,7 +26,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * presets, the options' versions, the moves between Accessibility and Controls, the F3 map with Core's keys and the
  * title logo revisions.
  */
-final class LookFeelTests {
+public final class LookFeelTests {
 
     private LookFeelTests() {
     }
@@ -35,7 +35,7 @@ final class LookFeelTests {
         return GameVersion.parse(s);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "1.21.11 video settings", world -> {
             List<String> keys = Arrays.asList("GRAPHICS", "RENDER_DISTANCE", "AMBIENT_OCCLUSION", "FRAMERATE_LIMIT", "VIEW_BOBBING",
                     "GUI_SCALE", "ATTACK_INDICATOR", "GAMMA", "RENDER_CLOUDS", "PARTICLES", "USE_FULLSCREEN", "ENABLE_VSYNC",

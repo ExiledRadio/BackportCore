@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 
@@ -8,6 +8,7 @@ import com.exiledradio.backportcore.presentation.GameVersion;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 import com.exiledradio.backportcore.presentation.client.InventoryEffects;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.inventory.GuiInventory;
@@ -34,7 +35,7 @@ import java.util.UUID;
  * column, its area handed to JEI for the bookmarks. Then each {@code lookAndFeel.inventoryEffects}
  * placement: RIGHT (full width even beside JEI), COMPACT, LEFT and HIDDEN. Screenshots {@code effects-<case>[-jei].png}.
  */
-final class ClientEffectsTests {
+public final class ClientEffectsTests {
 
     static boolean done;
 

@@ -1,10 +1,11 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.structure;
 
 import com.exiledradio.backportcore.block.BlockJigsaw;
 import com.exiledradio.backportcore.block.CoreBlocks;
 import com.exiledradio.backportcore.block.FrontAndTop;
 import com.exiledradio.backportcore.block.JigsawNetwork;
 import com.exiledradio.backportcore.block.TileEntityJigsaw;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
 import com.exiledradio.backportcore.structure.ModernJigsaw;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.structure.ModernTemplate;
@@ -53,7 +54,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * checks), a 1.12.2 structure block's save read back by {@code ModernTemplate} (jigsaws and final states), and Generate
  * from a block over a small test pool, checked against the start random worked out here.
  */
-final class JigsawBlockTests {
+public final class JigsawBlockTests {
 
     private static final String POOL = SelfTestMod.MOD_ID + ":jt/start";
 
@@ -61,10 +62,10 @@ final class JigsawBlockTests {
     }
 
     /** A creative-mode player, an operator or not. */
-    static final class Player extends FakePlayer {
+    public static final class Player extends FakePlayer {
         private final boolean op;
 
-        Player(WorldServer world, String name, boolean op) {
+        public Player(WorldServer world, String name, boolean op) {
             super(world, new GameProfile(UUID.nameUUIDFromBytes(name.getBytes()), name));
             this.op = op;
             this.capabilities.isCreativeMode = true;
@@ -130,7 +131,7 @@ final class JigsawBlockTests {
         return world.getBlockState(pos).getBlock() == block;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "jigsaw: placing", world -> {
             BlockPos base = base(world);
             world.getChunk(base);

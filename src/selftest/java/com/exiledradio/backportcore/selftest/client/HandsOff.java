@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -26,7 +26,7 @@ public final class HandsOff {
     private HandsOff() {
     }
 
-    static void start() {
+    public static void start() {
         try {
             field = Mouse.class.getDeclaredField("implementation");
             field.setAccessible(true);

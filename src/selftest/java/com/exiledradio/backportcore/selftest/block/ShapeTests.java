@@ -1,6 +1,7 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.block;
 
 import com.exiledradio.backportcore.asm.Asm;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
 import com.exiledradio.backportcore.shape.BlockShaped;
 import com.exiledradio.backportcore.shape.BooleanOp;
 import com.exiledradio.backportcore.shape.Shape;
@@ -51,15 +52,15 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * entity landing on each half, a piston's tile), ray traces (the crosshair, each box picked), P99's arrows (through the
  * gap, stuck in the box), a real piston push, and Core's own lectern and bell. {@code -PselftestOnly=shapes}.
  */
-final class ShapeTests {
+public final class ShapeTests {
 
-    static TestShaped shaped;
+    public static TestShaped shaped;
 
     private ShapeTests() {
     }
 
     /** A stair-like block: a bottom slab and a top half on the side it faces. Collision and outline are one shape. */
-    static final class TestShaped extends BlockShaped {
+    public static final class TestShaped extends BlockShaped {
         static final PropertyDirection FACING = BlockHorizontal.FACING;
         static final Shape NORTH = Shapes.or(Shapes.box(0, 0, 0, 1, 0.5, 1), Shapes.box(0, 0.5, 0, 1, 1, 0.5));
         static final Map<EnumFacing, Shape> BY_FACING = Shapes.rotateHorizontal(NORTH);
@@ -95,7 +96,7 @@ final class ShapeTests {
         }
     }
 
-    static void blocks(IForgeRegistry<Block> registry) {
+    public static void blocks(IForgeRegistry<Block> registry) {
         shaped = new TestShaped();
         registry.register(shaped);
     }
@@ -129,7 +130,7 @@ final class ShapeTests {
         return null;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "shapes: the engine", world -> {
             Shape full = Shapes.block();
             check("shapes: two halves make the full block, equal however built",

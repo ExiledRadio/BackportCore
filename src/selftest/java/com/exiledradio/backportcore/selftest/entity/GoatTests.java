@@ -1,10 +1,11 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.entity;
 
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 import com.exiledradio.backportcore.goat.EntityGoat;
 import com.exiledradio.backportcore.goat.Goats;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
 
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityList;
@@ -27,7 +28,7 @@ import java.util.List;
  * events become Core's; the saved tags read and write back unchanged. A world saved with either backport's own goat
  * is loaded by those backports' self-tests ({@code goatcarry}) and the release check.
  */
-final class GoatTests {
+public final class GoatTests {
 
     /** The self-test mod's goat settings: Caves &amp; Cliffs' defaults. */
     static final Goats.Settings SETTINGS = new Goats.Settings() {
@@ -56,11 +57,11 @@ final class GoatTests {
     }
 
     /** From the self-test mod's constructor: ask for the goat as a backport does. */
-    static void request() {
+    public static void request() {
         Goats.request(SelfTestMod.MOD_ID, SETTINGS);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "goat", world -> {
             if (!check("goat: registered for the self-test mod that asked", Goats.registered(), Goats.requesters())) {
                 return;

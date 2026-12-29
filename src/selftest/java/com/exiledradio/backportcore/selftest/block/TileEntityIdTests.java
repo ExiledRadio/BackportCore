@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.block;
 
 import com.exiledradio.backportcore.util.VanillaTileEntityIds;
 
@@ -16,7 +16,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * registered under {@code mob_spawner} (as a mod with an un-namespaced id does) makes vanilla spawners fail to save
  * and is named, with where it came from; registering vanilla's class again puts things back.
  */
-final class TileEntityIdTests {
+public final class TileEntityIdTests {
 
     /** Stands in for another mod's spawner registered under a vanilla id. */
     public static final class Hijacker extends TileEntityMobSpawner {
@@ -35,7 +35,7 @@ final class TileEntityIdTests {
     }
 
     @SuppressWarnings("deprecation")
-    static void schedule() {
+    public static void schedule() {
         then(1, "Tile entity ids: vanilla's", world -> {
             List<String> clean = VanillaTileEntityIds.problems();
             check("every vanilla tile entity id names its vanilla class", clean.isEmpty(), clean);

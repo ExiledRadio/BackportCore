@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.mcfunction;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.mcfunction.Engine;
@@ -27,12 +27,12 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * DP Test 1 play-test fixes: commands in functions send no feedback (BlazeandCave's tick functions flooded chat), and
  * score holder names longer than 40 (P182; BlazeandCave keeps scores on advancement ids). Group {@code playtestfixes}.
  */
-final class PlaytestChatTests {
+public final class FunctionFeedbackTests {
 
     static final String OBJ = "bcst_chat";
     static final String LONG = "blazeandcave:adventure/do_you_want_to_trade";
 
-    private PlaytestChatTests() {
+    private FunctionFeedbackTests() {
     }
 
     /** A sender like an op typing in chat: level 4, feedback on, keeps what it is told. */
@@ -87,7 +87,7 @@ final class PlaytestChatTests {
         }
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "playtest chat: commands in a function send no feedback", world -> {
             MinecraftServer server = world.getMinecraftServer();
             Recorder r = new Recorder(server, world);

@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.datapack;
 
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.datapack.component.Components;
@@ -32,7 +32,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * function and item sub-predicate; 1.20.5 component tests), then each common component into 1.12.2 NBT, read back
  * and written again unchanged. Group {@code components} (also in {@code datapacks}).
  */
-final class ComponentTests {
+public final class ComponentTests {
 
     private static final PackFormat F1203 = PackFormat.of(26);
     private static final PackFormat F1205 = PackFormat.of(41);
@@ -47,14 +47,14 @@ final class ComponentTests {
     }
 
     /** A trim pattern and material named as the vanilla ones, for Mojang's trial chamber equipment (Core alone has none). */
-    static void preInit() {
+    public static void preInit() {
         ArmorTrims.registerPattern(new ResourceLocation("bcst_trim", "bolt"), () -> Item.getItemFromBlock(Blocks.BARRIER),
                 new ResourceLocation("bcst_trim", "bolt"), false);
         ArmorTrims.registerMaterial(new ResourceLocation("bcst_trim", "copper"), s -> false, Collections::emptyList,
                 new ResourceLocation("bcst_trim", "copper"), 0xB4684D);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "components: Mojang's files", world -> {
             mojang();
         });

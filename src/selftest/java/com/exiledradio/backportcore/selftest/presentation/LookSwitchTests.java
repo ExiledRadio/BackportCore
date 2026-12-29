@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.presentation;
 
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.presentation.GameVersion;
@@ -18,7 +18,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * Core 1.4.0's Look &amp; Feel switches on a dedicated server: how a part's version resolves, the assets' parts, the page
  * built from Core's settings (the self-test mod's dummy 1.14 and 1.16 are installed), and the server ignoring the switches.
  */
-final class LookSwitchTests {
+public final class LookSwitchTests {
 
     private LookSwitchTests() {
     }
@@ -27,7 +27,7 @@ final class LookSwitchTests {
         return GameVersion.parse(s);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "look switches: resolving", world -> {
             check("look: 26.2's pause grid at a quarter of the free height", com.exiledradio.backportcore.presentation.VanillaRevisions.pauseGridTop(240, 5) == 18
                     && com.exiledradio.backportcore.presentation.VanillaRevisions.pauseGridTop(480, 6) == 72);

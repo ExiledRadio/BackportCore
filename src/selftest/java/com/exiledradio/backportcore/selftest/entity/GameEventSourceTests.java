@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.entity;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.gameevent.GameEvent;
@@ -66,7 +66,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * entities placed by items, hits on paintings, frames, vehicles and armor stands, totems, evokers and water potions.
  * Runs after {@link GameEventTests}, which requires "1.19" and "1.20"; the 1.20.2 rows flip its 1.20 switch.
  */
-final class GameEventSourceTests {
+public final class GameEventSourceTests {
 
     private GameEventSourceTests() {
     }
@@ -196,7 +196,7 @@ final class GameEventSourceTests {
         return stack;
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "vibration sources: setup", world -> {
             GameEventTests.on119 = true;
             GameEventTests.on120 = true;

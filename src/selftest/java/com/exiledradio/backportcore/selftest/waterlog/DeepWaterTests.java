@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.waterlog;
 
 import com.exiledradio.backportcore.asm.Asm;
 import com.exiledradio.backportcore.selftest.deepwater.DeepWater;
@@ -42,7 +42,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * y 300, and, over two runs, that they survive a save and reload ({@value #MARKER} carries them from one run to the
  * next).
  */
-final class DeepWaterTests {
+public final class DeepWaterTests {
 
     static final String MARKER = "selftest-deepwater.txt";
 
@@ -51,7 +51,7 @@ final class DeepWaterTests {
     private DeepWaterTests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "deep water: the store", world -> store());
         then(1, "deep water: in the world", world -> world(world));
     }

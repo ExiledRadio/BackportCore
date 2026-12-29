@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
@@ -35,9 +35,9 @@ import java.util.Map;
  * change reaches the field and the file, logs {@code SETTINGS SHOTS DONE pass=N fail=M} and closes the game.
  */
 @SideOnly(Side.CLIENT)
-final class ClientSettingsShots {
+public final class ClientSettingsShots {
 
-    static boolean active() {
+    public static boolean active() {
         return System.getenv("BACKPORTCORE_SETTINGSSHOTS") != null;
     }
 
@@ -49,7 +49,7 @@ final class ClientSettingsShots {
     private int pass;
     private int fail;
 
-    static void register() {
+    public static void register() {
         MinecraftForge.EVENT_BUS.register(new ClientSettingsShots());
     }
 

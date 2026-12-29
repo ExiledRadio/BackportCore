@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.worldgen;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.structure.FreezeTopLayer;
@@ -36,7 +36,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * cold biome, once with the pass off (1.12's look) and once on. The structure is an outpost's pad: a 9 x 9 grass pad
  * with air over it, a 3 x 3 stone pillar four high in the middle and a pumpkin in one corner.
  */
-final class SnowTests {
+public final class SnowTests {
 
     static final String KIND = "backportcore_selftest_snow";
     /** Chunks the test structure starts in; set before the chunks are generated. */
@@ -50,13 +50,13 @@ final class SnowTests {
     private SnowTests() {
     }
 
-    static void init() {
+    public static void init() {
         MapGenStructureIO.registerStructure(Start.class, "BCST_Snow");
         MapGenStructureIO.registerStructureComponent(Pad.class, "BCST_SnowPad");
         ScatteredStructure.register(KIND, world -> world.provider.getDimension() == 0 ? new SnowStructure() : null);
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(20, "snow: find two cold sites", SnowTests::find);
         then(5, "snow: build without the pass", world -> build(world, off, false));
         then(5, "snow: build with the pass", world -> build(world, on, true));

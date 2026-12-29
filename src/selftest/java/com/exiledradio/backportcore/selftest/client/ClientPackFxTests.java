@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.client.posteffect.PackEffects;
@@ -7,6 +7,7 @@ import com.exiledradio.backportcore.mcfunction.PostEffects;
 import com.exiledradio.backportcore.mcfunction.client.PostEffectsClient;
 import com.exiledradio.backportcore.mechanics.Jukeboxes;
 import com.exiledradio.backportcore.mechanics.client.JukeboxClient;
+import com.exiledradio.backportcore.selftest.datapack.WorldPackTests;
 
 import net.minecraft.block.BlockJukebox;
 import net.minecraft.client.Minecraft;

@@ -1,7 +1,8 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.block;
 
 import com.exiledradio.backportcore.ownership.BlockOwnership;
 import com.exiledradio.backportcore.ownership.CopyRemapping;
+import com.exiledradio.backportcore.selftest.structure.JigsawBlockTests;
 import com.exiledradio.backportcore.shared.BlockSeaPickle;
 import com.exiledradio.backportcore.shared.SharedBlocks;
 import com.exiledradio.backportcore.shared.Wood;
@@ -43,14 +44,14 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * Aquatic gave them. Worlds saved by V&amp;P 2.8.0 and Update Aquatic 1.3.0 are checked by the upgrade rig
  * (docs/SHARED_BLOCKS.md, "Tests").
  */
-final class SharedBlocksTests {
+public final class SharedBlocksTests {
 
     private static final String[] FAMILY = {"villagerbackport", "updateaquaticbackport", "trailsandtalesbackport", "buzzybeesbackport"};
 
     private SharedBlocksTests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "shared blocks", SharedBlocksTests::registry);
         then(1, "shared blocks: stripping", SharedBlocksTests::stripping);
     }

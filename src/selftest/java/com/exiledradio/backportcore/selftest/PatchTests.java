@@ -43,7 +43,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * transformer chain by hand here (every transformer except Forge's side check, which would refuse them);
  * the result is checked for the hook calls and for a consistent stack in every method.
  */
-final class PatchTests {
+public final class PatchTests {
 
     private static final String SRG_JAR = System.getProperty("user.home")
             + "/.gradle/caches/minecraft/net/minecraftforge/forge/1.12.2-14.23.5.2847/stable/39/forge-1.12.2-14.23.5.2847-srgBin.jar";

@@ -1,6 +1,108 @@
 package com.exiledradio.backportcore.selftest;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.selftest.block.DetailsTests;
+import com.exiledradio.backportcore.selftest.block.DuplicateTests;
+import com.exiledradio.backportcore.selftest.block.DynamicTreesTests;
+import com.exiledradio.backportcore.selftest.block.OwnershipTests;
+import com.exiledradio.backportcore.selftest.block.RecipeTests;
+import com.exiledradio.backportcore.selftest.block.ShapeTests;
+import com.exiledradio.backportcore.selftest.block.SharedBlocksTests;
+import com.exiledradio.backportcore.selftest.block.SmeltingBookTests;
+import com.exiledradio.backportcore.selftest.block.SuppliedTests;
+import com.exiledradio.backportcore.selftest.block.SuppliedTileTests;
+import com.exiledradio.backportcore.selftest.block.TileEntityIdTests;
+import com.exiledradio.backportcore.selftest.command.CommandTests;
+import com.exiledradio.backportcore.selftest.command.DebugStickTests;
+import com.exiledradio.backportcore.selftest.command.FreezeTests;
+import com.exiledradio.backportcore.selftest.command.GameRuleNamesTests;
+import com.exiledradio.backportcore.selftest.command.GameRulesTests;
+import com.exiledradio.backportcore.selftest.command.SimulationTests;
+import com.exiledradio.backportcore.selftest.command.SuggestionTests;
+import com.exiledradio.backportcore.selftest.datapack.AdvancementCriteriaTests;
+import com.exiledradio.backportcore.selftest.datapack.AdvancementPackTests;
+import com.exiledradio.backportcore.selftest.datapack.ComponentTests;
+import com.exiledradio.backportcore.selftest.datapack.DataPackTests;
+import com.exiledradio.backportcore.selftest.datapack.EmulatedTests;
+import com.exiledradio.backportcore.selftest.datapack.EnchantmentPackTests;
+import com.exiledradio.backportcore.selftest.datapack.EquippableTests;
+import com.exiledradio.backportcore.selftest.datapack.LootModifierTests;
+import com.exiledradio.backportcore.selftest.datapack.NewWorldPacksTests;
+import com.exiledradio.backportcore.selftest.datapack.PackEntriesTests;
+import com.exiledradio.backportcore.selftest.datapack.RecipePackTests;
+import com.exiledradio.backportcore.selftest.datapack.RegistryPackTests;
+import com.exiledradio.backportcore.selftest.datapack.SongTests;
+import com.exiledradio.backportcore.selftest.datapack.TagTests;
+import com.exiledradio.backportcore.selftest.datapack.TrimMaterialTests;
+import com.exiledradio.backportcore.selftest.datapack.WorldPackTests;
+import com.exiledradio.backportcore.selftest.entity.AttachmentTests;
+import com.exiledradio.backportcore.selftest.entity.AttributeTests;
+import com.exiledradio.backportcore.selftest.entity.BoatLeashTests;
+import com.exiledradio.backportcore.selftest.entity.BoatTests;
+import com.exiledradio.backportcore.selftest.entity.CrawlTests;
+import com.exiledradio.backportcore.selftest.entity.GameEventSourceTests;
+import com.exiledradio.backportcore.selftest.entity.GameEventTests;
+import com.exiledradio.backportcore.selftest.entity.GoatTests;
+import com.exiledradio.backportcore.selftest.entity.HostPacketTests;
+import com.exiledradio.backportcore.selftest.entity.MechanicsTests;
+import com.exiledradio.backportcore.selftest.entity.PearlTests;
+import com.exiledradio.backportcore.selftest.entity.PistonTests;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
+import com.exiledradio.backportcore.selftest.entity.RideEffectsTests;
+import com.exiledradio.backportcore.selftest.entity.SleepTests;
+import com.exiledradio.backportcore.selftest.entity.SwimTests;
+import com.exiledradio.backportcore.selftest.mcfunction.FunctionFeedbackTests;
+import com.exiledradio.backportcore.selftest.mcfunction.FunctionPackTests;
+import com.exiledradio.backportcore.selftest.mcfunction.FunctionSyntaxTests;
+import com.exiledradio.backportcore.selftest.mcfunction.FunctionTests;
+import com.exiledradio.backportcore.selftest.mcfunction.ModernKeyTests;
+import com.exiledradio.backportcore.selftest.mcfunction.PlaySessionTests;
+import com.exiledradio.backportcore.selftest.mcfunction.PostEffectTests;
+import com.exiledradio.backportcore.selftest.mcfunction.TopLevelCommandTests;
+import com.exiledradio.backportcore.selftest.mcfunction.VeinMinerTests;
+import com.exiledradio.backportcore.selftest.presentation.BackportHooksTests;
+import com.exiledradio.backportcore.selftest.presentation.ClickActionTests;
+import com.exiledradio.backportcore.selftest.presentation.FeatureTests;
+import com.exiledradio.backportcore.selftest.presentation.Look113To115Tests;
+import com.exiledradio.backportcore.selftest.presentation.Look116To118Tests;
+import com.exiledradio.backportcore.selftest.presentation.Look119To120Tests;
+import com.exiledradio.backportcore.selftest.presentation.Look121Tests;
+import com.exiledradio.backportcore.selftest.presentation.LookFeelTests;
+import com.exiledradio.backportcore.selftest.presentation.LookSwitchTests;
+import com.exiledradio.backportcore.selftest.presentation.OlderBackportTests;
+import com.exiledradio.backportcore.selftest.presentation.PresentationTests;
+import com.exiledradio.backportcore.selftest.presentation.SettingsTests;
+import com.exiledradio.backportcore.selftest.presentation.StartScreenTests;
+import com.exiledradio.backportcore.selftest.presentation.TextureLayerTests;
+import com.exiledradio.backportcore.selftest.presentation.VersionGateTests;
+import com.exiledradio.backportcore.selftest.structure.DataStructureTests;
+import com.exiledradio.backportcore.selftest.structure.JigsawBlockTests;
+import com.exiledradio.backportcore.selftest.structure.NetherTests;
+import com.exiledradio.backportcore.selftest.structure.OverrideTests;
+import com.exiledradio.backportcore.selftest.structure.RealPackTests;
+import com.exiledradio.backportcore.selftest.structure.StructureExportTests;
+import com.exiledradio.backportcore.selftest.structure.StructureOrderTests;
+import com.exiledradio.backportcore.selftest.structure.StructureTests;
+import com.exiledradio.backportcore.selftest.structure.TestBlockTests;
+import com.exiledradio.backportcore.selftest.waterlog.BuiltinWaterTests;
+import com.exiledradio.backportcore.selftest.waterlog.CalmWaterTests;
+import com.exiledradio.backportcore.selftest.waterlog.DeepWaterTests;
+import com.exiledradio.backportcore.selftest.waterlog.FluidReadTests;
+import com.exiledradio.backportcore.selftest.waterlog.VanillaWaterTests;
+import com.exiledradio.backportcore.selftest.waterlog.WaterBenchTests;
+import com.exiledradio.backportcore.selftest.waterlog.WaterRuleTests;
+import com.exiledradio.backportcore.selftest.waterlog.WaterTests;
+import com.exiledradio.backportcore.selftest.worldgen.BiomeLocateTests;
+import com.exiledradio.backportcore.selftest.worldgen.BiomeWeightsTests;
+import com.exiledradio.backportcore.selftest.worldgen.CaveWorldgenTests;
+import com.exiledradio.backportcore.selftest.worldgen.ClimateTests;
+import com.exiledradio.backportcore.selftest.worldgen.DataFeatureTests;
+import com.exiledradio.backportcore.selftest.worldgen.FlatTests;
+import com.exiledradio.backportcore.selftest.worldgen.LocateTests;
+import com.exiledradio.backportcore.selftest.worldgen.PackWorldTests;
+import com.exiledradio.backportcore.selftest.worldgen.PoiLocateTests;
+import com.exiledradio.backportcore.selftest.worldgen.SnowTests;
+import com.exiledradio.backportcore.selftest.worldgen.WorldGenSpawnTests;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 
 import net.minecraft.server.MinecraftServer;
@@ -17,8 +119,8 @@ import java.util.List;
 /** Runs the steps tick by tick, then stops the server. */
 public final class SelfTestRunner {
 
-    static int pass;
-    static int fail;
+    public static int pass;
+    public static int fail;
 
     private static final List<Scheduled> STEPS = new ArrayList<Scheduled>();
     private int tick;
@@ -26,7 +128,7 @@ public final class SelfTestRunner {
     private int lastRun;
     private boolean done;
 
-    interface Step {
+    public interface Step {
         void run(WorldServer world) throws Exception;
     }
 
@@ -45,16 +147,16 @@ public final class SelfTestRunner {
     private static boolean again;
 
     /** Called in a step: it runs once more next tick, before the steps after it. */
-    static void again() {
+    public static void again() {
         again = true;
     }
 
     /** Adds a step that runs {@code delay} ticks after the one before it. */
-    static void then(int delay, String name, Step step) {
+    public static void then(int delay, String name, Step step) {
         STEPS.add(new Scheduled(delay, name, step));
     }
 
-    static boolean check(String name, boolean ok, Object detail) {
+    public static boolean check(String name, boolean ok, Object detail) {
         if (ok) {
             pass++;
             BackportCore.LOGGER.info("SELFTEST PASS {} ({})", name, detail);
@@ -64,11 +166,11 @@ public final class SelfTestRunner {
         return ok;
     }
 
-    static boolean check(String name, boolean ok) {
+    public static boolean check(String name, boolean ok) {
         return check(name, ok, "");
     }
 
-    static void fail(String name, Object detail) {
+    public static void fail(String name, Object detail) {
         fail++;
         BackportCore.LOGGER.error("SELFTEST FAIL {} ({})", name, detail);
     }
@@ -114,7 +216,7 @@ public final class SelfTestRunner {
         then(1, "join", world -> com.exiledradio.backportcore.join.JoinViewTests.run(world, SelfTestRunner::check));
     }
 
-    SelfTestRunner() {
+    public SelfTestRunner() {
         STEPS.clear();
         // -Dbackportcore.selftest.only=deepwater,patches runs only those groups (an extended-world run with another
         // mod installed checks what that world changes, not the whole suite).
@@ -131,12 +233,12 @@ public final class SelfTestRunner {
                     case "waterbench": WaterBenchTests.schedule(); break;
                     case "poses": PoseTests.schedule(); CrawlTests.schedule(); SwimTests.schedule(); MechanicsTests.schedule(); break;
                     case "swim": PoseTests.schedule(); CrawlTests.schedule(); SwimTests.schedule(); break;
-                    case "requests": RequestTests.schedule(); TtRequestTests.schedule(); GdRequestTests.schedule(); GdWorldgenTests.schedule(); break;
-                    case "look113": CoreLook113To115Tests.schedule(); break;
-                    case "lookfeel": LookFeelTests.schedule(); Look116118Tests.schedule(); Look119120Tests.schedule(); Look121Tests.schedule(); StartScreenTests.schedule(); break;
+                    case "requests": OwnershipTests.schedule(); VersionGateTests.schedule(); BackportHooksTests.schedule(); CaveWorldgenTests.schedule(); break;
+                    case "look113": Look113To115Tests.schedule(); break;
+                    case "lookfeel": LookFeelTests.schedule(); Look116To118Tests.schedule(); Look119To120Tests.schedule(); Look121Tests.schedule(); StartScreenTests.schedule(); break;
                     case "looksettings": LookSwitchTests.schedule(); break;
-                    case "corefeel": CoreFeelTests.schedule(); break;
-                    case "legacyjars": CoreFeelTests.scheduleLegacy(); break;
+                    case "corefeel": OlderBackportTests.schedule(); break;
+                    case "legacyjars": OlderBackportTests.scheduleLegacy(); break;
                     case "textures": TextureLayerTests.schedule(); break;
                     case "flat": FlatTests.scheduleFlat(); break;
                     case "suggest": SuggestionTests.schedule(); SmeltingBookTests.schedule(); break;
@@ -173,7 +275,7 @@ public final class SelfTestRunner {
                     case "rideeffects": RideEffectsTests.schedule(); break;
                     case "features": FeatureTests.schedule(); break;
                     case "lootmods": LootModifierTests.schedule(); break;
-                    case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); ComponentTests.schedule(); SongTests.schedule(); EquippableTests.schedule(); EnchantmentPackTests.schedule(); WorldPackTests.schedule(); EmulatedTests.schedule(); FunctionTests.schedule(); PlaytestAdvancementTests.schedule(); PlaytestRegistryFixTests.schedule(); PlaytestFixTests.schedule(); PlaytestChatTests.schedule(); VeinMinerTests.schedule(); PostEffectTests.schedule(); TrimMaterialTests.schedule(); break;
+                    case "datapacks": DataPackTests.schedule(); RecipePackTests.schedule(); AdvancementPackTests.schedule(); ComponentTests.schedule(); SongTests.schedule(); EquippableTests.schedule(); EnchantmentPackTests.schedule(); WorldPackTests.schedule(); EmulatedTests.schedule(); FunctionTests.schedule(); AdvancementCriteriaTests.schedule(); PackEntriesTests.schedule(); FunctionSyntaxTests.schedule(); FunctionFeedbackTests.schedule(); VeinMinerTests.schedule(); PostEffectTests.schedule(); TrimMaterialTests.schedule(); break;
                     case "components": ComponentTests.schedule(); break;
                     case "enchantments": EnchantmentPackTests.schedule(); break;
                     case "packscreen": NewWorldPacksTests.schedule(); break;
@@ -185,19 +287,19 @@ public final class SelfTestRunner {
                     case "registries": RegistryPackTests.schedule(); break;
                     case "songs": SongTests.schedule(); break;
                     case "equippable": EquippableTests.schedule(); break;
-                    case "playtestregistries": PlaytestRegistryFixTests.schedule(); break;
+                    case "playtestregistries": PackEntriesTests.schedule(); break;
                     case "trimmaterials": TrimMaterialTests.schedule(); break;
                     case "overrides": OverrideTests.schedule(); break;
                     case "realpacks": RealPackTests.schedule(); break;
-                    case "functions": FunctionTests.schedule(); PlaytestFixTests.schedule(); PlaytestChatTests.schedule(); VeinMinerTests.schedule(); PostEffectTests.schedule(); TopLevelCommandTests.schedule(); break;
+                    case "functions": FunctionTests.schedule(); FunctionSyntaxTests.schedule(); FunctionFeedbackTests.schedule(); VeinMinerTests.schedule(); PostEffectTests.schedule(); TopLevelCommandTests.schedule(); break;
                     case "toplevel": TopLevelCommandTests.schedule(); break;
-                    case "playtestfixes": PlaytestFixTests.schedule(); PlaytestChatTests.schedule(); ModernKeyTests.schedule(); break;
+                    case "playtestfixes": FunctionSyntaxTests.schedule(); FunctionFeedbackTests.schedule(); ModernKeyTests.schedule(); break;
                     case "modernkeys": ModernKeyTests.schedule(); break;
-                    case "playreport": PlayReportTests.schedule(); break;
+                    case "playreport": PlaySessionTests.schedule(); break;
                     case "veinminer": VeinMinerTests.schedule(); break;
                     case "posteffect": PostEffectTests.schedule(); break;
                     case "functionpacks": FunctionPackTests.schedule(); break;
-                    case "playtestadvancements": PlaytestAdvancementTests.schedule(); break;
+                    case "playtestadvancements": AdvancementCriteriaTests.schedule(); break;
                     case "packworlds": PackWorldTests.schedule(); break;
                     case "shapes": ShapeTests.schedule(); break;
                     case "attributes": AttributeTests.schedule(); break;
@@ -252,11 +354,11 @@ public final class SelfTestRunner {
         SimulationTests.schedule();
         SuggestionTests.schedule();
         SmeltingBookTests.schedule();
-        RequestTests.schedule();
-        RequestTests.schedulePresentation();
-        TtRequestTests.schedule();
-        GdRequestTests.schedule();
-        GdWorldgenTests.schedule();
+        OwnershipTests.schedule();
+        OwnershipTests.schedulePresentation();
+        VersionGateTests.schedule();
+        BackportHooksTests.schedule();
+        CaveWorldgenTests.schedule();
         BoatTests.schedule();
         TileEntityIdTests.schedule();
         RideEffectsTests.schedule();
@@ -279,13 +381,13 @@ public final class SelfTestRunner {
         NewWorldPacksTests.schedule();
         EmulatedTests.schedule();
         FunctionTests.schedule();
-        PlaytestAdvancementTests.schedule();
-        PlaytestRegistryFixTests.schedule();
+        AdvancementCriteriaTests.schedule();
+        PackEntriesTests.schedule();
         TrimMaterialTests.schedule();
-        PlaytestFixTests.schedule();
-        PlaytestChatTests.schedule();
+        FunctionSyntaxTests.schedule();
+        FunctionFeedbackTests.schedule();
         ModernKeyTests.schedule();
-        PlayReportTests.schedule();
+        PlaySessionTests.schedule();
         VeinMinerTests.schedule();
         PostEffectTests.schedule();
         TopLevelCommandTests.schedule();
@@ -295,13 +397,13 @@ public final class SelfTestRunner {
         AttachmentTests.schedule();
         scheduleJoin();
         LookFeelTests.schedule();
-        CoreLook113To115Tests.schedule();
-        Look116118Tests.schedule();
+        Look113To115Tests.schedule();
+        Look116To118Tests.schedule();
         Look121Tests.schedule();
-        Look119120Tests.schedule();
+        Look119To120Tests.schedule();
         StartScreenTests.schedule();
         LookSwitchTests.schedule();
-        CoreFeelTests.schedule();
+        OlderBackportTests.schedule();
         TextureLayerTests.schedule();
         PresentationTests.schedule();
         PresentationTests.scheduleFinish();

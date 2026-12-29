@@ -1,6 +1,7 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.structure;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.structure.ModernTemplate;
 import com.exiledradio.backportcore.structure.ScatteredPlacement;
@@ -58,7 +59,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /** The template loader, palette, placement, locator and the terrain floor. */
-final class StructureTests {
+public final class StructureTests {
 
     private static final String[] SHIPWRECKS = {"rightsideup_backhalf", "rightsideup_backhalf_degraded", "rightsideup_fronthalf",
             "rightsideup_fronthalf_degraded", "rightsideup_full", "rightsideup_full_degraded", "sideways_backhalf",
@@ -77,7 +78,7 @@ final class StructureTests {
     private StructureTests() {
     }
 
-    static void init() {
+    public static void init() {
         ModernPalette.map("backportcore_selftest:mapped", props -> Blocks.GOLD_BLOCK.getDefaultState());
         // A name nothing supplies (Core supplies polished_tuff_wall since 1.5.0).
         ModernPalette.fallback("minecraft:bcst_unsupplied_wall", "minecraft:stone_bricks");
@@ -131,7 +132,7 @@ final class StructureTests {
         check("palette " + name, is(r, block, kv), modern + " -> " + show(r));
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "palette", world -> {
             checkState("plain block", "minecraft:stone_bricks", 5023, Blocks.STONEBRICK, "variant", "stonebrick");
             checkState("variant", "minecraft:chiseled_stone_bricks", 5023, Blocks.STONEBRICK, "variant", "chiseled_stonebrick");

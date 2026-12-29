@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.presentation;
 
 import com.exiledradio.backportcore.presentation.Contribution;
 import com.exiledradio.backportcore.presentation.Presentation;
@@ -33,12 +33,12 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
  * them: the core contributions, the options (Tricky Trials' ids), the bubble pop sound, the assets and splash files,
  * the rules the client handlers follow and the item rarities.
  */
-final class Look121Tests {
+public final class Look121Tests {
 
     private Look121Tests() {
     }
 
-    static void schedule() {
+    public static void schedule() {
         then(1, "1.21 core pieces", world -> {
             Contribution c2 = Presentation.coreContribution("1.21.2");
             Contribution c6 = Presentation.coreContribution("1.21.6");

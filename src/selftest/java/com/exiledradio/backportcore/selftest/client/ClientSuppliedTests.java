@@ -1,6 +1,7 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
 import com.exiledradio.backportcore.supply.SuppliedBlocks;
 
 import net.minecraft.block.Block;
@@ -25,15 +26,15 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * the purple-and-black missing model). Logs {@code SUPPLIED SELFTEST DONE pass=N fail=M} and closes the game.
  */
 @SideOnly(Side.CLIENT)
-final class ClientSuppliedTests {
+public final class ClientSuppliedTests {
 
     private boolean done;
 
-    static boolean active() {
+    public static boolean active() {
         return System.getenv("BACKPORTCORE_SUPPLIED") != null;
     }
 
-    static void register() {
+    public static void register() {
         MinecraftForge.EVENT_BUS.register(new ClientSuppliedTests());
     }
 

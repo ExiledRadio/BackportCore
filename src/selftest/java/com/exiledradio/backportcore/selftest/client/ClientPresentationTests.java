@@ -1,4 +1,4 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.asm.Asm;
@@ -16,6 +16,9 @@ import com.exiledradio.backportcore.presentation.client.PanoramaRenderer;
 import com.exiledradio.backportcore.presentation.client.PresentationHooks;
 import com.exiledradio.backportcore.presentation.client.TitleSplashes;
 import com.exiledradio.backportcore.presentation.client.WorldLoadingScreen;
+import com.exiledradio.backportcore.selftest.SelfTestMod;
+import com.exiledradio.backportcore.selftest.SelfTestRunner;
+import com.exiledradio.backportcore.selftest.presentation.PresentationTests;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiButton;
@@ -52,7 +55,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * {@code CLIENT SELFTEST DONE pass=N fail=M} and closes the game.
  */
 @SideOnly(Side.CLIENT)
-final class ClientPresentationTests {
+public final class ClientPresentationTests {
 
     private static final String WORLD = "bc-presentation-selftest";
 
@@ -69,7 +72,7 @@ final class ClientPresentationTests {
     static int skyAsks;
     static int cloudAsks;
 
-    static void register() {
+    public static void register() {
         MinecraftForge.EVENT_BUS.register(new ClientPresentationTests());
         com.exiledradio.backportcore.presentation.client.DebugText.add("1.16", "selftest line", lines -> {
             lines.left.add("selftest debug line");

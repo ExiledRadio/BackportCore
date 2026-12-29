@@ -1,9 +1,11 @@
-package com.exiledradio.backportcore.selftest;
+package com.exiledradio.backportcore.selftest.client;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.pose.Crawling;
 import com.exiledradio.backportcore.pose.Pose;
 import com.exiledradio.backportcore.pose.Poses;
+import com.exiledradio.backportcore.selftest.entity.CrawlTests;
+import com.exiledradio.backportcore.selftest.entity.PoseTests;
 
 import net.minecraft.block.BlockTrapDoor;
 import net.minecraft.client.Minecraft;
@@ -26,7 +28,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
  * {@code crawl-third-front.png} in the run folder); out from under the trapdoors the player stands.
  */
 @SideOnly(Side.CLIENT)
-final class ClientCrawlTests {
+public final class ClientCrawlTests {
 
     private static BlockPos base;
     private static int stage;
