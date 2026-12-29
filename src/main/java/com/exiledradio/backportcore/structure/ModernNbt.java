@@ -284,6 +284,9 @@ public final class ModernNbt {
             NBTTagCompound p = legacy.getCompoundTagAt(i);
             String pattern = BANNER_PATTERNS.get(p.getString("Pattern"));
             if (pattern == null) {
+                pattern = com.exiledradio.backportcore.datapack.registry.BannerPatterns.idOfHash(p.getString("Pattern"));
+            }
+            if (pattern == null) {
                 continue;
             }
             NBTTagCompound layer = new NBTTagCompound();

@@ -71,6 +71,27 @@ final class RegistryPackTests {
         }
     };
 
+    /** 1.12.2's banner layers in one order, whatever order the tag keeps its keys in. */
+    private static String tags(@Nullable net.minecraft.nbt.NBTTagCompound tile) {
+        StringBuilder out = new StringBuilder("[");
+        net.minecraft.nbt.NBTTagList l = tile == null ? new net.minecraft.nbt.NBTTagList() : tile.getTagList("Patterns", 10);
+        for (int i = 0; i < l.tagCount(); i++) {
+            out.append(i > 0 ? "," : "").append("{Pattern:\"").append(l.getCompoundTagAt(i).getString("Pattern")).append("\",Color:")
+                    .append(l.getCompoundTagAt(i).getInteger("Color")).append('}');
+        }
+        return out.append(']').toString();
+    }
+
+    private static String sorted(net.minecraft.nbt.NBTTagCompound view) {
+        StringBuilder out = new StringBuilder("[");
+        net.minecraft.nbt.NBTTagList l = view.getTagList("patterns", 10);
+        for (int i = 0; i < l.tagCount(); i++) {
+            out.append(i > 0 ? "," : "").append("{pattern:\"").append(l.getCompoundTagAt(i).getString("pattern")).append("\",color:\"")
+                    .append(l.getCompoundTagAt(i).getString("color")).append("\"}");
+        }
+        return out.append(']').toString();
+    }
+
     static void schedule() {
         then(1, "registries: setup", world -> {
             write("pack.mcmeta", "{\"pack\":{\"pack_format\":48,\"description\":\"registries\"}}");
@@ -184,6 +205,29 @@ final class RegistryPackTests {
             check("registries: 1.12.2's patterns by today's id", BannerPatterns.legacy("minecraft:creeper") == BannerPattern.CREEPER
                     && BannerPatterns.legacy("rhombus") == BannerPattern.RHOMBUS_MIDDLE
                     && "minecraft:small_stripes".equals(BannerPatterns.id(BannerPattern.STRIPE_SMALL)), null);
+            check("registries: 1.12.2's name of a pattern", "bs".equals(BannerPatterns.hash("minecraft:stripe_bottom")) && "bs".equals(BannerPatterns.hash("bs"))
+                    && (NS + ":sun").equals(BannerPatterns.hash(NS + ":sun")) && BannerPatterns.hash(NS + ":creeper") == null, BannerPatterns.hash(NS + ":creeper"));
+            BlockPos at = new BlockPos(world.getSpawnPoint().getX(), 200, world.getSpawnPoint().getZ());
+            String where = at.getX() + " " + at.getY() + " " + at.getZ();
+            String layers = "[{pattern:\"" + NS + ":sun\",color:\"blue\"},{pattern:\"minecraft:creeper\",color:\"red\"}]";
+            String want = "[{Pattern:\"" + NS + ":sun\",Color:4},{Pattern:\"cre\",Color:1}]";
+            // The item, as /give and a pack's recipe make it.
+            ItemStack banner = com.exiledradio.backportcore.loot.ModernLoot.modify(new JsonParser().parse("[{\"function\":\"minecraft:set_components\","
+                    + "\"components\":{\"minecraft:banner_patterns\":[{\"pattern\":\"" + NS + ":sun\",\"color\":\"blue\"},"
+                    + "{\"pattern\":\"minecraft:creeper\",\"color\":\"red\"}]}}]"), new ItemStack(Items.BANNER, 1, 15), world, null, null, null);
+            check("registries: a pack's pattern in an item's banner_patterns", want.equals(tags(banner.getSubCompound("BlockEntityTag"))), banner.getTagCompound());
+            for (String block : new String[] {"minecraft:white_banner", "minecraft:white_banner[rotation=4]"}) {
+                world.setBlockToAir(at);
+                int done = FunctionTests.run("setblock " + where + " " + block + "{patterns:" + layers + "}");
+                net.minecraft.tileentity.TileEntity te = world.getTileEntity(at);
+                net.minecraft.nbt.NBTTagCompound saved = te == null ? null : te.writeToNBT(new net.minecraft.nbt.NBTTagCompound());
+                check("registries: /setblock " + block + " with patterns", done == 1 && want.equals(tags(saved)) && saved.getInteger("Base") == 15, done + " " + saved);
+                net.minecraft.nbt.NBTTagCompound sent = te == null ? null : te.getUpdateTag();
+                check("registries: and players are sent them", want.equals(tags(sent)), sent);
+                check("registries: and /data shows them by today's ids", te != null && ("[{pattern:\"" + NS + ":sun\",color:\"blue\"},{pattern:\"minecraft:creeper\",color:\"red\"}]")
+                        .equals(sorted(com.exiledradio.backportcore.structure.BlockNbt.view(te))), te == null ? null : com.exiledradio.backportcore.structure.BlockNbt.view(te));
+            }
+            world.setBlockToAir(at);
         });
         then(1, "registries: jukebox songs", world -> {
             ItemStack thirteen = new ItemStack(Items.RECORD_13);

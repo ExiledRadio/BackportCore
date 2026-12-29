@@ -272,7 +272,7 @@ public final class BlockNbt {
             NBTTagList in = modern.getTagList("patterns", Constants.NBT.TAG_COMPOUND);
             for (int i = 0; i < in.tagCount(); i++) {
                 NBTTagCompound p = in.getCompoundTagAt(i);
-                String hash = StandardComponents.bannerHash(p.getString("pattern"));
+                String hash = com.exiledradio.backportcore.datapack.registry.BannerPatterns.hash(p.getString("pattern"));
                 EnumDyeColor color = StandardComponents.dye(p.getString("color"));
                 if (hash != null && color != null) {
                     legacy.appendTag(layer(hash, color));
@@ -589,10 +589,10 @@ public final class BlockNbt {
         NBTTagList out = new NBTTagList();
         for (int i = 0; i < legacy.tagCount(); i++) {
             NBTTagCompound p = legacy.getCompoundTagAt(i);
-            String file = StandardComponents.bannerFile(p.getString("Pattern"));
-            if (file != null) {
+            String pattern = com.exiledradio.backportcore.datapack.registry.BannerPatterns.idOfHash(p.getString("Pattern"));
+            if (pattern != null) {
                 NBTTagCompound layer = new NBTTagCompound();
-                layer.setString("pattern", "minecraft:" + file);
+                layer.setString("pattern", pattern);
                 layer.setString("color", ModernNbt.color(EnumDyeColor.byDyeDamage(p.getInteger("Color") & 15)));
                 out.appendTag(layer);
             }
