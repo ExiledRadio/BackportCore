@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """
-generate.py - writes Backport Core's supplied-block table and assets from today's Minecraft jar
-(docs/PLAN_MODERN_BLOCKS.md, "Where the blocks come from").
+generate.py - writes Backport Core's supplied-block table and assets from today's Minecraft jar.
 
     python -I tools/supplied-blocks/generate.py <client.jar> --javap <javap.exe> --lang <MojangLang/26.3/lang>
         --family <folder of the family's release jars> --assets <26.x asset index .json> --cache <asset cache folder>
@@ -851,7 +850,7 @@ def convert_key(props, shape, half):
             return None
     return props
 
-# Blocks Backport Core registers for real (shared/SharedBlocks, docs/SHARED_BLOCKS.md). Their rows stay, for a game
+# Blocks Backport Core registers for real (shared/SharedBlocks). Their rows stay, for a game
 # where an older backport still has them, but their blockstates and item models come from tools/shared-blocks.
 SHARED = set(['stripped_%s_%s' % (w, k) for w in ('oak', 'spruce', 'birch', 'jungle', 'acacia', 'dark_oak') for k in ('log', 'wood')]
              + ['%s_%s' % (w, k) for w in ('spruce', 'birch', 'jungle', 'acacia', 'dark_oak') for k in ('trapdoor', 'button', 'pressure_plate')]
@@ -1232,7 +1231,7 @@ def main():
     with open(lp, 'w', encoding='utf-8', newline='\n') as f:
         f.write(cur.rstrip('\n') + '\n\n' + block)
 
-    # The other languages: Mojang's own names for the same blocks (Rule 4), the same generated block in each file.
+    # The other languages: Mojang's own names for the same blocks, the same generated block in each file.
     if langdir:
         keys = [k for k in block.splitlines()[1:-1] if '=' in k]
         for f in sorted(os.listdir(os.path.join(RES, 'lang'))):

@@ -1,20 +1,12 @@
 """Hand-written tables for the texture layers."""
 
-G = 'G:/MCDownloads/'
-JARS = {
-    '1.12.2': G + 'client-1.12.2/client.jar',
-    '1.14.4': G + 'client-1.14.4/client.jar',
-    '1.15.2': G + 'client-1.15.2/client.jar',
-    '1.16.5': G + 'client-1.16.5/client.jar',
-    '1.17.1': G + 'minecraft-1.17.1/client.jar',
-    '1.18.2': G + 'minecraft-1.18.2-mojdecomp/client.jar',
-    '1.19.4': G + 'wu-lookfeel-1.19.4/client-1.19.4.jar',
-    '1.20.6': G + 'minecraft-1.20.6/client.jar',
-    '1.21.11': G + 'minecraft-1.21.11/client.jar',
-    '26.1.2': G + 'minecraft-26.1.2/client.jar',
-    '26.2': G + 'minecraft-26.2/client.jar',
-    '26.3': G + 'minecraft-26.3/client.jar',
-}
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from minecraft_files import ClientJars  # noqa: E402
+
+JARS = ClientJars()  # client jars by version
 
 # One layer per release line, by the version a backport registers for it; each holds the textures as the
 # line's last release (the jar) has them.

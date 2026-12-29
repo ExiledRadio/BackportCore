@@ -418,6 +418,24 @@ public final class FunctionTests {
     }
 
     public static void schedule() {
+        then(1, "functions: today's sound names", world -> {
+            java.util.function.Predicate<net.minecraft.util.ResourceLocation> known =
+                    net.minecraftforge.fml.common.registry.ForgeRegistries.SOUND_EVENTS::containsKey;
+            String wrong = "";
+            for (String tone : new String[] {"basedrum", "bass", "bell", "chime", "flute", "guitar", "harp", "hat", "pling", "snare", "xylophone"}) {
+                String old = String.valueOf(com.exiledradio.backportcore.client.modernpacks.PackNames.oldSound(
+                        new net.minecraft.util.ResourceLocation("block.note_block." + tone), known));
+                if (!old.equals("minecraft:block.note." + tone)) {
+                    wrong += " " + tone + "=" + old;
+                }
+            }
+            check("functions: note_block sounds are 1.12.2's note sounds", wrong.isEmpty(), wrong);
+            net.minecraft.util.ResourceLocation here = new net.minecraft.util.ResourceLocation("entity.pig.ambient");
+            net.minecraft.util.ResourceLocation packs = new net.minecraft.util.ResourceLocation("mypack:block.note_block.bell");
+            check("functions: a sound this game has, or a pack's own, keeps its name",
+                    com.exiledradio.backportcore.client.modernpacks.PackNames.oldSound(here, known).equals(here)
+                            && com.exiledradio.backportcore.client.modernpacks.PackNames.oldSound(packs, known).equals(packs), null);
+        });
         then(1, "functions: setup", world -> {
             at = new BlockPos(world.getSpawnPoint().getX(), 200, world.getSpawnPoint().getZ());
             write("pack.mcmeta", "{\"pack\":{\"pack_format\":48,\"description\":\"functions self-test\"}}");

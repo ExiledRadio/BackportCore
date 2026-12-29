@@ -16,14 +16,20 @@ the item model definitions (1.21.4's items/) of the items 1.12.2 had, with the m
 and the font's providers (client.modernpacks.ModernFonts).
 
     python -I tools/textures/pack_models.py
+
+The output folder is emptied first, so run more_items.py afterwards.
 """
 import json
 import os
 import shutil
+import sys
 import zipfile
 
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from minecraft_files import jar  # noqa: E402
+
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-JAR = 'G:/MCDownloads/minecraft-26.3/client.jar'
+NEWEST = '26.3'
 JAR112 = os.path.expanduser('~/.gradle/caches/minecraft/net/minecraft/minecraft/1.12.2/minecraft-1.12.2.jar')
 STRUCTURE = os.path.join(REPO, 'src', 'main', 'resources', 'assets', 'backportcore', 'structure')
 OUT = os.path.join(REPO, 'src', 'main', 'resources', 'assets', 'backportcore', 'modernpacks', 'vanilla')
@@ -98,7 +104,7 @@ def models_of(state):
 
 
 def main():
-    z = zipfile.ZipFile(JAR)
+    z = zipfile.ZipFile(jar(NEWEST))
     have = set(z.namelist())
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)

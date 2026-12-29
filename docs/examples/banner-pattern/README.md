@@ -32,7 +32,7 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 ## Different from newer Minecraft
 
 - A pack can use an item that exists as the pattern item, through a tag `pattern_item/...`, but can't add a new item.
-- Backport Core 1.9.2 doesn't take a pack's pattern in `/modern give ... banner[banner_patterns=...]`. Use the line above, or the loom.
+- Before Backport Core 1.9.5, `/modern give ... banner[banner_patterns=...]` doesn't take a pack's pattern. Use the line above, or the loom.
 
 ---
 Tested on Backport Core 1.9.2 with Village & Pillage Backport 2.11.1. [All examples](../README.md)

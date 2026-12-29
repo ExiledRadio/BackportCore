@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.locate.LocateChecks;
 import com.exiledradio.backportcore.locate.StructureLocate;
 import com.exiledradio.backportcore.selftest.SelfTestMod;
 import com.exiledradio.backportcore.selftest.SelfTestRunner;
+import com.exiledradio.backportcore.selftest.mcfunction.FunctionTests;
 import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.structure.DataPlacement;
 import com.exiledradio.backportcore.structure.DataStructures;
@@ -453,6 +454,55 @@ public final class DataStructureTests {
             check("data structures: locate_offset", land != null && land.chunk != null
                     && land.pos.equals(new BlockPos((land.chunk.x << 4) + 3, 0, (land.chunk.z << 4) - 2)), land);
         });
+    }
+
+    /**
+     * After every other test: it reads the packs again while the world is open, which the game never does, and the world
+     * then has the structures it started with beside the new ones.
+     */
+    public static void scheduleAuthors() {
+        // What pack authors do: a structure with no set, built by /place wherever they stand, sunk into the ground, edited.
+        File pack = new File(com.exiledradio.backportcore.datapack.PackRepository.globalFolder(), "bcst_dp_authors");
+        ResourceLocation loose = new ResourceLocation("bcst_authors", "loose");
+        then(1, "data structures: an author's pack", world -> {
+            author(pack, "0", 1);
+            com.exiledradio.backportcore.datapack.PackRepository.reload();
+            check("data structures: a new pack is read when a world opens", DataStructures.loadForWorld(), null);
+            DataStructures.JigsawDef flat = DataStructures.structures().get(loose);
+            check("data structures: a structure no set names is known", flat != null && flat.size == 1, flat);
+            check("data structures: the packs are not read again unchanged", !DataStructures.loadForWorld(), null);
+            int cx = world.getSpawnPoint().getX() >> 4;
+            int cz = world.getSpawnPoint().getZ() >> 4;
+            DataStructures.Choice onTop = DataStructures.startAnywhere(flat, world, cx, cz);
+            check("data structures: /place asks for no biome, worldgen does", onTop != null && DataStructures.startOf(flat, world, cx, cz) == null, onTop);
+            author(pack, "-3", 2);
+            check("data structures: an edited pack is read again", DataStructures.loadForWorld(), null);
+            DataStructures.JigsawDef sunk = DataStructures.structures().get(loose);
+            DataStructures.Choice below = DataStructures.startAnywhere(sunk, world, cx, cz);
+            check("data structures: and its new values count", sunk.size == 2, sunk.size);
+            check("data structures: absolute -3 is three blocks into the ground", onTop != null && below != null
+                    && below.position.getY() == onTop.position.getY() - 3, onTop == null || below == null ? null : onTop.position + " " + below.position);
+            int done = FunctionTests.run("place structure " + loose + " " + world.getSpawnPoint().getX() + " 64 " + world.getSpawnPoint().getZ());
+            check("data structures: /place structure builds it", done == 1, done);
+            for (String f : new String[] {"data/bcst_authors/worldgen/structure/loose.json", "pack.mcmeta"}) {
+                new File(pack, f).delete();
+            }
+            for (File f = new File(pack, "data/bcst_authors/worldgen/structure"); !f.equals(pack.getParentFile()); f = f.getParentFile()) {
+                f.delete();
+            }
+            com.exiledradio.backportcore.datapack.PackRepository.reload();
+            check("data structures: a removed pack's structure goes", DataStructures.loadForWorld() && !DataStructures.structures().containsKey(loose), null);
+        });
+    }
+
+    /** A pack with one structure and no set, for a biome the spawn is not in. */
+    private static void author(File pack, String height, int size) throws java.io.IOException {
+        File f = new File(pack, "data/bcst_authors/worldgen/structure/loose.json");
+        f.getParentFile().mkdirs();
+        Files.write(new File(pack, "pack.mcmeta").toPath(), "{\"pack\":{\"pack_format\":48,\"description\":\"authors\"}}".getBytes("UTF-8"));
+        Files.write(f.toPath(), ("{\"type\":\"minecraft:jigsaw\",\"biomes\":[\"minecraft:mushroom_fields\"],\"step\":\"surface_structures\","
+                + "\"spawn_overrides\":{},\"start_pool\":\"" + NS + ":tiny/base\",\"size\":" + size + ",\"start_height\":{\"absolute\":" + height + "},"
+                + "\"project_start_to_heightmap\":\"WORLD_SURFACE_WG\",\"max_distance_from_center\":32,\"use_expansion_hack\":false}").getBytes("UTF-8"));
     }
 
     private static com.google.gson.JsonElement json(String s) {

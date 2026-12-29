@@ -21,7 +21,7 @@ Make a new world (not superflat), then:
 /locate structure mypack:my_house
 /place structure mypack:my_house
 ```
-`/place` puts one where you stand. On Core 1.9.2 you must stand in one of its biomes, or it says "Failed to place structure".
+`/place` puts one where you stand. Before Core 1.9.5 you must stand in one of its biomes, or it says "Failed to place structure".
 
 ## Make it your own
 
@@ -36,7 +36,7 @@ Make a new world (not superflat), then:
 | `separation` | same | The least distance between two. Must be smaller than `spacing`. |
 | `salt` | same | Any number. Give each structure its own, or they all land in the same chunks. |
 | `biomes` | `structure/my_house.json` | A list of today's biome names, or one tag: `"#minecraft:is_overworld"`. |
-| `start_height` | same | `"absolute": 0` puts the lowest layer in the ground in place of the grass, 1 on top of it. Deeper: `"above_bottom": -3`. |
+| `start_height` | same | `"absolute": 0` puts the lowest layer in the ground in place of the grass, 1 on top of it. Deeper: `"absolute": -3`. |
 | `element_type` | `template_pool/my_house.json` | `single_pool_element`: air in your build clears the ground. `legacy_single_pool_element`: the ground stays, inside rooms too. |
 
 Structure void blocks (id 217) always keep what is there. With WorldEdit: select the whole build and `//replace air 217`, then select only
@@ -49,7 +49,6 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 ## Different from newer Minecraft
 
 - Superflat worlds never generate it.
-- On Core 1.9.2 a negative `"absolute"` start height puts the build high in the air. Use `above_bottom`.
 
 ---
 Tested on Backport Core 1.9.2. [All examples](../README.md)

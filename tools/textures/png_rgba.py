@@ -1,10 +1,10 @@
-"""(Copied from Tricky Trials Backport's tools/png_rgba.py.) PNG textures 1.12.2 can read: keyed transparency rewritten as an alpha channel.
+"""PNG textures 1.12.2 can read: keyed transparency rewritten as an alpha channel.
 
 Newer vanilla jars store some textures as grayscale or RGB with a tRNS chunk (one color that means "transparent").
 1.12.2's texture loader drops that key, so those pixels draw opaque black. keyed_to_rgba() rewrites such a file as
 8-bit RGBA with the key's pixels at alpha 0; every other PNG is returned unchanged.
 
-    python -I tools/png_rgba.py <file.png>...   rewrites the given files in place, printing those it changed
+    python -I tools/textures/png_rgba.py <file.png>...   rewrites the given files in place, printing those it changed
 """
 import struct
 import sys

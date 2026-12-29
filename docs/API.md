@@ -19,7 +19,11 @@ dependencies {
 }
 ```
 
-The last number is the file's id: the end of its address on CurseForge.
+The last number is the file's id: the end of its address on CurseForge. In your `@Mod` annotation, ask for that version or later:
+
+```java
+dependencies = "required-after:backportcore@[1.9.2,)"
+```
 
 **The backports themselves** build against a dev jar made in this repo. In the backport's `build.gradle`:
 
@@ -36,7 +40,7 @@ dependencies {
 
 with `core_version=1.4.7` in the backport's `gradle.properties`. Then `mkdir deps` in the backport, add its folder
 name to `dependents` in this repo's `gradle/dev-copies.gradle`, and run `gradlew build copyToDependents` here after every change.
-In the `@Mod` annotation, the oldest Core whose API the backport calls (the family's current releases require 1.4.7):
+In the `@Mod` annotation, the oldest Core whose API the backport calls. This is the line of the family's own mods (yours is above):
 
 ```java
 dependencies = "required-after:backportcore@[1.4.7,)"
@@ -466,7 +470,7 @@ next to one of Dynamic Trees' gets one kind of tree per chunk, with nothing to d
   own format for the backport's biomes, read before the pack's `config/dynamictrees/worldgen.json`.
 - The only class linking against Dynamic Trees is `compat.DynamicTreesLink` (`deobfProvided`). Every 1.12.2 release
   of it needs Forge 2859 or later, so it never loads in the 2847 dev environment: `selftest/dynamictrees/
-  DynamicTreesCheck` (`gradlew dynamicTreesCheckJar reobfDynamicTreesCheckJar -Pselftest`) surveys a real server
+  DynamicTreesCheck` (`gradlew dynamicTreesCheckJar reobfDynamicTreesCheckJar -Pselftest=all`) surveys a real server
   with it, from a plan file `dynamictrees-check.txt` in the server folder.
 
 ## Waterlogging (`waterlog.Waterloggable`, `waterlog.Waterlogging`)
@@ -701,8 +705,7 @@ by `tools/flattening/modern.py` from the game's data report.
 ### Supplied blocks (`supply.SuppliedBlocks`, `structure.ModernBlockScan`, 1.5.0)
 
 Core registers decorative copies, `backportcore:<name>`, of the modern blocks structure files use that nothing else
-in the game has. In the palette they come after 1.12.2's own blocks and before stand-ins. Design:
-[PLAN_MODERN_BLOCKS.md](PLAN_MODERN_BLOCKS.md).
+in the game has. In the palette they come after 1.12.2's own blocks and before stand-ins.
 
 - **Scan.** `ModernBlockScan.scan()` (Core's pre-init) reads every `.nbt` palette and jigsaw `final_state` under
   `data/<ns>/structure(s)/` and `assets/<ns>/structure(s)/`, and every processor `output_state` under
@@ -1526,7 +1529,7 @@ drawing does.
     partial)` (client: 1.14's swim animation, 0 to 1), `Poses.fits(player, pose)`, `Poses.box(player, pose)`,
     `Poses.active()`, `Poses.standsDown()`.
 *   `Poses.registerMovement(PlayerMovement)` (pre-init): reached from inside vanilla's movement by patches
-    P1 and P2 (`docs/PATCHES.md`), players only, while the rules are on. `beforeTravel` (start of
+    P1 and P2, players only, while the rules are on. `beforeTravel` (start of
     `travel`), `waterSlowDown` (vanilla 0.8), `waterGravity` (vanilla 0.02), and `beforeClientMove` (client,
     after vanilla's sprint checks, before the player moves; the argument is the client player, cast it in a
     client-side class). Defaults are vanilla's; several are chained.
@@ -1561,7 +1564,7 @@ v119.panorama("wildupdatebackport:textures/gui/title/background/panorama_")
 Presentation.version("1.19.4");                         // a point release: its pieces are Core's
 ```
 
-- What moved, per backport, is in `docs/CORE_FEEL.md`. Core's options keep the backports' ids
+- Core's options keep the backports' ids
   (`updateaquaticbackport:auto_suggestions`), so saved values carry over; refer to one by id
   (`Presentation.option(id)`) or by its `presentation.versions.LookNNN` constant.
 - At one version a backport's contribution comes after Core's, so an older backport jar that still registers its
@@ -1572,8 +1575,8 @@ Presentation.version("1.19.4");                         // a point release: its 
 - `Presentation.coreContribution(version)` is Core's own contribution of exactly that version (null if none);
   `Contribution.isCore()` tells them apart. Backports never call `Presentation.core`.
 
-Everything, with how each piece resolves, is in `docs/PRESENTATION.md`; what to check in game is in
-`docs/PRESENTATION_CHECKLIST.md`. Patches P6 (title panorama) and P7 (F3 keys) are in `docs/PATCHES.md`.
+Everything, with how each piece resolves, is in [PRESENTATION.md](PRESENTATION.md). The title
+panorama is patch P6, the F3 keys are P7 ([PATCHES.md](PATCHES.md) lists every patch).
 
 ### Screens for a backport's own menus
 
@@ -1640,13 +1643,12 @@ CreativePlacement.addEnchantmentType(CreativeTabs.COMBAT, type);        // books
     Core leaves it alone (a warning in the log).
 *   **Data:** `vanilla_order.txt` is 1.19.2's item registry order (which up to 1.19.2 is every tab's order) with each
     tab, and every later item where today's game puts it; `legacy_items.txt` turns a 1.12.2 stack (`minecraft:stone`
-    at 1) into today's id (`minecraft:granite`). Both come from Mojang's own code via `tools/creative/build_tables.py`;
-    the rules for the later items are in `docs/CREATIVE_TABS.md`.
+    at 1) into today's id (`minecraft:granite`). Both come from Mojang's own code via `tools/creative/build_tables.py`.
 *   **Dev check:** a client started with `-Dbackportcore.creativeDump=<file>` writes every vanilla tab's list at the
     first title screen, to the file and the log: each placed stack marked with the stack before it, placements that
     show nowhere, vanilla stacks the table cannot place, and whether every placed item lists itself for the search
     tab, for its own tab object and (if installed) in JEI. `-Dbackportcore.creativeDump.exit=true` then closes the
-    game. With Gradle, an init script can set both on `runClient` (see `docs/CREATIVE_TABS.md`).
+    game. With Gradle, an init script can set both on `runClient`.
 
 ## Game events and vibrations (`gameevent.*`, 1.4.0)
 
@@ -1854,8 +1856,8 @@ One boat and one boat with chest for the whole family (Wild Update's request 4, 
 Every block of one wood, in the owner's namespace: log, wood and their stripped forms (or bamboo's two blocks and its
 mosaic set), planks, stairs, slab, fence, fence gate, door, trapdoor, pressure plate, button and sign, with their
 items, 1.20's recipes, fuel times, flammability and ore names (`logWood`, `plankWood`, ...). Trails & Tales' cherry and
-bamboo, Tricky Trials' pale oak and Game Drops' poplar use it. These are the owner's blocks, not shared ones: see
-`docs/SHARED_BLOCKS.md` for blocks Core registers itself.
+bamboo, Tricky Trials' pale oak and Game Drops' poplar use it. These are the owner's blocks, not ones Core
+registers itself.
 
 ```java
 public static final WoodKind CHERRY = new WoodKind(MOD_ID, "cherry", "cherry_wood", MapColor.PINK, MapColor.GRAY);
@@ -1863,7 +1865,7 @@ public static final WoodKind POPLAR = new WoodKind(MOD_ID, "poplar", MapColor.SI
 
 set = WoodSet.tree(CHERRY).waterloggable().sign(SignTile.class, SignTile::new).build(Content.WOOD);
 set.registerBlocks(blocks); set.registerItems(items); set.registerRecipes(recipes);
-AxeStripping.add(set.stripping());                    // the owner's own stripping handler
+MyAxeStripping.add(set.stripping());                  // a class of your own, not Core's: strips logs with an axe
 ClientRegistry.bindTileEntitySpecialRenderer(SignTile.class, new WoodSignRenderer());
 ```
 
@@ -2157,7 +2159,7 @@ IAttributeInstance hp = CoreAttributes.byName(entity, "minecraft:max_health"); /
     with a UUID made from it) or a UUID. Setting `commands.attribute`.
 *   Not covered: the shadow and third-person camera distance at a scale, today's push out of walls after growing, and
     slow blocks other than soul sand.
-*   Patches PA1-PA10 (`asm/AttributesTransformer`, docs/PATCHES.md).
+*   Patches PA1-PA10 (`asm/AttributesTransformer`).
 ## Data attachments (`attachment.*`, 1.6.0)
 
 Typed data on entities (players too), tile entities, chunks and worlds, in the spirit of NeoForge's data
@@ -2272,7 +2274,7 @@ User guide: DATA_PACKS.md.
   `damage` or `damage_protection`.
 - `enchantment.FunctionRunner.set(runner)`: what runs an effect's `run_function` (1.12.2's function manager until the
   command engine). `EffectConditions.setItemTest(test)`: the item predicate requirements use.
-- `structure.StructureOverrides` (W1, patch P160): vanilla ids a pack's jigsaw structure replaces (`replaced()`) or
+- `structure.StructureOverrides` (patch P160): vanilla ids a pack's jigsaw structure replaces (`replaced()`) or
   its vanilla set removes (`removed()`). P160 wraps every `MapGenStructure`'s `canSpawnStructureAtCoords` and
   `getNearestStructurePos`, so 1.12.2's and every backport's generator stops starting a replaced id in chunks made
   under the pack and `getNearestStructurePos` finds the pack's. Core names a generator's starts by its structure name

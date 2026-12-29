@@ -7,6 +7,8 @@ Each conversion is a list of copies (source texture, source rect, flip, destinat
 verify() rebuilds 1.14.4's chests from 1.15.2's and requires an exact match.
 """
 import io
+import os
+import sys
 import zipfile
 
 from PIL import Image, ImageOps
@@ -141,4 +143,6 @@ def lines(more=None, sheets=None):
 
 
 if __name__ == '__main__':
-    print(verify('G:/MCDownloads/client-1.14.4/client.jar', 'G:/MCDownloads/client-1.15.2/client.jar') or 'exact')
+    sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    from minecraft_files import jar
+    print(verify(jar('1.14.4'), jar('1.15.2')) or 'exact')

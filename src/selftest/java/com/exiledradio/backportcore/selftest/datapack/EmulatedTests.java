@@ -233,6 +233,41 @@ public final class EmulatedTests {
             check("emulated: dialog as chat for clients without Core", chat.size() == 3 && "Welcome".equals(chat.get(1).getUnformattedText())
                     && chat.get(2).getSiblings().get(0).getStyle().getClickEvent() != null, chat);
             AtomicReference<String> got = new AtomicReference<String>();
+            // The host's own game shares the server's packs, but has a screen as any player with Core; a player without Core gets chat.
+            for (boolean local : new boolean[] {true, false}) {
+                List<net.minecraft.network.Packet<?>> sent = new java.util.ArrayList<net.minecraft.network.Packet<?>>();
+                net.minecraft.network.NetworkManager line = new net.minecraft.network.NetworkManager(net.minecraft.network.EnumPacketDirection.SERVERBOUND) {
+                    private final io.netty.channel.Channel channel = new io.netty.channel.embedded.EmbeddedChannel(new io.netty.channel.ChannelInboundHandlerAdapter());
+
+                    @Override
+                    public io.netty.channel.Channel channel() {
+                        return channel;
+                    }
+
+                    @Override
+                    public boolean isLocalChannel() {
+                        return local;
+                    }
+
+                    @Override
+                    public void sendPacket(net.minecraft.network.Packet<?> packet) {
+                        sent.add(packet);
+                    }
+                };
+                net.minecraftforge.common.util.FakePlayer p = new net.minecraftforge.common.util.FakePlayer((net.minecraft.world.WorldServer) world,
+                        new com.mojang.authlib.GameProfile(java.util.UUID.randomUUID(), local ? "BcstHost" : "BcstPlain")) {
+                    @Override
+                    public void sendMessage(ITextComponent text) {
+                        sent.add(new net.minecraft.network.play.server.SPacketChat(text));
+                    }
+                };
+                p.connection = new net.minecraft.network.NetHandlerPlayServer(world.getMinecraftServer(), line, p);
+                int screen = Dialogs.sentScreen;
+                int inChat = Dialogs.sentChat;
+                Dialogs.show(p, Dialogs.parse("bcst:hello"));
+                check(local ? "emulated: the host of a local game gets the dialog's screen" : "emulated: a player without Core gets the dialog as chat",
+                        Dialogs.sentScreen - screen == (local ? 1 : 0) && Dialogs.sentChat - inChat == (local ? 0 : 1) && sent.isEmpty() == local, sent.size());
+            }
             Dialogs.onCustom((player, message) -> got.set(message.id + " " + message.payload));
             Dialogs.custom(null, new Dialogs.Custom("bcst:pressed", "{\"name\":\"Alex\"}"));
             check("emulated: custom action reaches listeners", "bcst:pressed {\"name\":\"Alex\"}".equals(got.get()), got.get());

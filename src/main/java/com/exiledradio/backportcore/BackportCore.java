@@ -22,6 +22,7 @@ import com.exiledradio.backportcore.client.SpawnEggModels;
 import com.exiledradio.backportcore.client.modernpacks.ModernModels;
 import com.exiledradio.backportcore.client.modernpacks.ModernNamesPack;
 import com.exiledradio.backportcore.client.modernpacks.ModernPacks;
+import com.exiledradio.backportcore.client.modernpacks.PackSounds;
 import com.exiledradio.backportcore.command.ModernCommands;
 import com.exiledradio.backportcore.command.SeedCommand;
 import com.exiledradio.backportcore.command.swing.Swings;
@@ -481,6 +482,7 @@ public final class BackportCore {
         ClientSwings.init();
         PostEffectsClient.init();
         JukeboxClient.init();
+        PackSounds.init();
         SpawnerPick.init();
     }
 
