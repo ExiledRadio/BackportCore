@@ -27,6 +27,8 @@
 *   No "P111 ... patch skipped" warning in a dedicated server's log: the method it changes only draws, and a server has none.
 *   Players with Forge and without Core read Core's messages in words, not as keys (`commands.dialog.show.single`), and a dialog in chat has the
     text beside its items too.
+*   Fixed: two dialogs that lead to each other (a menu, its page and Back) closed after four steps: dialogs are written into the one sent only
+    four deep. Those still named below that go along in a table (`Dialogs.withNamed`).
 *   ReplayMod: a replay pauses and changes speed again (broken since 1.4.4, issue 14). `ClientTicks.syncTimer` put the game timer back to
     50 ms on every frame; it now sets it only when the server's tick rate changes.
 *   The music toast shows for every track the backports play: 26 of them had no name in the language files, and a track without a name got
