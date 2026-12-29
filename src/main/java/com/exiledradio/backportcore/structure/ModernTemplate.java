@@ -1,8 +1,6 @@
 package com.exiledradio.backportcore.structure;
 
-import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.component.Nbt;
-import com.exiledradio.backportcore.entity.HangingRules;
 import com.exiledradio.backportcore.mcfunction.nbt.EntityNbt;
 import com.exiledradio.backportcore.supply.tile.ModernTileData;
 import com.exiledradio.backportcore.util.BlockStates;
@@ -16,15 +14,11 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityHanging;
-import net.minecraft.entity.EntityList;
 import net.minecraft.entity.EntityLiving;
 import net.minecraft.init.Blocks;
 import net.minecraft.inventory.IInventory;
-import net.minecraft.nbt.CompressedStreamTools;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTTagCompound;
-import net.minecraft.nbt.NBTTagDouble;
 import net.minecraft.nbt.NBTTagList;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.tileentity.TileEntityChest;
@@ -41,21 +35,13 @@ import net.minecraft.world.gen.structure.StructureBoundingBox;
 import net.minecraftforge.common.util.Constants;
 
 import javax.annotation.Nullable;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.NoSuchElementException;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.BiConsumer;
@@ -91,147 +77,81 @@ import java.util.function.BiConsumer;
  */
 public final class ModernTemplate {
 
-    /** How many blocks the loaded templates may have together: about a tenth of the memory the game may use. */
-    private static final long MOST_BLOCKS = Math.max(1000000L, Runtime.getRuntime().maxMemory() / 1000L);
-    /** The loaded ones, the one asked for longest ago first; it is let go when they have too many blocks together. */
-    private static final Map<ResourceLocation, ModernTemplate> CACHE = new LinkedHashMap<ResourceLocation, ModernTemplate>(64, 0.75F, true);
-    private static long blocksLoaded;
-    /** What laying out a structure needs of each template, kept. */
-    private static final Map<ResourceLocation, Frame> FRAMES = new HashMap<ResourceLocation, Frame>();
-    /** Templates read from the world's own files, or missing from every jar: read again by the next Generate. */
-    private static final Set<ResourceLocation> FROM_WORLD = new LinkedHashSet<ResourceLocation>();
-
     /** 1.13's first data version (17w47a): the Flattening. Files below it use 1.12.2's names. */
-    private static final int FLATTENING = 1451;
+    static final int FLATTENING = 1451;
 
     private final ResourceLocation id;
     private final int dataVersion;
-    private final BlockPos size;
+    final BlockPos size;
     /** Palettes: for each, the name and properties of every entry. */
     private final List<String[]> names = new ArrayList<String[]>();
     private final List<List<Map<String, String>>> props = new ArrayList<List<Map<String, String>>>();
-    private final PackedBlocks blocks = new PackedBlocks();
+    final PackedBlocks blocks = new PackedBlocks();
     private final List<EntityEntry> entities = new ArrayList<EntityEntry>();
     private final List<DataMarker> markers = new ArrayList<DataMarker>();
-    private final List<Jigsaw> jigsaws = new ArrayList<Jigsaw>();
+    final List<Jigsaw> jigsaws = new ArrayList<Jigsaw>();
     /** Per palette, its entries resolved; filled on first placement. */
     @Nullable
     private ModernPalette.Resolved[][] resolved;
+    @Nullable
+    private volatile Ordered[][] ordered;
 
-    /** A template without its blocks: how large it is and where another piece may join on. */
-    static final class Frame {
-        final BlockPos size;
-        /** As today's StructureTemplate keeps blocks with data: by y, then x, then z. */
-        final List<Jigsaw> jigsaws;
+    ModernTemplate(ResourceLocation id, NBTTagCompound tag) {
+        this.id = id;
+        this.dataVersion = tag.getInteger("DataVersion");
+        NBTTagList sizeTag = tag.getTagList("size", Constants.NBT.TAG_INT);
+        this.size = sizeTag.tagCount() == 3
+                ? new BlockPos(sizeTag.getIntAt(0), sizeTag.getIntAt(1), sizeTag.getIntAt(2)) : BlockPos.ORIGIN;
 
-        Frame(ModernTemplate t) {
-            this.size = t.size;
-            List<Jigsaw> sorted = new ArrayList<Jigsaw>(t.jigsaws);
-            sorted.sort(Comparator.<Jigsaw>comparingInt(j -> j.pos.getY()).thenComparingInt(j -> j.pos.getX()).thenComparingInt(j -> j.pos.getZ()));
-            this.jigsaws = Collections.unmodifiableList(sorted);
-        }
-
-        StructureBoundingBox box(BlockPos origin, TemplatePlacement placement) {
-            return boundingBox(this.size, origin, placement);
-        }
-    }
-
-    /** @return the frame of a template, reading its file only the first time */
-    static Frame frame(ResourceLocation id) {
-        synchronized (CACHE) {
-            Frame known = FRAMES.get(id);
-            if (known != null) {
-                return known;
-            }
-        }
-        Frame out = new Frame(load(id));
-        synchronized (CACHE) {
-            FRAMES.put(id, out);
-        }
-        return out;
-    }
-
-    /** Lets go of the templates asked for longest ago, never of the last one. Call with the lock of {@link #CACHE}. */
-    private static void makeRoom() {
-        Iterator<ModernTemplate> it = CACHE.values().iterator();
-        while (blocksLoaded > MOST_BLOCKS && CACHE.size() > 1 && it.hasNext()) {
-            blocksLoaded -= it.next().blocks.size();
-            it.remove();
-        }
-    }
-
-    private static final class Entry {
-        final BlockPos pos;
-        final int state;
-        @Nullable
-        final NBTTagCompound nbt;
-
-        Entry(BlockPos pos, int state, @Nullable NBTTagCompound nbt) {
-            this.pos = pos;
-            this.state = state;
-            this.nbt = nbt;
-        }
-    }
-
-    /**
-     * The file's blocks in its order, 12 bytes each, and those with data apart: as objects they took 50, and a pack can
-     * have tens of millions.
-     */
-    private static final class PackedBlocks implements Iterable<Entry> {
-        private long[] positions = new long[16];
-        private int[] states = new int[16];
-        private final Map<Integer, NBTTagCompound> data = new HashMap<Integer, NBTTagCompound>();
-        private int size;
-
-        void add(BlockPos pos, int state, @Nullable NBTTagCompound nbt) {
-            if (this.size == this.states.length) {
-                resize(this.size * 2);
-            }
-            this.positions[this.size] = pos.toLong();
-            this.states[this.size] = state;
-            if (nbt != null) {
-                this.data.put(this.size, nbt);
-            }
-            this.size++;
-        }
-
-        private void resize(int length) {
-            this.positions = Arrays.copyOf(this.positions, length);
-            this.states = Arrays.copyOf(this.states, length);
-        }
-
-        /** The last block is in. */
-        void trim() {
-            resize(Math.max(1, this.size));
-        }
-
-        int size() {
-            return this.size;
-        }
-
-        boolean isEmpty() {
-            return this.size == 0;
-        }
-
-        @Override
-        public Iterator<Entry> iterator() {
-            return new Iterator<Entry>() {
-                private int at;
-
-                @Override
-                public boolean hasNext() {
-                    return this.at < PackedBlocks.this.size;
+        if (tag.hasKey("palettes", Constants.NBT.TAG_LIST)) {
+            NBTTagList palettes = tag.getTagList("palettes", Constants.NBT.TAG_LIST);
+            for (int i = 0; i < palettes.tagCount(); i++) {
+                NBTBase palette = palettes.get(i);
+                if (palette instanceof NBTTagList) {
+                    readPalette((NBTTagList) palette);
                 }
+            }
+        } else {
+            readPalette(tag.getTagList("palette", Constants.NBT.TAG_COMPOUND));
+        }
 
-                @Override
-                public Entry next() {
-                    if (this.at >= PackedBlocks.this.size) {
-                        throw new NoSuchElementException();
-                    }
-                    int i = this.at++;
-                    return new Entry(BlockPos.fromLong(PackedBlocks.this.positions[i]), PackedBlocks.this.states[i], PackedBlocks.this.data.get(i));
+        NBTTagList blockList = tag.getTagList("blocks", Constants.NBT.TAG_COMPOUND);
+        String[] first = this.names.isEmpty() ? new String[0] : this.names.get(0);
+        for (int i = 0; i < blockList.tagCount(); i++) {
+            NBTTagCompound b = blockList.getCompoundTagAt(i);
+            NBTTagList p = b.getTagList("pos", Constants.NBT.TAG_INT);
+            BlockPos pos = new BlockPos(p.getIntAt(0), p.getIntAt(1), p.getIntAt(2));
+            int state = b.getInteger("state");
+            NBTTagCompound nbt = b.hasKey("nbt", Constants.NBT.TAG_COMPOUND) ? b.getCompoundTag("nbt") : null;
+            String name = state >= 0 && state < first.length ? first[state] : "minecraft:air";
+            if ("minecraft:structure_void".equals(name)) {
+                continue;
+            }
+            if ("minecraft:structure_block".equals(name)) {
+                if (nbt != null && "DATA".equalsIgnoreCase(nbt.getString("mode"))) {
+                    this.markers.add(new DataMarker(pos, nbt.getString("metadata")));
                 }
-            };
+                continue;
+            }
+            if (isJigsaw(name)) {
+                this.jigsaws.add(jigsaw(pos, this.props.get(0).get(state), nbt));
+                continue;
+            }
+            this.blocks.add(pos, state, nbt);
+        }
+        this.blocks.trim();
+
+        NBTTagList entityList = tag.getTagList("entities", Constants.NBT.TAG_COMPOUND);
+        for (int i = 0; i < entityList.tagCount(); i++) {
+            NBTTagCompound e = entityList.getCompoundTagAt(i);
+            NBTTagList p = e.getTagList("pos", Constants.NBT.TAG_DOUBLE);
+            NBTTagList bp = e.getTagList("blockPos", Constants.NBT.TAG_INT);
+            if (p.tagCount() != 3 || !e.hasKey("nbt", Constants.NBT.TAG_COMPOUND)) {
+                continue;
+            }
+            Vec3d pos = new Vec3d(p.getDoubleAt(0), p.getDoubleAt(1), p.getDoubleAt(2));
+            BlockPos blockPos = bp.tagCount() == 3 ? new BlockPos(bp.getIntAt(0), bp.getIntAt(1), bp.getIntAt(2)) : new BlockPos(pos);
+            this.entities.add(new EntityEntry(pos, blockPos, e.getCompoundTag("nbt")));
         }
     }
 
@@ -293,65 +213,6 @@ public final class ModernTemplate {
         }
     }
 
-    private ModernTemplate(ResourceLocation id, NBTTagCompound tag) {
-        this.id = id;
-        this.dataVersion = tag.getInteger("DataVersion");
-        NBTTagList sizeTag = tag.getTagList("size", Constants.NBT.TAG_INT);
-        this.size = sizeTag.tagCount() == 3
-                ? new BlockPos(sizeTag.getIntAt(0), sizeTag.getIntAt(1), sizeTag.getIntAt(2)) : BlockPos.ORIGIN;
-
-        if (tag.hasKey("palettes", Constants.NBT.TAG_LIST)) {
-            NBTTagList palettes = tag.getTagList("palettes", Constants.NBT.TAG_LIST);
-            for (int i = 0; i < palettes.tagCount(); i++) {
-                NBTBase palette = palettes.get(i);
-                if (palette instanceof NBTTagList) {
-                    readPalette((NBTTagList) palette);
-                }
-            }
-        } else {
-            readPalette(tag.getTagList("palette", Constants.NBT.TAG_COMPOUND));
-        }
-
-        NBTTagList blockList = tag.getTagList("blocks", Constants.NBT.TAG_COMPOUND);
-        String[] first = this.names.isEmpty() ? new String[0] : this.names.get(0);
-        for (int i = 0; i < blockList.tagCount(); i++) {
-            NBTTagCompound b = blockList.getCompoundTagAt(i);
-            NBTTagList p = b.getTagList("pos", Constants.NBT.TAG_INT);
-            BlockPos pos = new BlockPos(p.getIntAt(0), p.getIntAt(1), p.getIntAt(2));
-            int state = b.getInteger("state");
-            NBTTagCompound nbt = b.hasKey("nbt", Constants.NBT.TAG_COMPOUND) ? b.getCompoundTag("nbt") : null;
-            String name = state >= 0 && state < first.length ? first[state] : "minecraft:air";
-            if ("minecraft:structure_void".equals(name)) {
-                continue;
-            }
-            if ("minecraft:structure_block".equals(name)) {
-                if (nbt != null && "DATA".equalsIgnoreCase(nbt.getString("mode"))) {
-                    this.markers.add(new DataMarker(pos, nbt.getString("metadata")));
-                }
-                continue;
-            }
-            if (isJigsaw(name)) {
-                this.jigsaws.add(jigsaw(pos, this.props.get(0).get(state), nbt));
-                continue;
-            }
-            this.blocks.add(pos, state, nbt);
-        }
-        this.blocks.trim();
-
-        NBTTagList entityList = tag.getTagList("entities", Constants.NBT.TAG_COMPOUND);
-        for (int i = 0; i < entityList.tagCount(); i++) {
-            NBTTagCompound e = entityList.getCompoundTagAt(i);
-            NBTTagList p = e.getTagList("pos", Constants.NBT.TAG_DOUBLE);
-            NBTTagList bp = e.getTagList("blockPos", Constants.NBT.TAG_INT);
-            if (p.tagCount() != 3 || !e.hasKey("nbt", Constants.NBT.TAG_COMPOUND)) {
-                continue;
-            }
-            Vec3d pos = new Vec3d(p.getDoubleAt(0), p.getDoubleAt(1), p.getDoubleAt(2));
-            BlockPos blockPos = bp.tagCount() == 3 ? new BlockPos(bp.getIntAt(0), bp.getIntAt(1), bp.getIntAt(2)) : new BlockPos(pos);
-            this.entities.add(new EntityEntry(pos, blockPos, e.getCompoundTag("nbt")));
-        }
-    }
-
     private void readPalette(NBTTagList list) {
         String[] palNames = new String[list.tagCount()];
         List<Map<String, String>> palProps = new ArrayList<Map<String, String>>(list.tagCount());
@@ -396,8 +257,6 @@ public final class ModernTemplate {
                 n.getInteger("placement_priority"), n.getInteger("selection_priority"));
     }
 
-    // ---- loading
-
     /**
      * @param id {@code yourmod:shipwreck/rightsideup_full}, read from
      *           {@code assets/yourmod/structures/shipwreck/rightsideup_full.nbt} (or today's folder name,
@@ -406,61 +265,7 @@ public final class ModernTemplate {
      * @return the template; an empty one, logged, if the file is missing or unreadable
      */
     public static ModernTemplate load(ResourceLocation id) {
-        synchronized (CACHE) {
-            ModernTemplate known = CACHE.get(id);
-            if (known != null) {
-                return known;
-            }
-        }
-        boolean[] fromWorld = {false};
-        NBTTagCompound tag = file(id, fromWorld);
-        ModernTemplate template;
-        if (tag == null) {
-            BackportCore.LOGGER.error("Structure {} is missing; it will be left out.", id);
-            template = new ModernTemplate(id, new NBTTagCompound());
-            fromWorld[0] = true;
-        } else {
-            template = read(id, tag);
-        }
-        synchronized (CACHE) {
-            ModernTemplate before = CACHE.put(id, template);
-            blocksLoaded += template.blocks.size() - (before == null ? 0 : before.blocks.size());
-            makeRoom();
-            if (fromWorld[0]) {
-                FROM_WORLD.add(id);
-            }
-        }
-        return template;
-    }
-
-    /** The file {@link #load} reads, or null. @param fromWorld set when it is one of the open world's own */
-    @Nullable
-    private static NBTTagCompound file(ResourceLocation id, boolean[] fromWorld) {
-        for (String place : new String[] {"/assets/%s/structures/", "/assets/%s/structure/", "data/%s/structure/", "data/%s/structures/"}) {
-            String path = String.format(place, id.getNamespace()) + id.getPath() + ".nbt";
-            // Today's datapack layout (data/) is read from a jar or a structure pack (DataPacks).
-            InputStream in = path.startsWith("/") ? ModernTemplate.class.getResourceAsStream(path) : DataPacks.open(path);
-            if (in == null) {
-                continue;
-            }
-            try (InputStream closed = in) {
-                return CompressedStreamTools.readCompressed(closed);
-            } catch (Exception e) {
-                BackportCore.LOGGER.error("Could not read structure file {}.", path, e);
-            }
-            break;
-        }
-        // A template saved in this world (a 1.12.2 structure block, a world data pack): read for a jigsaw block.
-        File file = WorldFiles.template(id);
-        if (file != null) {
-            try (InputStream in = new FileInputStream(file)) {
-                fromWorld[0] = true;
-                return CompressedStreamTools.readCompressed(in);
-            } catch (Exception e) {
-                BackportCore.LOGGER.error("Could not read structure file {}.", file, e);
-            }
-        }
-        return null;
+        return TemplateFiles.load(id);
     }
 
     /**
@@ -471,7 +276,7 @@ public final class ModernTemplate {
      */
     @Nullable
     public static JsonObject today(ResourceLocation id) {
-        NBTTagCompound tag = file(id, new boolean[1]);
+        NBTTagCompound tag = TemplateFiles.file(id, new boolean[1]);
         if (tag == null) {
             return null;
         }
@@ -557,8 +362,6 @@ public final class ModernTemplate {
         return new ModernTemplate(id, tag);
     }
 
-    // ---- what the file holds
-
     public ResourceLocation id() {
         return this.id;
     }
@@ -617,7 +420,7 @@ public final class ModernTemplate {
      */
     @Nullable
     public TemplateBlock blockAt(BlockPos local, int palette) {
-        for (Entry entry : this.blocks) {
+        for (PackedBlocks.Entry entry : this.blocks) {
             if (entry.pos.equals(local)) {
                 return block(entry, Math.min(Math.max(palette, 0), palettes() - 1));
             }
@@ -631,12 +434,10 @@ public final class ModernTemplate {
      */
     public void forEachBlock(int palette, BiConsumer<BlockPos, TemplateBlock> action) {
         int p = Math.min(Math.max(palette, 0), palettes() - 1);
-        for (Entry entry : this.blocks) {
+        for (PackedBlocks.Entry entry : this.blocks) {
             action.accept(entry.pos, block(entry, p));
         }
     }
-
-    // ---- geometry: today's StructureTemplate.transform
 
     /** @return where a template position ends up, relative to the origin */
     public static BlockPos transform(BlockPos local, Mirror mirror, Rotation rotation, BlockPos pivot) {
@@ -708,7 +509,7 @@ public final class ModernTemplate {
         return boundingBox(this.size, origin, placement);
     }
 
-    private static StructureBoundingBox boundingBox(BlockPos size, BlockPos origin, TemplatePlacement placement) {
+    static StructureBoundingBox boundingBox(BlockPos size, BlockPos origin, TemplatePlacement placement) {
         if (size.getX() <= 0 || size.getY() <= 0 || size.getZ() <= 0) {
             return new StructureBoundingBox(origin, origin);
         }
@@ -716,8 +517,6 @@ public final class ModernTemplate {
         BlockPos b = worldPos(origin, size.add(-1, -1, -1), placement);
         return new StructureBoundingBox(a, b);
     }
-
-    // ---- placing
 
     /**
      * Places the template, or the part of it inside the placement's clip.
@@ -740,7 +539,7 @@ public final class ModernTemplate {
         // No block placed here drops an item: a torch placed before its wall would otherwise pop off as one.
         world.restoringBlockSnapshots = true;
         try {
-            for (Entry entry : this.blocks) {
+            for (PackedBlocks.Entry entry : this.blocks) {
                 BlockPos pos = worldPos(origin, entry.pos, placement);
                 // Gravity moves a block up or down only: the column decides first, so no other chunk is read.
                 if (clip != null && (pos.getX() < clip.minX || pos.getX() > clip.maxX || pos.getZ() < clip.minZ || pos.getZ() > clip.maxZ)) {
@@ -796,19 +595,16 @@ public final class ModernTemplate {
     private static final class Ordered {
         final BlockPos local;
         @Nullable
-        final Entry entry;
+        final PackedBlocks.Entry entry;
         @Nullable
         final Jigsaw jigsaw;
 
-        Ordered(BlockPos local, @Nullable Entry entry, @Nullable Jigsaw jigsaw) {
+        Ordered(BlockPos local, @Nullable PackedBlocks.Entry entry, @Nullable Jigsaw jigsaw) {
             this.local = local;
             this.entry = entry;
             this.jigsaw = jigsaw;
         }
     }
-
-    @Nullable
-    private volatile Ordered[][] ordered;
 
     /** Today's {@code buildInfoList}: full blocks, then the others, then those with data; each by y, x, z. */
     private Ordered[] ordered(int palette) {
@@ -824,7 +620,7 @@ public final class ModernTemplate {
         List<Ordered> full = new ArrayList<Ordered>();
         List<Ordered> other = new ArrayList<Ordered>();
         List<Ordered> data = new ArrayList<Ordered>();
-        for (Entry e : this.blocks) {
+        for (PackedBlocks.Entry e : this.blocks) {
             IBlockState state = e.nbt != null ? null : block(e, palette).state();
             (e.nbt != null ? data : state == null || state.isFullCube() ? full : other).add(new Ordered(e.pos, e, null));
         }
@@ -842,14 +638,6 @@ public final class ModernTemplate {
         all[palette] = known;
         return known;
     }
-
-    /** Water a piece was placed into: today's {@code lockedFluids} and {@code toFill}. */
-    private static final class Water {
-        final Set<BlockPos> locked = new HashSet<BlockPos>();
-        final List<BlockPos> toFill = new ArrayList<BlockPos>();
-    }
-
-    private static final EnumFacing[] FLOWS_FROM = {EnumFacing.UP, EnumFacing.NORTH, EnumFacing.EAST, EnumFacing.SOUTH, EnumFacing.WEST};
 
     /**
      * 26.4's {@code StructureTemplate.placeInWorld} for a data pack's pool element: every block through the processors
@@ -891,7 +679,7 @@ public final class ModernTemplate {
             for (ModernProcessors.Step s : steps) {
                 s.finish(world, origin, all);
             }
-            Water water = placement.keepWater ? new Water() : null;
+            TemplateWater water = placement.keepWater ? new TemplateWater() : null;
             boolean restoring = world.restoringBlockSnapshots;
             world.restoringBlockSnapshots = true;
             try {
@@ -902,7 +690,7 @@ public final class ModernTemplate {
                     }
                 }
                 if (water != null) {
-                    fill(world, water, placement.flags);
+                    water.fill(world, placement.flags);
                 }
             } finally {
                 world.restoringBlockSnapshots = restoring;
@@ -912,26 +700,6 @@ public final class ModernTemplate {
             spawnAll(world, origin, placement);
         }
         return placed;
-    }
-
-    /** Blocks that can hold water take it from a source above or beside them, as long as any does. */
-    private static void fill(World world, Water water, int flags) {
-        boolean filled = true;
-        while (filled && !water.toFill.isEmpty()) {
-            filled = false;
-            for (Iterator<BlockPos> it = water.toFill.iterator(); it.hasNext(); ) {
-                BlockPos pos = it.next();
-                for (EnumFacing side : FLOWS_FROM) {
-                    BlockPos from = pos.offset(side);
-                    if (world.isBlockLoaded(from) && !water.locked.contains(from) && Waterlogging.hasWaterSource(world, from)) {
-                        Waterlogging.setWater(world, pos, true, flags);
-                        filled = true;
-                        it.remove();
-                        break;
-                    }
-                }
-            }
-        }
     }
 
     /** @return the jigsaw block itself, its data kept (today's {@code keepJigsaws}) */
@@ -976,7 +744,7 @@ public final class ModernTemplate {
         return "minecraft:jigsaw".equals(name) || "backportcore:jigsaw".equals(name);
     }
 
-    private TemplateBlock block(Entry entry, int palette) {
+    private TemplateBlock block(PackedBlocks.Entry entry, int palette) {
         ModernPalette.Resolved[][] all = resolved();
         int p = Math.min(palette, all.length - 1);
         String name = entry.state < this.names.get(p).length ? this.names.get(p)[entry.state] : "minecraft:air";
@@ -987,7 +755,7 @@ public final class ModernTemplate {
             name = Flattening.upgrade(ResourceIds.full(name), props, this.dataVersion);
         }
         ModernPalette.Resolved r = entry.state < all[p].length ? all[p][entry.state] : new ModernPalette.Resolved(null, null, false);
-        NBTTagCompound tile = merge(entry.nbt, r.tile);
+        NBTTagCompound tile = TemplateEntities.merge(entry.nbt, r.tile);
         return new TemplateBlock(name, new LinkedHashMap<String, String>(props), r.state, tile, r.water);
     }
 
@@ -1025,7 +793,7 @@ public final class ModernTemplate {
      * @param water the piece's water, for a data pack's piece: a source already there stays in a block that can hold
      *              it, whatever the block was. Null for the older placement, and for {@code ignore_waterlogging}
      */
-    private boolean set(World world, BlockPos pos, TemplateBlock b, TemplatePlacement placement, @Nullable Water water) {
+    private boolean set(World world, BlockPos pos, TemplateBlock b, TemplatePlacement placement, @Nullable TemplateWater water) {
         IBlockState base = b.state();
         if (base == null) {
             return false;
@@ -1082,7 +850,7 @@ public final class ModernTemplate {
                 if (this.dataVersion >= FLATTENING || this.dataVersion <= 0) {
                     BlockNbt.load(te, tile, null, this.dataVersion, false);
                 } else {
-                    fixItems(tile);
+                    TemplateEntities.fixItems(tile);
                     ModernTileData.upgrade(tile, te, this.dataVersion);
                     te.readFromNBT(tile);
                 }
@@ -1138,7 +906,7 @@ public final class ModernTemplate {
     }
 
     private void spawn(World world, NBTTagCompound original, Vec3d pos, BlockPos blockPos, TemplatePlacement placement) {
-        Entity entity = entity(world, original, pos, blockPos, placement.mirror, placement.rotation, this.dataVersion, String.valueOf(this.id));
+        Entity entity = TemplateEntities.entity(world, original, pos, blockPos, placement.mirror, placement.rotation, this.dataVersion, String.valueOf(this.id));
         if (entity == null) {
             return;
         }
@@ -1159,96 +927,12 @@ public final class ModernTemplate {
      */
     @Nullable
     public static Entity entity(World world, NBTTagCompound original, Vec3d pos, BlockPos blockPos, Mirror mirror, Rotation rotation, int dataVersion, String from) {
-        NBTTagCompound nbt = original.copy();
-        NBTTagList list = new NBTTagList();
-        list.appendTag(new NBTTagDouble(pos.x));
-        list.appendTag(new NBTTagDouble(pos.y));
-        list.appendTag(new NBTTagDouble(pos.z));
-        nbt.setTag("Pos", list);
-        nbt.removeTag("UUIDMost");
-        nbt.removeTag("UUIDLeast");
-        nbt.removeTag("UUID");
-        if (nbt.hasKey("TileX") || nbt.hasKey("block_pos")) {
-            nbt.setInteger("TileX", blockPos.getX());
-            nbt.setInteger("TileY", blockPos.getY());
-            nbt.setInteger("TileZ", blockPos.getZ());
-        }
-        if (dataVersion >= FLATTENING || dataVersion <= 0) {
-            nbt = EntityNbt.toLegacyMob(nbt);
-        } else if (nbt.hasKey("id", Constants.NBT.TAG_STRING)) {
-            nbt.setString("id", ModernPalette.entity(nbt.getString("id")));
-        }
-        fixItems(nbt);
-        boolean hanging = HangingRules.handles(ResourceIds.full(original.getString("id")));
-        if (hanging) {
-            if (!nbt.hasKey("id", Constants.NBT.TAG_STRING)) {
-                return null;
-            }
-            // By the block it is in and the side it faces: its own position is on the edge of two blocks.
-            nbt.setInteger("TileX", blockPos.getX());
-            nbt.setInteger("TileY", blockPos.getY());
-            nbt.setInteger("TileZ", blockPos.getZ());
-            HangingRules.setFacing(nbt, rotation.rotate(
-                    mirror.mirror(HangingRules.facing(nbt))));
-        }
-        Entity entity;
-        try {
-            entity = EntityList.createEntityFromNBT(nbt, world);
-        } catch (RuntimeException e) {
-            BackportCore.LOGGER.warn("Structure {} has an entity 1.12.2 could not read: {}", from, nbt.getString("id"), e);
-            return null;
-        }
-        // A leash knot hangs too, and faces nowhere: 1.12.2 cannot turn it.
-        if (entity == null || hanging || entity instanceof EntityHanging) {
-            return entity;
-        }
-        float yaw = entity.getMirroredYaw(mirror);
-        yaw = yaw + (entity.rotationYaw - entity.getRotatedYaw(rotation));
-        entity.setLocationAndAngles(pos.x, pos.y, pos.z, yaw, entity.rotationPitch);
-        return entity;
+        return TemplateEntities.entity(world, original, pos, blockPos, mirror, rotation, dataVersion, from);
     }
 
     /** Gives a new block entity today's data: its items, signs, bees and mobs put as this game reads them. Since 1.9.0. */
     public static void fill(TileEntity te, NBTTagCompound tag, int dataVersion) {
-        fixItems(tag);
-        ModernTileData.upgrade(tag, te, dataVersion);
-        te.readFromNBT(tag);
-    }
-
-    /**
-     * Item stacks in tile and entity data: 1.20.5 renamed {@code Count} to {@code count}, and its stacks
-     * ({@code id}, {@code count}, {@code components}) are read as 1.12.2's ({@link ModernNbt#toLegacyStack}, since
-     * 1.6.0). Stacks of items 1.12.2 does not have come out empty, as any unknown item does.
-     */
-    private static void fixItems(NBTTagCompound tag) {
-        if (tag.hasKey("Items", Constants.NBT.TAG_LIST)) {
-            NBTTagList items = tag.getTagList("Items", Constants.NBT.TAG_COMPOUND);
-            for (int i = 0; i < items.tagCount(); i++) {
-                fixStack(items.getCompoundTagAt(i));
-            }
-        }
-        if (tag.hasKey("Item", Constants.NBT.TAG_COMPOUND)) {
-            fixStack(tag.getCompoundTag("Item"));
-        }
-    }
-
-    private static void fixStack(NBTTagCompound stack) {
-        // Today's id and components (1.13, 1.20.5) to 1.12.2's id, metadata and tag, as ModernExport writes them;
-        // then 1.20.5's count and slot and today's item names (ModernTileData).
-        ModernNbt.toLegacyStack(stack);
-        ModernTileData.stack(stack);
-    }
-
-    @Nullable
-    private static NBTTagCompound merge(@Nullable NBTTagCompound file, @Nullable NBTTagCompound extra) {
-        if (file == null && extra == null) {
-            return null;
-        }
-        NBTTagCompound out = file == null ? new NBTTagCompound() : file.copy();
-        if (extra != null) {
-            out.merge(extra);
-        }
-        return out;
+        TemplateEntities.fill(te, tag, dataVersion);
     }
 
     private ModernPalette.Resolved[][] resolved() {
@@ -1300,12 +984,7 @@ public final class ModernTemplate {
 
     /** Drops every loaded template, so a resource reload or a test reads files again. */
     public static void clearCache() {
-        synchronized (CACHE) {
-            CACHE.clear();
-            FRAMES.clear();
-            blocksLoaded = 0L;
-            FROM_WORLD.clear();
-        }
+        TemplateFiles.clearCache();
     }
 
     /**
@@ -1313,14 +992,6 @@ public final class ModernTemplate {
      * Generate sees structures saved since. Since 1.4.5.
      */
     public static void forgetWorldTemplates() {
-        synchronized (CACHE) {
-            for (ResourceLocation id : FROM_WORLD) {
-                ModernTemplate t = CACHE.remove(id);
-                blocksLoaded -= t == null ? 0 : t.blocks.size();
-                FRAMES.remove(id);
-            }
-            FROM_WORLD.clear();
-        }
-        JigsawPools.clearCache();
+        TemplateFiles.forgetWorldTemplates();
     }
 }

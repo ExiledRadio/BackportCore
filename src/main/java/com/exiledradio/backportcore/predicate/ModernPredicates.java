@@ -1,40 +1,29 @@
 package com.exiledradio.backportcore.predicate;
 
 import com.exiledradio.backportcore.BackportCore;
-import com.exiledradio.backportcore.advancement.AdventuringTime;
 import com.exiledradio.backportcore.boat.Boats;
 import com.exiledradio.backportcore.catalog.Catalog;
 import com.exiledradio.backportcore.catalog.Entry;
-import com.exiledradio.backportcore.datapack.PackFiles;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.datapack.registry.DamageTypes;
-import com.exiledradio.backportcore.locate.BiomeLocate;
 import com.exiledradio.backportcore.loot.ModernLoot;
-import com.exiledradio.backportcore.locate.StructureLocate;
 import com.exiledradio.backportcore.mcfunction.arg.Teams;
 import com.exiledradio.backportcore.mcfunction.nbt.EntityNbt;
 import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
-import com.exiledradio.backportcore.structure.DataTags;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.tag.EntityTypeTag;
 import com.exiledradio.backportcore.tag.Tags;
 import com.exiledradio.backportcore.util.ResourceIds;
-import com.exiledradio.backportcore.waterlog.Waterlogging;
-import com.exiledradio.backportcore.worldgen.pack.host.PackDimension;
-import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonPrimitive;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.advancements.AdvancementProgress;
 import net.minecraft.advancements.CriterionProgress;
-import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
-import net.minecraft.block.material.Material;
 import net.minecraft.command.CommandBase;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLiving;
@@ -62,16 +51,11 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.GameType;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldServer;
-import net.minecraft.world.biome.Biome;
 import net.minecraftforge.fml.common.registry.EntityEntry;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -90,11 +74,11 @@ import java.util.WeakHashMap;
 public final class ModernPredicates {
 
     private static final Set<String> REPORTED = Collections.synchronizedSet(new HashSet<String>());
+    /** The entities each lightning bolt struck, while it lives (kept by {@link com.exiledradio.backportcore.advancement.ModernTriggers}). */
+    public static final Map<Entity, Set<Entity>> STRUCK = Collections.synchronizedMap(new WeakHashMap<Entity, Set<Entity>>());
 
     private ModernPredicates() {
     }
-
-    // ---- entities
 
     /**
      * @param p      today's entity predicate (an object), or 1.20's list of loot conditions on {@code this}
@@ -148,11 +132,11 @@ public final class ModernPredicates {
             case "entity_type": // as Blaze and Cave's packs write it
                 return type(v, entity);
             case "location":
-                return location(v.getAsJsonObject(), entity.world, new BlockPos(entity), format);
+                return LocationPredicates.location(v.getAsJsonObject(), entity.world, new BlockPos(entity), format);
             case "stepping_on":
-                return location(v.getAsJsonObject(), entity.world, new BlockPos(entity.posX, entity.posY - 0.5E-5, entity.posZ).down(), format);
+                return LocationPredicates.location(v.getAsJsonObject(), entity.world, new BlockPos(entity.posX, entity.posY - 0.5E-5, entity.posZ).down(), format);
             case "movement_affected_by":
-                return location(v.getAsJsonObject(), entity.world, new BlockPos(entity.posX, entity.posY - 0.500001, entity.posZ), format);
+                return LocationPredicates.location(v.getAsJsonObject(), entity.world, new BlockPos(entity.posX, entity.posY - 0.500001, entity.posZ), format);
             case "movement":
                 return EntityTests.movement(v.getAsJsonObject(), entity);
             case "periodic_tick":
@@ -413,8 +397,6 @@ public final class ModernPredicates {
         return true;
     }
 
-    // ---- damage sources
-
     /**
      * A damage source predicate: 1.13-1.19.3's flags ({@code is_projectile}, {@code bypasses_armor}, ...), 1.19.4's
      * {@code tags} of damage types, {@code is_direct}, and the direct and source entities. Since 1.9.0.
@@ -502,81 +484,9 @@ public final class ModernPredicates {
         }
     }
 
-    // ---- locations
-
     /** A location predicate at a position. */
     public static boolean location(JsonObject p, World world, BlockPos pos, @Nullable PackFormat format) {
-        for (Map.Entry<String, JsonElement> e : p.entrySet()) {
-            JsonElement v = e.getValue();
-            switch (e.getKey()) {
-                case "position": {
-                    JsonObject o = v.getAsJsonObject();
-                    if (o.has("x") && !within(o.get("x"), pos.getX() + 0.5F) || o.has("y") && !within(o.get("y"), pos.getY())
-                            || o.has("z") && !within(o.get("z"), pos.getZ() + 0.5F)) {
-                        return false;
-                    }
-                    break;
-                }
-                case "biome":
-                case "biomes":
-                    if (!biome(v, world, pos)) {
-                        return false;
-                    }
-                    break;
-                case "feature":
-                case "structure":
-                case "structures":
-                    if (!structure(v, world, pos)) {
-                        return false;
-                    }
-                    break;
-                case "dimension":
-                    if (!dimension(v.getAsString()).equals(world.provider.getDimensionType().getName())) {
-                        return false;
-                    }
-                    break;
-                case "light":
-                    if (!within(v.getAsJsonObject().get("light"), world.getLightFromNeighbors(pos))) {
-                        return false;
-                    }
-                    break;
-                case "can_see_sky":
-                    if (world.canSeeSky(pos) != v.getAsBoolean()) {
-                        return false;
-                    }
-                    break;
-                case "block":
-                    if (!block(v.getAsJsonObject(), world.getBlockState(pos), format)) {
-                        return false;
-                    }
-                    break;
-                case "fluid":
-                    if (!fluid(v.getAsJsonObject(), world, pos)) {
-                        return false;
-                    }
-                    break;
-                case "smokey":
-                    if (smokey(world, pos) != v.getAsBoolean()) {
-                        return false;
-                    }
-                    break;
-                default:
-                    return unread("location test " + e.getKey());
-            }
-        }
-        return true;
-    }
-
-    private static boolean biome(JsonElement v, World world, BlockPos pos) {
-        if (v.isJsonArray()) {
-            for (JsonElement e : v.getAsJsonArray()) {
-                if (biome(e, world, pos)) {
-                    return true;
-                }
-            }
-            return false;
-        }
-        return biomeIs(v.getAsString(), world, pos);
+        return LocationPredicates.location(p, world, pos, format);
     }
 
     /**
@@ -584,124 +494,7 @@ public final class ModernPredicates {
      * @return true when the block is in it: an underground biome or a modern world's biome at that height, else the column's
      */
     public static boolean biomeIs(String want, World world, BlockPos pos) {
-        String here = AdventuringTime.standingIn(world, pos);
-        if (want.startsWith("#")) {
-            return DataTags.members("worldgen/biome", ResourceIds.full(want.substring(1))).contains(here)
-                    || Tags.biome(want.substring(1)).contains(world.getBiome(pos)) && columnOnly(world, pos, here);
-        }
-        ResourceLocation name = world.getBiome(pos).getRegistryName();
-        return ResourceIds.full(want).equals(here) || name != null && ResourceIds.full(want).equals(name.toString()) && columnOnly(world, pos, here);
-    }
-
-    /** True when the column's own biome is what the block is in, not a cave biome below it. */
-    private static boolean columnOnly(World world, BlockPos pos, String here) {
-        return here == null || here.equals(BiomeLocate.id(world.getBiome(pos)));
-    }
-
-    private static boolean structure(JsonElement v, World world, BlockPos pos) {
-        if (!(world instanceof WorldServer)) {
-            return false;
-        }
-        if (v.isJsonArray()) {
-            for (JsonElement e : v.getAsJsonArray()) {
-                if (structure(e, world, pos)) {
-                    return true;
-                }
-            }
-            return false;
-        }
-        String id = v.getAsString();
-        if (id.startsWith("#")) {
-            Set<String> members = structureTag(id.substring(1), new HashSet<String>());
-            if (members.isEmpty()) {
-                return unread("structure tag " + id);
-            }
-            boolean testable = false;
-            for (String m : members) {
-                if (legacyStructure(m) != null || StructureLocate.isInside(world, m, pos) != null) {
-                    testable = true;
-                    if (structure(new JsonPrimitive(m), world, pos)) {
-                        return true;
-                    }
-                }
-            }
-            return !testable && unread("structure tag " + id);
-        }
-        Boolean here = StructureLocate.isInside(world, id, pos);
-        if (here != null) {
-            return here;
-        }
-        String name = legacyStructure(id);
-        if (name == null) {
-            return unread("structure " + id);
-        }
-        return ((WorldServer) world).getChunkProvider().isInsideStructure(world, name, pos);
-    }
-
-    /** 26.1's structure tags, for a pack that names one without its own file. */
-    private static final Map<String, String[]> STRUCTURE_TAGS = new HashMap<String, String[]>();
-
-    static {
-        STRUCTURE_TAGS.put("minecraft:village", new String[] {"minecraft:village_plains", "minecraft:village_desert", "minecraft:village_savanna",
-                "minecraft:village_snowy", "minecraft:village_taiga"});
-        STRUCTURE_TAGS.put("minecraft:mineshaft", new String[] {"minecraft:mineshaft", "minecraft:mineshaft_mesa"});
-        STRUCTURE_TAGS.put("minecraft:ocean_ruin", new String[] {"minecraft:ocean_ruin_cold", "minecraft:ocean_ruin_warm"});
-        STRUCTURE_TAGS.put("minecraft:shipwreck", new String[] {"minecraft:shipwreck", "minecraft:shipwreck_beached"});
-        STRUCTURE_TAGS.put("minecraft:ruined_portal", new String[] {"minecraft:ruined_portal_desert", "minecraft:ruined_portal_jungle",
-                "minecraft:ruined_portal_mountain", "minecraft:ruined_portal_nether", "minecraft:ruined_portal_ocean", "minecraft:ruined_portal",
-                "minecraft:ruined_portal_swamp"});
-        STRUCTURE_TAGS.put("minecraft:dolphin_located", new String[] {"#minecraft:ocean_ruin", "#minecraft:shipwreck"});
-        STRUCTURE_TAGS.put("minecraft:eye_of_ender_located", new String[] {"minecraft:stronghold"});
-        STRUCTURE_TAGS.put("minecraft:cats_spawn_in", new String[] {"minecraft:swamp_hut"});
-        STRUCTURE_TAGS.put("minecraft:cats_spawn_as_black", new String[] {"minecraft:swamp_hut"});
-        STRUCTURE_TAGS.put("minecraft:on_treasure_maps", new String[] {"minecraft:buried_treasure"});
-        STRUCTURE_TAGS.put("minecraft:on_ocean_explorer_maps", new String[] {"minecraft:monument"});
-        STRUCTURE_TAGS.put("minecraft:on_woodland_explorer_maps", new String[] {"minecraft:mansion"});
-        STRUCTURE_TAGS.put("minecraft:on_jungle_explorer_maps", new String[] {"minecraft:jungle_pyramid"});
-        STRUCTURE_TAGS.put("minecraft:on_swamp_explorer_maps", new String[] {"minecraft:swamp_hut"});
-        STRUCTURE_TAGS.put("minecraft:on_trial_chambers_maps", new String[] {"minecraft:trial_chambers"});
-        for (String v : new String[] {"desert", "plains", "savanna", "snowy", "taiga"}) {
-            STRUCTURE_TAGS.put("minecraft:on_" + v + "_village_maps", new String[] {"minecraft:village_" + v});
-        }
-    }
-
-    /** @return the structures a tag holds: a data pack's file, a backport's /locate tag, or 26.1's own */
-    private static Set<String> structureTag(String tag, Set<String> seen) {
-        String id = ResourceIds.full(tag);
-        Set<String> out = new LinkedHashSet<String>();
-        if (!seen.add(id)) {
-            return out;
-        }
-        List<String> entries = new ArrayList<String>();
-        PackFiles.Found file = PackFiles.find(
-                new String[] {"tags/worldgen/structure", "tags/worldgen/structures", "tags/worldgen/configured_structure_feature"}, id);
-        JsonObject json = file != null && file.json.isJsonObject() ? file.json.getAsJsonObject() : null;
-        if (json != null && json.has("values") && json.get("values").isJsonArray()) {
-            for (JsonElement e : json.getAsJsonArray("values")) {
-                entries.add(e.isJsonObject() ? ModernLoot.string(e.getAsJsonObject(), "id", "") : e.getAsString());
-            }
-            if (!json.has("replace") || !json.get("replace").getAsBoolean()) {
-                addBuiltIn(id, entries);
-            }
-        } else {
-            addBuiltIn(id, entries);
-        }
-        for (String e : entries) {
-            if (e.startsWith("#")) {
-                out.addAll(structureTag(e.substring(1), seen));
-            } else if (!e.isEmpty()) {
-                out.add(ResourceIds.full(e));
-            }
-        }
-        return out;
-    }
-
-    private static void addBuiltIn(String id, List<String> entries) {
-        String[] builtIn = STRUCTURE_TAGS.get(id);
-        if (builtIn != null) {
-            entries.addAll(Arrays.asList(builtIn));
-        }
-        entries.addAll(StructureLocate.members(id));
+        return LocationPredicates.biomeIs(want, world, pos);
     }
 
     /** Today's {@code looking_at}: the entity the player's look meets first within 100 blocks, if the player can see it. */
@@ -730,52 +523,12 @@ public final class ModernPredicates {
     /** @return 1.12.2's name of a today's structure id, or null for one 1.12.2 does not track */
     @Nullable
     public static String legacyStructure(String id) {
-        String name = ModernLoot.name(id);
-        if (name.startsWith("village")) {
-            return "Village";
-        }
-        if (name.startsWith("mineshaft")) {
-            return "Mineshaft";
-        }
-        switch (name) {
-            case "fortress":
-            case "nether_fortress":
-                return "Fortress";
-            case "stronghold":
-                return "Stronghold";
-            case "desert_pyramid":
-            case "jungle_pyramid":
-            case "jungle_temple":
-            case "swamp_hut":
-            case "igloo":
-                return "Temple";
-            case "monument":
-            case "ocean_monument":
-                return "Monument";
-            case "mansion":
-            case "woodland_mansion":
-                return "Mansion";
-            case "end_city":
-            case "endcity":
-                return "EndCity";
-            default:
-                return null;
-        }
+        return LocationPredicates.legacyStructure(id);
     }
 
     /** @return 1.12.2's dimension type name of a today's id ({@code minecraft:the_nether}), or the id */
     public static String dimension(String id) {
-        switch (ResourceIds.full(id)) {
-            case "minecraft:overworld":
-                return "overworld";
-            case "minecraft:the_nether":
-                return "the_nether";
-            case "minecraft:the_end":
-                return "the_end";
-            default:
-                PackDimension pack = PackWorlds.dimension(ResourceIds.full(id));
-                return pack == null ? id : pack.slot().getName();
-        }
+        return LocationPredicates.dimension(id);
     }
 
     /** Today's block predicate on a block alone ({@code blocks}, {@code state}); {@code type} is the loot condition's own key. Since 1.9.0. */
@@ -789,7 +542,7 @@ public final class ModernPredicates {
         return block(only, state, format);
     }
 
-    private static boolean block(JsonObject p, IBlockState state, @Nullable PackFormat format) {
+    static boolean block(JsonObject p, IBlockState state, @Nullable PackFormat format) {
         for (Map.Entry<String, JsonElement> e : p.entrySet()) {
             JsonElement v = e.getValue();
             switch (e.getKey()) {
@@ -881,9 +634,6 @@ public final class ModernPredicates {
         return prop.getName(value);
     }
 
-    /** The entities each lightning bolt struck, while it lives (kept by {@link com.exiledradio.backportcore.advancement.ModernTriggers}). */
-    public static final Map<Entity, Set<Entity>> STRUCK = Collections.synchronizedMap(new WeakHashMap<Entity, Set<Entity>>());
-
     private static boolean lightning(JsonObject t, Entity entity, @Nullable Vec3d origin, @Nullable PackFormat format) {
         if (!(entity instanceof EntityLightningBolt)) {
             return false;
@@ -918,76 +668,6 @@ public final class ModernPredicates {
         return false;
     }
 
-    private static boolean fluid(JsonObject p, World world, BlockPos pos) {
-        IBlockState state = Waterlogging.fluidOrReal(world, pos);
-        Material m = state.getMaterial();
-        String have = m == Material.WATER ? "water" : m == Material.LAVA ? "lava" : "";
-        for (Map.Entry<String, JsonElement> e : p.entrySet()) {
-            JsonElement v = e.getValue();
-            switch (e.getKey()) {
-                case "fluids":
-                case "fluid":
-                case "tag": {
-                    boolean any = false;
-                    for (JsonElement f : v.isJsonArray() ? v.getAsJsonArray() : single(v)) {
-                        String n = ModernLoot.name(f.getAsString().replace("#", ""));
-                        any |= !have.isEmpty() && (n.equals(have) || n.equals("flowing_" + have) && level(state) > 0);
-                    }
-                    if (!any) {
-                        return false;
-                    }
-                    break;
-                }
-                case "state":
-                    if (have.isEmpty() || !fluidState(v.getAsJsonObject(), level(state))) {
-                        return false;
-                    }
-                    break;
-                default:
-                    return unread("fluid test " + e.getKey());
-            }
-        }
-        return true;
-    }
-
-    /** @return 1.12.2's level: 0 a source, 1 to 7 ever lower, 8 and up falling */
-    private static int level(IBlockState state) {
-        return state.getPropertyKeys().contains(BlockLiquid.LEVEL) ? state.getValue(BlockLiquid.LEVEL) : 0;
-    }
-
-    /** 26.4's {@code source} and {@code level} (8 a source or falling, 1 the lowest); {@code falling} is 26.3's and before. */
-    private static boolean fluidState(JsonObject props, int level) {
-        for (Map.Entry<String, JsonElement> e : props.entrySet()) {
-            JsonElement want = e.getValue();
-            if (e.getKey().equals("level")) {
-                if (!within(want.isJsonPrimitive() ? new JsonPrimitive(want.getAsInt()) : want, level == 0 || level > 7 ? 8 : 8 - level)) {
-                    return false;
-                }
-            } else if (!e.getKey().equals("source") && !e.getKey().equals("falling") || !want.isJsonPrimitive()
-                    || want.getAsBoolean() != (e.getKey().equals("source") ? level == 0 : level > 7)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /** Today's rule: a lit campfire up to five blocks below, with nothing solid between. */
-    private static boolean smokey(World world, BlockPos pos) {
-        for (int i = 1; i <= 5; i++) {
-            IBlockState s = world.getBlockState(pos.down(i));
-            String name = String.valueOf(s.getBlock().getRegistryName());
-            if (name.endsWith("campfire")) {
-                return true;
-            }
-            if (s.getMaterial().blocksMovement()) {
-                return false;
-            }
-        }
-        return false;
-    }
-
-    // ---- numbers
-
     /** A distance predicate between two points ({@code x}, {@code y}, {@code z}, {@code horizontal}, {@code absolute}). Since 1.9.0. */
     public static boolean distance(JsonObject d, Vec3d from, Vec3d to) {
         double dx = from.x - to.x;
@@ -1021,7 +701,7 @@ public final class ModernPredicates {
         }
     }
 
-    private static JsonArray single(JsonElement e) {
+    static JsonArray single(JsonElement e) {
         JsonArray a = new JsonArray();
         a.add(e);
         return a;

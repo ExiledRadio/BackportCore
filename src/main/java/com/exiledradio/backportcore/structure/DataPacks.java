@@ -16,10 +16,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 
-import org.apache.commons.io.IOUtils;
-
 import javax.annotation.Nullable;
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -38,7 +35,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.TreeSet;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 
@@ -57,13 +53,12 @@ public final class DataPacks {
 
     /** The drop-in folder, under the config folder. */
     public static final String DROP_IN = "backportcore/structures";
-
-    private static final List<Root> DROP_INS = new ArrayList<Root>();
+    private static final List<PackRoots.Root> DROP_INS = new ArrayList<PackRoots.Root>();
     /** The open world's packs that were on when it opened, for world generation's files only ({@link #worldOpened}). */
-    private static volatile List<Root> worldRoots = Collections.emptyList();
+    private static volatile List<PackRoots.Root> worldRoots = Collections.emptyList();
     /** The world's packs that are on now, for templates only, once {@code /reload} has read them again; else null. */
     @Nullable
-    private static volatile List<Root> templateRoots;
+    private static volatile List<PackRoots.Root> templateRoots;
     private static volatile List<PackRepository.Pack> worldPacks = Collections.emptyList();
     /** Each mod jar's {@code data/} files, read once per {@link #scanDropIns}. */
     private static final Map<File, List<String>> JAR_NAMES = new HashMap<File, List<String>>();
@@ -76,205 +71,6 @@ public final class DataPacks {
 
     private DataPacks() {
     }
-
-    /** A pack: a folder or an archive, its {@code data/} folder under {@code base}. */
-    private abstract static class Root {
-        final String name;
-        final String base;
-        /** The pack's folder or archive, for the change stamp; null for none. */
-        @Nullable
-        File source;
-        /** The pack's {@code filter}: hides lower packs' files (data packs only). */
-        List<PackMeta.Filter> filters = Collections.emptyList();
-        /** The format this root's files are written for; null for jars and structure packs (today's or 1.12.2's ids). */
-        @Nullable
-        PackFormat format;
-        /** The newest data pack format it says it is for, 0 when it says none. */
-        int newest;
-
-        /** @return the format the file at this path is written for (the layer it comes from, for a layered pack) */
-        @Nullable
-        PackFormat formatOf(String path) throws IOException {
-            return this.format;
-        }
-
-        Root(String name, String base) {
-            this.name = name;
-            this.base = base;
-        }
-
-        @Nullable
-        abstract InputStream open(String path) throws IOException;
-
-        /** Every file path (from {@code data/}) under the prefix, sorted. */
-        abstract List<String> list(String prefix) throws IOException;
-
-        @Override
-        public String toString() {
-            return this.name;
-        }
-    }
-
-    private static final class FolderRoot extends Root {
-        final File dir;
-        /**
-         * The packs' files as the world opened or {@code /reload} ran, or null. World generation's are read only then,
-         * and a jigsaw structure asks every pack for every one of its pieces while chunks generate.
-         */
-        @Nullable
-        private final Map<File, PackFolders.Child> known;
-
-        FolderRoot(File dir, String base) {
-            super(dir.getName(), base);
-            this.dir = dir;
-            this.known = PackFolders.files(dir);
-        }
-
-        File file(String path) {
-            return new File(this.dir, this.base + path);
-        }
-
-        @Nullable
-        @Override
-        InputStream open(String path) throws IOException {
-            File f = file(path);
-            if (this.known != null && worldgen(path) && !this.known.containsKey(f)) {
-                return null;
-            }
-            return PackFolders.isFile(f) ? PackFolders.open(f) : null;
-        }
-
-        @Override
-        List<String> list(String prefix) {
-            List<String> out = new ArrayList<String>();
-            File start = new File(this.dir, this.base + prefix);
-            walk(start, prefix.endsWith("/") ? prefix : prefix + "/", out);
-            Collections.sort(out);
-            return out;
-        }
-
-        private static void walk(File dir, String path, List<String> out) {
-            for (PackFolders.Child c : PackFolders.list(dir)) {
-                if (c.directory) {
-                    walk(c.file, path + c.name() + "/", out);
-                } else {
-                    out.add(path + c.name());
-                }
-            }
-        }
-    }
-
-    private static final class ArchiveRoot extends Root {
-        final Map<String, byte[]> files = new LinkedHashMap<String, byte[]>();
-
-        ArchiveRoot(File file) throws IOException {
-            this(file, null);
-        }
-
-        /** @param forcedBase where the pack starts inside the archive, or null to find it */
-        ArchiveRoot(File file, @Nullable String forcedBase) throws IOException {
-            super(file.getName(), "");
-            String base = forcedBase;
-            try (ZipFile zip = new ZipFile(file)) {
-                List<String> names = new ArrayList<String>();
-                Enumeration<? extends ZipEntry> entries = zip.entries();
-                while (entries.hasMoreElements()) {
-                    ZipEntry e = entries.nextElement();
-                    if (!e.isDirectory()) {
-                        names.add(e.getName().replace('\\', '/'));
-                    }
-                }
-                for (String n : forcedBase != null ? Collections.<String>emptyList() : names) {
-                    if (n.startsWith("data/")) {
-                        base = "";
-                        break;
-                    }
-                    int slash = n.indexOf('/');
-                    if (slash > 0 && n.startsWith("data/", slash + 1)) {
-                        // One top folder holding the pack, as an archive of the pack's folder has it.
-                        base = n.substring(0, slash + 1);
-                    }
-                }
-                if (base == null) {
-                    base = "";
-                }
-                for (String n : names) {
-                    if (n.startsWith(base + "data/")) {
-                        try (InputStream in = zip.getInputStream(zip.getEntry(n))) {
-                            this.files.put(n.substring(base.length()), IOUtils.toByteArray(in));
-                        }
-                    }
-                }
-            }
-        }
-
-        @Nullable
-        @Override
-        InputStream open(String path) {
-            byte[] b = this.files.get(path);
-            return b == null ? null : new ByteArrayInputStream(b);
-        }
-
-        @Override
-        List<String> list(String prefix) {
-            String p = prefix.endsWith("/") ? prefix : prefix + "/";
-            List<String> out = new ArrayList<String>();
-            for (String n : this.files.keySet()) {
-                if (n.startsWith(p)) {
-                    out.add(n);
-                }
-            }
-            Collections.sort(out);
-            return out;
-        }
-    }
-
-    /** A data pack with overlays: the overlays' files over the base's, the last overlay on top. */
-    private static final class LayeredRoot extends Root {
-        /** Lowest first: the pack's base, then its overlays in order. */
-        final List<Root> layers;
-
-        LayeredRoot(String name, List<Root> layers) {
-            super(name, "");
-            this.layers = layers;
-        }
-
-        @Nullable
-        @Override
-        InputStream open(String path) throws IOException {
-            for (int i = this.layers.size() - 1; i >= 0; i--) {
-                InputStream in = this.layers.get(i).open(path);
-                if (in != null) {
-                    return in;
-                }
-            }
-            return null;
-        }
-
-        @Nullable
-        @Override
-        PackFormat formatOf(String path) throws IOException {
-            for (int i = this.layers.size() - 1; i >= 0; i--) {
-                InputStream in = this.layers.get(i).open(path);
-                if (in != null) {
-                    in.close();
-                    return this.layers.get(i).format;
-                }
-            }
-            return this.format;
-        }
-
-        @Override
-        List<String> list(String prefix) throws IOException {
-            Set<String> out = new TreeSet<String>();
-            for (Root r : this.layers) {
-                out.addAll(r.list(prefix));
-            }
-            return new ArrayList<String>(out);
-        }
-    }
-
-    // ---- the drop-in folder
 
     /** @return the drop-in folder ({@code config/backportcore/structures}) */
     public static File dropInFolder() {
@@ -297,7 +93,7 @@ public final class DataPacks {
             scannedClaim = PackFormats.claimed();
             PackRepository.reload();
             for (PackRepository.Pack p : PackRepository.enabledGlobalPacks()) {
-                Root root = dataPackRoot(p);
+                PackRoots.Root root = dataPackRoot(p);
                 if (root != null) {
                     DROP_INS.add(root);
                 }
@@ -317,7 +113,7 @@ public final class DataPacks {
         }
         Arrays.sort(packs);
         for (File pack : packs) {
-            Root root = openPack(pack, "Structure pack");
+            PackRoots.Root root = openPack(pack, "Structure pack");
             if (root != null) {
                 root.source = pack;
                 DROP_INS.add(root);
@@ -330,20 +126,20 @@ public final class DataPacks {
 
     /** @return a drop-in data pack as a root: its base, its overlays on top, its filter; null if it cannot be read */
     @Nullable
-    private static Root dataPackRoot(PackRepository.Pack p) {
+    private static PackRoots.Root dataPackRoot(PackRepository.Pack p) {
         try {
-            List<Root> layers = new ArrayList<Root>();
-            Root base = layer(p, p.base);
+            List<PackRoots.Root> layers = new ArrayList<PackRoots.Root>();
+            PackRoots.Root base = layer(p, p.base);
             // A pack with no pack.mcmeta is still a data pack: read for the format Core claims.
             base.format = p.meta.baseFormat() != null ? p.meta.baseFormat() : PackFormats.claimed();
             layers.add(base);
             for (PackMeta.Overlay o : p.overlays()) {
                 // An overlay applies at the format Core claims, so its files are written for that one.
-                Root overlay = layer(p, p.base + o.directory + "/");
+                PackRoots.Root overlay = layer(p, p.base + o.directory + "/");
                 overlay.format = PackFormats.claimed();
                 layers.add(overlay);
             }
-            Root root = layers.size() == 1 ? layers.get(0) : new LayeredRoot(p.file.getName(), layers);
+            PackRoots.Root root = layers.size() == 1 ? layers.get(0) : new PackRoots.LayeredRoot(p.file.getName(), layers);
             root.format = base.format;
             root.source = p.file;
             root.filters = p.meta.filters;
@@ -355,15 +151,15 @@ public final class DataPacks {
         }
     }
 
-    private static Root layer(PackRepository.Pack p, String base) throws IOException {
-        return p.file.isDirectory() ? new FolderRoot(p.file, base) : new ArchiveRoot(p.file, base);
+    private static PackRoots.Root layer(PackRepository.Pack p, String base) throws IOException {
+        return p.file.isDirectory() ? new PackRoots.FolderRoot(p.file, base) : new PackRoots.ArchiveRoot(p.file, base);
     }
 
     /**
      * @param index the root the file is from: its place in the drop-in list, or -1 for a jar or class path folder
      * @return true when a drop-in pack above it filters the file out
      */
-    private static boolean hiddenAbove(List<Root> roots, String path, int index) {
+    private static boolean hiddenAbove(List<PackRoots.Root> roots, String path, int index) {
         for (int i = index + 1; i < roots.size(); i++) {
             for (PackMeta.Filter f : roots.get(i).filters) {
                 if (f.matchesDataPath(path)) {
@@ -379,21 +175,21 @@ public final class DataPacks {
         return new ArrayList<File>(classPathRoots());
     }
 
-    private static synchronized List<Root> dropIns() {
+    private static synchronized List<PackRoots.Root> dropIns() {
         if (!dropInsScanned || scannedClaim != null && !scannedClaim.equals(PackFormats.claimed())) {
             scanDropIns();
         }
-        return new ArrayList<Root>(DROP_INS);
+        return new ArrayList<PackRoots.Root>(DROP_INS);
     }
 
     /**
      * The packs a file is read from, lowest first: the drop-in packs, then, for what world generation reads (a
      * structure, set, pool, processor list, feature or template), the open world's.
      */
-    private static List<Root> roots(String path) {
-        List<Root> out = dropIns();
-        List<Root> world = worldRoots;
-        List<Root> templates = templateRoots;
+    private static List<PackRoots.Root> roots(String path) {
+        List<PackRoots.Root> out = dropIns();
+        List<PackRoots.Root> world = worldRoots;
+        List<PackRoots.Root> templates = templateRoots;
         if (templates != null && worldgen(path) && !path.startsWith("worldgen/", path.indexOf('/', 5) + 1)) {
             world = templates;
         }
@@ -409,13 +205,13 @@ public final class DataPacks {
      */
     public static List<Layer> layers() {
         List<Layer> out = new ArrayList<Layer>();
-        for (Root r : dropIns()) {
+        for (PackRoots.Root r : dropIns()) {
             if (r.format != null) {
                 out.add(new PackLayer(r));
             }
         }
         for (PackRepository.Pack p : PackRepository.worldPacks()) {
-            Root r = p.enabled() ? dataPackRoot(p) : null;
+            PackRoots.Root r = p.enabled() ? dataPackRoot(p) : null;
             if (r != null) {
                 out.add(new PackLayer(r));
             }
@@ -427,7 +223,7 @@ public final class DataPacks {
     public static List<Layer> layers(List<PackRepository.Pack> packs) {
         List<Layer> out = new ArrayList<Layer>();
         for (PackRepository.Pack p : packs) {
-            Root r = dataPackRoot(p);
+            PackRoots.Root r = dataPackRoot(p);
             if (r != null) {
                 out.add(new PackLayer(r));
             }
@@ -436,10 +232,10 @@ public final class DataPacks {
     }
 
     private static final class PackLayer implements Layer {
-        private final Root root;
+        private final PackRoots.Root root;
         private final Set<String> paths;
 
-        PackLayer(Root root) {
+        PackLayer(PackRoots.Root root) {
             this.root = root;
             Set<String> all = new LinkedHashSet<String>();
             try {
@@ -499,9 +295,9 @@ public final class DataPacks {
      * sets, pools and processors stay until the world opens again. Since 1.9.0.
      */
     public static void reloadTemplates(List<PackRepository.Pack> packs) {
-        List<Root> out = new ArrayList<Root>();
+        List<PackRoots.Root> out = new ArrayList<PackRoots.Root>();
         for (PackRepository.Pack p : packs) {
-            Root root = p.enabled() && p.file.isDirectory() ? dataPackRoot(p) : null;
+            PackRoots.Root root = p.enabled() && p.file.isDirectory() ? dataPackRoot(p) : null;
             if (root != null) {
                 out.add(root);
             }
@@ -512,7 +308,7 @@ public final class DataPacks {
     }
 
     /** @return true for {@code data/<ns>/worldgen/}, {@code structure/} and {@code structures/} */
-    private static boolean worldgen(String path) {
+    static boolean worldgen(String path) {
         int slash = path.startsWith("data/") ? path.indexOf('/', 5) : -1;
         return slash > 0 && (path.startsWith("worldgen/", slash + 1) || path.startsWith("structure/", slash + 1)
                 || path.startsWith("structures/", slash + 1));
@@ -524,11 +320,11 @@ public final class DataPacks {
      * Since 1.9.0.
      */
     public static void worldOpened(@Nullable List<PackRepository.Pack> packs) {
-        List<Root> out = new ArrayList<Root>();
+        List<PackRoots.Root> out = new ArrayList<PackRoots.Root>();
         List<PackRepository.Pack> used = new ArrayList<PackRepository.Pack>();
         for (PackRepository.Pack p : packs == null ? Collections.<PackRepository.Pack>emptyList() : packs) {
             // Folders only, as WorldFiles reads a world's other files.
-            Root root = p.enabled() && p.file.isDirectory() ? dataPackRoot(p) : null;
+            PackRoots.Root root = p.enabled() && p.file.isDirectory() ? dataPackRoot(p) : null;
             if (root != null) {
                 out.add(root);
                 used.add(p);
@@ -536,7 +332,7 @@ public final class DataPacks {
         }
         templateRoots = null;
         worldPacks = Collections.unmodifiableList(used);
-        worldRoots = out.isEmpty() ? Collections.<Root>emptyList() : Collections.unmodifiableList(out);
+        worldRoots = out.isEmpty() ? Collections.<PackRoots.Root>emptyList() : Collections.unmodifiableList(out);
     }
 
     /** @return the open world's packs {@link #worldOpened} took, lowest first; empty with no world open */
@@ -547,7 +343,7 @@ public final class DataPacks {
     /** @return the names of the drop-in packs read */
     public static List<String> dropInNames() {
         List<String> out = new ArrayList<String>();
-        for (Root r : dropIns()) {
+        for (PackRoots.Root r : dropIns()) {
             out.add(r.name);
         }
         return out;
@@ -560,7 +356,7 @@ public final class DataPacks {
      * @return the pack, or null when it is none (logged when it looks like one but cannot be read)
      */
     @Nullable
-    private static Root openPack(File pack, String what) {
+    private static PackRoots.Root openPack(File pack, String what) {
         String n = pack.getName().toLowerCase(Locale.ROOT);
         try {
             if (pack.isDirectory()) {
@@ -573,9 +369,9 @@ public final class DataPacks {
                     }
                     base = inner[0].getName() + "/";
                 }
-                return new FolderRoot(pack, base);
+                return new PackRoots.FolderRoot(pack, base);
             } else if (n.endsWith(".zip") || n.endsWith(".jar")) {
-                return new ArchiveRoot(pack);
+                return new PackRoots.ArchiveRoot(pack);
             }
         } catch (IOException | RuntimeException e) {
             BackportCore.LOGGER.error("Could not read {} {}.", what.toLowerCase(Locale.ROOT), pack, e);
@@ -611,7 +407,7 @@ public final class DataPacks {
         }
         Arrays.sort(packs);
         for (File pack : packs) {
-            Root r = openPack(pack, what);
+            PackRoots.Root r = openPack(pack, what);
             if (r == null) {
                 continue;
             }
@@ -638,8 +434,6 @@ public final class DataPacks {
         return out;
     }
 
-    // ---- reading one file
-
     /**
      * @param path from the pack's root, {@code data/<namespace>/...}
      * @return the file: the last drop-in pack's that has it (a later pack goes over an earlier one, as in today's game),
@@ -647,9 +441,9 @@ public final class DataPacks {
      */
     @Nullable
     public static InputStream open(String path) {
-        List<Root> roots = roots(path);
+        List<PackRoots.Root> roots = roots(path);
         for (int i = roots.size() - 1; i >= 0; i--) {
-            Root r = roots.get(i);
+            PackRoots.Root r = roots.get(i);
             if (hiddenAbove(roots, path, i)) {
                 continue;
             }
@@ -731,7 +525,7 @@ public final class DataPacks {
     /** {@link #jsonAll}, each copy with the format it is written for. Since 1.8.0. */
     public static List<Sourced> jsonAllSourced(String path) {
         List<Sourced> out = new ArrayList<Sourced>();
-        List<Root> roots = roots(path);
+        List<PackRoots.Root> roots = roots(path);
         try {
             // A data pack's filter can hide every jar's copy.
             Enumeration<URL> urls = hiddenAbove(roots, path, -1) ? Collections.<URL>emptyEnumeration()
@@ -750,7 +544,7 @@ public final class DataPacks {
             BackportCore.LOGGER.error("Could not list {} on the class path.", path, e);
         }
         for (int i = 0; i < roots.size(); i++) {
-            Root r = roots.get(i);
+            PackRoots.Root r = roots.get(i);
             if (hiddenAbove(roots, path, i)) {
                 continue;
             }
@@ -769,8 +563,6 @@ public final class DataPacks {
         return out;
     }
 
-    // ---- listing
-
     /**
      * Every file of a datapack folder in every namespace: {@code list("worldgen/structure", ".json")} finds
      * {@code data/<ns>/worldgen/structure/<path>.json} in every mod jar and class path folder, then in the drop-in packs
@@ -783,7 +575,7 @@ public final class DataPacks {
         for (File root : classPathRoots()) {
             try {
                 if (root.isDirectory()) {
-                    collect(new FolderRoot(root, ""), folder, ext, out);
+                    collect(new PackRoots.FolderRoot(root, ""), folder, ext, out);
                 } else if (root.isFile()) {
                     collectJar(root, folder, ext, out);
                 }
@@ -791,7 +583,7 @@ public final class DataPacks {
                 BackportCore.LOGGER.debug("Could not look through {} for {}: {}", root, folder, e.toString());
             }
         }
-        for (Root r : roots("data/x/" + folder + "/")) {
+        for (PackRoots.Root r : roots("data/x/" + folder + "/")) {
             if (!r.filters.isEmpty()) {
                 // A data pack's filter hides the files of everything below it.
                 out.values().removeIf(path -> {
@@ -812,9 +604,9 @@ public final class DataPacks {
         return out;
     }
 
-    private static void collect(Root root, String folder, String ext, Map<ResourceLocation, String> out) throws IOException {
-        if (root instanceof FolderRoot) {
-            File data = new File(((FolderRoot) root).dir, root.base + "data");
+    private static void collect(PackRoots.Root root, String folder, String ext, Map<ResourceLocation, String> out) throws IOException {
+        if (root instanceof PackRoots.FolderRoot) {
+            File data = new File(((PackRoots.FolderRoot) root).dir, root.base + "data");
             for (File ns : PackFolders.folders(data)) {
                 String prefix = "data/" + ns.getName() + "/" + folder;
                 for (String path : root.list(prefix)) {
@@ -870,9 +662,9 @@ public final class DataPacks {
         public final String path;
         /** The jar, folder or drop-in pack holding it. */
         public final String root;
-        private final Root dropIn;
+        private final PackRoots.Root dropIn;
 
-        Found(String path, String root, @Nullable Root dropIn) {
+        Found(String path, String root, @Nullable PackRoots.Root dropIn) {
             this.path = path;
             this.root = root;
             this.dropIn = dropIn;
@@ -886,21 +678,21 @@ public final class DataPacks {
         /** @return a folder pack's file, or null for one in an archive or a mod's */
         @Nullable
         File file() {
-            Root r = this.dropIn;
-            if (r instanceof LayeredRoot) {
-                List<Root> layers = ((LayeredRoot) r).layers;
+            PackRoots.Root r = this.dropIn;
+            if (r instanceof PackRoots.LayeredRoot) {
+                List<PackRoots.Root> layers = ((PackRoots.LayeredRoot) r).layers;
                 for (int i = layers.size() - 1; i >= 0; i--) {
-                    if (!(layers.get(i) instanceof FolderRoot)) {
+                    if (!(layers.get(i) instanceof PackRoots.FolderRoot)) {
                         return null;
                     }
-                    File f = ((FolderRoot) layers.get(i)).file(this.path);
+                    File f = ((PackRoots.FolderRoot) layers.get(i)).file(this.path);
                     if (PackFolders.isFile(f)) {
                         return f;
                     }
                 }
                 return null;
             }
-            return r instanceof FolderRoot ? ((FolderRoot) r).file(this.path) : null;
+            return r instanceof PackRoots.FolderRoot ? ((PackRoots.FolderRoot) r).file(this.path) : null;
         }
 
         /** @return the file's bytes, or null if it cannot be read */
@@ -928,7 +720,7 @@ public final class DataPacks {
                 if (root.isDirectory()) {
                     List<String> paths = new ArrayList<String>();
                     for (String top : new String[] {"data", "assets"}) {
-                        FolderRoot.walk(new File(root, top), top + "/", paths);
+                        PackRoots.FolderRoot.walk(new File(root, top), top + "/", paths);
                     }
                     long newest = 0;
                     for (String path : paths) {
@@ -951,7 +743,7 @@ public final class DataPacks {
             }
         }
         File folder = dropInFolder();
-        for (Root r : dropIns()) {
+        for (PackRoots.Root r : dropIns()) {
             try {
                 for (String path : r.list("data")) {
                     if (wanted(path)) {
@@ -970,9 +762,9 @@ public final class DataPacks {
     /** {@link #everyFile}'s files of the drop-in packs that are on and the open world's packs, topmost copies. Since 1.9.0. */
     public static List<Found> packFiles() {
         Map<String, Found> out = new LinkedHashMap<String, Found>();
-        List<Root> roots = dropIns();
+        List<PackRoots.Root> roots = dropIns();
         roots.addAll(worldRoots);
-        for (Root r : roots) {
+        for (PackRoots.Root r : roots) {
             try {
                 for (String path : r.list("data")) {
                     if (wanted(path)) {

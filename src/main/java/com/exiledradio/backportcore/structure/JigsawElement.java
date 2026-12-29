@@ -189,8 +189,8 @@ public abstract class JigsawElement {
             return ModernTemplate.load(JigsawPools.templateId(this.location));
         }
 
-        private ModernTemplate.Frame frame() {
-            return ModernTemplate.frame(JigsawPools.templateId(this.location));
+        private TemplateFiles.Frame frame() {
+            return TemplateFiles.frame(JigsawPools.templateId(this.location));
         }
 
         /** @return the template's name as the pool file gives it */

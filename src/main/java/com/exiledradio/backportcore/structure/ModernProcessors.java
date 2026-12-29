@@ -357,7 +357,7 @@ public final class ModernProcessors {
             case "minecraft:gravity": {
                 String heightmap = string(p, "heightmap", "WORLD_SURFACE_WG");
                 int offset = p.has("offset") ? p.get("offset").getAsInt() : 0;
-                return pivot -> (world, b) -> gravity((x, z) -> DataFeatures.height(world, heightmap, new BlockPos(x, 0, z)), offset)
+                return pivot -> (world, b) -> gravity((x, z) -> FeaturePlacement.height(world, heightmap, new BlockPos(x, 0, z)), offset)
                         .process(world, b);
             }
             case "minecraft:block_rot": {
@@ -368,7 +368,7 @@ public final class ModernProcessors {
             }
             case "minecraft:protected_blocks": {
                 // What stands in the world there and is one of them is never replaced.
-                DataFeatures.Blocky blocks = DataFeatures.blocks(p.has("value") ? p.get("value")
+                FeatureTests.Blocky blocks = FeatureTests.blocks(p.has("value") ? p.get("value")
                         : new JsonPrimitive("#minecraft:features_cannot_replace"));
                 return pivot -> (world, b) -> !blocks.holds(here(world, b.pos));
             }
@@ -610,7 +610,7 @@ public final class ModernProcessors {
             case "minecraft:height_match":
                 return (s, pos, r) -> within(p, pos);
             case "minecraft:tag_match": {
-                DataFeatures.Blocky blocks = DataFeatures.blocks(new JsonPrimitive(
+                FeatureTests.Blocky blocks = FeatureTests.blocks(new JsonPrimitive(
                         "#" + ResourceIds.full(p.get("tag").getAsString())));
                 return (s, pos, r) -> blocks.holds(s);
             }

@@ -530,7 +530,7 @@ public final class BlockNbt {
             bees(raw, out);
         }
         if (raw.hasKey("LastOutput", Constants.NBT.TAG_STRING)) {
-            out.setTag("LastOutput", ModernNbt.text(raw.getString("LastOutput")));
+            out.setTag("LastOutput", TextNbt.text(raw.getString("LastOutput")));
         }
         return out;
     }
@@ -629,12 +629,12 @@ public final class BlockNbt {
         NBTBase[] lines = new NBTBase[4];
         boolean compound = false;
         for (int i = 0; i < 4; i++) {
-            lines[i] = ModernNbt.text(json[i]);
+            lines[i] = TextNbt.text(json[i]);
             compound |= lines[i] instanceof NBTTagCompound;
         }
         NBTTagList messages = new NBTTagList();
         for (NBTBase line : lines) {
-            messages.appendTag(compound ? ModernNbt.asCompound(line) : line);
+            messages.appendTag(compound ? TextNbt.asCompound(line) : line);
         }
         NBTTagCompound side = new NBTTagCompound();
         side.setTag("messages", messages);
