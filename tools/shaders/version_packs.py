@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Test packs from the game's own shaders, for this PC only: never for a repository or a release.
+"""Test packs from the game's own shaders, for your own tests only: they are Mojang's files, so never for a repository or a release.
 
 For each version two packs: "all" has every shader file of that version, "half" only its fragment shaders, so that Core's
 files must fill in the rest. Both must look the same in the game (selftest ClientPackFxTests, "versions"; then --compare).

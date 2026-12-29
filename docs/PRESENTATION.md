@@ -90,7 +90,7 @@ Contribution v = Presentation.version("1.14");   // the release your backport br
 ```
 
 Then add your version's pieces to `v`. Every method is chainable; leave out what your version did not change, and
-what Core already has of it: Core makes the same calls on its own contributions.
+what Core already has of it (`presentation/versions/CoreLooks` and the `Look...` classes beside it): Core makes the same calls on its own contributions.
 
 | Piece | Call | Notes |
 |---|---|---|
@@ -686,10 +686,10 @@ said hello on login (`CommandUsageNetwork`, a server running Core), or from Forg
 
 ## Testing
 
-`gradlew runServer -Pselftest` (delete `eclipse/world` first) checks the registry, the panorama choice, the
+`gradlew runServer -Pselftest=all` (delete `eclipse/world` first) checks the registry, the panorama choice, the
 spawn-area grid of the server's own start, option values, defaults, splashes, music, F3 keys and the step
 order, with a dummy "1.14" and "1.16" from the self-test mod (Core's own pieces hidden for the registry checks,
-`Presentation.hideCoreForTests`). `gradlew runClient -Pselftest` checks the
+`Presentation.hideCoreForTests`). `gradlew runClient -Pselftest=all` checks the
 client side in a dev client (logs `CLIENT SELFTEST DONE pass=N fail=M`, then closes): the patches at the title
 screen, the dummy panorama drawn, the splash and music pools, the defaults, every options screen opened in
 code, the F3 hook, and a world created to see the loading screen draw 1.16's revision. No clicks or keys are

@@ -73,5 +73,5 @@ look, not yet a setting here.
 | Chat preview | 1.19.1 | To add (gone again in 1.19.3) |
 | `/waypoint` and waypoint styles | 1.21.6 | To add (with the locator bar) |
 
-Checked by `FeatureTests` (`./gradlew runServer -Pselftest=features`) and, in a dev client with fake players,
+Checked by `FeatureTests` (`./gradlew runServer -Pselftest=all -PselftestOnly=features`) and, in a dev client with fake players,
 `ClientLocatorTests` (`BACKPORTCORE_LOCATORTEST=1 ./gradlew runClient -Pselftest=all`).

@@ -15,18 +15,11 @@ from collections import Counter
 from PIL import Image, ImageOps
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import models112  # noqa: E402
+from minecraft_files import ClientJars  # noqa: E402
 
-G = 'G:/MCDownloads/'
-JAR = {
-    '1.12.2': G + 'client-1.12.2/client.jar', '1.19.2': G + 'minecraft-1.19.2/client.jar',
-    '1.19.3': G + 'minecraft-1.19.3/client.jar', '1.20.2': G + 'minecraft-1.20.2/client.jar',
-    '1.20.4': G + 'minecraft-1.20.4/client.jar', '1.20.6': G + 'minecraft-1.20.6/client.jar',
-    '1.21.3': G + 'minecraft-1.21.3/client.jar', '1.21.4': G + 'minecraft-1.21.4/client.jar',
-    '1.21.5': G + 'minecraft-1.21.5/client.jar', '1.21.11': G + 'minecraft-1.21.11/client.jar',
-    '26.1': G + 'minecraft-26.1/client.jar', '26.1.2': G + 'minecraft-26.1.2/client.jar',
-    '26.2': G + 'minecraft-26.2/client.jar', '26.3': G + 'minecraft-26.3/client.jar',
-}
+JAR = ClientJars()  # client jars by version
 # pack format of the first version of each new layout
 FORMAT = {'1.21.4': 46, '1.19.3': 12, '1.20.2': 18, '1.20.3': 22, '1.21.5': 55, '26.1': 76, '26.2': 88}
 
@@ -198,7 +191,8 @@ def conversions():
     return out
 
 
-def report():
+def report(out=None):
+    """Prints how each conversion went; with a folder, also saves each result beside the old texture to compare by eye."""
     ok = {}
     for tex in MOBS:
         sol, missing = solve(tex)
@@ -210,10 +204,12 @@ def report():
         old = image(over, oname)
         print('%-30s %d copies, boxes placed by likeness: %s' % (tex, len(copies), ['%s+%d,%d err %.0f' % a for a in missing]))
         ok[tex] = sol
-        rebuild(image(nver, nnames[0]), copies, old.size).save('C:/Users/Radio/AppData/Local/Temp/claude/s/570375557455/scratchpad/mob-%s.png' % tex.replace('/', '_'))
-        old.save('C:/Users/Radio/AppData/Local/Temp/claude/s/570375557455/scratchpad/mob-%s-old.png' % tex.replace('/', '_'))
+        if out:
+            name = os.path.join(out, 'mob-' + tex.replace('/', '_'))
+            rebuild(image(nver, nnames[0]), copies, old.size).save(name + '.png')
+            old.save(name + '-old.png')
     return ok
 
 
 if __name__ == '__main__':
-    report()
+    report(sys.argv[1] if len(sys.argv) > 1 else None)

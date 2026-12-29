@@ -87,6 +87,16 @@ public void dryPipes(WaterloggingEvent.Fill event) {
 - Modern structure files (`.nbt`) with `waterlogged=true` keep their water when placed through Core.
 - If you only need the API to compile, use `compileOnly 'com.exiledradio:backportcore-api:1.7.0'` (see API.md).
 
+## How it works inside
+
+`waterlog/Waterlogging` is what everyone calls. Behind it is one of three: Fluidlogged API (`waterlog/fluidlogged`), Core's own
+(`waterlog/builtin`), or nothing when `builtIn` is off.
+
+Core's own keeps a bit for each position beside the blocks of a chunk (`ChunkWater`) and never changes the block itself. Patches P106 to P118
+([PATCHES.md](PATCHES.md#water-and-waterlogging)) make the game's own water code see still water in those places, so vanilla's flow, swimming and
+drawing do the rest. The server tells clients about each change (`WaterNetwork`). Self-tests: `builtinwater` and `builtinwaterreload`, with
+`-PnoFluidlogged`.
+
 ## FAQ
 
 **Do I need Fluidlogged API?** No. It still works if you want it, for example for lava logging or its own compatibility list.
