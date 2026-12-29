@@ -180,8 +180,7 @@ one. It changes no class of the game.
 | [P187](#p187-mobs-that-open-and-break-doors) | Mobs that open and break doors | EntityAIDoorInteract.getBlockDoor |
 | [P190](#p190-the-mod-of-an-enchanted-book) | The mod of an enchanted book | ForgeHooks.getDefaultCreatorModId |
 | [P191](#p191-item-frames) | Item frames | EntityHanging.onValidSurface; EntityItemFrame; RenderItemFrame.doRender |
-| [P192](#p192-dimensions-from-data-packs-this-number-is-used-twice-see-blocks) | Dimensions from data packs | WorldServer.createChunkProvider |
-| [P192](#p192-jukebox-power-this-number-is-used-twice-see-world-generation) | Jukebox power | BlockJukebox.canProvidePower, getWeakPower, isSideSolid (added) |
+| [P192](#p192-jukebox-power) | Jukebox power | BlockJukebox.canProvidePower, getWeakPower, isSideSolid (added) |
 | [P193](#p193-post-effects) | Post effects | EntityRenderer.updateCameraAndRender |
 | [P194](#p194-core-shaders-of-resource-packs) | Core shaders of resource packs | RenderGlobal, EntityRenderer, ParticleManager, FontRenderer, RenderItem, GlStateManager and more |
 | [P195](#p195-item-models-of-later-packs) | Item models of later packs | RenderItem.getItemModelWithOverrides, renderItem; ForgeHooksClient.shouldCauseReequipAnimation and more |
@@ -210,6 +209,7 @@ one. It changes no class of the game.
 | [P437](#p437-mo-bends-and-cores-poses) | Mo' Bends and Core's poses | Mo' Bends: EntityRenderHandler |
 | [P471](#p471-a-mods-packet-for-the-host-of-a-lan-world) | A mod's packet for the host of a LAN world | NetHandlerPlayServer.sendPacket |
 | [P472](#p472-banner-patterns-and-map-markers-added-late) | Banner patterns and map markers added late | BannerPattern, MapDecoration.Type |
+| [P473](#p473-dimensions-from-data-packs) | Dimensions from data packs | WorldServer.createChunkProvider |
 | [PA1](#pa1-scale-the-box) | Scale: the box | Entity.setSize |
 | [PA2](#pa2-scale-eye-height) | Scale: eye height | getEyeHeight in Entity and every subclass |
 | [PA3](#pa3-gravity) | Gravity | EntityLivingBase.travel |
@@ -509,7 +509,7 @@ one. It changes no class of the game.
 * **What and why:** They can go on the sides of glass, glowstone, ice, sea lanterns, beacons and leaves, as since 1.13.
 * **Transformer:** [`asm/AttachToFullBlocksTransformer`](../src/main/java/com/exiledradio/backportcore/asm/AttachToFullBlocksTransformer.java). **Hooks:** [`block/AttachToFullBlocks`](../src/main/java/com/exiledradio/backportcore/block/AttachToFullBlocks.java)
 
-### P192: Jukebox power (this number is used twice, see "World generation")
+### P192: Jukebox power
 
 * **Where:** BlockJukebox.canProvidePower, getWeakPower, isSideSolid (added)
 * **What and why:** A jukebox gives a redstone signal of 15 while it plays, as today's does.
@@ -743,17 +743,17 @@ one. It changes no class of the game.
 * **What and why:** The method is renamed and wrapped, so that a data pack can replace or remove one of 1.12.2's structures, in the world and in searches for the nearest one.
 * **Transformer:** [`asm/StructureGateTransformer`](../src/main/java/com/exiledradio/backportcore/asm/StructureGateTransformer.java). **Hooks:** [`structure/StructureOverrides`](../src/main/java/com/exiledradio/backportcore/structure/StructureOverrides.java)
 
-### P192: Dimensions from data packs (this number is used twice, see "Blocks")
-
-* **Where:** WorldServer.createChunkProvider
-* **What and why:** A dimension that a data pack describes gets Core's chunk generator. Every other dimension gets its own.
-* **Transformer:** [`asm/PackWorldsTransformer`](../src/main/java/com/exiledradio/backportcore/asm/PackWorldsTransformer.java). **Hooks:** [`worldgen/pack/host/PackWorlds`](../src/main/java/com/exiledradio/backportcore/worldgen/pack/host/PackWorlds.java)
-
 ### P260: Biome numbers past 255
 
 * **Where:** Chunk; AnvilChunkLoader; FMLContainer; JourneyMap 5: ChunkMD
 * **What and why:** A chunk keeps biome ids in one byte. The numbers above 255 are kept beside it, and beside `level.dat`, so that a game without Core still opens the world. Chunks saved with Roughly Enough IDs or Just Enough IDs are read as well.
 * **Transformer:** [`asm/WideBiomesTransformer`](../src/main/java/com/exiledradio/backportcore/asm/WideBiomesTransformer.java). **Hooks:** [`worldgen/WideBiomes`](../src/main/java/com/exiledradio/backportcore/worldgen/WideBiomes.java), [`worldgen/BiomeNumbers`](../src/main/java/com/exiledradio/backportcore/worldgen/BiomeNumbers.java), [`worldgen/IdsSections`](../src/main/java/com/exiledradio/backportcore/worldgen/IdsSections.java)
+
+### P473: Dimensions from data packs
+
+* **Where:** WorldServer.createChunkProvider
+* **What and why:** A dimension that a data pack describes gets Core's chunk generator. Every other dimension gets its own.
+* **Transformer:** [`asm/PackWorldsTransformer`](../src/main/java/com/exiledradio/backportcore/asm/PackWorldsTransformer.java). **Hooks:** [`worldgen/pack/host/PackWorlds`](../src/main/java/com/exiledradio/backportcore/worldgen/pack/host/PackWorlds.java)
 
 ## World, server and commands
 

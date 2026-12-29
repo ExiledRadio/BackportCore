@@ -149,7 +149,7 @@
 
 *   **Data packs' world generation**: dimensions, dimension types, biomes, noise settings, density functions, surface rules, carvers, features and
     presets, in the forms of 1.18.2 to 26.4 (biomes and features of 1.16 and 1.17 too), generated as 26.4 does from the same seed
-    (`worldgen.pack`, P192). Worlds no pack changes generate as before. docs/DATA_PACKS.md lists what is not as in 26.4.
+    (`worldgen.pack`, P473; P192 before 1.9.5). Worlds no pack changes generate as before. docs/DATA_PACKS.md lists what is not as in 26.4.
     *   Packs' dimensions are reached with `/execute in`, functions and portals, and have their own height, light, sky, fog, clouds, sounds, rules
         and timelines. Packs' biomes are known to `/locate biome`, `/fillbiome`, `/execute if biome`, predicates, loot and advancements.
     *   Packs' `world_preset` and `flat_level_generator_preset` are offered on Create New World, and to servers as `level-type`.
