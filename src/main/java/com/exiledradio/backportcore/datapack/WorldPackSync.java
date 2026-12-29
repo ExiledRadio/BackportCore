@@ -169,6 +169,15 @@ public final class WorldPackSync {
         return readsSince(player, SINCE);
     }
 
+    /**
+     * @return true if what the server sends Core's client reaches this player: a client with Core 1.9.0 or later, or the
+     *         local game's own player, which {@link #readsSync} leaves out (it shares the packs, but has a screen)
+     */
+    public static boolean hasClient(EntityPlayerMP player) {
+        NetworkManager manager = player.connection == null ? null : player.connection.getNetworkManager();
+        return manager != null && manager.isLocalChannel() || readsSync(player);
+    }
+
     private static boolean readsSince(EntityPlayerMP player, String since) {
         NetworkManager manager = player.connection == null ? null : player.connection.getNetworkManager();
         if (manager == null || manager.channel() == null || manager.isLocalChannel()) {

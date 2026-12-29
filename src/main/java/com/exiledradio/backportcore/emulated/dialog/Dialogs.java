@@ -286,7 +286,7 @@ public final class Dialogs {
 
     /** Shows a dialog (resolved, as {@link #parse} gives it) to a player: the screen with Core, chat without. */
     public static void show(EntityPlayerMP player, JsonObject dialog) {
-        if (channel != null && WorldPackSync.readsSync(player)) {
+        if (channel != null && WorldPackSync.hasClient(player)) {
             channel.sendTo(new Show(dialog.toString()), player);
             sentScreen++;
         } else {
@@ -299,7 +299,7 @@ public final class Dialogs {
 
     /** Closes a dialog a player's client has open (as today's {@code /dialog clear}). */
     public static void clear(EntityPlayerMP player) {
-        if (channel != null && WorldPackSync.readsSync(player)) {
+        if (channel != null && WorldPackSync.hasClient(player)) {
             channel.sendTo(new Show(""), player);
         }
     }
