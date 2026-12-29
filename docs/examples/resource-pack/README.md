@@ -35,4 +35,4 @@ After you change a file, press F3 + T.
   Backport.
 
 ---
-Tested on Backport Core 1.9.2. [All examples](../README.md)
+Tested on Backport Core 1.9.5. [All examples](../README.md)

@@ -18,7 +18,7 @@ On a server, the `config` folder goes in the server's folder. Players still need
 ## See that it works
 
 Place paintings on a wall at least 2 x 2 blocks big until it comes up. Or face a wall and run
-`/modern give @s painting[painting/variant="mypaintings:sunset"]`.
+`/modern give @s painting[painting/variant="mypaintings:sunset"]`. Before Backport Core 1.9.5 that gives a random painting.
 
 ## Make it your own
 
@@ -34,4 +34,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - 1.12.2's 26 paintings can't be changed by a data pack. Change their picture with a resource pack.
 
 ---
-Tested on Backport Core 1.9.2 with Tricky Trials Backport 1.4.2. [All examples](../README.md)
+Tested on Backport Core 1.9.5 with Tricky Trials Backport 1.4.3. [All examples](../README.md)

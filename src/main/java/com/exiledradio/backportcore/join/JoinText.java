@@ -32,6 +32,7 @@ import java.util.Set;
 final class JoinText {
 
     private static Set<String> vanilla;
+    private static Set<String> own;
 
     private JoinText() {
     }
@@ -39,24 +40,36 @@ final class JoinText {
     /** @return the keys of 1.12.2's own English file */
     private static synchronized Set<String> vanilla() {
         if (vanilla == null) {
-            Set<String> out = new HashSet<String>();
-            try (InputStream in = MinecraftServer.class.getResourceAsStream("/assets/minecraft/lang/en_us.lang")) {
-                if (in != null) {
-                    BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
-                    String line;
-                    while ((line = r.readLine()) != null) {
-                        int eq = line.indexOf('=');
-                        if (eq > 0 && line.charAt(0) != '#') {
-                            out.add(line.substring(0, eq));
-                        }
-                    }
-                }
-            } catch (IOException e) {
-                BackportCore.LOGGER.warn("Could not read vanilla's language file: {}", e.toString());
-            }
-            vanilla = out;
+            vanilla = keys("minecraft");
         }
         return vanilla;
+    }
+
+    /** @return the keys of Core's own English file, many of them today's and without Core's name in them */
+    private static synchronized Set<String> own() {
+        if (own == null) {
+            own = keys(BackportCore.MOD_ID);
+        }
+        return own;
+    }
+
+    private static Set<String> keys(String domain) {
+        Set<String> out = new HashSet<String>();
+        try (InputStream in = MinecraftServer.class.getResourceAsStream("/assets/" + domain + "/lang/en_us.lang")) {
+            if (in != null) {
+                BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
+                String line;
+                while ((line = r.readLine()) != null) {
+                    int eq = line.indexOf('=');
+                    if (eq > 0 && line.charAt(0) != '#') {
+                        out.add(line.substring(0, eq));
+                    }
+                }
+            }
+        } catch (IOException e) {
+            BackportCore.LOGGER.warn("Could not read the language file of {}: {}", domain, e.toString());
+        }
+        return out;
     }
 
     /** @return true for a key the client may lack and this server has words for */
@@ -65,7 +78,8 @@ final class JoinText {
             return false;
         }
         // With Forge, a key of a mod the client may well have keeps its own words there.
-        return view.kind == ClientView.Kind.VANILLA || key.contains(BackportCore.MOD_ID) || key.contains(".minecraft.") || names(view, key);
+        return view.kind == ClientView.Kind.VANILLA || key.contains(BackportCore.MOD_ID) || key.contains(".minecraft.") || names(view, key)
+                || view.absent.contains(BackportCore.MOD_ID) && own().contains(key);
     }
 
     private static boolean names(ClientView view, String key) {

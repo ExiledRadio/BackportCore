@@ -50,8 +50,8 @@ In a creative world with commands on:
 | Bronze | `/give @p backportexample:bronze`, place it, then `/gamerule randomTickSpeed 3000`. It turns exposed, weathered and oxidized. Set it back to 3. With Caves & Cliffs Backport, an axe scrapes it and honeycomb waxes it. |
 | Listener | `/give @p backportexample:listener`. Place it and open a chest within 8 blocks: a bell rings. |
 | Spring boots | `/give @p backportexample:spring_boots`. Wear them: you walk up full blocks and jump higher. |
-| Smithing | Iron boots and a slimeball in a smithing table (from one of the backports) make spring boots. `/backporttweaks smithing minecraft:iron_boots` lists it. |
-| Trades | With Village & Pillage Backport: `/summon villager ~ ~ ~ {Profession:0,Career:1}`. Some farmers sell 4 marble for an emerald. |
+| Smithing | Iron boots and a slimeball in a smithing table (from one of the backports) make spring boots. With Trails & Tales Backport, a netherite upgrade template too. `/backporttweaks smithing minecraft:iron_boots` lists it. |
+| Trades | With Village & Pillage Backport: put down a composter and `/summon villager` next to it. After some seconds it is a farmer. Some farmers sell 4 marble for an emerald. |
 | Loot | In survival, a zombie drops 1 or 2 marble, a cow sometimes 1 to 3, and coal ore mined with a golden pickaxe gives torches too. |
 | Player data | In survival, break 10 logs, stone or marble: a message counts them. |
 | Water | A water bucket can't fill a chest. |
@@ -74,4 +74,4 @@ that line off and register the class yourself after the check.
 All of Core's API: [docs/API.md](https://github.com/ExiledRadio/BackportCore/blob/main/docs/API.md).
 
 ---
-Tested on Backport Core 1.9.2, in a game with every backport. [All examples](../README.md)
+Tested on Backport Core 1.9.5, in a game with every backport. [All examples](../README.md)

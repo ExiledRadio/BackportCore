@@ -390,6 +390,9 @@ public final class JoinViewTests {
         check("today's names go out in words, the rest as keys", out instanceof TextComponentTranslation && out.getUnformattedText().contains("Trident")
                 && !ITextComponent.Serializer.componentToJson(out).contains("item.minecraft.trident"), ITextComponent.Serializer.componentToJson(out));
         check("the server's own text is as it was", ITextComponent.Serializer.componentToJson(modern).contains("item.minecraft.trident"), "");
+        ITextComponent shown = JoinText.out(forge, new TextComponentTranslation("commands.dialog.show.single", "Alex"));
+        check("Core's words for a key without its name, to a game with Forge", "Displayed dialog to Alex".equals(shown.getUnformattedText())
+                && !(shown instanceof TextComponentTranslation), ITextComponent.Serializer.componentToJson(shown));
         Enchantment zap = packEnchantment();
         ItemStack pick = new ItemStack(Items.IRON_PICKAXE);
         pick.addEnchantment(zap, 2);

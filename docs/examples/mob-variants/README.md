@@ -38,4 +38,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - The files are the same as today's. A brand new mob needs a mod.
 
 ---
-Tested on Backport Core 1.9.2 with Tricky Trials Backport 1.4.2 and Trails & Tales Backport 1.3.0. [All examples](../README.md)
+Tested on Backport Core 1.9.5 with Tricky Trials Backport 1.4.3 and Trails & Tales Backport 1.3.1. [All examples](../README.md)

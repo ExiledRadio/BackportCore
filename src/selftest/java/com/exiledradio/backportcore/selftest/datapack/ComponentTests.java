@@ -177,6 +177,7 @@ public final class ComponentTests {
                 {"{\"minecraft:banner_patterns\":[{\"pattern\":\"minecraft:creeper\",\"color\":\"light_gray\"}],\"minecraft:base_color\":\"red\"}", 71,
                         Items.SHIELD, "{BlockEntityTag:{Patterns:[{Pattern:\"cre\",Color:7}],Base:1}}", -1},
                 {"{\"minecraft:profile\":{\"name\":\"Notch\"}}", 71, Items.SKULL, "{SkullOwner:{Name:\"Notch\"}}", -1},
+                {"{\"minecraft:painting/variant\":\"minecraft:kebab\"}", 71, Items.PAINTING, "{EntityTag:{variant:\"minecraft:kebab\"}}", -1},
                 {"{\"minecraft:repair_cost\":3}", 71, Items.IRON_SWORD, "{RepairCost:3}", -1},
                 {"{\"minecraft:custom_model_data\":7}", 41, Items.STICK, "{CustomModelData:7}", -1},
                 {"{\"minecraft:instrument\":\"minecraft:sing_goat_horn\"}", 71, Items.STICK, "{instrument:\"minecraft:sing_goat_horn\"}", -1},

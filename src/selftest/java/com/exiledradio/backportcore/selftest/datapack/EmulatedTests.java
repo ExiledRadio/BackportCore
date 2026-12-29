@@ -232,6 +232,9 @@ public final class EmulatedTests {
             List<ITextComponent> chat = Dialogs.asChat(Dialogs.parse("bcst:hello"));
             check("emulated: dialog as chat for clients without Core", chat.size() == 3 && "Welcome".equals(chat.get(1).getUnformattedText())
                     && chat.get(2).getSiblings().get(0).getStyle().getClickEvent() != null, chat);
+            List<ITextComponent> beside = Dialogs.asChat(Dialogs.parse("{type:\"minecraft:notice\",title:\"T\",body:[{type:\"minecraft:item\","
+                    + "item:{id:\"minecraft:compass\"},description:{contents:{text:\"Pick one\"}}},{type:\"minecraft:item\",item:{id:\"minecraft:stick\"}}]}"));
+            check("emulated: the text beside an item in chat", beside.size() == 2 && "Pick one".equals(beside.get(1).getUnformattedText()), beside);
             AtomicReference<String> got = new AtomicReference<String>();
             // The host's own game shares the server's packs, but has a screen as any player with Core; a player without Core gets chat.
             for (boolean local : new boolean[] {true, false}) {

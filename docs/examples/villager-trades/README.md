@@ -16,7 +16,8 @@ On a server, only the server needs it.
 
 ## See that it works
 
-Look at a few new farmers: `/summon villager ~ ~ ~ {Profession:0,Career:1}`. This pack lets a level 1 farmer offer 4 trades.
+Put down a composter and `/summon villager` next to it. After some seconds the villager is a farmer. This pack lets a level 1 farmer offer
+4 trades, picked at random, so look at a few.
 
 ## Make it your own
 
@@ -36,4 +37,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - Villagers you met before keep their trades.
 
 ---
-Tested on Backport Core 1.9.2 with Village & Pillage Backport 2.11.1. [All examples](../README.md)
+Tested on Backport Core 1.9.5 with Village & Pillage Backport 2.11.2. [All examples](../README.md)

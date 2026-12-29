@@ -51,4 +51,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - Superflat worlds never generate it.
 
 ---
-Tested on Backport Core 1.9.2. [All examples](../README.md)
+Tested on Backport Core 1.9.5. [All examples](../README.md)

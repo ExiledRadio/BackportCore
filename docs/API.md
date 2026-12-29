@@ -8,7 +8,7 @@ generators the sources under Terrain and Structures. Package root: `com.exiledra
 
 ## Depending on it
 
-**From your own mod**, get the released jar through CurseMaven, as the [example mod](examples/example-mod/build.gradle) does:
+**From your own mod**, get the released jar through CurseMaven. With ForgeGradle 2, as in the [example mod](examples/example-mod/build.gradle):
 
 ```gradle
 repositories {
@@ -16,6 +16,20 @@ repositories {
 }
 dependencies {
     deobfCompile 'curse.maven:backport-core-1788299:10586695'   // 1.9.2; needs stable_39 mappings
+}
+```
+
+With ForgeGradle 3 or later, as in Forge's own MDKs for 1.12.2 after 14.23.5.2847, there is no `deobfCompile`:
+
+```gradle
+minecraft {
+    mappings channel: 'stable', version: '39-1.12'
+}
+repositories {
+    maven { url 'https://cursemaven.com' }
+}
+dependencies {
+    implementation fg.deobf('curse.maven:backport-core-1788299:10586695')   // 1.9.2
 }
 ```
 
@@ -218,7 +232,8 @@ SmithingUpgrades.add(diamondThing, Ingredient.fromItem(myIngot), new ItemStack(n
 
 Before loading completes. The smithing table's owner calls `configure(...)`; tables and JEI read `find`,
 `isUpgradable`, `isIngot`, `list`. Future MC's, Spartan Netherite's and crafting-grid upgrades are found
-automatically.
+automatically. With Trails & Tales Backport an upgrade needs the netherite upgrade template too, unless its setting
+`netheriteNeedsTemplate` is off.
 
 ## Trades (`trade.TradeRegistry`)
 

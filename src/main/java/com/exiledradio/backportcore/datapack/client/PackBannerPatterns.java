@@ -13,8 +13,12 @@ import net.minecraft.client.resources.IResourcePack;
 import net.minecraft.client.resources.data.IMetadataSection;
 import net.minecraft.client.resources.data.MetadataSerializer;
 import net.minecraft.item.EnumDyeColor;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.NBTTagList;
+import net.minecraft.tileentity.BannerPattern;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.common.util.Constants;
 import net.minecraftforge.event.entity.player.ItemTooltipEvent;
 import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
@@ -158,22 +162,34 @@ public final class PackBannerPatterns implements IResourcePack {
     public static final class Names {
         private static final String KEY = "item.banner.";
 
+        /** 1.12.2 lists the first six layers and leaves the others out. */
+        private static final int LAYERS = 6;
+
         @SubscribeEvent(priority = EventPriority.HIGHEST)
         public void tooltip(ItemTooltipEvent event) {
+            NBTTagCompound tag = event.getItemStack().getSubCompound("BlockEntityTag");
+            if (tag == null || !tag.hasKey("Patterns", Constants.NBT.TAG_LIST)) {
+                return;
+            }
+            NBTTagList layers = tag.getTagList("Patterns", Constants.NBT.TAG_COMPOUND);
             List<String> lines = event.getToolTip();
-            for (int i = 0; i < lines.size(); i++) {
-                String line = lines.get(i);
-                int at = line.indexOf(KEY);
-                int dot = line.lastIndexOf('.');
-                if (at < 0 || dot <= at + KEY.length() || line.indexOf(':', at) < 0) {
+            int from = 0;
+            for (int i = 0; i < layers.tagCount() && i < LAYERS; i++) {
+                String hash = layers.getCompoundTagAt(i).getString("Pattern");
+                EnumDyeColor color = EnumDyeColor.byDyeDamage(layers.getCompoundTagAt(i).getInteger("Color") & 15);
+                String id = BannerPatterns.idOfHash(hash);
+                BannerPattern pattern = id == null ? null : BannerPatterns.legacy(id);
+                String name = pattern == null ? null : name(id, color);
+                if (name == null) {
                     continue;
                 }
-                for (EnumDyeColor color : EnumDyeColor.values()) {
-                    if (line.substring(dot + 1).equals(color.getTranslationKey())) {
-                        String name = name(line.substring(at + KEY.length(), dot), color);
-                        if (name != null) {
-                            lines.set(i, line.substring(0, at) + name);
-                        }
+                // Two patterns may share a picture, so a layer is found by its place in the list and not by the line alone.
+                String raw = KEY + BannerPatterns.fileName(pattern) + "." + color.getTranslationKey();
+                for (int line = from; line < lines.size(); line++) {
+                    if (lines.get(line).contains(raw)) {
+                        lines.set(line, lines.get(line).replace(raw, name));
+                        from = line + 1;
+                        break;
                     }
                 }
             }
