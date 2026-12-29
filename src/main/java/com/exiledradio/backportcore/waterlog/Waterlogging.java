@@ -28,8 +28,9 @@ import java.util.Map;
  * Reading and setting a position's water, for generation, tests and the blocks themselves.
  *
  * <p>"Water" means vanilla's water block (or a block of water material), or water Fluidlogged API keeps beside
- * a block (a waterlogged block). Fluidlogged API is optional: without it no block holds water, and every method
- * here answers as 1.12.2 would ({@link #isAvailable()} is false, {@link #hasWater} is true for water blocks only,
+ * a block (a waterlogged block). Fluidlogged API is optional: without it Core's own waterlogging does the work ({@code
+ * builtin}). With neither ({@code waterlogging.builtIn} off), no block holds water, and every method here answers as
+ * 1.12.2 would ({@link #isAvailable()} is false, {@link #hasWater} is true for water blocks only,
  * {@link #setWater} never adds any). Every method is safe on any block: one that cannot hold water just answers
  * false. Server thread, on loaded positions.
  */
@@ -51,8 +52,8 @@ public final class Waterlogging {
     }
 
     /**
-     * @return true when Fluidlogged API is installed, so blocks can hold water; false when every {@link
-     * Waterloggable} block is as dry as before 1.13
+     * @return true when blocks can hold water, through Fluidlogged API or Core's own waterlogging; false when every
+     * {@link Waterloggable} block is as dry as before 1.13
      */
     public static boolean isAvailable() {
         return backend() != WaterBackend.NONE;

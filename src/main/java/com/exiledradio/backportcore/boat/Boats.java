@@ -26,7 +26,7 @@ import java.util.regex.Pattern;
 import javax.annotation.Nullable;
 
 /**
- * The family's one boat and one chest boat (Wild Update's request 4, Tricky Trials' #9, Game Drops' stream 5):
+ * The family's one boat and one chest boat, for every backport's woods:
  * {@code backportcore:boat} (id 0) and {@code backportcore:chest_boat} (id 1), tracked as vanilla's boat is (80
  * blocks, every 3 ticks, with velocity). Each backport registers its woods ({@link BoatWood#register}) and items
  * ({@link ItemWoodBoat}); Core draws them ({@code client.RenderWoodBoat}).

@@ -12,7 +12,7 @@ import java.util.List;
  * Every data-driven registry ({@link DataRegistry}) and when their files are read: once at load complete on both
  * sides, and again for the server-only ones when a world starts (its packs) and on {@code /reload}.
  *
- * <p>The registries of Phase 6a: {@link DamageTypes}, trims ({@link PackTrims}), {@link PaintingVariants},
+ * <p>The registries: {@link DamageTypes}, trims ({@link PackTrims}), {@link PaintingVariants},
  * {@link MobVariants} (wolf, frog, cat, pig, cow, chicken), {@link BannerPatterns}, {@link JukeboxSongs} and
  * villager trades ({@link PackTrades}).
  *

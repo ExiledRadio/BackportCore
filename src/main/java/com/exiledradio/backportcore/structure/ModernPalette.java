@@ -42,7 +42,7 @@ import java.util.function.Supplier;
  * For {@code minecraft:<path>} with its properties, the first of these that has it:
  * <ol>
  * <li>a mapping a mod registered here ({@link #map});</li>
- * <li>the backport that owns the block, through {@link BlockOwnership} (Rule 1);</li>
+ * <li>the backport that owns the block, through {@link BlockOwnership};</li>
  * <li>a family mod's block of the same path, from the mods listed with {@link #source}
  * ({@code villagerbackport} is listed already);</li>
  * <li>1.12.2's own block: Minecraft's Flattening table read backwards, plus the blocks 1.13 split out

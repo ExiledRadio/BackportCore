@@ -41,7 +41,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Vanilla structure overrides from data packs (W1, structure/StructureOverrides): the {@code selftest_overrides} drop-in
+ * Vanilla structure overrides from data packs (structure/StructureOverrides): the {@code selftest_overrides} drop-in
  * pack replaces {@code minecraft:desert_pyramid} (no set of its own: 26.3's set) and {@code minecraft:stronghold}
  * (concentric rings), removes {@code minecraft:mansion} (an empty vanilla set), and leaves {@code minecraft:igloo} to
  * 1.12.2 (a hardcoded type). Only with {@code -PselftestOnly=overrides}: the pack changes vanilla structures the rest
@@ -54,7 +54,10 @@ public final class OverrideTests {
     private static final String[] FILES = {"pack.mcmeta", "data/minecraft/worldgen/structure/desert_pyramid.json",
             "data/minecraft/worldgen/structure/stronghold.json", "data/minecraft/worldgen/structure/igloo.json",
             "data/minecraft/worldgen/structure_set/strongholds.json", "data/minecraft/worldgen/structure_set/woodland_mansions.json"};
-    /** 26.3's ring positions for seed 12345, distance 32, spread 3, count 12, no biome search (tools/w1/rings_oracle.py). */
+    /**
+     * 26.3's ring positions for seed 12345, distance 32, spread 3, count 12, no biome search
+     * (tools/vanilla-oracle/concentric_rings.py).
+     */
     private static final int[][] RINGS_12345 = {{-105, 124}, {-39, -107}, {114, 21}, {293, 0}, {178, 308}, {-172, 299},
             {-307, 0}, {-177, -306}, {144, -249}, {437, 329}, {-296, 393}, {-380, -286}};
 

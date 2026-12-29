@@ -223,7 +223,7 @@ public abstract class ScatteredStructure extends MapGenStructure {
         if (rule != null ? rule.startAt(chunkX, chunkZ) == null : !canStartAt(world, chunkX, chunkZ)) {
             return false;
         }
-        // A data pack's structure replaces this one's id here (W1): the old generator starts none.
+        // A data pack's structure replaces this one's id here: the old generator starts none.
         if (!(this instanceof DataStructures.Generator) && !StructureOverrides.canSpawn(true, this, chunkX, chunkZ)) {
             return false;
         }

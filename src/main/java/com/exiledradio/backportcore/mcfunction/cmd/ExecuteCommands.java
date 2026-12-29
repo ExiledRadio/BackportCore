@@ -90,7 +90,7 @@ public final class ExecuteCommands {
     static final DynamicCommandExceptionType FAILED_COUNT = Errors.dynamic("Test failed, count: %s");
     static final SimpleCommandExceptionType TOO_LARGE = Errors.simple("Too many blocks in the specified area (maximum 32768)");
 
-    /** Today's {@code execute store ... bossbar}: set by Phase 7d's {@code /bossbar}. */
+    /** Today's {@code execute store ... bossbar}: set by {@code /bossbar}. */
     public interface BossbarStore {
         void store(Source s, ResourceLocation id, boolean max, int value) throws CommandSyntaxException;
     }

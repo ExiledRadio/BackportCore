@@ -187,7 +187,7 @@ final class DataStructureFiles {
 
     /**
      * A pack's set under a vanilla set's id replaces it: a vanilla member it does not list no longer generates, so the
-     * old generator of that member stops (W1).
+     * old generator of that member stops.
      */
     private static void removeLeftOut(ResourceLocation setId, Set<String> listed, Set<String> family) {
         List<DataStructures.Member> vanilla = DataStructures.VANILLA_MEMBERS.get(setId);

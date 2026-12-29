@@ -36,7 +36,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Data packs, Phase 4: a 1.20.1 pack's advancements (one replacing 1.12.2's {@code story/mine_stone}), predicates and
+ * Data packs: a 1.20.1 pack's advancements (one replacing 1.12.2's {@code story/mine_stone}), predicates and
  * item modifiers, and a 1.21 world pack's advancement, loaded through P143 and read by loot's {@code reference}.
  * Group {@code datapacks}.
  */

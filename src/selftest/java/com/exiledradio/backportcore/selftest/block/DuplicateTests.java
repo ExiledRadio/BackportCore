@@ -19,7 +19,7 @@ import java.util.Random;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
-/** CORE_REQUESTS (Nether section 6): items that refuse a null tab, and another mod's world generator. */
+/** Items that refuse a null tab, and another mod's world generator. */
 public final class DuplicateTests {
 
     private DuplicateTests() {

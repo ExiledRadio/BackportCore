@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 /**
- * Which backport owns each block more than one of them needs (the family plan's Rule 1).
+ * Which backport owns each block more than one of them needs.
  *
  * <p>Some blocks belong to one update but are needed by another: 1.14's villages are built from 1.13's
  * stripped logs and blue ice, so Village &amp; Pillage ships them. The mod that ships a block first

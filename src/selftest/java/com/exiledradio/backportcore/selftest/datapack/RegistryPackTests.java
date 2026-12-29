@@ -42,7 +42,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Data packs, Phase 6a: a 1.21 global pack's damage types and damage type tags, trim pattern and material, painting
+ * Data packs: a 1.21 global pack's damage types and damage type tags, trim pattern and material, painting
  * variants, wolf and cat variants, banner pattern, jukebox song and villager trades, read by
  * {@link DataRegistries}. Group {@code registries} (also in {@code datapacks}' run of everything).
  */

@@ -26,7 +26,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Phase 7 against real function packs from the plan's corpus: VeinMiner 1.3.6, Day Counter (Original) 4 and Armor Stand
+ * The command engine against real function packs: VeinMiner 1.3.6, Day Counter (Original) 4 and Armor Stand
  * Arms 2.7.3, each a 26.x pack. Group {@code functionpacks}: put the three zips (from Modrinth; not in git) in
  * {@code eclipse/config/backportcore/datapacks} first.
  */

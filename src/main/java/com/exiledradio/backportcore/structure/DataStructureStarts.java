@@ -224,7 +224,7 @@ final class DataStructureStarts {
                 || !PackWorlds.canHave(world, def.biomes)) {
             return null;
         }
-        // A replacing structure starts only in chunks made under the pack; older ones keep the old generator's (W1).
+        // A replacing structure starts only in chunks made under the pack; older ones keep the old generator's.
         if (def.replaces && !ChunkMarks.generatedUnder(world, chunkX, chunkZ, def.id.toString())) {
             return null;
         }

@@ -746,7 +746,7 @@ public final class EntityCommands {
         return 1;
     }
 
-    /** Today's damage type ids onto 1.12.2's sources (Phase 6a's registry takes over when it lands). */
+    /** Today's damage type ids onto 1.12.2's sources. */
     public static DamageSource damageSource(String type, @Nullable Entity by) {
         String t = type.startsWith("minecraft:") ? type.substring(10) : type;
         switch (t) {

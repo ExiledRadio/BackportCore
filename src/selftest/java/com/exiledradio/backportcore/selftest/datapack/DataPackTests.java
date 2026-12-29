@@ -36,7 +36,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Data packs, phase 0 ({@code datapack/}): pack.mcmeta in its three shapes, overlays picked at the format Core claims,
+ * Data packs ({@code datapack/}): pack.mcmeta in its three shapes, overlays picked at the format Core claims,
  * a filter hiding a lower pack's file, the old {@code structures/} folder as an alias, switching packs off,
  * {@code /datapack}, the report, codec error paths and the format table. Group {@code datapacks}.
  *
@@ -114,12 +114,12 @@ public final class DataPackTests {
             write(new File(global(), "bcst_dp_bad/pack.mcmeta"), "{\"pack\":{\"pack_format\":\"x\"}}");
             write(new File(global(), "bcst_dp_bad/data/" + NS + "/tags/item/bad.json"), tag("minecraft:stone"));
             write(new File(alias(), "bcst_dp_alias/data/" + NS + "/tags/item/alias.json"), tag("minecraft:cobblestone"));
-            // Phase 1: a 1.20 pack's tags name blocks and items as 1.20 does.
+            // A 1.20 pack's tags name blocks and items as 1.20 does.
             File m = new File(global(), "bcst_dp_modern");
             write(new File(m, "pack.mcmeta"), "{\"pack\":{\"pack_format\":15}}");
             write(new File(m, "data/" + NS + "/tags/block/modern.json"), tag("minecraft:grass", "minecraft:stone", "minecraft:oak_planks", "minecraft:oak_log"));
             write(new File(m, "data/" + NS + "/tags/item/modern.json"), tag("minecraft:stone", "minecraft:oak_planks", "minecraft:white_wool"));
-            // Phase 2: a 1.20 pack's loot tables (loot_tables/, 1.20's folder).
+            // A 1.20 pack's loot tables (loot_tables/, 1.20's folder).
             File l = new File(global(), "bcst_dp_loot");
             write(new File(l, "pack.mcmeta"), "{\"pack\":{\"pack_format\":15}}");
             write(new File(l, "data/minecraft/loot_tables/chests/simple_dungeon.json"), "{\"pools\":[{\"rolls\":1,\"entries\":["

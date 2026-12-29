@@ -10,8 +10,8 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.ChunkPrimer;
 
 /**
- * What {@link Waterlogging} does, with Fluidlogged API ({@code fluidlogged.FluidloggedWater}) or without it
- * ({@link #NONE}). Internal to Backport Core: backports call {@link Waterlogging}.
+ * What {@link Waterlogging} does, with Fluidlogged API ({@code fluidlogged.FluidloggedWater}), Core's own ({@code
+ * builtin.BuiltinWater}) or neither ({@link #NONE}). Internal to Backport Core: backports call {@link Waterlogging}.
  */
 public interface WaterBackend {
 

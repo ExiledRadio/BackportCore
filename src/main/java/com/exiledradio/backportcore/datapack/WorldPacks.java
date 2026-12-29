@@ -28,7 +28,7 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 /**
- * Phase 9: when a world's own data packs' recipes and tags are read, as today's game does: when the world loads,
+ * When a world's own data packs' recipes and tags are read, as today's game does: when the world loads,
  * on {@code /reload}, and when {@code /datapack enable|disable} switches a world pack. Each load goes to the clients
  * that have Core ({@link WorldPackSync}). Needs {@code dataPacks.enabled}.
  *

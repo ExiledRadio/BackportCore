@@ -48,7 +48,7 @@ import java.util.UUID;
 import java.util.WeakHashMap;
 
 /**
- * Phase 9: what a world's data packs change that a client must also hold, sent to clients with Core 1.9.0 or later
+ * What a world's data packs change that a client must also hold, sent to clients with Core 1.9.0 or later
  * (channel {@code backportcore_packs}). A vanilla client, or one without Core, still joins: it never gets this packet,
  * and the server keeps world recipes it cannot know out of its recipe book ({@link WorldRecipes#visible}).
  *
@@ -57,8 +57,8 @@ import java.util.WeakHashMap;
  * {@code recipes} ({@link WorldRecipes}). The client applies tags, then parts, then recipes, refreshes its recipe book,
  * and answers with the load number; the server then sends that player's unlocked world recipes.
  *
- * <p><b>For other data pack systems</b> (Phase 6a registries a client draws: trims, banner patterns, painting and mob
- * variants, jukebox songs): {@link #register} a part. Its server side writes what the client needs; its client side
+ * <p><b>For other data pack systems</b> (registries whose entries a client draws: trims, banner patterns, painting and
+ * mob variants, jukebox songs): {@link #register} a part. Its server side writes what the client needs; its client side
  * reads it (on the client thread) and drops it again when the client leaves the server.
  *
  * @since 1.9.0

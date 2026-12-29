@@ -25,8 +25,8 @@ import java.util.TreeMap;
 import javax.annotation.Nullable;
 
 /**
- * What Core does with every file of every pack: read, not read yet (and in which phase of the data-pack plan it will
- * be), hidden by a higher pack's filter, in an overlay for another version, or not data at all. {@code /datapack
+ * What Core does with every file of every pack: read, not read (and what kind of file it is), hidden by a higher pack's
+ * filter, in an overlay for another version, or not data at all. {@code /datapack
  * report} prints the summary and writes the whole of it to {@code <game>/backportcore/datapack-report.txt}.
  *
  * @since 1.8.0
@@ -92,7 +92,7 @@ public final class PackReport {
             return sb.length() == 0 ? "no files" : sb.toString();
         }
 
-        /** @return the reasons files are not read yet, most files first: {@code loot tables (phase 2) x40} */
+        /** @return the kinds of files that are not read, most files first: {@code functions x40} */
         public List<String> notYetReasons() {
             Map<String, Integer> by = new LinkedHashMap<String, Integer>();
             for (Line l : this.lines) {
@@ -224,7 +224,7 @@ public final class PackReport {
         if (reader != null) {
             return new Line(path, Status.READ, reader);
         }
-        return new Line(path, Status.NOT_YET, phase(rest));
+        return new Line(path, Status.NOT_YET, kind(rest));
     }
 
     /** @return what reads a file of a mod jar or drop-in pack today, or null */
@@ -263,7 +263,7 @@ public final class PackReport {
             return ours;
         }
         String worlds = worlds(rest);
-        return worlds != null ? worlds : phase4(rest);
+        return worlds != null ? worlds : advancementReader(rest);
     }
 
     /** @return true for a file a drop-in pack's reader takes and a world's has none for (see {@link StartupOnly}) */
@@ -289,9 +289,9 @@ public final class PackReport {
         return null;
     }
 
-    /** @return the reader of Phase 4's files (advancements, predicates, item modifiers), or null */
+    /** @return the reader of an advancement, predicate or item modifier, or null */
     @Nullable
-    private static String phase4(String rest) {
+    private static String advancementReader(String rest) {
         if (rest.startsWith("advancement/") || rest.startsWith("advancements/")) {
             return "advancements";
         }
@@ -353,16 +353,16 @@ public final class PackReport {
         if (!folder) {
             return null;
         }
-        String four = phase4(rest);
-        if (four != null) {
-            return four;
+        String reader = advancementReader(rest);
+        if (reader != null) {
+            return reader;
         }
         String ours = ours(rest);
         if (ours != null) {
             return ours;
         }
         if (rest.startsWith("recipe/") || rest.startsWith("recipes/")) {
-            // Phase 9: WorldRecipes, when the world loads and on /reload.
+            // WorldRecipes reads them when the world loads and on /reload.
             return "recipes (when the world loads)";
         }
         if (worldTag(rest)) {
@@ -389,41 +389,41 @@ public final class PackReport {
         return null;
     }
 
-    /** @return the plan's phase for a file type Core does not read yet */
-    private static String phase(String rest) {
+    /** @return what a file is that Core does not read */
+    private static String kind(String rest) {
         String top = rest.indexOf('/') < 0 ? rest : rest.substring(0, rest.indexOf('/'));
         switch (top) {
             case "recipe":
             case "recipes":
-                return "a world pack's recipes (phase 9)";
+                return "a world pack's recipes";
             case "advancement":
             case "advancements":
-                return "advancements (phase 4)";
+                return "advancements";
             case "predicate":
             case "predicates":
             case "item_modifier":
             case "item_modifiers":
-                return "predicates and item modifiers (phase 4)";
+                return "predicates and item modifiers";
             case "function":
             case "functions":
-                return "functions (phase 7)";
+                return "functions";
             case "tags":
-                return rest.startsWith("tags/function") ? "functions (phase 7)" : "tags of this registry (phase 1)";
+                return rest.startsWith("tags/function") ? "functions" : "tags of this registry";
             case "worldgen":
                 return "world generation (off: dataPacks.worldGeneration)";
             case "structure":
             case "structures":
-                return "structure templates (phase W1)";
+                return "structure templates";
             case "enchantment":
             case "enchantment_provider":
-                return "enchantments (phase 6b)";
+                return "enchantments";
             case "trial_spawner":
                 return "trial spawners (need Tricky Trials Backport)";
             case "dimension":
             case "dimension_type":
                 return "dimensions (off: dataPacks.worldGeneration)";
             default:
-                return "data-driven registry " + top + " (phase 6)";
+                return "data-driven registry " + top;
         }
     }
 

@@ -18,7 +18,7 @@ import net.minecraftforge.fluids.FluidRegistry;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
-/** CORE_REQUESTS (Nether section 7): Core's waterlogging rules before Fluidlogged API's list, and source forming. */
+/** Core's waterlogging rules before Fluidlogged API's list, and source forming. */
 public final class WaterRuleTests {
 
     private static BlockPos base;

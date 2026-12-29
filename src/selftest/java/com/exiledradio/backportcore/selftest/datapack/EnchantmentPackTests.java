@@ -43,7 +43,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Data pack enchantments (Phase 6b): Core's built-in pack and enchantment tags, two enchantments the self-test
+ * Data pack enchantments: Core's built-in pack and enchantment tags, two enchantments the self-test
  * resources add ({@code bcst_ench:zap}, {@code bcst_ench:unlisted}) and their effects, then a 1.21 global pack and a
  * world pack that change 1.12.2's enchantments, and the game back as it was once they are gone. With a copy of
  * VeinMiner Enchantment in {@code config/backportcore/datapacks/}, its enchantment too. Groups {@code datapacks} and

@@ -263,7 +263,7 @@ public final class WaterTests {
             BlockPos j = i.up(3);
             world.setBlockState(j, Blocks.WATER.getDefaultState(), 2);
             world.setBlockState(j, Blocks.OAK_STAIRS.getDefaultState(), 3);
-            // Not a test: whether Core should add vanilla stairs is the user's call (section 3).
+            // Not a test: whether Core should add vanilla stairs is a setting (waterlogging.vanillaBlocks).
             com.exiledradio.backportcore.BackportCore.LOGGER.info("SELFTEST INFO vanilla oak stairs keep water by Fluidlogged API's defaults: {}",
                     Waterlogging.hasWater(world, j));
             world.setBlockToAir(j);

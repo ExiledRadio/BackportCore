@@ -236,7 +236,7 @@ enum SelfTest {
     OVERRIDE(OverrideTests.class, () -> OverrideTests.schedule(),
             "its pack changes vanilla's structures, which the other tests check"),
     REAL_PACK(RealPackTests.class, () -> RealPackTests.schedule(),
-            "needs real packs copied in by hand (tools/w1/README.md)"),
+            "needs real packs copied in by hand (tools/README.md)"),
     FUNCTION_PACK(FunctionPackTests.class, () -> FunctionPackTests.schedule(),
             "needs three real packs copied in by hand"),
     PACK_WORLD(PackWorldTests.class, () -> PackWorldTests.schedule(),

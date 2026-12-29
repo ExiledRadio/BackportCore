@@ -48,7 +48,7 @@ import java.util.TreeSet;
 
 /**
  * Adventuring Time ({@code minecraft:adventure/adventuring_time}) with the biomes vanilla's later lists name, as far as
- * the installed backports bring them. T&amp;T Backport's Core request 11.2. No patch: the advancement is changed in
+ * the installed backports bring them. No patch: the advancement is changed in
  * place after each load of the advancements (the server's start, {@code /reload}), and the online players' progress is
  * read again.
  *

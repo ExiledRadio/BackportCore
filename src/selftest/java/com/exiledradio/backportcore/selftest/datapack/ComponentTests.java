@@ -27,7 +27,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Data packs, Phase 5: the item components codec ({@code datapack.component.Components}). Golden tests on Mojang's own
+ * Data packs: the item components codec ({@code datapack.component.Components}). Golden tests on Mojang's own
  * files (1.20.3's nbt, 1.20.5's and 1.21.5's components give the same 1.12.2 stack; a 1.21.5 recipe result, loot
  * function and item sub-predicate; 1.20.5 component tests), then each common component into 1.12.2 NBT, read back
  * and written again unchanged. Group {@code components} (also in {@code datapacks}).

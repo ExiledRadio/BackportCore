@@ -49,7 +49,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Data packs Phase 9: a world's own pack's recipes and tags ({@code <world>/datapacks/bcst_p9/}, a 1.21 pack), read on
+ * Data packs: a world's own pack's recipes and tags ({@code <world>/datapacks/bcst_p9/}, a 1.21 pack), read on
  * a reload: a world tag, a new shapeless recipe that uses it, a vanilla recipe replaced in place, one switched off, a
  * smelting recipe. Then the sync packet: written, through bytes and back, and applied the way a remote client with
  * Core applies it (over Forge's login placeholders, at the server's registry ids), and the recipe book filter (P155)
@@ -269,7 +269,7 @@ public final class WorldPackTests {
             flintNumber = CraftingManager.REGISTRY.getIDForObject(flintBefore);
             check("worldpacks: before: jukebox crafts", jukeboxGrid(world).getItem() == Item(Blocks.JUKEBOX), jukeboxGrid(world));
             File p = pack();
-            write(new File(p, "pack.mcmeta"), "{\"pack\":{\"pack_format\":48,\"description\":\"phase 9\"}}");
+            write(new File(p, "pack.mcmeta"), "{\"pack\":{\"pack_format\":48,\"description\":\"world pack\"}}");
             write(new File(p, "data/bcst/tags/item/world_rocks.json"), "{\"values\":[\"minecraft:cobblestone\"]}");
             write(new File(p, "data/bcst/recipe/dirt_diamond_block.json"), "{\"type\":\"minecraft:crafting_shapeless\","
                     + "\"ingredients\":[\"#bcst:world_rocks\",\"minecraft:dirt\"],\"result\":{\"id\":\"minecraft:diamond_block\"}}");

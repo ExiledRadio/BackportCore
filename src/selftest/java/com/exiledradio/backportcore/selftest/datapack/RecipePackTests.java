@@ -24,7 +24,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Data pack recipes (Phase 3): two global packs written in pre-init, as recipes are read once at startup.
+ * Data pack recipes: two global packs written in pre-init, as recipes are read once at startup.
  * A 1.20.1 pack (format 15) replaces 1.12.2's wooden door by shape, adds a shapeless recipe with a 1.20 id,
  * removes the bookshelf through a false loader condition and smelts netherrack into a diamond; a 1.21.4 pack
  * (format 61) uses string ingredients and an {@code id} result. Group {@code datapacks}.

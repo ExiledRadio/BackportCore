@@ -147,7 +147,7 @@ public final class BuiltinWaterTests {
             check("builtin 2: a double slab cannot", !Waterlogging.canHoldWater(Blocks.DOUBLE_STONE_SLAB.getDefaultState(), world, b));
             check("builtin 2: a door cannot (setting VANILLA)", !Waterlogging.canHoldWater(Blocks.OAK_DOOR.getDefaultState(), world, b));
 
-            // 2b. tag rules (phase 2): backportcore:waterloggable adds a block, never_waterloggable removes one
+            // 2b. tag rules: backportcore:waterloggable adds a block, never_waterloggable removes one
             check("builtin 2b: a block in backportcore:waterloggable holds water (torch)",
                     Waterlogging.canHoldWater(Blocks.TORCH.getDefaultState(), world, b));
             check("builtin 2b: a block in backportcore:never_waterloggable does not (spruce stairs)",
@@ -298,7 +298,7 @@ public final class BuiltinWaterTests {
             check("builtin 14: a template's fence placed into water keeps it", world.getBlockState(into).getBlock() == Blocks.OAK_FENCE
                     && Waterlogging.hasWater(world, into), world.getBlockState(into));
 
-            // 14b. a modern structure file's waterlogged=true (phase 2): water kept in the block, false stays dry
+            // 14b. a modern structure file's waterlogged=true: water kept in the block, false stays dry
             NBTTagCompound file = new NBTTagCompound();
             NBTTagList size = new NBTTagList();
             size.appendTag(new net.minecraft.nbt.NBTTagInt(2));
@@ -339,7 +339,7 @@ public final class BuiltinWaterTests {
             check("builtin 14b: its waterlogged=false slab is dry", world.getBlockState(modern.east()).getBlock() == Blocks.WOODEN_SLAB
                     && !Waterlogging.hasWater(world, modern.east()), world.getBlockState(modern.east()));
 
-            // 14c. cancellable fill and drain events (phase 2)
+            // 14c. cancellable fill and drain events
             BlockPos ev = at(15);
             final BlockPos evAt = ev.east();
             final java.util.List<String> seen = new java.util.ArrayList<String>();
@@ -409,7 +409,7 @@ public final class BuiltinWaterTests {
                 MinecraftForge.EVENT_BUS.unregister(listener);
             }
 
-            // 14d. a Fluidlogged API whitelist moved to Core's tag rules (phase 2)
+            // 14d. a Fluidlogged API whitelist moved to Core's tag rules
             try {
                 String jsonc = "// a pack's whitelist\n[\n"
                         + "  { \"blockId\": [\"minecraft:hopper\", \"bcst:gone\"], \"allowMissing\": true }, // two\n"

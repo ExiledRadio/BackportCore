@@ -18,9 +18,9 @@ import javax.annotation.Nullable;
 
 /**
  * 1.20.5's item data components to 1.12.2's item NBT and back, for the command engine ({@code give @s
- * stick[custom_name='"A"']}, {@code {components:{...}}} in entity NBT, item predicates). The family's full codec is
- * Phase 5's ({@code datapack.component.Components}); until it lands this small interface stands in with the components
- * command packs use most, and Phase 5 replaces it with {@link #use}.
+ * stick[custom_name='"A"']}, {@code {components:{...}}} in entity NBT, item predicates). The full codec is {@code
+ * datapack.component.Components}, which {@code CommandComponents} puts in place with {@link #use}. The one here knows
+ * the components command packs use most.
  *
  * @since 1.9.0
  */
@@ -74,7 +74,7 @@ public interface ItemComponents {
         return Holder.current;
     }
 
-    /** Phase 5's codec takes over here. */
+    /** The full codec takes over here ({@code CommandComponents}). */
     public static void use(ItemComponents codec) {
         Holder.current = codec;
     }

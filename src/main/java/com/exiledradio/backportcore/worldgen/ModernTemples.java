@@ -79,7 +79,7 @@ public final class ModernTemples extends MapGenScatteredFeature {
 
     /**
      * @return today's id of the temple 1.12.2's or this generator's start in a biome is ({@code minecraft:desert_pyramid},
-     * ...), or null for a biome with none (structure overrides, W1)
+     * ...), or null for a biome with none (for structure/StructureOverrides)
      */
     @Nullable
     public static String templeId(@Nullable Biome biome) {

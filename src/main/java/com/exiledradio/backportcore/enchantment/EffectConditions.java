@@ -26,7 +26,7 @@ import javax.annotation.Nullable;
  */
 public final class EffectConditions {
 
-    /** Item tests that read today's components (Phase 5); loot's item predicate until that lands. */
+    /** Tests an item against a predicate. Loot's item predicate, unless another is set. */
     public interface ItemTest {
         boolean matches(JsonObject predicate, ItemStack stack, @Nullable PackFormat format);
     }
@@ -41,7 +41,7 @@ public final class EffectConditions {
     private EffectConditions() {
     }
 
-    /** Phase 5's components codec takes over item tests here when it lands. */
+    /** Replaces the item test. Nothing in Core does. */
     public static void setItemTest(ItemTest test) {
         itemTest = test;
     }

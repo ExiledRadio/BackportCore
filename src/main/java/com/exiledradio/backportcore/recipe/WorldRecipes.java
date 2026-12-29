@@ -60,7 +60,7 @@ import java.util.Objects;
 import java.util.Set;
 
 /**
- * Phase 9: recipes from a world's own data packs ({@code <world>/datapacks/<pack>/data/<ns>/recipe/}), read when the
+ * Recipes from a world's own data packs ({@code <world>/datapacks/<pack>/data/<ns>/recipe/}), read when the
  * world loads and again on {@code /reload}, as today's game does. Crafting recipes (shaped, shapeless, transmute) go
  * into the recipe registry; smelting into the furnace list. Both come out again on {@code /reload} and when the world
  * closes, so another world in the same game never sees them.

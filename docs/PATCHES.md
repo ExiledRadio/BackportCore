@@ -752,7 +752,7 @@ one. It changes no class of the game.
 
 * **Where:** Chunk; AnvilChunkLoader; FMLContainer; JourneyMap 5: ChunkMD
 * **What and why:** A chunk keeps biome ids in one byte. The numbers above 255 are kept beside it, and beside `level.dat`, so that a game without Core still opens the world. Chunks saved with Roughly Enough IDs or Just Enough IDs are read as well.
-* **Transformer:** [`asm/WideBiomesTransformer`](../src/main/java/com/exiledradio/backportcore/asm/WideBiomesTransformer.java). **Hooks:** [`worldgen/WideBiomes`](../src/main/java/com/exiledradio/backportcore/worldgen/WideBiomes.java), [`worldgen/BiomeNumbers`](../src/main/java/com/exiledradio/backportcore/worldgen/BiomeNumbers.java), [`worldgen/IdsSections`](../src/main/java/com/exiledradio/backportcore/worldgen/IdsSections.java)
+* **Transformer:** [`asm/WideBiomesTransformer`](../src/main/java/com/exiledradio/backportcore/asm/WideBiomesTransformer.java). **Hooks:** [`worldgen/WideBiomes`](../src/main/java/com/exiledradio/backportcore/worldgen/WideBiomes.java), [`worldgen/BiomeNumbers`](../src/main/java/com/exiledradio/backportcore/worldgen/BiomeNumbers.java), [`worldgen/ReidSections`](../src/main/java/com/exiledradio/backportcore/worldgen/ReidSections.java)
 
 ## World, server and commands
 

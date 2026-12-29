@@ -32,8 +32,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Runs the function of a {@code run_function} effect. Until Core has today's command engine (Phase 7, which replaces
- * this with {@link #set}), a function runs through 1.12.2's own function engine: the pack's
+ * Runs the function of a {@code run_function} effect. Core's command engine takes over with {@link #set}
+ * (mcfunction/EffectFunctions). Without it a function runs through 1.12.2's own function engine: the pack's
  * {@code data/<ns>/function/<path>.mcfunction} (world packs, then global packs and mod jars), else 1.12.2's own
  * function of that id. Lines in 1.12.2's syntax work ({@code scoreboard players set @s ...}); today's syntax
  * ({@code execute ... run}) fails as 1.12.2 fails it. The sender is the entity, at function permission level 2, at the
@@ -50,7 +50,7 @@ public abstract class FunctionRunner {
         return current;
     }
 
-    /** Phase 7's command engine takes over here. */
+    /** Core's command engine takes over here (mcfunction/EffectFunctions). */
     public static void set(FunctionRunner runner) {
         current = runner;
     }

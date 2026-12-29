@@ -33,7 +33,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Data packs, phase 7 ({@code mcfunction/}): pack functions in today's syntax. Group {@code functions}
+ * Data packs ({@code mcfunction/}): pack functions in today's syntax. Group {@code functions}
  * ({@code -Pselftest=functions}).
  */
 public final class FunctionTests {
@@ -172,7 +172,7 @@ public final class FunctionTests {
         }
     }
 
-    /** Phase 7b: {@code /data}, command storage, NBT paths and selector options. */
+    /** {@code /data}, command storage, NBT paths and selector options. */
     static void data() {
         then(1, "functions: data", world -> {
             String st = "storage " + NS + ":s";
@@ -220,7 +220,7 @@ public final class FunctionTests {
         });
     }
 
-    /** Phase 7c: {@code /execute}. */
+    /** {@code /execute}. */
     static void execute() {
         then(1, "functions: execute", world -> {
             WorldServer w = (WorldServer) world;
@@ -259,7 +259,7 @@ public final class FunctionTests {
             run("execute positioned " + xyz(at.up(8)) + " summon minecraft:armor_stand run tag @s add bcst_fn_sum");
             check("execute: summon", tagged(w, "bcst_fn_sum").size() == 1, "");
             if (com.exiledradio.backportcore.emulated.EmulatedContent.entities()) {
-                // Today's ids of Core's emulated entities (Phase 8/9) through summon.
+                // Today's ids of Core's emulated entities through summon.
                 run("summon minecraft:marker " + xyz(at.up(8)) + " {Tags:[\"bcst_fn_mark\"]}");
                 List<Entity> mark = tagged(w, "bcst_fn_mark");
                 check("summon: minecraft:marker is Core's marker", mark.size() == 1 && mark.get(0) instanceof com.exiledradio.backportcore.emulated.EntityMarker, mark);
@@ -283,7 +283,7 @@ public final class FunctionTests {
         });
     }
 
-    /** Phase 7d: {@code /scoreboard}, {@code /trigger}, {@code /bossbar}, {@code /team}. */
+    /** {@code /scoreboard}, {@code /trigger}, {@code /bossbar}, {@code /team}. */
     static void scores() {
         then(1, "functions: scoreboard", world -> {
             MinecraftServer server = server();

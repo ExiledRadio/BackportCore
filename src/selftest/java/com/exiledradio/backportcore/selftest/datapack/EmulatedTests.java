@@ -40,7 +40,7 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Data packs Phase 8: the marker, the light block, the block, item and text displays, and dialogs. Group
+ * Data packs: the marker, the light block, the block, item and text displays, and dialogs. Group
  * {@code emulated} (also in {@code datapacks}).
  */
 public final class EmulatedTests {

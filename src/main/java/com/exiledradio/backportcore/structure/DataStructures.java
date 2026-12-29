@@ -56,7 +56,7 @@ import java.util.function.IntBinaryOperator;
  * ({@code concentric_rings}), other structure types (vanilla's hardcoded ones), structure ids a backport already
  * generates, and ids or sets in the config's blacklist.
  *
- * <p>Since 1.9.0 (Phase W1) a pack's {@code minecraft:jigsaw} structure under an id a backport or 1.12.2 already
+ * <p>Since 1.9.0 a pack's {@code minecraft:jigsaw} structure under an id a backport or 1.12.2 already
  * generates ({@code minecraft:stronghold}, {@code minecraft:pillager_outpost}) replaces that generator, as on later
  * versions ({@link StructureOverrides}): the pack's set places it, or 26.3's vanilla set where the pack has none
  * (its other members stay the old generators', and still win the draw where 26.3 would pick them). A pack's vanilla
@@ -119,7 +119,7 @@ public final class DataStructures {
         public final Set<Integer> dimensions;
         /** {@code spawn_overrides} by 1.12.2's creature type. */
         final Map<EnumCreatureType, StructureSpawns.SpawnOverride> spawns;
-        /** True where this replaces the generator a backport or 1.12.2 has for the id (W1). */
+        /** True where this replaces the generator a backport or 1.12.2 has for the id. */
         boolean replaces;
 
         JigsawDef(ResourceLocation id, JsonObject s) {

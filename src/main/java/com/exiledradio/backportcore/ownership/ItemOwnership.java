@@ -18,7 +18,7 @@ import java.util.Map;
 import java.util.function.BooleanSupplier;
 
 /**
- * {@link BlockOwnership}'s table for items and effects (Rule 1): which backport owns an item or a status effect
+ * {@link BlockOwnership}'s table for items and effects: which backport owns an item or a status effect
  * that later backports need, and the lookups for them. Block items are {@link BlockOwnership}'s: their names are
  * the blocks'.
  *

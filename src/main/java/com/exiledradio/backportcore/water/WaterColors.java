@@ -15,8 +15,7 @@ import java.util.Map;
 
 /**
  * Today's water and underwater fog colors by biome, for whichever mod draws 1.13's water (Update Aquatic Backport's
- * water colors and underwater fog). Wild Update Backport's Core request 10, and the cherry grove's and the pale garden's
- * fog. Since Core 1.3.2.
+ * water colors and underwater fog). It also has the cherry grove's and the pale garden's fog. Since Core 1.3.2.
  *
  * <p>A biome's colors are, in order: what a backport {@link #register registered} for it; else vanilla's for the biome
  * {@link BiomeLocate#id} names it by today (1.20.6's {@code worldgen/biome} files, and 1.21.4's for the pale garden),

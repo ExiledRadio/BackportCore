@@ -46,7 +46,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Where pack functions meet the game: the engine starts once every mod's commands are registered, packs' functions
  * load, {@code #minecraft:load} and {@code #minecraft:tick} run from the server tick. Chat keeps 1.12.2's syntax first
  * (decision D1, option a): {@code /function} runs a pack function by its id (anything else is 1.12.2's own),
- * {@code /trigger} (Phase 7d), {@code /reload} also reloads functions, {@code /modern <command>} runs one line of
+ * {@code /trigger}, {@code /reload} also reloads functions, {@code /modern <command>} runs one line of
  * today's syntax, and {@link TopLevelCommands} adds today's commands 1.12.2 lacks at top level and tries today's syntax
  * when 1.12.2's own command rejects a line.
  *
@@ -64,9 +64,9 @@ public final class ModernFunctions {
     public static void preInit() {
         ForcedChunks.preInit();
         if (on()) {
-            // An enchantment's run_function (Phase 6b) through this engine.
+            // An enchantment's run_function goes through this engine.
             EffectFunctions.install();
-            // Item components in commands through Phase 5's codec.
+            // Item components in commands go through the full codec (datapack/component).
             CommandComponents.install();
         }
         ModernStats.preInit();

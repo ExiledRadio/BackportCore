@@ -19,8 +19,8 @@ import static com.exiledradio.backportcore.selftest.SelfTestRunner.check;
 import static com.exiledradio.backportcore.selftest.SelfTestRunner.then;
 
 /**
- * Real overhaul packs (W1), only with {@code -PselftestOnly=realpacks} and the packs copied into
- * {@code eclipse/config/backportcore/datapacks/} by hand (tools/w1/README: Dungeons and Taverns' splinters, Hopo's
+ * Real overhaul packs, only with {@code -PselftestOnly=realpacks} and the packs copied into
+ * {@code eclipse/config/backportcore/datapacks/} by hand (tools/README.md: Dungeons and Taverns' splinters, Hopo's
  * three, Improved Pillager Outpost). Each pack present is checked: what it replaces, and that each of its structures is
  * found and lays out.
  */

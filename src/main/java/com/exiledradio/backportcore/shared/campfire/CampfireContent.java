@@ -33,7 +33,7 @@ import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
 /**
- * 1.14's campfire, Backport Core's since 1.5.1 ({@code backportcore:campfire}; docs/SHARED_BLOCKS.md): Village &amp;
+ * 1.14's campfire, Backport Core's since 1.5.1 ({@code backportcore:campfire}): Village &amp;
  * Pillage Backport's block, tile entity, cooking and smoke, moved here unchanged, because Buzzy Bees Backport needs it
  * too (a lit campfire under a hive calms bees) and kept its own copy, {@code buzzybeesbackport:campfire}, whenever V&amp;P
  * was absent. A world that had either one opened with the other stopped at Forge's missing-blocks prompt.
