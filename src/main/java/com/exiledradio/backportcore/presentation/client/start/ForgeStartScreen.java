@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.presentation.client.start;
 
+import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.presentation.GameVersion;
 import com.exiledradio.backportcore.presentation.LookArea;
@@ -77,7 +78,45 @@ public final class ForgeStartScreen {
         }
     }
 
-    private static void draw() throws Exception {
+    /** From {@link MainThreadStart}: the bars and the anvil never jump, however long the game was busy in between. */
+    static void easeMotion() {
+        onMainThread = true;
+        DRAWER.ease();
+    }
+
+    /** The last picture did not arrive in the window, so it must not be shown. */
+    static boolean lost;
+
+    /** One picture from the game's thread. @return true when there is one to show */
+    static boolean mainFrame() {
+        called = true;
+        lost = false;
+        boolean[] drew = new boolean[1];
+        guarded(() -> {
+            // The game may be anywhere in its own work: what could keep a picture from the window is off.
+            GL11.glColorMask(true, true, true, true);
+            GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            GL11.glDisable(GL11.GL_STENCIL_TEST);
+            GL11.glDisable(GL11.GL_COLOR_LOGIC_OP);
+            drew[0] = draw();
+            lost = drew[0] && !DRAWER.arrived(Display.getWidth(), Display.getHeight());
+        });
+        return drew[0] && !broken && !lost;
+    }
+
+    /** @return true when there is nothing more to draw: it failed, or the screen is a pack's own or an old Forge's */
+    static boolean nothing() {
+        return broken || none;
+    }
+
+    private static boolean onMainThread;
+    private static Collection<String> jars;
+    private static boolean none;
+    /** Why there is nothing to draw, for the log. */
+    static String noneWhy = "";
+
+    /** @return true when Core drew it */
+    private static boolean draw() throws Exception {
         long now = System.currentTimeMillis();
         Minecraft mc = Minecraft.getMinecraft();
         if (look == null) {
@@ -85,25 +124,39 @@ public final class ForgeStartScreen {
             PROGRESS.say(cleanroom() == null ? "Forge loading " + ForgeVersion.getVersion() : "Cleanroom loading " + cleanroom(), now);
         }
         if (!look.enabled() || PackScreen.own() || asking()) {
-            return;
+            none = true;
+            noneWhy = !look.enabled() ? "turned off in the settings" : PackScreen.own() ? "the pack has its own" : "Forge asks a question";
+            return false;
         }
         PROGRESS.update(bars(), now);
-        GameVersion version = look.version(look.known() ? null : mods());
+        GameVersion version = look.version(look.known() ? null : mods(mc));
         StartEra era = version == null ? StartEra.FORGE_1_12 : StartEra.forVersion(version);
         if (era == StartEra.FORGE_1_12) {
-            return;
+            none = version != null;
+            noneWhy = "the game looks like 1.12.2 (no backport found)";
+            return false;
         }
         DRAWER.start(era, version, look.dark(), Display.getWidth(), Display.getHeight(), mc.gameSettings.guiScale, PROGRESS, forgeText(), now);
         drawn = true;
+        return true;
     }
 
     /** @return the ids of the installed mods, or null while Forge is still looking for them */
-    private static Collection<String> mods() {
+    private static Collection<String> mods(Minecraft mc) {
         try {
-            return Loader.instance().getIndexedModList().keySet();
+            Collection<String> ids = Loader.instance().getIndexedModList().keySet();
+            // Forge's list begins empty and fills once all mods are found: until Core itself is in it, it says nothing.
+            if (ids.contains(BackportCore.MOD_ID)) {
+                return ids;
+            }
         } catch (RuntimeException e) {
-            return null;
+            // Not made yet.
         }
+        if (onMainThread && jars == null) {
+            // On a phone Forge looks for a long while, with nothing to see but white.
+            jars = StartLook.inFolder(new File(mc.gameDir, "mods"));
+        }
+        return jars == null || jars.isEmpty() ? null : jars;
     }
 
     private static List<StartProgress.Bar> bars() {
@@ -232,6 +285,7 @@ public final class ForgeStartScreen {
             d.draw();
         } catch (Throwable t) {
             broken = true;
+            noneWhy = "it could not be drawn, " + t;
             LOGGER.warn("The start screen could not be drawn; the game's own shows.", t);
         } finally {
             GL11.glMatrixMode(GL11.GL_PROJECTION);

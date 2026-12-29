@@ -10,6 +10,9 @@
     the host gets a copy (P471, `join.HostPackets`), so the host's game frees its own and not the one the others share.
 *   ReplayMod: a replay pauses and changes speed again (broken since 1.4.4, issue 14). `ClientTicks.syncTimer` put the game timer back to
     50 ms on every frame; it now sets it only when the server's tick rate changes.
+*   Android launchers (PojavLauncher, MojoLauncher, Fold Craft Launcher): the start's window shows there too (P470, `MainThreadStart`). They have one graphics
+    context, so the game's own thread draws it, between two classes, resources or Forge steps; the bars and anvil never jump (`StartDrawer.ease`).
+    Two starts in a row that end early turn it off for one start, and for good if that one gets through (`StartGuard`).
 
 # 1.9.4
 

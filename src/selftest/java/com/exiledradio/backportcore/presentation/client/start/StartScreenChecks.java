@@ -22,6 +22,20 @@ public final class StartScreenChecks {
     }
 
     public static void eras(Check c) {
+        for (String[] v : new String[][] {{"FCL_NATIVEDIR", "true"}, {"POJAV_RENDERER", "true"}, {"MOJO_X", "true"}, {"MOD_ANDROID_RUNTIME", "true"}, {"PATH", "false"}, {"JAVA_HOME", "false"}}) {
+            c.check("start: " + v[0] + (v[1].equals("true") ? " is" : " is not") + " an Android launcher's", String.valueOf(com.exiledradio.backportcore.asm.StartTick.ofAndroid(v[0])).equals(v[1]), v[1]);
+        }
+        c.check("start: a mark read back in a phone's fewer shades is the mark, another is not", StartDrawer.near(0xF800F8, 0xFF00FF) && !StartDrawer.near(0xEF323D, 0xFF00FF)
+                && !StartDrawer.near(0xBE0003, 0xEF323D), "");
+        BufferedImage logo = new BufferedImage(200, 200, BufferedImage.TYPE_INT_ARGB);
+        c.check("start: an empty logo has no place to look at", StartDrawer.solid(logo) == null, "");
+        for (int y = 40; y < 60; y++) {
+            for (int x = 100; x < 140; x++) {
+                logo.setRGB(x, y, 0xFFFFFFFF);
+            }
+        }
+        float[] at = StartDrawer.solid(logo);
+        c.check("start: the place to look at is within the logo's white", at != null && at[0] * 200 > 100 && at[0] * 200 < 140 && at[1] * 100 > 40 && at[1] * 100 < 60, java.util.Arrays.toString(at));
         String[][] want = {{"1.12.2", "FORGE_1_12"}, {"1.13", "MOJANG_1_13"}, {"1.14", "TEXT_1_14"}, {"1.15.2", "TEXT_1_14"}, {"1.16.4", "TEXT_1_16"},
                 {"1.17", "MOJANG_1_17"}, {"1.19.4", "MOJANG_1_17"}, {"1.20", "WINDOW_1_20"}, {"1.20.5", "WINDOW_1_20"}, {"1.21.4", "WINDOW_1_20"},
                 {"1.21.5", "WINDOW_1_21_5"}, {"1.21.11", "WINDOW_1_21_5"}, {"26.4", "WINDOW_1_21_5"}};
@@ -130,6 +144,42 @@ public final class StartScreenChecks {
         c.check("start: loaded is full", p.whole() == 1F && p.gamePart() == 1F && p.current() == null, p.gamePart());
         String cut = StartProgress.ascii("\u00a7aGreen \u4e2d" + String.join("", Collections.nCopies(50, "x")), 20);
         c.check("start: text is cut to letters the font has", cut.length() == 20 && cut.startsWith("Green x") && cut.endsWith("~"), cut);
+    }
+
+    /** The note that turns the game's thread's window off when the game does not get past it. */
+    public static void guard(Check c) throws Exception {
+        java.io.File f = java.io.File.createTempFile("startguard", ".txt");
+        f.delete();
+        c.check("start guard: a first start shows it, one that gets through leaves nothing", start(f, "1", true) && !f.exists(), f.exists());
+        c.check("start guard: two starts that end early still show it", start(f, "1", false) && start(f, "1", false), "");
+        c.check("start guard: the third goes without", !start(f, "1", true), "");
+        c.check("start guard: that one got through, so it stays off", !start(f, "1", true) && !start(f, "1", true), "");
+        c.check("start guard: a new version tries again", start(f, "2", false) && start(f, "2", false) && !start(f, "2", false), "");
+        c.check("start guard: when the start without it ended early too, something else is to blame", start(f, "2", true) && !f.exists(), f.exists());
+        f.delete();
+    }
+
+    /** A first start: what is installed is read from the jars while Forge has no list yet. */
+    public static void folder(Check c, java.io.File mods) throws Exception {
+        mods.mkdirs();
+        java.io.File jar = new java.io.File(mods, "Backport-Test.jar");
+        try (java.util.zip.ZipOutputStream out = new java.util.zip.ZipOutputStream(new java.io.FileOutputStream(jar))) {
+            out.putNextEntry(new java.util.zip.ZipEntry("mcmod.info"));
+            out.write("[{\"modid\": \"trickytrialsbackport\", \"dependencies\": [\"backportcore\"]}]".getBytes("UTF-8"));
+        }
+        java.nio.file.Files.write(new java.io.File(mods, "a-backport-broken.jar").toPath(), new byte[] {1, 2});
+        java.util.Collection<String> ids = StartLook.inFolder(mods);
+        c.check("start folder: the backports in the jars, and a broken one is passed over", ids.size() == 1 && ids.contains("trickytrialsbackport"), ids);
+        c.check("start folder: none without the folder", StartLook.inFolder(new java.io.File(mods, "nothing")).isEmpty(), "");
+    }
+
+    private static boolean start(java.io.File f, String version, boolean through) {
+        StartGuard g = new StartGuard(f, version);
+        boolean shown = g.begin();
+        if (through) {
+            g.started();
+        }
+        return shown;
     }
 
     private static StartProgress.Bar bar(String title, String message, int step, int steps) {
