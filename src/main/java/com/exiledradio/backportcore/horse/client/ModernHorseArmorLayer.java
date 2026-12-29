@@ -11,6 +11,7 @@ import org.apache.logging.log4j.Level;
 
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.util.BackportCheck;
+import com.exiledradio.backportcore.util.ModIds;
 import com.exiledradio.backportcore.util.ModOwner;
 import com.exiledradio.backportcore.worn.client.GearLayer;
 
@@ -101,7 +102,7 @@ class ModernHorseArmorLayer implements LayerRenderer<AbstractHorse> {
     static boolean asLayer() {
         if (!villageLooked) {
             villageLooked = true;
-            if (Loader.isModLoaded("villagerbackport")) {
+            if (Loader.isModLoaded(ModIds.VILLAGE_AND_PILLAGE)) {
                 try {
                     villageArmorLayer = Class.forName("com.exiledradio.villagerbackport.mechanics.client.HorseArmorClient")
                             .getMethod("active");

@@ -1,6 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.density;
 
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.exiledradio.backportcore.worldgen.pack.noise.Noise;
 import com.exiledradio.backportcore.worldgen.pack.noise.Octaves;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
@@ -231,7 +231,7 @@ final class Gens {
             return new Sampler() {
                 private float value(int at) {
                     if (tiling == 0) {
-                        return start + (float) (M.clamp(at, min, max) - from) * rise;
+                        return start + (float) (ModernMath.clamp(at, min, max) - from) * rise;
                     }
                     int past = at - from;
                     int within = Math.floorMod(past, length);
@@ -308,7 +308,7 @@ final class Gens {
                     float dz = (float) (Distance.this.z - z);
                     switch (Distance.this.metric) {
                         case 0:
-                            return M.sqrt(dx * dx + dy * dy + dz * dz);
+                            return ModernMath.sqrt(dx * dx + dy * dy + dz * dz);
                         case 1:
                             return dx * dx + dy * dy + dz * dz;
                         case 2:
@@ -347,7 +347,7 @@ final class Gens {
                         float size = (Math.abs((float) x) * 3439.0F + Math.abs((float) z) * 147.0F) % 13.0F + 9.0F;
                         float ox = (float) (restX - dx * 2);
                         float oz = (float) (restZ - dz * 2);
-                        best = Math.max(best, M.clamp(100.0F - M.sqrt(ox * ox + oz * oz) * size, -100.0F, 80.0F));
+                        best = Math.max(best, ModernMath.clamp(100.0F - ModernMath.sqrt(ox * ox + oz * oz) * size, -100.0F, 80.0F));
                     }
                 }
             }

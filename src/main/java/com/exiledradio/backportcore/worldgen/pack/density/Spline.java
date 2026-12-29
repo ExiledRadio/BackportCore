@@ -1,6 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.density;
 
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -145,7 +145,7 @@ final class Spline extends Ops.Made {
             float t = (v - from) / dx;
             float a = this.derivatives[i - 1] * dx - dy;
             float b = -this.derivatives[i] * dx + dy;
-            return M.lerp(t, y1, y2) + t * (1.0F - t) * M.lerp(t, a, b);
+            return ModernMath.lerp(t, y1, y2) + t * (1.0F - t) * ModernMath.lerp(t, a, b);
         }
 
         void key(StringBuilder to) {

@@ -12,7 +12,7 @@ import com.exiledradio.backportcore.worldgen.pack.density.Sampler;
 import com.exiledradio.backportcore.worldgen.pack.density.Volume;
 import com.exiledradio.backportcore.worldgen.pack.material.Rules;
 import com.exiledradio.backportcore.worldgen.pack.material.Surface;
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.exiledradio.backportcore.worldgen.pack.noise.Noise;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 
@@ -376,7 +376,7 @@ public final class Terrain {
             return top;
         }
         double roof = Math.abs((double) this.old[2].get((double) x * 0.75D, 0.0D, (double) z * 0.75D) * 1.5D);
-        int start = Math.min(M.floor(64.0D + Math.min(size * size * 2.5D, Math.ceil(roof * 50.0D) + 24.0D)), this.minY + this.height - 1) - this.minY;
+        int start = Math.min(ModernMath.floor(64.0D + Math.min(size * size * 2.5D, Math.ceil(roof * 50.0D) + 24.0D)), this.minY + this.height - 1) - this.minY;
         if (top + 1 > start) {
             return top;
         }

@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.compat.dregora;
 
+import com.exiledradio.backportcore.util.ModIds;
+
 import net.minecraft.world.World;
 import net.minecraft.world.WorldType;
 import net.minecraftforge.common.MinecraftForge;
@@ -34,7 +36,7 @@ public final class DregoraWorlds {
         if (!installed()) {
             return;
         }
-        if (Loader.isModLoaded("iceandfire")) {
+        if (Loader.isModLoaded(ModIds.ICE_AND_FIRE)) {
             DregoraLairs.register();
         }
     }

@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.waterlog;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.structure.DecorationRegion;
+import com.exiledradio.backportcore.util.ModIds;
 import com.exiledradio.backportcore.waterlog.builtin.BuiltinWater;
 import com.exiledradio.backportcore.waterlog.builtin.WaterNetwork;
 
@@ -35,7 +36,7 @@ import java.util.Map;
 public final class Waterlogging {
 
     /** Fluidlogged API's mod id. */
-    public static final String FLUIDLOGGED_API = "fluidlogged_api";
+    public static final String FLUIDLOGGED_API = ModIds.FLUIDLOGGED_API;
 
     /**
      * Fluidlogged API's extra block flag: setting a block with it removes any water kept there, where
@@ -84,7 +85,7 @@ public final class Waterlogging {
      * off (as with {@code builtIn} false), so it never crashes them.
      */
     private static final String[][] FLUIDLOGGED_ONLY = {
-            {"updateaquaticbackport", "Update Aquatic Backport", "1.5.0"},
+            {ModIds.UPDATE_AQUATIC, "Update Aquatic Backport", "1.5.0"},
     };
 
     /** @return true (and logs why) when an installed family mod predates the built-in waterlogging */

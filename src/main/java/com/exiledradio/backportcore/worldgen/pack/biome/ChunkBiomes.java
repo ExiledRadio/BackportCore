@@ -1,6 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.biome;
 
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -176,7 +176,7 @@ public final class ChunkBiomes {
         int known = Integer.MIN_VALUE;
         PackBiome same = null;
         for (int i = 0; i < out.length; i++) {
-            int at = M.clamp(y + i, this.minQuartY << 2, (this.minQuartY + this.quarts << 2) - 1);
+            int at = ModernMath.clamp(y + i, this.minQuartY << 2, (this.minQuartY + this.quarts << 2) - 1);
             int py = at - 2 >> 2;
             if (py != known) {
                 known = py;
@@ -194,7 +194,7 @@ public final class ChunkBiomes {
     }
 
     public PackBiome at(int x, int y, int z) {
-        y = M.clamp(y, this.minQuartY << 2, (this.minQuartY + this.quarts << 2) - 1);
+        y = ModernMath.clamp(y, this.minQuartY << 2, (this.minQuartY + this.quarts << 2) - 1);
         int ax = x - 2;
         int ay = y - 2;
         int az = z - 2;

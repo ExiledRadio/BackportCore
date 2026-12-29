@@ -1,6 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.density;
 
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 
 import java.util.Arrays;
 
@@ -62,7 +62,7 @@ final class Upscale extends Ops.Made {
                 case LINEAR:
                     return new float[]{1.0F - a, a};
                 case COSINE:
-                    float eased = -(M.cos((double) ((float) Math.PI * a)) - 1.0F) / 2.0F;
+                    float eased = -(ModernMath.cos((double) ((float) Math.PI * a)) - 1.0F) / 2.0F;
                     return new float[]{1.0F - eased, eased};
                 case CUBIC:
                     return new float[]{-0.5F * cube(a) + a * a - 0.5F * a, 1.5F * cube(a) - 2.5F * (a * a) + 1.0F,

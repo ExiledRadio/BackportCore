@@ -8,7 +8,7 @@ import com.exiledradio.backportcore.worldgen.pack.block.State;
 import com.exiledradio.backportcore.worldgen.pack.gen.Numbers;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -304,7 +304,7 @@ abstract class Processor {
             }
             int distance = this.axis == 0 ? Math.abs(p.x - reference.x) : this.axis == 1 ? Math.abs(p.y - reference.y)
                     : this.axis == 2 ? Math.abs(p.z - reference.z) : p.blocks(reference);
-            return random.nextFloat() <= M.clampedMap((float) distance, (float) this.distances[0], (float) this.distances[1], this.chances[0], this.chances[1]);
+            return random.nextFloat() <= ModernMath.clampedMap((float) distance, (float) this.distances[0], (float) this.distances[1], this.chances[0], this.chances[1]);
         }
 
         JsonObject tag(JsonObject own, Rng random) {

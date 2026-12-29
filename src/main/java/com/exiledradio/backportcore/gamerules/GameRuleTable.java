@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.gamerules;
 
+import com.exiledradio.backportcore.util.ModIds;
+
 import net.minecraft.world.GameRules;
 
 import javax.annotation.Nullable;
@@ -97,15 +99,15 @@ public final class GameRuleTable {
         }
     }
 
-    private static final String UA = "updateaquaticbackport";
-    private static final String BB = "buzzybeesbackport";
-    private static final String NU = "netherupdatebackport";
-    private static final String CC = "cavesandcliffsbackport";
-    private static final String WU = "wildupdatebackport";
-    private static final String TT = "trailsandtalesbackport";
-    private static final String TR = "trickytrialsbackport";
-    private static final String VP = "villagerbackport";
-    private static final String GD = "gamedropsbackport";
+    private static final String UA = ModIds.UPDATE_AQUATIC;
+    private static final String BB = ModIds.BUZZY_BEES;
+    private static final String NU = ModIds.NETHER_UPDATE;
+    private static final String CC = ModIds.CAVES_AND_CLIFFS;
+    private static final String WU = ModIds.WILD_UPDATE;
+    private static final String TT = ModIds.TRAILS_AND_TALES;
+    private static final String TR = ModIds.TRICKY_TRIALS;
+    private static final String VP = ModIds.VILLAGE_AND_PILLAGE;
+    private static final String GD = ModIds.GAME_DROPS;
 
     private static final Map<String, Rule> RULES = new LinkedHashMap<String, Rule>();
 

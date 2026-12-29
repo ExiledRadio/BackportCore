@@ -8,11 +8,11 @@ import net.minecraft.nbt.NBTTagList;
  * Chunks saved with Roughly Enough IDs or Just Enough IDs, in a game without them: their sections hold numbers into a list of
  * the section's own ({@code Palette}), which this game takes for blocks. Patch P260 has them as this game's before it reads them.
  */
-public final class IdsSections {
+public final class ReidSections {
     private static boolean told;
     private static boolean lost;
 
-    private IdsSections() {
+    private ReidSections() {
     }
 
     /** P260: the start of {@code AnvilChunkLoader.readChunkFromNBT}; every list of sections, a backport's for other heights too. */
@@ -40,7 +40,8 @@ public final class IdsSections {
         }
         if (!told) {
             told = true;
-            BackportCore.LOGGER.info("This world was saved with Roughly Enough IDs or Just Enough IDs. Its chunks are read without them, and saved as this game's.");
+            BackportCore.LOGGER.info("This world was saved with Roughly Enough IDs or Just Enough IDs. "
+                    + "Its chunks are read without them, and saved as this game's.");
         }
         byte[] add = null;
         byte[] toBlocks = new byte[4096];
@@ -53,7 +54,8 @@ public final class IdsSections {
                 id = 0;
                 if (!lost) {
                     lost = true;
-                    BackportCore.LOGGER.warn("This world has blocks with numbers only Roughly Enough IDs or Just Enough IDs can hold. Without it they are gone.");
+                    BackportCore.LOGGER.warn("This world has blocks with numbers only Roughly Enough IDs or Just Enough IDs can hold. "
+                            + "Without it they are gone.");
                 }
             }
             toBlocks[i] = (byte) (id >> 4);

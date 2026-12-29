@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.entity;
 
+import com.exiledradio.backportcore.util.ModIds;
 import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.common.base.Predicate;
 
@@ -42,8 +43,8 @@ import java.util.Locale;
 public final class HangingRules {
 
     /** Update Aquatic Backport's frame for floors and ceilings: its {@code Facing} is today's. */
-    private static final ResourceLocation FLOOR_FRAME = new ResourceLocation("updateaquaticbackport", "item_frame");
-    private static final ResourceLocation MODERN_PAINTING = new ResourceLocation("trickytrialsbackport", "painting");
+    private static final ResourceLocation FLOOR_FRAME = new ResourceLocation(ModIds.UPDATE_AQUATIC, "item_frame");
+    private static final ResourceLocation MODERN_PAINTING = new ResourceLocation(ModIds.TRICKY_TRIALS, "painting");
     private static final String FIXED = "BackportCoreFixed";
 
     private static boolean frame(String id) {

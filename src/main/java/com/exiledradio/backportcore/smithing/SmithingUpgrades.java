@@ -4,6 +4,7 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.tweak.RecipeTweaks;
 import com.exiledradio.backportcore.tweak.TweakList;
 import com.exiledradio.backportcore.tweak.TweakRecipe;
+import com.exiledradio.backportcore.util.ModIds;
 
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -577,7 +578,7 @@ public final class SmithingUpgrades {
 
     /** Future MC's smithing recipes, read by reflection. */
     private static void fromFutureMc(Map<Item, List<Upgrade>> map) {
-        if (!Loader.isModLoaded("futuremc")) {
+        if (!Loader.isModLoaded(ModIds.FUTURE_MC)) {
             return;
         }
         try {

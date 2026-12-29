@@ -4,7 +4,7 @@ import com.exiledradio.backportcore.worldgen.pack.block.Dir;
 import com.exiledradio.backportcore.worldgen.pack.block.Pos;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
 import com.exiledradio.backportcore.worldgen.pack.gen.Numbers;
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 import com.google.gson.JsonObject;
 
@@ -46,7 +46,7 @@ final class Foliages {
                 }
                 int was = 0;
                 for (int y = offset - height; y <= offset; y++) {
-                    int smooth = radius + c.wider + M.floor((float) -y / (float) height * 3.5F);
+                    int smooth = radius + c.wider + ModernMath.floor((float) -y / (float) height * 3.5F);
                     // Two layers of the same size in a row would look flat.
                     boolean jags = y < 0 && smooth == was && (c.at.y + y & 1) == 0;
                     this.layer(g, c.at.up(y), jags ? smooth + 1 : smooth, 0, c.wide());
@@ -185,7 +185,7 @@ final class Foliages {
             }
             this.boughs(g, at.up(height - 4), n, c.wide(), flip);
             this.row(g, at, n - 1, 0, c.wide(), height, flip);
-            this.row(g, at, M.clamp(n - 2, 1, 2), -1, c.wide(), height, flip);
+            this.row(g, at, ModernMath.clamp(n - 2, 1, 2), -1, c.wide(), height, flip);
         }
 
         private static int most(int dx, int dz, int radius, boolean top, boolean flip) {

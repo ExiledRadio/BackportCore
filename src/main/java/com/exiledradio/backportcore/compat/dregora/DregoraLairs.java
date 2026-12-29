@@ -6,6 +6,7 @@ import java.util.Random;
 import javax.annotation.Nullable;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.util.ModIds;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Mirror;
@@ -32,7 +33,7 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
  * when Ice and Fire's own setting is on (it does them itself then), and only in the overworld.
  */
 public final class DregoraLairs implements IWorldGenerator {
-    private static final ResourceLocation GORGON_TEMPLE = new ResourceLocation("iceandfire", "gorgon_temple");
+    private static final ResourceLocation GORGON_TEMPLE = new ResourceLocation(ModIds.ICE_AND_FIRE, "gorgon_temple");
 
     private final Object config;
     private final Field gorgonOn;

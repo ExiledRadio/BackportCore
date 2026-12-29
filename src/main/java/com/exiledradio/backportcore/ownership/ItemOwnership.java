@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.ownership;
 
+import com.exiledradio.backportcore.util.ModIds;
+
 import net.minecraft.item.Item;
 import net.minecraft.potion.Potion;
 import net.minecraft.util.ResourceLocation;
@@ -36,16 +38,16 @@ public final class ItemOwnership {
 
     static {
         // Caves & Cliffs (1.17): copper's items.
-        ITEMS.put("copper_ingot", "cavesandcliffsbackport");
-        ITEMS.put("raw_copper", "cavesandcliffsbackport");
-        ITEMS.put("amethyst_shard", "cavesandcliffsbackport");
+        ITEMS.put("copper_ingot", ModIds.CAVES_AND_CLIFFS);
+        ITEMS.put("raw_copper", ModIds.CAVES_AND_CLIFFS);
+        ITEMS.put("amethyst_shard", ModIds.CAVES_AND_CLIFFS);
         // Buzzy Bees (1.15): honeycomb, which waxes copper and makes candles.
-        ITEMS.put("honeycomb", "buzzybeesbackport");
+        ITEMS.put("honeycomb", ModIds.BUZZY_BEES);
         // Tricky Trials (1.21): the ominous bottle (metadata 0-4 = levels I-V), which 1.21 added. Village & Pillage's
         // until Core 1.4.5; a world's villagerbackport:ominous_bottle becomes Tricky Trials' (CopyRemapping).
-        ITEMS.put("ominous_bottle", "trickytrialsbackport");
+        ITEMS.put("ominous_bottle", ModIds.TRICKY_TRIALS);
         // Village & Pillage (1.14): Bad Omen, which its raids use.
-        EFFECTS.put("bad_omen", "villagerbackport");
+        EFFECTS.put("bad_omen", ModIds.VILLAGE_AND_PILLAGE);
     }
 
     private ItemOwnership() {

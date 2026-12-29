@@ -5,7 +5,7 @@ import com.exiledradio.backportcore.worldgen.pack.block.Dir;
 import com.exiledradio.backportcore.worldgen.pack.block.Pos;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
 import com.exiledradio.backportcore.worldgen.pack.gen.Numbers;
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
@@ -194,7 +194,7 @@ final class Trunks {
         @Override
         void grow(Growth g, int tall, Pos at, List<Growth.Crown> crowns) {
             int height = tall + 2;
-            int trunk = M.floor((double) height * 0.618);
+            int trunk = ModernMath.floor((double) height * 0.618);
             g.ground(at.down());
             List<Pos> ends = new ArrayList<Pos>();
             List<Pos> joints = new ArrayList<Pos>();
@@ -224,7 +224,7 @@ final class Trunks {
         private void end(Growth g, Pos at, int trunk, int y, float wide, List<Pos> ends, List<Pos> joints) {
             double out = (double) wide * ((double) g.random.nextFloat() + 0.328);
             double angle = (double) (g.random.nextFloat() * 2.0F) * Math.PI;
-            Pos end = at.add(M.floor(out * Math.sin(angle) + 0.5), y - 1, M.floor(out * Math.cos(angle) + 0.5));
+            Pos end = at.add(ModernMath.floor(out * Math.sin(angle) + 0.5), y - 1, ModernMath.floor(out * Math.cos(angle) + 0.5));
             if (!this.clear(g, end, end.up(5))) {
                 return;
             }
@@ -253,7 +253,7 @@ final class Trunks {
             if (off == 0.0F) {
                 return radius * 0.5F;
             }
-            return Math.abs(off) >= radius ? 0.0F : M.sqrt(radius * radius - off * off) * 0.5F;
+            return Math.abs(off) >= radius ? 0.0F : ModernMath.sqrt(radius * radius - off * off) * 0.5F;
         }
 
         private boolean clear(Growth g, Pos from, Pos to) {
@@ -270,9 +270,9 @@ final class Trunks {
             float sy = (float) dy / (float) steps;
             float sz = (float) dz / (float) steps;
             for (int i = 0; i <= steps; i++) {
-                int x = M.floor(0.5F + (float) i * sx);
-                int y = M.floor(0.5F + (float) i * sy);
-                int z = M.floor(0.5F + (float) i * sz);
+                int x = ModernMath.floor(0.5F + (float) i * sx);
+                int y = ModernMath.floor(0.5F + (float) i * sy);
+                int z = ModernMath.floor(0.5F + (float) i * sz);
                 Pos p = from.add(x, y, z);
                 if (put) {
                     int ax = Math.abs(x);

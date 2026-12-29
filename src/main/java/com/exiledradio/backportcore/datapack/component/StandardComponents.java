@@ -74,6 +74,8 @@ public final class StandardComponents {
     static final int HIDE_CAN_DESTROY = 8;
     static final int HIDE_CAN_PLACE = 16;
     static final int HIDE_OTHER = 32;
+    /** Every bit 1.12.2 knows: the whole tooltip but the name. */
+    static final int HIDE_ALL = 63;
     /** 1.16's dye bit and 1.20's upgrade (trim) bit: 1.12.2 keeps them; the family's trims read 128. */
     static final int HIDE_DYE = 64;
     static final int HIDE_UPGRADES = ArmorTrims.HIDE_UPGRADES;
@@ -1039,12 +1041,12 @@ public final class StandardComponents {
         });
         reg("hide_tooltip", new Simple() {
             public ItemStack write(ItemStack s, JsonElement v, Context ctx) {
-                Components.tag(s).setInteger(HIDE_FLAGS, s.getTagCompound().getInteger(HIDE_FLAGS) | 63);
+                Components.tag(s).setInteger(HIDE_FLAGS, s.getTagCompound().getInteger(HIDE_FLAGS) | HIDE_ALL);
                 return s;
             }
 
             public void remove(ItemStack s) {
-                clearHide(s, 63);
+                clearHide(s, HIDE_ALL);
             }
 
             public JsonElement read(ItemStack s) {
@@ -1556,7 +1558,7 @@ public final class StandardComponents {
             JsonObject o = v.getAsJsonObject();
             int flags = Components.tag(s).getInteger(HIDE_FLAGS);
             if (o.has("hide_tooltip") && o.get("hide_tooltip").getAsBoolean()) {
-                flags |= 63;
+                flags |= HIDE_ALL;
             }
             for (JsonElement c : array(o.get("hidden_components"))) {
                 flags |= bit(Components.full(c.getAsString()));
@@ -1580,7 +1582,7 @@ public final class StandardComponents {
                 return null;
             }
             JsonObject o = new JsonObject();
-            if ((flags & 63) == 63) {
+            if ((flags & HIDE_ALL) == HIDE_ALL) {
                 o.addProperty("hide_tooltip", true);
                 return o;
             }

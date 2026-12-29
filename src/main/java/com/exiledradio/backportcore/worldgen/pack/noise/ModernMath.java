@@ -1,30 +1,36 @@
 package com.exiledradio.backportcore.worldgen.pack.noise;
 
 /** The small arithmetic today's generation shares, in the order it does it: every rounding shows in the terrain. */
-public final class M {
+public final class ModernMath {
 
-    private static final float[] SIN = new float[65536];
+    /** How many steps of the sine table make a full turn. */
+    private static final int SIN_STEPS = 65536;
+    private static final int SIN_MASK = SIN_STEPS - 1;
+    private static final int QUARTER_TURN = SIN_STEPS / 4;
+    /** The steps for an angle of 1 radian, 65536 / 2 pi with the game's own rounding. */
+    private static final double STEPS_PER_RADIAN = 10430.378350470453D;
+    private static final float[] SIN = new float[SIN_STEPS];
 
     static {
         for (int i = 0; i < SIN.length; i++) {
-            SIN[i] = (float) Math.sin((double) i / 10430.378350470453D);
+            SIN[i] = (float) Math.sin((double) i / STEPS_PER_RADIAN);
         }
         SIN[0] = 0.0F;
-        SIN[16384] = 1.0F;
-        SIN[32768] = 0.0F;
-        SIN[49152] = -1.0F;
+        SIN[QUARTER_TURN] = 1.0F;
+        SIN[2 * QUARTER_TURN] = 0.0F;
+        SIN[3 * QUARTER_TURN] = -1.0F;
     }
 
-    private M() {
+    private ModernMath() {
     }
 
     public static float sin(double i) {
-        return i >= 0.0D ? SIN[(int) ((long) (i * 10430.378350470453D + 0.5D) & 65535L)]
-                : -SIN[(int) ((long) (-i * 10430.378350470453D + 0.5D) & 65535L)];
+        return i >= 0.0D ? SIN[(int) ((long) (i * STEPS_PER_RADIAN + 0.5D) & (long) SIN_MASK)]
+                : -SIN[(int) ((long) (-i * STEPS_PER_RADIAN + 0.5D) & (long) SIN_MASK)];
     }
 
     public static float cos(double i) {
-        return SIN[(int) ((long) ((i >= 0.0D ? i : -i) * 10430.378350470453D + 16384.0D + 0.5D) & 65535L)];
+        return SIN[(int) ((long) ((i >= 0.0D ? i : -i) * STEPS_PER_RADIAN + (double) QUARTER_TURN + 0.5D) & (long) SIN_MASK)];
     }
 
     public static int floor(double v) {
@@ -57,6 +63,7 @@ public final class M {
         return lerp(c, lerp2(a, b, x000, x100, x010, x110), lerp2(a, b, x001, x101, x011, x111));
     }
 
+    /** Perlin's fade curve, 6x^5 - 15x^4 + 10x^3: level at 0 and at 1. */
     public static float smooth(float x) {
         return x * x * x * (x * (x * 6.0F - 15.0F) + 10.0F);
     }
@@ -97,6 +104,7 @@ public final class M {
         return clampedLerp((v - from) / (to - from), toFrom, toTo);
     }
 
+    /** The largest multiple of {@code step} that is not above {@code v}. */
     public static int quantize(double v, int step) {
         return floor(v / (double) step) * step;
     }

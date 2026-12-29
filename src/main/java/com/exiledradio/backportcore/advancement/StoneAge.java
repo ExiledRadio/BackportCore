@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.ownership.BlockOwnership;
 import com.exiledradio.backportcore.presentation.GameVersion;
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.supply.SuppliedTable;
+import com.exiledradio.backportcore.util.ModIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 
@@ -61,8 +62,8 @@ public final class StoneAge {
 
     /** {version, block path, the mods that may register it}: today's {@code #stone_tool_materials} after 1.12.2. */
     static final String[][] ADDED = {
-            {"1.16", "blackstone", "netherupdatebackport", BackportCore.MOD_ID},
-            {"1.17", "cobbled_deepslate", "cavesandcliffsbackport", "wildupdatebackport", BackportCore.MOD_ID},
+            {"1.16", "blackstone", ModIds.NETHER_UPDATE, BackportCore.MOD_ID},
+            {"1.17", "cobbled_deepslate", ModIds.CAVES_AND_CLIFFS, ModIds.WILD_UPDATE, BackportCore.MOD_ID},
     };
 
     /** For the self-tests: the criteria the last change added, and how many times the advancement was changed. */

@@ -9,6 +9,7 @@ import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.structure.ModernItems;
 import com.exiledradio.backportcore.structure.ModernNbt;
 import com.exiledradio.backportcore.structure.ModernPalette;
+import com.exiledradio.backportcore.util.ModIds;
 import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worn.AnimalGear;
 
@@ -285,7 +286,7 @@ public final class EntityNbt {
         DifficultyInstance difficulty = mob.world.getDifficultyForLocation(new BlockPos(mob));
         String profession = modern.getCompoundTag("VillagerData").getString("profession");
         boolean job = !profession.isEmpty() && !"none".equals(ResourceIds.of(profession).getPath());
-        boolean workstations = Loader.isModLoaded("villagerbackport");
+        boolean workstations = Loader.isModLoaded(ModIds.VILLAGE_AND_PILLAGE);
         if (mob instanceof EntityVillager && (job || !profession.isEmpty() && workstations)) {
             // Without trades Village & Pillage takes a newcomer's job away until it finds a workstation, as today's
             // game does below level two.

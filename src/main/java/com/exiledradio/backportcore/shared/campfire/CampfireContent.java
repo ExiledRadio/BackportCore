@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.shared.campfire;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.creative.CreativePlacement;
+import com.exiledradio.backportcore.util.ModIds;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
@@ -55,7 +56,7 @@ public final class CampfireContent {
     public static final ResourceLocation ID = new ResourceLocation(BackportCore.MOD_ID, "campfire");
 
     /** Older tile entity ids, each loaded as Core's ({@link Legacy}). */
-    public static final String[] OLD_MODS = {"villagerbackport", "buzzybeesbackport"};
+    public static final String[] OLD_MODS = {ModIds.VILLAGE_AND_PILLAGE, ModIds.BUZZY_BEES};
 
     @Nullable
     public static BlockCampfire campfire;
@@ -107,7 +108,7 @@ public final class CampfireContent {
 
     @Nullable
     private static synchronized Settings current() {
-        Settings vp = SETTINGS.get("villagerbackport");
+        Settings vp = SETTINGS.get(ModIds.VILLAGE_AND_PILLAGE);
         if (vp != null) {
             return vp;
         }
@@ -177,7 +178,7 @@ public final class CampfireContent {
 
         GameRegistry.registerTileEntity(TileEntityCampfire.class, ID);
         for (String mod : OLD_MODS) {
-            Class<? extends TileEntityCampfire> legacy = mod.equals("villagerbackport") ? LegacyVillagerBackport.class
+            Class<? extends TileEntityCampfire> legacy = mod.equals(ModIds.VILLAGE_AND_PILLAGE) ? LegacyVillagerBackport.class
                     : LegacyBuzzyBees.class;
             // Straight to the tile registry: GameRegistry's prefix check warns "Potentially Dangerous alternative prefix"
             // for every alias that isn't Core's, and these old mods' ids are deliberate (old worlds' tiles).

@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.shared;
 
 import com.exiledradio.backportcore.light.LateLight;
+import com.exiledradio.backportcore.util.ModIds;
 import com.exiledradio.backportcore.waterlog.Waterloggable;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 
@@ -94,11 +95,11 @@ public class BlockSeaPickle extends Block implements Waterloggable, IGrowable {
 
     /** Living coral blocks a waterlogged pickle grows on with bone meal: current Java's {@code #coral_blocks}. */
     static final ResourceLocation[] CORAL_BLOCKS = {
-            new ResourceLocation("updateaquaticbackport", "tube_coral_block"),
-            new ResourceLocation("updateaquaticbackport", "brain_coral_block"),
-            new ResourceLocation("updateaquaticbackport", "bubble_coral_block"),
-            new ResourceLocation("updateaquaticbackport", "fire_coral_block"),
-            new ResourceLocation("updateaquaticbackport", "horn_coral_block"),
+            new ResourceLocation(ModIds.UPDATE_AQUATIC, "tube_coral_block"),
+            new ResourceLocation(ModIds.UPDATE_AQUATIC, "brain_coral_block"),
+            new ResourceLocation(ModIds.UPDATE_AQUATIC, "bubble_coral_block"),
+            new ResourceLocation(ModIds.UPDATE_AQUATIC, "fire_coral_block"),
+            new ResourceLocation(ModIds.UPDATE_AQUATIC, "horn_coral_block"),
     };
 
     /**

@@ -9,6 +9,7 @@ import com.exiledradio.backportcore.structure.ModernExport;
 import com.exiledradio.backportcore.structure.ModernNbt;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.supply.tile.ModernTileData;
+import com.exiledradio.backportcore.util.ModIds;
 import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worn.AnimalGear;
 import com.mojang.authlib.GameProfile;
@@ -81,7 +82,7 @@ final class EntityFields {
     private static final String CARRIED = "CarriedVillager";
     private static final String ZOMBIE_DATA = "backportcore:VillagerData";
     /** Village &amp; Pillage Backport's compound of a raider, and its fields. */
-    private static final String RAIDER = "villagerbackport";
+    private static final String RAIDER = ModIds.VILLAGE_AND_PILLAGE;
     /** Nether Update Backport's anger of zombified piglins, wolves, endermen and polar bears ({@code AngerTime}, {@code AngryAt}). */
     private static final String ANGER = "netherupdatebackport:anger";
     private static final String[][] RAID = {{"RaidId", "RaidId"}, {"Wave", "RaidWave"}, {"PatrolLeader", "RaidLeader"}};

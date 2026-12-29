@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
+import com.exiledradio.backportcore.util.ModIds;
 import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -865,7 +866,7 @@ public final class ModernNbt {
         NBTTagCompound data = new NBTTagCompound();
         data.setString("profession", "minecraft:" + name);
         data.setInteger("level", Math.max(1, Math.min(5, t.getInteger("CareerLevel"))));
-        String type = t.getCompoundTag("ForgeData").getCompoundTag("villagerbackport").getString("Type");
+        String type = t.getCompoundTag("ForgeData").getCompoundTag(ModIds.VILLAGE_AND_PILLAGE).getString("Type");
         data.setString("type", "minecraft:" + (type.isEmpty() ? "plains" : type));
         return data;
     }
@@ -896,9 +897,9 @@ public final class ModernNbt {
         String type = ResourceIds.of(data.getString("type")).getPath();
         if (!type.isEmpty()) {
             NBTTagCompound forge = out.getCompoundTag("ForgeData");
-            NBTTagCompound own = forge.getCompoundTag("villagerbackport");
+            NBTTagCompound own = forge.getCompoundTag(ModIds.VILLAGE_AND_PILLAGE);
             own.setString("Type", type);
-            forge.setTag("villagerbackport", own);
+            forge.setTag(ModIds.VILLAGE_AND_PILLAGE, own);
             out.setTag("ForgeData", forge);
         }
     }

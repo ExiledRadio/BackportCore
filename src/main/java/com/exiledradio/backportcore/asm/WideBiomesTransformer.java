@@ -55,7 +55,7 @@ public final class WideBiomesTransformer implements IClassTransformer {
             }
             InsnList call = new InsnList();
             call.add(new VarInsnNode(Opcodes.ALOAD, 2));
-            call.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "com/exiledradio/backportcore/worldgen/IdsSections", "read", "(" + TAG + ")V", false));
+            call.add(new MethodInsnNode(Opcodes.INVOKESTATIC, "com/exiledradio/backportcore/worldgen/ReidSections", "read", "(" + TAG + ")V", false));
             from.instructions.insert(call);
             Asm.applied(PATCH, SAVED);
             return Asm.write(node);

@@ -29,6 +29,7 @@ public final class FfdTerrain implements ColumnTerrain {
 
     /** 1.14 counts water as surface; this is how far a column may be flooded before giving up. */
     private static final int MAX_WATER_DEPTH = 96;
+    private static final int SEA_LEVEL = 63;
 
     private final Object generator;
     private Method terrainSample;
@@ -118,7 +119,7 @@ public final class FfdTerrain implements ColumnTerrain {
             }
         }
         try {
-            return Math.max((Integer) this.estimate.invoke(this.generator, x, z) + 1, 63);
+            return Math.max((Integer) this.estimate.invoke(this.generator, x, z) + 1, SEA_LEVEL);
         } catch (Exception e) {
             return 64;
         }

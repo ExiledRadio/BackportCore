@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.duplicate;
 
+import com.exiledradio.backportcore.util.ModIds;
+
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
@@ -22,11 +24,11 @@ import java.util.List;
  */
 public final class QuarkPairs {
 
-    static final String QUARK = "quark";
+    static final String QUARK = ModIds.QUARK;
 
     /** The backports that can register these blocks. */
-    private static final List<String> FAMILY = Arrays.asList("villagerbackport", "updateaquaticbackport",
-            "cavesandcliffsbackport");
+    private static final List<String> FAMILY = Arrays.asList(ModIds.VILLAGE_AND_PILLAGE, ModIds.UPDATE_AQUATIC,
+            ModIds.CAVES_AND_CLIFFS);
 
     private QuarkPairs() {
     }
@@ -39,11 +41,10 @@ public final class QuarkPairs {
         // Its nether basalt: a second block called Basalt, generated through the whole nether (some 75 times
         // as much as the 1.16 basalt of the nether's own biomes). With 1.16's nether there, only 1.16's basalt
         // generates; the other mod's block, its recipes and everything made from it stay.
-        DuplicateBlocks.registerGenerator(NETHER_UPDATE, QUARK, () -> has(NETHER_UPDATE, "basalt")
+        DuplicateBlocks.registerGenerator(ModIds.NETHER_UPDATE, QUARK, () -> has(ModIds.NETHER_UPDATE, "basalt")
                 ? DuplicateBlocks.Keep.OURS : DuplicateBlocks.Keep.BOTH, "vazkii.quark.world.world.BasaltGenerator");
     }
 
-    private static final String NETHER_UPDATE = "netherupdatebackport";
 
     private static boolean has(String modId, String path) {
         ResourceLocation name = new ResourceLocation(modId, path);

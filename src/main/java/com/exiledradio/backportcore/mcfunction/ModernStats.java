@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.mcfunction;
 
 import com.exiledradio.backportcore.pose.Swimming;
+import com.exiledradio.backportcore.util.ModIds;
 
 import net.minecraft.block.Block;
 import net.minecraft.entity.Entity;
@@ -282,7 +283,7 @@ public final class ModernStats {
 
     /** @return true when Update Aquatic keeps {@code stat.timeSinceRest} (its phantoms' insomnia) */
     static boolean restCounted() {
-        return Loader.isModLoaded("updateaquaticbackport");
+        return Loader.isModLoaded(ModIds.UPDATE_AQUATIC);
     }
 
     public static final class Events {

@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.migrate;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.util.ModIds;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -53,7 +54,7 @@ import java.util.function.BooleanSupplier;
  */
 public final class FutureMcTable {
 
-    public static final String FUTURE_MC = "futuremc";
+    public static final String FUTURE_MC = ModIds.FUTURE_MC;
 
     private static final List<Contributor> CONTRIBUTORS = new ArrayList<Contributor>();
 

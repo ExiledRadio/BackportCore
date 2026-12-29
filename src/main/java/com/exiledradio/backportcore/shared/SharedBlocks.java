@@ -4,6 +4,7 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.creative.CreativePlacement;
 import com.exiledradio.backportcore.ownership.BlockOwnership;
 import com.exiledradio.backportcore.shared.campfire.CampfireContent;
+import com.exiledradio.backportcore.util.ModIds;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 
 import net.minecraft.block.Block;
@@ -71,9 +72,9 @@ import java.util.function.BooleanSupplier;
 @Mod.EventBusSubscriber(modid = BackportCore.MOD_ID)
 public final class SharedBlocks {
 
-    public static final String VILLAGE_AND_PILLAGE = "villagerbackport";
-    public static final String UPDATE_AQUATIC = "updateaquaticbackport";
-    public static final String BUZZY_BEES = "buzzybeesbackport";
+    public static final String VILLAGE_AND_PILLAGE = ModIds.VILLAGE_AND_PILLAGE;
+    public static final String UPDATE_AQUATIC = ModIds.UPDATE_AQUATIC;
+    public static final String BUZZY_BEES = ModIds.BUZZY_BEES;
 
     /** 1.14's burn time for a wooden button. Trapdoors, plates and logs get 300 from their material. */
     private static final int BUTTON_BURN_TIME = 100;

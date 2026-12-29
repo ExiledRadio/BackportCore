@@ -1,6 +1,6 @@
 package com.exiledradio.backportcore.worldgen.pack.biome;
 
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.exiledradio.backportcore.worldgen.pack.noise.Noise;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 import com.exiledradio.backportcore.worldgen.pack.noise.Simplex;
@@ -71,7 +71,7 @@ public final class PackBiome {
     }
 
     static int clampQuart(int y, int min, int size) {
-        return M.clamp(y - min, 0, size - 1);
+        return ModernMath.clamp(y - min, 0, size - 1);
     }
 
     @Override

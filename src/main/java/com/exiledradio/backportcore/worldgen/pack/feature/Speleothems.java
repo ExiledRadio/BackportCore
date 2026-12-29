@@ -5,7 +5,7 @@ import com.exiledradio.backportcore.worldgen.pack.block.Dir;
 import com.exiledradio.backportcore.worldgen.pack.block.Pos;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
 import com.exiledradio.backportcore.worldgen.pack.gen.Numbers;
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -200,7 +200,7 @@ final class Speleothems {
             for (int dx = -rx; dx <= rx; dx++) {
                 for (int dz = -rz; dz <= rz; dz++) {
                     int in = Math.min(rx - Math.abs(dx), rz - Math.abs(dz));
-                    double chance = (double) M.clampedMap((float) in, 0.0F, this.edge, this.edgeChance, 1.0F);
+                    double chance = (double) ModernMath.clampedMap((float) in, 0.0F, this.edge, this.edgeChance, 1.0F);
                     this.column(r, random, at.add(dx, 0, dz), Math.abs(dx) + Math.abs(dz), wet, chance, tall, dense);
                 }
             }
@@ -274,8 +274,8 @@ final class Speleothems {
             if (random.nextFloat() > dense) {
                 return 0;
             }
-            float mean = (float) M.clampedMap((double) out, 0.0, this.center, (double) most / 2.0, 0.0);
-            return (int) M.clamp(mean + (float) random.nextGaussian() * this.deviation, 0.0F, (float) most);
+            float mean = (float) ModernMath.clampedMap((double) out, 0.0, this.center, (double) most / 2.0, 0.0);
+            return (int) ModernMath.clamp(mean + (float) random.nextGaussian() * this.deviation, 0.0F, (float) most);
         }
 
         private boolean canPool(Region r, Pos p) {

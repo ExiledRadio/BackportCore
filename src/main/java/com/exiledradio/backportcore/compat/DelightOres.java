@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.compat;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.util.ModIds;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.IRecipe;
@@ -34,9 +35,9 @@ import java.util.Map;
 public final class DelightOres {
 
     private static final String[] FAMILY = {
-            BackportCore.MOD_ID, "cavesandcliffsbackport", "trailsandtalesbackport", "trickytrialsbackport",
-            "updateaquaticbackport", "buzzybeesbackport", "gamedropsbackport", "netherupdatebackport",
-            "wildupdatebackport", "villagerbackport"};
+            BackportCore.MOD_ID, ModIds.CAVES_AND_CLIFFS, ModIds.TRAILS_AND_TALES, ModIds.TRICKY_TRIALS,
+            ModIds.UPDATE_AQUATIC, ModIds.BUZZY_BEES, ModIds.GAME_DROPS, ModIds.NETHER_UPDATE,
+            ModIds.WILD_UPDATE, ModIds.VILLAGE_AND_PILLAGE};
 
     /** Item path to the ore names it joins. */
     private static final Map<String, String[]> ORES = new LinkedHashMap<String, String[]>();

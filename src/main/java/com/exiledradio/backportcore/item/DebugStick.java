@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.item;
 
 import com.exiledradio.backportcore.BackportCore;
+import com.exiledradio.backportcore.util.ModIds;
 
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -31,7 +32,7 @@ public final class DebugStick {
 
     public static final ResourceLocation ID = new ResourceLocation(BackportCore.MOD_ID, "debug_stick");
     /** Update Aquatic Backport's stick, before its 1.3.1. */
-    public static final ResourceLocation LEGACY_ID = new ResourceLocation("updateaquaticbackport", "debug_stick");
+    public static final ResourceLocation LEGACY_ID = new ResourceLocation(ModIds.UPDATE_AQUATIC, "debug_stick");
 
     @Nullable
     private static ItemDebugStick item;

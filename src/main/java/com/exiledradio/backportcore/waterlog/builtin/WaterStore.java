@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.waterlog.builtin;
 
+import com.exiledradio.backportcore.util.ModIds;
+
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
@@ -40,7 +42,7 @@ import javax.annotation.Nullable;
 public final class WaterStore {
 
     /** Fluidlogged API's chunk capability key: the same saved entry, read and written by either. */
-    public static final ResourceLocation KEY = new ResourceLocation("fluidlogged_api", "fluid_states");
+    public static final ResourceLocation KEY = new ResourceLocation(ModIds.FLUIDLOGGED_API, "fluid_states");
 
     @CapabilityInject(ChunkWater.class)
     static Capability<ChunkWater> CAPABILITY;

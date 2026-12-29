@@ -3,7 +3,7 @@ package com.exiledradio.backportcore.worldgen.pack.feature;
 import com.exiledradio.backportcore.worldgen.pack.block.Dir;
 import com.exiledradio.backportcore.worldgen.pack.block.Pos;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -194,11 +194,11 @@ final class Ores {
             double largest = 0.0;
             for (int i = 0; i < this.size; i++) {
                 float step = (float) i / (float) this.size;
-                balls[i * 4] = M.lerp((double) step, x0, x1);
-                balls[i * 4 + 1] = M.lerp((double) step, y0, y1);
-                balls[i * 4 + 2] = M.lerp((double) step, z0, z1);
+                balls[i * 4] = ModernMath.lerp((double) step, x0, x1);
+                balls[i * 4 + 1] = ModernMath.lerp((double) step, y0, y1);
+                balls[i * 4 + 2] = ModernMath.lerp((double) step, z0, z1);
                 double s = random.nextDouble() * (double) this.size / 16.0;
-                double radius = ((double) (M.sin((double) ((float) Math.PI * step)) + 1.0F) * s + 1.0) / 2.0;
+                double radius = ((double) (ModernMath.sin((double) ((float) Math.PI * step)) + 1.0F) * s + 1.0) / 2.0;
                 balls[i * 4 + 3] = radius;
                 largest = Math.max(largest, radius);
             }
@@ -239,10 +239,10 @@ final class Ores {
             double cz = balls[at + 2];
             double radius = balls[at + 3];
             double square = radius * radius;
-            int x0 = Math.max(M.floor(cx - radius), startX);
-            int z0 = Math.max(M.floor(cz - radius), startZ);
-            int x1 = M.clamp(M.floor(cx + radius), x0, startX + width - 1);
-            int z1 = M.clamp(M.floor(cz + radius), z0, startZ + width - 1);
+            int x0 = Math.max(ModernMath.floor(cx - radius), startX);
+            int z0 = Math.max(ModernMath.floor(cz - radius), startZ);
+            int x1 = ModernMath.clamp(ModernMath.floor(cx + radius), x0, startX + width - 1);
+            int z1 = ModernMath.clamp(ModernMath.floor(cz + radius), z0, startZ + width - 1);
             for (int x = x0; x <= x1; x++) {
                 double dx = (double) x + 0.5 - cx;
                 double left = square - dx * dx;
@@ -256,7 +256,7 @@ final class Ores {
                         continue;
                     }
                     double half = Math.sqrt(rest);
-                    int low = Math.max(M.floor(cy - 0.5 - half) + 1, r.minY);
+                    int low = Math.max(ModernMath.floor(cy - 0.5 - half) + 1, r.minY);
                     int high = Math.min((int) Math.ceil(cy - 0.5 + half) - 1, r.maxY());
                     if (low <= high) {
                         int i = (x - startX) * width + z - startZ;

@@ -6,6 +6,7 @@ import com.exiledradio.backportcore.ownership.BlockOwnership;
 import com.exiledradio.backportcore.supply.SuppliedBlocks;
 import com.exiledradio.backportcore.supply.tile.SuppliedTiles;
 import com.exiledradio.backportcore.util.BlockStates;
+import com.exiledradio.backportcore.util.ModIds;
 import com.exiledradio.backportcore.util.ResourceIds;
 
 import net.minecraft.block.Block;
@@ -109,7 +110,7 @@ public final class ModernPalette {
 
     private static final Map<String, Function<Map<String, String>, IBlockState>> MAPPINGS =
             new HashMap<String, Function<Map<String, String>, IBlockState>>();
-    private static final List<String> SOURCES = new ArrayList<String>(Collections.singletonList("villagerbackport"));
+    private static final List<String> SOURCES = new ArrayList<String>(Collections.singletonList(ModIds.VILLAGE_AND_PILLAGE));
     private static final Map<String, String> FALLBACKS = new HashMap<String, String>();
     private static final Map<String, String> LOOT_TABLES = new HashMap<String, String>();
     private static final Map<String, String> ENTITIES = new HashMap<String, String>();

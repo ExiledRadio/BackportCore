@@ -7,7 +7,7 @@ import com.exiledradio.backportcore.worldgen.pack.block.State;
 import com.exiledradio.backportcore.worldgen.pack.density.Anchor;
 import com.exiledradio.backportcore.worldgen.pack.density.Fns;
 import com.exiledradio.backportcore.worldgen.pack.gen.PackData;
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -275,7 +275,7 @@ public final class Rules {
                     if (s.y >= high) {
                         return false;
                     }
-                    return (double) random.floatAt(s.x, s.y, s.z) < M.map((double) s.y, (double) low, (double) high, 1.0D, 0.0D);
+                    return (double) random.floatAt(s.x, s.y, s.z) < ModernMath.map((double) s.y, (double) low, (double) high, 1.0D, 0.0D);
                 }
             };
         }
@@ -309,7 +309,7 @@ public final class Rules {
             return new Test() {
                 @Override
                 boolean get() {
-                    int more = range == 0 ? 0 : (int) M.map(s.secondary(), -1.0D, 1.0D, 0.0D, (double) range);
+                    int more = range == 0 ? 0 : (int) ModernMath.map(s.secondary(), -1.0D, 1.0D, 0.0D, (double) range);
                     return (ceiling ? s.below : s.above) <= 1 + offset + (depth ? s.depth : 0) + more;
                 }
             };

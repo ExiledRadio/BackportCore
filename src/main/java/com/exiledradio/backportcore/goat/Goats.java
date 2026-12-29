@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.creative.CreativePlacement;
 import com.exiledradio.backportcore.recipe.PackRecipes;
 import com.exiledradio.backportcore.supply.SuppliedBlocks;
 import com.exiledradio.backportcore.util.BackportCheck;
+import com.exiledradio.backportcore.util.ModIds;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.block.Block;
@@ -65,8 +66,8 @@ import java.util.Map;
 @Mod.EventBusSubscriber(modid = BackportCore.MOD_ID)
 public final class Goats {
 
-    public static final String CAVES_AND_CLIFFS = "cavesandcliffsbackport";
-    public static final String WILD_UPDATE = "wildupdatebackport";
+    public static final String CAVES_AND_CLIFFS = ModIds.CAVES_AND_CLIFFS;
+    public static final String WILD_UPDATE = ModIds.WILD_UPDATE;
 
     /** {@code backportcore:goat}, Core's entity id 3 (the boats have 0 and 1, the falling speleothem 2). */
     public static final ResourceLocation GOAT = new ResourceLocation(BackportCore.MOD_ID, "goat");
@@ -388,6 +389,6 @@ public final class Goats {
 
     /** @return true for a honey block: Buzzy Bees' or Core's supplied one */
     static boolean isHoney(Block block) {
-        return block != Blocks.AIR && (block == block("buzzybeesbackport", "honey_block") || block == SuppliedBlocks.block("honey_block"));
+        return block != Blocks.AIR && (block == block(ModIds.BUZZY_BEES, "honey_block") || block == SuppliedBlocks.block("honey_block"));
     }
 }

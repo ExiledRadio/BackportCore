@@ -3,7 +3,7 @@ package com.exiledradio.backportcore.worldgen.pack.feature;
 import com.exiledradio.backportcore.worldgen.pack.block.Dir;
 import com.exiledradio.backportcore.worldgen.pack.block.Pos;
 import com.exiledradio.backportcore.worldgen.pack.block.State;
-import com.exiledradio.backportcore.worldgen.pack.noise.M;
+import com.exiledradio.backportcore.worldgen.pack.noise.ModernMath;
 import com.exiledradio.backportcore.worldgen.pack.noise.Rng;
 
 /** A berg on the sea: a round one or a long one, snow on its top half at times, a bite taken out at others. */
@@ -131,7 +131,7 @@ final class Iceberg extends Feature {
             int left = height - dy;
             in = oval.distance(dx, dz, length, dy > 0 && left <= 3 ? s.breadth - (4 - left) : s.breadth);
         } else {
-            float rough = 10.0F * M.clamp(random.nextFloat(), 0.2F, 0.8F) / (float) radius;
+            float rough = 10.0F * ModernMath.clamp(random.nextFloat(), 0.2F, 0.8F) / (float) radius;
             in = (double) rough + (double) (dx * dx) + (double) (dz * dz) - (double) (radius * radius);
         }
         if (!(in < 0.0D)) {
