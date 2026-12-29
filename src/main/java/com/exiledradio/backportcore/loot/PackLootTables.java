@@ -373,6 +373,24 @@ public final class PackLootTables {
         return out;
     }
 
+    /**
+     * Patch P142 too: 1.12.2's warning for an id it has no file for, left out when {@link #orPack} is about to give the
+     * table. Since 1.9.5.
+     */
+    public static void warnMissing(org.apache.logging.log4j.Logger log, String message, Object id) {
+        if (id instanceof ResourceLocation) {
+            ResourceLocation table = (ResourceLocation) id;
+            try {
+                if (find(table.toString()) != null || "minecraft".equals(table.getNamespace()) && familyTable(table) != null) {
+                    return;
+                }
+            } catch (RuntimeException e) {
+                BackportCore.LOGGER.debug("Could not look for loot table {}.", id, e);
+            }
+        }
+        log.warn(message, id);
+    }
+
     /** One {@link ModernLootPool} per pack pool, named as 1.12.2's pool at that place, so a backport finds it. */
     static LootTable build(Found found, List<String> legacyNames) {
         JsonArray functions = ModernLoot.list(found.json, "functions", "modifier");
