@@ -269,7 +269,8 @@ final class StandIns {
             }
         }
         return type.getSimpleName().contains("Goat") ? EntitySheep.class : IMob.class.isAssignableFrom(type) ? EntityZombie.class
-                : EntityWaterMob.class.isAssignableFrom(type) ? EntitySquid.class : EntityFlying.class.isAssignableFrom(type) ? EntityBat.class : EntityPig.class;
+                : EntityWaterMob.class.isAssignableFrom(type) ? EntitySquid.class : EntityFlying.class.isAssignableFrom(type) ? EntityBat.class
+                : EntityPig.class;
     }
 
     /** @return the last data index two mobs share */

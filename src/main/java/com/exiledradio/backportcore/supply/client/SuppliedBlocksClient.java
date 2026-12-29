@@ -1,9 +1,24 @@
 package com.exiledradio.backportcore.supply.client;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import javax.annotation.Nullable;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.block.ModernWall;
 import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.supply.SuppliedBlocks;
+import com.exiledradio.backportcore.supply.SuppliedPlants;
+import com.exiledradio.backportcore.supply.SuppliedRedstone;
 import com.exiledradio.backportcore.supply.SuppliedShapes;
 import com.exiledradio.backportcore.supply.tile.client.SuppliedTilesClient;
 
@@ -46,18 +61,6 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-import javax.annotation.Nullable;
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-
 /**
  * The supplied blocks' models and colors. Walls, fences and bars use one multipart model for all their states; fence
  * gates and doors leave {@code powered} out of their model names, as today's files do, and so do leaves, saplings, the
@@ -97,17 +100,17 @@ public final class SuppliedBlocksClient {
         if (block instanceof BlockFenceGate) {
             return new StateMap.Builder().ignore(BlockFenceGate.POWERED).build();
         }
-        if (block instanceof SuppliedShapes.Leaves) {
+        if (block instanceof SuppliedPlants.Leaves) {
             return new StateMap.Builder().ignore(BlockLeaves.DECAYABLE).build();
         }
-        if (block instanceof SuppliedShapes.Sapling) {
+        if (block instanceof SuppliedPlants.Sapling) {
             return new StateMap.Builder().ignore(BlockSapling.STAGE).build();
         }
-        if (block instanceof SuppliedShapes.Target) {
-            return new StateMap.Builder().ignore(SuppliedShapes.Target.POWER).build();
+        if (block instanceof SuppliedRedstone.Target) {
+            return new StateMap.Builder().ignore(SuppliedRedstone.Target.POWER).build();
         }
-        if (block instanceof SuppliedShapes.RedstoneOre) {
-            return new StateMap.Builder().ignore(SuppliedShapes.RedstoneOre.LIT).build();
+        if (block instanceof SuppliedRedstone.RedstoneOre) {
+            return new StateMap.Builder().ignore(SuppliedRedstone.RedstoneOre.LIT).build();
         }
         return block instanceof BlockDoor ? new StateMap.Builder().ignore(BlockDoor.POWERED).build() : null;
     }
@@ -123,8 +126,7 @@ public final class SuppliedBlocksClient {
     // ---- one world's (since 1.9.0)
 
     /** For the self-test: blocks given their models after startup, and those that got none. */
-    public static volatile int baked;
-    public static volatile int unbaked;
+    private static volatile int baked;
 
     /**
      * Every supplied block's textures are in the block atlas from the start, so a world whose data packs need one that
@@ -181,7 +183,6 @@ public final class SuppliedBlocksClient {
             color(block, mc.getBlockColors(), mc.getItemColors());
         }
         baked = 0;
-        unbaked = 0;
         try {
             IRegistry<ModelResourceLocation, IBakedModel> registry = ObfuscationReflectionHelper.getPrivateValue(ModelManager.class, manager,
                     "field_174958_a");
@@ -221,7 +222,6 @@ public final class SuppliedBlocksClient {
                 if (whole) {
                     baked++;
                 } else {
-                    unbaked++;
                     BackportCore.LOGGER.warn("Supplied blocks: {} has no model for some of its states.", block.getRegistryName());
                 }
             }
@@ -238,6 +238,7 @@ public final class SuppliedBlocksClient {
         try {
             return ModelLoaderRegistry.getModel(id);
         } catch (Exception blockstate) {
+            // The block state has no "inventory" model: most items have a file of their own.
             return ModelLoaderRegistry.getModelOrLogError(new ResourceLocation(id.getNamespace(), "item/" + id.getPath()),
                     "Supplied blocks: no item model for " + id);
         }

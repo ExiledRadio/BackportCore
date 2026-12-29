@@ -52,7 +52,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public final class TexturesPackEntry extends ResourcePackListEntry {
 
     /** For the self-tests: frames of the Resource Packs screen drawn with the row on it. */
-    public static int frames;
+    private static int frames;
     private static final ResourceLocation ICON = new ResourceLocation(BackportCore.MOD_ID, "textures/gui/family/backport-core.png");
 
     /** The row on the open screen; it outlives a resize, which builds the screen's lists again. */
@@ -325,4 +325,8 @@ public final class TexturesPackEntry extends ResourcePackListEntry {
         }
     }
 
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
+    }
 }

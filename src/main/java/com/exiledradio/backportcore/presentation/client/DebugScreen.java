@@ -39,9 +39,6 @@ public final class DebugScreen {
     private static Field actionKeyF3;
     private static final Map<Class<?>, List<Field>> TEXT_FIELDS = new HashMap<Class<?>, List<Field>>();
 
-    /** For the client self-test: F3 combinations handled with a menu open. */
-    public static volatile int menuCombos;
-
     private DebugScreen() {
     }
 
@@ -175,7 +172,6 @@ public final class DebugScreen {
                 return;
             }
             if (PresentationHooks.processKeyF3(mc, key)) {
-                menuCombos++;
                 markF3Used(mc);
                 event.setCanceled(true);
             }

@@ -245,7 +245,8 @@ public final class SoundLevels {
         // A newer file this PC lacks (a jar without it, and not fetched from Mojang yet): 1.12.2's sound, as with
         // the newer sounds off.
         for (ModernSounds.Entry e : now) {
-            if (!"minecraft".equals(e.file.getNamespace()) && packOf(rm, new ResourceLocation(e.file.getNamespace(), "sounds/" + e.file.getPath() + ".ogg")) == null) {
+            if (!"minecraft".equals(e.file.getNamespace())
+                    && packOf(rm, new ResourceLocation(e.file.getNamespace(), "sounds/" + e.file.getPath() + ".ogg")) == null) {
                 return false;
             }
         }

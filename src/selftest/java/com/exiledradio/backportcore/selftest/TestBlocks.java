@@ -19,27 +19,27 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Self-test only: the blocks the waterlogging tests place. Never in a release jar. */
-final class TestBlocks {
+public final class TestBlocks {
 
-    static HandDoor handDoor;
-    static Post optional;
-    static Post required;
-    static Post dry;
+    public static HandDoor handDoor;
+    public static Post optional;
+    public static Post required;
+    public static Post dry;
     /** As {@link #optional}, of plant material (nothing stops movement): kelp's and seagrass's shape for spawning. */
     static Post plant;
-    static Legacy legacy;
-    static Slab slab;
-    static Slab doubleSlab;
+    public static Legacy legacy;
+    public static Slab slab;
+    public static Slab doubleSlab;
     /** A family stair that is not Waterloggable (WaterRules refuses it water) and one that is. */
-    static Stairs dryStairs;
-    static Stairs waterStairs;
+    public static Stairs dryStairs;
+    public static Stairs waterStairs;
 
     /** P84: a block with a tile entity whose contents live in its state (Village & Pillage's composter), and one that is not allowed. */
-    static Bin bin;
-    static Bin lockedBin;
+    public static Bin bin;
+    public static Bin lockedBin;
 
     /** Every onWaterChanged call: "optional@x,y,z=true". */
-    static final List<String> CHANGES = new ArrayList<String>();
+    public static final List<String> CHANGES = new ArrayList<String>();
 
     private TestBlocks() {
     }
@@ -48,7 +48,7 @@ final class TestBlocks {
      * A slab in the family's 1.12.2 convention: {@code test_slab} (a half, {@code half=bottom|top}) and
      * {@code test_double_slab}. Structure tests read 1.16 slabs from this mod as a palette source.
      */
-    abstract static class Slab extends net.minecraft.block.BlockSlab {
+    public abstract static class Slab extends net.minecraft.block.BlockSlab {
         static final net.minecraft.block.properties.PropertyEnum<Variant> VARIANT =
                 net.minecraft.block.properties.PropertyEnum.create("variant", Variant.class);
 
@@ -127,7 +127,7 @@ final class TestBlocks {
     }
 
     /** A stair of this mod (which requires Backport Core): not waterloggable. */
-    static class Stairs extends net.minecraft.block.BlockStairs {
+    public static class Stairs extends net.minecraft.block.BlockStairs {
         Stairs(String name) {
             super(net.minecraft.init.Blocks.PLANKS.getDefaultState());
             setRegistryName(SelfTestMod.MOD_ID, name);
@@ -136,14 +136,14 @@ final class TestBlocks {
     }
 
     /** A stair of this mod that 1.13 made waterloggable. */
-    static final class WaterStairs extends Stairs implements Waterloggable {
+    public static final class WaterStairs extends Stairs implements Waterloggable {
         WaterStairs() {
             super("test_water_stairs");
         }
     }
 
     /** A thin post water can flow through and mobs can stand in. */
-    static class Post extends Block implements Waterloggable {
+    public static class Post extends Block implements Waterloggable {
         private final Need need;
         private final boolean holds;
 
@@ -204,8 +204,8 @@ final class TestBlocks {
     }
 
     /** A block released with its own {@code waterlogged} property, for the migration. */
-    static final class Legacy extends Post {
-        static final PropertyBool WATERLOGGED = PropertyBool.create("waterlogged");
+    public static final class Legacy extends Post {
+        public static final PropertyBool WATERLOGGED = PropertyBool.create("waterlogged");
 
         Legacy() {
             super("legacy", Need.OPTIONAL, true);
@@ -229,8 +229,8 @@ final class TestBlocks {
     }
 
     /** A composter-like block: a level in its state, a tile entity only as an adapter. */
-    static final class Bin extends net.minecraft.block.Block {
-        static final net.minecraft.block.properties.PropertyInteger LEVEL = net.minecraft.block.properties.PropertyInteger.create("level", 0, 3);
+    public static final class Bin extends net.minecraft.block.Block {
+        public static final net.minecraft.block.properties.PropertyInteger LEVEL = net.minecraft.block.properties.PropertyInteger.create("level", 0, 3);
 
         Bin(String name) {
             super(net.minecraft.block.material.Material.WOOD);
@@ -268,7 +268,7 @@ final class TestBlocks {
     }
 
     /** A door of metal that opens by hand, as a copper one. */
-    static final class HandDoor extends net.minecraft.block.BlockDoor implements com.exiledradio.backportcore.entity.HandOpenedDoor {
+    public static final class HandDoor extends net.minecraft.block.BlockDoor implements com.exiledradio.backportcore.entity.HandOpenedDoor {
         HandDoor() {
             super(net.minecraft.block.material.Material.IRON);
             setRegistryName("test_hand_door");

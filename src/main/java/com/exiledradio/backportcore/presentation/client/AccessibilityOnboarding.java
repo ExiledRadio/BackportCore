@@ -53,7 +53,7 @@ public final class AccessibilityOnboarding {
     private boolean checked;
 
     /** For the client self-test: times the screen was opened. */
-    public static volatile int shown;
+    private static volatile int shown;
 
     /** @return true while the next title screen should be the onboarding (the first start at 1.19.4's look or later) */
     public static boolean pending() {
@@ -318,5 +318,10 @@ public final class AccessibilityOnboarding {
         } catch (ReflectiveOperationException | RuntimeException e) {
             BackportCore.LOGGER.debug("Presentation: could not clear the narrator", e);
         }
+    }
+
+    /** For Core's self-tests: {@link #shown}. */
+    public static int shownForTests() {
+        return shown;
     }
 }

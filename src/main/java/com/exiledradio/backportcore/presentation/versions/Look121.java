@@ -84,8 +84,10 @@ public final class Look121 {
         SPRINT_WINDOW.feature(Feature.SPRINT_WINDOW);
         SAVE_CHAT_DRAFTS.feature(Feature.CHAT_DRAFTS);
         Presentation.core("1.21.2")
-                .replaceAsset("textures/gui/sprites/container/slot_highlight_back.png", look("1.21.2", "textures/gui/sprites/container/slot_highlight_back.png"))
-                .replaceAsset("textures/gui/sprites/container/slot_highlight_front.png", look("1.21.2", "textures/gui/sprites/container/slot_highlight_front.png"))
+                .replaceAsset("textures/gui/sprites/container/slot_highlight_back.png",
+                        look("1.21.2", "textures/gui/sprites/container/slot_highlight_back.png"))
+                .replaceAsset("textures/gui/sprites/container/slot_highlight_front.png",
+                        look("1.21.2", "textures/gui/sprites/container/slot_highlight_front.png"))
                 .option(INACTIVITY_FPS_LIMIT.after("ENABLE_VSYNC"))
                 .option(HIGH_CONTRAST_OUTLINE);
 

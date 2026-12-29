@@ -31,16 +31,12 @@ import org.lwjgl.input.Mouse;
 @SideOnly(Side.CLIENT)
 public final class CopyClick {
 
-    /** For the client self-test: the last text copied. */
-    public static volatile String lastCopied;
-
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onChat(ClientChatEvent event) {
         String msg = event.getMessage();
         if (msg != null && msg.startsWith(SeedCommand.COPY)) {
             String text = msg.substring(SeedCommand.COPY.length());
             GuiScreen.setClipboardString(text);
-            lastCopied = text;
             event.setMessage("");
         }
     }
@@ -48,7 +44,7 @@ public final class CopyClick {
     /** A left click on a copy_to_clipboard component in the chat screen, before 1.12.2's handler logs it as unknown. */
     @SubscribeEvent
     public void onMouse(GuiScreenEvent.MouseInputEvent.Pre event) {
-        ClickEvent.Action copy = CopyToClipboard.ACTION;
+        ClickEvent.Action copy = CopyToClipboard.action();
         if (copy == null || !(event.getGui() instanceof GuiChat) || Mouse.getEventButton() != 0
                 || !Mouse.getEventButtonState() || GuiScreen.isShiftKeyDown()) {
             return;
@@ -59,7 +55,6 @@ public final class CopyClick {
         String text = copied(clicked, copy);
         if (text != null) {
             GuiScreen.setClipboardString(text);
-            lastCopied = text;
             event.setCanceled(true);
         }
     }

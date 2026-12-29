@@ -1,15 +1,15 @@
 package com.exiledradio.backportcore.map;
 
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.storage.MapDecoration;
-import net.minecraftforge.common.util.EnumHelper;
-
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.storage.MapDecoration;
+import net.minecraftforge.common.util.EnumHelper;
 
 /**
  * Map decorations newer than 1.12.2 (today's {@code MapDecorationTypes}: the five village icons, the swamp hut, the
@@ -25,9 +25,9 @@ import java.util.Map;
 public final class MapIcons {
 
     /** Today's {@code MapColor.COLOR_LIGHT_GRAY}, the map item color of the village, swamp hut and jungle maps. */
-    public static final int LIGHT_GRAY = 10066329;
+    public static final int LIGHT_GRAY = 0x999999;
     /** Today's trial chambers map color. */
-    public static final int TRIAL_CHAMBERS_COLOR = 12741452;
+    public static final int TRIAL_CHAMBERS_COLOR = 0xC26B4C;
 
     /** Draws a type from its sprite. Set by the client; a dedicated server never draws. */
     public interface Renderer {

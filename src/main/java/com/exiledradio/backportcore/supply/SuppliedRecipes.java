@@ -93,9 +93,9 @@ public final class SuppliedRecipes {
     /** Today's ids an ingredient named that nothing in this game gives, and how many recipes wanted each. */
     private static final Map<String, Integer> MISSING = new TreeMap<String, Integer>();
 
-    public static volatile int added;
-    public static volatile int smelting;
-    public static volatile int decorative;
+    private static volatile int added;
+    private static volatile int smelting;
+    private static volatile int decorative;
 
     private SuppliedRecipes() {
     }
@@ -484,5 +484,15 @@ public final class SuppliedRecipes {
         } catch (IOException | RuntimeException e) {
             BackportCore.LOGGER.error("Could not read the supplied-block recipes {}.", TABLE, e);
         }
+    }
+
+    /** For Core's self-tests: {@link #added}. */
+    public static int addedForTests() {
+        return added;
+    }
+
+    /** For Core's self-tests: {@link #decorative}. */
+    public static int decorativeForTests() {
+        return decorative;
     }
 }

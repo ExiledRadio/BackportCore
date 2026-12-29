@@ -67,9 +67,9 @@ public final class LocatorBar {
     private static SimpleNetworkWrapper channel;
     /** For the client self-test: players that are waypoints besides the server's own (fake players). */
     @Nullable
-    public static volatile Supplier<List<? extends EntityPlayer>> testSources;
+    private static volatile Supplier<List<? extends EntityPlayer>> testSources;
     /** The client's handler for a new set of waypoints; null on a server. */
-    public static volatile Consumer<List<Waypoint>> onWaypoints;
+    private static volatile Consumer<List<Waypoint>> onWaypoints;
 
     private LocatorBar() {
     }
@@ -504,5 +504,15 @@ public final class LocatorBar {
             }
             return null;
         }
+    }
+
+    /** For Core's self-tests: {@link #testSources}. */
+    public static void setSourcesForTests(Supplier<List<? extends EntityPlayer>> value) {
+        testSources = value;
+    }
+
+    /** The client's locator bar takes the waypoints the server sends. */
+    public static void setWaypointHandler(Consumer<List<Waypoint>> value) {
+        onWaypoints = value;
     }
 }

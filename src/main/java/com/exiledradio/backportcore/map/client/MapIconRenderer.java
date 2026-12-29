@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.map.client;
 
+import org.lwjgl.opengl.GL11;
+
 import com.exiledradio.backportcore.map.MapIcons;
 
 import net.minecraft.client.Minecraft;
@@ -31,7 +33,7 @@ public final class MapIconRenderer implements MapIcons.Renderer {
         GlStateManager.translate(-0.125F, 0.125F, 0.0F);
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
-        buffer.begin(7, DefaultVertexFormats.POSITION_TEX);
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
         double z = index * -0.001F;
         buffer.pos(-1.0D, 1.0D, z).tex(0.0D, 0.0D).endVertex();
         buffer.pos(1.0D, 1.0D, z).tex(1.0D, 0.0D).endVertex();

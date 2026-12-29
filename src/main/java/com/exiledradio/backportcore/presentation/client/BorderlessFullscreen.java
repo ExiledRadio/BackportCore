@@ -47,8 +47,8 @@ public final class BorderlessFullscreen {
     private static int windowX = -1;
     private static int windowY = -1;
     /** For the self-test: borderless windows entered and left. */
-    public static volatile int entered;
-    public static volatile int left;
+    private static volatile int entered;
+    private static volatile int left;
 
     private BorderlessFullscreen() {
     }
@@ -415,5 +415,10 @@ public final class BorderlessFullscreen {
 
     private static int field(Field f, Minecraft mc) throws Exception {
         return f.getInt(mc);
+    }
+
+    /** For Core's self-tests: {@link #entered}. */
+    public static int enteredForTests() {
+        return entered;
     }
 }

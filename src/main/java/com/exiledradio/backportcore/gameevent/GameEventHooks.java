@@ -21,7 +21,7 @@ public final class GameEventHooks {
      * P80, the head of {@code Entity.updateFallState}: 1.19's {@code Entity.checkFallDamage} posts
      * {@code hit_ground} for every entity that lands after falling ({@code fallDistance > 0}), dropped items included,
      * with the block landed on as the context (so wool and carpets dampen it). Living entities are left to
-     * {@code LivingFallEvent} ({@link GameEventEmitters#fall}); boats override the method, as in vanilla.
+     * {@code LivingFallEvent} ({@link MobEmitters#fall}); boats override the method, as in vanilla.
      */
     public static void landed(Entity entity, boolean onGround, IBlockState state) {
         if (onGround && entity.fallDistance > 0.0F && !(entity instanceof EntityLivingBase) && entity.world != null

@@ -37,7 +37,8 @@ final class ShaderFiles implements ChainFile.Json {
     @Nullable
     String text(ResourceLocation file) {
         try (IResource r = ModernPacks.shaderFile(this.manager, file)) {
-            boolean shared = "minecraft".equals(file.getNamespace()) && (file.getPath().startsWith("shaders/program/") || file.getPath().startsWith("shaders/post/"));
+            boolean shared = "minecraft".equals(file.getNamespace())
+                    && (file.getPath().startsWith("shaders/program/") || file.getPath().startsWith("shaders/post/"));
             if (shared && ModernPacks.viewNamed(r.getResourcePackName()) == null) {
                 return null; // 1.12.2 has files of these names too, in its own form
             }
@@ -100,7 +101,8 @@ final class ShaderFiles implements ChainFile.Json {
             List<String> why = new ArrayList<String>();
             GlslSource.Files files = f -> find(f, e);
             GlslSource v = GlslSource.load(new ResourceLocation(vertex.getNamespace(), "shaders/" + vertex.getPath() + ".vsh"), files, why);
-            GlslSource f = v == null ? null : GlslSource.load(new ResourceLocation(fragment.getNamespace(), "shaders/" + fragment.getPath() + ".fsh"), files, why);
+            GlslSource f = v == null ? null
+                    : GlslSource.load(new ResourceLocation(fragment.getNamespace(), "shaders/" + fragment.getPath() + ".fsh"), files, why);
             if (f != null) {
                 String key = v.text + '\0' + f.text;
                 if (tried.contains(key)) {

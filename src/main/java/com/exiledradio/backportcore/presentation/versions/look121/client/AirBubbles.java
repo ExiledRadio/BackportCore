@@ -44,7 +44,7 @@ public final class AirBubbles {
     private static final int MAX_AIR = 300;
 
     /** For a look in game: frames the bar was drawn. */
-    public static volatile int frames;
+    private static volatile int frames;
 
     private final Random random = new Random();
     private int lastPopSound;
@@ -107,5 +107,10 @@ public final class AirBubbles {
     private static void draw(Minecraft mc, ResourceLocation sprite, int x, int y) {
         mc.getTextureManager().bindTexture(sprite);
         Gui.drawModalRectWithCustomSizedTexture(x, y, 0.0F, 0.0F, 9, 9, 9.0F, 9.0F);
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
     }
 }

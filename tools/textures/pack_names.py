@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from layers import REPO, ATLAS, load_jars, follow  # noqa: E402
 from build import misfit, without_sprites, prefixed  # noqa: E402
 from tables import ACCEPT, LINES, JARS  # noqa: E402
+from minecraft_files import assets  # noqa: E402
 from generate import LAYOUT_ONLY_115  # noqa: E402  (chests, the dragon, banner and shield patterns)
 import pack_layouts  # noqa: E402
 import pack_mobs  # noqa: E402
@@ -92,7 +93,6 @@ def model_misfit(o, old_im, new_im):
     return None
 
 
-ASSETS = 'C:/Users/Radio/curseforge/minecraft/Install/assets/'
 INDEXES = ['1.14', '1.15', '1.16', '1.18', '5', '17', '26', '29', '32', '34']
 
 
@@ -149,9 +149,9 @@ def textures():
 
 
 def sounds_json(index):
-    with open(ASSETS + 'indexes/%s.json' % index) as f:
+    with open(os.path.join(assets(), 'indexes', '%s.json' % index)) as f:
         h = json.load(f)['objects']['minecraft/sounds.json']['hash']
-    with open(ASSETS + 'objects/%s/%s' % (h[:2], h), encoding='utf-8') as f:
+    with open(os.path.join(assets(), 'objects', h[:2], h), encoding='utf-8') as f:
         return json.load(f)
 
 

@@ -1,0 +1,93 @@
+// The self-tests (src/selftest) and the small check mods made from them.
+//
+// `gradlew runServer -Pselftest`                          every test that runs by default, on a headless server
+// `gradlew runServer -Pselftest -PselftestOnly=water,tags`  only these groups
+// `gradlew selftestGroups -Pselftest`                     the groups, their test classes and which run by default
+//
+// FG2's runServer runs from the jar, so the tests are compiled into the main source set. A build without -Pselftest never
+// contains them.
+
+// What a self-test run leaves in build/ that no shipped jar may hold.
+ext.selftestLeftovers = ['assets/backportcore_selftest/**', 'assets/backportcore_soundcheck/**', 'data/bcst_data/**',
+		'data/bcst_tags/**', 'data/bcst_ench/**', 'data/forge/tags/item/seeds/bcst_jar.json',
+		'com/exiledradio/backportcore/selftest/**', 'com/exiledradio/backportcore/waterlog/MigrationAccess*', 'com/exiledradio/backportcore/join/JoinViewTests*']
+// The self-test's own copies of Core's water tags: left out only while src/main has no file of that name, so a real
+// one would ship.
+ext.selftestTagCopies = { FileTreeElement e ->
+	e.path in ['data/backportcore/tags/block/waterloggable.json', 'data/backportcore/tags/block/never_waterloggable.json'] &&
+			!file("src/main/resources/${e.path}").exists()
+}
+
+if (!project.hasProperty('selftest')) {
+	// Gradle's copy into build/resources keeps files a self-test run left there, so the jars leave them out by name.
+	tasks.matching { it.name in ['jar', 'devJar', 'apiJar'] }.all {
+		exclude selftestLeftovers
+		exclude selftestTagCopies
+	}
+	return
+}
+
+sourceSets.main.java.srcDir 'src/selftest/java'
+sourceSets.main.resources.srcDir 'src/selftest/resources'
+// The tests' own structures would stand in (and bend the ground of) worlds that are compared with 26.4's.
+if (project.findProperty('selftestOnly') == 'packworlds') {
+	sourceSets.main.resources.exclude 'data/bcst_data/worldgen/**'
+	processResources.doLast {
+		delete file("${sourceSets.main.output.resourcesDir}/data/bcst_data/worldgen")
+	}
+}
+
+// Prints the table of selftest/SelfTestGroups, without a game. Not a JavaExec task: ForgeGradle makes those download the
+// game's assets first.
+task selftestGroups(dependsOn: classes) {
+	doLast {
+		javaexec {
+			main = 'com.exiledradio.backportcore.selftest.SelfTestGroups'
+			classpath = sourceSets.main.output + sourceSets.main.compileClasspath
+		}
+	}
+}
+
+// Check mods: one package of the self-tests as a jar of its own, for a real instance or server beside Core's release jar
+// and other mods. `<name>Jar` packs it and `reobf<Name>Jar` renames it to the game's own names, so for lookShots:
+// `gradlew lookShotsJar reobfLookShotsJar -Pselftest=all`. The jar's classifier is the name in small letters.
+def checkMods = [
+		// name           package          what it is for (its main class says how to run it)
+		deepWater:       ['deepwater',     'the deep water check, for another mod\'s dev server (its eclipse/mods)'],
+		monumentCheck:   ['monument',      'where monuments go against the terrain, with Realistic Terrain Generation'],
+		dynamicTreesCheck: ['dynamictrees', 'Dynamic Trees against the backports, on Forge 2859 or later'],
+		mobAiCheck:      ['aicheck',       'iron golems\' fights and zombies at doors, timed with or without the backports'],
+		detailsCheck:    ['details',       'every detail today\'s blocks and mobs carry, with every backport'],
+		lookShots:       ['lookshots',     'the look gallery\'s pictures beside other mods'],
+		lightScenes:     ['lightscenes',   'client light scenes and frame times'],
+		soundAsk:        ['soundask',      'the question about Mojang\'s sounds, its answers and a join'],
+		trimShots:       ['trimshots',     'trims on other mods\' armor'],
+		hudShots:        ['hudshots',      'the HUD beside HUD mods'],
+		packShots:       ['packshots',     'a world of data packs through all three dimensions'],
+		packFx:          ['packfx',        'packs\' songs, effects, shaders and items'],
+		fogShots:        ['fogshots',      'rain fog under a roof, in the open and under water'],
+		swimShots:       ['swimshots',     '1.13 swimming without Update Aquatic Backport, with shaders'],
+		holdShots:       ['holdshots',     'first-person held items beside Item My Hold - Reforged'],
+		soundCheck:      ['soundcheck',    'vanilla\'s sounds as the installed backports change them'],
+		iconCheck:       ['iconcheck',     'icons, names and placed blocks with features switched off'],
+]
+// Files a check mod needs besides its package.
+def checkExtras = [
+		detailsCheck: ['assets/backportcore_selftest/details/**'],
+		soundCheck:   ['assets/backportcore_selftest/soundcheck/**', 'assets/backportcore_soundcheck/**'],
+		packFx:       ['ClientPackFxTests*', 'ClientItemModelTests*', 'GlErrors*'].collect { "com/exiledradio/backportcore/selftest/client/$it" },
+]
+checkMods.each { name, row ->
+	task "${name}Jar"(type: Jar) {
+		description = "A check mod: ${row[1]}."
+		classifier = name.toLowerCase(Locale.ROOT)
+		from(sourceSets.main.output) {
+			include "com/exiledradio/backportcore/selftest/${row[0]}/**"
+			include checkExtras[name] ?: []
+		}
+	}
+	// The deep water check runs in dev games only, which use the development names.
+	if (name != 'deepWater') {
+		reobf.create("${name}Jar") { mappingType = 'SEARGE' }
+	}
+}

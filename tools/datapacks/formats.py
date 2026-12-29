@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Data pack format table from Mojang's jars.
 
-Reads every client or server jar under a downloads folder (default G:/MCDownloads, two folders deep), takes the
+Reads every client or server jar under a folder (default the one in MC_JARS, two folders deep), takes the
 version and data pack format from its version.json, and lists the data folders each version's
 data/minecraft/ holds (registries and file types). Prints the table Core's datapack.PackFormats keeps by hand,
 with the folders each format adds and drops, so a new Minecraft release means: rerun, compare, add the row and
@@ -10,7 +10,7 @@ the adapters for what changed.
     python tools/datapacks/formats.py                 # markdown table to stdout
     python tools/datapacks/formats.py --java          # rows for PackFormats.java
     python tools/datapacks/formats.py --json out.json # everything, for other tools
-    python tools/datapacks/formats.py --root D:/jars  # another downloads folder
+    python tools/datapacks/formats.py --root <folder>  # another folder of jars
 
 Only reads the jars; writes nothing unless --json is given.
 """
@@ -21,6 +21,9 @@ import os
 import re
 import sys
 import zipfile
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import minecraft_files  # noqa: E402
 
 JAR_NAMES = ("client.jar", "server.jar")
 
@@ -139,13 +142,11 @@ def short(names, limit=12):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--root", default="G:/MCDownloads")
+    ap.add_argument("--root", help="folder of jars, in place of MC_JARS")
     ap.add_argument("--java", action="store_true", help="print rows for PackFormats.java")
     ap.add_argument("--json", metavar="FILE", help="write everything as JSON")
     args = ap.parse_args()
-    if not os.path.isdir(args.root):
-        sys.exit("no folder " + args.root)
-    formats = build(args.root)
+    formats = build(args.root or minecraft_files.jars())
     if args.json:
         with open(args.json, "w", encoding="utf-8", newline="\n") as out:
             json.dump(formats, out, indent=2)

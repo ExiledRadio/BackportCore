@@ -1,5 +1,16 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.GL11;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Random;
+
+import javax.annotation.Nullable;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.MenuMusic;
@@ -33,14 +44,6 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.input.Mouse;
-
-import javax.annotation.Nullable;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Random;
 
 /**
  * 1.21.6's music changes, once a backport of 1.21.6 or later is installed (their options are Core's:
@@ -89,11 +92,6 @@ public final class MusicClient {
     private static final int TEXT_COLOR = 0x9D9D97;
     private static final long TOAST_MS = 5000L;
     private static final long SLIDE_MS = 600L;
-
-    /** For the client self-test. */
-    public static volatile int toastFrames;
-    public static volatile int resumedChannels;
-    public static volatile int previews;
 
     @Nullable
     private ISound lastTrack;
@@ -184,7 +182,6 @@ public final class MusicClient {
             for (String channel : music.toArray(new String[0])) {
                 if (paused.remove(channel)) {
                     ((paulscode.sound.SoundSystem) system).play(channel);
-                    resumedChannels++;
                 }
             }
         } catch (RuntimeException e) {
@@ -254,7 +251,6 @@ public final class MusicClient {
         }
         mc.getSoundHandler().playSound(new PositionedSoundRecord(sample.getSoundName(), category, 1.0F, 1.0F,
                 false, 0, ISound.AttenuationType.NONE, 0.0F, 0.0F, 0.0F));
-        previews++;
     }
 
     @Nullable
@@ -320,11 +316,11 @@ public final class MusicClient {
         FontRenderer font = mc.fontRenderer;
         int width = 30 + font.getStringWidth(name) + 7;
         ScaledResolution res = new ScaledResolution(mc);
-        GlStateManager.clear(256);
-        GlStateManager.matrixMode(5889);
+        GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
+        GlStateManager.matrixMode(GL11.GL_PROJECTION);
         GlStateManager.loadIdentity();
         GlStateManager.ortho(0.0D, res.getScaledWidth_double(), res.getScaledHeight_double(), 0.0D, 1000.0D, 3000.0D);
-        GlStateManager.matrixMode(5888);
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
         GlStateManager.loadIdentity();
         GlStateManager.translate(width * shown - width, 0.0F, -2000.0F);
         GlStateManager.enableBlend();
@@ -338,7 +334,6 @@ public final class MusicClient {
             Gui.drawModalRectWithCustomSizedTexture(7, 7, 0.0F, frame * 16.0F, 16, 16, 16.0F, 128.0F);
         }
         font.drawString(name, 30, 15 - 9 / 2, TEXT_COLOR);
-        toastFrames++;
     }
 
     /** A nine-slice sprite of {@code tw} by {@code th} with a {@code border}-pixel edge, stretched to w by h. */

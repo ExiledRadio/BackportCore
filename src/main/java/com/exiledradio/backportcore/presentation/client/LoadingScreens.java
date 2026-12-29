@@ -1,5 +1,10 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import org.lwjgl.opengl.GL11;
+
+import java.util.EnumMap;
+import java.util.Map;
+
 import com.exiledradio.backportcore.presentation.LoadingRevision;
 import com.exiledradio.backportcore.presentation.LoadingStatus;
 import com.exiledradio.backportcore.presentation.Presentation;
@@ -16,9 +21,6 @@ import net.minecraft.client.resources.I18n;
 import net.minecraft.util.math.MathHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import java.util.EnumMap;
-import java.util.Map;
 
 /**
  * Draws the world-loading screen of the revision the newest installed version picks
@@ -131,7 +133,7 @@ public final class LoadingScreens {
                 GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ZERO);
         Tessellator tessellator = Tessellator.getInstance();
         BufferBuilder buffer = tessellator.getBuffer();
-        buffer.begin(7, DefaultVertexFormats.POSITION_COLOR);
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
         for (int gx = 0; gx < side; gx++) {
             for (int gz = 0; gz < side; gz++) {
                 int argb = LoadingStatus.argb(SpawnProgress.status(gx - SpawnProgress.GRID_RADIUS, gz - SpawnProgress.GRID_RADIUS));
@@ -174,7 +176,7 @@ public final class LoadingScreens {
         BufferBuilder buffer = tessellator.getBuffer();
         Minecraft.getMinecraft().getTextureManager().bindTexture(Gui.OPTIONS_BACKGROUND);
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        buffer.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+        buffer.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
         buffer.pos(0.0D, height, 0.0D).tex(0.0D, height / 32.0F).color(64, 64, 64, 255).endVertex();
         buffer.pos(width, height, 0.0D).tex(width / 32.0F, height / 32.0F).color(64, 64, 64, 255).endVertex();
         buffer.pos(width, 0.0D, 0.0D).tex(width / 32.0F, 0.0D).color(64, 64, 64, 255).endVertex();

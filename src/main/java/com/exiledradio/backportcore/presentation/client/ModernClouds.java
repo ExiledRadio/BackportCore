@@ -70,8 +70,8 @@ public final class ModernClouds {
     private enum Relative { ABOVE, INSIDE, BELOW }
 
     /** For the client self-test: frames drawn, and quads in the last mesh. */
-    public static volatile int frames;
-    public static volatile int quads;
+    private static volatile int frames;
+    private static volatile int quads;
 
     private static boolean failed;
     private static boolean listening;
@@ -379,7 +379,7 @@ public final class ModernClouds {
                 shaderPackLoaded = Class.forName("net.optifine.shaders.Shaders").getField("shaderPackLoaded");
                 optifineShaders = Boolean.TRUE;
             } catch (Throwable t) {
-                optifineShaders = Boolean.FALSE;
+                optifineShaders = Boolean.FALSE; // no OptiFine
             }
         }
         if (!optifineShaders) {
@@ -388,7 +388,17 @@ public final class ModernClouds {
         try {
             return shaderPackLoaded.getBoolean(null);
         } catch (Exception e) {
-            return false;
+            return false; // an OptiFine without the field's old type: as if no shader pack were on
         }
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
+    }
+
+    /** For Core's self-tests: {@link #quads}. */
+    public static int quadsForTests() {
+        return quads;
     }
 }

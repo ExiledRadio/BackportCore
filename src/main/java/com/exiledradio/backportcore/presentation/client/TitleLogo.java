@@ -78,7 +78,7 @@ public final class TitleLogo {
                 return VanillaRevisions.TitleLogo.CLASSIC;
             }
         } catch (Exception e) {
-            return VanillaRevisions.TitleLogo.CLASSIC;
+            return VanillaRevisions.TitleLogo.CLASSIC; // no logo file: 1.12.2's own
         }
         return VanillaRevisions.TitleLogo.LOGO_1_20;
     }

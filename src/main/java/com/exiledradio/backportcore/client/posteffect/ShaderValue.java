@@ -24,7 +24,8 @@ final class ShaderValue {
         int count = count(type);
         double[] v = numbers(o.has("value") ? o.get("value") : o.get("values"));
         if (count == 0 || v.length != count) {
-            throw new JsonParseException("uniform " + (o.has("name") ? o.get("name").getAsString() : "") + ": " + type + " takes " + count + " numbers, not " + v.length);
+            throw new JsonParseException("uniform " + (o.has("name") ? o.get("name").getAsString() : "") + ": " + type + " takes " + count
+                    + " numbers, not " + v.length);
         }
         return new ShaderValue("matrix4x4".equals(type) ? "mat4" : type, v);
     }

@@ -135,7 +135,8 @@ public final class MoBendsPoses {
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     private static List<LayerRenderer<?>> layers(RenderLivingBase<?> renderer) {
-        return (List<LayerRenderer<?>>) (List) ObfuscationReflectionHelper.getPrivateValue(RenderLivingBase.class, (RenderLivingBase) renderer, "field_177097_h");
+        return (List<LayerRenderer<?>>) (List) ObfuscationReflectionHelper.getPrivateValue(RenderLivingBase.class, (RenderLivingBase) renderer,
+                "field_177097_h");
     }
 
     private static Field[] parts(Class<?> model) {

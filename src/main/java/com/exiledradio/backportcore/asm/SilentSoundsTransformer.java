@@ -18,6 +18,9 @@ import java.util.function.Function;
  * packet) in {@code mechanics.SilentSounds} / {@code mechanics.client.SilentSoundsClient} at its head, and its sound
  * calls become static calls of a hook with the same arguments, the world first: the stack is the same, no local is
  * read after the head, so the frames stay valid. The hooks call the world themselves unless the mob is silent.
+ * The methods: {@code EntityAIBreakDoor.updateTask}, {@code EntityWither.updateAITasks},
+ * {@code ItemChorusFruit.onItemUseFinish}, and on the client {@code NetHandlerPlayClient.handleCollectItem} and
+ * {@code handleEntityStatus}.
  */
 public final class SilentSoundsTransformer implements IClassTransformer {
 

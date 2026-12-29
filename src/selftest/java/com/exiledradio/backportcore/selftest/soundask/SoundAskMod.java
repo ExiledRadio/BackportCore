@@ -188,8 +188,8 @@ public final class SoundAskMod {
                     automatic(mc);
                     break;
                 }
-                if (!MojangSoundPrompt.lastSaid.isEmpty()) {
-                    say("asked: " + MojangSoundPrompt.lastSaid);
+                if (!MojangSoundPrompt.lastSaidForTests().isEmpty()) {
+                    say("asked: " + MojangSoundPrompt.lastSaidForTests());
                     say("files before the answer: " + files(new File(mc.gameDir, "backportcore/assets")));
                     count(mc, "before");
                     this.shot = "soundask-question";
@@ -208,13 +208,13 @@ public final class SoundAskMod {
                     next(5);
                     break;
                 }
-                String was = MojangSoundPrompt.lastSaid;
+                String was = MojangSoundPrompt.lastSaidForTests();
                 GuiChat chat = new GuiChat();
                 mc.displayGuiScreen(chat);
                 boolean hit = click(mc, chat, CLICK.equals("get") ? MojangSoundPrompt.GET : MojangSoundPrompt.NEVER);
                 mc.displayGuiScreen(null);
-                say((hit ? "clicked " : "FAIL found nothing to click for ") + CLICK + "; then: " + MojangSoundPrompt.lastSaid);
-                if (!hit || was.equals(MojangSoundPrompt.lastSaid)) {
+                say((hit ? "clicked " : "FAIL found nothing to click for ") + CLICK + "; then: " + MojangSoundPrompt.lastSaidForTests());
+                if (!hit || was.equals(MojangSoundPrompt.lastSaidForTests())) {
                     say("FAIL no answer");
                 }
                 this.shot = "soundask-answer";
@@ -225,7 +225,7 @@ public final class SoundAskMod {
                     say("assets.downloadSounds=" + CoreConfig.assets.downloadSounds + ", files: " + files(new File(mc.gameDir, "backportcore/assets")));
                     next(5);
                 } else if (CLICK.equals("get")) {
-                    String key = MojangSoundPrompt.lastSaid;
+                    String key = MojangSoundPrompt.lastSaidForTests();
                     boolean ended = key.equals(I("done")) || key.equals(I("failed"));
                     if (ended && this.ticks > 100 || this.ticks > 12000) {
                         say((ended ? "ended: " : "FAIL did not end: ") + key + ", files: " + files(new File(mc.gameDir, "backportcore/assets")));
@@ -305,7 +305,7 @@ public final class SoundAskMod {
 
     /** The download that starts by itself: every line it puts in chat, until it ends or 20 s pass with none. */
     private void automatic(Minecraft mc) {
-        String now = MojangSoundPrompt.lastSaid;
+        String now = MojangSoundPrompt.lastSaidForTests();
         if (!now.equals(this.heard)) {
             this.heard = now;
             say("chat: " + now);

@@ -57,7 +57,7 @@ public final class SoundDevices {
     private static Field sndManager;
 
     /** For the client self-test: the devices last listed. */
-    public static volatile List<String> lastListed = Collections.emptyList();
+    private static volatile List<String> lastListed = Collections.emptyList();
 
     private SoundDevices() {
     }
@@ -78,7 +78,7 @@ public final class SoundDevices {
     }
 
     /** Self-test only: act as an LWJGL without LWJGL 2's {@code alcIsExtensionPresent} (an Android launcher's). */
-    public static volatile boolean testMissingCalls;
+    private static volatile boolean testMissingCalls;
 
     /** P52: {@code LibraryLWJGLOpenAL.init}'s {@code AL.create()}, on Paulscode's thread. */
     public static void createAL() throws LWJGLException {
@@ -302,5 +302,15 @@ public final class SoundDevices {
                     .invoke(null, 0L, all ? ALC_ALL_DEVICES_SPECIFIER : ALC_DEVICE_SPECIFIER);
             return list == null ? new ArrayList<String>() : new ArrayList<String>(list);
         }
+    }
+
+    /** For Core's self-tests: {@link #lastListed}. */
+    public static List<String> lastListedForTests() {
+        return lastListed;
+    }
+
+    /** For Core's self-tests: {@link #testMissingCalls}. */
+    public static void setMissingCallsForTests(boolean value) {
+        testMissingCalls = value;
     }
 }

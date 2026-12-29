@@ -65,11 +65,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 @SideOnly(Side.CLIENT)
 public final class Look113Client {
 
-    /** For the client self-test. */
-    public static volatile String lastClipboard;
-    /** For the client self-test. */
-    public static volatile int debugEdits;
-
     /** The older Update Aquatic jar's Biome Blend hook (its patch is {@code asm.BiomeBlendPatch}). */
     static final String LEGACY_BLEND = "com.exiledradio.updateaquaticbackport.water.BiomeBlend";
 
@@ -238,7 +233,6 @@ public final class Look113Client {
     }
 
     private static void clipboard(String text) {
-        lastClipboard = text;
         GuiScreen.setClipboardString(text);
     }
 
@@ -314,7 +308,6 @@ public final class Look113Client {
             right.add(TextFormatting.UNDERLINE + "Targeted Entity");
             right.add(String.valueOf(key));
         }
-        debugEdits++;
     }
 
     /**

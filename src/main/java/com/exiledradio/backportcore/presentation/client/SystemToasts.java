@@ -1,5 +1,18 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import org.lwjgl.opengl.GL11;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.Collections;
+import java.util.Deque;
+import java.util.Iterator;
+import java.util.List;
+import java.util.function.DoubleSupplier;
+
+import javax.annotation.Nullable;
+
 import com.exiledradio.backportcore.presentation.Presentation;
 import com.exiledradio.backportcore.presentation.VanillaRevisions;
 
@@ -17,16 +30,6 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-import javax.annotation.Nullable;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.BitSet;
-import java.util.Collections;
-import java.util.Deque;
-import java.util.Iterator;
-import java.util.List;
-import java.util.function.DoubleSupplier;
-
 /**
  * 26.3's {@code SystemToast} as its {@code ToastManager} shows it, drawn by Core over everything (1.12.2's
  * {@code GuiToast} has fixed 160-wide slots): the one drawer for the family's system toasts (Trails &amp; Tales'
@@ -36,7 +39,8 @@ import java.util.function.DoubleSupplier;
  * with {@link #addOrUpdate}, which puts new text on the shown toast of that id. A yellow title and white message;
  * from 26.2 ({@link VanillaRevisions#systemToastRewrap}) both split at 200, the toast {@code max(160, widest line) +
  * 30} wide (again at each update) and {@code 20 + (title lines - 1) * 12 + max(message lines, 1) * 12} high; before,
- * one line each and {@code max(160, 30 + widest)} wide, kept from the first text, on the {@code toast/system} sprite (nine-slice, edges 17/30/4/4) when a backport
+ * one line each and {@code max(160, 30 + widest)} wide, kept from the first text, on the {@code toast/system} sprite
+ * (nine-slice, edges 17/30/4/4) when a backport
  * supplies it, else 1.12.2's system toast. Each slides in from the right edge over 600 ms (eased), stays its id's time
  * after its last update (times {@link #notificationTime}) and slides out, with the toast in and out sounds (one sound a
  * frame). Toasts take 32-pixel slots down from the top, five in all ({@code ceil(height / 32)} each); one that does not
@@ -194,7 +198,7 @@ public final class SystemToasts {
      * 1.19.4's Notification Time ({@code ToastManager.getNotificationDisplayTimeMultiplier}): how many times its id's
      * time a toast stays. 1 until the option that sets it is installed.
      */
-    public static volatile DoubleSupplier notificationTime = () -> 1.0;
+    private static volatile DoubleSupplier notificationTime = () -> 1.0;
 
     private static final List<Shown> VISIBLE = new ArrayList<Shown>();
     private static final BitSet OCCUPIED = new BitSet(SLOT_COUNT);
@@ -300,11 +304,11 @@ public final class SystemToasts {
             return;
         }
         ScaledResolution res = new ScaledResolution(mc);
-        GlStateManager.clear(256);
-        GlStateManager.matrixMode(5889);
+        GlStateManager.clear(GL11.GL_DEPTH_BUFFER_BIT);
+        GlStateManager.matrixMode(GL11.GL_PROJECTION);
         GlStateManager.loadIdentity();
         GlStateManager.ortho(0.0D, res.getScaledWidth_double(), res.getScaledHeight_double(), 0.0D, 1000.0D, 3000.0D);
-        GlStateManager.matrixMode(5888);
+        GlStateManager.matrixMode(GL11.GL_MODELVIEW);
         GlStateManager.loadIdentity();
         GlStateManager.translate(0.0F, 0.0F, -2000.0F);
         GlStateManager.disableLighting();
@@ -436,5 +440,10 @@ public final class SystemToasts {
                 Gui.drawModalRectWithCustomSizedTexture(x + dx, y + dy, (float) u, (float) v, cw, ch, (float) tw, (float) th);
             }
         }
+    }
+
+    /** What today's Notification Time option multiplies the time of a toast by. */
+    public static void setNotificationTime(DoubleSupplier value) {
+        notificationTime = value;
     }
 }

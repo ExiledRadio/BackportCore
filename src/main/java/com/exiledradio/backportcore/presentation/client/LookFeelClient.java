@@ -21,7 +21,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 public final class LookFeelClient {
 
     /** For the self-tests: how many resource reloads a look change asked for. */
-    public static volatile int reloads;
+    private static volatile int reloads;
 
     /** Set by a caller whose own reload follows at once (the Resource Packs screen's Done after a pack change). */
     private static boolean skipNext;
@@ -80,5 +80,10 @@ public final class LookFeelClient {
             Minecraft mc = Minecraft.getMinecraft();
             mc.addScheduledTask(mc::refreshResources);
         }
+    }
+
+    /** For Core's self-tests: {@link #reloads}. */
+    public static int reloadsForTests() {
+        return reloads;
     }
 }

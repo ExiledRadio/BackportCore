@@ -1,5 +1,9 @@
 package com.exiledradio.backportcore.boat.client;
 
+import org.lwjgl.opengl.GL11;
+
+import java.util.Map;
+
 import com.exiledradio.backportcore.boat.BoatLeash;
 
 import net.minecraft.client.Minecraft;
@@ -19,8 +23,6 @@ import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-import java.util.Map;
-
 /**
  * Draws the lead of each leashed boat ({@link BoatLeash#CLIENT_HOLDERS}), from the front of the boat to the holder,
  * with 1.12.2's lead: 24 segments, two crossed strips, the same browns and sag ({@code RenderLiving.renderLeash}). The
@@ -31,7 +33,7 @@ import java.util.Map;
 public final class BoatLeashRender {
 
     /** Half the rope's width (1.12.2's 0.025). */
-    public static volatile double halfWidth = 0.025D;
+    private static volatile double halfWidth = 0.025D;
 
     private BoatLeashRender() {
     }
@@ -110,7 +112,7 @@ public final class BoatLeashRender {
         GlStateManager.disableLighting();
         GlStateManager.disableCull();
         for (int strip = 0; strip < 2; strip++) {
-            buffer.begin(5, DefaultVertexFormats.POSITION_COLOR);
+            buffer.begin(GL11.GL_TRIANGLE_STRIP, DefaultVertexFormats.POSITION_COLOR);
             for (int j = 0; j <= 24; ++j) {
                 float r = 0.5F;
                 float g = 0.4F;
@@ -137,5 +139,10 @@ public final class BoatLeashRender {
         GlStateManager.enableLighting();
         GlStateManager.enableTexture2D();
         GlStateManager.enableCull();
+    }
+
+    /** Half the rope's width, for a backport with another rope. */
+    public static void setHalfWidth(double value) {
+        halfWidth = value;
     }
 }

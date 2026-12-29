@@ -39,7 +39,7 @@ dependencies {
 ```
 
 with `core_version=1.4.7` in the backport's `gradle.properties`. Then `mkdir deps` in the backport, add its folder
-name to `dependents` in this repo's `build.gradle`, and run `gradlew build copyToDependents` here after every change.
+name to `dependents` in this repo's `gradle/dev-copies.gradle`, and run `gradlew build copyToDependents` here after every change.
 In the `@Mod` annotation, the oldest Core whose API the backport calls. This is the line of the family's own mods (yours is above):
 
 ```java
@@ -470,7 +470,7 @@ next to one of Dynamic Trees' gets one kind of tree per chunk, with nothing to d
   own format for the backport's biomes, read before the pack's `config/dynamictrees/worldgen.json`.
 - The only class linking against Dynamic Trees is `compat.DynamicTreesLink` (`deobfProvided`). Every 1.12.2 release
   of it needs Forge 2859 or later, so it never loads in the 2847 dev environment: `selftest/dynamictrees/
-  DynamicTreesCheck` (`gradlew dynamicTreesCheckJar reobfDynamicTreesCheckJar -Pselftest`) surveys a real server
+  DynamicTreesCheck` (`gradlew dynamicTreesCheckJar reobfDynamicTreesCheckJar -Pselftest=all`) surveys a real server
   with it, from a plan file `dynamictrees-check.txt` in the server folder.
 
 ## Waterlogging (`waterlog.Waterloggable`, `waterlog.Waterlogging`)
@@ -719,7 +719,7 @@ in the game has. In the palette they come after 1.12.2's own blocks and before s
   level, drop, owner and the owner's name for it, the owner's metadata layout, tint, outline. It holds every block
   newer than 1.12.2 that one of Core's shapes can show: 521 of today's 626 since 1.6.0 (`tools/supplied-blocks/skipped.txt`
   lists the rest and why: the tile blocks whose behavior is the block, coral, candles, bulbs, multi-part plants).
-- **Shapes** (`SuppliedShapes`): cube, grate, glass, pillar, chain, stairs, slab, wall (`block.ModernWall`), fence,
+- **Shapes** (`SuppliedShapes`, `SuppliedSlabs`, `SuppliedPlants`, `SuppliedRedstone`): cube, grate, glass, pillar, chain, stairs, slab, wall (`block.ModernWall`), fence,
   fence gate, door, trapdoor, button, pressure plate, lantern, leaves, plant, carpet, bars. Each has the owner's
   metadata: vanilla 1.12.2's for its class, a lantern's `hanging` at 1, leaves stored as not decaying (meta 4),
   Tricky Trials' chains with the axis as its ordinal. A button's `face=floor|ceiling` is `facing=up|down`
@@ -1576,7 +1576,7 @@ Presentation.version("1.19.4");                         // a point release: its 
   `Contribution.isCore()` tells them apart. Backports never call `Presentation.core`.
 
 Everything, with how each piece resolves, is in [PRESENTATION.md](PRESENTATION.md). The title
-panorama is patch P6, the F3 keys are P7.
+panorama is patch P6, the F3 keys are P7 ([PATCHES.md](PATCHES.md) lists every patch).
 
 ### Screens for a backport's own menus
 
@@ -2079,7 +2079,7 @@ public class BlockDesk extends BlockShaped {                           // or imp
     thrown items' (arrows aside). 1.12.2's `World.rayTraceBlocks` hands each block the ray from where it enters that
     block's own space, so a part reaching past the block (the lectern's top, 18 px high) is picked only by a ray that
     passes through the block's space.
-*   **Core's own**: the supplied lectern and bell (`supply.tile.SuppliedFurniture`) have today's `LecternBlock` and
+*   **Core's own**: the supplied lectern and bell (`supply.tile.SuppliedLectern`, `SuppliedBell`) have today's `LecternBlock` and
     `BellBlock` shapes.
 ## Attributes (`attribute.CoreAttributes`, 1.6.0)
 
@@ -2274,7 +2274,7 @@ User guide: DATA_PACKS.md.
   `damage` or `damage_protection`.
 - `enchantment.FunctionRunner.set(runner)`: what runs an effect's `run_function` (1.12.2's function manager until the
   command engine). `EffectConditions.setItemTest(test)`: the item predicate requirements use.
-- `structure.StructureOverrides` (W1, patch P160): vanilla ids a pack's jigsaw structure replaces (`replaced()`) or
+- `structure.StructureOverrides` (patch P160): vanilla ids a pack's jigsaw structure replaces (`replaced()`) or
   its vanilla set removes (`removed()`). P160 wraps every `MapGenStructure`'s `canSpawnStructureAtCoords` and
   `getNearestStructurePos`, so 1.12.2's and every backport's generator stops starting a replaced id in chunks made
   under the pack and `getNearestStructurePos` finds the pack's. Core names a generator's starts by its structure name

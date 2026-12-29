@@ -42,7 +42,12 @@ public final class CursorShapesTransformer implements IClassTransformer {
     private static final byte[] DRAW_BUTTON_SRG = "func_191745_a".getBytes(StandardCharsets.US_ASCII);
 
     /** For the self-test: how many classes' {@code drawButton} took the hook. */
-    public static volatile int buttonClasses;
+    private static volatile int buttonClasses;
+
+    /** @return how many button classes the patch reached so far */
+    public static int buttonClasses() {
+        return buttonClasses;
+    }
 
     @Override
     public byte[] transform(String name, String transformedName, byte[] basicClass) {

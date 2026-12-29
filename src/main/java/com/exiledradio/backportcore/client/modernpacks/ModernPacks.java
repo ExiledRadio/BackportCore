@@ -10,6 +10,7 @@ import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -257,22 +258,7 @@ public final class ModernPacks implements IResourceManagerReloadListener {
                 }
             }
         }
-        // Views of packs no longer picked let go of their files.
-        synchronized (VIEWS) {
-            for (Map.Entry<IResourcePack, ModernPack> e : new ArrayList<>(VIEWS.entrySet())) {
-                if (!views.containsKey(e.getKey())) {
-                    VIEWS.remove(e.getKey());
-                    if (e.getValue() == null) {
-                        continue;
-                    }
-                    try {
-                        e.getValue().close();
-                    } catch (IOException ignored) {
-                        // nothing to do
-                    }
-                }
-            }
-        }
+        closeAllBut(views.keySet());
         current = views;
         List<ModernPack> top = new ArrayList<>();
         for (IResourcePack p : picked) {
@@ -309,15 +295,7 @@ public final class ModernPacks implements IResourceManagerReloadListener {
                 SimpleReloadableResourceManager.class, manager, "field_135057_d");
         MetadataSerializer serializer = ObfuscationReflectionHelper.getPrivateValue(
                 SimpleReloadableResourceManager.class, manager, "field_110547_c");
-        for (FallbackResourceManager f : domains.values()) {
-            List<IResourcePack> packs = packsOf(f);
-            for (int i = 0; i < packs.size(); i++) {
-                ModernPack v = views.get(packs.get(i));
-                if (v != null) {
-                    packs.set(i, v);
-                }
-            }
-        }
+        putInPlace(views, domains);
         for (ModernPack v : views.values()) {
             for (String d : v.getResourceDomains()) {
                 FallbackResourceManager f = domains.get(d);
@@ -339,14 +317,52 @@ public final class ModernPacks implements IResourceManagerReloadListener {
             }
         }
         BackportCore.LOGGER.info("Modern resource packs: {}", ModernPack.describe(new ArrayList<>(views.values())));
+        Presentation.setPackTextures(newestOf(views.values()));
+    }
+
+    /** Views of packs no longer picked let go of their files. */
+    private static void closeAllBut(Set<IResourcePack> picked) {
+        synchronized (VIEWS) {
+            for (Map.Entry<IResourcePack, ModernPack> e : new ArrayList<>(VIEWS.entrySet())) {
+                if (!picked.contains(e.getKey())) {
+                    VIEWS.remove(e.getKey());
+                    if (e.getValue() == null) {
+                        continue;
+                    }
+                    try {
+                        e.getValue().close();
+                    } catch (IOException ignored) {
+                        // the pack is no longer used
+                    }
+                }
+            }
+        }
+    }
+
+    /** Each domain reads the view where it read the pack itself. */
+    private static void putInPlace(Map<IResourcePack, ModernPack> views, Map<String, FallbackResourceManager> domains) {
+        for (FallbackResourceManager f : domains.values()) {
+            List<IResourcePack> packs = packsOf(f);
+            for (int i = 0; i < packs.size(); i++) {
+                ModernPack v = views.get(packs.get(i));
+                if (v != null) {
+                    packs.set(i, v);
+                }
+            }
+        }
+    }
+
+    /** @return the newest game version one of these packs is made for, or null when none says */
+    @Nullable
+    private static GameVersion newestOf(Collection<ModernPack> packs) {
         GameVersion newest = null;
-        for (ModernPack v : views.values()) {
+        for (ModernPack v : packs) {
             GameVersion made = v.madeFor();
             if (made != null && (newest == null || made.compareTo(newest) > 0)) {
                 newest = made;
             }
         }
-        Presentation.setPackTextures(newest);
+        return newest;
     }
 
     /**

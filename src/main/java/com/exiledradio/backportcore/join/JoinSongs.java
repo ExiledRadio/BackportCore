@@ -39,7 +39,8 @@ public final class JoinSongs {
     }
 
     private static boolean here(EntityPlayer player) {
-        return player instanceof EntityPlayerMP && ((EntityPlayerMP) player).connection != null && ((EntityPlayerMP) player).connection.netManager.channel() != null
+        return player instanceof EntityPlayerMP && ((EntityPlayerMP) player).connection != null
+                && ((EntityPlayerMP) player).connection.netManager.channel() != null
                 && ((EntityPlayerMP) player).connection.netManager.channel().pipeline().get(JoinConnection.NAME) != null;
     }
 
@@ -59,7 +60,8 @@ public final class JoinSongs {
                 EntityPlayerMP p = (EntityPlayerMP) player;
                 p.connection.sendPacket(new SPacketCustomSound(sound, SoundCategory.RECORDS, pos.getX(), pos.getY(), pos.getZ(), 4.0F, 1.0F));
                 if (song.description != null) {
-                    ITextComponent line = new TextComponentTranslation("record.nowPlaying", new TextComponentString(Texts.build(song.description).getUnformattedText()));
+                    ITextComponent line = new TextComponentTranslation("record.nowPlaying",
+                            new TextComponentString(Texts.build(song.description).getUnformattedText()));
                     line.getStyle().setColor(TextFormatting.AQUA);
                     p.connection.sendPacket(new SPacketChat(line, ChatType.GAME_INFO));
                 }

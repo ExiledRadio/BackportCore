@@ -45,8 +45,8 @@ public final class RecipeBookLook {
     private static final Set<GuiTextField> RAISED = Collections.newSetFromMap(new WeakHashMap<GuiTextField, Boolean>());
 
     /** For the client self-test: hints drawn, and the last box's position (x, y, width). */
-    public static volatile int hints;
-    public static volatile int[] lastBox;
+    private static volatile int hints;
+    private static volatile int[] lastBox;
 
     private RecipeBookLook() {
     }
@@ -74,14 +74,10 @@ public final class RecipeBookLook {
         int left = box.x - 25 + 8;
         if (mouseX >= left && mouseX < left + 25 && mouseY >= box.y && mouseY < box.y + box.height) {
             box.setFocused(true);
-            magnifierClicks++;
             return true;
         }
         return false;
     }
-
-    /** For the client self-test: magnifier clicks. */
-    public static volatile int magnifierClicks;
 
     private static Field searchBar;
 
@@ -95,7 +91,7 @@ public final class RecipeBookLook {
             }
             return (GuiTextField) searchBar.get(book);
         } catch (Exception e) {
-            return null;
+            return null; // another mod changed the field: 1.12.2's look stays
         }
     }
 
@@ -120,5 +116,15 @@ public final class RecipeBookLook {
                 event.setCanceled(true);
             }
         }
+    }
+
+    /** For Core's self-tests: {@link #hints}. */
+    public static int hintsForTests() {
+        return hints;
+    }
+
+    /** For Core's self-tests: {@link #lastBox}. */
+    public static int[] lastBoxForTests() {
+        return lastBox;
     }
 }

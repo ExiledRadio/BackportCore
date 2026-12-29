@@ -123,9 +123,6 @@ public final class ChatSuggestions {
     /** Usages the server answered this connection, by command name ("" for none). */
     private final Map<String, String> usages = new HashMap<String, String>();
 
-    /** For the self-tests: requests sent this session. */
-    public static int sent;
-
     private static final class Asked {
         final String prefix;
         @Nullable
@@ -274,7 +271,7 @@ public final class ChatSuggestions {
             Object v = defaultText.get(gui);
             return v instanceof String ? (String) v : "";
         } catch (Exception e) {
-            return "";
+            return ""; // another mod changed the field: as if the chat opened empty
         }
     }
 
@@ -282,7 +279,7 @@ public final class ChatSuggestions {
         try {
             return lineScroll.getInt(f);
         } catch (Exception e) {
-            return 0;
+            return 0; // another mod changed the field: as if the text were not scrolled
         }
     }
 
@@ -465,7 +462,6 @@ public final class ChatSuggestions {
         mc.getConnection().sendPacket(new CPacketTabComplete(prefix, target, false));
         this.inFlight.add(new Asked(prefix, client));
         this.sentAt = now;
-        sent++;
     }
 
     /** A tab-complete answer, on the client thread. */

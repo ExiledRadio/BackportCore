@@ -1,8 +1,22 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+import javax.annotation.Nullable;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.creative.client.ModernTab;
 import com.exiledradio.backportcore.presentation.Presentation;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import net.minecraft.client.gui.inventory.GuiContainerCreative;
 import net.minecraft.creativetab.CreativeTabs;
@@ -14,18 +28,6 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import javax.annotation.Nullable;
-import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.lang.reflect.Field;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 /**
  * The one owner of the creative inventory's order: each tab sorted by the newest installed version's list
@@ -46,7 +48,7 @@ public final class CreativeOrder {
     private static ResourceLocation loadedFrom;
     private static Map<String, Integer> index = new HashMap<String, Integer>();
     /** For the self-test: tabs sorted. */
-    public static volatile int sorts;
+    private static volatile int sorts;
 
     @SubscribeEvent
     public void onDraw(GuiScreenEvent.DrawScreenEvent.Pre event) {
@@ -124,7 +126,7 @@ public final class CreativeOrder {
                     if (line.isEmpty() || line.startsWith("#")) {
                         continue;
                     }
-                    String key = line.indexOf(':') < 0 ? "minecraft:" + line : line;
+                    String key = ResourceIds.full(line);
                     if (!out.containsKey(key)) {
                         out.put(key, n++);
                     }
@@ -138,5 +140,10 @@ public final class CreativeOrder {
         loadedFrom = file;
         index = out;
         return out;
+    }
+
+    /** For Core's self-tests: {@link #sorts}. */
+    public static int sortsForTests() {
+        return sorts;
     }
 }

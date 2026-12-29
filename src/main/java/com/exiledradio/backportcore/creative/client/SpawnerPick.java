@@ -51,9 +51,6 @@ public final class SpawnerPick {
 
     public static final String VERSION = "1.19.3";
 
-    /** For the self-tests: spawners picked this game. */
-    public static volatile int picked;
-
     private SpawnerPick() {
     }
 
@@ -160,7 +157,6 @@ public final class SpawnerPick {
         if (player.capabilities.isCreativeMode && GuiScreen.isCtrlKeyDown() && te != null) {
             result = mc.storeTEInStack(result, te);
         }
-        picked++;
         if (player.capabilities.isCreativeMode) {
             player.inventory.setPickedItemStack(result);
             mc.playerController.sendSlotPacket(player.getHeldItem(EnumHand.MAIN_HAND), 36 + player.inventory.currentItem);

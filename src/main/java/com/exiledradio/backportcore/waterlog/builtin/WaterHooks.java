@@ -32,7 +32,7 @@ import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 
 /**
- * What Backport Core's built-in waterlogging patches call (P106 to P115, {@code asm.BuiltinWaterTransformer}). Every
+ * What Backport Core's built-in waterlogging patches call (P106 to P118, {@code asm.BuiltinWaterTransformer}). Every
  * hook answers as if unpatched unless the built-in waterlogging is {@linkplain BuiltinWater#active() active} and the
  * position holds kept water. Never called with Fluidlogged API installed (nothing is patched then).
  */

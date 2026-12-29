@@ -184,7 +184,7 @@ final class PackGeometry {
     }
 
     private static float[] vec(JsonObject o, String key, float or) {
-        return o.has(key) ? ModernPack.vec(o, key) : new float[] {or, or, or};
+        return o.has(key) ? PackFlatModels.vec(o, key) : new float[] {or, or, or};
     }
 
     // ---- quads
@@ -212,7 +212,7 @@ final class PackGeometry {
 
     @Nullable
     private PackSprite sprite(String ref) {
-        String t = ModernPack.resolve(model.getAsJsonObject("textures"), ref);
+        String t = PackFlatModels.resolve(model.getAsJsonObject("textures"), ref);
         return t == null ? null : sprites.get(t);
     }
 
@@ -224,13 +224,13 @@ final class PackGeometry {
     }
 
     private void element(JsonObject el, List<Quad> out) {
-        float[] from = ModernPack.vec(el, "from");
-        float[] to = ModernPack.vec(el, "to");
+        float[] from = PackFlatModels.vec(el, "from");
+        float[] to = PackFlatModels.vec(el, "to");
         Matrix4f turn = null;
         float[] origin = new float[3];
         if (el.has("rotation") && el.get("rotation").isJsonObject()) {
             JsonObject r = el.getAsJsonObject("rotation");
-            origin = r.has("origin") ? ModernPack.vec(r, "origin") : new float[] {8, 8, 8};
+            origin = r.has("origin") ? PackFlatModels.vec(r, "origin") : new float[] {8, 8, 8};
             turn = rotation(r);
         }
         int light = el.has("light_emission") ? Math.max(0, Math.min(15, el.get("light_emission").getAsInt())) : 0;
@@ -243,7 +243,7 @@ final class PackGeometry {
                 continue;
             }
             PackSprite sprite = sprite(f.get("texture").getAsString());
-            float[] uv = ModernPack.uv(f, el, fe.getKey());
+            float[] uv = PackFlatModels.uv(f, el, fe.getKey());
             int rot = f.has("rotation") ? Math.floorMod(f.get("rotation").getAsInt() / 90, 4) : 0;
             float[][] pos = new float[4][];
             float[][] uvs = new float[4][];

@@ -28,9 +28,6 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 @SideOnly(Side.CLIENT)
 public final class HighContrastOutline {
 
-    /** For a look in game and the log: outlines drawn. */
-    public static volatile int drawn;
-
     @SubscribeEvent
     public void highlight(DrawBlockHighlightEvent event) {
         RayTraceResult target = event.getTarget();
@@ -73,6 +70,5 @@ public final class HighContrastOutline {
         GlStateManager.depthMask(true);
         GlStateManager.enableTexture2D();
         GlStateManager.disableBlend();
-        drawn++;
     }
 }

@@ -51,9 +51,9 @@ public final class NetworkCharts {
     private static boolean shown;
     private static boolean lagometerWas;
     /** For the client self-test: frames drawn, and pongs and pings sent. */
-    public static volatile int frames;
-    public static volatile int pongs;
-    public static volatile int pings;
+    private static volatile int frames;
+    private static volatile int pongs;
+    private static volatile int pings;
 
     private NetworkCharts() {
     }
@@ -72,10 +72,10 @@ public final class NetworkCharts {
                 }
             }
         });
-        PingNetwork.onPong = time -> {
+        PingNetwork.setPongHandler(time -> {
             PING.log(Minecraft.getSystemTime() - time);
             pongs++;
-        };
+        });
     }
 
     /**
@@ -251,5 +251,20 @@ public final class NetworkCharts {
 
     private static void vLine(int x, int y1, int y2, int color) {
         Gui.drawRect(x, y1 + 1, x + 1, y2, color);
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
+    }
+
+    /** For Core's self-tests: {@link #pongs}. */
+    public static int pongsForTests() {
+        return pongs;
+    }
+
+    /** For Core's self-tests: {@link #pings}. */
+    public static int pingsForTests() {
+        return pings;
     }
 }

@@ -1,12 +1,16 @@
 package com.exiledradio.backportcore.supply.tile.client;
 
+import javax.annotation.Nullable;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.shared.campfire.BlockCampfire;
 import com.exiledradio.backportcore.supply.SuppliedBlocks;
 import com.exiledradio.backportcore.supply.tile.SuppliedArchaeology;
+import com.exiledradio.backportcore.supply.tile.SuppliedBell;
 import com.exiledradio.backportcore.supply.tile.SuppliedContainers;
-import com.exiledradio.backportcore.supply.tile.SuppliedFurniture;
+import com.exiledradio.backportcore.supply.tile.SuppliedLectern;
 import com.exiledradio.backportcore.supply.tile.SuppliedLights;
+import com.exiledradio.backportcore.supply.tile.SuppliedShelf;
 import com.exiledradio.backportcore.supply.tile.SuppliedSigns;
 
 import net.minecraft.block.Block;
@@ -31,8 +35,6 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
-import javax.annotation.Nullable;
-
 /**
  * The supplied tile blocks' client side (Core 1.6.0): renderers, the state mappers of blocks whose state has more than
  * today's blockstate file keys on (a lectern's book and power, a campfire's signal fire, the chests' and pot's facing,
@@ -55,9 +57,9 @@ public final class SuppliedTilesClient {
         ClientRegistry.bindTileEntitySpecialRenderer(SuppliedSigns.Tile.class, new SignTextRenderer());
         ClientRegistry.bindTileEntitySpecialRenderer(SuppliedContainers.CopperChestTile.class, new SuppliedTileRenderers.CopperChest());
         ClientRegistry.bindTileEntitySpecialRenderer(SuppliedArchaeology.PotTile.class, new SuppliedTileRenderers.Pot());
-        ClientRegistry.bindTileEntitySpecialRenderer(SuppliedFurniture.BellTile.class, new SuppliedTileRenderers.Bell());
-        ClientRegistry.bindTileEntitySpecialRenderer(SuppliedFurniture.LecternTile.class, new SuppliedTileRenderers.LecternBook());
-        ClientRegistry.bindTileEntitySpecialRenderer(SuppliedFurniture.ShelfTile.class, new SuppliedTileRenderers.Shelf());
+        ClientRegistry.bindTileEntitySpecialRenderer(SuppliedBell.Tile.class, new SuppliedTileRenderers.Bell());
+        ClientRegistry.bindTileEntitySpecialRenderer(SuppliedLectern.Tile.class, new SuppliedTileRenderers.LecternBook());
+        ClientRegistry.bindTileEntitySpecialRenderer(SuppliedShelf.Tile.class, new SuppliedTileRenderers.Shelf());
         for (Block block : SuppliedBlocks.blocks().values()) {
             IStateMapper mapper = mapper(block);
             if (mapper != null) {
@@ -72,8 +74,8 @@ public final class SuppliedTilesClient {
     /** @return how this block's states name their models, or null for the states' own names */
     @Nullable
     public static IStateMapper mapper(Block block) {
-        if (block instanceof SuppliedFurniture.Lectern) {
-            return new StateMap.Builder().ignore(SuppliedFurniture.Lectern.HAS_BOOK, SuppliedFurniture.Lectern.POWERED).build();
+        if (block instanceof SuppliedLectern) {
+            return new StateMap.Builder().ignore(SuppliedLectern.HAS_BOOK, SuppliedLectern.POWERED).build();
         }
         if (block instanceof SuppliedLights.SoulCampfire) {
             return new StateMap.Builder().ignore(BlockCampfire.SIGNAL_FIRE).build();

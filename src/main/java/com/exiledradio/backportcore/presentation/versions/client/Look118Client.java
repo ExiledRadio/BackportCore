@@ -33,9 +33,8 @@ public final class Look118Client {
     /** Caves &amp; Cliffs Backport's own copy, in its releases before 1.1.6. */
     static final String LEGACY = "com.exiledradio.cavesandcliffsbackport.lookfeel.client.LookAndFeelClient";
 
-    /** For the client self-tests: frames that drew the indicator, sky colors undone, F3 frames edited. */
+    /** For the client self-tests: frames that drew the indicator, F3 frames edited. */
     public static volatile int indicatorFrames;
-    public static volatile int flashesHidden;
     public static volatile int debugEdits;
 
     private Look118Client() {
@@ -59,7 +58,6 @@ public final class Look118Client {
                     sky.red = rgb[0];
                     sky.green = rgb[1];
                     sky.blue = rgb[2];
-                    flashesHidden++;
                 }
             }
         });

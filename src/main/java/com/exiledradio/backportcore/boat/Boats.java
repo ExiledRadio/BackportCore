@@ -54,9 +54,6 @@ public final class Boats {
     /** A backport's old entity name -> Core's. */
     private static final Map<ResourceLocation, ResourceLocation> RENAMED = new ConcurrentHashMap<ResourceLocation, ResourceLocation>();
 
-    /** For the self-test and the log: old names remapped since start. */
-    public static volatile int remapped;
-
     private Boats() {
     }
 
@@ -183,7 +180,6 @@ public final class Boats {
             EntityEntry entry = to == null ? null : ForgeRegistries.ENTITIES.getValue(to);
             if (entry != null && to.equals(entry.getRegistryName())) {
                 m.remap(entry);
-                remapped++;
                 BackportCore.LOGGER.info("Saved {} entities now load as {}.", m.key, to);
             }
         }

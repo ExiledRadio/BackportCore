@@ -5,8 +5,12 @@ assigns again replaces the parent's). faces(box) -> the six face rectangles of a
 """
 import os
 import re
+import sys
 
-SRC = 'G:/MCDownloads/forge-1.12.2-src/net/minecraft/client/model/'
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from minecraft_files import source_1122  # noqa: E402
+
+MODELS = 'net/minecraft/client/model/'
 
 NUM = r'(-?\d+(?:\.\d+)?)F?'
 NEW = re.compile(r'(?:this\.)?([\w\[\]]+)\s*=\s*\(?new ModelRenderer\(this(?:,\s*(\d+),\s*(\d+))?\)')
@@ -19,13 +23,13 @@ CHAIN = re.compile(r'\.setTextureOffset\((\d+),\s*(\d+)\)\.addBox\(\s*' + NUM + 
 
 
 def _source(model):
-    with open(os.path.join(SRC, model + '.java'), encoding='utf-8') as f:
+    with open(os.path.join(source_1122(), MODELS, model + '.java'), encoding='utf-8') as f:
         return f.read()
 
 
 def parent(model):
     m = re.search(r'class \w+ extends (\w+)', _source(model))
-    return m.group(1) if m and os.path.exists(os.path.join(SRC, m.group(1) + '.java')) and m.group(1) != 'ModelBase' else None
+    return m.group(1) if m and os.path.exists(os.path.join(source_1122(), MODELS, m.group(1) + '.java')) and m.group(1) != 'ModelBase' else None
 
 
 def binds(model, p):

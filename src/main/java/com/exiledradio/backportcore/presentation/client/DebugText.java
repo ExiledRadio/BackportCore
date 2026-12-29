@@ -78,7 +78,7 @@ public final class DebugText {
 
     private static final OrderedSteps<Step> STEPS = new OrderedSteps<Step>(LookArea.DEBUG);
     /** For the client self-test: frames edited. */
-    public static volatile int frames;
+    private static volatile int frames;
 
     private DebugText() {
     }
@@ -148,5 +148,10 @@ public final class DebugText {
                 DebugScreen.text(event);
             }
         }
+    }
+
+    /** For Core's self-tests: {@link #frames}. */
+    public static int framesForTests() {
+        return frames;
     }
 }

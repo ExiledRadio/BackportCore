@@ -55,7 +55,7 @@ public final class TitleScreenExtras {
     private static boolean fadeDone;
     private static boolean bypassWarning;
     /** For the client self-test. */
-    public static volatile int fadeFrames;
+    private static volatile int fadeFrames;
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public void onInit(GuiScreenEvent.InitGuiEvent.Post event) {
@@ -276,5 +276,10 @@ public final class TitleScreenExtras {
             }
         }
         return null;
+    }
+
+    /** For Core's self-tests: {@link #fadeFrames}. */
+    public static int fadeFramesForTests() {
+        return fadeFrames;
     }
 }

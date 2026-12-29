@@ -23,6 +23,7 @@ import javax.vecmath.Matrix4f;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.component.Components;
 import com.exiledradio.backportcore.structure.ModernItems;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -228,7 +229,7 @@ public final class PackItems {
 
     /** @return model {@code name} ({@code ns:item/x}), read once; its textures are put on the atlas */
     static PackGeometry geometry(String name) {
-        String id = name.indexOf(':') < 0 ? "minecraft:" + name : name;
+        String id = ResourceIds.full(name);
         PackGeometry g = GEOMETRY.get(id);
         if (g == null) {
             g = read(id);
@@ -255,7 +256,7 @@ public final class PackItems {
         IResourceManager manager = Minecraft.getMinecraft().getResourceManager();
         boolean owned = owned(id);
         for (Map.Entry<String, JsonElement> e : textures.entrySet()) {
-            String t = ModernPack.resolve(textures, "#" + e.getKey());
+            String t = PackFlatModels.resolve(textures, "#" + e.getKey());
             if (t == null || sprites.containsKey(t)) {
                 continue;
             }
@@ -394,7 +395,7 @@ public final class PackItems {
                 }
                 break;
             }
-            m = p.indexOf(':') < 0 ? "minecraft:" + p : p;
+            m = ResourceIds.full(p);
         }
         out.add("textures", textures);
         out.add("display", display);

@@ -85,9 +85,6 @@ public final class DebugParts {
     private static Field playingSounds;
     private static Field soundManager;
 
-    /** For the client self-test: edits made. */
-    public static volatile int edits;
-
     private DebugParts() {
     }
 
@@ -120,7 +117,6 @@ public final class DebugParts {
         if (!entity.isEmpty()) {
             block(lines.right, entity.toArray(new String[0]));
         }
-        edits++;
     }
 
     static void heightmapStep(DebugText.Lines lines) {
@@ -217,7 +213,7 @@ public final class DebugParts {
                 }
             }
         } catch (Exception e) {
-            return null;
+            return null; // the sound thread changed the map while it was read: no line this frame
         }
         String line = String.format(Locale.ROOT, "Sounds: %d/%d + %d/%d", normal, SoundSystemConfig.getNumberNormalChannels(), streaming,
                 SoundSystemConfig.getNumberStreamingChannels());

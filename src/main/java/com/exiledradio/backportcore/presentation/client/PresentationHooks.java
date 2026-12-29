@@ -226,7 +226,7 @@ public final class PresentationHooks {
     }
 
     /** Self-tests: how many times {@link #recipeToastIcon} has drawn the crafting table. */
-    public static int recipeToastIcons;
+    private static int recipeToastIcons;
 
     private static final ItemStack CRAFTING_TABLE = new ItemStack(Blocks.CRAFTING_TABLE);
 
@@ -360,9 +360,6 @@ public final class PresentationHooks {
 
     // ---- P23: the slot highlight ----
 
-    /** For the client self-test: highlights drawn with 1.21.2's sprites. */
-    public static volatile int spriteHighlights;
-
     /**
      * P23: {@code GuiContainer.drawScreen}'s hovered-slot square. From 1.21.2, when a backport supplies its sprites
      * ({@code textures/gui/sprites/container/slot_highlight_back.png} and {@code _front.png}, 24 by 24, drawn 4 pixels
@@ -392,7 +389,6 @@ public final class PresentationHooks {
         mc.getTextureManager().bindTexture(new ResourceLocation(front));
         Gui.drawModalRectWithCustomSizedTexture(left - 4, top - 4, 0.0F, 0.0F, 24, 24, 24.0F, 24.0F);
         GlStateManager.popMatrix();
-        spriteHighlights++;
     }
 
     // ---- P12: button labels ----
@@ -496,9 +492,6 @@ public final class PresentationHooks {
 
     // ---- P32: 1.20.2's Narrator Hotkey ----
 
-    /** For the client self-test: Ctrl + B presses the hotkey turned away. */
-    public static volatile int narratorHotkeyBlocked;
-
     /**
      * P32: {@code Minecraft.dispatchKeypresses}'s one {@code GuiScreen.isCtrlKeyDown()}, the narrator's Ctrl + B test:
      * false while Narrator Hotkey (1.20.2) is shown and off.
@@ -506,7 +499,6 @@ public final class PresentationHooks {
     public static boolean narratorCtrl() {
         boolean ctrl = GuiScreen.isCtrlKeyDown();
         if (ctrl && !narratorHotkeyOn()) {
-            narratorHotkeyBlocked++;
             return false;
         }
         return ctrl;
@@ -561,7 +553,7 @@ public final class PresentationHooks {
     }
 
     /** For the client self-test: subtitle boxes drawn through P59. */
-    public static volatile int subtitleBoxes;
+    private static volatile int subtitleBoxes;
 
     /** P59: {@code GuiSubtitleOverlay}'s box color ({@code 0xCC000000}); 1.14's Text Background: Everywhere. */
     public static int subtitleBoxColor(int vanilla) {
@@ -572,5 +564,15 @@ public final class PresentationHooks {
     /** P60: {@code Minecraft.runGameLoop}'s {@code displayDebugInfo(elapsed)}: 1.20.2's profiler pie, or 1.12.2's. */
     public static void profilerPie(Minecraft mc, long elapsed) {
         FrameCharts.profilerPie(mc, elapsed);
+    }
+
+    /** For Core's self-tests: {@link #recipeToastIcons}. */
+    public static int recipeToastIconsForTests() {
+        return recipeToastIcons;
+    }
+
+    /** For Core's self-tests: {@link #subtitleBoxes}. */
+    public static int subtitleBoxesForTests() {
+        return subtitleBoxes;
     }
 }

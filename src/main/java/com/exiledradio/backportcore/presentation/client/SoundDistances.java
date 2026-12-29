@@ -45,7 +45,7 @@ public final class SoundDistances {
     private static volatile Map<ResourceLocation, Map<ResourceLocation, Integer>> distances = new HashMap<>();
 
     /** For the client self-test: sources whose distance was set. */
-    public static volatile int applied;
+    private static volatile int applied;
 
     private SoundDistances() {
     }
@@ -65,7 +65,7 @@ public final class SoundDistances {
             try {
                 files = rm.getAllResources(new ResourceLocation(domain, "sounds.json"));
             } catch (Exception e) {
-                continue;
+                continue; // this domain has no sounds.json
             }
             for (IResource file : files) {
                 try (Reader r = new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8)) {
@@ -76,6 +76,7 @@ public final class SoundDistances {
                     try {
                         file.close();
                     } catch (Exception ignored) {
+                        // it was read; nothing is lost when closing fails
                     }
                 }
             }
@@ -154,5 +155,10 @@ public final class SoundDistances {
         public void onStream(PlayStreamingSourceEvent event) {
             apply(event);
         }
+    }
+
+    /** For Core's self-tests: {@link #applied}. */
+    public static int appliedForTests() {
+        return applied;
     }
 }

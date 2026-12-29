@@ -78,7 +78,7 @@ public final class AtlasPadding {
                 Class.forName("net.minecraft.client.renderer.texture.Stitcher", true, AtlasPadding.class.getClassLoader());
                 Class.forName("net.minecraft.client.renderer.texture.Stitcher$Holder", true, AtlasPadding.class.getClassLoader());
             } catch (Throwable t) {
-                all = false;
+                all = false; // a stitcher that does not load is not patched
             }
             for (String part : PARTS) {
                 all &= "applied".equals(Asm.state(part));

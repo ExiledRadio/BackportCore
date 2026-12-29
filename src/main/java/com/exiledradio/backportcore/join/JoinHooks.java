@@ -7,7 +7,7 @@ import net.minecraft.util.text.ITextComponent;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Patches P200 and P201 ({@code asm.JoinTransformer}): {@code PacketBuffer} writes a stack or a text as the client the
+ * Patches P200 and P201 ({@code asm.JoinWithoutCoreTransformer}): {@code PacketBuffer} writes a stack or a text as the client the
  * packet is for can read it. Set per packet, on the thread that writes it; with every player on the server's own Core
  * each call is one field read.
  *

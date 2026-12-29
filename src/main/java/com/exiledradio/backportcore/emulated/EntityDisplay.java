@@ -1,9 +1,12 @@
 package com.exiledradio.backportcore.emulated;
 
-import com.exiledradio.backportcore.mcfunction.text.Texts;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 import com.exiledradio.backportcore.loot.ModernLoot;
+import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.structure.ModernPalette;
+import com.exiledradio.backportcore.util.ResourceIds;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.state.IBlockState;
@@ -26,9 +29,6 @@ import net.minecraft.util.text.ITextComponent;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import java.util.LinkedHashMap;
-import java.util.Map;
 
 /**
  * 1.19.4's display entities: {@code block_display}, {@code item_display} and {@code text_display}, drawn by the client
@@ -425,7 +425,7 @@ public abstract class EntityDisplay extends Entity {
                 props.put(key, p.getString(key));
             }
             try {
-                ModernPalette.Resolved r = ModernPalette.resolveUpToDate(name.indexOf(':') < 0 ? "minecraft:" + name : name, props);
+                ModernPalette.Resolved r = ModernPalette.resolveUpToDate(ResourceIds.full(name), props);
                 return r.state == null ? Blocks.AIR.getDefaultState() : r.state;
             } catch (RuntimeException e) {
                 return Blocks.AIR.getDefaultState();

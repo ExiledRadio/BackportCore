@@ -94,10 +94,10 @@ public final class MenuBackground {
     private static final Map<String, Boolean> PRESENT = new HashMap<String, Boolean>();
 
     /** For the client self-test: screen backgrounds drawn outside and inside a world, lists, blurred frames. */
-    public static volatile int menuFrames;
-    public static volatile int worldFrames;
-    public static volatile int listFrames;
-    public static volatile int blurFrames;
+    private static volatile int menuFrames;
+    private static volatile int worldFrames;
+    private static volatile int listFrames;
+    private static volatile int blurFrames;
 
     private static boolean drawnThisFrame;
     private static boolean blurredThisFrame;
@@ -486,7 +486,7 @@ public final class MenuBackground {
             manager.getResource(rl).close();
             return true;
         } catch (Exception e) {
-            return false;
+            return false; // no such file in the loaded packs
         }
     }
 
@@ -599,5 +599,30 @@ public final class MenuBackground {
                 restore();
             }
         }
+    }
+
+    /** For Core's self-tests: {@link #menuFrames}. */
+    public static int menuFramesForTests() {
+        return menuFrames;
+    }
+
+    /** For Core's self-tests: counts {@link #menuFrames} from here. */
+    public static void resetMenuFramesForTests() {
+        menuFrames = 0;
+    }
+
+    /** For Core's self-tests: {@link #worldFrames}. */
+    public static int worldFramesForTests() {
+        return worldFrames;
+    }
+
+    /** For Core's self-tests: {@link #listFrames}. */
+    public static int listFramesForTests() {
+        return listFrames;
+    }
+
+    /** For Core's self-tests: {@link #blurFrames}. */
+    public static int blurFramesForTests() {
+        return blurFrames;
     }
 }

@@ -119,7 +119,7 @@ public final class GameMusic {
         return underWater;
     }
     /** For the client self-test. */
-    public static volatile String lastChoice;
+    private static volatile String lastChoice;
 
     private GameMusic() {
     }
@@ -313,5 +313,10 @@ public final class GameMusic {
     /** For tests: the names of the steps at the newest version. */
     public static List<String> names() {
         return STEPS.names(Presentation.newest(LookArea.MUSIC));
+    }
+
+    /** For Core's self-tests: {@link #lastChoice}. */
+    public static String lastChoiceForTests() {
+        return lastChoice;
     }
 }

@@ -1,10 +1,13 @@
 package com.exiledradio.backportcore.presentation.versions.client;
 
+import org.lwjgl.opengl.GL11;
+
 import com.exiledradio.backportcore.presentation.LegacyCopies;
 import com.exiledradio.backportcore.presentation.LookArea;
 import com.exiledradio.backportcore.presentation.Presentation;
-import com.exiledradio.backportcore.presentation.versions.Look120;
 import com.exiledradio.backportcore.presentation.versions.Look120.Reason;
+import com.exiledradio.backportcore.presentation.versions.Look120;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiDownloadTerrain;
 import net.minecraft.client.gui.GuiScreen;
@@ -61,8 +64,7 @@ public final class DimensionScreen1205 {
     private static Integer lastDimension;
     /** For the open screen. */
     public static volatile Reason reason = Reason.OTHER;
-    /** For the client self-test: the reason of the last screen opened, and how many frames this class drew. */
-    public static volatile Reason lastReason;
+    /** For the client self-test: how many frames this class drew. */
     public static volatile int framesDrawn;
 
     @SubscribeEvent
@@ -83,7 +85,6 @@ public final class DimensionScreen1205 {
         int to = mc.player != null ? mc.player.dimension : 0;
         boolean dead = mc.player != null && (mc.player.isDead || mc.player.getHealth() <= 0.0F);
         reason = Look120.dimensionReason(dead, from, to);
-        lastReason = reason;
     }
 
     /** @return true while the game's world-loading screens look like 1.20.5 or later (Core's Look &amp; Feel page) */
@@ -116,7 +117,7 @@ public final class DimensionScreen1205 {
         GlStateManager.disableBlend();
         Tessellator t = Tessellator.getInstance();
         BufferBuilder b = t.getBuffer();
-        b.begin(7, DefaultVertexFormats.POSITION_TEX);
+        b.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
         b.pos(0, height, -90).tex(sprite.getMinU(), sprite.getMaxV()).endVertex();
         b.pos(width, height, -90).tex(sprite.getMaxU(), sprite.getMaxV()).endVertex();
         b.pos(width, 0, -90).tex(sprite.getMaxU(), sprite.getMinV()).endVertex();
@@ -172,7 +173,7 @@ public final class DimensionScreen1205 {
         double[][] at = {{0, height}, {width, height}, {width, 0}, {0, 0}};
         Tessellator t = Tessellator.getInstance();
         BufferBuilder b = t.getBuffer();
-        b.begin(7, DefaultVertexFormats.POSITION_TEX_COLOR);
+        b.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
         for (int i = 0; i < 4; i++) {
             float[] uv = layer == 0 ? corners[i] : layerUv(layer, time, corners[i][0], corners[i][1]);
             b.pos(at[i][0], at[i][1], -90).tex(uv[0], uv[1]).color(color[0], color[1], color[2], 1.0F).endVertex();

@@ -34,9 +34,6 @@ public final class SneakSprintToggles {
 
     private static final Field PRESSED = ReflectionHelper.findField(KeyBinding.class, "pressed", "field_74513_e");
 
-    /** For the client self-test. */
-    public static volatile int toggles;
-
     private final Toggle sneak = new Toggle();
     private final Toggle sprint = new Toggle();
 
@@ -80,7 +77,6 @@ public final class SneakSprintToggles {
         }
         if (press && mc.currentScreen == null && mc.player != null && binding.isActiveAndMatches(code)) {
             toggle.down = !toggle.down;
-            toggles++;
         }
         set(binding, toggle.down);
     }

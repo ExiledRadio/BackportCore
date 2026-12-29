@@ -42,6 +42,10 @@ public final class EquippablesTransformer implements IClassTransformer {
     private static final String LAYERS = "net/minecraft/client/renderer/entity/layers/";
     private static final String LIVING = "Lnet/minecraft/entity/EntityLivingBase;";
     private static final String PLAYER = "Lnet/minecraft/client/entity/AbstractClientPlayer;";
+    private static final String STACK = "Lnet/minecraft/item/ItemStack;";
+    private static final String SLOT = "Lnet/minecraft/inventory/EntityEquipmentSlot;";
+    private static final String HORSE = "Lnet/minecraft/entity/passive/AbstractHorse;";
+    private static final String GEAR = "com/exiledradio/backportcore/worn/AnimalGear";
 
     @Override
     public byte[] transform(String name, String transformedName, byte[] basicClass) {
@@ -49,30 +53,8 @@ public final class EquippablesTransformer implements IClassTransformer {
             return basicClass;
         }
         switch (transformedName) {
-            case "net.minecraft.entity.EntityLiving": {
-                ClassNode node = Asm.read(basicClass);
-                MethodNode m = Asm.method(node, "getSlotForItemStack", "func_184640_d",
-                        "(Lnet/minecraft/item/ItemStack;)Lnet/minecraft/inventory/EntityEquipmentSlot;");
-                if (m == null) {
-                    Asm.skipped(PATCH, "equippable (EntityLiving)", "getSlotForItemStack not found");
-                    return basicClass;
-                }
-                InsnList h = new InsnList();
-                LabelNode own = new LabelNode();
-                h.add(new VarInsnNode(Opcodes.ALOAD, 0));
-                h.add(new MethodInsnNode(Opcodes.INVOKESTATIC, COMMON, "slot", m.desc, false));
-                h.add(new InsnNode(Opcodes.DUP));
-                h.add(new JumpInsnNode(Opcodes.IFNULL, own));
-                h.add(new InsnNode(Opcodes.ARETURN));
-                h.add(own);
-                h.add(new FrameNode(Opcodes.F_SAME1, 0, null, 1, new Object[] {"net/minecraft/inventory/EntityEquipmentSlot"}));
-                h.add(new InsnNode(Opcodes.POP));
-                m.instructions.insert(h);
-                Asm.applied(PATCH, "equippable (EntityLiving)");
-                test(node, "updateEquipmentIfNeeded", "func_175445_a", "(Lnet/minecraft/entity/item/EntityItem;)V", "pickUp",
-                        "(Lnet/minecraft/entity/EntityLiving;Lnet/minecraft/entity/item/EntityItem;)Z", new InsnNode(Opcodes.RETURN), 0, 1);
-                return Asm.write(node);
-            }
+            case "net.minecraft.entity.EntityLiving":
+                return mobSlot(basicClass);
             case "net.minecraft.entity.EntityLivingBase":
                 return glide(basicClass, "updateElytra", "func_184616_r", "()V");
             case "net.minecraft.client.entity.EntityPlayerSP":
@@ -109,17 +91,8 @@ public final class EquippablesTransformer implements IClassTransformer {
                 end(node, "updateHorseSlots", "func_110232_cE", "()V", "changed", "(" + HORSE + ")V");
                 return Asm.write(node);
             }
-            case "net.minecraft.inventory.ContainerHorseInventory$1": {
-                ClassNode node = Asm.read(basicClass);
-                for (FieldNode f : node.fields) {
-                    if (f.desc.equals(HORSE)) {
-                        saddles(node, f.name);
-                        return Asm.write(node);
-                    }
-                }
-                Asm.skipped(PATCH, "equippable (ContainerHorseInventory)", "no horse in the saddle slot");
-                return basicClass;
-            }
+            case "net.minecraft.inventory.ContainerHorseInventory$1":
+                return saddleSlot(basicClass);
             case "net.minecraft.entity.passive.EntityHorse": {
                 ClassNode node = Asm.read(basicClass);
                 armor(node);
@@ -131,26 +104,8 @@ public final class EquippablesTransformer implements IClassTransformer {
                 armor(node);
                 return Asm.write(node);
             }
-            case "net.minecraft.item.ItemElytra": {
-                ClassNode node = Asm.read(basicClass);
-                MethodNode m = Asm.method(node, "isUsable", "func_185069_d", "(Lnet/minecraft/item/ItemStack;)Z");
-                if (m == null) {
-                    Asm.skipped(PATCH, "glider (ItemElytra)", "isUsable not found");
-                    return basicClass;
-                }
-                InsnList h = new InsnList();
-                LabelNode own = new LabelNode();
-                h.add(new VarInsnNode(Opcodes.ALOAD, 0));
-                h.add(new MethodInsnNode(Opcodes.INVOKESTATIC, COMMON, "unbreaking", m.desc, false));
-                h.add(new JumpInsnNode(Opcodes.IFEQ, own));
-                h.add(new InsnNode(Opcodes.ICONST_1));
-                h.add(new InsnNode(Opcodes.IRETURN));
-                h.add(own);
-                h.add(new FrameNode(Opcodes.F_SAME, 0, null, 0, null));
-                m.instructions.insert(h);
-                Asm.applied(PATCH, "glider (ItemElytra)");
-                return Asm.write(node);
-            }
+            case "net.minecraft.item.ItemElytra":
+                return usableElytra(basicClass);
             case "net.minecraft.client.renderer.entity.layers.LayerArmorBase":
                 return head(basicClass, "renderArmorLayer", "func_188361_a", "(" + LIVING + "FFFFFFFLnet/minecraft/inventory/EntityEquipmentSlot;)V", "armor");
             case "net.minecraft.client.renderer.entity.layers.LayerElytra":
@@ -168,10 +123,66 @@ public final class EquippablesTransformer implements IClassTransformer {
         }
     }
 
-    private static final String STACK = "Lnet/minecraft/item/ItemStack;";
-    private static final String SLOT = "Lnet/minecraft/inventory/EntityEquipmentSlot;";
-    private static final String HORSE = "Lnet/minecraft/entity/passive/AbstractHorse;";
-    private static final String GEAR = "com/exiledradio/backportcore/worn/AnimalGear";
+    /** {@code EntityLiving}: the slot the component names, and what a mob picks up. */
+    private static byte[] mobSlot(byte[] basicClass) {
+        ClassNode node = Asm.read(basicClass);
+        MethodNode m = Asm.method(node, "getSlotForItemStack", "func_184640_d",
+                "(Lnet/minecraft/item/ItemStack;)Lnet/minecraft/inventory/EntityEquipmentSlot;");
+        if (m == null) {
+            Asm.skipped(PATCH, "equippable (EntityLiving)", "getSlotForItemStack not found");
+            return basicClass;
+        }
+        InsnList h = new InsnList();
+        LabelNode own = new LabelNode();
+        h.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        h.add(new MethodInsnNode(Opcodes.INVOKESTATIC, COMMON, "slot", m.desc, false));
+        h.add(new InsnNode(Opcodes.DUP));
+        h.add(new JumpInsnNode(Opcodes.IFNULL, own));
+        h.add(new InsnNode(Opcodes.ARETURN));
+        h.add(own);
+        h.add(new FrameNode(Opcodes.F_SAME1, 0, null, 1, new Object[] {"net/minecraft/inventory/EntityEquipmentSlot"}));
+        h.add(new InsnNode(Opcodes.POP));
+        m.instructions.insert(h);
+        Asm.applied(PATCH, "equippable (EntityLiving)");
+        test(node, "updateEquipmentIfNeeded", "func_175445_a", "(Lnet/minecraft/entity/item/EntityItem;)V", "pickUp",
+                "(Lnet/minecraft/entity/EntityLiving;Lnet/minecraft/entity/item/EntityItem;)Z", new InsnNode(Opcodes.RETURN), 0, 1);
+        return Asm.write(node);
+    }
+
+    /** The saddle slot of {@code ContainerHorseInventory}, an anonymous class that keeps the horse in a field. */
+    private static byte[] saddleSlot(byte[] basicClass) {
+        ClassNode node = Asm.read(basicClass);
+        for (FieldNode f : node.fields) {
+            if (f.desc.equals(HORSE)) {
+                saddles(node, f.name);
+                return Asm.write(node);
+            }
+        }
+        Asm.skipped(PATCH, "equippable (ContainerHorseInventory)", "no horse in the saddle slot");
+        return basicClass;
+    }
+
+    /** {@code ItemElytra.isUsable}: a stack that never breaks can always glide. */
+    private static byte[] usableElytra(byte[] basicClass) {
+        ClassNode node = Asm.read(basicClass);
+        MethodNode m = Asm.method(node, "isUsable", "func_185069_d", "(Lnet/minecraft/item/ItemStack;)Z");
+        if (m == null) {
+            Asm.skipped(PATCH, "glider (ItemElytra)", "isUsable not found");
+            return basicClass;
+        }
+        InsnList h = new InsnList();
+        LabelNode own = new LabelNode();
+        h.add(new VarInsnNode(Opcodes.ALOAD, 0));
+        h.add(new MethodInsnNode(Opcodes.INVOKESTATIC, COMMON, "unbreaking", m.desc, false));
+        h.add(new JumpInsnNode(Opcodes.IFEQ, own));
+        h.add(new InsnNode(Opcodes.ICONST_1));
+        h.add(new InsnNode(Opcodes.IRETURN));
+        h.add(own);
+        h.add(new FrameNode(Opcodes.F_SAME, 0, null, 0, null));
+        m.instructions.insert(h);
+        Asm.applied(PATCH, "glider (ItemElytra)");
+        return Asm.write(node);
+    }
 
     private static String simple(ClassNode node) {
         return "equippable (" + node.name.substring(node.name.lastIndexOf('/') + 1) + ")";
@@ -257,7 +268,7 @@ public final class EquippablesTransformer implements IClassTransformer {
             for (AbstractInsnNode i : m.instructions.toArray()) {
                 AbstractInsnNode next = i.getNext();
                 if (i instanceof MethodInsnNode && ((MethodInsnNode) i).desc.equals("()Lnet/minecraft/item/Item;")
-                        && next instanceof FieldInsnNode && (((FieldInsnNode) next).name.equals("SADDLE") || ((FieldInsnNode) next).name.equals("field_151141_av"))
+                        && next instanceof FieldInsnNode && Asm.named(((FieldInsnNode) next).name, "SADDLE", "field_151141_av")
                         && i.getPrevious() instanceof VarInsnNode && i.getPrevious().getOpcode() == Opcodes.ALOAD) {
                     InsnList h = load(((VarInsnNode) i.getPrevious()).var, 0);
                     if (horse != null) {
@@ -309,7 +320,8 @@ public final class EquippablesTransformer implements IClassTransformer {
                 if (i instanceof MethodInsnNode && i.getOpcode() == Opcodes.INVOKEVIRTUAL && ((MethodInsnNode) i).owner.equals("net/minecraft/item/ItemStack")
                         && ((MethodInsnNode) i).desc.equals("(I" + LIVING + ")V")) {
                     m.instructions.insertBefore(i, new VarInsnNode(Opcodes.ALOAD, 2));
-                    m.instructions.set(i, new MethodInsnNode(Opcodes.INVOKESTATIC, COMMON, "wear", "(" + STACK + "I" + LIVING + "Lnet/minecraft/util/DamageSource;)V", false));
+                    m.instructions.set(i, new MethodInsnNode(Opcodes.INVOKESTATIC, COMMON, "wear",
+                            "(" + STACK + "I" + LIVING + "Lnet/minecraft/util/DamageSource;)V", false));
                     n++;
                 }
             }
@@ -332,7 +344,7 @@ public final class EquippablesTransformer implements IClassTransformer {
             for (AbstractInsnNode i = m.instructions.getFirst(); i != null; i = i.getNext()) {
                 AbstractInsnNode next = i.getNext();
                 if (i instanceof MethodInsnNode && ((MethodInsnNode) i).desc.equals("()Lnet/minecraft/item/Item;")
-                        && next instanceof FieldInsnNode && (((FieldInsnNode) next).name.equals("ELYTRA") || ((FieldInsnNode) next).name.equals("field_185160_cR"))
+                        && next instanceof FieldInsnNode && Asm.named(((FieldInsnNode) next).name, "ELYTRA", "field_185160_cR")
                         && i.getPrevious() instanceof VarInsnNode && i.getPrevious().getOpcode() == Opcodes.ALOAD) {
                     InsnList h = new InsnList();
                     h.add(new VarInsnNode(Opcodes.ALOAD, ((VarInsnNode) i.getPrevious()).var));

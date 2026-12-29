@@ -11,7 +11,6 @@ import net.minecraft.util.ResourceLocation;
  * version's pieces are registered with {@code Presentation.core(version)} and apply up to the newest installed
  * version. Since Core 1.5.0 Core also has each version's title panorama and overlay ({@link #panoramas()}), so a pack's
  * Look Version shows the real title screen with no backport installed. Music stays in the backports.
- * {@code docs/CORE_FEEL.md} lists what moved.
  */
 public final class CoreLooks {
 

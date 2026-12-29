@@ -1,5 +1,23 @@
 package com.exiledradio.backportcore.emulated.dialog;
 
+import io.netty.buffer.ByteBuf;
+
+import java.io.File;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.function.BiConsumer;
+
+import javax.annotation.Nullable;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFolders;
 import com.exiledradio.backportcore.datapack.WorldPackSync;
@@ -7,6 +25,7 @@ import com.exiledradio.backportcore.emulated.dialog.client.DialogClient;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.structure.WorldFiles;
+import com.exiledradio.backportcore.util.ResourceIds;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -14,7 +33,6 @@ import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
 import com.google.gson.stream.JsonReader;
 
-import io.netty.buffer.ByteBuf;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.nbt.JsonToNBT;
 import net.minecraft.server.MinecraftServer;
@@ -32,21 +50,6 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
 import net.minecraftforge.fml.relauncher.Side;
-
-import javax.annotation.Nullable;
-import java.io.File;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.io.StringReader;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.TreeSet;
-import java.util.function.BiConsumer;
 
 /**
  * 1.21.6's dialogs: {@code data/<ns>/dialog/<path>.json} from the world's packs and the global ones, shown with
@@ -72,10 +75,9 @@ public final class Dialogs {
     private static SimpleNetworkWrapper channel;
     private static final List<BiConsumer<EntityPlayerMP, Custom>> CUSTOM = new ArrayList<BiConsumer<EntityPlayerMP, Custom>>();
 
-    /** For the self-test: dialogs sent (as the screen, as chat), customs taken. */
-    public static volatile int sentScreen;
-    public static volatile int sentChat;
-    public static volatile int customs;
+    /** Dialogs sent so far: as the screen, and as chat to clients without one. */
+    private static volatile int sentScreen;
+    private static volatile int sentChat;
 
     private Dialogs() {
     }
@@ -135,7 +137,8 @@ public final class Dialogs {
                 continue;
             }
             for (JsonElement v : o.getAsJsonArray("values")) {
-                String s = v.isJsonObject() && v.getAsJsonObject().has("id") ? v.getAsJsonObject().get("id").getAsString() : v.isJsonPrimitive() ? v.getAsString() : null;
+                String s = v.isJsonObject() && v.getAsJsonObject().has("id") ? v.getAsJsonObject().get("id").getAsString()
+                        : v.isJsonPrimitive() ? v.getAsString() : null;
                 if (s == null) {
                     continue;
                 }
@@ -153,8 +156,7 @@ public final class Dialogs {
 
     /** @return {@code ns:path}, {@code minecraft} when it has no namespace (as today's ids read) */
     public static ResourceLocation id(String s) {
-        int colon = s.indexOf(':');
-        return colon < 0 ? new ResourceLocation("minecraft", s) : new ResourceLocation(s.substring(0, colon), s.substring(colon + 1));
+        return ResourceIds.of(s);
     }
 
     @Nullable
@@ -184,10 +186,11 @@ public final class Dialogs {
             reader.setLenient(true);
             e = new JsonParser().parse(reader);
         } catch (Exception json) {
+            // Not JSON: today's command takes SNBT.
             try {
                 e = Texts.nbtToJson(JsonToNBT.getTagFromJson(t), false);
             } catch (Exception snbt) {
-                return null;
+                return null; // neither: the caller says there is no such dialog
             }
         }
         return e != null && e.isJsonObject() ? resolve(e.getAsJsonObject(), DEPTH) : null;
@@ -510,7 +513,6 @@ public final class Dialogs {
 
     /** Server: a custom action came back. */
     public static synchronized void custom(EntityPlayerMP player, Custom message) {
-        customs++;
         if (CUSTOM.isEmpty()) {
             BackportCore.LOGGER.info("Dialog action {} from {}: {}", message.id, player.getName(), message.payload);
             return;
@@ -518,5 +520,15 @@ public final class Dialogs {
         for (BiConsumer<EntityPlayerMP, Custom> l : CUSTOM) {
             l.accept(player, message);
         }
+    }
+
+    /** For Core's self-tests: {@link #sentScreen}. */
+    public static int sentScreenForTests() {
+        return sentScreen;
+    }
+
+    /** For Core's self-tests: {@link #sentChat}. */
+    public static int sentChatForTests() {
+        return sentChat;
     }
 }

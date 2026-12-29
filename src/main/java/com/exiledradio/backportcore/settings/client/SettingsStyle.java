@@ -256,6 +256,7 @@ final class SettingsStyle {
             try {
                 meta = Integer.parseInt(id.substring(at + 1));
             } catch (NumberFormatException ignored) {
+                // not a number after the @: the item without metadata
             }
         }
         Item item = item(name);

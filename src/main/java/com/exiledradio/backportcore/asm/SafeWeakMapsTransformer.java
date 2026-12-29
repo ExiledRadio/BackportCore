@@ -13,7 +13,8 @@ import org.objectweb.asm.tree.TypeInsnNode;
 /**
  * The lists the other backports keep per mob and per chunk, {@code new WeakHashMap}, become Core's {@code SafeWeakMap}:
  * Entity Threading calls their event handlers from many threads at once, and a plain one can lock up the server then.
- * Here rather than in each backport, so that it holds for the versions people already have.
+ * Here rather than in each backport, so that it holds for the versions people already have. It has no patch number:
+ * it changes classes of the family's own mods ({@code com.exiledradio}), none of the game's.
  */
 public final class SafeWeakMapsTransformer implements IClassTransformer {
 

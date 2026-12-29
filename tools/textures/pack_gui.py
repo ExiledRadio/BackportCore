@@ -18,7 +18,6 @@ from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pack_mobs import JAR  # noqa: E402
 
-JAR.setdefault('1.20.1', 'G:/MCDownloads/minecraft-1.20.1/client.jar')
 OLD, NEW = '1.20.1', '1.20.2'
 FORMAT = 18  # 1.20.2
 T = 'assets/minecraft/textures/'

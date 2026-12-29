@@ -8,7 +8,8 @@ import javax.annotation.Nullable;
 
 /**
  * The image work behind {@link ModdedBaseTextures}: another mod's texture drawn on one netherrack (1.12.2's, or 1.14's
- * that the family's own blocks use), redrawn on the one in use. Plain {@code java.awt} images, no game classes. The same idea as Caves &amp; Cliffs Backport's modded
+ * that the family's own blocks use), redrawn on the one in use. Plain {@code java.awt} images, no game classes. The
+ * same idea as Caves &amp; Cliffs Backport's modded
  * deepslate ores (its {@code OrePainter}): the pixels that are the old base become the new base at the same place, and
  * the rest (an ore's specks, grass hanging over the side) keep their colors, the base-colored shading among them moved
  * by the new base's brightness minus the old one's.

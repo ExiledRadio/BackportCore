@@ -350,12 +350,6 @@ public final class Contribution {
     }
 
     /**
-     * This version's creative inventory order: a text file in the backport's assets, one item per line, as
-     * {@code modid:name} or {@code modid:name@meta}, in the order the version lists them (any tab). Every tab is
-     * sorted by it, items not in it keeping their own order after those that are. The newest version with a file
-     * wins.
-     */
-    /**
      * 1.13's command suggestions in the chat box, from this version on: the list of the server's completions above the
      * input as a {@code /} command is typed, with the selected one's rest in grey. {@code autoSuggest} is the version's
      * "Command Suggestions" option (Chat Settings); off, the list shows only on Tab. Register the option with
@@ -372,6 +366,12 @@ public final class Contribution {
         return this;
     }
 
+    /**
+     * This version's creative inventory order: a text file in the backport's assets, one item per line, as
+     * {@code modid:name} or {@code modid:name@meta}, in the order the version lists them (any tab). Every tab is
+     * sorted by it, items not in it keeping their own order after those that are. The newest version with a file
+     * wins.
+     */
     public Contribution creativeOrder(ResourceLocation file) {
         this.creativeOrder = file;
         return this;

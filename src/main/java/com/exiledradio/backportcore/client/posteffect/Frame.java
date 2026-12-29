@@ -25,7 +25,8 @@ import java.util.Map;
 /** What every pass of a frame may read: 26.4's {@code Globals}, the world's depth, a copy of the target drawn on. */
 final class Frame {
 
-    private static final String BLIT = "#version 150\nin vec4 Position;\nout vec2 uv;\nvoid main(){uv=Position.xy;gl_Position=vec4(Position.xy*2.0-1.0,0.0,1.0);}\n";
+    private static final String BLIT = "#version 150\nin vec4 Position;\nout vec2 uv;\n"
+            + "void main(){uv=Position.xy;gl_Position=vec4(Position.xy*2.0-1.0,0.0,1.0);}\n";
     private static final String DEPTH = "#version 150\nuniform sampler2D D;\nin vec2 uv;\nout vec4 c;\nvoid main(){c=vec4(1.0-texture(D,uv).r,0.0,0.0,1.0);}\n";
 
     private Map<String, double[]> values = Collections.emptyMap();
@@ -104,7 +105,8 @@ final class Frame {
         }
         if (this.reverse == null && !this.reverseFailed) {
             List<String> errors = new ArrayList<String>();
-            this.reverse = ShaderProgram.link(GlslSource.of(BLIT), GlslSource.of(DEPTH), Collections.<String, String>emptyMap(), new String[] {"Position"}, errors);
+            this.reverse = ShaderProgram.link(GlslSource.of(BLIT), GlslSource.of(DEPTH), Collections.<String, String>emptyMap(),
+                    new String[] {"Position"}, errors);
             this.reverseFailed = this.reverse == null;
         }
         if (this.reverseFailed) {

@@ -66,7 +66,10 @@ public final class PackEffects {
         }
     }
 
-    /** @return the effect {@code id} of the pack's version as Core has it, for a pack since 1.21.2 that changes a shader of such effects; else 1.12.2's own does */
+    /**
+     * @return the effect {@code id} of the pack's version as Core has it, for a pack since 1.21.2 that changes a shader
+     * of such effects; else 1.12.2's own does
+     */
     @Nullable
     private static Source own(String id) {
         if (!id.startsWith("minecraft:")) {
@@ -87,7 +90,8 @@ public final class PackEffects {
     private static Source read(ResourceLocation file, boolean modern) {
         try (IResource r = ModernPacks.shaderFile(Minecraft.getMinecraft().getResourceManager(), file)) {
             ModernPack view = ModernPacks.viewNamed(r.getResourcePackName());
-            return view == null && modern ? null : new Source(IOUtils.toString(r.getInputStream(), StandardCharsets.UTF_8), view == null ? -1 : view.newestFormat());
+            return view == null && modern ? null
+                    : new Source(IOUtils.toString(r.getInputStream(), StandardCharsets.UTF_8), view == null ? -1 : view.newestFormat());
         } catch (IOException | RuntimeException e) {
             return null;
         }
@@ -111,7 +115,8 @@ public final class PackEffects {
         }
         Set<String> changed = ModernPacks.files("shaders/program/", "");
         for (String f : changed) {
-            Source of = f.startsWith("minecraft:") ? read(new ResourceLocation("minecraft", "shaders/program/" + f.substring("minecraft:".length())), true) : null;
+            Source of = f.startsWith("minecraft:")
+                    ? read(new ResourceLocation("minecraft", "shaders/program/" + f.substring("minecraft:".length())), true) : null;
             if (of == null || of.format > 34 || !menu(id, of.format)) {
                 continue;
             }
@@ -138,7 +143,8 @@ public final class PackEffects {
                 }
             }
             for (ChainFile.Pass p : c.passes) {
-                if (changed.contains(p.vertex.toString().replace(":program/", ":") + ".vsh") || changed.contains(p.fragment.toString().replace(":program/", ":") + ".fsh")) {
+                if (changed.contains(p.vertex.toString().replace(":program/", ":") + ".vsh")
+                        || changed.contains(p.fragment.toString().replace(":program/", ":") + ".fsh")) {
                     return true;
                 }
             }
