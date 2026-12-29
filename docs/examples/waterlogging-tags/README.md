@@ -30,4 +30,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - These two tags are Core's own. In newer Minecraft each block decides in code. [More about waterlogging](../../WATERLOGGING.md).
 
 ---
-Tested on Backport Core 1.9.2. [All examples](../README.md)
+Tested on Backport Core 1.9.5. [All examples](../README.md)

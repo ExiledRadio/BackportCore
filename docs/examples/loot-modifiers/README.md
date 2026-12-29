@@ -41,4 +41,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - Newer Minecraft has no loot modifiers. These are Core's, close to those of Forge and NeoForge, and need no list file.
 
 ---
-Tested on Backport Core 1.9.2. [All examples](../README.md)
+Tested on Backport Core 1.9.5. [All examples](../README.md)

@@ -51,4 +51,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - Use today's item names (`minecraft:oak_planks`, not `minecraft:planks`).
 
 ---
-Tested on Backport Core 1.9.2 with Village & Pillage Backport 2.11.1. [All examples](../README.md)
+Tested on Backport Core 1.9.5 with Village & Pillage Backport 2.11.2. [All examples](../README.md)

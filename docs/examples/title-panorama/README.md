@@ -32,4 +32,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - In newer Minecraft you need a resource pack for this. Here a folder in `config` is enough, which suits a modpack.
 
 ---
-Tested on Backport Core 1.9.2. [All examples](../README.md)
+Tested on Backport Core 1.9.5. [All examples](../README.md)

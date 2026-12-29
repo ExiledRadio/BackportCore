@@ -44,4 +44,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - The template must be an item that exists and isn't another pattern's template.
 
 ---
-Tested on Backport Core 1.9.2 with Trails & Tales Backport 1.3.0. [All examples](../README.md)
+Tested on Backport Core 1.9.5 with Trails & Tales Backport 1.3.1. [All examples](../README.md)

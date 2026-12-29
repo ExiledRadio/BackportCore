@@ -16,7 +16,7 @@ On a server, only the server needs it.
 
 ## See that it works
 
-- Green text says "My Functions loaded" when the world opens.
+- `/reload` shows green text: "My Functions loaded". The same function runs when the world opens, before anybody has joined to read it.
 - `/trigger myf.kit` gives the kit, once per player.
 - Jump ten times for a short speed boost.
 - `/function myfunctions:countdown`
@@ -40,4 +40,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - [Which commands work](../../DATA_PACKS.md).
 
 ---
-Tested on Backport Core 1.9.2. [All examples](../README.md)
+Tested on Backport Core 1.9.5. [All examples](../README.md)

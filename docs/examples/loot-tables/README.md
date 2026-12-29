@@ -39,4 +39,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - 1.12.2 has no block tables of its own. Core uses yours in place of the block's normal drops.
 
 ---
-Tested on Backport Core 1.9.2. [All examples](../README.md)
+Tested on Backport Core 1.9.5. [All examples](../README.md)

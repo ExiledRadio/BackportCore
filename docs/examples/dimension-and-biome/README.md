@@ -19,7 +19,7 @@ On a server, the `config` folder goes in the server's folder. Players still need
 ## See that it works
 
 - `/modern execute in myworlds:meadow run tp @s 0 120 0` takes you to the dimension.
-- Create New World > More World Options > World Type: Plum Meadow.
+- Create New World > World > World Type: Plum Meadow. (With the look of 1.19.3 or older: More World Options > World Type.)
 
 ## Make it your own
 
@@ -43,4 +43,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - `minecraft/tags/worldgen/world_preset/normal.json` puts the world type in the list, as today.
 
 ---
-Tested on Backport Core 1.9.2. [All examples](../README.md)
+Tested on Backport Core 1.9.5. [All examples](../README.md)

@@ -34,4 +34,4 @@ After you change a file, press F3 + T.
 - Needs a graphics driver with OpenGL 3.2 (GLSL 1.50) for shaders written like this. Core translates them for older ones.
 
 ---
-Tested on Backport Core 1.9.2. [All examples](../README.md)
+Tested on Backport Core 1.9.5. [All examples](../README.md)

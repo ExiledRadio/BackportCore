@@ -35,4 +35,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - The disc is paper with other components, as a pack can't add a whole new item.
 
 ---
-Tested on Backport Core 1.9.2. [All examples](../README.md)
+Tested on Backport Core 1.9.5. [All examples](../README.md)

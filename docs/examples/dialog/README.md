@@ -35,4 +35,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - Commands in buttons use 1.12.2's syntax and run as the player.
 
 ---
-Tested on Backport Core 1.9.2. [All examples](../README.md)
+Tested on Backport Core 1.9.5. [All examples](../README.md)

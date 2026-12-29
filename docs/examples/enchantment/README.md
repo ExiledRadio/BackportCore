@@ -38,4 +38,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - Effects 1.12.2 has no place for, such as crossbow charge time, are skipped and named in `logs/debug.log`.
 
 ---
-Tested on Backport Core 1.9.2. [All examples](../README.md)
+Tested on Backport Core 1.9.5. [All examples](../README.md)

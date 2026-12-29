@@ -50,4 +50,4 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 - When you rename the pack, change the names in the jigsaw blocks too and save the pieces again.
 
 ---
-Tested on Backport Core 1.9.2. [All examples](../README.md)
+Tested on Backport Core 1.9.5. [All examples](../README.md)
