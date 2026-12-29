@@ -187,76 +187,20 @@ public final class TeamCommand extends CommandBase {
         String value = args[3];
         ITextComponent name = formatted(team);
         switch (option) {
-            case "collisionRule": {
-                one(args, sender);
-                Team.CollisionRule rule = Team.CollisionRule.getByName(value);
-                if (rule == null) {
-                    throw new WrongUsageException(getUsage(sender));
-                }
-                if (team.getCollisionRule() == rule) {
-                    throw new CommandException("commands.team.option.collisionRule.unchanged");
-                }
-                team.setCollisionRule(rule);
-                done(sender, 0, "commands.team.option.collisionRule.success", formatted(team), new TextComponentTranslation("team.collision." + rule.name));
+            case "collisionRule":
+                collisionRule(sender, team, args, value);
                 return;
-            }
             case "nametagVisibility":
-            case "deathMessageVisibility": {
-                one(args, sender);
-                Team.EnumVisible visible = Team.EnumVisible.getByName(value);
-                if (visible == null) {
-                    throw new WrongUsageException(getUsage(sender));
-                }
-                boolean tags = "nametagVisibility".equals(option);
-                if ((tags ? team.getNameTagVisibility() : team.getDeathMessageVisibility()) == visible) {
-                    throw new CommandException("commands.team.option." + option + ".unchanged");
-                }
-                if (tags) {
-                    team.setNameTagVisibility(visible);
-                } else {
-                    team.setDeathMessageVisibility(visible);
-                }
-                done(sender, 0, "commands.team.option." + option + ".success", formatted(team), new TextComponentTranslation("team.visibility." + visible.internalName));
+            case "deathMessageVisibility":
+                visibility(sender, team, args, option, value);
                 return;
-            }
-            case "color": {
-                one(args, sender);
-                if ("reset".equals(value)) {
-                    if (team.getColor() == TextFormatting.RESET) {
-                        throw new CommandException("commands.team.option.color.unchanged");
-                    }
-                    team.setColor(TextFormatting.RESET);
-                    done(sender, 0, "commands.team.option.color.clear.success", formatted(team));
-                    return;
-                }
-                TextFormatting color = TextFormatting.getValueByName(value);
-                if (color == null || !color.isColor()) {
-                    throw new CommandException("argument.color.invalid", value);
-                }
-                if (team.getColor() == color) {
-                    throw new CommandException("commands.team.option.color.unchanged");
-                }
-                team.setColor(color);
-                done(sender, 0, "commands.team.option.color.success", formatted(team), value);
+            case "color":
+                color(sender, team, args, value);
                 return;
-            }
             case "friendlyFire":
-            case "seeFriendlyInvisibles": {
-                one(args, sender);
-                boolean allowed = Args.boolArg(value);
-                boolean fire = "friendlyFire".equals(option);
-                String base = fire ? "commands.team.option.friendlyfire." : "commands.team.option.seeFriendlyInvisibles.";
-                if ((fire ? team.getAllowFriendlyFire() : team.getSeeFriendlyInvisiblesEnabled()) == allowed) {
-                    throw new CommandException(base + (allowed ? "alreadyEnabled" : "alreadyDisabled"));
-                }
-                if (fire) {
-                    team.setAllowFriendlyFire(allowed);
-                } else {
-                    team.setSeeFriendlyInvisiblesEnabled(allowed);
-                }
-                done(sender, 0, base + (allowed ? "enabled" : "disabled"), formatted(team));
+            case "seeFriendlyInvisibles":
+                friendly(sender, team, args, option, value);
                 return;
-            }
             case "displayName": {
                 String display = text(args, 3, 32, "commands.scoreboard.teams.add.displayTooLong");
                 if (team.getDisplayName().equals(display)) {
@@ -282,6 +226,78 @@ public final class TeamCommand extends CommandBase {
             default:
                 throw new WrongUsageException(getUsage(sender));
         }
+    }
+
+    /** Whom the members push. */
+    private void collisionRule(ICommandSender sender, ScorePlayerTeam team, String[] args, String value) throws CommandException {
+        one(args, sender);
+        Team.CollisionRule rule = Team.CollisionRule.getByName(value);
+        if (rule == null) {
+            throw new WrongUsageException(getUsage(sender));
+        }
+        if (team.getCollisionRule() == rule) {
+            throw new CommandException("commands.team.option.collisionRule.unchanged");
+        }
+        team.setCollisionRule(rule);
+        done(sender, 0, "commands.team.option.collisionRule.success", formatted(team), new TextComponentTranslation("team.collision." + rule.name));
+    }
+
+    /** Who sees name tags or death messages. */
+    private void visibility(ICommandSender sender, ScorePlayerTeam team, String[] args, String option, String value) throws CommandException {
+        one(args, sender);
+        Team.EnumVisible visible = Team.EnumVisible.getByName(value);
+        if (visible == null) {
+            throw new WrongUsageException(getUsage(sender));
+        }
+        boolean tags = "nametagVisibility".equals(option);
+        if ((tags ? team.getNameTagVisibility() : team.getDeathMessageVisibility()) == visible) {
+            throw new CommandException("commands.team.option." + option + ".unchanged");
+        }
+        if (tags) {
+            team.setNameTagVisibility(visible);
+        } else {
+            team.setDeathMessageVisibility(visible);
+        }
+        done(sender, 0, "commands.team.option." + option + ".success", formatted(team), new TextComponentTranslation("team.visibility." + visible.internalName));
+    }
+
+    /** The color, or {@code reset} for none. */
+    private void color(ICommandSender sender, ScorePlayerTeam team, String[] args, String value) throws CommandException {
+        one(args, sender);
+        if ("reset".equals(value)) {
+            if (team.getColor() == TextFormatting.RESET) {
+                throw new CommandException("commands.team.option.color.unchanged");
+            }
+            team.setColor(TextFormatting.RESET);
+            done(sender, 0, "commands.team.option.color.clear.success", formatted(team));
+            return;
+        }
+        TextFormatting color = TextFormatting.getValueByName(value);
+        if (color == null || !color.isColor()) {
+            throw new CommandException("argument.color.invalid", value);
+        }
+        if (team.getColor() == color) {
+            throw new CommandException("commands.team.option.color.unchanged");
+        }
+        team.setColor(color);
+        done(sender, 0, "commands.team.option.color.success", formatted(team), value);
+    }
+
+    /** Whether members hurt each other, or see each other invisible. */
+    private void friendly(ICommandSender sender, ScorePlayerTeam team, String[] args, String option, String value) throws CommandException {
+        one(args, sender);
+        boolean allowed = Args.boolArg(value);
+        boolean fire = "friendlyFire".equals(option);
+        String base = fire ? "commands.team.option.friendlyfire." : "commands.team.option.seeFriendlyInvisibles.";
+        if ((fire ? team.getAllowFriendlyFire() : team.getSeeFriendlyInvisiblesEnabled()) == allowed) {
+            throw new CommandException(base + (allowed ? "alreadyEnabled" : "alreadyDisabled"));
+        }
+        if (fire) {
+            team.setAllowFriendlyFire(allowed);
+        } else {
+            team.setSeeFriendlyInvisiblesEnabled(allowed);
+        }
+        done(sender, 0, base + (allowed ? "enabled" : "disabled"), formatted(team));
     }
 
     private void one(String[] args, ICommandSender sender) throws CommandException {

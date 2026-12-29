@@ -318,6 +318,39 @@ public final class EntityNbt {
         if (modern.hasKey("VillagerData", 10)) {
             ModernNbt.legacyVillager(modern.getCompoundTag("VillagerData"), out);
         }
+        oldAttributesToLegacy(out);
+        if (modern.hasKey("data", 10)) {
+            NBTTagCompound forge = out.getCompoundTag("ForgeData");
+            forge.setTag(DATA, modern.getCompoundTag("data").copy());
+            out.setTag("ForgeData", forge);
+        }
+        if (modern.hasKey("CustomName")) {
+            NBTBase n = modern.getTag("CustomName");
+            out.setString("CustomName", Texts.legacyText(n)); // its colors kept, as 1.12.2 shows them in a name
+        }
+        effectsToLegacy(modern, out);
+        if (modern.hasKey("Passengers", 9)) {
+            NBTTagList riders = modern.getTagList("Passengers", 10);
+            NBTTagList legacy = new NBTTagList();
+            for (int i = 0; i < riders.tagCount(); i++) {
+                legacy.appendTag(toLegacyMob(riders.getCompoundTagAt(i)));
+            }
+            out.setTag("Passengers", legacy);
+        }
+        equipmentToLegacy(modern, out);
+        if (modern.hasKey("drop_chances", 10)) {
+            NBTTagCompound chances = modern.getCompoundTag("drop_chances");
+            out.removeTag("drop_chances");
+            out.setTag("ArmorDropChances", chances(chances, "feet", "legs", "chest", "head"));
+            out.setTag("HandDropChances", chances(chances, "mainhand", "offhand"));
+        }
+        attributesToLegacy(modern, out);
+        EntityFields.toLegacy(modern, out);
+        return out;
+    }
+
+    /** {@code Attributes} as 1.16 to 1.20 wrote them. */
+    private static void oldAttributesToLegacy(NBTTagCompound out) {
         if (out.hasKey("Attributes", 9)) {
             // 1.16 to 1.20's list: 1.12.2's shape with today's names (minecraft:generic.movement_speed).
             NBTTagList list = out.getTagList("Attributes", 10);
@@ -339,15 +372,10 @@ public final class EntityNbt {
                 }
             }
         }
-        if (modern.hasKey("data", 10)) {
-            NBTTagCompound forge = out.getCompoundTag("ForgeData");
-            forge.setTag(DATA, modern.getCompoundTag("data").copy());
-            out.setTag("ForgeData", forge);
-        }
-        if (modern.hasKey("CustomName")) {
-            NBTBase n = modern.getTag("CustomName");
-            out.setString("CustomName", Texts.legacyText(n)); // its colors kept, as 1.12.2 shows them in a name
-        }
+    }
+
+    /** {@code active_effects}. */
+    private static void effectsToLegacy(NBTTagCompound modern, NBTTagCompound out) {
         if (modern.hasKey("active_effects", 9)) {
             NBTTagList effects = modern.getTagList("active_effects", 10);
             NBTTagList legacy = new NBTTagList();
@@ -369,14 +397,10 @@ public final class EntityNbt {
             out.removeTag("active_effects");
             out.setTag("ActiveEffects", legacy);
         }
-        if (modern.hasKey("Passengers", 9)) {
-            NBTTagList riders = modern.getTagList("Passengers", 10);
-            NBTTagList legacy = new NBTTagList();
-            for (int i = 0; i < riders.tagCount(); i++) {
-                legacy.appendTag(toLegacyMob(riders.getCompoundTagAt(i)));
-            }
-            out.setTag("Passengers", legacy);
-        }
+    }
+
+    /** {@code equipment} as armor and hand items. */
+    private static void equipmentToLegacy(NBTTagCompound modern, NBTTagCompound out) {
         if (modern.hasKey("equipment", 10)) {
             NBTTagCompound worn = modern.getCompoundTag("equipment").copy();
             for (String slot : worn.getKeySet()) {
@@ -397,12 +421,10 @@ public final class EntityNbt {
             out.setTag("ArmorItems", armor);
             out.setTag("HandItems", hands);
         }
-        if (modern.hasKey("drop_chances", 10)) {
-            NBTTagCompound chances = modern.getCompoundTag("drop_chances");
-            out.removeTag("drop_chances");
-            out.setTag("ArmorDropChances", chances(chances, "feet", "legs", "chest", "head"));
-            out.setTag("HandDropChances", chances(chances, "mainhand", "offhand"));
-        }
+    }
+
+    /** {@code attributes} as today writes them. */
+    private static void attributesToLegacy(NBTTagCompound modern, NBTTagCompound out) {
         if (modern.hasKey("attributes", 9)) {
             NBTTagList list = modern.getTagList("attributes", 10);
             NBTTagList legacy = new NBTTagList();
@@ -423,8 +445,6 @@ public final class EntityNbt {
             out.removeTag("attributes");
             out.setTag("Attributes", legacy);
         }
-        EntityFields.toLegacy(modern, out);
-        return out;
     }
 
     /** Today's {@code drop_chances} by slot as 1.12.2's list; a slot it leaves out keeps 0.085. */

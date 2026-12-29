@@ -532,13 +532,7 @@ public final class StructureLocate {
             if (!FlatWorlds.structureId(world, key)) {
                 return null;
             }
-            List<String> allowed = new ArrayList<String>();
-            for (String id : wanted) {
-                if (FlatWorlds.structureId(world, id)) {
-                    allowed.add(id);
-                }
-            }
-            wanted = allowed;
+            wanted = inPreset(world, wanted);
         }
 
         // What a data pack's dimension builds itself is where its generator says.
@@ -555,21 +549,7 @@ public final class StructureLocate {
 
         Map<SetEntry, Set<String>> bySet = new LinkedHashMap<SetEntry, Set<String>>();
         List<String> byFinder = new ArrayList<String>();
-        synchronized (StructureLocate.class) {
-            for (String id : wanted) {
-                SetEntry set = SET_OF.get(id);
-                if (set != null) {
-                    Set<String> ids = bySet.get(set);
-                    if (ids == null) {
-                        ids = new LinkedHashSet<String>();
-                        bySet.put(set, ids);
-                    }
-                    ids.add(id);
-                } else if (FINDERS.containsKey(id)) {
-                    byFinder.add(id);
-                }
-            }
-        }
+        bySetOrFinder(wanted, bySet, byFinder);
 
         Unavailable why = null;
         for (Map.Entry<SetEntry, Set<String>> e : bySet.entrySet()) {
@@ -645,6 +625,34 @@ public final class StructureLocate {
             throw why;
         }
         return null;
+    }
+
+    /** Sorts ids by how they are found: with the grid of their set, or by a finder of their own. */
+    private static synchronized void bySetOrFinder(Collection<String> wanted, Map<SetEntry, Set<String>> bySet, List<String> byFinder) {
+        for (String id : wanted) {
+            SetEntry set = SET_OF.get(id);
+            if (set != null) {
+                Set<String> ids = bySet.get(set);
+                if (ids == null) {
+                    ids = new LinkedHashSet<String>();
+                    bySet.put(set, ids);
+                }
+                ids.add(id);
+            } else if (FINDERS.containsKey(id)) {
+                byFinder.add(id);
+            }
+        }
+    }
+
+    /** The ids a superflat world's preset lists. */
+    private static Collection<String> inPreset(WorldServer world, Collection<String> wanted) {
+        List<String> allowed = new ArrayList<String>();
+        for (String id : wanted) {
+            if (FlatWorlds.structureId(world, id)) {
+                allowed.add(id);
+            }
+        }
+        return allowed;
     }
 
     @Nullable

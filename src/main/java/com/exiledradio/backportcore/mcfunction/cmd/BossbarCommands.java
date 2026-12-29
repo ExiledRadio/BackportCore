@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.mcfunction.cmd;
 import com.exiledradio.backportcore.brigadier.CommandDispatcher;
 import com.exiledradio.backportcore.brigadier.arguments.BoolArgumentType;
 import com.exiledradio.backportcore.brigadier.arguments.IntegerArgumentType;
+import com.exiledradio.backportcore.brigadier.builder.LiteralArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.context.CommandContext;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
 import com.exiledradio.backportcore.brigadier.exceptions.DynamicCommandExceptionType;
@@ -281,127 +282,152 @@ public final class BossbarCommands {
     public static void register(CommandDispatcher<Source> d) {
         ExecuteCommands.bossbars = BossbarCommands::store;
         d.register(literal("bossbar").requires(level(2))
-                .then(literal("add").then(argument("id", Ids.id()).then(argument("name", Texts.component()).executes(ctx -> {
-                    ResourceLocation id = Ids.id(ctx, "id");
-                    Data data = data(ctx.getSource().server);
-                    if (data.bars.containsKey(id)) {
-                        throw EXISTS.create(id);
-                    }
-                    JsonElement json = Texts.component(ctx, "name");
-                    Bar b = new Bar(id, json.toString(), Texts.resolve(json, ctx.getSource(), null));
-                    data.bars.put(id, b);
-                    data.markDirty();
-                    ctx.getSource().success(msg("Created custom bossbar %s", display(b)), true);
-                    return data.bars.size();
-                }))))
-                .then(literal("remove").then(argument("id", Ids.id()).executes(ctx -> {
+                .then(addBar())
+                .then(removeBar())
+                .then(listBars())
+                .then(getValues())
+                .then(setValues()));
+    }
+
+    /** {@code add}: a new bar. */
+    private static LiteralArgumentBuilder<Source> addBar() {
+        return literal("add").then(argument("id", Ids.id()).then(argument("name", Texts.component()).executes(ctx -> {
+            ResourceLocation id = Ids.id(ctx, "id");
+            Data data = data(ctx.getSource().server);
+            if (data.bars.containsKey(id)) {
+                throw EXISTS.create(id);
+            }
+            JsonElement json = Texts.component(ctx, "name");
+            Bar b = new Bar(id, json.toString(), Texts.resolve(json, ctx.getSource(), null));
+            data.bars.put(id, b);
+            data.markDirty();
+            ctx.getSource().success(msg("Created custom bossbar %s", display(b)), true);
+            return data.bars.size();
+        })));
+    }
+
+    /** {@code remove}. */
+    private static LiteralArgumentBuilder<Source> removeBar() {
+        return literal("remove").then(argument("id", Ids.id()).executes(ctx -> {
+            Bar b = bar(ctx);
+            Data data = data(ctx.getSource().server);
+            for (EntityPlayerMP p : new ArrayList<EntityPlayerMP>(b.info.getPlayers())) {
+                b.info.removePlayer(p);
+            }
+            data.bars.remove(b.id);
+            data.markDirty();
+            ctx.getSource().success(msg("Removed custom bossbar %s", display(b)), true);
+            return data.bars.size();
+        }));
+    }
+
+    /** {@code list}: the bars there are. */
+    private static LiteralArgumentBuilder<Source> listBars() {
+        return literal("list").executes(ctx -> {
+            Collection<Bar> bars = data(ctx.getSource().server).bars.values();
+            if (bars.isEmpty()) {
+                ctx.getSource().success(new TextComponentString("There are no custom bossbars active"), false);
+            } else {
+                List<String> names = new ArrayList<String>();
+                for (Bar b : bars) {
+                    names.add(display(b));
+                }
+                ctx.getSource().success(msg("There are %s custom bossbar(s) active: %s", bars.size(), String.join(", ", names)), false);
+            }
+            return bars.size();
+        });
+    }
+
+    /** {@code get}: one value of a bar. */
+    private static LiteralArgumentBuilder<Source> getValues() {
+        return literal("get").then(argument("id", Ids.id())
+                .then(literal("value").executes(ctx -> {
                     Bar b = bar(ctx);
-                    Data data = data(ctx.getSource().server);
-                    for (EntityPlayerMP p : new ArrayList<EntityPlayerMP>(b.info.getPlayers())) {
-                        b.info.removePlayer(p);
-                    }
-                    data.bars.remove(b.id);
-                    data.markDirty();
-                    ctx.getSource().success(msg("Removed custom bossbar %s", display(b)), true);
-                    return data.bars.size();
-                })))
-                .then(literal("list").executes(ctx -> {
-                    Collection<Bar> bars = data(ctx.getSource().server).bars.values();
-                    if (bars.isEmpty()) {
-                        ctx.getSource().success(new TextComponentString("There are no custom bossbars active"), false);
-                    } else {
-                        List<String> names = new ArrayList<String>();
-                        for (Bar b : bars) {
-                            names.add(display(b));
-                        }
-                        ctx.getSource().success(msg("There are %s custom bossbar(s) active: %s", bars.size(), String.join(", ", names)), false);
-                    }
-                    return bars.size();
+                    ctx.getSource().success(msg("Custom bossbar %s has a value of %s", display(b), b.value), false);
+                    return b.value;
                 }))
-                .then(literal("get").then(argument("id", Ids.id())
-                        .then(literal("value").executes(ctx -> {
-                            Bar b = bar(ctx);
-                            ctx.getSource().success(msg("Custom bossbar %s has a value of %s", display(b), b.value), false);
-                            return b.value;
-                        }))
-                        .then(literal("max").executes(ctx -> {
-                            Bar b = bar(ctx);
-                            ctx.getSource().success(msg("Custom bossbar %s has a maximum of %s", display(b), b.max), false);
-                            return b.max;
-                        }))
-                        .then(literal("visible").executes(ctx -> {
-                            Bar b = bar(ctx);
-                            ctx.getSource().success(msg(b.visible ? "Custom bossbar %s is currently shown" : "Custom bossbar %s is currently hidden", display(b)), false);
-                            return b.visible ? 1 : 0;
-                        }))
-                        .then(literal("players").executes(ctx -> {
-                            Bar b = bar(ctx);
-                            int n = b.info.getPlayers().size();
-                            ctx.getSource().success(msg("Custom bossbar %s has %s player(s) currently online", display(b), n), false);
-                            return n;
-                        }))))
-                .then(literal("set").then(argument("id", Ids.id())
-                        .then(literal("name").then(argument("name", Texts.component()).executes(ctx -> changed(ctx, (c, b) -> {
-                            JsonElement json = Texts.component(c, "name");
-                            b.nameJson = json.toString();
-                            b.info.setName(Texts.resolve(json, c.getSource(), null));
-                            c.getSource().success(msg("Custom bossbar %s has been renamed", display(b)), true);
+                .then(literal("max").executes(ctx -> {
+                    Bar b = bar(ctx);
+                    ctx.getSource().success(msg("Custom bossbar %s has a maximum of %s", display(b), b.max), false);
+                    return b.max;
+                }))
+                .then(literal("visible").executes(ctx -> {
+                    Bar b = bar(ctx);
+                    ctx.getSource().success(msg(b.visible ? "Custom bossbar %s is currently shown" : "Custom bossbar %s is currently hidden", display(b)), false);
+                    return b.visible ? 1 : 0;
+                }))
+                .then(literal("players").executes(ctx -> {
+                    Bar b = bar(ctx);
+                    int n = b.info.getPlayers().size();
+                    ctx.getSource().success(msg("Custom bossbar %s has %s player(s) currently online", display(b), n), false);
+                    return n;
+                })));
+    }
+
+    /** {@code set}: changes one value of a bar. */
+    private static LiteralArgumentBuilder<Source> setValues() {
+        return literal("set").then(argument("id", Ids.id())
+                .then(literal("name").then(argument("name", Texts.component()).executes(ctx -> changed(ctx, (c, b) -> {
+                    JsonElement json = Texts.component(c, "name");
+                    b.nameJson = json.toString();
+                    b.info.setName(Texts.resolve(json, c.getSource(), null));
+                    c.getSource().success(msg("Custom bossbar %s has been renamed", display(b)), true);
+                    return 0;
+                }))))
+                .then(literal("color").then(argument("color", Misc.word("color", "blue", "green", "pink", "purple", "red", "white", "yellow"))
+                        .executes(ctx -> changed(ctx, (c, b) -> {
+                            BossInfo.Color col = color(c.getArgument("color", String.class));
+                            if (b.info.getColor() == col) {
+                                throw Errors.simple("Nothing changed. That's already the color of this bossbar").create();
+                            }
+                            b.info.setColor(col);
+                            c.getSource().success(msg("Custom bossbar %s has changed color", display(b)), true);
                             return 0;
                         }))))
-                        .then(literal("color").then(argument("color", Misc.word("color", "blue", "green", "pink", "purple", "red", "white", "yellow"))
-                                .executes(ctx -> changed(ctx, (c, b) -> {
-                                    BossInfo.Color col = color(c.getArgument("color", String.class));
-                                    if (b.info.getColor() == col) {
-                                        throw Errors.simple("Nothing changed. That's already the color of this bossbar").create();
-                                    }
-                                    b.info.setColor(col);
-                                    c.getSource().success(msg("Custom bossbar %s has changed color", display(b)), true);
-                                    return 0;
-                                }))))
-                        .then(literal("style").then(argument("style", Misc.word("style", "notched_6", "notched_10", "notched_12", "notched_20", "progress"))
-                                .executes(ctx -> changed(ctx, (c, b) -> {
-                                    BossInfo.Overlay o = overlay(c.getArgument("style", String.class));
-                                    if (b.info.getOverlay() == o) {
-                                        throw Errors.simple("Nothing changed. That's already the style of this bossbar").create();
-                                    }
-                                    b.info.setOverlay(o);
-                                    c.getSource().success(msg("Custom bossbar %s has changed style", display(b)), true);
-                                    return 0;
-                                }))))
-                        .then(literal("value").then(argument("value", IntegerArgumentType.integer(0)).executes(ctx -> changed(ctx, (c, b) -> {
-                            int v = IntegerArgumentType.getInteger(c, "value");
-                            if (b.value == v) {
-                                throw UNCHANGED.create();
+                .then(literal("style").then(argument("style", Misc.word("style", "notched_6", "notched_10", "notched_12", "notched_20", "progress"))
+                        .executes(ctx -> changed(ctx, (c, b) -> {
+                            BossInfo.Overlay o = overlay(c.getArgument("style", String.class));
+                            if (b.info.getOverlay() == o) {
+                                throw Errors.simple("Nothing changed. That's already the style of this bossbar").create();
                             }
-                            b.value = v;
-                            b.update();
-                            c.getSource().success(msg("Custom bossbar %s has changed value to %s", display(b), v), true);
-                            return v;
-                        }))))
-                        .then(literal("max").then(argument("max", IntegerArgumentType.integer(1)).executes(ctx -> changed(ctx, (c, b) -> {
-                            int v = IntegerArgumentType.getInteger(c, "max");
-                            if (b.max == v) {
-                                throw Errors.simple("Nothing changed. That's already the max of this bossbar").create();
-                            }
-                            b.max = v;
-                            b.update();
-                            c.getSource().success(msg("Custom bossbar %s has changed maximum to %s", display(b), v), true);
-                            return v;
-                        }))))
-                        .then(literal("visible").then(argument("visible", BoolArgumentType.bool()).executes(ctx -> changed(ctx, (c, b) -> {
-                            boolean v = BoolArgumentType.getBool(c, "visible");
-                            if (b.visible == v) {
-                                throw Errors.simple(v ? "Nothing changed. The bossbar is already visible" : "Nothing changed. The bossbar is already hidden").create();
-                            }
-                            b.visible = v;
-                            b.info.setVisible(v);
-                            c.getSource().success(msg(v ? "Custom bossbar %s is now visible" : "Custom bossbar %s is now hidden", display(b)), true);
+                            b.info.setOverlay(o);
+                            c.getSource().success(msg("Custom bossbar %s has changed style", display(b)), true);
                             return 0;
                         }))))
-                        .then(literal("players")
-                                .executes(ctx -> changed(ctx, (c, b) -> players(c, b, new ArrayList<EntityPlayerMP>())))
-                                .then(argument("targets", EntityArg.players()).executes(ctx -> changed(ctx, (c, b) ->
-                                        players(c, b, new ArrayList<EntityPlayerMP>(EntityArg.players(c, "targets"))))))))));
+                .then(literal("value").then(argument("value", IntegerArgumentType.integer(0)).executes(ctx -> changed(ctx, (c, b) -> {
+                    int v = IntegerArgumentType.getInteger(c, "value");
+                    if (b.value == v) {
+                        throw UNCHANGED.create();
+                    }
+                    b.value = v;
+                    b.update();
+                    c.getSource().success(msg("Custom bossbar %s has changed value to %s", display(b), v), true);
+                    return v;
+                }))))
+                .then(literal("max").then(argument("max", IntegerArgumentType.integer(1)).executes(ctx -> changed(ctx, (c, b) -> {
+                    int v = IntegerArgumentType.getInteger(c, "max");
+                    if (b.max == v) {
+                        throw Errors.simple("Nothing changed. That's already the max of this bossbar").create();
+                    }
+                    b.max = v;
+                    b.update();
+                    c.getSource().success(msg("Custom bossbar %s has changed maximum to %s", display(b), v), true);
+                    return v;
+                }))))
+                .then(literal("visible").then(argument("visible", BoolArgumentType.bool()).executes(ctx -> changed(ctx, (c, b) -> {
+                    boolean v = BoolArgumentType.getBool(c, "visible");
+                    if (b.visible == v) {
+                        throw Errors.simple(v ? "Nothing changed. The bossbar is already visible" : "Nothing changed. The bossbar is already hidden").create();
+                    }
+                    b.visible = v;
+                    b.info.setVisible(v);
+                    c.getSource().success(msg(v ? "Custom bossbar %s is now visible" : "Custom bossbar %s is now hidden", display(b)), true);
+                    return 0;
+                }))))
+                .then(literal("players")
+                        .executes(ctx -> changed(ctx, (c, b) -> players(c, b, new ArrayList<EntityPlayerMP>())))
+                        .then(argument("targets", EntityArg.players()).executes(ctx -> changed(ctx, (c, b) ->
+                                players(c, b, new ArrayList<EntityPlayerMP>(EntityArg.players(c, "targets"))))))));
     }
 
     private static int players(CommandContext<Source> c, Bar b, List<EntityPlayerMP> want) throws CommandSyntaxException {

@@ -356,15 +356,9 @@ public final class Selector {
                         || name.equals(TextFormatting.getTextWithoutFormattingCodes(e.getName()))) != not);
                 break;
             }
-            case "distance": {
-                Range range = Range.read(r, false);
-                if (range.min != null && range.min < 0 || range.max != null && range.max < 0) {
-                    r.setCursor(start);
-                    throw Errors.simple("Distance cannot be negative").createWithContext(r);
-                }
-                distance = range;
+            case "distance":
+                distanceOption(r, start);
                 break;
-            }
             case "level": {
                 Range range = Range.read(r, true);
                 includesEntities = false;
@@ -402,89 +396,21 @@ public final class Selector {
                 tests.add(e -> rotationIn(range, e.rotationYaw));
                 break;
             }
-            case "limit": {
-                int at = r.getCursor();
-                int n = r.readInt();
-                if (n < 1) {
-                    r.setCursor(at);
-                    throw Errors.simple("Limit must be at least 1").createWithContext(r);
-                }
-                limit = n;
-                limitGiven = true;
+            case "limit":
+                limitOption(r);
                 break;
-            }
-            case "sort": {
-                int at = r.getCursor();
-                String s = r.readUnquotedString();
-                try {
-                    sort = Sort.valueOf(s.toUpperCase(Locale.ROOT));
-                } catch (IllegalArgumentException e) {
-                    r.setCursor(at);
-                    throw Errors.dynamic("Invalid or unknown sort type '%s'").createWithContext(r, s);
-                }
-                sortGiven = true;
+            case "sort":
+                sortOption(r);
                 break;
-            }
-            case "gamemode": {
-                boolean not = negated(r);
-                int at = r.getCursor();
-                String s = r.readUnquotedString();
-                GameType g = gameMode(s);
-                if (g == null) {
-                    r.setCursor(at);
-                    throw Errors.dynamic("Invalid or unknown game mode '%s'").createWithContext(r, s);
-                }
-                includesEntities = false;
-                tests.add(e -> e instanceof EntityPlayerMP && (((EntityPlayerMP) e).interactionManager.getGameType() == g) != not);
+            case "gamemode":
+                gamemodeOption(r);
                 break;
-            }
-            case "team": {
-                boolean not = negated(r);
-                String team = r.readUnquotedString();
-                tests.add(e -> {
-                    Team t = e.getTeam();
-                    boolean in = team.isEmpty() ? t == null : Teams.is(t, team);
-                    return in != not;
-                });
+            case "team":
+                teamOption(r);
                 break;
-            }
-            case "type": {
-                boolean not = negated(r);
-                int at = r.getCursor();
-                Ids.Tagged type = Ids.readTagged(r);
-                if (type.tag) {
-                    String tag = type.id.toString();
-                    tests.add(e -> Tags.entityType(tag).contains(e) != not);
-                } else if ("minecraft:player".equals(type.id.toString())) {
-                    if (!not) {
-                        includesEntities = false;
-                        typeGiven = true;
-                    }
-                    tests.add(e -> e instanceof EntityPlayer != not);
-                } else {
-                    EntityEntry entry = EntityTypeTag.legacy(type.id.toString());
-                    if (entry == null) {
-                        // Today's game fails on a type it does not know; 1.12.2 lacking it means nothing matches.
-                        if (!knownModern(type.id.toString())) {
-                            r.setCursor(at);
-                            throw Errors.dynamic("Unknown entity type '%s'").createWithContext(r, type.id);
-                        }
-                        tests.add(e -> not);
-                    } else {
-                        Class<? extends Entity> cls = entry.getEntityClass();
-                        String boat = type.id.toString();
-                        tests.add(e -> (e.getClass() == cls && Boats.matches(boat, e)) != not);
-                    }
-                    if (!not) {
-                        typeGiven = true;
-                        includesEntities = true;
-                    }
-                }
-                if (!not) {
-                    typeGiven = true;
-                }
+            case "type":
+                typeOption(r);
                 break;
-            }
             case "tag": {
                 boolean not = negated(r);
                 String tag = r.readUnquotedString();
@@ -497,81 +423,12 @@ public final class Selector {
                 tests.add(e -> NbtPath.matches(pattern, EntityNbt.read(e)) != not);
                 break;
             }
-            case "scores": {
-                Map<String, Range> scores = new LinkedHashMap<String, Range>();
-                r.expect('{');
-                r.skipWhitespace();
-                while (r.canRead() && r.peek() != '}') {
-                    r.skipWhitespace();
-                    String obj = r.readUnquotedString();
-                    r.skipWhitespace();
-                    r.expect('=');
-                    r.skipWhitespace();
-                    scores.put(obj, Range.read(r, true));
-                    r.skipWhitespace();
-                    if (r.canRead() && r.peek() == ',') {
-                        r.skip();
-                    }
-                }
-                r.expect('}');
-                sourceTests.add((e, src) -> {
-                    Scoreboard board = src.server.getWorld(0).getScoreboard();
-                    String holder = holderName(e);
-                    for (Map.Entry<String, Range> s : scores.entrySet()) {
-                        ScoreObjective o = Objectives.find(board, src.server, s.getKey());
-                        if (o == null || !board.entityHasObjective(holder, o)) {
-                            return false;
-                        }
-                        Score score = board.getOrCreateScore(holder, o);
-                        if (!s.getValue().test(score.getScorePoints())) {
-                            return false;
-                        }
-                    }
-                    return true;
-                });
+            case "scores":
+                scoresOption(r);
                 break;
-            }
-            case "advancements": {
-                Map<ResourceLocation, Object> want = new LinkedHashMap<ResourceLocation, Object>();
-                r.expect('{');
-                r.skipWhitespace();
-                while (r.canRead() && r.peek() != '}') {
-                    r.skipWhitespace();
-                    ResourceLocation id = Ids.read(r);
-                    r.skipWhitespace();
-                    r.expect('=');
-                    r.skipWhitespace();
-                    if (r.canRead() && r.peek() == '{') {
-                        Map<String, Boolean> criteria = new LinkedHashMap<String, Boolean>();
-                        r.skip();
-                        r.skipWhitespace();
-                        while (r.canRead() && r.peek() != '}') {
-                            r.skipWhitespace();
-                            String c = r.readUnquotedString();
-                            r.skipWhitespace();
-                            r.expect('=');
-                            r.skipWhitespace();
-                            criteria.put(c, r.readBoolean());
-                            r.skipWhitespace();
-                            if (r.canRead() && r.peek() == ',') {
-                                r.skip();
-                            }
-                        }
-                        r.expect('}');
-                        want.put(id, criteria);
-                    } else {
-                        want.put(id, r.readBoolean());
-                    }
-                    r.skipWhitespace();
-                    if (r.canRead() && r.peek() == ',') {
-                        r.skip();
-                    }
-                }
-                r.expect('}');
-                includesEntities = false;
-                sourceTests.add((e, src) -> advancements(e, src.server, want));
+            case "advancements":
+                advancementsOption(r);
                 break;
-            }
             case "predicate": {
                 boolean not = negated(r);
                 ResourceLocation id = Ids.read(r);
@@ -582,6 +439,181 @@ public final class Selector {
                 r.setCursor(start);
                 throw Errors.dynamic("Unknown option '%s'").createWithContext(r, key);
         }
+    }
+
+    /** {@code type}: a type or a tag of types. */
+    private void typeOption(StringReader r) throws CommandSyntaxException {
+        boolean not = negated(r);
+        int at = r.getCursor();
+        Ids.Tagged type = Ids.readTagged(r);
+        if (type.tag) {
+            String tag = type.id.toString();
+            tests.add(e -> Tags.entityType(tag).contains(e) != not);
+        } else if ("minecraft:player".equals(type.id.toString())) {
+            if (!not) {
+                includesEntities = false;
+                typeGiven = true;
+            }
+            tests.add(e -> e instanceof EntityPlayer != not);
+        } else {
+            EntityEntry entry = EntityTypeTag.legacy(type.id.toString());
+            if (entry == null) {
+                // Today's game fails on a type it does not know; 1.12.2 lacking it means nothing matches.
+                if (!knownModern(type.id.toString())) {
+                    r.setCursor(at);
+                    throw Errors.dynamic("Unknown entity type '%s'").createWithContext(r, type.id);
+                }
+                tests.add(e -> not);
+            } else {
+                Class<? extends Entity> cls = entry.getEntityClass();
+                String boat = type.id.toString();
+                tests.add(e -> (e.getClass() == cls && Boats.matches(boat, e)) != not);
+            }
+            if (!not) {
+                typeGiven = true;
+                includesEntities = true;
+            }
+        }
+        if (!not) {
+            typeGiven = true;
+        }
+    }
+
+    /** {@code scores}: a range for each objective. */
+    private void scoresOption(StringReader r) throws CommandSyntaxException {
+        Map<String, Range> scores = new LinkedHashMap<String, Range>();
+        r.expect('{');
+        r.skipWhitespace();
+        while (r.canRead() && r.peek() != '}') {
+            r.skipWhitespace();
+            String obj = r.readUnquotedString();
+            r.skipWhitespace();
+            r.expect('=');
+            r.skipWhitespace();
+            scores.put(obj, Range.read(r, true));
+            r.skipWhitespace();
+            if (r.canRead() && r.peek() == ',') {
+                r.skip();
+            }
+        }
+        r.expect('}');
+        sourceTests.add((e, src) -> {
+            Scoreboard board = src.server.getWorld(0).getScoreboard();
+            String holder = holderName(e);
+            for (Map.Entry<String, Range> s : scores.entrySet()) {
+                ScoreObjective o = Objectives.find(board, src.server, s.getKey());
+                if (o == null || !board.entityHasObjective(holder, o)) {
+                    return false;
+                }
+                Score score = board.getOrCreateScore(holder, o);
+                if (!s.getValue().test(score.getScorePoints())) {
+                    return false;
+                }
+            }
+            return true;
+        });
+    }
+
+    /** {@code advancements}: done or not, or a map of criteria. */
+    private void advancementsOption(StringReader r) throws CommandSyntaxException {
+        Map<ResourceLocation, Object> want = new LinkedHashMap<ResourceLocation, Object>();
+        r.expect('{');
+        r.skipWhitespace();
+        while (r.canRead() && r.peek() != '}') {
+            r.skipWhitespace();
+            ResourceLocation id = Ids.read(r);
+            r.skipWhitespace();
+            r.expect('=');
+            r.skipWhitespace();
+            if (r.canRead() && r.peek() == '{') {
+                Map<String, Boolean> criteria = new LinkedHashMap<String, Boolean>();
+                r.skip();
+                r.skipWhitespace();
+                while (r.canRead() && r.peek() != '}') {
+                    r.skipWhitespace();
+                    String c = r.readUnquotedString();
+                    r.skipWhitespace();
+                    r.expect('=');
+                    r.skipWhitespace();
+                    criteria.put(c, r.readBoolean());
+                    r.skipWhitespace();
+                    if (r.canRead() && r.peek() == ',') {
+                        r.skip();
+                    }
+                }
+                r.expect('}');
+                want.put(id, criteria);
+            } else {
+                want.put(id, r.readBoolean());
+            }
+            r.skipWhitespace();
+            if (r.canRead() && r.peek() == ',') {
+                r.skip();
+            }
+        }
+        r.expect('}');
+        includesEntities = false;
+        sourceTests.add((e, src) -> advancements(e, src.server, want));
+    }
+
+    /** {@code gamemode}. */
+    private void gamemodeOption(StringReader r) throws CommandSyntaxException {
+        boolean not = negated(r);
+        int at = r.getCursor();
+        String s = r.readUnquotedString();
+        GameType g = gameMode(s);
+        if (g == null) {
+            r.setCursor(at);
+            throw Errors.dynamic("Invalid or unknown game mode '%s'").createWithContext(r, s);
+        }
+        includesEntities = false;
+        tests.add(e -> e instanceof EntityPlayerMP && (((EntityPlayerMP) e).interactionManager.getGameType() == g) != not);
+    }
+
+    /** {@code sort}. */
+    private void sortOption(StringReader r) throws CommandSyntaxException {
+        int at = r.getCursor();
+        String s = r.readUnquotedString();
+        try {
+            sort = Sort.valueOf(s.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            r.setCursor(at);
+            throw Errors.dynamic("Invalid or unknown sort type '%s'").createWithContext(r, s);
+        }
+        sortGiven = true;
+    }
+
+    /** {@code limit}. */
+    private void limitOption(StringReader r) throws CommandSyntaxException {
+        int at = r.getCursor();
+        int n = r.readInt();
+        if (n < 1) {
+            r.setCursor(at);
+            throw Errors.simple("Limit must be at least 1").createWithContext(r);
+        }
+        limit = n;
+        limitGiven = true;
+    }
+
+    /** {@code team}: a name, or nothing for no team. */
+    private void teamOption(StringReader r) throws CommandSyntaxException {
+        boolean not = negated(r);
+        String team = r.readUnquotedString();
+        tests.add(e -> {
+            Team t = e.getTeam();
+            boolean in = team.isEmpty() ? t == null : Teams.is(t, team);
+            return in != not;
+        });
+    }
+
+    /** {@code distance}. */
+    private void distanceOption(StringReader r, int start) throws CommandSyntaxException {
+        Range range = Range.read(r, false);
+        if (range.min != null && range.min < 0 || range.max != null && range.max < 0) {
+            r.setCursor(start);
+            throw Errors.simple("Distance cannot be negative").createWithContext(r);
+        }
+        distance = range;
     }
 
     private static boolean knownModern(String id) {

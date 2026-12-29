@@ -24,6 +24,8 @@ import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.annotation.Nullable;
+
 /**
  * Today's slot names ({@code container.5}, {@code hotbar.*}, {@code armor.head}, {@code weapon.offhand},
  * {@code enderchest.3}, {@code horse.saddle}, {@code villager.2}, {@code player.cursor}, {@code contents}...) on 1.12.2's
@@ -237,64 +239,10 @@ public final class Slots {
 
     private static Slot entitySlot(Entity e, String family, int i) {
         if (family.startsWith("weapon") || family.startsWith("armor.") || family.equals("saddle")) {
-            if (!(e instanceof EntityLivingBase)) {
-                return null;
-            }
-            EntityLivingBase l = (EntityLivingBase) e;
-            switch (family) {
-                case "weapon":
-                case "weapon.mainhand":
-                    return equipment(l, EntityEquipmentSlot.MAINHAND);
-                case "weapon.offhand":
-                    return equipment(l, EntityEquipmentSlot.OFFHAND);
-                case "armor.head":
-                    return equipment(l, EntityEquipmentSlot.HEAD);
-                case "armor.chest":
-                    return equipment(l, EntityEquipmentSlot.CHEST);
-                case "armor.legs":
-                    return equipment(l, EntityEquipmentSlot.LEGS);
-                case "armor.feet":
-                    return equipment(l, EntityEquipmentSlot.FEET);
-                case "armor.body":
-                    return gear(l, false);
-                case "saddle":
-                    return gear(l, true);
-                default:
-                    return null;
-            }
+            return worn(e, family);
         }
         if (e instanceof EntityPlayer) {
-            EntityPlayer p = (EntityPlayer) e;
-            switch (family) {
-                case "container":
-                    return i < 36 ? inventory(p.inventory, i) : null;
-                case "hotbar":
-                    return inventory(p.inventory, i);
-                case "inventory":
-                    return inventory(p.inventory, 9 + i);
-                case "enderchest":
-                    return inventory(p.getInventoryEnderChest(), i);
-                case "player.cursor":
-                    return new Slot() {
-                        @Override
-                        public ItemStack get() {
-                            return p.inventory.getItemStack();
-                        }
-
-                        @Override
-                        public boolean set(ItemStack stack) {
-                            p.inventory.setItemStack(stack);
-                            if (p instanceof EntityPlayerMP) {
-                                ((EntityPlayerMP) p).updateHeldItem();
-                            }
-                            return true;
-                        }
-                    };
-                case "player.crafting":
-                    return inventory(p.inventoryContainer.getSlot(1 + i).inventory, p.inventoryContainer.getSlot(1 + i).getSlotIndex());
-                default:
-                    return null;
-            }
+            return ofPlayer((EntityPlayer) e, family, i);
         }
         if (e instanceof EntityItem && family.equals("contents")) {
             EntityItem item = (EntityItem) e;
@@ -335,6 +283,71 @@ public final class Slots {
             return inventory((IInventory) e, i);
         }
         return null;
+    }
+
+    /** Hands, armor and the saddle. */
+    @Nullable
+    private static Slot worn(Entity e, String family) {
+        if (!(e instanceof EntityLivingBase)) {
+            return null;
+        }
+        EntityLivingBase l = (EntityLivingBase) e;
+        switch (family) {
+            case "weapon":
+            case "weapon.mainhand":
+                return equipment(l, EntityEquipmentSlot.MAINHAND);
+            case "weapon.offhand":
+                return equipment(l, EntityEquipmentSlot.OFFHAND);
+            case "armor.head":
+                return equipment(l, EntityEquipmentSlot.HEAD);
+            case "armor.chest":
+                return equipment(l, EntityEquipmentSlot.CHEST);
+            case "armor.legs":
+                return equipment(l, EntityEquipmentSlot.LEGS);
+            case "armor.feet":
+                return equipment(l, EntityEquipmentSlot.FEET);
+            case "armor.body":
+                return gear(l, false);
+            case "saddle":
+                return gear(l, true);
+            default:
+                return null;
+        }
+    }
+
+    /** A player's inventory, ender chest, cursor and crafting grid. */
+    @Nullable
+    private static Slot ofPlayer(EntityPlayer p, String family, int i) {
+        switch (family) {
+            case "container":
+                return i < 36 ? inventory(p.inventory, i) : null;
+            case "hotbar":
+                return inventory(p.inventory, i);
+            case "inventory":
+                return inventory(p.inventory, 9 + i);
+            case "enderchest":
+                return inventory(p.getInventoryEnderChest(), i);
+            case "player.cursor":
+                return new Slot() {
+                    @Override
+                    public ItemStack get() {
+                        return p.inventory.getItemStack();
+                    }
+
+                    @Override
+                    public boolean set(ItemStack stack) {
+                        p.inventory.setItemStack(stack);
+                        if (p instanceof EntityPlayerMP) {
+                            ((EntityPlayerMP) p).updateHeldItem();
+                        }
+                        return true;
+                    }
+                };
+            case "player.crafting":
+                return inventory(p.inventoryContainer.getSlot(1 + i).inventory, p.inventoryContainer.getSlot(1 + i).getSlotIndex());
+            default:
+                return null;
+        }
     }
 
     /** {@code armor.body} and {@code saddle}, which every mob has. */

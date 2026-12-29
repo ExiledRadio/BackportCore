@@ -147,140 +147,160 @@ public final class HeightProviders {
         switch (type) {
             case "minecraft:constant":
                 return constant(Anchor.read(o.get("value")));
-            case "minecraft:uniform": {
-                final Anchor min = Anchor.read(o.get("min_inclusive"));
-                final Anchor max = Anchor.read(o.get("max_inclusive"));
-                return new Height() {
-                    @Override
-                    public int sample(Random random, Context c) {
-                        int lo = min.resolve(c);
-                        int hi = max.resolve(c);
-                        if (lo > hi) {
-                            warn(this, lo, hi);
-                            return lo;
-                        }
-                        return betweenInclusive(random, lo, hi);
-                    }
-
-                    @Override
-                    public String toString() {
-                        return "uniform(" + min + ", " + max + ")";
-                    }
-                };
-            }
-            case "minecraft:biased_to_bottom": {
-                final Anchor min = Anchor.read(o.get("min_inclusive"));
-                final Anchor max = Anchor.read(o.get("max_inclusive"));
-                final int inner = o.has("inner") ? o.get("inner").getAsInt() : 1;
-                return new Height() {
-                    @Override
-                    public int sample(Random random, Context c) {
-                        int lo = min.resolve(c);
-                        int hi = max.resolve(c);
-                        if (hi - lo - inner + 1 <= 0) {
-                            warn(this, lo, hi);
-                            return lo;
-                        }
-                        int limit = random.nextInt(hi - lo - inner + 1);
-                        return random.nextInt(limit + inner) + lo;
-                    }
-
-                    @Override
-                    public String toString() {
-                        return "biased_to_bottom(" + min + ", " + max + ", " + inner + ")";
-                    }
-                };
-            }
-            case "minecraft:very_biased_to_bottom": {
-                final Anchor min = Anchor.read(o.get("min_inclusive"));
-                final Anchor max = Anchor.read(o.get("max_inclusive"));
-                final int inner = o.has("inner") ? o.get("inner").getAsInt() : 1;
-                return new Height() {
-                    @Override
-                    public int sample(Random random, Context c) {
-                        int lo = min.resolve(c);
-                        int hi = max.resolve(c);
-                        if (hi - lo - inner + 1 <= 0) {
-                            warn(this, lo, hi);
-                            return lo;
-                        }
-                        int upper = nextInt(random, lo + inner, hi);
-                        int biasedUpper = nextInt(random, lo, upper - 1);
-                        return nextInt(random, lo, biasedUpper - 1 + inner);
-                    }
-
-                    @Override
-                    public String toString() {
-                        return "very_biased_to_bottom(" + min + ", " + max + ", " + inner + ")";
-                    }
-                };
-            }
-            case "minecraft:trapezoid": {
-                final Anchor min = Anchor.read(o.get("min_inclusive"));
-                final Anchor max = Anchor.read(o.get("max_inclusive"));
-                final int plateau = o.has("plateau") ? o.get("plateau").getAsInt() : 0;
-                return new Height() {
-                    @Override
-                    public int sample(Random random, Context c) {
-                        int lo = min.resolve(c);
-                        int hi = max.resolve(c);
-                        if (lo > hi) {
-                            warn(this, lo, hi);
-                            return lo;
-                        }
-                        int range = hi - lo;
-                        if (plateau >= range) {
-                            return betweenInclusive(random, lo, hi);
-                        }
-                        int plateauStart = (range - plateau) / 2;
-                        int plateauEnd = range - plateauStart;
-                        return lo + betweenInclusive(random, 0, plateauEnd) + betweenInclusive(random, 0, plateauStart);
-                    }
-
-                    @Override
-                    public String toString() {
-                        return "trapezoid(" + min + ", " + max + ", " + plateau + ")";
-                    }
-                };
-            }
-            case "minecraft:weighted_list": {
-                final List<Height> heights = new ArrayList<Height>();
-                final List<Integer> weights = new ArrayList<Integer>();
-                int sum = 0;
-                for (JsonElement e : o.getAsJsonArray("distribution")) {
-                    JsonObject w = e.getAsJsonObject();
-                    heights.add(read(w.get("data")));
-                    int weight = w.get("weight").getAsInt();
-                    weights.add(weight);
-                    sum += weight;
-                }
-                if (sum <= 0) {
-                    throw new IllegalArgumentException("Weighted list has no elements");
-                }
-                final int total = sum;
-                return new Height() {
-                    @Override
-                    public int sample(Random random, Context c) {
-                        // Today's WeightedList.getRandomOrThrow.
-                        int selection = random.nextInt(total);
-                        for (int i = 0; i < heights.size(); i++) {
-                            selection -= weights.get(i);
-                            if (selection < 0) {
-                                return heights.get(i).sample(random, c);
-                            }
-                        }
-                        throw new IllegalStateException();
-                    }
-
-                    @Override
-                    public String toString() {
-                        return "weighted_list" + heights;
-                    }
-                };
-            }
+            case "minecraft:uniform":
+                return uniform(o);
+            case "minecraft:biased_to_bottom":
+                return biasedToBottom(o);
+            case "minecraft:very_biased_to_bottom":
+                return veryBiasedToBottom(o);
+            case "minecraft:trapezoid":
+                return trapezoid(o);
+            case "minecraft:weighted_list":
+                return weightedList(o);
             default:
                 throw new IllegalArgumentException("Unknown height provider type " + type);
         }
+    }
+
+    /** Every height between two alike. */
+    private static Height uniform(JsonObject o) {
+        final Anchor min = Anchor.read(o.get("min_inclusive"));
+        final Anchor max = Anchor.read(o.get("max_inclusive"));
+        return new Height() {
+            @Override
+            public int sample(Random random, Context c) {
+                int lo = min.resolve(c);
+                int hi = max.resolve(c);
+                if (lo > hi) {
+                    warn(this, lo, hi);
+                    return lo;
+                }
+                return betweenInclusive(random, lo, hi);
+            }
+
+            @Override
+            public String toString() {
+                return "uniform(" + min + ", " + max + ")";
+            }
+        };
+    }
+
+    /** Lower heights more often. */
+    private static Height biasedToBottom(JsonObject o) {
+        final Anchor min = Anchor.read(o.get("min_inclusive"));
+        final Anchor max = Anchor.read(o.get("max_inclusive"));
+        final int inner = o.has("inner") ? o.get("inner").getAsInt() : 1;
+        return new Height() {
+            @Override
+            public int sample(Random random, Context c) {
+                int lo = min.resolve(c);
+                int hi = max.resolve(c);
+                if (hi - lo - inner + 1 <= 0) {
+                    warn(this, lo, hi);
+                    return lo;
+                }
+                int limit = random.nextInt(hi - lo - inner + 1);
+                return random.nextInt(limit + inner) + lo;
+            }
+
+            @Override
+            public String toString() {
+                return "biased_to_bottom(" + min + ", " + max + ", " + inner + ")";
+            }
+        };
+    }
+
+    /** Lower heights much more often. */
+    private static Height veryBiasedToBottom(JsonObject o) {
+        final Anchor min = Anchor.read(o.get("min_inclusive"));
+        final Anchor max = Anchor.read(o.get("max_inclusive"));
+        final int inner = o.has("inner") ? o.get("inner").getAsInt() : 1;
+        return new Height() {
+            @Override
+            public int sample(Random random, Context c) {
+                int lo = min.resolve(c);
+                int hi = max.resolve(c);
+                if (hi - lo - inner + 1 <= 0) {
+                    warn(this, lo, hi);
+                    return lo;
+                }
+                int upper = nextInt(random, lo + inner, hi);
+                int biasedUpper = nextInt(random, lo, upper - 1);
+                return nextInt(random, lo, biasedUpper - 1 + inner);
+            }
+
+            @Override
+            public String toString() {
+                return "very_biased_to_bottom(" + min + ", " + max + ", " + inner + ")";
+            }
+        };
+    }
+
+    /** The middle most often, with a plateau. */
+    private static Height trapezoid(JsonObject o) {
+        final Anchor min = Anchor.read(o.get("min_inclusive"));
+        final Anchor max = Anchor.read(o.get("max_inclusive"));
+        final int plateau = o.has("plateau") ? o.get("plateau").getAsInt() : 0;
+        return new Height() {
+            @Override
+            public int sample(Random random, Context c) {
+                int lo = min.resolve(c);
+                int hi = max.resolve(c);
+                if (lo > hi) {
+                    warn(this, lo, hi);
+                    return lo;
+                }
+                int range = hi - lo;
+                if (plateau >= range) {
+                    return betweenInclusive(random, lo, hi);
+                }
+                int plateauStart = (range - plateau) / 2;
+                int plateauEnd = range - plateauStart;
+                return lo + betweenInclusive(random, 0, plateauEnd) + betweenInclusive(random, 0, plateauStart);
+            }
+
+            @Override
+            public String toString() {
+                return "trapezoid(" + min + ", " + max + ", " + plateau + ")";
+            }
+        };
+    }
+
+    /** One of several providers by weight. */
+    private static Height weightedList(JsonObject o) {
+        final List<Height> heights = new ArrayList<Height>();
+        final List<Integer> weights = new ArrayList<Integer>();
+        int sum = 0;
+        for (JsonElement e : o.getAsJsonArray("distribution")) {
+            JsonObject w = e.getAsJsonObject();
+            heights.add(read(w.get("data")));
+            int weight = w.get("weight").getAsInt();
+            weights.add(weight);
+            sum += weight;
+        }
+        if (sum <= 0) {
+            throw new IllegalArgumentException("Weighted list has no elements");
+        }
+        final int total = sum;
+        return new Height() {
+            @Override
+            public int sample(Random random, Context c) {
+                // Today's WeightedList.getRandomOrThrow.
+                int selection = random.nextInt(total);
+                for (int i = 0; i < heights.size(); i++) {
+                    selection -= weights.get(i);
+                    if (selection < 0) {
+                        return heights.get(i).sample(random, c);
+                    }
+                }
+                throw new IllegalStateException();
+            }
+
+            @Override
+            public String toString() {
+                return "weighted_list" + heights;
+            }
+        };
     }
 
     public static Height constant(final Anchor value) {

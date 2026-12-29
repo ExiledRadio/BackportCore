@@ -76,15 +76,40 @@ public final class WorldCommands {
     private static final Random RANDOM = new Random();
 
     static void register(CommandDispatcher<Source> d) {
-        // ---- setblock
+        registerSetblock(d);
+        registerFill(d);
+        registerClone(d);
+        // ---- time
+        TimeCommands.register(d);
+
+        // ---- weather
+        d.register(literal("weather").requires(level(2))
+                .then(weather("clear", 12000, 180000))
+                .then(weather("rain", 12000, 24000))
+                .then(weather("thunder", 3600, 15600)));
+
+        registerPlaysound(d);
+        registerStopsound(d);
+        registerParticle(d);
+        registerForceload(d);
+        // ---- list
+        d.register(literal("list")
+                .executes(ctx -> list(ctx.getSource(), false))
+                .then(literal("uuids").executes(ctx -> list(ctx.getSource(), true))));
+    }
+
+    /** {@code /setblock}. */
+    private static void registerSetblock(CommandDispatcher<Source> d) {
         ArgumentBuilder<Source, ?> block = argument("block", Things.block())
                 .executes(ctx -> setblock(ctx, "replace"));
         for (String mode : new String[] {"destroy", "keep", "replace", "strict"}) {
             block.then(literal(mode).executes(ctx -> setblock(ctx, mode)));
         }
         d.register(literal("setblock").requires(level(2)).then(argument("pos", Coords.blockPos()).then(block)));
+    }
 
-        // ---- fill
+    /** {@code /fill}. */
+    private static void registerFill(CommandDispatcher<Source> d) {
         ArgumentBuilder<Source, ?> fillBlock = argument("block", Things.block()).executes(ctx -> fill(ctx, "replace", null));
         for (String mode : new String[] {"destroy", "hollow", "keep", "outline", "strict"}) {
             fillBlock.then(literal(mode).executes(ctx -> fill(ctx, mode, null)));
@@ -96,8 +121,10 @@ public final class WorldCommands {
         }
         fillBlock.then(literal("replace").executes(ctx -> fill(ctx, "replace", null)).then(filter));
         d.register(literal("fill").requires(level(2)).then(argument("from", Coords.blockPos()).then(argument("to", Coords.blockPos()).then(fillBlock))));
+    }
 
-        // ---- clone
+    /** {@code /clone}. */
+    private static void registerClone(CommandDispatcher<Source> d) {
         ArgumentBuilder<Source, ?> dest = argument("destination", Coords.blockPos()).executes(ctx -> clone(ctx, "replace", "normal", null));
         for (String mask : new String[] {"replace", "masked"}) {
             ArgumentBuilder<Source, ?> m = literal(mask).executes(ctx -> clone(ctx, mask, "normal", null));
@@ -113,17 +140,10 @@ public final class WorldCommands {
         }
         dest.then(filtered);
         d.register(literal("clone").requires(level(2)).then(argument("begin", Coords.blockPos()).then(argument("end", Coords.blockPos()).then(dest))));
+    }
 
-        // ---- time
-        TimeCommands.register(d);
-
-        // ---- weather
-        d.register(literal("weather").requires(level(2))
-                .then(weather("clear", 12000, 180000))
-                .then(weather("rain", 12000, 24000))
-                .then(weather("thunder", 3600, 15600)));
-
-        // ---- playsound
+    /** {@code /playsound}. */
+    private static void registerPlaysound(CommandDispatcher<Source> d) {
         // Since 1.20.2 the source and whom it is for may be left out: the one who runs it hears it.
         ArgumentBuilder<Source, ?> sound = argument("sound", Ids.id())
                 .executes(ctx -> playsound(ctx, SoundCategory.MASTER, ctx.getSource().pos, 1, 1, 0));
@@ -143,8 +163,10 @@ public final class WorldCommands {
                                                             FloatArgumentType.getFloat(ctx, "pitch"), FloatArgumentType.getFloat(ctx, "minVolume")))))))));
         }
         d.register(literal("playsound").requires(level(2)).then(sound));
+    }
 
-        // ---- stopsound
+    /** {@code /stopsound}. */
+    private static void registerStopsound(CommandDispatcher<Source> d) {
         ArgumentBuilder<Source, ?> stopTargets = argument("targets", EntityArg.players()).executes(ctx -> stopsound(ctx, null, null));
         stopTargets.then(literal("*").then(argument("sound", Ids.id()).executes(ctx -> stopsound(ctx, null, Ids.id(ctx, "sound")))));
         for (Map.Entry<String, SoundCategory> e : soundSources().entrySet()) {
@@ -153,8 +175,10 @@ public final class WorldCommands {
                     .then(argument("sound", Ids.id()).executes(ctx -> stopsound(ctx, cat, Ids.id(ctx, "sound")))));
         }
         d.register(literal("stopsound").requires(level(2)).then(stopTargets));
+    }
 
-        // ---- particle
+    /** {@code /particle}. */
+    private static void registerParticle(CommandDispatcher<Source> d) {
         d.register(literal("particle").requires(level(2)).then(argument("name", particle())
                 .executes(ctx -> particle(ctx, ctx.getSource().pos, Vec3d.ZERO, 0, 0, false, null))
                 .then(argument("pos", Coords.vec3())
@@ -172,8 +196,10 @@ public final class WorldCommands {
                                                 IntegerArgumentType.getInteger(ctx, "count"), false, null))
                                         .then(argument("viewers", EntityArg.players()).executes(ctx -> particle(ctx, Coords.vec3(ctx, "pos"), delta(ctx),
                                                 FloatArgumentType.getFloat(ctx, "speed"), IntegerArgumentType.getInteger(ctx, "count"), false, EntityArg.getPlayers(ctx, "viewers")))))))))));
+    }
 
-        // ---- forceload
+    /** {@code /forceload}. */
+    private static void registerForceload(CommandDispatcher<Source> d) {
         d.register(literal("forceload").requires(level(2))
                 .then(literal("add").then(argument("from", Coords.columnPos())
                         .executes(ctx -> forceload(ctx, true, "from", "from"))
@@ -202,11 +228,6 @@ public final class WorldCommands {
                             ctx.getSource().success(msg("Chunk at %s, %s in %s is marked for force loading", c.x, c.z, dimName(ctx.getSource().world)), false);
                             return 1;
                         }))));
-
-        // ---- list
-        d.register(literal("list")
-                .executes(ctx -> list(ctx.getSource(), false))
-                .then(literal("uuids").executes(ctx -> list(ctx.getSource(), true))));
     }
 
     static String dimName(WorldServer w) {

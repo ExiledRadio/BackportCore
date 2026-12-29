@@ -328,7 +328,20 @@ public final class ScoreCommands {
 
     public static void register(CommandDispatcher<Source> d) {
         LiteralArgumentBuilder<Source> sb = literal("scoreboard").requires(level(2));
-        sb.then(literal("objectives")
+        sb.then(objectives());
+
+        sb.then(players());
+        d.register(sb);
+
+        d.register(literal("trigger").then(argument("objective", Objectives.objective())
+                .executes(ctx -> trigger(ctx, null, 1))
+                .then(literal("add").then(argument("value", IntegerArgumentType.integer()).executes(ctx -> trigger(ctx, "add", IntegerArgumentType.getInteger(ctx, "value")))))
+                .then(literal("set").then(argument("value", IntegerArgumentType.integer()).executes(ctx -> trigger(ctx, "set", IntegerArgumentType.getInteger(ctx, "value")))))));
+    }
+
+    /** {@code scoreboard objectives}: list, add, remove, setdisplay and modify. */
+    private static LiteralArgumentBuilder<Source> objectives() {
+        return literal("objectives")
                 .then(literal("list").executes(ScoreCommands::listObjectives))
                 .then(literal("add").then(argument("objective", Ids.name()).then(argument("criteria", criterionArg())
                         .executes(ctx -> add(ctx, null))
@@ -376,8 +389,11 @@ public final class ScoreCommands {
                                 ctx.getSource().success(msg("Changed default number format of objective %s", Objectives.name(o)), true);
                             }
                             return 0;
-                        })))));
+                        }))));
+    }
 
+    /** {@code scoreboard players}: the scores of holders. */
+    private static LiteralArgumentBuilder<Source> players() {
         LiteralArgumentBuilder<Source> players = literal("players");
         players.then(literal("list").executes(ScoreCommands::listHolders)
                 .then(argument("target", EntityArg.holder(false)).executes(ScoreCommands::listScores)));
@@ -428,13 +444,7 @@ public final class ScoreCommands {
         display.then(literal("numberformat").then(argument("targets", EntityArg.holder(true)).then(numberFormat(argument("objective", Objectives.objective()),
                 (ctx, f) -> holderExtra(ctx, "number_format", f)))));
         players.then(display);
-        sb.then(players);
-        d.register(sb);
-
-        d.register(literal("trigger").then(argument("objective", Objectives.objective())
-                .executes(ctx -> trigger(ctx, null, 1))
-                .then(literal("add").then(argument("value", IntegerArgumentType.integer()).executes(ctx -> trigger(ctx, "add", IntegerArgumentType.getInteger(ctx, "value")))))
-                .then(literal("set").then(argument("value", IntegerArgumentType.integer()).executes(ctx -> trigger(ctx, "set", IntegerArgumentType.getInteger(ctx, "value")))))));
+        return players;
     }
 
     /** The extras of {@code /team} over Core's {@code /team}: {@code join} and {@code leave} with today's selectors. */

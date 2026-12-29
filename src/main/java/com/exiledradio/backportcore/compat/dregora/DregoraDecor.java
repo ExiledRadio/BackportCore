@@ -298,22 +298,9 @@ final class DregoraDecor {
     private static void resource(World world, Random rand, int x0, int z0, String[] r) {
         String kind = r[0];
         switch (kind) {
-            case "Tree": {
-                int freq = Math.max(1, Math.min(100, i(r[1], 1)));
-                for (int n = 0; n < freq; n++) {
-                    for (int t = 2; t + 1 < r.length; t += 2) {
-                        if (rand.nextInt(100) < Math.max(1, Math.min(100, i(r[t + 1], 100)))) {
-                            int x = x0 + rand.nextInt(16);
-                            int z = z0 + rand.nextInt(16);
-                            Bo3 o = Bo3.get(r[t]);
-                            if (o != null && o.spawnAsTree(world, rand, x, z, x0, z0)) {
-                                break;
-                            }
-                        }
-                    }
-                }
+            case "Tree":
+                trees(world, rand, x0, z0, r);
                 return;
-            }
             case "CustomObject":
                 for (int t = 1; t < r.length; t++) {
                     Bo3 o = Bo3.get(r[t]);
@@ -323,160 +310,207 @@ final class DregoraDecor {
                 }
                 return;
             case "Plant":
-                if (r.length >= 6) {
-                    Plant plant = Plant.of(r[1]);
-                    Bo3.Matcher src = sources(r, 6);
-                    int freq = i(r[2], 1);
-                    double rarity = d(r[3], 100);
-                    int min = i(r[4], 0);
-                    int max = i(r[5], 255);
-                    for (int n = 0; n < freq; n++) {
-                        if (rand.nextDouble() * 100.0D <= rarity && plant != null) {
-                            int x = x0 + rand.nextInt(16);
-                            int z = z0 + rand.nextInt(16);
-                            int y = min + rand.nextInt(Math.max(1, max - min + 1));
-                            for (int k = 0; k < 64; k++) {
-                                BlockPos p = new BlockPos(x + rand.nextInt(8) - rand.nextInt(8), y + rand.nextInt(4) - rand.nextInt(4),
-                                        z + rand.nextInt(8) - rand.nextInt(8));
-                                if (inArea(p, x0, z0) && world.isAirBlock(p) && src.matches(world.getBlockState(p.down()))) {
-                                    plant.place(world, p);
-                                }
-                            }
-                        }
-                    }
-                }
+                plants(world, rand, x0, z0, r);
                 return;
             case "Grass":
-                if (r.length >= 5) {
-                    Plant plant = Plant.of(r[1]);
-                    boolean grouped = "Grouped".equalsIgnoreCase(r[2]);
-                    int freq = i(r[3], 1);
-                    double rarity = d(r[4], 100);
-                    Bo3.Matcher src = sources(r, 5);
-                    if (plant == null) {
-                        return;
-                    }
-                    if (grouped) {
-                        if (rand.nextDouble() * 100.0D <= rarity) {
-                            int cx = x0 + rand.nextInt(16);
-                            int cz = z0 + rand.nextInt(16);
-                            int cy = ground(world, cx, cz);
-                            for (int n = 0; n < freq * 4; n++) {
-                                BlockPos p = new BlockPos(cx + rand.nextInt(8) - rand.nextInt(8), cy + rand.nextInt(4) - rand.nextInt(4),
-                                        cz + rand.nextInt(8) - rand.nextInt(8));
-                                if (inArea(p, x0, z0) && world.isAirBlock(p) && src.matches(world.getBlockState(p.down()))) {
-                                    plant.place(world, p);
-                                }
-                            }
-                        }
-                    } else {
-                        for (int n = 0; n < freq; n++) {
-                            if (rand.nextInt(100) < rarity) {
-                                int x = x0 + rand.nextInt(16);
-                                int z = z0 + rand.nextInt(16);
-                                BlockPos p = new BlockPos(x, ground(world, x, z), z);
-                                if (world.isAirBlock(p) && src.matches(world.getBlockState(p.down()))) {
-                                    plant.place(world, p);
-                                }
-                            }
-                        }
-                    }
-                }
+                grass(world, rand, x0, z0, r);
                 return;
             case "Cactus":
-                if (r.length >= 6) {
-                    IBlockState cactus = DregoraSites.state(r[1]);
-                    Bo3.Matcher src = sources(r, 6);
-                    int freq = i(r[2], 1);
-                    double rarity = d(r[3], 100);
-                    int min = i(r[4], 0);
-                    int max = i(r[5], 255);
-                    for (int n = 0; n < freq && cactus != null; n++) {
-                        if (rand.nextDouble() * 100.0D <= rarity) {
-                            int x = x0 + rand.nextInt(16);
-                            int z = z0 + rand.nextInt(16);
-                            int y = min + rand.nextInt(Math.max(1, max - min + 1));
-                            for (int k = 0; k < 10; k++) {
-                                BlockPos p = new BlockPos(x + rand.nextInt(8) - rand.nextInt(8), y + rand.nextInt(4) - rand.nextInt(4),
-                                        z + rand.nextInt(8) - rand.nextInt(8));
-                                if (inArea(p, x0, z0) && world.isAirBlock(p) && src.matches(world.getBlockState(p.down()))) {
-                                    int h = 1 + rand.nextInt(rand.nextInt(3) + 1);
-                                    for (int j = 0; j < h && world.isAirBlock(p.up(j)); j++) {
-                                        world.setBlockState(p.up(j), cactus, 2);
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
+                cacti(world, rand, x0, z0, r);
                 return;
             case "Reed":
-                if (r.length >= 6) {
-                    IBlockState reed = DregoraSites.state(r[1]);
-                    Bo3.Matcher src = sources(r, 6);
-                    int freq = i(r[2], 1);
-                    double rarity = d(r[3], 100);
-                    int min = i(r[4], 0);
-                    int max = i(r[5], 255);
-                    for (int n = 0; n < freq && reed != null; n++) {
-                        if (rand.nextDouble() * 100.0D <= rarity) {
-                            int x = x0 + rand.nextInt(16);
-                            int z = z0 + rand.nextInt(16);
-                            BlockPos p = new BlockPos(x, aboveAny(world, x, z), z);
-                            if (p.getY() < min || p.getY() > max || !world.isAirBlock(p) || !src.matches(world.getBlockState(p.down()))) {
-                                continue;
-                            }
-                            BlockPos d = p.down();
-                            if (world.getBlockState(d.west()).getMaterial() != Material.WATER
-                                    && world.getBlockState(d.east()).getMaterial() != Material.WATER
-                                    && world.getBlockState(d.north()).getMaterial() != Material.WATER
-                                    && world.getBlockState(d.south()).getMaterial() != Material.WATER) {
-                                continue;
-                            }
-                            int h = 1 + rand.nextInt(rand.nextInt(3) + 1);
-                            for (int j = 0; j < h && world.isAirBlock(p.up(j)); j++) {
-                                world.setBlockState(p.up(j), reed, 2);
-                            }
-                        }
-                    }
-                }
+                reeds(world, rand, x0, z0, r);
                 return;
             case "SmallLake":
-                if (r.length >= 6) {
-                    IBlockState liquid = DregoraSites.state(r[1]);
-                    int freq = i(r[2], 1);
-                    double rarity = d(r[3], 100);
-                    int min = i(r[4], 0);
-                    int max = i(r[5], 255);
-                    for (int n = 0; n < freq && liquid != null; n++) {
-                        if (rand.nextDouble() * 100.0D <= rarity) {
-                            int x = x0 + rand.nextInt(16);
-                            int z = z0 + rand.nextInt(16);
-                            int y = min + rand.nextInt(Math.max(1, max - min + 1));
-                            new WorldGenLakes(liquid.getBlock()).generate(world, rand, new BlockPos(x, y, z));
-                        }
-                    }
-                }
+                smallLakes(world, rand, x0, z0, r);
                 return;
             case "AboveWaterRes":
-                if (r.length >= 4) {
-                    Plant plant = Plant.of(r[1]);
-                    int freq = i(r[2], 1);
-                    double rarity = d(r[3], 100);
-                    for (int n = 0; n < freq && plant != null; n++) {
-                        if (rand.nextDouble() * 100.0D <= rarity) {
-                            int x = x0 + rand.nextInt(16);
-                            int z = z0 + rand.nextInt(16);
-                            BlockPos p = new BlockPos(x, aboveAny(world, x, z), z);
-                            if (world.isAirBlock(p) && world.getBlockState(p.down()).getMaterial() == Material.WATER) {
-                                plant.place(world, p);
-                            }
-                        }
-                    }
-                }
+                aboveWater(world, rand, x0, z0, r);
                 return;
             default:
                 return;
+        }
+    }
+
+    /** OTG's {@code Tree}: each try takes the first object that comes up and fits. */
+    private static void trees(World world, Random rand, int x0, int z0, String[] r) {
+        int freq = Math.max(1, Math.min(100, i(r[1], 1)));
+        for (int n = 0; n < freq; n++) {
+            for (int t = 2; t + 1 < r.length; t += 2) {
+                if (rand.nextInt(100) < Math.max(1, Math.min(100, i(r[t + 1], 100)))) {
+                    int x = x0 + rand.nextInt(16);
+                    int z = z0 + rand.nextInt(16);
+                    Bo3 o = Bo3.get(r[t]);
+                    if (o != null && o.spawnAsTree(world, rand, x, z, x0, z0)) {
+                        break;
+                    }
+                }
+            }
+        }
+    }
+
+    /** OTG's {@code Plant}: patches between two heights. */
+    private static void plants(World world, Random rand, int x0, int z0, String[] r) {
+        if (r.length >= 6) {
+            Plant plant = Plant.of(r[1]);
+            Bo3.Matcher src = sources(r, 6);
+            int freq = i(r[2], 1);
+            double rarity = d(r[3], 100);
+            int min = i(r[4], 0);
+            int max = i(r[5], 255);
+            for (int n = 0; n < freq; n++) {
+                if (rand.nextDouble() * 100.0D <= rarity && plant != null) {
+                    int x = x0 + rand.nextInt(16);
+                    int z = z0 + rand.nextInt(16);
+                    int y = min + rand.nextInt(Math.max(1, max - min + 1));
+                    for (int k = 0; k < 64; k++) {
+                        BlockPos p = new BlockPos(x + rand.nextInt(8) - rand.nextInt(8), y + rand.nextInt(4) - rand.nextInt(4),
+                                z + rand.nextInt(8) - rand.nextInt(8));
+                        if (inArea(p, x0, z0) && world.isAirBlock(p) && src.matches(world.getBlockState(p.down()))) {
+                            plant.place(world, p);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** OTG's {@code Grass}: on the ground, in one patch or spread. */
+    private static void grass(World world, Random rand, int x0, int z0, String[] r) {
+        if (r.length >= 5) {
+            Plant plant = Plant.of(r[1]);
+            boolean grouped = "Grouped".equalsIgnoreCase(r[2]);
+            int freq = i(r[3], 1);
+            double rarity = d(r[4], 100);
+            Bo3.Matcher src = sources(r, 5);
+            if (plant == null) {
+                return;
+            }
+            if (grouped) {
+                if (rand.nextDouble() * 100.0D <= rarity) {
+                    int cx = x0 + rand.nextInt(16);
+                    int cz = z0 + rand.nextInt(16);
+                    int cy = ground(world, cx, cz);
+                    for (int n = 0; n < freq * 4; n++) {
+                        BlockPos p = new BlockPos(cx + rand.nextInt(8) - rand.nextInt(8), cy + rand.nextInt(4) - rand.nextInt(4),
+                                cz + rand.nextInt(8) - rand.nextInt(8));
+                        if (inArea(p, x0, z0) && world.isAirBlock(p) && src.matches(world.getBlockState(p.down()))) {
+                            plant.place(world, p);
+                        }
+                    }
+                }
+            } else {
+                for (int n = 0; n < freq; n++) {
+                    if (rand.nextInt(100) < rarity) {
+                        int x = x0 + rand.nextInt(16);
+                        int z = z0 + rand.nextInt(16);
+                        BlockPos p = new BlockPos(x, ground(world, x, z), z);
+                        if (world.isAirBlock(p) && src.matches(world.getBlockState(p.down()))) {
+                            plant.place(world, p);
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** OTG's {@code Cactus}. */
+    private static void cacti(World world, Random rand, int x0, int z0, String[] r) {
+        if (r.length >= 6) {
+            IBlockState cactus = DregoraSites.state(r[1]);
+            Bo3.Matcher src = sources(r, 6);
+            int freq = i(r[2], 1);
+            double rarity = d(r[3], 100);
+            int min = i(r[4], 0);
+            int max = i(r[5], 255);
+            for (int n = 0; n < freq && cactus != null; n++) {
+                if (rand.nextDouble() * 100.0D <= rarity) {
+                    int x = x0 + rand.nextInt(16);
+                    int z = z0 + rand.nextInt(16);
+                    int y = min + rand.nextInt(Math.max(1, max - min + 1));
+                    for (int k = 0; k < 10; k++) {
+                        BlockPos p = new BlockPos(x + rand.nextInt(8) - rand.nextInt(8), y + rand.nextInt(4) - rand.nextInt(4),
+                                z + rand.nextInt(8) - rand.nextInt(8));
+                        if (inArea(p, x0, z0) && world.isAirBlock(p) && src.matches(world.getBlockState(p.down()))) {
+                            int h = 1 + rand.nextInt(rand.nextInt(3) + 1);
+                            for (int j = 0; j < h && world.isAirBlock(p.up(j)); j++) {
+                                world.setBlockState(p.up(j), cactus, 2);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** OTG's {@code Reed}: only beside water. */
+    private static void reeds(World world, Random rand, int x0, int z0, String[] r) {
+        if (r.length >= 6) {
+            IBlockState reed = DregoraSites.state(r[1]);
+            Bo3.Matcher src = sources(r, 6);
+            int freq = i(r[2], 1);
+            double rarity = d(r[3], 100);
+            int min = i(r[4], 0);
+            int max = i(r[5], 255);
+            for (int n = 0; n < freq && reed != null; n++) {
+                if (rand.nextDouble() * 100.0D <= rarity) {
+                    int x = x0 + rand.nextInt(16);
+                    int z = z0 + rand.nextInt(16);
+                    BlockPos p = new BlockPos(x, aboveAny(world, x, z), z);
+                    if (p.getY() < min || p.getY() > max || !world.isAirBlock(p) || !src.matches(world.getBlockState(p.down()))) {
+                        continue;
+                    }
+                    BlockPos d = p.down();
+                    if (world.getBlockState(d.west()).getMaterial() != Material.WATER
+                            && world.getBlockState(d.east()).getMaterial() != Material.WATER
+                            && world.getBlockState(d.north()).getMaterial() != Material.WATER
+                            && world.getBlockState(d.south()).getMaterial() != Material.WATER) {
+                        continue;
+                    }
+                    int h = 1 + rand.nextInt(rand.nextInt(3) + 1);
+                    for (int j = 0; j < h && world.isAirBlock(p.up(j)); j++) {
+                        world.setBlockState(p.up(j), reed, 2);
+                    }
+                }
+            }
+        }
+    }
+
+    /** OTG's {@code SmallLake}. */
+    private static void smallLakes(World world, Random rand, int x0, int z0, String[] r) {
+        if (r.length >= 6) {
+            IBlockState liquid = DregoraSites.state(r[1]);
+            int freq = i(r[2], 1);
+            double rarity = d(r[3], 100);
+            int min = i(r[4], 0);
+            int max = i(r[5], 255);
+            for (int n = 0; n < freq && liquid != null; n++) {
+                if (rand.nextDouble() * 100.0D <= rarity) {
+                    int x = x0 + rand.nextInt(16);
+                    int z = z0 + rand.nextInt(16);
+                    int y = min + rand.nextInt(Math.max(1, max - min + 1));
+                    new WorldGenLakes(liquid.getBlock()).generate(world, rand, new BlockPos(x, y, z));
+                }
+            }
+        }
+    }
+
+    /** OTG's {@code AboveWaterRes}: plants that float. */
+    private static void aboveWater(World world, Random rand, int x0, int z0, String[] r) {
+        if (r.length >= 4) {
+            Plant plant = Plant.of(r[1]);
+            int freq = i(r[2], 1);
+            double rarity = d(r[3], 100);
+            for (int n = 0; n < freq && plant != null; n++) {
+                if (rand.nextDouble() * 100.0D <= rarity) {
+                    int x = x0 + rand.nextInt(16);
+                    int z = z0 + rand.nextInt(16);
+                    BlockPos p = new BlockPos(x, aboveAny(world, x, z), z);
+                    if (world.isAirBlock(p) && world.getBlockState(p.down()).getMaterial() == Material.WATER) {
+                        plant.place(world, p);
+                    }
+                }
+            }
         }
     }
 

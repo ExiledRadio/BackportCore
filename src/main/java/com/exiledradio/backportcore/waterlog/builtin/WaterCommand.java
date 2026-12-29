@@ -66,111 +66,131 @@ public final class WaterCommand {
             args = shifted;
         }
         switch (sub) {
-            case "get": {
-                BlockPos pos = args.length >= 4 ? CommandBase.parseBlockPos(sender, args, 1, false) : sender.getPosition();
-                IBlockState state = world.getBlockState(pos);
-                say(sender, "Waterlogging: " + system());
-                say(sender, pos.getX() + " " + pos.getY() + " " + pos.getZ() + ": " + state);
-                say(sender, "  water: " + Waterlogging.hasWater(world, pos) + ", source: " + Waterlogging.hasWaterSource(world, pos)
-                        + ", can hold water: " + Waterlogging.canHoldWater(state, world, pos));
+            case "get":
+                get(sender, world, args);
                 return;
-            }
-            case "set": {
-                if (args.length != 5) {
-                    throw new WrongUsageException("/backportcore water set <x> <y> <z> true|false");
-                }
-                BlockPos pos = CommandBase.parseBlockPos(sender, args, 1, false);
-                boolean water = CommandBase.parseBoolean(args[4]);
-                boolean done = Waterlogging.setWater(world, pos, water, 3);
-                say(sender, done ? "Water " + (water ? "added at " : "removed at ") + pos.getX() + " " + pos.getY() + " " + pos.getZ()
-                        : "Nothing changed (the block cannot hold water, or already is as asked).");
+            case "set":
+                set(sender, world, args);
                 return;
-            }
-            case "count": {
-                requireBuiltIn();
-                int radius = args.length >= 2 ? CommandBase.parseInt(args[1], 0, 16) : 4;
-                ChunkPos center = new ChunkPos(sender.getPosition());
-                int chunks = 0;
-                int water = 0;
-                int kept = 0;
-                for (int x = center.x - radius; x <= center.x + radius; x++) {
-                    for (int z = center.z - radius; z <= center.z + radius; z++) {
-                        Chunk chunk = world.getChunkProvider().getLoadedChunk(x, z);
-                        ChunkWater store = chunk == null ? null : WaterStore.of(chunk);
-                        if (store != null) {
-                            chunks++;
-                            water += store.size();
-                            kept += store.keptCount();
-                        }
-                    }
-                }
-                say(sender, "Waterlogging: " + system() + ". " + chunks + " loaded chunks within " + radius + ": " + water
-                        + " blocks keep water, " + kept + " entries kept for Fluidlogged API (unused here).");
+            case "count":
+                count(sender, world, args);
                 return;
-            }
-            case "dump": {
-                requireBuiltIn();
-                BlockPos pos = args.length >= 4 ? CommandBase.parseBlockPos(sender, args, 1, false) : sender.getPosition();
-                Chunk chunk = world.getChunkProvider().getLoadedChunk(pos.getX() >> 4, pos.getZ() >> 4);
-                ChunkWater store = chunk == null ? null : WaterStore.of(chunk);
-                if (store == null) {
-                    say(sender, "That chunk is not loaded.");
-                    return;
-                }
-                List<BlockPos> positions = store.positions();
-                say(sender, "Chunk " + (pos.getX() >> 4) + ", " + (pos.getZ() >> 4) + ": " + positions.size() + " blocks keep water");
-                for (int i = 0; i < positions.size() && i < SHOWN; i++) {
-                    BlockPos p = positions.get(i);
-                    say(sender, "  " + p.getX() + " " + p.getY() + " " + p.getZ() + " " + world.getBlockState(p).getBlock().getRegistryName());
-                }
-                if (positions.size() > SHOWN) {
-                    say(sender, "  ... and " + (positions.size() - SHOWN) + " more");
-                }
-                for (NBTTagCompound tag : store.keptEntries()) {
-                    BlockPos p = BlockPos.fromLong(tag.getLong("pos"));
-                    say(sender, "  kept for Fluidlogged API: " + tag.getString("id") + " at " + p.getX() + " " + p.getY() + " " + p.getZ());
-                }
+            case "dump":
+                dump(sender, world, args);
                 return;
-            }
-            case "import": {
-                try {
-                    File config = new File("config").getCanonicalFile();
-                    File source = (args.length >= 2 ? new File(config, args[1]) : FluidloggedImport.defaultSource())
-                            .getCanonicalFile();
-                    if (!source.toPath().startsWith(config.toPath())) {
-                        throw new CommandException("Only files under config/.");
-                    }
-                    if (!source.isFile()) {
-                        throw new CommandException("No file " + source.getPath());
-                    }
-                    FluidloggedImport.Result result = FluidloggedImport.run(source);
-                    say(sender, "Read " + result.read + " entries from " + source.getName() + ": " + result.entries.size()
-                            + " tag entries written to " + FluidloggedImport.target().getPath() + ", tags reloaded.");
-                    for (int i = 0; i < result.skipped.size() && i < SHOWN; i++) {
-                        say(sender, "  not moved: " + result.skipped.get(i));
-                    }
-                    if (result.skipped.size() > SHOWN) {
-                        say(sender, "  ... and " + (result.skipped.size() - SHOWN) + " more (all in the log)");
-                    }
-                    for (String line : result.skipped) {
-                        BackportCore.LOGGER.info("Fluidlogged API import, not moved: {}", line);
-                    }
-                    if (Waterlogging.isFluidloggedApi()) {
-                        say(sender, "Fluidlogged API is installed, so its own config still decides until it is removed.");
-                    } else if (server.isDedicatedServer()) {
-                        // Tags are not sent to clients: each draws water from its own copy of the rules.
-                        say(sender, "Players' clients need the same folder (" + new File(DataPacks.dropInFolder(), "fluidlogged_import").getPath()
-                                + ") to see the water in these blocks; then rejoin.");
-                    } else {
-                        say(sender, "Rejoin, or press F3+A, to see the water in these blocks.");
-                    }
-                } catch (IOException | RuntimeException ex) {
-                    throw new CommandException("Import failed: " + ex.getMessage());
-                }
+            case "import":
+                importConfig(server, sender, args);
                 return;
-            }
             default:
                 throw new WrongUsageException("/backportcore water [get|set|count|dump|import]");
+        }
+    }
+
+    /** What a block is and the water it holds. */
+    private static void get(ICommandSender sender, World world, String[] args) throws CommandException {
+        BlockPos pos = args.length >= 4 ? CommandBase.parseBlockPos(sender, args, 1, false) : sender.getPosition();
+        IBlockState state = world.getBlockState(pos);
+        say(sender, "Waterlogging: " + system());
+        say(sender, pos.getX() + " " + pos.getY() + " " + pos.getZ() + ": " + state);
+        say(sender, "  water: " + Waterlogging.hasWater(world, pos) + ", source: " + Waterlogging.hasWaterSource(world, pos)
+                + ", can hold water: " + Waterlogging.canHoldWater(state, world, pos));
+    }
+
+    /** Puts water in a block, or takes it out. */
+    private static void set(ICommandSender sender, World world, String[] args) throws CommandException {
+        if (args.length != 5) {
+            throw new WrongUsageException("/backportcore water set <x> <y> <z> true|false");
+        }
+        BlockPos pos = CommandBase.parseBlockPos(sender, args, 1, false);
+        boolean water = CommandBase.parseBoolean(args[4]);
+        boolean done = Waterlogging.setWater(world, pos, water, 3);
+        say(sender, done ? "Water " + (water ? "added at " : "removed at ") + pos.getX() + " " + pos.getY() + " " + pos.getZ()
+                : "Nothing changed (the block cannot hold water, or already is as asked).");
+    }
+
+    /** How many blocks around hold water. */
+    private static void count(ICommandSender sender, World world, String[] args) throws CommandException {
+        requireBuiltIn();
+        int radius = args.length >= 2 ? CommandBase.parseInt(args[1], 0, 16) : 4;
+        ChunkPos center = new ChunkPos(sender.getPosition());
+        int chunks = 0;
+        int water = 0;
+        int kept = 0;
+        for (int x = center.x - radius; x <= center.x + radius; x++) {
+            for (int z = center.z - radius; z <= center.z + radius; z++) {
+                Chunk chunk = world.getChunkProvider().getLoadedChunk(x, z);
+                ChunkWater store = chunk == null ? null : WaterStore.of(chunk);
+                if (store != null) {
+                    chunks++;
+                    water += store.size();
+                    kept += store.keptCount();
+                }
+            }
+        }
+        say(sender, "Waterlogging: " + system() + ". " + chunks + " loaded chunks within " + radius + ": " + water
+                + " blocks keep water, " + kept + " entries kept for Fluidlogged API (unused here).");
+    }
+
+    /** What one chunk's water store holds. */
+    private static void dump(ICommandSender sender, World world, String[] args) throws CommandException {
+        requireBuiltIn();
+        BlockPos pos = args.length >= 4 ? CommandBase.parseBlockPos(sender, args, 1, false) : sender.getPosition();
+        Chunk chunk = world.getChunkProvider().getLoadedChunk(pos.getX() >> 4, pos.getZ() >> 4);
+        ChunkWater store = chunk == null ? null : WaterStore.of(chunk);
+        if (store == null) {
+            say(sender, "That chunk is not loaded.");
+            return;
+        }
+        List<BlockPos> positions = store.positions();
+        say(sender, "Chunk " + (pos.getX() >> 4) + ", " + (pos.getZ() >> 4) + ": " + positions.size() + " blocks keep water");
+        for (int i = 0; i < positions.size() && i < SHOWN; i++) {
+            BlockPos p = positions.get(i);
+            say(sender, "  " + p.getX() + " " + p.getY() + " " + p.getZ() + " " + world.getBlockState(p).getBlock().getRegistryName());
+        }
+        if (positions.size() > SHOWN) {
+            say(sender, "  ... and " + (positions.size() - SHOWN) + " more");
+        }
+        for (NBTTagCompound tag : store.keptEntries()) {
+            BlockPos p = BlockPos.fromLong(tag.getLong("pos"));
+            say(sender, "  kept for Fluidlogged API: " + tag.getString("id") + " at " + p.getX() + " " + p.getY() + " " + p.getZ());
+        }
+    }
+
+    /** Writes Fluidlogged API's block lists as tags. */
+    private static void importConfig(MinecraftServer server, ICommandSender sender, String[] args) throws CommandException {
+        try {
+            File config = new File("config").getCanonicalFile();
+            File source = (args.length >= 2 ? new File(config, args[1]) : FluidloggedImport.defaultSource())
+                    .getCanonicalFile();
+            if (!source.toPath().startsWith(config.toPath())) {
+                throw new CommandException("Only files under config/.");
+            }
+            if (!source.isFile()) {
+                throw new CommandException("No file " + source.getPath());
+            }
+            FluidloggedImport.Result result = FluidloggedImport.run(source);
+            say(sender, "Read " + result.read + " entries from " + source.getName() + ": " + result.entries.size()
+                    + " tag entries written to " + FluidloggedImport.target().getPath() + ", tags reloaded.");
+            for (int i = 0; i < result.skipped.size() && i < SHOWN; i++) {
+                say(sender, "  not moved: " + result.skipped.get(i));
+            }
+            if (result.skipped.size() > SHOWN) {
+                say(sender, "  ... and " + (result.skipped.size() - SHOWN) + " more (all in the log)");
+            }
+            for (String line : result.skipped) {
+                BackportCore.LOGGER.info("Fluidlogged API import, not moved: {}", line);
+            }
+            if (Waterlogging.isFluidloggedApi()) {
+                say(sender, "Fluidlogged API is installed, so its own config still decides until it is removed.");
+            } else if (server.isDedicatedServer()) {
+                // Tags are not sent to clients: each draws water from its own copy of the rules.
+                say(sender, "Players' clients need the same folder (" + new File(DataPacks.dropInFolder(), "fluidlogged_import").getPath()
+                        + ") to see the water in these blocks; then rejoin.");
+            } else {
+                say(sender, "Rejoin, or press F3+A, to see the water in these blocks.");
+            }
+        } catch (IOException | RuntimeException ex) {
+            throw new CommandException("Import failed: " + ex.getMessage());
         }
     }
 
