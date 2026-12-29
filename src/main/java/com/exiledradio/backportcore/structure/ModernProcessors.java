@@ -5,8 +5,8 @@ import com.exiledradio.backportcore.catalog.Catalog;
 import com.exiledradio.backportcore.mcfunction.nbt.Snbt;
 import com.exiledradio.backportcore.tag.BlockTag;
 import com.exiledradio.backportcore.tag.Tags;
-
 import com.exiledradio.backportcore.util.ResourceIds;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;

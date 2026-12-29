@@ -5,8 +5,8 @@ import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.datapack.codec.DecodeException;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.predicate.ModernPredicates;
-
 import com.exiledradio.backportcore.util.ResourceIds;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonDeserializationContext;
 import com.google.gson.JsonElement;

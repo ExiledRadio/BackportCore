@@ -3,8 +3,8 @@ package com.exiledradio.backportcore.datapack;
 import com.exiledradio.backportcore.datapack.codec.Codec;
 import com.exiledradio.backportcore.datapack.codec.Codecs;
 import com.exiledradio.backportcore.datapack.codec.DecodeException;
-
 import com.exiledradio.backportcore.mcfunction.text.Texts;
+
 import com.google.gson.JsonElement;
 
 import net.minecraft.util.text.ITextComponent;

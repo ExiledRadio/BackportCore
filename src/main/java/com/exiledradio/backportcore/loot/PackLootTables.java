@@ -11,8 +11,8 @@ import com.exiledradio.backportcore.structure.ModernExport;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.structure.WorldFiles;
 import com.exiledradio.backportcore.tag.Tags;
-
 import com.exiledradio.backportcore.util.ResourceIds;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;

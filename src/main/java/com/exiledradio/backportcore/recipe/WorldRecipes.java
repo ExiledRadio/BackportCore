@@ -7,9 +7,9 @@ import com.exiledradio.backportcore.datapack.PackRepository;
 import com.exiledradio.backportcore.datapack.WorldPackSync;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.structure.WorldFiles;
-
 import com.exiledradio.backportcore.supply.SuppliedRecipes;
 import com.exiledradio.backportcore.util.ResourceIds;
+
 import com.google.common.collect.BiMap;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;

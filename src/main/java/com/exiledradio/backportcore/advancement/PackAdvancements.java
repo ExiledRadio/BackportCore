@@ -17,10 +17,10 @@ import com.exiledradio.backportcore.predicate.ModernPredicates;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.tag.EntityTypeTag;
 import com.exiledradio.backportcore.tag.Tags;
-
 import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.pack.host.PackDimension;
 import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;

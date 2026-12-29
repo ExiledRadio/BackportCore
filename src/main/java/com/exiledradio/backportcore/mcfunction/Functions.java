@@ -2,9 +2,9 @@ package com.exiledradio.backportcore.mcfunction;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
-
 import com.exiledradio.backportcore.smithing.TrimRecipes;
 import com.exiledradio.backportcore.util.ResourceIds;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;

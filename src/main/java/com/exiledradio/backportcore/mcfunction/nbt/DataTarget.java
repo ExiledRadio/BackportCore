@@ -7,8 +7,8 @@ import com.exiledradio.backportcore.mcfunction.Source;
 import com.exiledradio.backportcore.mcfunction.Storage;
 import com.exiledradio.backportcore.mcfunction.arg.Selector;
 import com.exiledradio.backportcore.structure.BlockNbt;
-
 import com.exiledradio.backportcore.util.ResourceIds;
+
 import com.google.gson.JsonObject;
 
 import net.minecraft.block.state.IBlockState;

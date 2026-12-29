@@ -3,8 +3,8 @@ package com.exiledradio.backportcore.catalog;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.presentation.GameVersion;
-
 import com.exiledradio.backportcore.util.ResourceIds;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 

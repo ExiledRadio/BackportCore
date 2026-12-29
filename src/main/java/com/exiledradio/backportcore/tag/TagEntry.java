@@ -1,8 +1,8 @@
 package com.exiledradio.backportcore.tag;
 
 import com.exiledradio.backportcore.datapack.PackFormat;
-
 import com.exiledradio.backportcore.util.ResourceIds;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 

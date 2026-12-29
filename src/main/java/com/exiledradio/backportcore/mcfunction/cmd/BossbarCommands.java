@@ -13,8 +13,8 @@ import com.exiledradio.backportcore.mcfunction.arg.EntityArg;
 import com.exiledradio.backportcore.mcfunction.arg.Ids;
 import com.exiledradio.backportcore.mcfunction.arg.Misc;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
-
 import com.exiledradio.backportcore.util.ResourceIds;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonParser;
 

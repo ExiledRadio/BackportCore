@@ -2,9 +2,9 @@ package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.locate.BiomeLocate;
-
 import com.exiledradio.backportcore.worldgen.FlatWorlds;
 import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
+
 import com.google.gson.JsonObject;
 
 import net.minecraft.nbt.NBTTagCompound;

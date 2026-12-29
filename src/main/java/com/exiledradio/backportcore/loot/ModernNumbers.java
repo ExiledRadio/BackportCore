@@ -60,11 +60,11 @@ final class ModernNumbers {
             case "from_float":
                 return (int) ModernLoot.floatOf(o.get("input"), ctx, 0.0F);
             case "conditional":
-                return part(o.get(ModernLoot.holds(o.get("condition"), ctx) ? "on_true" : "on_false"), ctx, whole);
+                return part(o.get(PackLootConditions.holds(o.get("condition"), ctx) ? "on_true" : "on_false"), ctx, whole);
             case "number_dispatcher":
                 if (o.has("cases")) {
                     for (JsonElement c : o.getAsJsonArray("cases")) {
-                        if (ModernLoot.holds(c.getAsJsonObject().get("condition"), ctx)) {
+                        if (PackLootConditions.holds(c.getAsJsonObject().get("condition"), ctx)) {
                             return part(c.getAsJsonObject().get("value"), ctx, whole);
                         }
                     }

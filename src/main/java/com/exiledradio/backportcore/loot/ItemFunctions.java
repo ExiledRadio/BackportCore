@@ -425,6 +425,7 @@ final class ItemFunctions {
         return stack;
     }
 
+    /** @return the bit of 1.12.2's {@code HideFlags} for a part of the tooltip, 0 for one it cannot hide */
     private static int hideBit(String component) {
         switch (component) {
             case "enchantments":

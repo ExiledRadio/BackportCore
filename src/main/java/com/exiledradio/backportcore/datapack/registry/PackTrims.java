@@ -9,8 +9,8 @@ import com.exiledradio.backportcore.smithing.ArmorTrims;
 import com.exiledradio.backportcore.smithing.SmithingTemplates;
 import com.exiledradio.backportcore.smithing.TrimRecipes;
 import com.exiledradio.backportcore.tag.Tags;
-
 import com.exiledradio.backportcore.util.ResourceIds;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 

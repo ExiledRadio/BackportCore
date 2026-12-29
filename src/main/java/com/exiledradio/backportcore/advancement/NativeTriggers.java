@@ -1,8 +1,8 @@
 package com.exiledradio.backportcore.advancement;
 
 import com.exiledradio.backportcore.predicate.ModernPredicates;
-
 import com.exiledradio.backportcore.util.ResourceIds;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;

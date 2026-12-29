@@ -3,9 +3,9 @@ package com.exiledradio.backportcore.datapack.registry;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.structure.DataPacks;
-
 import com.exiledradio.backportcore.structure.WorldFiles;
 import com.exiledradio.backportcore.util.ResourceIds;
+
 import com.google.gson.JsonObject;
 
 import net.minecraft.entity.Entity;

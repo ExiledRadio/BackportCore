@@ -249,7 +249,7 @@ final class BlockEntityFunctions {
         NBTTagList out = new NBTTagList();
         for (int i = 0; i < old.tagCount(); i++) {
             NBTTagCompound s = old.getCompoundTagAt(i);
-            ItemStack item = ModernLoot.functions(modifier, new ItemStack(s), ctx);
+            ItemStack item = PackLootFunctions.functions(modifier, new ItemStack(s), ctx);
             if (item != null && !item.isEmpty()) {
                 NBTTagCompound w = item.writeToNBT(new NBTTagCompound());
                 if (!bundle) {

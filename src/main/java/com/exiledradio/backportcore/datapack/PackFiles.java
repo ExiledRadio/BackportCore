@@ -3,8 +3,8 @@ package com.exiledradio.backportcore.datapack;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.structure.WorldFiles;
-
 import com.exiledradio.backportcore.util.ResourceIds;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonParser;

@@ -8,10 +8,10 @@ import com.exiledradio.backportcore.locate.StructureLocate;
 import com.exiledradio.backportcore.tag.EntityTypeTag;
 import com.exiledradio.backportcore.terrain.TerrainHeights;
 import com.exiledradio.backportcore.terrain.WorldHeights;
-
 import com.exiledradio.backportcore.util.ResourceIds;
 import com.exiledradio.backportcore.worldgen.FlatWorlds;
 import com.exiledradio.backportcore.worldgen.pack.host.PackWorlds;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;

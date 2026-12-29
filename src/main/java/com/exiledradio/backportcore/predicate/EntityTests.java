@@ -5,8 +5,8 @@ import com.exiledradio.backportcore.datapack.registry.MobVariants;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.mcfunction.arg.Slots;
 import com.exiledradio.backportcore.mcfunction.nbt.EntityNbt;
-
 import com.exiledradio.backportcore.mcfunction.text.Texts;
+
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.exiledradio.backportcore.brigadier.StringReader;

@@ -7,8 +7,8 @@ import com.exiledradio.backportcore.loot.ModernLoot;
 import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.structure.WorldFiles;
 import com.exiledradio.backportcore.trade.TradeRegistry;
-
 import com.exiledradio.backportcore.util.ResourceIds;
+
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;

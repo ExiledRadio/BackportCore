@@ -1,8 +1,8 @@
 package com.exiledradio.backportcore.loot;
 
 import com.exiledradio.backportcore.BackportCore;
-
 import com.exiledradio.backportcore.predicate.EntityTests;
+
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
