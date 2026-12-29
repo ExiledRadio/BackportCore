@@ -507,11 +507,24 @@ public final class WorldCommands {
 
     private static int stopsound(CommandContext<Source> ctx, @Nullable SoundCategory cat, @Nullable ResourceLocation sound) throws CommandSyntaxException {
         Collection<EntityPlayerMP> players = EntityArg.getPlayers(ctx, "targets");
+        // A sound of a later name plays under 1.12.2's or a backport's (PackSounds), so that one stops too.
+        java.util.Set<String> names = new java.util.LinkedHashSet<String>();
+        names.add(sound == null ? "" : sound.toString());
+        if (sound != null && "minecraft".equals(sound.getNamespace()) && !net.minecraftforge.fml.common.registry.ForgeRegistries.SOUND_EVENTS.containsKey(sound)) {
+            names.add(com.exiledradio.backportcore.client.modernpacks.PackNames.oldSound(sound, net.minecraftforge.fml.common.registry.ForgeRegistries.SOUND_EVENTS::containsKey).toString());
+            for (ResourceLocation id : net.minecraftforge.fml.common.registry.ForgeRegistries.SOUND_EVENTS.getKeys()) {
+                if (id.getPath().equals(sound.getPath())) {
+                    names.add(id.toString());
+                }
+            }
+        }
         for (EntityPlayerMP p : players) {
-            PacketBuffer buf = new PacketBuffer(Unpooled.buffer());
-            buf.writeString(cat == null ? "" : cat.getName());
-            buf.writeString(sound == null ? "" : sound.toString());
-            p.connection.sendPacket(new SPacketCustomPayload("MC|StopSound", buf));
+            for (String name : names) {
+                PacketBuffer buf = new PacketBuffer(Unpooled.buffer());
+                buf.writeString(cat == null ? "" : cat.getName());
+                buf.writeString(name);
+                p.connection.sendPacket(new SPacketCustomPayload("MC|StopSound", buf));
+            }
         }
         ctx.getSource().success(msg("Stopped sounds for %s", Commands.targets(players, "players")), true);
         return players.size();

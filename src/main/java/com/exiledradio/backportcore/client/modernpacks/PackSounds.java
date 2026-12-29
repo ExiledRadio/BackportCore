@@ -15,7 +15,39 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
  */
 public final class PackSounds {
 
+    /** The event of a sound, final in 1.12.2. */
+    private static final java.lang.reflect.Field EVENT = net.minecraftforge.fml.relauncher.ReflectionHelper.findField(
+            net.minecraft.client.audio.PositionedSound.class, "positionedSoundLocation", "field_147664_a");
+
     private PackSounds() {
+    }
+
+    public static void init() {
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(new PackSounds());
+    }
+
+    /**
+     * A sound asked for by today's name, which this game has under an older one or a backport's: {@code /playsound}, a
+     * function, another mod. 1.12.2 would log "Unable to play unknown soundEvent". Since 1.9.5.
+     */
+    @net.minecraftforge.fml.common.eventhandler.SubscribeEvent(priority = net.minecraftforge.fml.common.eventhandler.EventPriority.HIGHEST)
+    public void onPlay(net.minecraftforge.client.event.sound.PlaySoundEvent event) {
+        net.minecraft.client.audio.ISound sound = event.getSound();
+        if (!(sound instanceof net.minecraft.client.audio.PositionedSound)) {
+            return;
+        }
+        ResourceLocation id = sound.getSoundLocation();
+        if (id == null || !"minecraft".equals(id.getNamespace()) || Minecraft.getMinecraft().getSoundHandler().getAccessor(id) != null) {
+            return;
+        }
+        ResourceLocation here = resolve(id.toString());
+        if (!here.equals(id)) {
+            try {
+                EVENT.set(sound, here);
+            } catch (IllegalAccessException e) {
+                com.exiledradio.backportcore.BackportCore.LOGGER.debug("Sound {} could not be played as {}.", id, here, e);
+            }
+        }
     }
 
     /**
@@ -30,8 +62,8 @@ public final class PackSounds {
             return id;
         }
         String path = id.getPath();
-        ResourceLocation old = new ResourceLocation("minecraft", PackNames.sound(path));
-        if (sounds.getAccessor(old) != null) {
+        ResourceLocation old = PackNames.oldSound(id, name -> sounds.getAccessor(name) != null);
+        if (!old.equals(id)) {
             return old;
         }
         if (path.startsWith("music_disc.")) {

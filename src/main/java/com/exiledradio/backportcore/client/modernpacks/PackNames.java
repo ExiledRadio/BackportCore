@@ -21,7 +21,7 @@ import com.exiledradio.backportcore.BackportCore;
  * line's file fits 1.12.2's models), {@code structure/texture_layouts.txt} (textures a later line re-laid-out, rebuilt
  * from its files) and {@code structure/sound_names.txt} (renamed sound events, today's -> 1.12.2's).
  */
-final class PackNames {
+public final class PackNames {
 
     /** A name a release line gave a 1.12.2 texture, with one mark per line: + fits, - does not, . absent. */
     static final class Name {
@@ -239,6 +239,20 @@ final class PackNames {
             }
         }
         return -1;
+    }
+
+    /**
+     * @param known whether this game has a sound event
+     * @return {@code id} when the game has it or no older name of it, else 1.12.2's event ({@code block.note_block.pling}
+     *         is {@code block.note.pling}, {@code music_disc.cat} is {@code record.cat}). Since 1.9.5.
+     */
+    public static net.minecraft.util.ResourceLocation oldSound(net.minecraft.util.ResourceLocation id,
+            java.util.function.Predicate<net.minecraft.util.ResourceLocation> known) {
+        if (!"minecraft".equals(id.getNamespace()) || known.test(id)) {
+            return id;
+        }
+        net.minecraft.util.ResourceLocation old = new net.minecraft.util.ResourceLocation("minecraft", sound(id.getPath()));
+        return known.test(old) ? old : id;
     }
 
     /** @return 1.12.2's name of a sound event a later version renamed, or the name itself */

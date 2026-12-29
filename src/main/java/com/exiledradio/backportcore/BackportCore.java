@@ -300,6 +300,7 @@ public final class BackportCore {
             // 26.3's /posteffect, drawn with 1.12.2's shader group (mcfunction/client/PostEffectsClient).
             com.exiledradio.backportcore.mcfunction.client.PostEffectsClient.init();
             com.exiledradio.backportcore.mechanics.client.JukeboxClient.init();
+            com.exiledradio.backportcore.client.modernpacks.PackSounds.init();
             // 1.19.3's pick block on a spawner (creative/client/SpawnerPick).
             com.exiledradio.backportcore.creative.client.SpawnerPick.init();
         }
