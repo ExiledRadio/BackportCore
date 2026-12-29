@@ -23,7 +23,7 @@ public final class TickHooks {
     private static final long SPRINT_BATCH_NANOS = 50L * TickRateManager.NANOS_PER_MILLI;
 
     /** Whether the integrated server is paused (the client sets it; a dedicated server never pauses). */
-    public static volatile BooleanSupplier paused = () -> false;
+    private static volatile BooleanSupplier paused = () -> false;
 
     /** The loop's current tick length in whole milliseconds (vanilla's constant 50). */
     private static long slotMs = 50L;
@@ -172,5 +172,9 @@ public final class TickHooks {
     static void resetLoop() {
         slotMs = 50L;
         carryNanos = 0L;
+    }
+
+    public static void setPaused(BooleanSupplier value) {
+        paused = value;
     }
 }

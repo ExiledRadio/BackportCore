@@ -67,8 +67,8 @@ public final class StoneAge {
     };
 
     /** For the self-tests: the criteria the last change added, and how many times the advancement was changed. */
-    public static volatile List<String> lastAdded = new ArrayList<String>();
-    public static volatile int applied;
+    private static volatile List<String> lastAdded = new ArrayList<String>();
+    private static volatile int applied;
 
     @Nullable
     private static Advancement changed;
@@ -225,5 +225,13 @@ public final class StoneAge {
                 }
             }
         }
+    }
+
+    public static List<String> lastAdded() {
+        return lastAdded;
+    }
+
+    public static int applied() {
+        return applied;
     }
 }

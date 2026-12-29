@@ -473,7 +473,7 @@ final class PlayReportTests {
 
     /** @return whether a golem takes the player who hit it for its target within three AI ticks */
     private static boolean fightsBack(World world, EntityPlayerMP hitter, boolean today, boolean far, boolean wall) {
-        GolemFight.on = today;
+        GolemFight.setOn(today);
         EntityIronGolem g = new EntityIronGolem(world);
         g.setPosition(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
         hitter.setPosition(at.getX() + 3.5, at.getY() + 1, at.getZ() + 0.5);
@@ -487,7 +487,7 @@ final class PlayReportTests {
             g.getEntitySenses().clearSensingCache();
             g.targetTasks.onUpdateTasks();
         }
-        GolemFight.on = true;
+        GolemFight.setOn(true);
         floor(world, at.add(2, 1, -1), at.add(2, 4, 1), Blocks.AIR.getDefaultState());
         return g.getAttackTarget() == hitter;
     }
@@ -517,9 +517,9 @@ final class PlayReportTests {
             EntityIronGolem g = new EntityIronGolem(world);
             Melee melee = new Melee(g);
             check("play report: the second between blows goes on between fights", melee.after(15) == 5 && melee.after(40) == 0, melee.after(15));
-            GolemFight.on = false;
+            GolemFight.setOn(false);
             check("play report: 1.12.2's stands still between fights", melee.after(40) == 20, "");
-            GolemFight.on = true;
+            GolemFight.setOn(true);
 
             g.setPosition(at.getX() + 0.5, at.getY() + 1, at.getZ() + 0.5);
             g.targetTasks.addTask(5, new net.minecraft.entity.ai.EntityAINearestAttackableTarget<EntityCow>(g, EntityCow.class, 10, false, true, null));
@@ -543,9 +543,9 @@ final class PlayReportTests {
             world.setBlockState(door, world.getBlockState(door).withProperty(net.minecraft.block.BlockDoor.OPEN, true), 2);
             check("play report: both halves of an open door are open on a path", type(nodes, world, door) == PathNodeType.DOOR_OPEN
                     && type(nodes, world, door.up()) == PathNodeType.DOOR_OPEN, type(nodes, world, door.up()));
-            DoorPath.on = false;
+            DoorPath.setOn(false);
             check("play report: 1.12.2 took the upper half for closed", type(nodes, world, door.up()) == PathNodeType.DOOR_WOOD_CLOSED, "");
-            DoorPath.on = true;
+            DoorPath.setOn(true);
             floor(world, door, door.up(), Blocks.AIR.getDefaultState());
         });
         then(1, "play report: doors that open by hand (P187)", world -> {
@@ -562,9 +562,9 @@ final class PlayReportTests {
                         && type(nodes, world, door) == (i < 2 ? PathNodeType.DOOR_WOOD_CLOSED : PathNodeType.DOOR_IRON_CLOSED)
                         && DoorPath.opensByHand(world.getBlockState(door)) == (i < 2), type(nodes, world, door));
                 if (i == 1) {
-                    DoorPath.on = false;
+                    DoorPath.setOn(false);
                     check("play report: 1.12.2 took it for iron", breakable(task, door.up()) == null && type(nodes, world, door) == PathNodeType.DOOR_IRON_CLOSED, "");
-                    DoorPath.on = true;
+                    DoorPath.setOn(true);
                 }
                 floor(world, door, door.up(), Blocks.AIR.getDefaultState());
             }
@@ -622,11 +622,11 @@ final class PlayReportTests {
                         ARRIVED[i] = now;
                         continue;
                     }
-                    WaterFloorPath.on = i == 1;
+                    WaterFloorPath.setOn(i == 1);
                     if (g.getNavigator().noPath()) {
                         g.getNavigator().tryMoveToXYZ(Math.min(g.posX + 12, p.getX() + 18.5), p.getY() + 6, p.getZ() + 0.5, 1.0);
                     }
-                    WaterFloorPath.on = true;
+                    WaterFloorPath.setOn(true);
                 }
             });
         }

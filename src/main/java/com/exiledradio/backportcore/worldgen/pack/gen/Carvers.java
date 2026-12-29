@@ -102,7 +102,8 @@ public final class Carvers {
                 }
                 c = read(json.getAsJsonObject());
             } catch (RuntimeException e) {
-                LogManager.getLogger("Backport Core").error("Data packs: carver {} is left out: {}", id, e.getMessage() == null ? e.toString() : e.getMessage());
+                LogManager.getLogger("Backport Core").error("Data packs: carver {} is left out: {}", id, e.getMessage() == null ? e.toString()
+                        : e.getMessage());
             }
             this.known.put(id, c);
         }
@@ -133,7 +134,8 @@ public final class Carvers {
                 c.start = fraction(o, "start_vertical_radius_multiplier", 1.0F);
             } else {
                 // What the two kinds had in their code before 26.3.
-                c.count = Numbers.whole(new JsonParser().parse("{\"type\":\"very_biased_to_bottom\",\"min_inclusive\":0,\"max_inclusive\":" + (nether ? 9 : 14) + "}"));
+                c.count = Numbers.whole(new JsonParser().parse("{\"type\":\"very_biased_to_bottom\",\"min_inclusive\":0,\"max_inclusive\":"
+                        + (nether ? 9 : 14) + "}"));
                 c.thickness = Numbers.fraction(new JsonParser().parse(nether ? "{\"type\":\"trapezoid\",\"min\":0,\"max\":6,\"plateau\":2}"
                         : "{\"type\":\"trapezoid\",\"min\":0,\"max\":3,\"plateau\":1}"));
                 c.weird = !nether;

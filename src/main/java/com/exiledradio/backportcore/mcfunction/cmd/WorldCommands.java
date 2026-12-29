@@ -118,7 +118,8 @@ public final class WorldCommands {
         for (String mode : new String[] {"destroy", "hollow", "keep", "outline", "strict"}) {
             fillBlock.then(literal(mode).executes(ctx -> fill(ctx, mode, null)));
         }
-        ArgumentBuilder<Source, ?> filter = argument("filter", Things.blockPredicate()).executes(ctx -> fill(ctx, "replace", Things.blockPredicate(ctx, "filter")));
+        ArgumentBuilder<Source, ?> filter = argument("filter", Things.blockPredicate())
+                .executes(ctx -> fill(ctx, "replace", Things.blockPredicate(ctx, "filter")));
         // 26.x: a mode after the filter ("replace minecraft:wheat[age=7] destroy")
         for (String mode : new String[] {"destroy", "hollow", "keep", "outline", "strict"}) {
             filter.then(literal(mode).executes(ctx -> fill(ctx, mode, Things.blockPredicate(ctx, "filter"))));
@@ -140,7 +141,8 @@ public final class WorldCommands {
         ArgumentBuilder<Source, ?> filtered = literal("filtered").then(argument("filter", Things.blockPredicate())
                 .executes(ctx -> clone(ctx, "filtered", "normal", Things.blockPredicate(ctx, "filter"))));
         for (String mode : new String[] {"force", "move", "normal"}) {
-            filtered.then(argument("filter", Things.blockPredicate()).then(literal(mode).executes(ctx -> clone(ctx, "filtered", mode, Things.blockPredicate(ctx, "filter")))));
+            filtered.then(argument("filter", Things.blockPredicate())
+                    .then(literal(mode).executes(ctx -> clone(ctx, "filtered", mode, Things.blockPredicate(ctx, "filter")))));
         }
         dest.then(filtered);
         d.register(literal("clone").requires(level(2)).then(argument("begin", Coords.blockPos()).then(argument("end", Coords.blockPos()).then(dest))));
@@ -187,19 +189,22 @@ public final class WorldCommands {
                 .executes(ctx -> particle(ctx, ctx.getSource().pos, Vec3d.ZERO, 0, 0, false, null))
                 .then(argument("pos", Coords.vec3())
                         .executes(ctx -> particle(ctx, Coords.vec3(ctx, "pos"), Vec3d.ZERO, 0, 0, false, null))
-                        .then(argument("delta", Coords.vec3(false)).then(argument("speed", FloatArgumentType.floatArg(0)).then(argument("count", IntegerArgumentType.integer(0))
+                        .then(argument("delta", Coords.vec3(false))
+                                .then(argument("speed", FloatArgumentType.floatArg(0)).then(argument("count", IntegerArgumentType.integer(0))
                                 .executes(ctx -> particle(ctx, Coords.vec3(ctx, "pos"), delta(ctx), FloatArgumentType.getFloat(ctx, "speed"),
                                         IntegerArgumentType.getInteger(ctx, "count"), false, null))
                                 .then(literal("force")
                                         .executes(ctx -> particle(ctx, Coords.vec3(ctx, "pos"), delta(ctx), FloatArgumentType.getFloat(ctx, "speed"),
                                                 IntegerArgumentType.getInteger(ctx, "count"), true, null))
                                         .then(argument("viewers", EntityArg.players()).executes(ctx -> particle(ctx, Coords.vec3(ctx, "pos"), delta(ctx),
-                                                FloatArgumentType.getFloat(ctx, "speed"), IntegerArgumentType.getInteger(ctx, "count"), true, EntityArg.getPlayers(ctx, "viewers")))))
+                                                FloatArgumentType.getFloat(ctx, "speed"), IntegerArgumentType.getInteger(ctx, "count"), true,
+                                                        EntityArg.getPlayers(ctx, "viewers")))))
                                 .then(literal("normal")
                                         .executes(ctx -> particle(ctx, Coords.vec3(ctx, "pos"), delta(ctx), FloatArgumentType.getFloat(ctx, "speed"),
                                                 IntegerArgumentType.getInteger(ctx, "count"), false, null))
                                         .then(argument("viewers", EntityArg.players()).executes(ctx -> particle(ctx, Coords.vec3(ctx, "pos"), delta(ctx),
-                                                FloatArgumentType.getFloat(ctx, "speed"), IntegerArgumentType.getInteger(ctx, "count"), false, EntityArg.getPlayers(ctx, "viewers")))))))))));
+                                                FloatArgumentType.getFloat(ctx, "speed"), IntegerArgumentType.getInteger(ctx, "count"), false,
+                                                        EntityArg.getPlayers(ctx, "viewers")))))))))));
     }
 
     /** {@code /forceload}. */
@@ -510,7 +515,8 @@ public final class WorldCommands {
         return self instanceof EntityPlayerMP ? Collections.singletonList((EntityPlayerMP) self) : Collections.<EntityPlayerMP>emptyList();
     }
 
-    private static int playsound(CommandContext<Source> ctx, SoundCategory cat, Vec3d pos, float volume, float pitch, float minVolume) throws CommandSyntaxException {
+    private static int playsound(CommandContext<Source> ctx, SoundCategory cat, Vec3d pos, float volume, float pitch,
+            float minVolume) throws CommandSyntaxException {
         ResourceLocation sound = Ids.id(ctx, "sound");
         double range = Math.pow(volume > 1 ? volume * 16 : 16, 2);
         int n = 0;

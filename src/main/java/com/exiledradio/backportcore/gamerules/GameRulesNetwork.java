@@ -40,7 +40,7 @@ public final class GameRulesNetwork {
     @Nullable
     static volatile Consumer<Values> clientAnswer;
     /** For the self-test: rules the server set from this channel. */
-    public static volatile int applied;
+    private static volatile int applied;
 
     private GameRulesNetwork() {
     }
@@ -256,5 +256,9 @@ public final class GameRulesNetwork {
             });
             return null;
         }
+    }
+
+    public static int applied() {
+        return applied;
     }
 }

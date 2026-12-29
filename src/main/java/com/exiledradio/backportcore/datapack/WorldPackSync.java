@@ -97,8 +97,8 @@ public final class WorldPackSync {
     private static final Map<UUID, Set<Integer>> KNOWN = new HashMap<UUID, Set<Integer>>();
 
     /** For the self-test: syncs sent, answers taken. */
-    public static volatile int sent;
-    public static volatile int answered;
+    private static volatile int sent;
+    private static volatile int answered;
 
     private WorldPackSync() {
     }
@@ -518,4 +518,11 @@ public final class WorldPackSync {
         }
     }
 
+    public static int sent() {
+        return sent;
+    }
+
+    public static int answered() {
+        return answered;
+    }
 }

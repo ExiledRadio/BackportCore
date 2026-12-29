@@ -213,7 +213,8 @@ public final class ItemCommands {
                     .then(argument("count", IntegerArgumentType.integer(1, 99))
                             .executes(ctx -> replace(ctx, block, Things.item(ctx, "item").createOrEmpty(IntegerArgumentType.getInteger(ctx, "count")))))));
             ArgumentBuilder<Source, ?> from = literal("from");
-            Supplier fromBlock = ctx -> blockSlot(ctx.getSource(), Coords.loadedBlockPos(ctx, "source"), Slots.range(ctx, "sourceSlot"), SOURCE_NOT_CONTAINER).get().copy();
+            Supplier fromBlock = ctx -> blockSlot(ctx.getSource(), Coords.loadedBlockPos(ctx, "source"), Slots.range(ctx, "sourceSlot"), SOURCE_NOT_CONTAINER)
+                    .get().copy();
             Supplier fromEntity = ctx -> {
                 Entity e = EntityArg.getEntity(ctx, "source");
                 Slots.Slot sl = entitySlot(e, Slots.range(ctx, "sourceSlot"));
@@ -412,11 +413,13 @@ public final class ItemCommands {
         ArgumentBuilder<Source, ?> replace = literal("replace");
         ArgumentBuilder<Source, ?> slotB = argument("slot", Slots.range(false));
         sources(slotB, (ctx, items) -> replaceBlock(ctx, items, -1));
-        slotB.then(sources(argument("count", IntegerArgumentType.integer(0)), (ctx, items) -> replaceBlock(ctx, items, IntegerArgumentType.getInteger(ctx, "count"))));
+        slotB.then(sources(argument("count", IntegerArgumentType.integer(0)),
+                (ctx, items) -> replaceBlock(ctx, items, IntegerArgumentType.getInteger(ctx, "count"))));
         replace.then(literal("block").then(argument("targetPos", Coords.blockPos()).then(slotB)));
         ArgumentBuilder<Source, ?> slotE = argument("slot", Slots.range(false));
         sources(slotE, (ctx, items) -> replaceEntities(ctx, items, -1));
-        slotE.then(sources(argument("count", IntegerArgumentType.integer(0)), (ctx, items) -> replaceEntities(ctx, items, IntegerArgumentType.getInteger(ctx, "count"))));
+        slotE.then(sources(argument("count", IntegerArgumentType.integer(0)),
+                (ctx, items) -> replaceEntities(ctx, items, IntegerArgumentType.getInteger(ctx, "count"))));
         replace.then(literal("entity").then(argument("entities", EntityArg.entities()).then(slotE)));
         root.then(replace);
         d.register(root);

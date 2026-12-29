@@ -167,12 +167,12 @@ final class RideEffectsTests {
             for (Potion p : with.values()) {
                 on.put(p, new PotionEffect(p, 200));
             }
-            check("all 22 at once: done", AllEffects.lastPredicate != null && AllEffects.lastPredicate.test(on), on.size());
+            check("all 22 at once: done", AllEffects.lastPredicate() != null && AllEffects.lastPredicate().test(on), on.size());
             on.remove(MobEffects.SATURATION);
-            check("without the backport's: not done", AllEffects.lastPredicate != null && !AllEffects.lastPredicate.test(on), on.size());
+            check("without the backport's: not done", AllEffects.lastPredicate() != null && !AllEffects.lastPredicate().test(on), on.size());
             on.put(MobEffects.SATURATION, new PotionEffect(MobEffects.SATURATION, 200));
             on.put(MobEffects.LUCK, new PotionEffect(MobEffects.LUCK, 200));
-            check("other effects as well: still done", AllEffects.lastPredicate != null && AllEffects.lastPredicate.test(on), "");
+            check("other effects as well: still done", AllEffects.lastPredicate() != null && AllEffects.lastPredicate().test(on), "");
             AllEffects.unregister("darkness");
             AllEffects.unregister("not_an_effect");
             AllEffects.unregister("wind_charged");

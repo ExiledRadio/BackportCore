@@ -38,7 +38,7 @@ public final class DebugStick {
     private static ItemDebugStick item;
 
     /** For the self-test and the log: names remapped since start. */
-    public static volatile int remapped;
+    private static volatile int remapped;
 
     private DebugStick() {
     }
@@ -104,5 +104,9 @@ public final class DebugStick {
                 BackportCore.LOGGER.info("Debug stick: saved {} stacks now load as {}.", m.key, to);
             }
         }
+    }
+
+    public static int remapped() {
+        return remapped;
     }
 }

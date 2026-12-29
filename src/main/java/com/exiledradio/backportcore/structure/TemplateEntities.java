@@ -30,7 +30,8 @@ final class TemplateEntities {
 
     /** What {@link ModernTemplate#entity} does. */
     @Nullable
-    public static Entity entity(World world, NBTTagCompound original, Vec3d pos, BlockPos blockPos, Mirror mirror, Rotation rotation, int dataVersion, String from) {
+    public static Entity entity(World world, NBTTagCompound original, Vec3d pos, BlockPos blockPos, Mirror mirror, Rotation rotation, int dataVersion,
+            String from) {
         NBTTagCompound nbt = original.copy();
         NBTTagList list = new NBTTagList();
         list.appendTag(new NBTTagDouble(pos.x));

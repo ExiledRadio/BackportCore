@@ -30,7 +30,8 @@ import javax.annotation.Nullable;
 /**
  * Buckets and kept water, as 1.13 and later: an empty bucket on a block holding water takes it (not from a block that
  * needs its water, kelp or seagrass; a bubble column goes with its water), a water bucket on a dry block
- * that can hold water gives it a source (each fires a cancellable WaterloggingEvent first), and on one already holding water empties and changes nothing. In a world where water vaporizes, the bucket keeps vanilla's behavior.
+ * that can hold water gives it a source (each fires a cancellable WaterloggingEvent first), and on one already holding
+ * water empties and changes nothing. In a world where water vaporizes, the bucket keeps vanilla's behavior.
  */
 public final class WaterBuckets {
 

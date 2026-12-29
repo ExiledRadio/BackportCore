@@ -150,7 +150,8 @@ final class Iceberg extends Feature {
             return;
         }
         boolean even = !s.oval || random.nextDouble() > 0.05D;
-        boolean white = s.snow && !was.water && (double) down <= (double) random.nextInt(Math.max(1, height / (s.oval ? 3 : 2))) + (double) height * 0.6D && even;
+        boolean white = s.snow && !was.water && (double) down <= (double) random.nextInt(Math.max(1, height / (s.oval ? 3 : 2))) + (double) height * 0.6D
+                && even;
         r.set(p, white ? SNOW : this.state);
     }
 

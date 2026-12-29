@@ -48,7 +48,7 @@ public final class ScoreDraw {
 
     @Nullable
     private static NBTTagCompound extras(ScoreObjective o) {
-        NBTTagCompound all = ScoreSync.client;
+        NBTTagCompound all = ScoreSync.client();
         if (!all.hasKey(o.getName(), 10)) {
             return null;
         }
@@ -142,7 +142,8 @@ public final class ScoreDraw {
         }
         int width = font.getStringWidth(objective.getDisplayName());
         for (Score score : shown) {
-            width = Math.max(width, font.getStringWidth(name(board, e, score) + ": " + number(format(e, score.getPlayerName()), score.getScorePoints(), TextFormatting.RED)));
+            width = Math.max(width, font.getStringWidth(name(board, e, score) + ": "
+                    + number(format(e, score.getPlayerName()), score.getScorePoints(), TextFormatting.RED)));
         }
         int rows = shown.size() * font.FONT_HEIGHT;
         int bottom = res.getScaledHeight() / 2 + rows / 3;

@@ -97,7 +97,7 @@ public final class Jukeboxes {
         void play(BlockPos pos, String sound, @Nullable JsonElement description);
     }
 
-    public static volatile ClientHandler client;
+    private static volatile ClientHandler client;
 
     private static SimpleNetworkWrapper channel;
     private static volatile Setting modern;
@@ -534,5 +534,9 @@ public final class Jukeboxes {
                 return null;
             }
         }
+    }
+
+    public static void setClient(ClientHandler value) {
+        client = value;
     }
 }

@@ -103,6 +103,7 @@ public final class RtgTerrain implements ColumnTerrain {
         try {
             return ground(x, z) < this.seaLevel - 1;
         } catch (Exception e) {
+            // Unknown ground counts as dry.
             return false;
         }
     }

@@ -96,7 +96,8 @@ public final class Presets {
         }
         if (!choice.startsWith(FLAT)) {
             JsonElement p = data.json("world_preset", choice);
-            return p != null && p.isJsonObject() && p.getAsJsonObject().has("dimensions") ? p.getAsJsonObject().getAsJsonObject("dimensions") : new JsonObject();
+            return p != null && p.isJsonObject() && p.getAsJsonObject().has("dimensions") ? p.getAsJsonObject().getAsJsonObject("dimensions")
+                    : new JsonObject();
         }
         JsonElement p = data.json("flat_level_generator_preset", choice.substring(FLAT.length()));
         JsonObject out = new JsonObject();

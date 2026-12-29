@@ -53,7 +53,7 @@ public final class ClientTicks {
 
     public static void init() {
         MinecraftForge.EVENT_BUS.register(new ClientTicks.Events());
-        TickHooks.paused = () -> Minecraft.getMinecraft().isGamePaused();
+        TickHooks.setPaused(() -> Minecraft.getMinecraft().isGamePaused());
     }
 
     /** A packet's work, on the client thread. */

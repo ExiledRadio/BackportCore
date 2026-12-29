@@ -66,7 +66,7 @@ public final class UndergroundBiomes {
     private static volatile int clientDimension = Integer.MIN_VALUE;
 
     /** Set by Core's client code: redraws a chunk whose spans arrived. */
-    public static volatile Consumer<long[]> redraw = k -> {
+    private static volatile Consumer<long[]> redraw = k -> {
     };
 
     private UndergroundBiomes() {
@@ -507,5 +507,9 @@ public final class UndergroundBiomes {
                 }
             }
         }
+    }
+
+    public static void setRedraw(Consumer<long[]> value) {
+        redraw = value;
     }
 }

@@ -335,7 +335,8 @@ public final class TimeCommands {
         }
         long total = ticks(ctx.getSource().server);
         long value = repetitions ? (t.period <= 0 ? 0 : total / t.period) : (t.period <= 0 ? total : total % t.period);
-        ctx.getSource().success(repetitions ? msg("Timeline %s has passed %s repetition(s)", id, value) : msg("Timeline %s is at %s tick(s)", id, value), false);
+        ctx.getSource().success(repetitions ? msg("Timeline %s has passed %s repetition(s)", id, value) : msg("Timeline %s is at %s tick(s)", id, value),
+                false);
         return wrap(value);
     }
 

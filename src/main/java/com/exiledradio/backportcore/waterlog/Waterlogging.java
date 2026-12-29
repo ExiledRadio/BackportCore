@@ -277,7 +277,8 @@ public final class Waterlogging {
             }
             WaterlogMigration.listen();
         } else {
-            BackportCore.LOGGER.info("Waterlogging is off (no Fluidlogged API, and waterlogging.builtIn false or an older backport, see above): the backports' blocks will not hold water.");
+            BackportCore.LOGGER.info("Waterlogging is off (no Fluidlogged API, and waterlogging.builtIn false or an older backport, see above): the "
+                    + "backports' blocks will not hold water.");
             MinecraftForge.EVENT_BUS.register(new KeptWater());
         }
     }

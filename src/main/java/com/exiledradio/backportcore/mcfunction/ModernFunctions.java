@@ -359,6 +359,7 @@ public final class ModernFunctions {
                 }
                 return out;
             } catch (Exception ex) {
+                // Suggestions only: a line that cannot be read yet has none.
                 return Collections.emptyList();
             }
         }

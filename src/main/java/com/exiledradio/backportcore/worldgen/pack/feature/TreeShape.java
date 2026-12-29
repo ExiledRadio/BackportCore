@@ -90,7 +90,8 @@ final class TreeShape {
                     Pos q = p.to(dir);
                     if (this.inside(q.x, q.y, q.z) && !this.has(q.x, q.y, q.z)) {
                         State s = this.g.r.get(q);
-                        if (s.has("distance") && !s.is("minecraft:scaffolding") && !this.g.r.in(s, "prevents_nearby_leaf_decay") && s.number("distance") >= distance) {
+                        if (s.has("distance") && !s.is("minecraft:scaffolding") && !this.g.r.in(s, "prevents_nearby_leaf_decay")
+                                && s.number("distance") >= distance) {
                             this.g.r.set(q.x, q.y, q.z, s.with("distance", String.valueOf(distance)), false);
                             this.part.set(this.index(q.x, q.y, q.z));
                             next.add(q);

@@ -292,6 +292,7 @@ public final class CrashCheck implements ICrashCallable {
             classInfo = Class.forName("org.spongepowered.asm.mixin.transformer.ClassInfo", false,
                     Launch.classLoader);
         } catch (Throwable e) {
+            // No Mixin library, so none applied.
             return false;
         }
         try {

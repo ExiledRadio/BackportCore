@@ -95,7 +95,7 @@ public final class ExecuteCommands {
         void store(Source s, ResourceLocation id, boolean max, int value) throws CommandSyntaxException;
     }
 
-    public static BossbarStore bossbars;
+    private static BossbarStore bossbars;
 
     private ExecuteCommands() {
     }
@@ -135,7 +135,8 @@ public final class ExecuteCommands {
                     }
                     return out;
                 })))
-                .then(literal("over").then(argument("heightmap", Ids.oneOf("heightmap", "world_surface", "motion_blocking", "motion_blocking_no_leaves", "ocean_floor"))
+                .then(literal("over").then(argument("heightmap",
+                        Ids.oneOf("heightmap", "world_surface", "motion_blocking", "motion_blocking_no_leaves", "ocean_floor"))
                         .redirect(root, ctx -> {
                             Source s = ctx.getSource();
                             BlockPos p = new BlockPos(s.pos);
@@ -168,14 +169,16 @@ public final class ExecuteCommands {
             return ctx.getSource().withPos(new Vec3d(axes.contains(EnumFacing.Axis.X) ? Math.floor(p.x) : p.x,
                     axes.contains(EnumFacing.Axis.Y) ? Math.floor(p.y) : p.y, axes.contains(EnumFacing.Axis.Z) ? Math.floor(p.z) : p.z));
         })));
-        ex.then(literal("anchored").then(argument("anchor", Coords.anchor()).redirect(root, ctx -> ctx.getSource().withAnchor(ctx.getArgument("anchor", Source.Anchor.class)))));
+        ex.then(literal("anchored").then(argument("anchor", Coords.anchor())
+                .redirect(root, ctx -> ctx.getSource().withAnchor(ctx.getArgument("anchor", Source.Anchor.class)))));
         ex.then(literal("in").then(argument("dimension", Dimensions.dimension()).redirect(root, ctx -> {
             Source s = ctx.getSource();
             WorldServer to = Dimensions.world(ctx, "dimension");
             double scale = s.world.provider.getMovementFactor() / to.provider.getMovementFactor();
             return s.withWorld(to).withPos(new Vec3d(s.pos.x * scale, s.pos.y, s.pos.z * scale));
         })));
-        ex.then(literal("on").then(argument("relation", Ids.oneOf("relation", "attacker", "controller", "leasher", "origin", "owner", "passengers", "target", "vehicle"))
+        ex.then(literal("on").then(argument("relation",
+                Ids.oneOf("relation", "attacker", "controller", "leasher", "origin", "owner", "passengers", "target", "vehicle"))
                 .fork(root, ctx -> {
                     Source s = ctx.getSource();
                     if (s.entity == null) {
@@ -377,7 +380,8 @@ public final class ExecuteCommands {
     }
 
     private static ArgumentBuilder<Source, ?> compare(String op, CommandNode<Source> root, boolean positive, Compare c) {
-        return literal(op).then(argument("source", EntityArg.holder(false)).then(test(argument("sourceObjective", Objectives.objective()), root, positive, ctx -> {
+        return literal(op).then(argument("source", EntityArg.holder(false))
+                .then(test(argument("sourceObjective", Objectives.objective()), root, positive, ctx -> {
             Integer a = score(ctx, "target", "targetObjective");
             Integer b = score(ctx, "source", "sourceObjective");
             return a != null && b != null && c.test(a, b);
@@ -570,5 +574,9 @@ public final class ExecuteCommands {
             default:
                 return new NBTTagInt((int) (long) v);
         }
+    }
+
+    public static void setBossbars(BossbarStore value) {
+        bossbars = value;
     }
 }

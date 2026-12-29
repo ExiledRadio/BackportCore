@@ -280,7 +280,8 @@ public final class Survival {
 
     private static boolean grow(Region r, State s, int x, int y, int z) {
         String id = s.block;
-        int up = id.equals("minecraft:weeping_vines") || id.equals("minecraft:weeping_vines_plant") || id.startsWith("minecraft:cave_vines") ? Dir.DOWN : Dir.UP;
+        int up = id.equals("minecraft:weeping_vines") || id.equals("minecraft:weeping_vines_plant") || id.startsWith("minecraft:cave_vines") ? Dir.DOWN
+                : Dir.UP;
         State on = at(r, x, y, z, Dir.back(up));
         if (id.startsWith("minecraft:kelp") && r.in(on, "cannot_support_kelp")) {
             return false;

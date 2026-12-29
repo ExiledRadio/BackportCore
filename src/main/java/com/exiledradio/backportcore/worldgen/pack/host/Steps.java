@@ -56,7 +56,8 @@ final class Steps implements IWorldGenerator {
         done = true;
         try {
             Set<IWorldGenerator> all = (Set<IWorldGenerator>) ReflectionHelper.findField(GameRegistry.class, "worldGenerators").get(null);
-            Map<IWorldGenerator, Integer> weights = (Map<IWorldGenerator, Integer>) ReflectionHelper.findField(GameRegistry.class, "worldGeneratorIndex").get(null);
+            Map<IWorldGenerator, Integer> weights = (Map<IWorldGenerator, Integer>) ReflectionHelper.findField(GameRegistry.class, "worldGeneratorIndex")
+                    .get(null);
             Map<IWorldGenerator, Integer> now = new LinkedHashMap<IWorldGenerator, Integer>();
             for (IWorldGenerator g : all) {
                 String name = g.getClass().getName();

@@ -141,6 +141,7 @@ public final class RegistryTags {
             JsonElement e = new JsonParser().parse(r);
             return e.isJsonObject() ? e.getAsJsonObject() : null;
         } catch (Exception e) {
+            BackportCore.LOGGER.warn("Data packs: the tag file {} cannot be read; it is left out.", file, e);
             return null;
         }
     }

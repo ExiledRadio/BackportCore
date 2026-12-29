@@ -108,7 +108,7 @@ public final class SharedBlocks {
     private static final List<BooleanSupplier> STRIPPING = new ArrayList<BooleanSupplier>();
 
     /** For the self-test and the log: older names this class pointed back at an older backport's. */
-    public static volatile int remapped;
+    private static volatile int remapped;
 
     private SharedBlocks() {
     }
@@ -544,5 +544,9 @@ public final class SharedBlocks {
             }
         }
         BackportCore.LOGGER.info("Narrowed vanilla recipes to oak planks the way 1.14 did: {}", changed);
+    }
+
+    public static int remapped() {
+        return remapped;
     }
 }

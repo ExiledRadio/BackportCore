@@ -435,7 +435,8 @@ public final class WorldOptimizer {
             Map<Integer, Block> out = new HashMap<Integer, Block>();
             for (int i = 0; i < ids.tagCount(); i++) {
                 NBTTagCompound e = ids.getCompoundTagAt(i);
-                Block block = Block.REGISTRY.containsKey(new ResourceLocation(e.getString("K"))) ? Block.REGISTRY.getObject(new ResourceLocation(e.getString("K"))) : null;
+                Block block = Block.REGISTRY.containsKey(new ResourceLocation(e.getString("K")))
+                        ? Block.REGISTRY.getObject(new ResourceLocation(e.getString("K"))) : null;
                 if (block != null) {
                     out.put(e.getInteger("V"), block);
                 }

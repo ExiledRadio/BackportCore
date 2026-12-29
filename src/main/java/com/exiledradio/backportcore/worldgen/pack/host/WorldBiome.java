@@ -243,7 +243,8 @@ public final class WorldBiome extends Biome {
         if (count != null && count.isJsonObject()) {
             JsonObject c = count.getAsJsonObject();
             JsonObject v = c.has("value") && c.get("value").isJsonObject() ? c.getAsJsonObject("value") : c;
-            min = v.has("min_inclusive") ? v.get("min_inclusive").getAsInt() : v.has("value") && v.get("value").isJsonPrimitive() ? v.get("value").getAsInt() : 1;
+            min = v.has("min_inclusive") ? v.get("min_inclusive").getAsInt() : v.has("value") && v.get("value").isJsonPrimitive() ? v.get("value").getAsInt()
+                    : 1;
             max = v.has("max_inclusive") ? v.get("max_inclusive").getAsInt() : min;
         } else if (count != null) {
             min = max = count.getAsInt();

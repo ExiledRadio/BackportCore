@@ -96,7 +96,7 @@ public final class ClientPackResourcesTests {
     }
 
     private static void open(Minecraft mc) {
-        PackResourcesClient.lastSaid = "";
+        PackResourcesClient.setLastSaid("");
         mc.launchIntegratedServer(WORLD, WORLD, new WorldSettings(20261214L, GameType.CREATIVE, false, false, WorldType.FLAT).enableCommands());
     }
 
@@ -166,9 +166,9 @@ public final class ClientPackResourcesTests {
                 }
                 break;
             case 1:
-                if (!PackResourcesClient.lastSaid.isEmpty()) {
+                if (!PackResourcesClient.lastSaid().isEmpty()) {
                     named("before the packs");
-                    String s = PackResourcesClient.lastSaid;
+                    String s = PackResourcesClient.lastSaid();
                     for (String n : names("NEED")) {
                         check("the message names " + n, s.contains(n), s);
                     }
@@ -193,12 +193,12 @@ public final class ClientPackResourcesTests {
                 }
                 break;
             case 3:
-                if (!PackResourcesClient.lastOn.isEmpty() || this.ticks > 2400) {
+                if (!PackResourcesClient.lastOn().isEmpty() || this.ticks > 2400) {
                     int want = names("NEED").length - names("MISS").length;
-                    check("every one Modrinth has is on", PackResourcesClient.lastOn.size() == want && mc.gameSettings.resourcePacks.size() == want,
+                    check("every one Modrinth has is on", PackResourcesClient.lastOn().size() == want && mc.gameSettings.resourcePacks.size() == want,
                             mc.gameSettings.resourcePacks);
                     for (String n : names("MISS")) {
-                        check("the last line names the one that was not found", PackResourcesClient.lastSaid.contains(n), PackResourcesClient.lastSaid);
+                        check("the last line names the one that was not found", PackResourcesClient.lastSaid().contains(n), PackResourcesClient.lastSaid());
                     }
                     check("the scroll's model is there", PackLookup.hasItemModel("bracken:species_beginner_book"), "");
                     mc.player.sendChatMessage("/modern loot give @p loot bracken:item/species_beginner_scroll");
@@ -246,7 +246,7 @@ public final class ClientPackResourcesTests {
                 break;
             case 5:
                 if (mc.player != null && this.ticks > 700) {
-                    String s = PackResourcesClient.lastSaid;
+                    String s = PackResourcesClient.lastSaid();
                     boolean ok = names("MISS").length == 0 ? s.isEmpty() : s.contains(names("MISS")[0]) && names("NEED").length > 0;
                     for (String n : names("NEED")) {
                         ok &= java.util.Arrays.asList(names("MISS")).contains(n) || !s.contains(n);

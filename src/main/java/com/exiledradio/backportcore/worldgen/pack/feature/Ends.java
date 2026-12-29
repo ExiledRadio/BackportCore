@@ -225,7 +225,8 @@ final class Ends {
                 for (int i = 0; i < 10; i++) {
                     double angle = 2.0D * (-Math.PI + Math.PI / 10.0D * (double) i);
                     int size = sizes.get(i);
-                    out.add(new Pillar(ModernMath.floor(42.0D * Math.cos(angle)), ModernMath.floor(42.0D * Math.sin(angle)), 2 + size / 3, 76 + size * 3, size == 1 || size == 2));
+                    out.add(new Pillar(ModernMath.floor(42.0D * Math.cos(angle)), ModernMath.floor(42.0D * Math.sin(angle)), 2 + size / 3, 76 + size * 3,
+                            size == 1 || size == 2));
                 }
                 this.own = out;
                 this.ownKey = key;

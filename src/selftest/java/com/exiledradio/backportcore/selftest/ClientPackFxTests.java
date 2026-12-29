@@ -290,7 +290,7 @@ public final class ClientPackFxTests {
                 click(mc, BOX);
             });
             then(15, mc -> {
-                check(id + " in the jukebox for the client", has(mc, BOX) && JukeboxClient.lastPlayed != null, JukeboxClient.lastPlayed);
+                check(id + " in the jukebox for the client", has(mc, BOX) && JukeboxClient.lastPlayed() != null, JukeboxClient.lastPlayed());
                 ISound s = playing(mc, BOX);
                 check(id + " sounds", s != null, s == null ? "silent" : s.getSoundLocation() + " " + s.getSound());
                 server(mc, m -> {

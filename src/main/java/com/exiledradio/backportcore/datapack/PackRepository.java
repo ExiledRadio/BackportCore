@@ -627,7 +627,8 @@ public final class PackRepository {
                     singular = true;
                 }
             }
-            for (String s : new String[] {"recipes/", "loot_tables/", "advancements/", "functions/", "predicates/", "item_modifiers/", "tags/items/", "tags/blocks/"}) {
+            for (String s : new String[] {"recipes/", "loot_tables/", "advancements/", "functions/", "predicates/", "item_modifiers/", "tags/items/",
+                    "tags/blocks/"}) {
                 if (rest.startsWith(s)) {
                     plural = true;
                 }

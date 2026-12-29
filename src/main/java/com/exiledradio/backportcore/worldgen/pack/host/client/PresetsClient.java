@@ -117,10 +117,10 @@ public final class PresetsClient {
             if (event.getGui() instanceof GuiCreateWorld) {
                 GuiCreateWorld gui = (GuiCreateWorld) event.getGui();
                 look(gui);
-                PackWorldType.shown = normal.isEmpty() ? null : normal.get(0);
+                PackWorldType.setShown(normal.isEmpty() ? null : normal.get(0));
                 if (type(gui) == Presets.TYPE) {
                     if (known(gui.chunkProviderSettingsJson)) {
-                        PackWorldType.shown = gui.chunkProviderSettingsJson;
+                        PackWorldType.setShown(gui.chunkProviderSettingsJson);
                     } else {
                         // Its pack was taken out again.
                         SELECTED.setInt(gui, WorldType.DEFAULT.getId());
@@ -150,12 +150,13 @@ public final class PresetsClient {
             GuiCreateWorld gui = (GuiCreateWorld) event.getGui();
             List<String> all = GuiScreen.isShiftKeyDown() || GuiScreen.isAltKeyDown() ? extended : normal;
             if (type(gui) != Presets.TYPE) {
-                PackWorldType.shown = all.isEmpty() ? null : all.get(0);
+                PackWorldType.setShown(all.isEmpty() ? null : all.get(0));
                 return;
             }
             int next = all.indexOf(gui.chunkProviderSettingsJson) + 1;
             if (next > 0 && next < all.size()) {
-                gui.chunkProviderSettingsJson = PackWorldType.shown = all.get(next);
+                PackWorldType.setShown(all.get(next));
+                gui.chunkProviderSettingsJson = all.get(next);
                 ObfuscationReflectionHelper.findMethod(GuiCreateWorld.class, "func_146319_h", void.class).invoke(gui);
                 event.getButton().playPressSound(Minecraft.getMinecraft().getSoundHandler());
                 event.setCanceled(true);
@@ -168,11 +169,11 @@ public final class PresetsClient {
     /** 1.12.2 went to the next type, and emptied the options. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public void onActionDone(GuiScreenEvent.ActionPerformedEvent.Post event) {
-        if (event.getGui() instanceof GuiCreateWorld && event.getButton().id == WORLD_TYPE && PackWorldType.shown != null) {
+        if (event.getGui() instanceof GuiCreateWorld && event.getButton().id == WORLD_TYPE && PackWorldType.shown() != null) {
             GuiCreateWorld gui = (GuiCreateWorld) event.getGui();
             try {
                 if (type(gui) == Presets.TYPE && gui.chunkProviderSettingsJson.isEmpty()) {
-                    gui.chunkProviderSettingsJson = PackWorldType.shown;
+                    gui.chunkProviderSettingsJson = PackWorldType.shown();
                 }
             } catch (IllegalAccessException e) {
                 BackportCore.LOGGER.error("The data packs' preset can't be chosen.", e);

@@ -133,6 +133,7 @@ public final class GameRulesClient {
             }
             return (List<GuiButton>) buttonList.get(gui);
         } catch (Exception e) {
+            // No list to add to: the screen keeps its own buttons.
             return null;
         }
     }

@@ -30,7 +30,7 @@ final class FileDropTest {
     }
 
     static void drop(File... files) throws Exception {
-        if ("SDL".equals(FileDrops.state)) {
+        if ("SDL".equals(FileDrops.state())) {
             for (File f : files) {
                 sdl(0x1000, f.getPath());
             }

@@ -37,7 +37,8 @@ public final class Placing {
     Rng random;
 
     boolean inside(Pos p) {
-        return this.low == null || p.x >= this.low.x && p.x <= this.high.x && p.y >= this.low.y && p.y <= this.high.y && p.z >= this.low.z && p.z <= this.high.z;
+        return this.low == null || p.x >= this.low.x && p.x <= this.high.x && p.y >= this.low.y && p.y <= this.high.y && p.z >= this.low.z
+                && p.z <= this.high.z;
     }
 
     Rng random(Pos p) {

@@ -31,9 +31,9 @@ public final class RecipeUnlockToast implements IToast {
 
     /** Self-tests: the block and output last drawn (the block empty when the toasts' look draws none), and how many
      * recipes the toast held. */
-    public static ItemStack lastIcon = ItemStack.EMPTY;
-    public static ItemStack lastOutput = ItemStack.EMPTY;
-    public static int lastCount;
+    private static ItemStack lastIcon = ItemStack.EMPTY;
+    private static ItemStack lastOutput = ItemStack.EMPTY;
+    private static int lastCount;
 
     private final List<ItemStack[]> shown = new ArrayList<ItemStack[]>();
     private long firstDrawTime;
@@ -85,5 +85,29 @@ public final class RecipeUnlockToast implements IToast {
             toast.shown.add(new ItemStack[] {icon, output});
             toast.hasNew = true;
         }
+    }
+
+    public static ItemStack lastIcon() {
+        return lastIcon;
+    }
+
+    public static void setLastIcon(ItemStack value) {
+        lastIcon = value;
+    }
+
+    public static ItemStack lastOutput() {
+        return lastOutput;
+    }
+
+    public static void setLastOutput(ItemStack value) {
+        lastOutput = value;
+    }
+
+    public static int lastCount() {
+        return lastCount;
+    }
+
+    public static void setLastCount(int value) {
+        lastCount = value;
     }
 }

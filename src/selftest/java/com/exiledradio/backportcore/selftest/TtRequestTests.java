@@ -153,10 +153,10 @@ final class TtRequestTests {
             }
             if (Loader.isModLoaded("trailsandtalesbackport")) {
                 check("with Trails & Tales Backport: the cherry grove is a criterion", adv.getCriteria().containsKey("minecraft:cherry_grove"),
-                        AdventuringTime.lastAdded);
+                        AdventuringTime.lastAdded());
             } else {
-                check("no backport biome here: 1.12.2's 36 stay", adv.getCriteria().size() == 36 && AdventuringTime.lastAdded.isEmpty(),
-                        adv.getCriteria().size() + " " + AdventuringTime.lastAdded);
+                check("no backport biome here: 1.12.2's 36 stay", adv.getCriteria().size() == 36 && AdventuringTime.lastAdded().isEmpty(),
+                        adv.getCriteria().size() + " " + AdventuringTime.lastAdded());
                 check("extend: the cherry grove added", AdventuringTime.extend(world.getMinecraftServer(), "minecraft:cherry_grove")
                         && adv.getCriteria().size() == 37 && adv.getRequirements().length == 37);
             }

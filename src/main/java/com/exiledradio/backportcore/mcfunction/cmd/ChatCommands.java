@@ -137,7 +137,8 @@ public final class ChatCommands {
         }
 
         d.register(literal("me").then(argument("action", message()).executes(ctx -> {
-            ctx.getSource().server.getPlayerList().sendMessage(new TextComponentTranslation("chat.type.emote", ctx.getSource().display, message(ctx, "action")));
+            ctx.getSource().server.getPlayerList().sendMessage(new TextComponentTranslation("chat.type.emote", ctx.getSource().display,
+                    message(ctx, "action")));
             return 1;
         })));
 
@@ -172,7 +173,8 @@ public final class ChatCommands {
             ITextComponent c = json == null ? null : Texts.resolve(json, ctx.getSource(), p);
             p.connection.sendPacket(new SPacketTitle(type, c));
         }
-        String what = type == SPacketTitle.Type.CLEAR ? "Cleared titles" : type == SPacketTitle.Type.RESET ? "Reset title options" : "Showing new " + type.name().toLowerCase(Locale.ROOT);
+        String what = type == SPacketTitle.Type.CLEAR ? "Cleared titles" : type == SPacketTitle.Type.RESET ? "Reset title options" : "Showing new "
+                + type.name().toLowerCase(Locale.ROOT);
         ctx.getSource().success(msg("%s for %s", what, Commands.targets(players, "players")), true);
         return players.size();
     }

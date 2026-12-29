@@ -165,7 +165,7 @@ final class AdvancementPackTests {
             Advancement fromWorld = manager.getAdvancement(new ResourceLocation(NS, "world"));
             Advancement stone = manager.getAdvancement(new ResourceLocation("minecraft", "story/mine_stone"));
             if (!check("advancements: a 1.20 pack's advancements load", root != null && child != null,
-                    PackAdvancements.loaded + " loaded, skipped " + PackAdvancements.SKIPPED)) {
+                    PackAdvancements.loaded() + " loaded, skipped " + PackAdvancements.SKIPPED)) {
                 return;
             }
             ItemStack icon = icon(root);
@@ -176,7 +176,7 @@ final class AdvancementPackTests {
             check("advancements: a world pack's 1.21 advancement loads", fromWorld != null && icon(fromWorld).getItem() == Items.DIAMOND
                     && "minecraft:textures/gui/advancements/backgrounds/adventure.png".equals(String.valueOf(background(fromWorld))), fromWorld);
             check("advancements: a pack's replaces 1.12.2's", stone != null && stone.getCriteria().containsKey("pack_criterion")
-                    && PackAdvancements.replaced >= 1, stone == null ? null : stone.getCriteria().keySet());
+                    && PackAdvancements.replaced() >= 1, stone == null ? null : stone.getCriteria().keySet());
             check("advancements: one that does not read is skipped", manager.getAdvancement(new ResourceLocation(NS, "bad")) == null
                     && PackAdvancements.SKIPPED.toString().contains(NS + ":bad"), PackAdvancements.SKIPPED);
             String trig = triggers(child);

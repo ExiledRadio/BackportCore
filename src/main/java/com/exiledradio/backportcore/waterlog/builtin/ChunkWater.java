@@ -331,7 +331,6 @@ public final class ChunkWater {
         }
     }
 
-    /** @return how many entries were kept unread (another fluid, flowing water) */
     /** @return how many 16-high sections hold a bit set (512 bytes each) */
     public int sectionCount() {
         int n = 0;
@@ -343,6 +342,7 @@ public final class ChunkWater {
         return n;
     }
 
+    /** @return how many entries were kept unread (another fluid, flowing water) */
     public int keptCount() {
         return this.kept.size();
     }

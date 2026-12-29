@@ -134,7 +134,8 @@ public final class ModernPredicates {
             case "location":
                 return LocationPredicates.location(v.getAsJsonObject(), entity.world, new BlockPos(entity), format);
             case "stepping_on":
-                return LocationPredicates.location(v.getAsJsonObject(), entity.world, new BlockPos(entity.posX, entity.posY - 0.5E-5, entity.posZ).down(), format);
+                return LocationPredicates.location(v.getAsJsonObject(), entity.world, new BlockPos(entity.posX, entity.posY - 0.5E-5, entity.posZ).down(),
+                        format);
             case "movement_affected_by":
                 return LocationPredicates.location(v.getAsJsonObject(), entity.world, new BlockPos(entity.posX, entity.posY - 0.500001, entity.posZ), format);
             case "movement":
@@ -505,7 +506,8 @@ public final class ModernPredicates {
         Entity best = null;
         double nearest = Double.MAX_VALUE;
         for (Entity e : player.world.getEntitiesWithinAABBExcludingEntity(player,
-                player.getEntityBoundingBox().expand(player.getLookVec().x * 100.0D, player.getLookVec().y * 100.0D, player.getLookVec().z * 100.0D).grow(1.0D))) {
+                player.getEntityBoundingBox().expand(player.getLookVec().x * 100.0D, player.getLookVec().y * 100.0D, player.getLookVec().z * 100.0D)
+                        .grow(1.0D))) {
             if (!e.canBeCollidedWith() || e instanceof EntityPlayer && ((EntityPlayer) e).isSpectator()) {
                 continue;
             }

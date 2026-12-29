@@ -195,6 +195,7 @@ public final class NewWorldPacksClient {
                         return true;
                     }
                 } catch (Exception e) {
+                    // A changed Create World screen: not known to be the parent.
                     return false;
                 }
             }

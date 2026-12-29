@@ -61,7 +61,7 @@ public final class GameRulesScreen extends GuiScreen {
     private static final int CANCEL = 1;
 
     /** For the client self-test: the screens that sent changes. */
-    public static volatile int sent;
+    private static volatile int sent;
 
     private final GuiScreen parent;
     private final boolean inWorld;
@@ -742,5 +742,9 @@ public final class GameRulesScreen extends GuiScreen {
         public String toString() {
             return name(this.rule) + " = " + this.field.getText();
         }
+    }
+
+    public static int sent() {
+        return sent;
     }
 }

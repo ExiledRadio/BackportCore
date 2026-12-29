@@ -82,6 +82,7 @@ public final class JukeboxSignal {
                     m = found;
                 }
             } catch (NoSuchMethodException | SecurityException ignored) {
+                // The record has no signal of its own.
             }
             METHODS.put(c, m);
         }

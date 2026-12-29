@@ -90,10 +90,10 @@ public final class PostEffectsClient {
         MinecraftForge.EVENT_BUS.register(LoreText.class);
         MinecraftForge.EVENT_BUS.register(new WornEquipment());
         MinecraftForge.EVENT_BUS.register(new GearLayer.Events());
-        PostEffects.client = ids -> {
+        PostEffects.setClient(ids -> {
             List<String> copy = new ArrayList<String>(ids);
             Minecraft.getMinecraft().addScheduledTask(() -> active = copy);
-        };
+        });
         if (Minecraft.getMinecraft().getResourceManager() instanceof IReloadableResourceManager) {
             ((IReloadableResourceManager) Minecraft.getMinecraft().getResourceManager())
                     .registerReloadListener((IResourceManagerReloadListener) manager -> reload());

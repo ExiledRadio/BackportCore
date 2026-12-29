@@ -33,7 +33,7 @@ import javax.annotation.Nullable;
 public final class ShapeOutlines {
 
     /** For tests and a look in game: shaped outlines drawn. */
-    public static volatile int drawn;
+    private static volatile int drawn;
 
     /** Called once by Core on the client. */
     public static void register() {
@@ -102,5 +102,9 @@ public final class ShapeOutlines {
         });
         tessellator.draw();
         GlStateManager.popMatrix();
+    }
+
+    public static int drawn() {
+        return drawn;
     }
 }

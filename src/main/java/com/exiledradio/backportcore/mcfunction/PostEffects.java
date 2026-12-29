@@ -102,7 +102,7 @@ public final class PostEffects {
     /** By player: what their client said it can draw. */
     private static final Map<UUID, List<String>> AVAILABLE = new ConcurrentHashMap<UUID, List<String>>();
     /** Set by the client: what the packet does there. */
-    public static volatile ClientHandler client;
+    private static volatile ClientHandler client;
 
     private PostEffects() {
     }
@@ -319,5 +319,9 @@ public final class PostEffects {
                 return null;
             }
         }
+    }
+
+    public static void setClient(ClientHandler value) {
+        client = value;
     }
 }

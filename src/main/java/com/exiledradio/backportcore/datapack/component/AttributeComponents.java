@@ -91,7 +91,8 @@ public final class AttributeComponents {
                 String name = n.getString("Name");
                 m.addProperty("id", name.indexOf(':') > 0 ? name : "minecraft:" + name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9_./-]", "_"));
                 m.addProperty("amount", n.getDouble("Amount"));
-                m.addProperty("operation", new String[] {"add_value", "add_multiplied_base", "add_multiplied_total"}[Math.max(0, Math.min(2, n.getInteger("Operation")))]);
+                m.addProperty("operation", new String[] {"add_value", "add_multiplied_base",
+                        "add_multiplied_total"}[Math.max(0, Math.min(2, n.getInteger("Operation")))]);
                 m.addProperty("slot", n.hasKey("Slot", Constants.NBT.TAG_STRING) ? n.getString("Slot") : "any");
                 a.add(m);
             }

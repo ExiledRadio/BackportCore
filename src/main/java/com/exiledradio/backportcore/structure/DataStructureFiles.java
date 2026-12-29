@@ -122,7 +122,8 @@ final class DataStructureFiles {
         StructureSteps.setStructures(DataStructures.STRUCTURES.values());
         tagStructures();
         wrapKindLocators();
-        BackportCore.LOGGER.info("Data-driven structures: {} sets ({} structures) loaded, {} skipped.", DataStructures.SETS.size(), DataStructures.STRUCTURES.size(),
+        BackportCore.LOGGER.info("Data-driven structures: {} sets ({} structures) loaded, {} skipped.", DataStructures.SETS.size(),
+                DataStructures.STRUCTURES.size(),
                 DataStructures.SKIPPED.size());
         if (StructureOverrides.current().length > 0) {
             BackportCore.LOGGER.info("Data pack structure overrides: {}.", StructureOverrides.describe());
@@ -385,7 +386,8 @@ final class DataStructureFiles {
                 FlatWorlds.packSet(def.id.toString(), set.id.toString());
             }
         }
-        ScatteredStructure.register(set.kind, world -> DataStructures.in(set, world) && DataStructures.canStart(set, world) ? new DataStructures.Generator(set) : null);
+        ScatteredStructure.register(set.kind, world -> DataStructures.in(set, world) && DataStructures.canStart(set, world)
+                ? new DataStructures.Generator(set) : null);
         String[] ids = new String[set.structures.size()];
         boolean replacing = false;
         for (int i = 0; i < ids.length; i++) {

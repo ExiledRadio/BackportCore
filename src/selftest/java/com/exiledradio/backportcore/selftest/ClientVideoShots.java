@@ -396,9 +396,9 @@ final class ClientVideoShots {
             ClientBooks.state(SmeltingBook.FURNACE).unlocked.remove("minecraft:iron_ingot");
             mc.getToastGui().clear();
             this.toastSeen.clear();
-            RecipeUnlockToast.lastCount = 0;
-            RecipeUnlockToast.lastIcon = net.minecraft.item.ItemStack.EMPTY;
-            RecipeUnlockToast.lastOutput = net.minecraft.item.ItemStack.EMPTY;
+            RecipeUnlockToast.setLastCount(0);
+            RecipeUnlockToast.setLastIcon(net.minecraft.item.ItemStack.EMPTY);
+            RecipeUnlockToast.setLastOutput(net.minecraft.item.ItemStack.EMPTY);
             onServer(mc, () -> {
                 EntityPlayerMP p = mc.getIntegratedServer().getPlayerList().getPlayers().get(0);
                 List<net.minecraft.item.crafting.IRecipe> table = java.util.Collections.singletonList(
@@ -418,7 +418,7 @@ final class ClientVideoShots {
                     toastCount(mc) == 1 && mc.getToastGui().getToast(RecipeUnlockToast.class, net.minecraft.client.gui.toasts.IToast.NO_TOKEN) != null
                             && mc.getToastGui().getToast(net.minecraft.client.gui.toasts.RecipeToast.class, net.minecraft.client.gui.toasts.IToast.NO_TOKEN) == null,
                     toastCount(mc) + " toasts");
-            check("the one toast holds both recipes", RecipeUnlockToast.lastCount == 2, RecipeUnlockToast.lastCount);
+            check("the one toast holds both recipes", RecipeUnlockToast.lastCount() == 2, RecipeUnlockToast.lastCount());
             return true;
         });
         add("!recipe-toast-one-first", () -> sampleToast());
@@ -453,9 +453,9 @@ final class ClientVideoShots {
         add(null, () -> pause(1));
         add("!recipe-toast-one-1.12", () -> sampleToast());
         add(null, () -> {
-            check("toasts look off: one toast of both recipes, no block drawn", toastCount(mc) == 1 && RecipeUnlockToast.lastCount == 2
+            check("toasts look off: one toast of both recipes, no block drawn", toastCount(mc) == 1 && RecipeUnlockToast.lastCount() == 2
                     && !this.toastSeen.isEmpty() && this.toastSeen.stream().allMatch(k -> k.startsWith(">")),
-                    toastCount(mc) + " toasts, " + RecipeUnlockToast.lastCount + " recipes, " + this.toastSeen);
+                    toastCount(mc) + " toasts, " + RecipeUnlockToast.lastCount() + " recipes, " + this.toastSeen);
             CoreConfig.lookAndFeel.toasts = true;
             mc.getToastGui().clear();
             return true;
@@ -730,9 +730,9 @@ final class ClientVideoShots {
 
     /** Notes the recipe the one recipe toast last drew. */
     private boolean sampleToast() {
-        if (!RecipeUnlockToast.lastOutput.isEmpty()) {
-            this.toastSeen.add((RecipeUnlockToast.lastIcon.isEmpty() ? "" : RecipeUnlockToast.lastIcon.getItem().getRegistryName().getPath())
-                    + ">" + RecipeUnlockToast.lastOutput.getItem().getRegistryName().getPath());
+        if (!RecipeUnlockToast.lastOutput().isEmpty()) {
+            this.toastSeen.add((RecipeUnlockToast.lastIcon().isEmpty() ? "" : RecipeUnlockToast.lastIcon().getItem().getRegistryName().getPath())
+                    + ">" + RecipeUnlockToast.lastOutput().getItem().getRegistryName().getPath());
         }
         return true;
     }

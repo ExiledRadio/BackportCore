@@ -258,7 +258,8 @@ public final class TeamCommand extends CommandBase {
         } else {
             team.setDeathMessageVisibility(visible);
         }
-        done(sender, 0, "commands.team.option." + option + ".success", formatted(team), new TextComponentTranslation("team.visibility." + visible.internalName));
+        done(sender, 0, "commands.team.option." + option + ".success", formatted(team),
+                new TextComponentTranslation("team.visibility." + visible.internalName));
     }
 
     /** The color, or {@code reset} for none. */

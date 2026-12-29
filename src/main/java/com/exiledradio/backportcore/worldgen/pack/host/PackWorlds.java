@@ -135,7 +135,8 @@ public final class PackWorlds {
         }
         String[] names = {"nether", "overworld", "end"};
         for (int i = 0; i < 3; i++) {
-            PackProvider.CHANGED[i] = DimensionType.register("data_pack_" + names[i], "_data_pack", FIRST_NUMBER - 3 + i, i == 2 ? PackEnd.class : PackProvider.class, false);
+            PackProvider.CHANGED[i] = DimensionType.register("data_pack_" + names[i], "_data_pack", FIRST_NUMBER - 3 + i, i == 2 ? PackEnd.class
+                    : PackProvider.class, false);
         }
         MinecraftForge.EVENT_BUS.register(new Events());
         MinecraftForge.EVENT_BUS.register(new Later());
@@ -410,7 +411,8 @@ public final class PackWorlds {
         Map<String, String> missed = PackBiomes.missed();
         if (!missed.isEmpty()) {
             BackportCore.LOGGER.warn("{} of the {} biomes of this world's data packs did not fit into this game's {} biome numbers; a similar biome is in each"
-                    + " one's place. Roughly Enough IDs (REID) or Just Enough IDs (JEID) adds room: {}", missed.size(), biomes.size(), Chunk112.most() + 1, missed);
+                    + " one's place. Roughly Enough IDs (REID) or Just Enough IDs (JEID) adds room: {}", missed.size(), biomes.size(), Chunk112.most() + 1,
+                            missed);
         }
         int made = 0;
         out.addProperty("missed", told(saved));
@@ -495,7 +497,8 @@ public final class PackWorlds {
         return in != null && in.has(key) ? in.getAsJsonObject(key) : new JsonObject();
     }
 
-    private static void one(String name, Layers layers, boolean none, JsonObject had, JsonObject now, File world, JsonObject stems, boolean packed, boolean none112,
+    private static void one(String name, Layers layers, boolean none, JsonObject had, JsonObject now, File world, JsonObject stems, boolean packed,
+            boolean none112,
                             Map<String, JsonObject> biomes, List<List<String>> each, Set<Integer> taken) {
         int vanilla = Arrays.asList(VANILLA).indexOf(name);
         JsonObject before = had.has(name) ? had.getAsJsonObject(name) : null;
@@ -542,7 +545,8 @@ public final class PackWorlds {
                 return;
             }
             if (made(folder) && !CoreConfig.dataPacks.existingWorlds) {
-                BackportCore.LOGGER.info("Data packs change how {} is made, but this world's has chunks already: it stays as it was (dataPacks.existingWorlds).", name);
+                BackportCore.LOGGER.info("Data packs change how {} is made, but this world's has chunks already: it stays as it was "
+                        + "(dataPacks.existingWorlds).", name);
                 return;
             }
             BackportCore.LOGGER.info("Data packs make this world's {} ({}).", name, reach.pack == null ? "its own file" : reach.pack);
@@ -862,7 +866,8 @@ public final class PackWorlds {
             BlockPos pos = new BlockPos(event.getX(), event.getY(), event.getZ());
             int block = world.getLightFor(EnumSkyBlock.BLOCK, pos);
             if (d.monsterBlockLight() < 15 && block > d.monsterBlockLight()
-                    || most >= 0 && Math.max(block, world.getLightFor(EnumSkyBlock.SKY, pos) - (world.isThundering() ? 10 : world.getSkylightSubtracted())) > most) {
+                    || most >= 0 && Math.max(block, world.getLightFor(EnumSkyBlock.SKY, pos) - (world.isThundering() ? 10
+                            : world.getSkylightSubtracted())) > most) {
                 event.setResult(Event.Result.DENY);
             }
         }

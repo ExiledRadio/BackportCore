@@ -249,6 +249,7 @@ final class IconShapes {
             }
             return out;
         } catch (Exception e) {
+            // No icon to read, so no shape.
             return null;
         }
     }
@@ -292,6 +293,7 @@ final class IconShapes {
             }
             return out;
         } catch (Exception e) {
+            // No icon to read, so no shape.
             return null;
         }
     }

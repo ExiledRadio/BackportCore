@@ -104,8 +104,8 @@ public final class AdventuringTime {
     public static final Trigger TRIGGER = new Trigger();
 
     /** For the self-tests: the criteria the last change added, and how many times the advancement was changed. */
-    public static volatile List<String> lastAdded = Collections.emptyList();
-    public static volatile int applied;
+    private static volatile List<String> lastAdded = Collections.emptyList();
+    private static volatile int applied;
 
     @Nullable
     private static Advancement changed;
@@ -390,5 +390,13 @@ public final class AdventuringTime {
                 TRIGGER.trigger(player, standingIn(player.world, new BlockPos(player)));
             }
         }
+    }
+
+    public static List<String> lastAdded() {
+        return lastAdded;
+    }
+
+    public static int applied() {
+        return applied;
     }
 }

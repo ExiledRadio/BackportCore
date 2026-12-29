@@ -283,7 +283,7 @@ final class WorldPackTests {
             PackRepository.reload();
             WorldPacks.reload(server(world));
 
-            check("worldpacks: world tag read", Tags.item("bcst:world_rocks").contains(new ItemStack(Blocks.COBBLESTONE)) && WorldTags.files >= 1,
+            check("worldpacks: world tag read", Tags.item("bcst:world_rocks").contains(new ItemStack(Blocks.COBBLESTONE)) && WorldTags.files() >= 1,
                     Tags.item("bcst:world_rocks").stacks());
             check("worldpacks: new recipe in the registry", CraftingManager.getRecipe(NEW) != null, WorldRecipes.ids());
             ItemStack made = craft(world, new ItemStack(Blocks.COBBLESTONE), new ItemStack(Blocks.DIRT));
@@ -298,8 +298,8 @@ final class WorldPackTests {
             check("worldpacks: a machine recipe is read too", !WorldRecipes.SKIPPED.toString().contains("stone_cut")
                     && com.exiledradio.backportcore.recipe.MachineRecipes.ids().contains(new ResourceLocation("bcst", "stone_cut")),
                     WorldRecipes.SKIPPED + " " + com.exiledradio.backportcore.recipe.MachineRecipes.ids());
-            check("worldpacks: counts", WorldRecipes.added == 1 && WorldRecipes.replaced == 1 && WorldRecipes.removed == 1 && WorldRecipes.smelting == 1,
-                    WorldRecipes.added + "/" + WorldRecipes.replaced + "/" + WorldRecipes.removed + "/" + WorldRecipes.smelting);
+            check("worldpacks: counts", WorldRecipes.added() == 1 && WorldRecipes.replaced() == 1 && WorldRecipes.removed() == 1 && WorldRecipes.smelting() == 1,
+                    WorldRecipes.added() + "/" + WorldRecipes.replaced() + "/" + WorldRecipes.removed() + "/" + WorldRecipes.smelting());
             serverIds = WorldRecipes.ids();
 
             // Files packs ask for many times a tick are read once, until the packs are read again.
@@ -318,7 +318,7 @@ final class WorldPackTests {
             WorldPacks.reload(server(world));
             check("worldpacks: reload gives the same registry ids", WorldRecipes.ids().equals(serverIds), WorldRecipes.ids() + " vs " + serverIds);
             check("worldpacks: and no doubled smelting entry", smelt(new ItemStack(Items.CLAY_BALL)).getItem() == Items.EMERALD
-                    && WorldRecipes.smelting == 1);
+                    && WorldRecipes.smelting() == 1);
             net.minecraft.entity.player.EntityPlayerMP p = PoseTests.player((net.minecraft.world.WorldServer) world, "Book");
             p.getRecipeBook().unlock(CraftingManager.getRecipe(NEW));
             p.getRecipeBook().markNew(CraftingManager.getRecipe(NEW));

@@ -132,7 +132,8 @@ public final class PackResources {
                 String rest = f.substring(a + 7);
                 int s = rest.indexOf('/');
                 // Translations alone are no need: packs put the text next to the key as its fallback.
-                if (s > 0 && !rest.startsWith("minecraft/") && !rest.startsWith("lang/", s + 1) && (rest.endsWith(".png") || rest.endsWith(".json") || rest.endsWith(".ogg"))) {
+                if (s > 0 && !rest.startsWith("minecraft/") && !rest.startsWith("lang/", s + 1)
+                        && (rest.endsWith(".png") || rest.endsWith(".json") || rest.endsWith(".ogg"))) {
                     assets.add(rest.substring(0, s) + ":" + rest.substring(s + 1));
                 }
             }

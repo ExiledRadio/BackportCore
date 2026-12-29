@@ -133,7 +133,8 @@ final class Pillars extends Feature {
                 return p;
             }
             double dy = (double) (this.still - p.y);
-            return p.add(ModernMath.clamp(ModernMath.floor(this.x * dy), -this.most, this.most), 0, ModernMath.clamp(ModernMath.floor(this.z * dy), -this.most, this.most));
+            return p.add(ModernMath.clamp(ModernMath.floor(this.x * dy), -this.most, this.most), 0,
+                    ModernMath.clamp(ModernMath.floor(this.z * dy), -this.most, this.most));
         }
     }
 

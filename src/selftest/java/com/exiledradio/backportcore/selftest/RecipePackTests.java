@@ -244,8 +244,8 @@ final class RecipePackTests {
                     && !com.exiledradio.backportcore.smithing.SmithingUpgrades.probe(new String[] {"minecraft:iron_sword"}).contains(line), all);
             check("recipes: a pack's recipe unlocks in the recipe book", com.exiledradio.backportcore.recipe.RecipeUnlocks.triggersOf(
                     new ResourceLocation("bcst", "grass_diamond")) != null, com.exiledradio.backportcore.recipe.RecipeUnlocks.triggersOf(new ResourceLocation("minecraft", "oak_door")));
-            check("recipes: counts", PackRecipes.added >= 2 && PackRecipes.replaced >= 1 && PackRecipes.removed >= 1 && PackRecipes.smelting >= 1,
-                    PackRecipes.added + " added, " + PackRecipes.replaced + " replaced, " + PackRecipes.removed + " removed, " + PackRecipes.smelting
+            check("recipes: counts", PackRecipes.added() >= 2 && PackRecipes.replaced() >= 1 && PackRecipes.removed() >= 1 && PackRecipes.smelting() >= 1,
+                    PackRecipes.added() + " added, " + PackRecipes.replaced() + " replaced, " + PackRecipes.removed() + " removed, " + PackRecipes.smelting()
                     + " smelting, skipped " + PackRecipes.SKIPPED);
             jei();
             deleteTree(old());

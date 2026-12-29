@@ -335,8 +335,10 @@ public final class ScoreCommands {
 
         d.register(literal("trigger").then(argument("objective", Objectives.objective())
                 .executes(ctx -> trigger(ctx, null, 1))
-                .then(literal("add").then(argument("value", IntegerArgumentType.integer()).executes(ctx -> trigger(ctx, "add", IntegerArgumentType.getInteger(ctx, "value")))))
-                .then(literal("set").then(argument("value", IntegerArgumentType.integer()).executes(ctx -> trigger(ctx, "set", IntegerArgumentType.getInteger(ctx, "value")))))));
+                .then(literal("add").then(argument("value", IntegerArgumentType.integer())
+                        .executes(ctx -> trigger(ctx, "add", IntegerArgumentType.getInteger(ctx, "value")))))
+                .then(literal("set").then(argument("value", IntegerArgumentType.integer())
+                        .executes(ctx -> trigger(ctx, "set", IntegerArgumentType.getInteger(ctx, "value")))))));
     }
 
     /** {@code scoreboard objectives}: list, add, remove, setdisplay and modify. */
@@ -375,7 +377,8 @@ public final class ScoreCommands {
                             ScoreObjective o = Objectives.get(ctx, "objective");
                             boolean on = BoolArgumentType.getBool(ctx, "value");
                             Extras.get(ctx.getSource().server).objective(o.getName()).setBoolean("display_auto_update", on);
-                            ctx.getSource().success(msg(on ? "Enabled display auto-update for objective %s" : "Disabled display auto-update for objective %s", Objectives.name(o)), true);
+                            ctx.getSource().success(msg(on ? "Enabled display auto-update for objective %s"
+                                    : "Disabled display auto-update for objective %s", Objectives.name(o)), true);
                             return 0;
                         })))
                         .then(numberFormat(literal("numberformat"), (ctx, f) -> {
@@ -435,7 +438,8 @@ public final class ScoreCommands {
             return n;
         }))));
         players.then(literal("operation").then(argument("targets", EntityArg.holder(true)).then(argument("targetObjective", Objectives.objective())
-                .then(argument("operation", Misc.operation()).then(argument("source", EntityArg.holder(true)).then(argument("sourceObjective", Objectives.objective())
+                .then(argument("operation", Misc.operation())
+                        .then(argument("source", EntityArg.holder(true)).then(argument("sourceObjective", Objectives.objective())
                         .executes(ScoreCommands::operation)))))));
         LiteralArgumentBuilder<Source> display = literal("display");
         display.then(literal("name").then(argument("targets", EntityArg.holder(true)).then(argument("objective", Objectives.objective())
@@ -579,8 +583,10 @@ public final class ScoreCommands {
     private static ArgumentBuilder<Source, ?> numberFormat(ArgumentBuilder<Source, ?> node, FormatSink sink) {
         return node.executes(ctx -> sink.accept(ctx, null))
                 .then(literal("blank").executes(ctx -> sink.accept(ctx, "blank")))
-                .then(literal("fixed").then(argument("contents", Texts.component()).executes(ctx -> sink.accept(ctx, "fixed " + Texts.component(ctx, "contents")))))
-                .then(literal("styled").then(argument("style", Texts.component()).executes(ctx -> sink.accept(ctx, "styled " + Texts.component(ctx, "style")))));
+                .then(literal("fixed").then(argument("contents", Texts.component())
+                        .executes(ctx -> sink.accept(ctx, "fixed " + Texts.component(ctx, "contents")))))
+                .then(literal("styled").then(argument("style", Texts.component())
+                        .executes(ctx -> sink.accept(ctx, "styled " + Texts.component(ctx, "style")))));
     }
 
     // ---- players
@@ -618,7 +624,8 @@ public final class ScoreCommands {
                         return v * names.size();
                     }
                     ctx.getSource().success(names.size() == 1
-                            ? msg(word.equals("add") ? "Added %s to %s for %s (now %s)" : "Removed %s from %s for %s (now %s)", v, shown(o), describe(names), last)
+                            ? msg(word.equals("add") ? "Added %s to %s for %s (now %s)" : "Removed %s from %s for %s (now %s)", v, shown(o), describe(names),
+                                    last)
                             : msg(word.equals("add") ? "Added %s to %s for %s" : "Removed %s from %s for %s", v, shown(o), describe(names)), true);
                     return sum;
                 }))));
@@ -739,7 +746,8 @@ public final class ScoreCommands {
         }
         e.setTag("scores", per);
         Extras.get(ctx.getSource().server).markDirty();
-        ctx.getSource().success(msg(key.equals("name") ? "Changed the display name of %s in %s" : "Changed the number format of %s in %s", describe(names), shown(o)), true);
+        ctx.getSource().success(msg(key.equals("name") ? "Changed the display name of %s in %s" : "Changed the number format of %s in %s", describe(names),
+                shown(o)), true);
         return names.size();
     }
 

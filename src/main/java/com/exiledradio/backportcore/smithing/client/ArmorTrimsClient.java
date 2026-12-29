@@ -192,12 +192,11 @@ public final class ArmorTrimsClient {
             }
             return (List<LayerRenderer<?>>) layerField.get(renderer);
         } catch (Exception e) {
-            BackportCore.LOGGER.warn("Armor trims: no layer list on {}", renderer.getClass().getName());
+            BackportCore.LOGGER.warn("Armor trims: no layer list on {}", renderer.getClass().getName(), e);
             return null;
         }
     }
 
-    /** The texture for a trim on this piece, built on first use ({@link PalettedTexture}). */
     /** Draws the trim of a worn item that is no armor of its own ({@code equippable}), on the posed model of its slot. */
     public static void drawWorn(RenderLivingBase<?> renderer, EntityLivingBase entity,
                                 ItemStack stack, EntityEquipmentSlot slot, ModelBase model,
@@ -208,6 +207,7 @@ public final class ArmorTrimsClient {
         }
     }
 
+    /** The texture for a trim on this piece, built on first use ({@link PalettedTexture}). */
     static ResourceLocation armorTexture(ArmorTrims.Trim trim, ItemStack armor, boolean leggings) {
         return texture(trim, armor, leggings ? "humanoid_leggings" : "humanoid");
     }

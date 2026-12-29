@@ -19,7 +19,8 @@ final class Columns extends Feature {
     private final Numbers.Whole width;
     private final Numbers.Whole height;
 
-    private Columns(Chooser block, Test through, Test replace, BlockSet never, Numbers.Whole reach, Numbers.Whole count, Numbers.Whole width, Numbers.Whole height) {
+    private Columns(Chooser block, Test through, Test replace, BlockSet never, Numbers.Whole reach, Numbers.Whole count, Numbers.Whole width,
+            Numbers.Whole height) {
         this.block = block;
         this.through = through;
         this.replace = replace;

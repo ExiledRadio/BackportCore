@@ -101,10 +101,10 @@ final class SimulationTests {
                 check("simulation: the furnace at the spawn burns", burn(world, nearFurnace) < 1000, burn(world, nearFurnace));
                 check("simulation: the far furnace holds", burn(world, farFurnace) == 1000, burn(world, farFurnace));
                 check("simulation: the button at the spawn pops out (its scheduled tick ran)", !pressed(world, nearButton), "");
-                check("simulation: the far button stays in (its scheduled tick waits)", pressed(world, farButton), SimulationDistance.deferredTicks);
-                check("simulation: counters (entities, block entities, scheduled ticks)", SimulationDistance.skippedEntities > 0
-                        && SimulationDistance.skippedTiles > 0 && SimulationDistance.deferredTicks > 0,
-                        SimulationDistance.skippedEntities + "/" + SimulationDistance.skippedTiles + "/" + SimulationDistance.deferredTicks);
+                check("simulation: the far button stays in (its scheduled tick waits)", pressed(world, farButton), SimulationDistance.deferredTicks());
+                check("simulation: counters (entities, block entities, scheduled ticks)", SimulationDistance.skippedEntities() > 0
+                        && SimulationDistance.skippedTiles() > 0 && SimulationDistance.deferredTicks() > 0,
+                        SimulationDistance.skippedEntities() + "/" + SimulationDistance.skippedTiles() + "/" + SimulationDistance.deferredTicks());
             } finally {
                 SimulationDistance.set(0);
             }
@@ -136,7 +136,7 @@ final class SimulationTests {
                 world.setBlockState(w, Blocks.FLOWING_WATER.getDefaultState(), 3);
             }
             // A crowd: 100,000 ticks waiting out of range (more than the 65,536 1.12.2 takes in one tick), over air.
-            crowdStart = SimulationDistance.deferredTicks;
+            crowdStart = SimulationDistance.deferredTicks();
             int n = 0;
             for (int x = 0; x < 64 && n < CROWD; x++) {
                 for (int z = 0; z < 64 && n < CROWD; z++) {
@@ -156,7 +156,7 @@ final class SimulationTests {
             check("water: at the spawn it flows", world.getBlockState(nearWater.east()).getMaterial() == net.minecraft.block.material.Material.WATER, "");
             check("water: far away it waits", world.getBlockState(farWater.east()).getMaterial() != net.minecraft.block.material.Material.WATER, "");
             check("crowd: 100,000 waiting far ticks don't hold back the spawn's (its button pops)", !pressed(world, crowdButton),
-                    SimulationDistance.deferredTicks - crowdStart);
+                    SimulationDistance.deferredTicks() - crowdStart);
             check("crowd: the far button still waits", pressed(world, waitButton), "");
             check("P91: the waiting ticks wait in their chunks, off the world's queue", com.exiledradio.backportcore.simulation.HeldTicks.held >= CROWD / 2,
                     com.exiledradio.backportcore.simulation.HeldTicks.held);
@@ -255,7 +255,7 @@ final class SimulationTests {
                 WorldEvent.PotentialSpawns near = spawns(world, chunk(1003, 1003));
                 WorldEvent.PotentialSpawns far = spawns(world, chunk(1005, 1000));
                 check("spawning: inside the distance mobs may spawn", !near.isCanceled(), "");
-                check("spawning: outside it nothing is found to spawn", far.isCanceled(), SimulationDistance.deniedSpawns);
+                check("spawning: outside it nothing is found to spawn", far.isCanceled(), SimulationDistance.deniedSpawns());
                 SimulationDistance.set(0);
                 check("off: everything ticks", SimulationDistance.entityTicking(world, chunk(5000, 5000))
                         && SimulationDistance.blockTicking(world, 5000, 5000) && !spawns(world, chunk(5000, 5000)).isCanceled(), "");
@@ -289,15 +289,15 @@ final class SimulationTests {
                 endRandomTicks(world);
                 throw e;
             }
-            fartherStart = SimulationDistance.fartherChunks;
+            fartherStart = SimulationDistance.fartherChunks();
             SimulationDistance.set(12);
         });
         then(200, "simulation distance 12: random ticks 10 chunks out", world -> {
             try {
                 check("random ticks at 12: the chunk 10 out (160 blocks) is in the random-tick list", inRandomTickList(world, tickPlayerChunkX + 10, tickPlayerChunkZ), "");
                 check("random ticks at 12: the cactus 10 chunks out grows", grew(world, cactus10), "");
-                check("random ticks at 12: chunks past 128 blocks were ticked", SimulationDistance.fartherChunks > fartherStart,
-                        SimulationDistance.fartherChunks - fartherStart);
+                check("random ticks at 12: chunks past 128 blocks were ticked", SimulationDistance.fartherChunks() > fartherStart,
+                        SimulationDistance.fartherChunks() - fartherStart);
                 check("random ticks at 12: the chunk 14 out (past 12 + 1) is not", !inRandomTickList(world, tickPlayerChunkX + 14, tickPlayerChunkZ)
                         || !SimulationDistance.blockTicking(world, tickPlayerChunkX + 14, tickPlayerChunkZ), "");
             } finally {

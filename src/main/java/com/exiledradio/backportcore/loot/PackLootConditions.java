@@ -73,7 +73,8 @@ final class PackLootConditions {
             case "random_chance":
                 return ctx.random.nextFloat() < ModernLoot.floatOf(c.get("chance"), ctx, 1.0F);
             case "random_chance_with_looting":
-                return ctx.random.nextFloat() < ModernLoot.floatOf(c.get("chance"), ctx, 0.0F) + ctx.looting() * ModernLoot.floatOf(c.get("looting_multiplier"), ctx, 0.0F);
+                return ctx.random.nextFloat() < ModernLoot.floatOf(c.get("chance"), ctx, 0.0F)
+                        + ctx.looting() * ModernLoot.floatOf(c.get("looting_multiplier"), ctx, 0.0F);
             case "random_chance_with_enchanted_bonus": {
                 int level = isLooting(ModernLoot.string(c, "enchantment", "minecraft:looting")) ? ctx.looting() : 0;
                 float chance = level > 0 ? ModernLoot.levelBased(c.get("enchanted_chance"), level, 0.0F)
@@ -110,7 +111,8 @@ final class PackLootConditions {
             case "weather_check":
                 return weatherCheck(c, ctx);
             case "match_tool":
-                return ItemPredicate.matchTool(c.has("predicate") && c.get("predicate").isJsonObject() ? c.getAsJsonObject("predicate") : new JsonObject(), ctx);
+                return ItemPredicate.matchTool(c.has("predicate") && c.get("predicate").isJsonObject() ? c.getAsJsonObject("predicate") : new JsonObject(),
+                        ctx);
             case "damage_source_properties":
                 return damageSourceProperties(c, ctx);
             case "entity_scores":

@@ -210,7 +210,8 @@ public interface ItemComponents {
                 return out;
             }
             NBTTagCompound custom = tag.copy();
-            for (String k : new String[] {"display", "ench", "StoredEnchantments", "Unbreakable", "Potion", "CustomPotionColor", "BCComponents", "Damage", "RepairCost"}) {
+            for (String k : new String[] {"display", "ench", "StoredEnchantments", "Unbreakable", "Potion", "CustomPotionColor", "BCComponents", "Damage",
+                    "RepairCost"}) {
                 custom.removeTag(k);
             }
             if (!custom.isEmpty()) {

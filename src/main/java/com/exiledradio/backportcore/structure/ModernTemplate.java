@@ -906,7 +906,8 @@ public final class ModernTemplate {
     }
 
     private void spawn(World world, NBTTagCompound original, Vec3d pos, BlockPos blockPos, TemplatePlacement placement) {
-        Entity entity = TemplateEntities.entity(world, original, pos, blockPos, placement.mirror, placement.rotation, this.dataVersion, String.valueOf(this.id));
+        Entity entity = TemplateEntities.entity(world, original, pos, blockPos, placement.mirror, placement.rotation, this.dataVersion,
+                String.valueOf(this.id));
         if (entity == null) {
             return;
         }
@@ -926,7 +927,8 @@ public final class ModernTemplate {
      * @return null for one this game doesn't have
      */
     @Nullable
-    public static Entity entity(World world, NBTTagCompound original, Vec3d pos, BlockPos blockPos, Mirror mirror, Rotation rotation, int dataVersion, String from) {
+    public static Entity entity(World world, NBTTagCompound original, Vec3d pos, BlockPos blockPos, Mirror mirror, Rotation rotation, int dataVersion,
+            String from) {
         return TemplateEntities.entity(world, original, pos, blockPos, mirror, rotation, dataVersion, from);
     }
 

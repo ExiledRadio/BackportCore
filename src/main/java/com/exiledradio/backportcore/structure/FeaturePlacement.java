@@ -104,7 +104,8 @@ final class FeaturePlacement {
                 };
             }
             case "minecraft:cuboid":
-                return cuboid(DataFeatures.ints(o.get("xz_size")), DataFeatures.ints(o.get("y_size")), !o.has("include_edges") || o.get("include_edges").getAsBoolean(),
+                return cuboid(DataFeatures.ints(o.get("xz_size")), DataFeatures.ints(o.get("y_size")), !o.has("include_edges")
+                        || o.get("include_edges").getAsBoolean(),
                         !o.has("include_interior") || o.get("include_interior").getAsBoolean());
             case "minecraft:randomly_selected": {
                 List<Modifier> all = new ArrayList<Modifier>();

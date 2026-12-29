@@ -658,7 +658,7 @@ final class ProjectedTrim {
              InputStream in = res.getInputStream()) {
             img = ImageIO.read(in);
         } catch (Exception e) {
-            BackportCore.LOGGER.warn("Armor trims: cannot read {}", texture);
+            BackportCore.LOGGER.warn("Armor trims: cannot read {}", texture, e);
         }
         IMAGES.put(texture, img);
         return img;

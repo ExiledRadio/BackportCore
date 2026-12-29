@@ -48,7 +48,8 @@ final class TemplateFiles {
         Frame(ModernTemplate t) {
             this.size = t.size;
             List<ModernTemplate.Jigsaw> sorted = new ArrayList<ModernTemplate.Jigsaw>(t.jigsaws);
-            sorted.sort(Comparator.<ModernTemplate.Jigsaw>comparingInt(j -> j.pos.getY()).thenComparingInt(j -> j.pos.getX()).thenComparingInt(j -> j.pos.getZ()));
+            sorted.sort(Comparator.<ModernTemplate.Jigsaw>comparingInt(j -> j.pos.getY()).thenComparingInt(j -> j.pos.getX())
+                    .thenComparingInt(j -> j.pos.getZ()));
             this.jigsaws = Collections.unmodifiableList(sorted);
         }
 

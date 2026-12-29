@@ -925,7 +925,8 @@ final class EntityFields {
         }
         NBTTagCompound kept = AnimalGear.saved(raw);
         for (String key : kept == null ? new String[0] : new String[] {"body", "saddle"}) {
-            if (kept.getCompoundTag(key).hasKey("id", 8) && !worn.hasKey(key) && (key.equals("body") || !raw.hasKey("Saddle", 99) || raw.getBoolean("Saddle"))) {
+            if (kept.getCompoundTag(key).hasKey("id", 8) && !worn.hasKey(key)
+                    && (key.equals("body") || !raw.hasKey("Saddle", 99) || raw.getBoolean("Saddle"))) {
                 worn.setTag(key, EntityNbt.itemToModern(kept.getCompoundTag(key)));
             }
         }

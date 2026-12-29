@@ -63,11 +63,11 @@ import java.util.Map;
 public final class PackRecipes {
 
     /** For the report and the self-test. */
-    public static volatile int added;
-    public static volatile int replaced;
-    public static volatile int removed;
-    public static volatile int smelting;
-    public static volatile int machines;
+    private static volatile int added;
+    private static volatile int replaced;
+    private static volatile int removed;
+    private static volatile int smelting;
+    private static volatile int machines;
     public static final List<String> SKIPPED = Collections.synchronizedList(new ArrayList<String>());
 
     /** Smelting is added in post-init, when every furnace recipe and ore name is in. */
@@ -888,5 +888,25 @@ public final class PackRecipes {
         String s = id.toLowerCase(Locale.ROOT);
         int colon = s.indexOf(':');
         return colon < 0 ? new ResourceLocation("minecraft", s) : new ResourceLocation(s.substring(0, colon), s.substring(colon + 1));
+    }
+
+    public static int added() {
+        return added;
+    }
+
+    public static int replaced() {
+        return replaced;
+    }
+
+    public static int removed() {
+        return removed;
+    }
+
+    public static int smelting() {
+        return smelting;
+    }
+
+    public static int machines() {
+        return machines;
     }
 }

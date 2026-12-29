@@ -51,7 +51,8 @@ final class Neighbors {
             RULES.put(s.block, rule);
         }
         State out = rule.next(r, s, p, dir, side);
-        boolean flows = s.water || s.lava ? s.source() || side.source() : s.isWater() && !s.ground.equals("tall_seagrass") && (out.block.equals(s.block) || !out.air && !s.ground.equals("grow") || waits(s));
+        boolean flows = s.water || s.lava ? s.source() || side.source() : s.isWater() && !s.ground.equals("tall_seagrass")
+                && (out.block.equals(s.block) || !out.air && !s.ground.equals("grow") || waits(s));
         if (flows && r.canWrite(p.x, p.z)) {
             r.flow(p);
         }
@@ -88,7 +89,8 @@ final class Neighbors {
             return true;
         }
         if (id.equals("pale_moss_carpet")) {
-            return !s.yes("bottom") && s.get("north").equals("none") && s.get("east").equals("none") && s.get("south").equals("none") && s.get("west").equals("none");
+            return !s.yes("bottom") && s.get("north").equals("none") && s.get("east").equals("none") && s.get("south").equals("none")
+                    && s.get("west").equals("none");
         }
         if (id.equals("snow")) {
             return s.get("layers").equals("8");
@@ -139,7 +141,8 @@ final class Neighbors {
                 @Override
                 State next(Region r, State s, Pos p, int dir, State side) {
                     State above = r.get(p.up());
-                    boolean plays = r.in(above, "jukebox_containers") && above.hasTile() && (!above.block.endsWith("chest") || "single".equals(above.get("type")));
+                    boolean plays = r.in(above, "jukebox_containers") && above.hasTile()
+                            && (!above.block.endsWith("chest") || "single".equals(above.get("type")));
                     return s.with("playlist_mode", String.valueOf(plays));
                 }
             };

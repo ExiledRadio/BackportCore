@@ -264,7 +264,8 @@ public final class Snbt {
         boolean unsigned = false;
         if (body.matches(".*[bsil]$") && !(base == 16 && body.matches(".*b$") && !body.matches(".*[su]b$"))) {
             char last = body.charAt(body.length() - 1);
-            if (base != 16 || last == 'l' || last == 'i' || body.length() > 1 && (body.charAt(body.length() - 2) == 's' || body.charAt(body.length() - 2) == 'u')) {
+            if (base != 16 || last == 'l' || last == 'i' || body.length() > 1
+                    && (body.charAt(body.length() - 2) == 's' || body.charAt(body.length() - 2) == 'u')) {
                 type = last;
                 body = body.substring(0, body.length() - 1);
             }

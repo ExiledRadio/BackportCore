@@ -79,7 +79,10 @@ public final class JigsawNetwork {
         return te instanceof TileEntityJigsaw && ((TileEntityJigsaw) te).generate(player.world, p.levels, p.keepJigsaws);
     }
 
-    /** {@code Identifier.parse}: no colon is {@code minecraft:}. */
+    /**
+     * {@code Identifier.parse}: no colon is {@code minecraft:}. Not {@code ResourceIds.full}: a player may type a name
+     * that begins with a colon, which today's game reads as {@code minecraft:} too.
+     */
     static String full(String id) {
         int colon = id.indexOf(':');
         if (colon < 0) {

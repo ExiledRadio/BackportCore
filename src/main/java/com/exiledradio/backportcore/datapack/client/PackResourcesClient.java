@@ -115,8 +115,8 @@ public final class PackResourcesClient {
     private volatile boolean busy;
 
     /** For the client self-test: the last line put in chat, and the names turned on. */
-    public static volatile String lastSaid = "";
-    public static volatile List<String> lastOn = new ArrayList<String>();
+    private static volatile String lastSaid = "";
+    private static volatile List<String> lastOn = new ArrayList<String>();
 
     private PackResourcesClient() {
     }
@@ -559,5 +559,17 @@ public final class PackResourcesClient {
         mc.gameSettings.saveOptions();
         mc.refreshResources();
         return added;
+    }
+
+    public static String lastSaid() {
+        return lastSaid;
+    }
+
+    public static void setLastSaid(String value) {
+        lastSaid = value;
+    }
+
+    public static List<String> lastOn() {
+        return lastOn;
     }
 }

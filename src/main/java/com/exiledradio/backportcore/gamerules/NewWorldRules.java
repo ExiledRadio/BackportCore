@@ -24,7 +24,7 @@ public final class NewWorldRules {
     @Nullable
     private static volatile Map<String, String> pending;
     /** For the self-test: the rules the last new world took. */
-    public static volatile int lastApplied = -1;
+    private static volatile int lastApplied = -1;
 
     /** Client side: the world in {@code saves/<folder>} is about to be created with these rules (1.12.2 names). */
     public static void expect(String folder, Map<String, String> rules) {
@@ -80,5 +80,9 @@ public final class NewWorldRules {
             }
         }
         return n;
+    }
+
+    public static int lastApplied() {
+        return lastApplied;
     }
 }

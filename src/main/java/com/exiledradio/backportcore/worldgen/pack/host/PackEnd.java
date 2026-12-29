@@ -39,7 +39,8 @@ public final class PackEnd extends WorldProviderEnd {
 
     @Override
     public float calculateCelestialAngle(long time, float partialTicks) {
-        return this.as.dimension().sky().equals("end") ? super.calculateCelestialAngle(time, partialTicks) : this.as.calculateCelestialAngle(time, partialTicks);
+        return this.as.dimension().sky().equals("end") ? super.calculateCelestialAngle(time, partialTicks)
+                : this.as.calculateCelestialAngle(time, partialTicks);
     }
 
     @Override
@@ -49,7 +50,8 @@ public final class PackEnd extends WorldProviderEnd {
 
     @Override
     public float getSunBrightnessFactor(float partialTicks) {
-        return this.as.dimension().timeline.has("gameplay/sky_light_level") ? this.as.getSunBrightnessFactor(partialTicks) : super.getSunBrightnessFactor(partialTicks);
+        return this.as.dimension().timeline.has("gameplay/sky_light_level") ? this.as.getSunBrightnessFactor(partialTicks)
+                : super.getSunBrightnessFactor(partialTicks);
     }
 
     @SideOnly(Side.CLIENT)

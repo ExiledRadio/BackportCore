@@ -158,7 +158,8 @@ public final class DataCommands {
         op.then(from);
         ArgumentBuilder<Source, ?> string = literal("string");
         each(string, "source", (k, n) -> argument(n, k.type())
-                .executes(ctx -> modify(ctx, what, targetKind.resolve(ctx, targetName), strings(Collections.singletonList(k.resolve(ctx, n).get()), null, null)))
+                .executes(ctx -> modify(ctx, what, targetKind.resolve(ctx, targetName),
+                        strings(Collections.singletonList(k.resolve(ctx, n).get()), null, null)))
                 .then(argument("sourcePath", NbtArgs.path())
                         .executes(ctx -> modify(ctx, what, targetKind.resolve(ctx, targetName),
                                 strings(path(ctx, "sourcePath").get(k.resolve(ctx, n).get()), null, null)))

@@ -295,20 +295,20 @@ final class ClientPackScreenShots {
                 File pack = NewWorldPacksTests.pack(drop, "Dropped \u00e9", "{\"pack\":{\"pack_format\":61,\"description\":\"dropped\"}}");
                 File text = new File(drop, "words.txt");
                 FileUtils.write(text, "no pack", StandardCharsets.UTF_8);
-                if (FileDrops.state.startsWith("none")) {
+                if (FileDrops.state().startsWith("none")) {
                     paste(s, pack.getAbsoluteFile(), text.getAbsoluteFile());
                 } else {
                     FileDropTest.drop(pack.getAbsoluteFile(), text.getAbsoluteFile());
                 }
             } catch (Throwable t) {
-                failed("files dropped on the window (" + FileDrops.state + ")", t);
+                failed("files dropped on the window (" + FileDrops.state() + ")", t);
             }
             this.waited = 0;
             return true;
         });
         add(null, () -> this.mc.currentScreen instanceof GuiYesNo || ++this.waited > 10);
         add("drop-confirm", () -> {
-            check("dropped or pasted files are asked about (" + FileDrops.state + ")", this.mc.currentScreen instanceof GuiYesNo, this.mc.currentScreen);
+            check("dropped or pasted files are asked about (" + FileDrops.state() + ")", this.mc.currentScreen instanceof GuiYesNo, this.mc.currentScreen);
             return true;
         });
         add(null, () -> {
@@ -742,18 +742,18 @@ final class ClientPackScreenShots {
 
     /** Pastes from a clipboard of the test's own: the player's is never touched. First text, which is the search box's. */
     private void paste(DataPackScreen screen, File... files) {
-        java.util.concurrent.Callable<java.awt.datatransfer.Transferable> before = ClipboardFiles.source;
+        java.util.concurrent.Callable<java.awt.datatransfer.Transferable> before = ClipboardFiles.source();
         try {
-            ClipboardFiles.source = () -> new java.awt.datatransfer.StringSelection("words");
+            ClipboardFiles.setSource(() -> new java.awt.datatransfer.StringSelection("words"));
             check("copied text is not taken for files", !screen.pasteFiles());
-            ClipboardFiles.source = () -> {
+            ClipboardFiles.setSource(() -> {
                 throw new IllegalStateException("another program has the clipboard open");
-            };
+            });
             check("a clipboard in use does no harm", !screen.pasteFiles());
-            ClipboardFiles.source = () -> new CopiedFiles(files);
+            ClipboardFiles.setSource(() -> new CopiedFiles(files));
             check("copied files are taken", screen.pasteFiles());
         } finally {
-            ClipboardFiles.source = before;
+            ClipboardFiles.setSource(before);
         }
     }
 

@@ -76,11 +76,11 @@ public final class AllEffects {
     private static final Map<String, Supplier<Potion>> REGISTERED = new ConcurrentHashMap<String, Supplier<Potion>>();
 
     /** For the self-tests: the effects the last change asked for, and how many times the advancement was changed. */
-    public static volatile List<String> lastRequired = Collections.emptyList();
-    public static volatile int applied;
+    private static volatile List<String> lastRequired = Collections.emptyList();
+    private static volatile int applied;
     /** For the self-tests: the predicate the last change put in. */
     @Nullable
-    public static volatile MobEffectsPredicate lastPredicate;
+    private static volatile MobEffectsPredicate lastPredicate;
 
     @Nullable
     private static Advancement changed;
@@ -223,5 +223,18 @@ public final class AllEffects {
                 }
             }
         }
+    }
+
+    @Nullable
+    public static MobEffectsPredicate lastPredicate() {
+        return lastPredicate;
+    }
+
+    public static List<String> lastRequired() {
+        return lastRequired;
+    }
+
+    public static int applied() {
+        return applied;
     }
 }

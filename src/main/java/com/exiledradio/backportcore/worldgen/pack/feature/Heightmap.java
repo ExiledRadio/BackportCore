@@ -20,7 +20,8 @@ public final class Heightmap {
     public static final int OCEAN_FLOOR = 3;
     public static final int MOTION_BLOCKING = 4;
     public static final int MOTION_BLOCKING_NO_LEAVES = 5;
-    private static final String[] NAMES = {"WORLD_SURFACE_WG", "WORLD_SURFACE", "OCEAN_FLOOR_WG", "OCEAN_FLOOR", "MOTION_BLOCKING", "MOTION_BLOCKING_NO_LEAVES"};
+    private static final String[] NAMES = {"WORLD_SURFACE_WG", "WORLD_SURFACE", "OCEAN_FLOOR_WG", "OCEAN_FLOOR", "MOTION_BLOCKING",
+            "MOTION_BLOCKING_NO_LEAVES"};
 
     private final Blocks blocks;
     private final BlockSet body;
@@ -68,7 +69,8 @@ public final class Heightmap {
     }
 
     public static Heightmap read(DataInput in, Blocks blocks, Tags tags) throws IOException {
-        Heightmap out = new Heightmap(blocks, tags.blocks("minecraft:blocks_motion_in_heightmap"), tags.blocks("minecraft:blocks_motion_in_heightmap_no_leaves"));
+        Heightmap out = new Heightmap(blocks, tags.blocks("minecraft:blocks_motion_in_heightmap"),
+                tags.blocks("minecraft:blocks_motion_in_heightmap_no_leaves"));
         for (int[] map : out.heights) {
             for (int i = 0; i < 256; i++) {
                 map[i] = in.readShort();

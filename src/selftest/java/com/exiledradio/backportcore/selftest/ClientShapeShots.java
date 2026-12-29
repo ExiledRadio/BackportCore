@@ -187,7 +187,7 @@ public final class ClientShapeShots {
                     boolean picked = over != null && over.typeOfHit == RayTraceResult.Type.BLOCK && s.target.equals(over.getBlockPos());
                     BackportCore.LOGGER.info("SHAPE SHOT {}: target {} picked={} hit={} subHit={}", s.name, s.target, picked,
                             over == null ? null : over.hitVec, over == null ? -1 : over.subHit);
-                    this.drawnBefore = ShapeOutlines.drawn;
+                    this.drawnBefore = ShapeOutlines.drawn();
                     this.shot = "shapes-" + s.name;
                     this.frames = 0;
                     this.scene++;
@@ -230,7 +230,7 @@ public final class ClientShapeShots {
         }
         Minecraft mc = Minecraft.getMinecraft();
         ScreenShotHelper.saveScreenshot(mc.gameDir, this.shot + ".png", mc.displayWidth, mc.displayHeight, mc.getFramebuffer());
-        BackportCore.LOGGER.info("SHAPE SHOT {} saved, shaped outlines drawn meanwhile: {}", this.shot, ShapeOutlines.drawn - this.drawnBefore);
+        BackportCore.LOGGER.info("SHAPE SHOT {} saved, shaped outlines drawn meanwhile: {}", this.shot, ShapeOutlines.drawn() - this.drawnBefore);
         this.shot = null;
     }
 }

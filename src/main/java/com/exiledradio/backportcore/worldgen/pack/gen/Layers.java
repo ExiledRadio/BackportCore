@@ -86,7 +86,8 @@ public final class Layers implements PackData {
             JsonElement f = o.get("feature");
             if (f != null && f.isJsonPrimitive() && o.has("placement")) {
                 String id = ResourceIds.full(f.getAsString());
-                String then = id.startsWith("minecraft:") && !this.packed("worldgen/feature").contains(id) ? Vanilla.get().meant(id.substring(10), format) : null;
+                String then = id.startsWith("minecraft:") && !this.packed("worldgen/feature").contains(id) ? Vanilla.get().meant(id.substring(10), format)
+                        : null;
                 if (then != null) {
                     o.addProperty("feature", then);
                 }

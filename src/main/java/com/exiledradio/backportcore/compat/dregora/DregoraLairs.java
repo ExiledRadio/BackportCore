@@ -71,7 +71,8 @@ public final class DregoraLairs implements IWorldGenerator {
             GameRegistry.registerWorldGenerator(
                     new DregoraLairs(worldgen, worldgen.getClass(), cave), 10);
         } catch (ReflectiveOperationException | RuntimeException e) {
-            BackportCore.LOGGER.warn("Dregora: Ice and Fire's world generation settings not found; no gorgon temples or cyclops caves in other world types.", e);
+            BackportCore.LOGGER.warn("Dregora: Ice and Fire's world generation settings not found; no gorgon temples or cyclops caves in other world types.",
+                    e);
         }
     }
 

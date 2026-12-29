@@ -171,7 +171,8 @@ final class Speleothems {
             this.layer = Numbers.whole(field(o, "speleothem_block_layer_thickness", "dripstone_block_layer_thickness"));
             this.density = Numbers.fraction(o.get("density"));
             this.wetness = Numbers.fraction(o.get("wetness"));
-            this.edgeChance = field(o, "chance_of_speleothem_at_max_distance_from_center", "chance_of_dripstone_column_at_max_distance_from_center").getAsFloat();
+            this.edgeChance = field(o, "chance_of_speleothem_at_max_distance_from_center", "chance_of_dripstone_column_at_max_distance_from_center")
+                    .getAsFloat();
             this.edge = (float) field(o, "max_distance_from_edge_affecting_chance_of_speleothem",
                     "max_distance_from_edge_affecting_chance_of_dripstone_column").getAsInt();
             this.center = (double) o.get("max_distance_from_center_affecting_height_bias").getAsInt();

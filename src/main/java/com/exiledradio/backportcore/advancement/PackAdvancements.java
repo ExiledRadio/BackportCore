@@ -83,8 +83,8 @@ public final class PackAdvancements {
     private static final String[] FOLDERS = {"advancement", "advancements"};
 
     /** For the report and the self-test. */
-    public static volatile int loaded;
-    public static volatile int replaced;
+    private static volatile int loaded;
+    private static volatile int replaced;
     /** Per advancement id: what was left out or made impossible. */
     public static final Map<String, List<String>> NOTES = Collections.synchronizedMap(new TreeMap<String, List<String>>());
     public static final List<String> SKIPPED = Collections.synchronizedList(new ArrayList<String>());
@@ -397,7 +397,8 @@ public final class PackAdvancements {
 
     private static JsonObject criterion(String name, JsonObject c, @Nullable PackFormat format, List<String> notes) {
         String trigger = ResourceIds.full(ModernLoot.string(c, "trigger", ""));
-        JsonObject conditions = singleConditions(c.has("conditions") && c.get("conditions").isJsonObject() ? c.getAsJsonObject("conditions") : new JsonObject());
+        JsonObject conditions = singleConditions(c.has("conditions") && c.get("conditions").isJsonObject() ? c.getAsJsonObject("conditions")
+                : new JsonObject());
         try {
             JsonObject out = new JsonObject();
             out.addProperty("trigger", trigger);
@@ -550,7 +551,8 @@ public final class PackAdvancements {
                 return new JsonPrimitive(dimension(v.getAsString()));
             case POTION:
                 // {"potions": id or [id]}, as some packs write it
-                return new JsonPrimitive(potion(one(v.isJsonObject() && v.getAsJsonObject().has("potions") ? v.getAsJsonObject().get("potions") : v, "potion")));
+                return new JsonPrimitive(potion(one(v.isJsonObject() && v.getAsJsonObject().has("potions") ? v.getAsJsonObject().get("potions") : v,
+                        "potion")));
             case RECIPE: {
                 ResourceLocation id = new ResourceLocation(v.getAsString());
                 if (CraftingManager.getRecipe(id) == null) {
@@ -892,5 +894,13 @@ public final class PackAdvancements {
         public boolean test(ItemStack stack) {
             return ModernLoot.itemMatches(this.predicate, stack, this.format);
         }
+    }
+
+    public static int loaded() {
+        return loaded;
+    }
+
+    public static int replaced() {
+        return replaced;
     }
 }

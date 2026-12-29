@@ -37,7 +37,7 @@ import java.util.Map;
 public final class WorldTags {
 
     /** For the report and the self-test: tag files read from the world's packs at the last load. */
-    public static volatile int files;
+    private static volatile int files;
 
     private WorldTags() {
     }
@@ -140,5 +140,9 @@ public final class WorldTags {
             BackportCore.LOGGER.error("Could not read world data pack tag file {}.", file, e);
             return null;
         }
+    }
+
+    public static int files() {
+        return files;
     }
 }

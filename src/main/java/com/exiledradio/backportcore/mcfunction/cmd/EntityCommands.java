@@ -133,7 +133,8 @@ public final class EntityCommands {
                                     .then(literal("facing")
                                             .then(literal("entity").then(argument("facingEntity", EntityArg.entity())
                                                     .executes(ctx -> tpTo(ctx, EntityArg.getEntities(ctx, "targets")))
-                                                    .then(argument("facingAnchor", Coords.anchor()).executes(ctx -> tpTo(ctx, EntityArg.getEntities(ctx, "targets"))))))
+                                                    .then(argument("facingAnchor", Coords.anchor())
+                                                            .executes(ctx -> tpTo(ctx, EntityArg.getEntities(ctx, "targets"))))))
                                             .then(argument("facingLocation", Coords.vec3()).executes(ctx -> tpTo(ctx, EntityArg.getEntities(ctx, "targets"))))))
                             .then(argument("destination", EntityArg.entity()).executes(ctx -> tpToEntity(ctx,
                                     EntityArg.getEntities(ctx, "targets"), EntityArg.getEntity(ctx, "destination"))))));
@@ -154,7 +155,8 @@ public final class EntityCommands {
                         .then(argument("seconds", IntegerArgumentType.integer(1, 1000000))
                                 .executes(ctx -> giveEffect(ctx, IntegerArgumentType.getInteger(ctx, "seconds"), 0, false))
                                 .then(argument("amplifier", IntegerArgumentType.integer(0, 255))
-                                        .executes(ctx -> giveEffect(ctx, IntegerArgumentType.getInteger(ctx, "seconds"), IntegerArgumentType.getInteger(ctx, "amplifier"), false))
+                                        .executes(ctx -> giveEffect(ctx, IntegerArgumentType.getInteger(ctx, "seconds"),
+                                                IntegerArgumentType.getInteger(ctx, "amplifier"), false))
                                         .then(argument("hideParticles", BoolArgumentType.bool())
                                                 .executes(ctx -> giveEffect(ctx, IntegerArgumentType.getInteger(ctx, "seconds"),
                                                         IntegerArgumentType.getInteger(ctx, "amplifier"), BoolArgumentType.getBool(ctx, "hideParticles"))))))
@@ -368,7 +370,8 @@ public final class EntityCommands {
 
     private static int tpToEntity(CommandContext<Source> ctx, Collection<Entity> list, Entity dest) throws CommandSyntaxException {
         for (Entity e : list) {
-            teleport(e, (WorldServer) dest.world, dest.posX, dest.posY, dest.posZ, dest.rotationYaw, dest.rotationPitch, EnumSet.noneOf(SPacketPlayerPosLook.EnumFlags.class));
+            teleport(e, (WorldServer) dest.world, dest.posX, dest.posY, dest.posZ, dest.rotationYaw, dest.rotationPitch,
+                    EnumSet.noneOf(SPacketPlayerPosLook.EnumFlags.class));
         }
         ctx.getSource().success(msg("Teleported %s to %s", targets(list, "entities"), dest.getName()), true);
         return list.size();
@@ -513,7 +516,8 @@ public final class EntityCommands {
             }
         }
         if (n == 0) {
-            throw Errors.simple(p == null ? "Failed to remove effects: target has no effects" : "Failed to remove effect: target doesn't have the requested effect").create();
+            throw Errors.simple(p == null ? "Failed to remove effects: target has no effects"
+                    : "Failed to remove effect: target doesn't have the requested effect").create();
         }
         s.success(msg(p == null ? "Removed every effect from %s" : "Removed effect from %s", targets(list, "targets")), true);
         return n;
@@ -598,7 +602,8 @@ public final class EntityCommands {
             p.inventoryContainer.detectAndSendChanges();
         }
         if (total == 0) {
-            throw Errors.simple("No items were found on " + (players.size() == 1 ? "player " + players.iterator().next().getName() : players.size() + " players")).create();
+            throw Errors.simple("No items were found on "
+                    + (players.size() == 1 ? "player " + players.iterator().next().getName() : players.size() + " players")).create();
         }
         if (max == 0) {
             s.success(msg("Found %s matching item(s) on %s", total, targets(players, "players")), true);
@@ -659,7 +664,8 @@ public final class EntityCommands {
                 continue;
             }
             ItemStack held = ((EntityLivingBase) e).getHeldItemMainhand();
-            if (held.isEmpty() || !en.canApply(held) || !EnchantmentHelper.getEnchantments(held).keySet().stream().allMatch(o -> o == en || o.isCompatibleWith(en))) {
+            if (held.isEmpty() || !en.canApply(held)
+                    || !EnchantmentHelper.getEnchantments(held).keySet().stream().allMatch(o -> o == en || o.isCompatibleWith(en))) {
                 continue;
             }
             held.addEnchantment(en, levelWanted);

@@ -47,7 +47,8 @@ final class FormerSteps {
 
     private static Placement renamed(String type, JsonObject o) {
         String now = type.equals("count") || type.equals("heightmap") ? type : type.equals("square") || type.equals("nope") ? "in_square"
-                : type.equals("chance") ? "rarity_filter" : type.equals("count_noise") ? "noise_threshold_count" : type.equals("count_noise_biased") ? "noise_based_count"
+                : type.equals("chance") ? "rarity_filter" : type.equals("count_noise") ? "noise_threshold_count" : type.equals("count_noise_biased")
+                        ? "noise_based_count"
                 : type.equals("count_multilayer") ? "count_on_every_layer" : type.equals("surface_relative_threshold") ? "surface_relative_threshold_filter"
                 : type.equals("water_depth_threshold") ? "surface_water_depth_filter" : type.equals("range") && o.has("height") ? "height_range"
                 : type.equals("heightmap_world_surface") || type.equals("top_solid_heightmap") ? "heightmap" : null;
@@ -60,7 +61,8 @@ final class FormerSteps {
         }
         out.addProperty("type", now);
         if (now.equals("heightmap") && !o.has("heightmap")) {
-            out.addProperty("heightmap", type.equals("heightmap") ? "MOTION_BLOCKING" : type.equals("top_solid_heightmap") ? "OCEAN_FLOOR_WG" : "WORLD_SURFACE_WG");
+            out.addProperty("heightmap", type.equals("heightmap") ? "MOTION_BLOCKING" : type.equals("top_solid_heightmap") ? "OCEAN_FLOOR_WG"
+                    : "WORLD_SURFACE_WG");
         }
         return Placement.read(out, null);
     }

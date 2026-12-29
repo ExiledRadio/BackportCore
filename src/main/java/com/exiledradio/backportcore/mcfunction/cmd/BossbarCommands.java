@@ -280,7 +280,7 @@ public final class BossbarCommands {
     }
 
     public static void register(CommandDispatcher<Source> d) {
-        ExecuteCommands.bossbars = BossbarCommands::store;
+        ExecuteCommands.setBossbars(BossbarCommands::store);
         d.register(literal("bossbar").requires(level(2))
                 .then(addBar())
                 .then(removeBar())
@@ -353,7 +353,8 @@ public final class BossbarCommands {
                 }))
                 .then(literal("visible").executes(ctx -> {
                     Bar b = bar(ctx);
-                    ctx.getSource().success(msg(b.visible ? "Custom bossbar %s is currently shown" : "Custom bossbar %s is currently hidden", display(b)), false);
+                    ctx.getSource().success(msg(b.visible ? "Custom bossbar %s is currently shown" : "Custom bossbar %s is currently hidden", display(b)),
+                            false);
                     return b.visible ? 1 : 0;
                 }))
                 .then(literal("players").executes(ctx -> {

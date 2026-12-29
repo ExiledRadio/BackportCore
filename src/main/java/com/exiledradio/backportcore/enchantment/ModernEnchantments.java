@@ -909,6 +909,7 @@ public final class ModernEnchantments {
             }
             return (Enchantment.Rarity) rarityField.get(e);
         } catch (Exception ex) {
+            // The field cannot be read: no rarity of its own is known.
             return null;
         }
     }

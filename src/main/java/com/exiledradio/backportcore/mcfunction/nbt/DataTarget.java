@@ -68,7 +68,8 @@ public abstract class DataTarget {
 
             @Override
             public String said(int what) {
-                return what == 0 ? "%s has the following block data: %s" : what == 1 ? "Modified block data of %s" : "%s on block %s after scale factor of %s is %s";
+                return what == 0 ? "%s has the following block data: %s" : what == 1 ? "Modified block data of %s"
+                        : "%s on block %s after scale factor of %s is %s";
             }
         };
     }
@@ -97,7 +98,8 @@ public abstract class DataTarget {
 
             @Override
             public String said(int what) {
-                return what == 0 ? "%s has the following entity data: %s" : what == 1 ? "Modified entity data of %s" : "%s on %s after scale factor of %s is %s";
+                return what == 0 ? "%s has the following entity data: %s" : what == 1 ? "Modified entity data of %s"
+                        : "%s on %s after scale factor of %s is %s";
             }
         };
     }
@@ -121,7 +123,8 @@ public abstract class DataTarget {
 
             @Override
             public String said(int what) {
-                return what == 0 ? "Storage %s has the following contents: %s" : what == 1 ? "Modified storage %s" : "%s in storage %s after scale factor of %s is %s";
+                return what == 0 ? "Storage %s has the following contents: %s" : what == 1 ? "Modified storage %s"
+                        : "%s in storage %s after scale factor of %s is %s";
             }
         };
     }

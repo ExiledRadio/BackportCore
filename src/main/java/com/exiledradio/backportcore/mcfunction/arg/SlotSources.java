@@ -94,6 +94,7 @@ public final class SlotSources {
                 try {
                     range = Slots.range(true).parse(new StringReader(o.get("slots").getAsString()));
                 } catch (Exception e) {
+                    // A range this game does not have holds no items.
                     break;
                 }
                 // the command's target is the loot context's "this" (and its block entity)

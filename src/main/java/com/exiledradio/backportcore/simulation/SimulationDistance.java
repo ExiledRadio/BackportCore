@@ -75,11 +75,11 @@ public final class SimulationDistance {
     private static boolean dedicated;
 
     /** For the self-tests: what was held back. */
-    public static volatile int skippedEntities;
-    public static volatile int skippedTiles;
-    public static volatile int deferredTicks;
-    public static volatile int skippedChunks;
-    public static volatile int deniedSpawns;
+    private static volatile int skippedEntities;
+    private static volatile int skippedTiles;
+    private static volatile int deferredTicks;
+    private static volatile int skippedChunks;
+    private static volatile int deniedSpawns;
 
     private static Method despawn;
     private static boolean despawnBroken;
@@ -321,7 +321,7 @@ public final class SimulationDistance {
     private static Field entries;
     private static boolean entriesBroken;
     /** For the self-test: chunks the list took that 1.12.2's 128 blocks would have left out. */
-    public static volatile int fartherChunks;
+    private static volatile int fartherChunks;
 
     /**
      * {@code PlayerChunkMap.getChunkIterator} with its 128-block test replaced by {@link #blockTicking}: every entry's
@@ -422,5 +422,29 @@ public final class SimulationDistance {
                 event.setCanceled(true);
             }
         }
+    }
+
+    public static int skippedEntities() {
+        return skippedEntities;
+    }
+
+    public static int skippedTiles() {
+        return skippedTiles;
+    }
+
+    public static int deferredTicks() {
+        return deferredTicks;
+    }
+
+    public static int deniedSpawns() {
+        return deniedSpawns;
+    }
+
+    public static int fartherChunks() {
+        return fartherChunks;
+    }
+
+    public static int skippedChunks() {
+        return skippedChunks;
     }
 }

@@ -150,7 +150,8 @@ public final class AnimalGear {
             Gear g = GEAR.getExisting(e);
             float body = g == null ? CHANCE : g.bodyDrop;
             float back = g == null ? CHANCE : g.saddleDrop;
-            GEAR.set(e, saddle ? new Gear(other, stack.copy(), body, stack.isEmpty() ? CHANCE : back) : new Gear(stack.copy(), other, stack.isEmpty() ? CHANCE : body, back));
+            GEAR.set(e, saddle ? new Gear(other, stack.copy(), body, stack.isEmpty() ? CHANCE : back)
+                    : new Gear(stack.copy(), other, stack.isEmpty() ? CHANCE : body, back));
         }
     }
 

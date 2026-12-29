@@ -19,7 +19,7 @@ import java.util.concurrent.Callable;
 public final class ClipboardFiles {
 
     /** For the self-test, which must leave the player's clipboard alone. */
-    public static volatile Callable<Transferable> source = ClipboardFiles::system;
+    private static volatile Callable<Transferable> source = ClipboardFiles::system;
 
     private ClipboardFiles() {
     }
@@ -42,5 +42,13 @@ public final class ClipboardFiles {
             files.add((File) file);
         }
         return files;
+    }
+
+    public static Callable<Transferable> source() {
+        return source;
+    }
+
+    public static void setSource(Callable<Transferable> value) {
+        source = value;
     }
 }

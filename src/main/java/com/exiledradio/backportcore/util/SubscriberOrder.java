@@ -24,6 +24,7 @@ public final class SubscriberOrder {
             out.sort(Comparator.comparing(SubscriberOrder::key));
             return out.iterator();
         } catch (Throwable t) {
+            // The order they came in, then.
             return subscribers.iterator();
         }
     }

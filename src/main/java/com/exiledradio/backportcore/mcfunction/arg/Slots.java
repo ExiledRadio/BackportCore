@@ -119,6 +119,7 @@ public final class Slots {
                                 return new Range(family, i, text);
                             }
                         } catch (NumberFormatException ignored) {
+                            // Not a number, so not a slot of this family.
                         }
                     }
                 }

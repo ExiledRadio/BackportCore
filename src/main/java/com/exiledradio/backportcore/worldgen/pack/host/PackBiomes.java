@@ -309,7 +309,8 @@ public final class PackBiomes {
         float t = file.get("temperature").getAsFloat();
         boolean rain = WorldBiome.precipitation(file);
         int water = looks.color(null, "water_color");
-        return new Object[] {t, file.has("downfall") ? file.get("downfall").getAsFloat() : 0.0F, water == Looks.NONE ? null : (Object) water, rain && t < 0.15F, rain};
+        return new Object[] {t, file.has("downfall") ? file.get("downfall").getAsFloat() : 0.0F, water == Looks.NONE ? null : (Object) water, rain
+                && t < 0.15F, rain};
     }
 
     private static void change(Biome b, JsonObject file) {

@@ -33,7 +33,8 @@ final class Wires {
         if (id.equals("mud") || id.equals("soul_sand")) {
             return true;
         }
-        return s.fullCollision() && (s.opaque() || id.endsWith("shulker_box")) && !CUTS.contains(id) && !id.endsWith("copper_bulb") && !id.endsWith("copper_grate");
+        return s.fullCollision() && (s.opaque() || id.endsWith("shulker_box")) && !CUTS.contains(id) && !id.endsWith("copper_bulb")
+                && !id.endsWith("copper_grate");
     }
 
     /** Whether dust runs to a block; {@code dir} -1 for one a step up or down. */

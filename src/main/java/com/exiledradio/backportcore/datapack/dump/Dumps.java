@@ -350,7 +350,8 @@ public final class Dumps {
 
     static List<String> trades(WorldServer world) {
         List<String> out = new ArrayList<String>();
-        List<VillagerRegistry.VillagerProfession> professions = new ArrayList<VillagerRegistry.VillagerProfession>(ForgeRegistries.VILLAGER_PROFESSIONS.getValuesCollection());
+        List<VillagerRegistry.VillagerProfession> professions = new ArrayList<VillagerRegistry.VillagerProfession>(
+                ForgeRegistries.VILLAGER_PROFESSIONS.getValuesCollection());
         professions.sort((a, b) -> String.valueOf(a.getRegistryName()).compareTo(String.valueOf(b.getRegistryName())));
         for (VillagerRegistry.VillagerProfession prof : professions) {
             for (VillagerRegistry.VillagerCareer career : careers(prof)) {

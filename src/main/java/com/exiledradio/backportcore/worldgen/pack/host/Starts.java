@@ -316,7 +316,8 @@ final class Starts {
                 double away = from.distanceSq((c.x << 4) + 8, 32, (c.z << 4) + 8);
                 String id = away < bestAway ? g.at(c.x, c.z) : null;
                 if (id != null && wanted.contains(id)) {
-                    best = new StructureLocate.Found(new BlockPos((c.x << 4) + g.placement.offsetX(), g.placement.offsetY(), (c.z << 4) + g.placement.offsetZ()), id, c);
+                    best = new StructureLocate.Found(new BlockPos((c.x << 4) + g.placement.offsetX(), g.placement.offsetY(), (c.z << 4)
+                            + g.placement.offsetZ()), id, c);
                     bestAway = away;
                 }
             }

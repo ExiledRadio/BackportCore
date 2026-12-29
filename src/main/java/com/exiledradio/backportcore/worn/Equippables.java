@@ -176,7 +176,8 @@ public final class Equippables {
         }
         if (entity instanceof EntityArmorStand) {
             EntityEquipmentSlot s = named(slot);
-            int off = ObfuscationReflectionHelper.<Integer, EntityArmorStand>getPrivateValue(EntityArmorStand.class, (EntityArmorStand) entity, "field_175442_bg");
+            int off = ObfuscationReflectionHelper.<Integer, EntityArmorStand>getPrivateValue(EntityArmorStand.class, (EntityArmorStand) entity,
+                    "field_175442_bg");
             return s != null && (off & 1 << s.getSlotIndex()) == 0;
         }
         if (saddle && entity instanceof AbstractHorse && !(entity instanceof EntityHorse) && !(entity instanceof EntityLlama)) {

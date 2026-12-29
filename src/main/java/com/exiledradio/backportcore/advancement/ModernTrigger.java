@@ -305,7 +305,8 @@ public final class ModernTrigger implements ICriterionTrigger<ModernTrigger.Inst
                 if (!(world instanceof WorldServer)) {
                     return false;
                 }
-                ModernLoot.Context ctx = new ModernLoot.Context(world.rand, null, this.format).forBlock((WorldServer) world, tool).withState(world.getBlockState(pos))
+                ModernLoot.Context ctx = new ModernLoot.Context(world.rand, null, this.format).forBlock((WorldServer) world, tool)
+                        .withState(world.getBlockState(pos))
                         .about(player, (WorldServer) world, new Vec3d(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
                 return ModernLoot.test(location, ctx);
             }

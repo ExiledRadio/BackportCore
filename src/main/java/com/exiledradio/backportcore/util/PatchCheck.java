@@ -105,7 +105,10 @@ public final class PatchCheck {
         }
     }
 
-    /** {@link #verifyPatchedClasses(String, org.apache.logging.log4j.Logger, java.util.function.Function, List, String)} with no other mods' classes and no note. */
+    /**
+     * {@link #verifyPatchedClasses(String, org.apache.logging.log4j.Logger, java.util.function.Function, List, String)}
+     * with no other mods' classes and no note.
+     */
     public static void verifyPatchedClasses(String modId, Logger log,
                                             Function<Boolean, List<String>> targets) {
         verifyPatchedClasses(modId, log, targets, Collections.<String>emptyList(), "");
@@ -132,12 +135,14 @@ public final class PatchCheck {
             untransformed = FMLDeobfuscatingRemapper.INSTANCE
                     .unmap(internal).replace('/', '.');
         } catch (Throwable t) {
+            // The name as it is, then.
             untransformed = className;
         }
         byte[] bytes;
         try {
             bytes = Launch.classLoader.getClassBytes(untransformed);
         } catch (Throwable t) {
+            // No bytes to check: the caller takes it as not there.
             return null;
         }
         if (bytes == null) {

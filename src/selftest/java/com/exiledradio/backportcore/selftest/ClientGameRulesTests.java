@@ -116,8 +116,8 @@ final class ClientGameRulesTests {
                         GameRules rules = server.worlds[0].getGameRules();
                         check("client rules: Done sends the changes and the server sets them", rules.getBoolean("keepInventory")
                                 && rules.getInt("randomTickSpeed") == 7 && rules.getBoolean("disableElytraMovementCheck")
-                                && GameRulesNetwork.applied - appliedBefore == 3 && mc.currentScreen == parent,
-                                rules.getString("keepInventory") + " " + rules.getString("randomTickSpeed") + " " + (GameRulesNetwork.applied - appliedBefore));
+                                && GameRulesNetwork.applied() - appliedBefore == 3 && mc.currentScreen == parent,
+                                rules.getString("keepInventory") + " " + rules.getString("randomTickSpeed") + " " + (GameRulesNetwork.applied() - appliedBefore));
                         screen = GameRulesScreen.inWorld(parent);
                         mc.displayGuiScreen(screen);
                         stage = 5;
@@ -206,7 +206,7 @@ final class ClientGameRulesTests {
         Map<String, String> changed = screen.changed();
         check("client rules: the changes in 1.12.2's names and values (elytra turned around)", changed.size() == 3
                 && "true".equals(changed.get("disableElytraMovementCheck")) && "7".equals(changed.get("randomTickSpeed")), changed);
-        appliedBefore = GameRulesNetwork.applied;
+        appliedBefore = GameRulesNetwork.applied();
         screen.pressDone();
     }
 
@@ -232,8 +232,8 @@ final class ClientGameRulesTests {
                 case 11:
                     if (mc.world != null && mc.player != null && ticks >= 20) {
                         GameRules rules = mc.getIntegratedServer().worlds[0].getGameRules();
-                        check("client rules: the new world took the chosen rules", NewWorldRules.lastApplied == 2 && rules.getBoolean("keepInventory")
-                                && rules.getInt("randomTickSpeed") == 5, NewWorldRules.lastApplied);
+                        check("client rules: the new world took the chosen rules", NewWorldRules.lastApplied() == 2 && rules.getBoolean("keepInventory")
+                                && rules.getInt("randomTickSpeed") == 5, NewWorldRules.lastApplied());
                         mc.loadWorld(null);
                         mc.displayGuiScreen(new GuiMainMenu());
                         titleStage = 12;

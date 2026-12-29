@@ -21,7 +21,8 @@ import java.util.function.Consumer;
  * <ul>
  * <li>Cleanroom with GLFW (lwjglx): {@code glfwSetDropCallback}.</li>
  * <li>Cleanroom 0.7 and later with SDL (lwjgly): SDL's drop events, through {@code SDL_AddEventWatch}.</li>
- * <li>LWJGL 2 (Forge): the library has no file drops, and the screen takes copied files with Ctrl+V ({@link ClipboardFiles}). Core 1.9.0 took them from Windows with
+ * <li>LWJGL 2 (Forge): the library has no file drops, and the screen takes copied files with Ctrl+V ({@link
+ * ClipboardFiles}). Core 1.9.0 took them from Windows with
  * a message hook ({@code SetWindowsHookEx}), which virus scanners may flag; do not bring it back.</li>
  * </ul>
  *
@@ -36,7 +37,7 @@ public final class FileDrops {
 
     private static Backend backend;
     /** For the self-test: which library gives the drops, or why none does. */
-    public static volatile String state = "not asked";
+    private static volatile String state = "not asked";
 
     private FileDrops() {
     }
@@ -203,5 +204,9 @@ public final class FileDrops {
             this.remove.invoke(null, this.mine, 0L);
             this.filter.getMethod("free").invoke(this.mine);
         }
+    }
+
+    public static String state() {
+        return state;
     }
 }

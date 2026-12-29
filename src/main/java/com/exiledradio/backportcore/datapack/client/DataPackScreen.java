@@ -47,7 +47,8 @@ import java.util.Map;
  *
  * <p>Packs dropped on the window are added after a question, and the keyboard picks and moves rows, as today. Where
  * the window cannot take files ({@link FileDrops}: LWJGL 2, so Forge) files copied in the file
- * manager are pasted with Ctrl+V ({@link ClipboardFiles}), and the line under the title says so. A pack from the folder for every world is marked so, and where the choice cannot do all of a pack
+ * manager are pasted with Ctrl+V ({@link ClipboardFiles}), and the line under the title says so. A pack from the folder
+ * for every world is marked so, and where the choice cannot do all of a pack
  * ({@link com.exiledradio.backportcore.datapack.StartupOnly}) that line says it instead, the files on hover.
  *
  * @since 1.9.0

@@ -238,6 +238,7 @@ public final class WorldGenerators {
             }
             return list;
         } catch (Throwable t) {
+            // Forge's list cannot be read: the caller leaves the order alone.
             return null;
         }
     }

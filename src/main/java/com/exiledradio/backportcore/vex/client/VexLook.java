@@ -126,6 +126,7 @@ public final class VexLook {
             try (IResource r = rm.getResource(TEXTURES[i])) {
                 ok &= (BackportCore.MOD_ID + ":modern").equals(r.getResourcePackName());
             } catch (Exception e) {
+                // A texture that cannot be read is not the modern one.
                 ok = false;
             }
             all &= ok;

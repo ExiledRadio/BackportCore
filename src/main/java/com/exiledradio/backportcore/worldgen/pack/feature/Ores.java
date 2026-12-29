@@ -148,7 +148,8 @@ final class Ores {
             for (int x = startX; x < startX + 2 * around; x++) {
                 for (int z = startZ; z < startZ + 2 * around; z++) {
                     if (r.top(Heightmap.OCEAN_FLOOR_WG, x, z) >= low) {
-                        return this.vein(r, random, (double) at.x + dx, (double) at.x - dx, (double) at.z + dz, (double) at.z - dz, y0, y1, startX, startZ, 2 * around);
+                        return this.vein(r, random, (double) at.x + dx, (double) at.x - dx, (double) at.z + dz, (double) at.z - dz, y0, y1, startX, startZ,
+                                2 * around);
                     }
                 }
             }

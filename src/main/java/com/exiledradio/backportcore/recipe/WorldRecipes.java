@@ -90,12 +90,12 @@ import java.util.Set;
 public final class WorldRecipes {
 
     /** For the report and the self-test. */
-    public static volatile int added;
-    public static volatile int replaced;
-    public static volatile int removed;
-    public static volatile int smelting;
+    private static volatile int added;
+    private static volatile int replaced;
+    private static volatile int removed;
+    private static volatile int smelting;
     /** The world's own packs' blasting, smoking, campfire, stonecutting and smithing recipes. */
-    public static volatile int machines;
+    private static volatile int machines;
     public static final List<String> SKIPPED = Collections.synchronizedList(new ArrayList<String>());
 
     /** Ids this load added (not in the registry before), in registry order. */
@@ -849,5 +849,25 @@ public final class WorldRecipes {
                 throw new IllegalStateException("cannot read the recipe registry's ids", e);
             }
         }
+    }
+
+    public static int added() {
+        return added;
+    }
+
+    public static int replaced() {
+        return replaced;
+    }
+
+    public static int removed() {
+        return removed;
+    }
+
+    public static int smelting() {
+        return smelting;
+    }
+
+    public static int machines() {
+        return machines;
     }
 }

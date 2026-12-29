@@ -35,7 +35,7 @@ public final class Swings {
     /** Swings this command started, by entity: {ticksExisted at the start, modified duration}. */
     private static final Map<EntityLivingBase, int[]> ACTIVE = Collections.synchronizedMap(new WeakHashMap<EntityLivingBase, int[]>());
     /** Set by the client: what a swing packet does there. */
-    public static volatile ClientHandler client;
+    private static volatile ClientHandler client;
 
     private Swings() {
     }
@@ -143,5 +143,9 @@ public final class Swings {
                 return null;
             }
         }
+    }
+
+    public static void setClient(ClientHandler value) {
+        client = value;
     }
 }

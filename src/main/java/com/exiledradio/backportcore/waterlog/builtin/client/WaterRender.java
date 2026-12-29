@@ -173,12 +173,6 @@ public final class WaterRender {
     }
 
     /**
-     * 26.3's {@code isFaceOccludedBySelf}: a solid face hides the water kept behind it, except for blocks that occlude
-     * nothing (26.3's {@code noOcclusion}): leaves, vanilla's and every mod's {@code BlockLeaves}, which show their water
-     * through their gaps with fancy graphics. With fast graphics the opaque leaf faces cover it, as in current Java
-     * (the water's sides sit just inside the block's).
-     */
-    /**
      * 26.3's {@code isFaceOccludedByNeighbor}: no liquid face draws against a neighbor's solid face. 1.12.2 asks
      * {@code isOpaqueCube} instead, which pistons, stairs and slabs never are, so water drew its sides over them. Blocks
      * that occlude nothing in 26.3 (glass, ice, leaves and other see-through blocks: any not drawn in the solid layer)
@@ -193,6 +187,12 @@ public final class WaterRender {
         return there.getBlockFaceShape(world, next, side.getOpposite()) == BlockFaceShape.SOLID;
     }
 
+    /**
+     * 26.3's {@code isFaceOccludedBySelf}: a solid face hides the water kept behind it, except for blocks that occlude
+     * nothing (26.3's {@code noOcclusion}): leaves, vanilla's and every mod's {@code BlockLeaves}, which show their water
+     * through their gaps with fancy graphics. With fast graphics the opaque leaf faces cover it, as in current Java
+     * (the water's sides sit just inside the block's).
+     */
     static boolean occludesOwnWater(IBlockState here, IBlockAccess world, BlockPos pos, EnumFacing side) {
         if (here.getBlock() instanceof BlockLeaves) {
             return false;

@@ -213,6 +213,7 @@ public final class EnderPearls {
             }
             return queuedEndExit.getBoolean(player);
         } catch (Exception e) {
+            // Unknown counts as not leaving.
             return false;
         }
     }

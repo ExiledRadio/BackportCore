@@ -196,7 +196,8 @@ public final class FunctionCommands {
         Source s = ctx.getSource();
         long at = s.server.getWorld(0).getTotalWorldTime() + time;
         Schedule.of(s.server).add(name.id, name.tag, at, replace);
-        s.success(msg(name.tag ? "Scheduled tag '%s' in %s ticks at gametime %s" : "Scheduled function '%s' in %s ticks at gametime %s", name.id, time, at), true);
+        s.success(msg(name.tag ? "Scheduled tag '%s' in %s ticks at gametime %s" : "Scheduled function '%s' in %s ticks at gametime %s", name.id, time, at),
+                true);
         return (int) Math.floorMod(at, Integer.MAX_VALUE);
     }
 

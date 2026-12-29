@@ -10,7 +10,7 @@ import net.minecraftforge.fml.relauncher.SideOnly;
 /** The world type of a world made from a data pack's preset. Which one is in the world's generator options. */
 public final class PackWorldType extends WorldType {
     /** Client: the options Create New World has chosen, for the button's text; null where no pack has a preset. */
-    public static volatile String shown;
+    private static volatile String shown;
 
     PackWorldType() {
         super("data_pack");
@@ -33,5 +33,13 @@ public final class PackWorldType extends WorldType {
     @Override
     public IChunkGenerator getChunkGenerator(World world, String options) {
         return new ChunkGeneratorOverworld(world, world.getSeed(), world.getWorldInfo().isMapFeaturesEnabled(), "");
+    }
+
+    public static String shown() {
+        return shown;
+    }
+
+    public static void setShown(String value) {
+        shown = value;
     }
 }

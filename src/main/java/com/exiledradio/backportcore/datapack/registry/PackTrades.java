@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.datapack.registry;
 
+import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.PackFolders;
 import com.exiledradio.backportcore.datapack.PackFormat;
 import com.exiledradio.backportcore.datapack.PackRepository;
@@ -365,6 +366,7 @@ public final class PackTrades {
             JsonElement e = new JsonParser().parse(r);
             return e.isJsonObject() ? e.getAsJsonObject() : null;
         } catch (Exception e) {
+            BackportCore.LOGGER.warn("Data packs: the trades file {} cannot be read; it is left out.", file, e);
             return null;
         }
     }
@@ -455,7 +457,8 @@ public final class PackTrades {
                     gives = ModernLoot.applyFunction(fixed, gives, ctx);
                     cost += levels;
                 } else {
-                    Map<Enchantment, Integer> before = gives.isEmpty() ? Collections.<Enchantment, Integer>emptyMap() : EnchantmentHelper.getEnchantments(gives);
+                    Map<Enchantment, Integer> before = gives.isEmpty() ? Collections.<Enchantment, Integer>emptyMap()
+                            : EnchantmentHelper.getEnchantments(gives);
                     gives = ModernLoot.applyFunction(fn, gives, ctx);
                     if (withCost && gives != null && "enchant_randomly".equals(type)) {
                         cost += randomCost(before, EnchantmentHelper.getEnchantments(gives), doubled, random);

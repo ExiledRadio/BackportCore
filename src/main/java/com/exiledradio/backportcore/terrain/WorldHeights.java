@@ -152,6 +152,7 @@ public final class WorldHeights {
             try {
                 return (Integer) ccMinY.invoke(null, world);
             } catch (Exception ignored) {
+                // The other mod cannot say, so as in a world of the usual height.
                 return 0;
             }
         }
@@ -159,6 +160,7 @@ public final class WorldHeights {
             try {
                 return (Boolean) cbUsesExtendedHeight.invoke(null, world) ? (Integer) cbMinY.invoke(null) : 0;
             } catch (Exception ignored) {
+                // The other mod cannot say, so as in a world of the usual height.
                 return 0;
             }
         }
@@ -182,6 +184,7 @@ public final class WorldHeights {
             try {
                 return (Integer) ccMaxY.invoke(null, world);
             } catch (Exception ignored) {
+                // The other mod cannot say, so as in a world of the usual height.
                 return world.getHeight();
             }
         }
@@ -215,6 +218,7 @@ public final class WorldHeights {
             try {
                 return (Integer) ccSlot.invoke(null, world, y);
             } catch (Exception ignored) {
+                // The other mod cannot say, so as in a world of the usual height.
                 return -1;
             }
         }
@@ -225,6 +229,7 @@ public final class WorldHeights {
             try {
                 return (Integer) cbSectionIndex.invoke(null, y);
             } catch (Exception ignored) {
+                // The other mod cannot say, so as in a world of the usual height.
                 return -1;
             }
         }
@@ -247,6 +252,7 @@ public final class WorldHeights {
         try {
             return (Boolean) ccIsExtended.invoke(null, world);
         } catch (Exception ignored) {
+            // The other mod cannot say, so as in a world of the usual height.
             return false;
         }
     }

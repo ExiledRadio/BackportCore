@@ -34,7 +34,7 @@ import javax.annotation.Nullable;
 public final class CopyRemapping {
 
     /** For the self-test and the log: names remapped since start. */
-    public static volatile int remapped;
+    private static volatile int remapped;
 
     @SubscribeEvent
     public void blocks(RegistryEvent.MissingMappings<Block> event) {
@@ -113,5 +113,9 @@ public final class CopyRemapping {
         } else {
             BackportCore.LOGGER.info("Ownership: {} is {}'s now (its owner is installed).", from, to);
         }
+    }
+
+    public static int remapped() {
+        return remapped;
     }
 }

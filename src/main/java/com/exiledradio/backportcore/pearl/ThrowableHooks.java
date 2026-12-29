@@ -164,6 +164,7 @@ public final class ThrowableHooks {
             }
             return (Float) gravity.invoke(e);
         } catch (Exception ex) {
+            // Vanilla's gravity for whatever is thrown.
             return 0.03F;
         }
     }

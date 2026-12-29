@@ -12,11 +12,15 @@ import java.util.Set;
 /** A huge fungus of the Nether: a stem, at times three blocks wide, and a hat with lights and vines. */
 final class Fungus extends Feature {
     /** The plants it grew through before a pack could say which. */
-    private static final String PLANTS = "oak_sapling spruce_sapling birch_sapling jungle_sapling acacia_sapling cherry_sapling dark_oak_sapling mangrove_propagule "
+    private static final String PLANTS = "oak_sapling spruce_sapling birch_sapling jungle_sapling acacia_sapling cherry_sapling dark_oak_sapling "
+            + "mangrove_propagule "
             + "dandelion torchflower poppy blue_orchid allium azure_bluet red_tulip orange_tulip white_tulip pink_tulip oxeye_daisy cornflower wither_rose "
-            + "lily_of_the_valley brown_mushroom red_mushroom wheat sugar_cane attached_pumpkin_stem attached_melon_stem pumpkin_stem melon_stem lily_pad nether_wart "
-            + "cocoa carrots potatoes chorus_plant chorus_flower torchflower_crop pitcher_crop beetroots sweet_berry_bush warped_fungus crimson_fungus weeping_vines "
-            + "weeping_vines_plant twisting_vines twisting_vines_plant cave_vines cave_vines_plant spore_blossom azalea flowering_azalea moss_carpet pink_petals "
+            + "lily_of_the_valley brown_mushroom red_mushroom wheat sugar_cane attached_pumpkin_stem attached_melon_stem pumpkin_stem melon_stem "
+            + "lily_pad nether_wart "
+            + "cocoa carrots potatoes chorus_plant chorus_flower torchflower_crop pitcher_crop beetroots sweet_berry_bush warped_fungus "
+            + "crimson_fungus weeping_vines "
+            + "weeping_vines_plant twisting_vines twisting_vines_plant cave_vines cave_vines_plant spore_blossom azalea flowering_azalea moss_carpet "
+            + "pink_petals "
             + "big_dripleaf big_dripleaf_stem small_dripleaf";
     private static final State VINES = State.of("minecraft:weeping_vines");
     private static final State VINES_UP = State.of("minecraft:weeping_vines_plant");

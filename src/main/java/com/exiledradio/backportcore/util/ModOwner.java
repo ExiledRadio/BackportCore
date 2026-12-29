@@ -171,6 +171,7 @@ public final class ModOwner {
             URL url = cs == null ? null : cs.getLocation();
             return url == null ? null : fileOf(url, null);
         } catch (Exception e) {
+            // Only names a mod in a message: unknown is an answer.
             return null;
         }
     }
@@ -185,6 +186,7 @@ public final class ModOwner {
             URL url = loader.getResource(path);
             return url == null ? null : fileOf(url, path);
         } catch (Throwable e) {
+            // Only names a mod in a message: unknown is an answer.
             return null;
         }
     }

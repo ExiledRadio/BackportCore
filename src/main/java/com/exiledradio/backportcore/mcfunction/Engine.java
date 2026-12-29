@@ -92,7 +92,8 @@ public final class Engine {
         }
         e.offerLegacyCommands();
         current = e;
-        BackportCore.LOGGER.info("Command engine: {} commands, {} of them 1.12.2's offered as they are.", e.dispatcher.getRoot().getChildren().size(), e.passthrough);
+        BackportCore.LOGGER.info("Command engine: {} commands, {} of them 1.12.2's offered as they are.", e.dispatcher.getRoot().getChildren().size(),
+                e.passthrough);
         return e;
     }
 
