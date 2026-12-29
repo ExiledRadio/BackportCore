@@ -719,7 +719,7 @@ in the game has. In the palette they come after 1.12.2's own blocks and before s
   level, drop, owner and the owner's name for it, the owner's metadata layout, tint, outline. It holds every block
   newer than 1.12.2 that one of Core's shapes can show: 521 of today's 626 since 1.6.0 (`tools/supplied-blocks/skipped.txt`
   lists the rest and why: the tile blocks whose behavior is the block, coral, candles, bulbs, multi-part plants).
-- **Shapes** (`SuppliedShapes`): cube, grate, glass, pillar, chain, stairs, slab, wall (`block.ModernWall`), fence,
+- **Shapes** (`SuppliedShapes`, `SuppliedSlabs`, `SuppliedPlants`, `SuppliedRedstone`): cube, grate, glass, pillar, chain, stairs, slab, wall (`block.ModernWall`), fence,
   fence gate, door, trapdoor, button, pressure plate, lantern, leaves, plant, carpet, bars. Each has the owner's
   metadata: vanilla 1.12.2's for its class, a lantern's `hanging` at 1, leaves stored as not decaying (meta 4),
   Tricky Trials' chains with the axis as its ordinal. A button's `face=floor|ceiling` is `facing=up|down`
@@ -2079,7 +2079,7 @@ public class BlockDesk extends BlockShaped {                           // or imp
     thrown items' (arrows aside). 1.12.2's `World.rayTraceBlocks` hands each block the ray from where it enters that
     block's own space, so a part reaching past the block (the lectern's top, 18 px high) is picked only by a ray that
     passes through the block's space.
-*   **Core's own**: the supplied lectern and bell (`supply.tile.SuppliedFurniture`) have today's `LecternBlock` and
+*   **Core's own**: the supplied lectern and bell (`supply.tile.SuppliedLectern`, `SuppliedBell`) have today's `LecternBlock` and
     `BellBlock` shapes.
 ## Attributes (`attribute.CoreAttributes`, 1.6.0)
 
