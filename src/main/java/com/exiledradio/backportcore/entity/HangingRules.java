@@ -27,7 +27,7 @@ import java.util.Locale;
 
 /**
  * Item frames and paintings as today's game has them, for structures and commands written for it. The hooks are patch
- * P191's ({@code asm.HangingTransformer}). Since 1.9.0.
+ * P191's ({@code asm.ItemFrameTransformer}). Since 1.9.0.
  *
  * <ul>
  *   <li>{@link #toLegacy}: today's {@code Facing} (a frame's is an index of six sides, 1.12.2's of four),

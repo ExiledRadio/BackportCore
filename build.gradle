@@ -73,10 +73,10 @@ repositories {
 }
 
 dependencies {
-	// Fluidlogged API 3.3.3 (CurseForge 485654, file 8445863): the one required dependency. It gives
-	// every family block 1.13's waterlogging (see waterlog/). deobfCompile maps it to dev names, and
-	// FG2's GradleStart finds its coremod on the classpath, so runServer loads it. Its license allows
-	// depending on it, not bundling it: never shade or jar-in-jar it.
+	// Fluidlogged API 3.3.3 (CurseForge 485654, file 8445863): optional for players. Installed, it does the waterlogging;
+	// without it Core's own does (waterlog/). deobfCompile maps it to dev names, and FG2's GradleStart finds its coremod
+	// on the classpath, so runServer loads it (-PnoFluidlogged leaves it out). Its license allows depending on it, not
+	// bundling it: never shade or jar-in-jar it.
 	deobfCompile 'curse.maven:fluidlogged-api-485654:8445863'
 	// Compile only: JEI is never required, and only JEI loads the class that uses it.
 	deobfProvided 'mezz.jei:jei_1.12.2:4.16.1.302:api'
@@ -92,16 +92,25 @@ dependencies {
 	deobfProvided 'curse.maven:dynamic-trees-252818:3812473'
 }
 
-// Celeritas 2.5.0-dev (not on any maven; a local jar, -PceleritasJar=<path>): compile only, for
-// compat/client/CeleritasVideoPage, the one class that links against it (only its option API, so the jar's SRG names
-// never matter). Core's client init reaches that class by name. Without the jar (JitPack) the class is left out.
-def celeritasJar = file(project.findProperty('celeritasJar') ?: 'E:/MincraftModding/ThirdParty/Celeritas/01-celeritas-forge-mc12.2-2.5.0-dev.jar')
-if (celeritasJar.isFile()) {
+// Celeritas 2.5.0-dev: compile only, for compat/client/CeleritasVideoPage, the one class that links against it (only its
+// option API, so the jar's SRG names never matter). Core's client init reaches that class by name. No maven has it, so
+// its jar is a file: -PceleritasJar=<path>, or celeritasJar=<path> in the user's own ~/.gradle/gradle.properties. Without
+// it (JitPack) the class is left out, and each jar says so. A release has to contain it.
+if (project.findProperty('celeritasJar')) {
+	def celeritas = file(project.property('celeritasJar'))
+	if (!celeritas.isFile()) {
+		throw new GradleException("celeritasJar names ${celeritas}, which is not a file")
+	}
 	dependencies {
-		provided files(celeritasJar)
+		provided files(celeritas)
 	}
 } else {
 	sourceSets.main.java.exclude 'com/exiledradio/backportcore/compat/client/CeleritasVideoPage.java'
+	tasks.matching { it.name in ['jar', 'devJar'] }.all { task ->
+		task.doLast {
+			logger.quiet("${task.archiveName}: without Celeritas' video settings page (celeritasJar is not set, see build.gradle)")
+		}
+	}
 }
 
 // Every other mod is reached by name and reflection, behind a Loader.isModLoaded check. No Mixin.
@@ -150,198 +159,7 @@ if (project.hasProperty('withMods')) {
 	}
 }
 
-// What a selftest run leaves in build/ that no shipped jar may hold.
-ext.selftestLeftovers = ['assets/backportcore_selftest/**', 'assets/backportcore_soundcheck/**', 'data/bcst_data/**', 'data/bcst_tags/**', 'data/bcst_ench/**', 'data/forge/tags/item/seeds/bcst_jar.json',
-		'com/exiledradio/backportcore/selftest/**', 'com/exiledradio/backportcore/waterlog/MigrationAccess*', 'com/exiledradio/backportcore/join/JoinViewTests*']
-// The self-test's own copies of Core's water tags: left out only while src/main has no file of that name, so a real
-// one would ship.
-ext.selftestTagCopies = { FileTreeElement e ->
-	e.path in ['data/backportcore/tags/block/waterloggable.json', 'data/backportcore/tags/block/never_waterloggable.json'] &&
-			!file("src/main/resources/${e.path}").exists()
-}
-
-// Headless self-tests: `gradlew runServer -Pselftest` compiles src/selftest in (FG2's runServer runs
-// from the jar, so the tests have to be in it). A normal build never contains them.
-if (project.hasProperty('selftest')) {
-	sourceSets.main.java.srcDir 'src/selftest/java'
-	sourceSets.main.resources.srcDir 'src/selftest/resources'
-	// The tests' own structures would stand in (and bend the ground of) worlds that are compared with 26.4's.
-	if (project.findProperty('selftestOnly') == 'packworlds') {
-		sourceSets.main.resources.exclude 'data/bcst_data/worldgen/**'
-		processResources.doLast {
-			delete file("${sourceSets.main.output.resourcesDir}/data/bcst_data/worldgen")
-		}
-	}
-
-	// The deep water check on its own, for another mod's dev server (its eclipse/mods): see
-	// selftest/deepwater/DeepWater. `gradlew deepWaterJar -Pselftest`.
-	task deepWaterJar(type: Jar) {
-		classifier = 'deepwater'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/deepwater/**'
-		}
-	}
-
-	// Where monuments go against the terrain, for a real server beside Core and other mods (Realistic Terrain
-	// Generation): see selftest/monument/MonumentCheck. `gradlew monumentCheckJar reobfMonumentCheckJar -Pselftest`.
-	task monumentCheckJar(type: Jar) {
-		classifier = 'monumentcheck'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/monument/**'
-		}
-	}
-	// Dynamic Trees against the backports on a real server (Forge 2859+): see selftest/dynamictrees/DynamicTreesCheck.
-	// `gradlew dynamicTreesCheckJar reobfDynamicTreesCheckJar -Pselftest`.
-	task dynamicTreesCheckJar(type: Jar) {
-		classifier = 'dynamictreescheck'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/dynamictrees/**'
-		}
-	}
-	// Iron golems' fights and zombies at doors, timed on a real server with or without the family's mods: see
-	// selftest/aicheck/MobAiCheck. `gradlew mobAiCheckJar reobfMobAiCheckJar -Pselftest=all`.
-	task mobAiCheckJar(type: Jar) {
-		classifier = 'mobaicheck'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/aicheck/**'
-		}
-	}
-	// Every detail today's blocks and mobs carry, with the whole family on a real server: see selftest/details/DetailsCheck.
-	// `gradlew detailsCheckJar reobfDetailsCheckJar -Pselftest=all`.
-	task detailsCheckJar(type: Jar) {
-		classifier = 'detailscheck'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/details/**'
-			include 'assets/backportcore_selftest/details/**'
-		}
-	}
-	// The look gallery's shots in a real instance beside other mods: see selftest/lookshots/LookShotsMod.
-	// `gradlew lookShotsJar reobfLookShotsJar -Pselftest=all`.
-	task lookShotsJar(type: Jar) {
-		classifier = 'lookshots'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/lookshots/**'
-		}
-	}
-	// P3 client light scenes and frame times in a real instance: see selftest/lightscenes/LightScenesMod.
-	// `gradlew lightScenesJar reobfLightScenesJar -Pselftest=all`.
-	task lightScenesJar(type: Jar) {
-		classifier = 'lightscenes'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/lightscenes/**'
-		}
-	}
-	// The question about Mojang's sounds, its answers and a join, in a real client that leaves the mouse alone: see
-	// selftest/soundask/SoundAskMod. `gradlew soundAskJar reobfSoundAskJar -Pselftest=all`.
-	task soundAskJar(type: Jar) {
-		classifier = 'soundask'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/soundask/**'
-		}
-	}
-	// Trims on other mods' armor in a real instance: see selftest/trimshots/TrimShotsMod.
-	// `gradlew trimShotsJar reobfTrimShotsJar -Pselftest=all`.
-	task trimShotsJar(type: Jar) {
-		classifier = 'trimshots'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/trimshots/**'
-		}
-	}
-	// The HUD beside HUD mods in a real instance: see selftest/hudshots/HudShotsMod.
-	// `gradlew hudShotsJar reobfHudShotsJar -Pselftest=all`.
-	task hudShotsJar(type: Jar) {
-		classifier = 'hudshots'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/hudshots/**'
-		}
-	}
-	// A world of data packs through all three dimensions in a real instance: see selftest/packshots/PackShotsMod.
-	// `gradlew packShotsJar reobfPackShotsJar -Pselftest=all`.
-	task packShotsJar(type: Jar) {
-		classifier = 'packshots'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/packshots/**'
-		}
-	}
-	// Packs' songs, effects, shaders and items, beside a release jar: see selftest/packfx/PackFxMod.
-	// `gradlew packFxJar reobfPackFxJar -Pselftest=all`.
-	task packFxJar(type: Jar) {
-		classifier = 'packfx'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/packfx/**'
-			include 'com/exiledradio/backportcore/selftest/ClientPackFxTests*'
-			include 'com/exiledradio/backportcore/selftest/ClientItemModelTests*'
-			include 'com/exiledradio/backportcore/selftest/GlErrors*'
-		}
-	}
-	// Rain fog under a roof, in the open and under water: see selftest/fogshots/FogShotsMod.
-	// `gradlew fogShotsJar reobfFogShotsJar -Pselftest=all`.
-	task fogShotsJar(type: Jar) {
-		classifier = 'fogshots'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/fogshots/**'
-		}
-	}
-	// 1.13 swimming without Update Aquatic Backport, with shaders in a real instance: see selftest/swimshots/SwimShotsMod.
-	// `gradlew swimShotsJar reobfSwimShotsJar -Pselftest=all`.
-	task swimShotsJar(type: Jar) {
-		classifier = 'swimshots'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/swimshots/**'
-		}
-	}
-	// First-person held items beside Item My Hold - Reforged: see selftest/holdshots/HoldShotsMod.
-	// `gradlew holdShotsJar reobfHoldShotsJar -Pselftest=all`.
-	task holdShotsJar(type: Jar) {
-		classifier = 'holdshots'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/holdshots/**'
-		}
-	}
-	// Vanilla's sounds as the installed backports change them, on a server or client: see selftest/soundcheck/SoundCheckMod.
-	// `gradlew soundCheckJar reobfSoundCheckJar -Pselftest=all`.
-	task soundCheckJar(type: Jar) {
-		classifier = 'soundcheck'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/soundcheck/**'
-			include 'assets/backportcore_selftest/soundcheck/**'
-			include 'assets/backportcore_soundcheck/**'
-		}
-	}
-	// Icons, names and placed blocks with features switched off, in a real instance: see selftest/iconcheck/IconCheckMod.
-	// `gradlew iconCheckJar reobfIconCheckJar -Pselftest=all`.
-	task iconCheckJar(type: Jar) {
-		classifier = 'iconcheck'
-		from(sourceSets.main.output) {
-			include 'com/exiledradio/backportcore/selftest/iconcheck/**'
-		}
-	}
-	reobf {
-		iconCheckJar { mappingType = 'SEARGE' }
-		soundCheckJar { mappingType = 'SEARGE' }
-		swimShotsJar { mappingType = 'SEARGE' }
-		holdShotsJar { mappingType = 'SEARGE' }
-		hudShotsJar { mappingType = 'SEARGE' }
-		fogShotsJar { mappingType = 'SEARGE' }
-		packShotsJar { mappingType = 'SEARGE' }
-		packFxJar { mappingType = 'SEARGE' }
-		trimShotsJar { mappingType = 'SEARGE' }
-		soundAskJar { mappingType = 'SEARGE' }
-		lookShotsJar { mappingType = 'SEARGE' }
-		lightScenesJar { mappingType = 'SEARGE' }
-		monumentCheckJar { mappingType = 'SEARGE' }
-		dynamicTreesCheckJar { mappingType = 'SEARGE' }
-		mobAiCheckJar { mappingType = 'SEARGE' }
-		detailsCheckJar { mappingType = 'SEARGE' }
-	}
-} else {
-	// Gradle's copy into build/resources keeps files a selftest run left there, so the jars leave
-	// them out by name as well.
-	tasks.matching { it.name in ['jar', 'devJar', 'apiJar'] }.all {
-		exclude selftestLeftovers
-		exclude selftestTagCopies
-	}
-}
+apply from: 'gradle/selftest.gradle'
 
 // The MCP-named jar the backports compile against (plain `compile`, never deobfCompile from a
 // flatDir: FG2 would then compile against the SRG-named jar). It is also what puts this library on
@@ -410,55 +228,8 @@ publishing {
 
 task publishApi(dependsOn: 'publishApiPublicationToBuildRepository')
 
-// After any change here: `gradlew build copyToDependents`. Each backport that lists this library
-// compiles against the dev jar in its deps/ folder. Only workspaces that already have a deps/ folder
-// get one, so this never creates folders in a repository that does not use the library.
-def dependents = ['RLCraftVillagerTrading', 'RLCraftVillagerTrading-core-extraction', 'UpdateAquaticBackport', 'NetherUpdateBackport']
-
-task copyToDependents(dependsOn: 'devJar') {
-	doLast {
-		dependents.each { name ->
-			def depsDir = file("../${name}/deps")
-			if (depsDir.isDirectory()) {
-				fileTree(depsDir).matching { include "${archivesBaseName}-*.jar" }.each { it.delete() }
-				copy {
-					from devJar.archivePath
-					into depsDir
-				}
-				logger.lifecycle("Copied ${devJar.archiveName} to ${depsDir}")
-			}
-		}
-	}
-}
-
-// Dev convenience: copies the built jar straight into a local test instance. Opt-in and
-// machine-local - set `coreDeployDir` in ~/.gradle/gradle.properties, not here. Deliberately not the
-// workspace-wide `deployDir`, which points at another mod's instance.
-def deployDir = project.findProperty('coreDeployDir')
-
-task deployToInstance(type: Copy) {
-	onlyIf { deployDir && file(deployDir).isDirectory() }
-
-	// A version bump would otherwise leave the old jar beside the new one, and FML refuses to start
-	// with two mods declaring the same mod id.
-	doFirst {
-		if (deployDir && file(deployDir).isDirectory()) {
-			file(deployDir).listFiles()?.each { f ->
-				if (f.name ==~ /^(${archivesBaseName}|${release_jar_name})-[0-9].*\.jar$/ && !f.name.endsWith('-dev.jar')
-						&& !f.name.endsWith('-sources.jar')) {
-					logger.lifecycle("Removing previous build: ${f.name}")
-					f.delete()
-				}
-			}
-		}
-	}
-
-	from jar.archivePath
-	into deployDir ?: "$buildDir/deploy"
-	rename { "${release_jar_name}-${project.version}.jar" }
-}
-
-deployToInstance.dependsOn reobfJar
+// copyToDependents and deployToInstance
+apply from: 'gradle/dev-copies.gradle'
 
 // reobfJar rewrites the jar in place, which Gradle cannot see, so it can decide there is nothing to
 // do and leave a jar with development names in it. That jar works in runClient and crashes a real

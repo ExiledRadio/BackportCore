@@ -177,6 +177,7 @@ import com.exiledradio.backportcore.worn.AnimalGear;
 import com.exiledradio.backportcore.worn.EquipSounds;
 import com.exiledradio.backportcore.worn.Equippables;
 
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.gen.structure.MapGenStructureIO;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.common.FMLCommonHandler;
@@ -196,52 +197,42 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 /**
- * Backport Core - the code and assets the update backports share.
+ * Backport Core's mod class: starts every part of the library, in the phases FML calls. What the parts are is in
+ * {@code docs/API.md} and in each package's own description.
  *
- * <p>Its own blocks are only today's jigsaw block ({@code block.CoreBlocks}); its entities are the family's boats.
- * What it holds (see {@code docs/API.md}):
  * <ul>
- * <li>{@code client.ModernTextures} - vanilla's textures as the newest installed backport's version has them, and the switch back to
- * 1.12.2's look ({@code textures.modernTextures}).</li>
- * <li>{@code duplicate.DuplicateBlocks} - hiding one half of each block pair two mods both add.</li>
- * <li>{@code migrate} - turning another mod's blocks and items into the backports' own, in a world
- * that still has that mod or one it has been taken out of. Each backport adds its own pairs.</li>
- * <li>{@code ownership.BlockOwnership} - which backport owns each shared block.</li>
- * <li>{@code smithing.SmithingUpgrades} - the netherite-style upgrades a smithing table reads.</li>
- * <li>{@code trade.TradeRegistry} - villager and wandering trader trades other mods add.</li>
- * <li>{@code terrain} - where the ground will be, before a chunk exists, on vanilla, superflat and
- * modded terrain: for laying out structures ahead of generation.</li>
- * <li>{@code structure} - today's structure files read into 1.12.2 blocks, structures scattered the
- * way today's game scatters them, and finding the nearest of a kind.</li>
- * <li>{@code waterlog} - 1.13's waterlogging for the family's blocks, through Fluidlogged API when it is installed.</li>
- * <li>{@code pose} - 1.14's player poses: the swimming pose and crawling, their hitbox and eyes, sent to
- * other players and drawn; and the movement hooks a backport's swimming rules use.</li>
- * <li>{@code worldgen} - seed parity: the structure placement table each backport fills with its version's
- * numbers (newest wins), and the overworld rules 1.13 and later share (biome search, hills seeding, 1.15's
- * biome zoom, temples on four grids).</li>
- * <li>{@code creative} - the backports' blocks and items in vanilla's creative tabs, each next to its vanilla
- * neighbor.</li>
- * <li>{@code presentation} - each version's look and feel (panorama, world-loading screen, options screens,
- * splashes, menu music, F3 keys, fog), following the newest installed backport.</li>
+ *   <li>Constructor: the crash report section, and settings taken over from other mods' files, before this mod's own
+ *       settings are read for the first time.</li>
+ *   <li>{@link #construct}: Core's own version looks and, on a client, its resource packs, before FML loads the
+ *       resources.</li>
+ *   <li>{@link #preInit}: blocks, network channels, event handlers and renderers.</li>
+ *   <li>{@link #init}: creative tabs, natural spawns, and the names worlds save structures under. Every block is
+ *       registered by now.</li>
+ *   <li>{@link #postInit}: recipes, ore names and generators, other mods' included.</li>
+ *   <li>{@link #loadComplete}: data packs' structures, tags and registries, the settings screen, and the checks that
+ *       write "Backport check:" lines. Every mod has loaded.</li>
+ *   <li>{@link #serverAboutToStart} to {@link #serverStopped}: the world's own data packs, the commands and the function
+ *       engine, for a dedicated server and for each singleplayer world.</li>
  * </ul>
  *
- * <p>Its own small coremod ({@code asm}, every patch in {@code docs/PATCHES.md}) gives the pose engine the
- * hooks 1.12.2 lacks; each patch does exactly what vanilla does until a backport turns its rules on. No
- * Mixin. It requires no other mod. Waterlogging is built in (waterlog/builtin); Fluidlogged API, when installed,
- * gives the blocks their water instead; it and every other mod are reached by name, behind a {@code Loader.isModLoaded} check.
+ * <p>Client code runs only behind a check of the side, and no field or method signature here names a client class: a
+ * dedicated server has none of them, and Java looks a class up only when the call that needs it runs.
+ *
+ * <p>No other mod is required. Fluidlogged API and every other mod are reached by name, behind a
+ * {@code Loader.isModLoaded} check. The patches 1.12.2 needs are in {@code asm} ({@code docs/PATCHES.md}); no Mixin.
  */
 @Mod(
         modid = BackportCore.MOD_ID,
         name = BackportCore.MOD_NAME,
         version = BackportCore.VERSION,
         acceptedMinecraftVersions = "[1.12.2]",
-        // Waterlogging is Fluidlogged API's, on both sides, when it is installed, and Core's own otherwise (see
-        // waterlog/). Optional: this only orders it first. Never bundled.
         // Newer releases, read by Forge's update check and Backport Core's settings screen.
         updateJSON = "https://raw.githubusercontent.com/ExiledRadio/BackportCore/main/updates/backportcore.json",
+        // Optional: this only loads Fluidlogged API first when it is installed. It does the waterlogging then, on both
+        // sides; without it Core's own does (waterlog/).
         dependencies = "after:fluidlogged_api@[3.3.3,)",
-        // Its pose channel carries poses, and Core's swimming switch only to clients with 1.6.0 or later; a player
-        // whose client lacks the library never swims by Core's own switch. Such a client can join a server with it.
+        // A client without the library, or with an older one, can join a server that has it. It gets no poses, and never
+        // swims by Core's own switch (only clients with 1.6.0 or later are told of it).
         acceptableRemoteVersions = "*"
 )
 public final class BackportCore {
@@ -257,80 +248,98 @@ public final class BackportCore {
      * an older mod's setting can become this one's default (see {@link ConfigImport}).
      */
     public BackportCore() {
-        // The "Backport Core" section of crash reports (util/CrashCheck, with patch P93), for crashes while mods load.
-        // Not in the coremod's injectData: FMLCommonHandler loads EventBus, too early for mixins on it.
+        // First, for crashes while mods load. Not in the coremod's injectData: FMLCommonHandler loads EventBus, too
+        // early for mixins on it.
         CrashCheck.register();
         ConfigImport.importOnce();
         ConfigImport.keepSoundsOff();
-        // The backports' own biomes.weights lists into Core's one list (1.6.0), once per backport.
         BiomeWeightsImport.run();
     }
 
-    /**
-     * The texture packs go in before FML's one resource load ahead of pre-init - see ModernTextures.
-     * The call names no client type, so a dedicated server never loads that class.
-     */
     @Mod.EventHandler
     public void construct(FMLConstructionEvent event) {
-        // Core's own version-feel pieces (1.4.7), before any backport registers its own and before the startup reload.
+        // Before any backport registers its own looks, and before the first resource load.
         CoreLooks.register();
         if (event.getSide().isClient()) {
-            // P65B: Bloodmoon's lightmap tint fixed up after Bloodmoon's own transformer (Cleanroom's slots).
+            // After Bloodmoon's own transformer, which is registered by now (on Cleanroom, see the class).
             BloodmoonLightmapTransformer.register();
-            ModernTextures.install();
-            ModernPacks.install();
-            VanillaAssetPack.install();
-            MojangAssets.install();
-            ModernNamesPack.install();
-            PackBannerPatterns.install();
-            Look115Client.start();
-            HighContrastPack.install();
+            installResourcePacks();
         }
+    }
+
+    /** Client only, and before FML's one resource load ahead of pre-init. */
+    private static void installResourcePacks() {
+        ModernTextures.install();
+        ModernPacks.install();
+        VanillaAssetPack.install();
+        MojangAssets.install();
+        ModernNamesPack.install();
+        PackBannerPatterns.install();
+        Look115Client.start();
+        HighContrastPack.install();
     }
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
+        boolean client = event.getSide().isClient();
+        prepareContent();
+        registerMovement();
+        if (client) {
+            registerRenderers();
+        }
+        registerMobsAndEquipment();
+        registerPackSync();
+        registerNewWorldChoices();
+        registerGameEvents();
+        registerAttributes(client);
+        registerNetworks();
+        registerLight();
+        registerPlayEvents();
+        registerWorldRules();
+        registerBoatsAndJukeboxes();
+        if (client) {
+            startClient();
+        }
+    }
+
+    /** What data packs, other mods and the backports share: recipes, enchantments, functions and blocks. */
+    private static void prepareContent() {
         MinecraftForge.EVENT_BUS.register(new PackRecipes());
         PackAdvancements.preInit();
-        // Data pack enchantments (enchantment/ModernEnchantments): new ones register after every mod's, effects run on events.
         ModernEnchantments.preInit();
-        // Pack functions and today's command engine (mcfunction/): the tick hook and /forceload's chunk tickets.
         ModernFunctions.preInit();
-        // The supplied blocks decide after every mod's lowest-priority block registration (supply/SuppliedBlocks.Late).
+        // Its handler has to run after every mod's lowest-priority block registration (SuppliedBlocks.Late).
         SuppliedBlocks.subscribeLate();
-        // RLCraft Dregora's endgame biomes and sites for other world types (compat/dregora/).
         DregoraWorlds.preInit();
         MinecraftForge.EVENT_BUS.register(new CoreConfig.EventHandler());
-        // Blocks more than one backport needs, owned here since 1.5.1 (shared/, docs/SHARED_BLOCKS.md).
         SharedBlocks.preInit();
-        // Names the mods behind a world's missing blocks and items ("Backport check:", util/MissingModsCheck).
         MinecraftForge.EVENT_BUS.register(new MissingModsCheck());
+    }
+
+    /** Poses, swimming and freezing, the data kept on entities, tiles, chunks and worlds, and pointed dripstone. */
+    private static void registerMovement() {
         PoseNetwork.init();
-        // 1.13's swimming as a shared rule (pose/Swimming): a backport's switch, or Core's movement.swimming.
         Swimming.init();
         CoreMoves.init();
         FreezeNetwork.init();
-        // 1.6.0 data attachments: Core's capability on every entity, tile entity, chunk and world (attachment/).
         Attachments.init();
         Speleothems.preInit();
-        if (event.getSide().isClient()) {
-            SpeleothemClient.preInit();
-            // Data packs' display entities and light block (emulated/, since 1.9.0).
-            EmulatedClient.preInit();
-            // 1.19.4's interaction entity, for pack functions (mcfunction/entity).
-            InteractionClient.preInit();
-            // 1.14's horse model with Core's 1.14 textures (horse/client/HorseLook).
-            HorseLook.preInit();
-            // 1.19.3's vex model with Core's 1.19 textures (vex/client/VexLook).
-            VexLook.preInit();
-            // Multi-box block outlines (shape/client/ShapeOutlines, 1.6.0).
-            ShapeOutlines.register();
-            // The goat's renderer (goat/, since 1.6.0; registered only when a backport asks for the goat).
-            GoatClient.preInit();
-            // Data packs' biomes and dimensions: fog, sky, water, particles, sounds, music.
-            PackLooks.preInit();
-            BiomeClient.init();
-        }
+    }
+
+    /** Client only: renderers and models, which 1.12.2 takes in pre-init. */
+    private static void registerRenderers() {
+        SpeleothemClient.preInit();
+        EmulatedClient.preInit();
+        InteractionClient.preInit();
+        HorseLook.preInit();
+        VexLook.preInit();
+        ShapeOutlines.register();
+        GoatClient.preInit();
+        PackLooks.preInit();
+        BiomeClient.init();
+    }
+
+    private static void registerMobsAndEquipment() {
         MinecraftForge.EVENT_BUS.register(new FreezeEvents());
         MinecraftForge.EVENT_BUS.register(new GolemStep());
         MinecraftForge.EVENT_BUS.register(new GolemFight());
@@ -339,258 +348,253 @@ public final class BackportCore {
         MinecraftForge.EVENT_BUS.register(new Equippables());
         MinecraftForge.EVENT_BUS.register(new EquipSounds());
         AnimalGear.init();
+    }
+
+    /** Settings, and what a world's data packs add, sent to clients. */
+    private static void registerPackSync() {
         SettingsNetwork.init();
         CommandUsageNetwork.init();
-        // The Game Rules screen's server side and Create World's chosen rules (gamerules/).
         GameRulesNetwork.init();
-        // World data packs' recipes and tags to clients with Core (datapack/WorldPackSync, Phase 9).
         WorldPackSync.init();
         WorldEntries.init();
         PackWorlds.init();
-        // Players without Core, or with an older one, in a world whose packs add entries (join/, since 1.9.0).
         ClientViews.init();
         ModernEnchantments.initSync();
         RegistrySync.init();
         PackTagOres.init();
         MachineRecipes.init();
-        // Dialogs from data packs and /dialog (emulated/dialog, since 1.9.0).
         Dialogs.init();
+    }
+
+    private static void registerNewWorldChoices() {
         MinecraftForge.EVENT_BUS.register(new NewWorldRules());
         MinecraftForge.EVENT_BUS.register(new NewWorldDifficulty());
         SmeltingBooks.init();
-        // Game events and vibrations, for every backport that requires them (gameevent/).
+    }
+
+    /** Game events and vibrations, and the two parts of world generation that write past a chunk's own bounds. */
+    private static void registerGameEvents() {
         GameEventNetwork.init();
         UndergroundBiomes.init();
         MinecraftForge.EVENT_BUS.register(new UndergroundBiomes.Events());
         MinecraftForge.EVENT_BUS.register(new DeferredPlacement.Events());
-        GameRegistry.registerWorldGenerator(
-                new DeferredPlacement.Generator(), Integer.MAX_VALUE);
+        // The highest weight: after every other mod's generator.
+        GameRegistry.registerWorldGenerator(new DeferredPlacement.Generator(), Integer.MAX_VALUE);
         AvoidVibrationTrigger.register();
         MinecraftForge.EVENT_BUS.register(new GameEvents.Events());
         MinecraftForge.EVENT_BUS.register(new PoseEvents());
+    }
+
+    private static void registerAttributes(boolean client) {
         CoreAttributes.preInit();
-        if (event.getSide().isClient()) {
+        if (client) {
             AttributeClient.preInit();
         }
         MinecraftForge.EVENT_BUS.register(new CreativeEating());
         MinecraftForge.EVENT_BUS.register(new HorseFeeding());
         AdventuringTime.register();
+    }
+
+    private static void registerNetworks() {
         PingNetwork.init();
-        // 1.21.6's locator bar: other players' waypoints, for the clients that ask (locator/).
         LocatorBar.init();
-        // 26.4: pausing cancels an item in use (a drawn bow no longer fires; mechanics/CancelUse).
         CancelUse.init();
-        // 1.20.3's /tick: the rate and the frozen state reach the client (command/tick/).
         TickNetwork.init();
         BiomeNetwork.init();
-        // Today's jigsaw block: its screen's two packets (block/).
         JigsawNetwork.init();
-        // 1.21.5's test blocks: their screens' packets, and the test runner's tick (block/, gametest/).
         TestBlocksNetwork.init();
         GameTestTicker.init();
-        // 1.14's light update packet: light the server changes in a chunk its players have reaches them (light/).
+    }
+
+    private static void registerLight() {
         LightUpdates.init();
         MinecraftForge.EVENT_BUS.register(new LightUpdates.Events());
         MinecraftForge.EVENT_BUS.register(new LateLight.Events());
-        // Core's light engine (lighting.engine, on by default; P123, light/LightEngine).
         LightEngine.init();
         MinecraftForge.EVENT_BUS.register(new LightEngine.Events());
-        // 26.3's /swing: the animation and its duration reach the client (command/swing/).
+    }
+
+    /** Handlers for a running game: /swing and /tick, advancements, joining, recipes and loot. */
+    private static void registerPlayEvents() {
         Swings.init();
         MinecraftForge.EVENT_BUS.register(new TickEvents());
         MinecraftForge.EVENT_BUS.register(new AdventuringTime.Events());
-        // How Did We Get Here? with the effects the installed backports register (advancement/AllEffects).
         MinecraftForge.EVENT_BUS.register(new AllEffects.Events());
         MinecraftForge.EVENT_BUS.register(new MonsterHunter.Events());
-        // Stone Age with 1.16's blackstone and 1.17's cobbled deepslate, whichever mod registered each (advancement/StoneAge).
         MinecraftForge.EVENT_BUS.register(new StoneAge.Events());
         MinecraftForge.EVENT_BUS.register(new SpawnProgress.Events());
-        // 1.21.4: the joining player is not ticked or hurt while the client's join screen covers the view.
         MinecraftForge.EVENT_BUS.register(new JoinShield.Events());
         MinecraftForge.EVENT_BUS.register(new SimulationDistance.Events());
         MinecraftForge.EVENT_BUS.register(new HeldTicks.Events());
-        // Vanilla's recipe unlocking for the backports' recipes (recipe/).
         MinecraftForge.EVENT_BUS.register(new RecipeUnlocks.Events());
-        // The family's modern items under the Farmer's Delight Legacy family's ore names (compat/DelightOres).
         MinecraftForge.EVENT_BUS.register(new DelightOres.Events());
-        // Today's global loot modifiers: loot tables, block and mob drops, from code and data files (loot/, 1.6.0).
         LootModifiers.init();
-        // Rule 1: another backport's copies become their owner's when the owner is added to a world (ownership/).
         MinecraftForge.EVENT_BUS.register(new CopyRemapping());
-        // Waterlogging, with Fluidlogged API or without it (waterlog/). Listening from here, never from inside a
-        // registry event (see WaterlogMigration).
-        Waterlogging.init();
-        // The overworld rules 1.13 and later share, applied by the newest installed backport (worldgen/).
-        ModernWorldgen.init();
-        FlatGenerators.init();
-        // Blocks another installed mod adds under its own names that the backports add too (duplicate/).
-        QuarkPairs.preInit();
-        DynamicTrees.preInit();
-        // Every block name the structure files would place, before the block registry event (structure/ModernBlockScan).
-        ModernBlockScan.scan();
-        // The family's boats and chest boats (boat/): the backports' old boats renamed as they load, and using one
-        // places an entity (entity_place).
-        Boats.registerFixes();
-        // 1.19's inventory key on a chest boat: the client asks for the boat's chest (boat/BoatNetwork).
-        BoatNetwork.init();
-        // 1.15's copy_to_clipboard click action, so tellraw keeps it (presentation/CopyToClipboard).
-        CopyToClipboard.init();
-        // Jukeboxes that play data packs' songs from any item (mechanics/Jukeboxes).
-        Jukeboxes.init();
-        GameEventEmitters.addEntityPlacer(
-                stack -> stack.getItem() instanceof ItemWoodBoat);
-        if (event.getSide().isClient()) {
-            RenderWoodBoat.register();
-            ChestBoatKey.init();
-            // Leashed boats' ropes (boat/BoatLeash).
-            BoatLeashRender.init();
-            if (Waterlogging.isBuiltIn()) {
-                // Backport Core's own waterlogging, drawn and synced (waterlog/builtin/client).
-                WaterRender.init();
-            }
-            if (Waterlogging.isAvailable()) {
-                MinecraftForge.EVENT_BUS.register(
-                        new WaterDebugLine());
-            }
-            PoseClient.init();
-            SwimmingClient.init();
-            FreezeClient.init();
-            // Map decorations newer than 1.12.2, drawn from their own sprites (map/, patch P34).
-            MapIconRenderer.init();
-            PresentationClient.init();
-            UndergroundBiomesClient.init();
-            FlatPresetsClient.init();
-            SettingsClient.init();
-            ClientBooks.init();
-            VibrationClient.init();
-            LightUpdatesClient.init();
-            LightEngineClient.init();
-            // 1.20's armor trims, worn and on item icons (smithing/).
-            ArmorTrimsClient.init();
-            // 1.21.5's spawn eggs, each its own texture (client.SpawnEggModels).
-            SpawnEggModels.init();
-            ClientTicks.init();
-            ClientSwings.init();
-            // 26.3's /posteffect, drawn with 1.12.2's shader group (mcfunction/client/PostEffectsClient).
-            PostEffectsClient.init();
-            JukeboxClient.init();
-            PackSounds.init();
-            // 1.19.3's pick block on a spawner (creative/client/SpawnerPick).
-            SpawnerPick.init();
-        }
     }
 
-    /** Every mod's blocks are registered and none has been listed anywhere yet. */
+    /** Waterlogging, world generation and the blocks several mods add. */
+    private static void registerWorldRules() {
+        // Its handlers are registered here, never from inside a registry event (see WaterlogMigration).
+        Waterlogging.init();
+        ModernWorldgen.init();
+        FlatGenerators.init();
+        QuarkPairs.preInit();
+        DynamicTrees.preInit();
+        // Every block name the structure files would place, before the block registry event.
+        ModernBlockScan.scan();
+    }
+
+    private static void registerBoatsAndJukeboxes() {
+        Boats.registerFixes();
+        BoatNetwork.init();
+        CopyToClipboard.init();
+        Jukeboxes.init();
+        // Using a boat places an entity, which vibrations hear.
+        GameEventEmitters.addEntityPlacer(stack -> stack.getItem() instanceof ItemWoodBoat);
+    }
+
+    /** Client only: drawing, screens, keys and the client's side of each network channel. */
+    private static void startClient() {
+        RenderWoodBoat.register();
+        ChestBoatKey.init();
+        BoatLeashRender.init();
+        if (Waterlogging.isBuiltIn()) {
+            WaterRender.init();
+        }
+        if (Waterlogging.isAvailable()) {
+            MinecraftForge.EVENT_BUS.register(new WaterDebugLine());
+        }
+        PoseClient.init();
+        SwimmingClient.init();
+        FreezeClient.init();
+        MapIconRenderer.init();
+        PresentationClient.init();
+        UndergroundBiomesClient.init();
+        FlatPresetsClient.init();
+        SettingsClient.init();
+        ClientBooks.init();
+        VibrationClient.init();
+        LightUpdatesClient.init();
+        LightEngineClient.init();
+        ArmorTrimsClient.init();
+        SpawnEggModels.init();
+        ClientTicks.init();
+        ClientSwings.init();
+        PostEffectsClient.init();
+        JukeboxClient.init();
+        PackSounds.init();
+        SpawnerPick.init();
+    }
+
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
+        // Every mod's blocks are registered, and none has been listed in a creative tab yet.
         DuplicateBlocks.hideFromCreative();
-        // The goat's natural spawning, with the settings of the backport that asked (goat/Goats).
         Goats.init();
-        // RLCraft Dregora made as another world type: its preset's missing content (compat/dregora/).
         DregoraWorlds.init();
         if (event.getSide().isClient()) {
             PresentationClient.initLate();
-            // The backports' items in vanilla's tabs, each by its vanilla neighbor (creative/).
             CreativeTabsClient.install();
-            // Item My Hold - Reforged holds flat block items as items, not as their blocks (compat/client/ItemMyHold).
             ItemMyHold.init();
         }
-        // Saved jigsaw pieces (bastions and the like) of every backport that uses Core's assembler.
-        MapGenStructureIO.registerStructureComponent(
-                JigsawPiece.class, "BCJigsaw");
-        // Saved starts and pieces of the structures today's data files describe (structure/DataStructures).
+        registerStructureNames();
+    }
+
+    /** The names worlds save structures under, and the ones /locate finds 1.12.2's own by. */
+    private static void registerStructureNames() {
+        MapGenStructureIO.registerStructureComponent(JigsawPiece.class, "BCJigsaw");
         DataStructures.registerSaveNames();
-        // 1.12.2's structures under today's ids for /locate (each backport registers its own in its init).
         VanillaLocate.register();
     }
 
-    /** Recipes another mod added after the recipe registry event. */
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
         Swimming.postInit();
         DregoraWorlds.postInit();
+        // Recipes another mod added after the recipe registry event.
         DuplicateBlocks.removeLateRecipes();
-        // Data packs' c:, forge: and vanilla item tags into the Ore Dictionary, before pack smelting reads ore names.
+        // Data packs' item tags go into the Ore Dictionary before pack smelting reads ore names.
         PackTagOres.postInit();
         PackRecipes.postInit();
-        // World generators of another mod whose duplicate blocks are hidden.
         DuplicateBlocks.removeGenerators();
-        // The backports' biomes to Realistic Terrain Generation, before it locks its list at load complete.
+        // Before Realistic Terrain Generation locks its list of biomes at load complete.
         RtgBiomes.postInit();
-        // The backports' items get EMC in ProjectE.
         ProjectEValues.postInit();
     }
 
-    /** Every mod has loaded: the backports' vanilla text and assets go into the client's languages and textures. */
     @Mod.EventHandler
     public void loadComplete(FMLLoadCompleteEvent event) {
-        // Every backport's settings on Core's settings screen. Each backport keeps its own row in the mod list, so
-        // Forge's mod-list search finds it; its Config button opens this screen on its own page.
+        boolean client = event.getSide().isClient();
         BackportSettings.build();
-        // A mod that registered its own tile entity under a vanilla id (util/VanillaTileEntityIds) is named in the log.
-        VanillaTileEntityIds.check("at load complete");
-        // The other "Backport check:" lines (docs/TROUBLESHOOTING.md): block ids, replaced vanilla entries, skipped patches.
-        IdUsage.check();
-        VanillaReplacements.check();
-        PatchCheck.check();
-        // Structures from today's data files, after every backport registered the structures it generates itself.
-        // Each of these reads the drop-in packs through: their folders are read once for all (datapack/PackFolders).
-        PackFolders.<RuntimeException>once(() -> {
-            DataStructures.load();
-            // Other mods' structures on today's grids (spacing/), after every mod registered its world generators.
-            StructureSpacing.load();
-            // Today's tags (tag/Tags): each worked out once, so a missing entry is in the log now.
-            Tags.loadComplete();
-            // Data-driven registries (datapack/registry): variants, trims, paintings, banners, songs, damage types,
-            // trades. Before the client's trim atlas below.
-            DataRegistries.load();
-            // Data pack enchantment values from the global packs, once the tags are known.
-            ModernEnchantments.load(false);
-        });
-        // Today's translation keys for vanilla's names, which packs write in text (mcfunction/text/ModernKeys).
-        if (event.getSide().isClient()) {
+        checkInstallation();
+        // Each of these reads the drop-in packs through: their folders are read once for all.
+        PackFolders.<RuntimeException>once(BackportCore::loadPackData);
+        // The translation keys of today's names, which packs write in text.
+        if (client) {
             ModernKeysClient.loadComplete();
         } else {
             ModernKeys.apply();
         }
-        // What this game makes of each of those names (config/backportcore/modern_blocks_report.txt).
         ModernBlockScan.report();
-        // Supplied tiles saved under Core's or an owner's id load as the block they belong to now (supply/tile, P97).
         SuppliedTiles.renames();
         if (Boolean.getBoolean("backportcore.suppliedcheck")) {
             SuppliedBlocks.checkLayouts();
         }
-        if (event.getSide().isClient()) {
-            PresentationClient.loadComplete();
-            CreativeTabsClient.loadComplete();
-            ArmorTrimsClient.loadComplete();
-            HorseLook.loadComplete();
-            VexLook.loadComplete();
-            ModernModels.install();
-            // Which HUD mods draw bars the backports then leave alone.
-            HudCompat.log();
+        if (client) {
+            finishClient();
         }
     }
 
-    /** The world-loading grid records the spawn area from here (integrated and dedicated servers alike). */
+    /** The "Backport check:" lines of the log (docs/TROUBLESHOOTING.md). */
+    private static void checkInstallation() {
+        VanillaTileEntityIds.check("at load complete");
+        IdUsage.check();
+        VanillaReplacements.check();
+        PatchCheck.check();
+    }
+
+    private static void loadPackData() {
+        // After every backport registered the structures it generates itself.
+        DataStructures.load();
+        // After every mod registered its world generators.
+        StructureSpacing.load();
+        // Each tag is worked out once here, so a missing entry is in the log now.
+        Tags.loadComplete();
+        // Before the client's armor trim atlas (finishClient), which draws the trims read here.
+        DataRegistries.load();
+        // After the tags, which enchantments name.
+        ModernEnchantments.load(false);
+    }
+
+    /** Client only: the backports' text and textures, now that every mod has added its own. */
+    private static void finishClient() {
+        PresentationClient.loadComplete();
+        CreativeTabsClient.loadComplete();
+        ArmorTrimsClient.loadComplete();
+        HorseLook.loadComplete();
+        VexLook.loadComplete();
+        ModernModels.install();
+        HudCompat.log();
+    }
+
+    /** Before the world is loaded, on integrated and dedicated servers alike. */
     @Mod.EventHandler
     public void serverAboutToStart(FMLServerAboutToStartEvent event) {
+        // The world-loading screen's grid records the spawn area from here.
         SpawnProgress.start();
         RecipeOrder.reset();
-        // Smithing and stonecutter recipes for ProjectE, which works out its values when the server starts.
+        // ProjectE works out its values when the server starts, so smithing and stonecutter recipes go in before.
         ProjectEValues.tableRecipes();
-        // Again, for a mod that registers tile entities late.
+        // Both a second time: some mods register tile entities late, and some classes are patched only by now.
         VanillaTileEntityIds.check("as the server starts");
         PatchCheck.check();
-        // Generators a mod registered late get their gates too.
+        // For generators a mod registered late.
         WorldGenerators.apply();
-        // This world's data packs, before its first chunks (datapack/WorldPacks).
+        // Before the world's first chunks.
         WorldPacks.serverAboutToStart(event.getServer());
-        // No entity gets id 0, which 1.12.2's firework rocket cannot boost (mechanics/FirstEntityId).
         FirstEntityId.skipZero();
-        // Mined statistics for blocks 1.12.2 keeps none for, before the scoreboard loads.
+        // Before the scoreboard loads.
         ModernStats.serverAboutToStart();
-        // 1.18's Simulation Distance: the client's option, or server.properties on a dedicated server (simulation/).
         SimulationDistance.serverAboutToStart(event.getServer());
         // A client applies them at its title screen; a dedicated server has none, so here.
         if (event.getSide().isServer()) {
@@ -598,44 +602,63 @@ public final class BackportCore {
         }
     }
 
+    /**
+     * The commands, between the data they answer about. A command with the name of one of 1.12.2's replaces it.
+     * ModernFunctions comes last, since its {@code /reload} calls the one registered before it (ReloadCommand).
+     */
     @Mod.EventHandler
     public void serverStarting(FMLServerStartingEvent event) {
         event.registerServerCommand(new FutureMcCommand());
-        // Data pack enchantment values, with this world's packs.
+        // Again, with this world's packs.
         ModernEnchantments.load(true);
         RecipeUnlocks.serverStarting();
-        // Today's /locate, in place of 1.12.2's (same name, so it replaces vanilla's).
-        event.registerServerCommand(new LocateCommand());
-        // 1.15's /seed (click to copy), in place of 1.12.2's.
-        event.registerServerCommand(new SeedCommand());
-        // What scripts changed in the family's own systems (tweak/, docs/CRAFTTWEAKER.md).
-        event.registerServerCommand(new TweaksCommand());
-        // Today's copies of structures saved before (structure/ModernExport).
-        event.registerServerCommand(new StructureCommand());
-        // /reload also reads the tags again (tag/ReloadCommand), as today's does.
-        event.registerServerCommand(new ReloadCommand());
-        // The server-only data-driven registries (trades, damage types) with this world's packs.
+        registerCommands(event);
+        // The registries only a server reads (trades, damage types), with this world's packs.
         DataRegistries.reloadServer();
-        // Canonical dumps of recipes, loot, tags, trades and advancements, for comparing builds (datapack/dump).
-        event.registerServerCommand(new DumpCommand());
-        // Today's /datapack over Core's data packs (datapack/), with dataPacks.enabled.
-        if (PackRepository.active()) {
-            event.registerServerCommand(new DatapackCommand());
-        }
-        // Today's commands 1.12.2 lacks, each behind its own setting (command/).
+        registerPackCommands(event);
         ModernCommands.serverStarting(event);
-        // The world's own data packs' recipes and tags (datapack/WorldPacks, Phase 9).
         WorldPacks.serverStarting(event.getServer());
         if (EmulatedContent.active()) {
             event.registerServerCommand(new DialogCommand());
         }
-        // /function, /reload, /trigger and /modern for pack functions (mcfunction/); the engine starts in serverStarted.
+        // The function engine itself starts in serverStarted, once every mod's commands exist.
         ModernFunctions.serverStarting(event);
     }
 
-    /** Before the server saves its players and worlds: online players' ender pearls go into their data (pearl/EnderPearls). */
+    private static void registerCommands(FMLServerStartingEvent event) {
+        event.registerServerCommand(new LocateCommand());
+        event.registerServerCommand(new SeedCommand());
+        event.registerServerCommand(new TweaksCommand());
+        event.registerServerCommand(new StructureCommand());
+        event.registerServerCommand(new ReloadCommand());
+    }
+
+    private static void registerPackCommands(FMLServerStartingEvent event) {
+        event.registerServerCommand(new DumpCommand());
+        if (PackRepository.active()) {
+            event.registerServerCommand(new DatapackCommand());
+        }
+    }
+
+    /** Also starts {@code -Dbackportcore.seeddump=<folder>}: the overworld's seed-parity dump (a dev tool). */
+    @Mod.EventHandler
+    public void serverStarted(FMLServerStartedEvent event) {
+        MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+        ProjectEValues.serverStarted();
+        // With nothing prepared (1.21.9), a singleplayer world goes on to the chunks around the joining player.
+        SpawnProgress.finish(!event.getSide().isServer());
+        DregoraWorlds.serverStarted();
+        WorldGenCheck.check();
+        CrashCheck.selfTest();
+        // Every mod's commands exist by now, which the packs' functions call.
+        ModernFunctions.serverStarted(server);
+        WorldPacks.serverStarted();
+        OverworldDump.serverStarted(server);
+    }
+
     @Mod.EventHandler
     public void serverStopping(FMLServerStoppingEvent event) {
+        // Before the server saves its players: online players' ender pearls go into their data.
         EnderPearls.serverStopping();
     }
 
@@ -647,27 +670,7 @@ public final class BackportCore {
         PackRepository.reload();
         ModernEnchantments.load(false);
         SpawnProgress.stop();
-        // Last: the client may be waiting for this server (mechanics/QuitHang).
-        QuitHang.serverStopped(
-                FMLCommonHandler.instance().getMinecraftServerInstance());
-    }
-
-    /** Also starts {@code -Dbackportcore.seeddump=<folder>}: the overworld's seed-parity dump (a dev tool). */
-    @Mod.EventHandler
-    public void serverStarted(FMLServerStartedEvent event) {
-        ProjectEValues.serverStarted();
-        // With nothing prepared (1.21.9), a singleplayer world goes on to the chunks around the joining player.
-        SpawnProgress.finish(!event.getSide().isServer());
-        // RLCraft Dregora's biome quests, in a world of another world type (compat/dregora/).
-        DregoraWorlds.serverStarted();
-        // Who generates the overworld, the nether and the end ("Backport check:", util/WorldGenCheck).
-        WorldGenCheck.check();
-        CrashCheck.selfTest();
-        // Today's command engine, once every mod's commands exist; then the packs' functions (mcfunction/).
-        ModernFunctions.serverStarted(
-                FMLCommonHandler.instance().getMinecraftServerInstance());
-        WorldPacks.serverStarted();
-        OverworldDump.serverStarted(
-                FMLCommonHandler.instance().getMinecraftServerInstance());
+        // Last: the client may be waiting for this server.
+        QuitHang.serverStopped(FMLCommonHandler.instance().getMinecraftServerInstance());
     }
 }

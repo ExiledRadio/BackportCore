@@ -61,7 +61,8 @@ public final class PackScreen {
                     transformers.add(t.getClass().getName());
                 }
                 File gameDir = Minecraft.getMinecraft().gameDir;
-                why = StartScreenTransformer.foreign != null ? "drawn by " + StartScreenTransformer.foreign : reason(gameDir, transformers);
+                why = StartScreenTransformer.foreignDrawing() != null ? "drawn by " + StartScreenTransformer.foreignDrawing()
+                        : reason(gameDir, transformers);
                 if (why == null && !ForgeStartScreen.called && !FMLClientHandler.instance().hasOptifine() && !off(gameDir)) {
                     // Forge's is on (OptiFine turns it off) and yet drew nothing: a mod put its own in its place.
                     why = "Forge's never drew";

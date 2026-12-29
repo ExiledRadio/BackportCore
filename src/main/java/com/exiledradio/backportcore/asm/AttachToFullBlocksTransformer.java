@@ -10,10 +10,10 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Patch P140 (docs: {@code block/AttachToFullBlocks}): in {@code BlockTorch} and {@code BlockButton} (redstone torches
- * and both buttons through them, and levers, whose {@code canAttachTo} asks {@code BlockButton.canPlaceBlock}), each {@code Block.isExceptBlockForAttachWithPiston(block)} call
- * becomes {@code AttachToFullBlocks.except(block)}, same stack, so torches, buttons and levers go on the sides of glass,
- * glowstone, ice, sea lanterns, beacons and leaves as since 1.13.
+ * Patch P140 (docs/PATCHES.md): torches, buttons and levers go on the sides of glass, glowstone, ice, sea lanterns,
+ * beacons and leaves, as since 1.13. In {@code BlockTorch} and {@code BlockButton}, each
+ * {@code Block.isExceptBlockForAttachWithPiston(block)} call becomes {@code block.AttachToFullBlocks.except(block)}, with
+ * the same stack. Redstone torches and both buttons inherit it; a lever's {@code canAttachTo} asks {@code BlockButton}.
  */
 public final class AttachToFullBlocksTransformer implements IClassTransformer {
 

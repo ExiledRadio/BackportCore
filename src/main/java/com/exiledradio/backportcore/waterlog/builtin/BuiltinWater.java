@@ -21,7 +21,7 @@ import net.minecraftforge.common.MinecraftForge;
 /**
  * {@link Waterlogging} without Fluidlogged API: Backport Core's own waterlogging (since Core 1.7.0), in every world,
  * y -64 to 319. The water is a still water source kept beside the block, in the chunk's {@link ChunkWater}; the game
- * sees it through Backport Core's patches (P106 to P115, {@code asm.BuiltinWaterTransformer}): flowing water and
+ * sees it through Backport Core's patches (P106 to P118, {@code asm.BuiltinWaterTransformer}): flowing water and
  * rendering read it as water ({@link WaterHooks#view}), entities swim and drown in it, boats float on it, buckets fill
  * from it and empty into it ({@link WaterBuckets}), and it flows out of the block's open faces ({@link WaterTicks}).
  *

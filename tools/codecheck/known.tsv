@@ -1,11 +1,6 @@
 # What broke docs/CODE_STYLE.md before the rules were checked. Counts only go down: codecheck.py --tighten
-dead-link	src/main/java/com/exiledradio/backportcore/BackportCore.java	1
 dead-link	src/main/java/com/exiledradio/backportcore/shared/SharedBlocks.java	1
 dead-link	src/main/java/com/exiledradio/backportcore/shared/campfire/CampfireContent.java	1
-dead-link	src/selftest/java/com/exiledradio/backportcore/selftest/GdRequestTests.java	1
-dead-link	src/selftest/java/com/exiledradio/backportcore/selftest/OptionsRowsShots.java	1
-dead-link	src/selftest/java/com/exiledradio/backportcore/selftest/SharedBlocksTests.java	2
-dead-link	src/selftest/java/com/exiledradio/backportcore/selftest/WaterTests.java	1
 long-file	src/main/java/com/exiledradio/backportcore/datapack/component/StandardComponents.java	1
 long-file	src/main/java/com/exiledradio/backportcore/light/LightEngine.java	1
 long-file	src/main/java/com/exiledradio/backportcore/loot/ModernLoot.java	1
@@ -18,16 +13,6 @@ long-file	src/main/java/com/exiledradio/backportcore/structure/ModernTemplate.ja
 long-line	src/main/java/com/exiledradio/backportcore/CoreConfig.java	7
 long-line	src/main/java/com/exiledradio/backportcore/advancement/ModernTrigger.java	1
 long-line	src/main/java/com/exiledradio/backportcore/advancement/PackAdvancements.java	2
-long-line	src/main/java/com/exiledradio/backportcore/asm/AttachToFullBlocksTransformer.java	1
-long-line	src/main/java/com/exiledradio/backportcore/asm/BackportCorePlugin.java	1
-long-line	src/main/java/com/exiledradio/backportcore/asm/EquippablesTransformer.java	3
-long-line	src/main/java/com/exiledradio/backportcore/asm/HangingTransformer.java	1
-long-line	src/main/java/com/exiledradio/backportcore/asm/JoinTransformer.java	2
-long-line	src/main/java/com/exiledradio/backportcore/asm/LightTakeover.java	1
-long-line	src/main/java/com/exiledradio/backportcore/asm/OptiFinePacksTransformer.java	1
-long-line	src/main/java/com/exiledradio/backportcore/asm/ScoreDrawTransformer.java	1
-long-line	src/main/java/com/exiledradio/backportcore/asm/TickTransformer.java	1
-long-line	src/main/java/com/exiledradio/backportcore/asm/WideBiomesTransformer.java	1
 long-line	src/main/java/com/exiledradio/backportcore/brigadier/CommandDispatcher.java	1
 long-line	src/main/java/com/exiledradio/backportcore/brigadier/ParseResults.java	1
 long-line	src/main/java/com/exiledradio/backportcore/brigadier/builder/LiteralArgumentBuilder.java	1
@@ -113,11 +98,6 @@ long-line	src/main/java/com/exiledradio/backportcore/worldgen/pack/host/WorldBio
 long-line	src/main/java/com/exiledradio/backportcore/worldupgrade/WorldOptimizer.java	1
 long-line	src/main/java/com/exiledradio/backportcore/worn/AnimalGear.java	1
 long-line	src/main/java/com/exiledradio/backportcore/worn/Equippables.java	1
-long-method	src/main/java/com/exiledradio/backportcore/BackportCore.java	1
-long-method	src/main/java/com/exiledradio/backportcore/asm/BuiltinWaterTransformer.java	1
-long-method	src/main/java/com/exiledradio/backportcore/asm/EquippablesTransformer.java	1
-long-method	src/main/java/com/exiledradio/backportcore/asm/ItemModelsTransformer.java	1
-long-method	src/main/java/com/exiledradio/backportcore/asm/LightEngineTransformer.java	1
 long-method	src/main/java/com/exiledradio/backportcore/command/TeamCommand.java	1
 long-method	src/main/java/com/exiledradio/backportcore/compat/dregora/Bo3.java	1
 long-method	src/main/java/com/exiledradio/backportcore/compat/dregora/DregoraDecor.java	1
@@ -201,8 +181,6 @@ open-field	src/main/java/com/exiledradio/backportcore/advancement/AllEffects.jav
 open-field	src/main/java/com/exiledradio/backportcore/advancement/OffAdvancements.java	1
 open-field	src/main/java/com/exiledradio/backportcore/advancement/PackAdvancements.java	2
 open-field	src/main/java/com/exiledradio/backportcore/advancement/StoneAge.java	2
-open-field	src/main/java/com/exiledradio/backportcore/asm/CursorShapesTransformer.java	1
-open-field	src/main/java/com/exiledradio/backportcore/asm/StartScreenTransformer.java	1
 open-field	src/main/java/com/exiledradio/backportcore/attachment/Attachments.java	1
 open-field	src/main/java/com/exiledradio/backportcore/block/CoreBlocks.java	6
 open-field	src/main/java/com/exiledradio/backportcore/brigadier/exceptions/CommandSyntaxException.java	2
@@ -250,7 +228,6 @@ open-field	src/main/java/com/exiledradio/backportcore/simulation/SimulationDista
 open-field	src/main/java/com/exiledradio/backportcore/tag/WorldTags.java	1
 open-field	src/main/java/com/exiledradio/backportcore/worldgen/UndergroundBiomes.java	1
 open-field	src/main/java/com/exiledradio/backportcore/worldgen/pack/host/PackWorldType.java	1
-private-path	build.gradle	1
 quiet-catch	src/main/java/com/exiledradio/backportcore/brigadier/CommandDispatcher.java	1
 quiet-catch	src/main/java/com/exiledradio/backportcore/compat/QuarkCandles.java	5
 quiet-catch	src/main/java/com/exiledradio/backportcore/compat/client/ItemMyHoldHooks.java	1

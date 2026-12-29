@@ -40,7 +40,7 @@ import javax.annotation.Nullable;
 /**
  * 1.18's Simulation Distance on 1.12.2's server: entities, block entities, block ticks, random ticks and natural
  * spawning run only near players, apart from render distance, which still decides what is loaded. Patch P46
- * ({@code asm/SimulationTransformer}) and one event.
+ * ({@code asm/SimulationDistanceTransformer}) and one event.
  *
  * <p>26.3's {@code DistanceManager}: each player puts a ticket on their chunk at level {@code 31 - distance}
  * ({@code ChunkLevel.byStatus(ENTITY_TICKING) - simulationDistance}), and levels rise by one a chunk in every

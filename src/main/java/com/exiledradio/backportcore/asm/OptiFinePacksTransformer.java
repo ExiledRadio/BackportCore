@@ -62,7 +62,8 @@ public final class OptiFinePacksTransformer implements IClassTransformer {
     }
 
     private static final String LISTING = "OptiFine lists a modern resource pack's optifine/ files as mcpatcher/ (ResUtils.collectFiles)";
-    private static final String LIST_DESC = "(Lnet/minecraft/client/resources/IResourcePack;[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;)[Ljava/lang/String;";
+    private static final String LIST_DESC = "(Lnet/minecraft/client/resources/IResourcePack;"
+            + "[Ljava/lang/String;[Ljava/lang/String;[Ljava/lang/String;)[Ljava/lang/String;";
 
     /**
      * {@code collectFiles(pack, prefixes, suffixes, defaultPaths)} lists a file pack's zip or folder itself, under the

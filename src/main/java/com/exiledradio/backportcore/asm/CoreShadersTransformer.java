@@ -19,7 +19,8 @@ import java.util.List;
 
 /**
  * Patch P194 (docs/PATCHES.md): tells {@code CoreShaders} what 1.12.2 draws, for resource packs' modern core shaders.
- * Each method below calls {@code begin(what)} first and {@code end()} before every return;
+ * Each method in the table below (the sky, clouds, entities, terrain, text, items and so on) calls
+ * {@code begin(what)} first and {@code end()} before every return;
  * {@code GlStateManager.glDrawArrays} and {@code callList} call {@code before} and {@code after} the same way, and
  * {@code WorldVertexBufferUploader.draw} asks {@code lines} first. A method that throws leaves its mark until the next
  * frame clears it. Without such a pack each hook returns at once. A method that is not there is skipped on its own.

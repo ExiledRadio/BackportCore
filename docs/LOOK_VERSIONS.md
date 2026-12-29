@@ -105,5 +105,5 @@ Each look includes everything before it.
 
 Every option, F3 key and wording change by version: [PRESENTATION.md](PRESENTATION.md).
 
-Regenerating the shots: `BACKPORTCORE_LOOKSHOTS=<version> ./gradlew runClient -Pselftest=all` (`selftest/ClientLookShots`) saves
+Regenerating the shots: `BACKPORTCORE_LOOKSHOTS=<version> ./gradlew runClient -Pselftest=all` (`selftest/lookshots/ClientLookShots`) saves
 `eclipse/screenshots/look-<version>-*.png`. Build again afterwards: a self-test run leaves an unobfuscated jar in `build/libs`.

@@ -89,8 +89,8 @@ Patch P22 is a good one to copy: menus run at 60 frames a second instead of 30 w
 
    `Asm.wrapCalls`, `swapCalls` and `wrapConstants` already do the common changes.
 
-3. **Add the class to `TRANSFORMERS`** in `asm/BackportCorePlugin`. The list is in the order they run. Put yours at the end, unless it changes a
-   method that another one changes too; then say in a comment why it stands where it does.
+3. **Add the class to `TRANSFORMERS`** in `asm/BackportCorePlugin`. The list is in the order they run. Put yours under the heading of its subject. If it changes a
+   method that another one changes too, say in a comment why it stands where it does.
 
 4. **Test it.** `selftest/PatchTests` runs the transformers over the game's classes under both kinds of names: add a row with the class, the number
    and the hooks that must be called in it. Then test what a player would notice, in the group of that feature.
@@ -127,7 +127,7 @@ Paintings show the whole way: a file `data/<namespace>/painting_variant/<name>.j
 5. **Use it.** Whatever draws or places a painting asks the registry when it needs an entry, never once at start-up, because another world has
    other packs. If something has to be worked out in advance, do it in `DataRegistries.afterLoad`.
 
-6. **Test it.** `selftest/RegistryPackTests` writes a small pack with a good painting, one that is too big and one that replaces vanilla's, and checks
+6. **Test it.** `selftest/datapack/RegistryPackTests` writes a small pack with a good painting, one that is too big and one that replaces vanilla's, and checks
    what came of each.
 
 7. **Tell pack makers**: a row in [DATA_PACKS.md](DATA_PACKS.md) and an example in [examples](examples/README.md), as
@@ -144,7 +144,7 @@ functions in `mcfunction`, structures in `structure/DataStructures`, dimensions 
 then(1, "registries: a pack's painting", world -> check("it is 4 wide", wide.width == 4, wide));
 ```
 
-A new class needs a line in `SelfTestRunner`: in the list of groups, so it can be run alone, and in the full run. Some groups are skipped, depending on
+A new class needs a row in `SelfTest`, the full run's list, and a name in `SelfTestGroups`, so it can be run alone. Some tests are skipped, depending on
 whether Fluidlogged API is there: `-PnoFluidlogged` runs with Core's own waterlogging instead.
 
 Before you commit:

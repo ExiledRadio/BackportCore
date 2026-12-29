@@ -14,9 +14,15 @@ import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 /**
- * Patch P260 (docs/PATCHES.md): {@code Chunk} holds biome numbers past 255, and {@code getBiome} answers with them. Chunks a
- * game with Roughly Enough IDs or Just Enough IDs saved are read as this game's. JourneyMap 5 reads the bytes itself.
- * {@code FMLContainer} keeps the numbers past 255 out of {@code level.dat} (worldgen/BiomeNumbers).
+ * Patch P260 (docs/PATCHES.md): biome numbers past 255.
+ * <ul>
+ *   <li>{@code Chunk} holds them in a field of its own, and {@code Chunk.getBiome} answers with them.</li>
+ *   <li>{@code AnvilChunkLoader.readChunkFromNBT}: chunks a game with Roughly Enough IDs or Just Enough IDs saved are
+ *       read as this game's.</li>
+ *   <li>JourneyMap 5's {@code ChunkMD.getBiome}, which reads the chunk's bytes itself, answers with them too.</li>
+ *   <li>{@code FMLContainer.getDataForWriting} and {@code readData} keep them out of {@code level.dat}
+ *       ({@code worldgen.BiomeNumbers}).</li>
+ * </ul>
  */
 public final class WideBiomesTransformer implements IClassTransformer {
     static final String PATCH = "P260";
@@ -75,7 +81,8 @@ public final class WideBiomesTransformer implements IClassTransformer {
                     call.add(new MethodInsnNode(Opcodes.INVOKEVIRTUAL, node.name, "getChunk", "()L" + CHUNK + ";", false));
                 }
                 call.add(new VarInsnNode(Opcodes.ALOAD, 1));
-                call.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK, "at", "(" + BIOME + "L" + CHUNK + ";Lnet/minecraft/util/math/BlockPos;)" + BIOME, false));
+                call.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK, "at",
+                        "(" + BIOME + "L" + CHUNK + ";Lnet/minecraft/util/math/BlockPos;)" + BIOME, false));
                 get.instructions.insertBefore(insn, call);
             }
         }

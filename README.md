@@ -79,7 +79,7 @@ The second file keeps the server's watchdog from ending a long test. Then:
 
 The log ends with `SELFTEST DONE pass=<n> fail=<n>`, each failure has a line with `SELFTEST FAIL`, and the server stops by itself. Good to know:
 
-* The names of the groups are in `src/selftest/java/com/exiledradio/backportcore/selftest/SelfTestRunner.java`; separate several with commas.
+* The names of the groups are printed by `./gradlew selftestGroups -Pselftest=all`; separate several with commas.
 * Use a new world for a full run: delete `eclipse/world` first. Blocks left by an earlier run make tests fail.
 * If port 25565 is taken, add a line `server-port=25566` to `eclipse/server.properties`.
 * If nothing happens after the server starts in Git Bash on Windows, run `export JAVA_TOOL_OPTIONS=-Dterminal.jline=false` first.

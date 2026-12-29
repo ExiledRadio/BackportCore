@@ -13,7 +13,9 @@ import org.objectweb.asm.tree.VarInsnNode;
  * Patch P170 (docs/PATCHES.md): six of 1.12.2's criterion triggers also fire Core's {@code backportcore:modern}
  * trigger with the same arguments, for pack criteria only Core can test (today's nbt view, a player predicate, a
  * list of blocks): {@code NativeTriggers.<hook>(player, ...)} at the head of each {@code trigger}. Each call only
- * reads its arguments; nothing on the stack or in the locals changes.
+ * reads its arguments; nothing on the stack or in the locals changes. The six: {@code VillagerTradeTrigger},
+ * {@code CuredZombieVillagerTrigger}, {@code SummonedEntityTrigger}, {@code BrewedPotionTrigger},
+ * {@code EnterBlockTrigger} and {@code ItemDurabilityTrigger}.
  */
 public final class NativeTriggersTransformer implements IClassTransformer {
 

@@ -87,7 +87,8 @@ public final class ScoreDrawTransformer implements IClassTransformer {
         test.add(new VarInsnNode(Opcodes.ILOAD, 5));
         test.add(new VarInsnNode(Opcodes.ALOAD, 6));
         test.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOK, "tab",
-                "(Lnet/minecraft/client/gui/GuiPlayerTabOverlay;Lnet/minecraft/scoreboard/ScoreObjective;ILjava/lang/String;IILnet/minecraft/client/network/NetworkPlayerInfo;)Z", false));
+                "(Lnet/minecraft/client/gui/GuiPlayerTabOverlay;Lnet/minecraft/scoreboard/ScoreObjective;ILjava/lang/String;II"
+                        + "Lnet/minecraft/client/network/NetworkPlayerInfo;)Z", false));
         InsnList body = new InsnList();
         body.add(new InsnNode(Opcodes.RETURN));
         if (!AsmUtil.ifAtHead(node, m, test, body)) {
