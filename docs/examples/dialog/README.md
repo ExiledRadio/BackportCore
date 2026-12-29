@@ -30,7 +30,8 @@ After you change a file, restart the game. A resource pack (pictures, sounds, na
 
 ## Different from newer Minecraft
 
-- Players without Backport Core get chat with links to click in place of the menu.
+- Players without Backport Core get chat in place of the menu: the title, the text, and the buttons that run a command or open a
+  web page. Buttons that open another dialog, and boxes to fill in, are left out there.
 - Before Backport Core 1.9.5, single player shows it as chat too.
 - Commands in buttons use 1.12.2's syntax and run as the player.
 

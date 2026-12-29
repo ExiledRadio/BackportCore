@@ -444,7 +444,7 @@ written out) and `/dialog clear <targets>`. Notice, confirmation, multi_action, 
 text (one line), boolean, single_option and number_range. Actions: open_url, run_command (run as the player, as a chat
 click does), suggest_command, copy_to_clipboard, show_dialog, custom, and the dynamic ones with `$(key)`; then
 `after_action`. Custom actions reach the server (`Dialogs.onCustom`; logged when nothing listens). A client
-without Core gets the dialog as chat, its buttons as clickable words.
+without Core gets the dialog as chat: title, text and, as clickable words, the buttons that open a page or run or suggest a command.
 
 ## Functions
 

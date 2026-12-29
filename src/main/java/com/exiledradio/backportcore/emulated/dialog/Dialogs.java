@@ -319,8 +319,9 @@ public final class Dialogs {
         if (dialog.has("body")) {
             JsonElement body = dialog.get("body");
             for (JsonElement b : body.isJsonArray() ? body.getAsJsonArray() : single(body)) {
-                if (b.isJsonObject() && "plain_message".equals(stripped(b.getAsJsonObject().get("type")))) {
-                    out.add(Texts.build(b.getAsJsonObject().get("contents")));
+                JsonElement words = b.isJsonObject() ? words(b.getAsJsonObject()) : null;
+                if (words != null) {
+                    out.add(Texts.build(words));
                 }
             }
         }
@@ -345,6 +346,17 @@ public final class Dialogs {
             out.add(row);
         }
         return out;
+    }
+
+    /** @return the text of one part of a dialog's body: a message's, or the one beside an item; null when it has none */
+    @Nullable
+    private static JsonElement words(JsonObject part) {
+        String type = stripped(part.get("type"));
+        if ("plain_message".equals(type)) {
+            return part.get("contents");
+        }
+        JsonElement beside = "item".equals(type) ? part.get("description") : null;
+        return beside != null && beside.isJsonObject() && beside.getAsJsonObject().has("contents") ? beside.getAsJsonObject().get("contents") : beside;
     }
 
     private static Collection<JsonElement> single(JsonElement e) {
