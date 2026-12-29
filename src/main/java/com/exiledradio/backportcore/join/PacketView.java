@@ -108,34 +108,13 @@ final class PacketView {
             return metadata(p);
         }
         if (c == SPacketBlockChange.class) {
-            PacketBuffer in = in(p);
-            PacketBuffer out = StandIns.begin(p);
-            out.writeLong(in.readLong());
-            out.writeVarInt(this.view.state(in.readVarInt()));
-            return one(out);
+            return blockChange(p);
         }
         if (c == SPacketMultiBlockChange.class) {
-            PacketBuffer in = in(p);
-            PacketBuffer out = StandIns.begin(p);
-            out.writeLong(in.readLong());
-            int n = in.readVarInt();
-            out.writeVarInt(n);
-            for (int i = 0; i < n; i++) {
-                out.writeShort(in.readShort());
-                out.writeVarInt(this.view.state(in.readVarInt()));
-            }
-            return one(out);
+            return blockChanges(p);
         }
         if (c == SPacketSoundEffect.class) {
-            PacketBuffer in = in(p);
-            int sound = this.view.sound(in.readVarInt());
-            if (sound < 0) {
-                return none();
-            }
-            PacketBuffer out = StandIns.begin(p);
-            out.writeVarInt(sound);
-            out.writeBytes(in);
-            return one(out);
+            return sound(p);
         }
         if (c == SPacketEffect.class) {
             return effect(p);
@@ -150,28 +129,13 @@ final class PacketView {
             return mob(p);
         }
         if (c == SPacketSpawnPlayer.class) {
-            PacketBuffer in = in(p);
-            int id = in.readVarInt();
-            forget(id);
-            PacketBuffer out = StandIns.begin(p);
-            out.writeVarInt(id);
-            // Its UUID, position and turn.
-            out.writeBytes(in, 16 + 24 + 2);
-            Metadata.read(in).translate(this.view).write(out);
-            return one(out);
+            return player(p);
         }
         if (c == SPacketSpawnPainting.class) {
             return painting(p);
         }
         if (c == SPacketEntityTeleport.class) {
-            if (this.stands.isEmpty()) {
-                return SAME;
-            }
-            PacketBuffer in = in(p);
-            int id = in.readVarInt();
-            List<ByteBuf> out = this.stands.moved(id, in.readDouble(), in.readDouble(), in.readDouble(), false, true, in.readByte(), in.readByte(),
-                    in.readBoolean());
-            return out == null ? SAME : out;
+            return teleport(p);
         }
         if (c == SPacketDestroyEntities.class) {
             return destroy(p);
@@ -190,19 +154,10 @@ final class PacketView {
             return this.view.kind == ClientView.Kind.VANILLA ? attributes(p) : SAME;
         }
         if (c == SPacketCooldown.class) {
-            PacketBuffer in = in(p);
-            int item = in.readVarInt();
-            PacketBuffer out = StandIns.begin(p);
-            out.writeVarInt(this.view.item(item) ? item : this.view.nearestItem(Item.getItemById(item), 0)[0]);
-            out.writeVarInt(in.readVarInt());
-            return one(out);
+            return cooldown(p);
         }
         if (c == SPacketBlockAction.class) {
-            PacketBuffer in = in(p);
-            PacketBuffer out = StandIns.begin(p);
-            out.writeBytes(in, 10);
-            out.writeVarInt(this.view.state((in.readVarInt() & 4095) << 4) >> 4);
-            return one(out);
+            return blockAction(p);
         }
         if (c == SPacketWindowProperty.class) {
             return property(p);
@@ -219,19 +174,96 @@ final class PacketView {
             return payload(p);
         }
         if (c == SPacketJoinGame.class) {
-            PacketBuffer in = in(p);
-            PacketBuffer out = StandIns.begin(p);
-            out.writeBytes(in, 5);
-            this.dimension = in.readInt();
-            this.told = this.view.dimension(this.dimension);
-            out.writeInt(this.told);
-            out.writeBytes(in);
-            return one(out);
+            return joinGame(p);
         }
         if (c == SPacketRespawn.class) {
             return respawn(p);
         }
         return SAME;
+    }
+
+    private List<ByteBuf> blockChange(Packet<?> p) throws IOException {
+        PacketBuffer in = in(p);
+        PacketBuffer out = StandIns.begin(p);
+        out.writeLong(in.readLong());
+        out.writeVarInt(this.view.state(in.readVarInt()));
+        return one(out);
+    }
+
+    private List<ByteBuf> blockChanges(Packet<?> p) throws IOException {
+        PacketBuffer in = in(p);
+        PacketBuffer out = StandIns.begin(p);
+        out.writeLong(in.readLong());
+        int n = in.readVarInt();
+        out.writeVarInt(n);
+        for (int i = 0; i < n; i++) {
+            out.writeShort(in.readShort());
+            out.writeVarInt(this.view.state(in.readVarInt()));
+        }
+        return one(out);
+    }
+
+    private List<ByteBuf> sound(Packet<?> p) throws IOException {
+        PacketBuffer in = in(p);
+        int sound = this.view.sound(in.readVarInt());
+        if (sound < 0) {
+            return none();
+        }
+        PacketBuffer out = StandIns.begin(p);
+        out.writeVarInt(sound);
+        out.writeBytes(in);
+        return one(out);
+    }
+
+    private List<ByteBuf> player(Packet<?> p) throws IOException {
+        PacketBuffer in = in(p);
+        int id = in.readVarInt();
+        forget(id);
+        PacketBuffer out = StandIns.begin(p);
+        out.writeVarInt(id);
+        // Its UUID, position and turn.
+        out.writeBytes(in, 16 + 24 + 2);
+        Metadata.read(in).translate(this.view).write(out);
+        return one(out);
+    }
+
+    private List<ByteBuf> teleport(Packet<?> p) throws IOException {
+        if (this.stands.isEmpty()) {
+            return SAME;
+        }
+        PacketBuffer in = in(p);
+        int id = in.readVarInt();
+        List<ByteBuf> out = this.stands.moved(id, in.readDouble(), in.readDouble(), in.readDouble(), false, true, in.readByte(), in.readByte(),
+                in.readBoolean());
+        return out == null ? SAME : out;
+    }
+
+    private List<ByteBuf> cooldown(Packet<?> p) throws IOException {
+        PacketBuffer in = in(p);
+        int item = in.readVarInt();
+        PacketBuffer out = StandIns.begin(p);
+        out.writeVarInt(this.view.item(item) ? item : this.view.nearestItem(Item.getItemById(item), 0)[0]);
+        out.writeVarInt(in.readVarInt());
+        return one(out);
+    }
+
+    private List<ByteBuf> blockAction(Packet<?> p) throws IOException {
+        PacketBuffer in = in(p);
+        PacketBuffer out = StandIns.begin(p);
+        out.writeBytes(in, 10);
+        out.writeVarInt(this.view.state((in.readVarInt() & 4095) << 4) >> 4);
+        return one(out);
+    }
+
+    private List<ByteBuf> joinGame(Packet<?> p) throws IOException {
+        PacketBuffer in = in(p);
+        PacketBuffer out = StandIns.begin(p);
+        out.writeBytes(in, 5);
+        this.dimension = in.readInt();
+        this.told = this.view.dimension(this.dimension);
+        out.writeInt(this.told);
+        out.writeBytes(in);
+        return one(out);
     }
 
     private static PacketBuffer in(Packet<?> p) throws IOException {

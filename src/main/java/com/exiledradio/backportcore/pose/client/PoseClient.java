@@ -114,13 +114,13 @@ public final class PoseClient {
         return MODEL_HOOKS;
     }
 
-    /** @return the draw going on for this entity, or null outside a third-person player render */
     /** P3's later hooks: this player's frame while {@code model}'s angles are being set, else null. */
     static Frame frameFor(ModelBiped model) {
         Frame top = FRAMES.peekLast();
         return top != null && top.model == model ? top : null;
     }
 
+    /** @return the draw going on for this entity, or null outside a third-person player render */
     static Frame frame(Entity entity) {
         Frame top = FRAMES.peekLast();
         return top != null && top.player == entity ? top : null;

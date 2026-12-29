@@ -499,7 +499,8 @@ public class GuiDialog extends GuiScreen {
         Runnable draw(int mouseX, int mouseY, float pt, boolean hoverable) {
             for (int i = 0; i < this.lines.size(); i++) {
                 String s = this.lines.get(i).getFormattedText();
-                GuiDialog.this.fontRenderer.drawStringWithShadow(s, this.x + (this.w - GuiDialog.this.fontRenderer.getStringWidth(s)) / 2, this.y + i * 9, 0xFFFFFF);
+                GuiDialog.this.fontRenderer.drawStringWithShadow(s,
+                        this.x + (this.w - GuiDialog.this.fontRenderer.getStringWidth(s)) / 2, this.y + i * 9, 0xFFFFFF);
             }
             final ITextComponent at = hoverable ? at(mouseX, mouseY) : null;
             return at == null || at.getStyle().getHoverEvent() == null ? null : () -> handleComponentHover(at, mouseX, mouseY);

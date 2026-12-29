@@ -187,7 +187,8 @@ public final class JoinLoadingScreen extends GuiScreen {
             long patience = this.chunksWithin(1) == 9 && this.playerSectionReady() ? NEAR_STALL_MS : STALL_TIMEOUT_MS;
             boolean stalled = now > this.lastProgressAt + patience;
             if (stalled || now > this.joinedAt + MAX_WAIT_MS) {
-                BackportCore.LOGGER.warn("Timed out while waiting for the client to load chunks ({} of the player's chunks in, {}), letting the player into the world anyway",
+                BackportCore.LOGGER.warn("Timed out while waiting for the client to load chunks ({} of the player's chunks in, {}), "
+                        + "letting the player into the world anyway",
                         client, stalled ? "nothing loaded for " + patience / 1000L + " s" : "up " + MAX_WAIT_MS / 60000L + " min");
                 timedOut = true;
                 this.readyAt = now;

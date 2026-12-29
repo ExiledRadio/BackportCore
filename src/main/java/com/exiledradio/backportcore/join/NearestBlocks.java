@@ -193,6 +193,7 @@ final class NearestBlocks {
 
     // ---- full blocks
 
+    /** One long list on purpose: the first line that fits decides, so their order is what matters. */
     private static IBlockState full(IBlockState state, String name) {
         Material m = state.getMaterial();
         if (name.endsWith("_ore")) {

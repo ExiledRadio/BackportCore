@@ -121,7 +121,7 @@ final class PlaytestRegistryFixTests {
             check("playtest registries: a global pack's dialog is found", Dialogs.parse(NS + ":hello") != null, Dialogs.ids());
             WorldServer ws = (WorldServer) world;
             FakePlayer fake = FakePlayerFactory.get(ws, new GameProfile(UUID.fromString("0b5c0f51-7e3a-4c3c-9a4b-1f2e3d4c5b6a"), "[BcstDialog]"));
-            int before = Dialogs.sentChat + Dialogs.sentScreen;
+            int before = Dialogs.sentChatForTests() + Dialogs.sentScreenForTests();
             String error = null;
             try {
                 // a fake player is in no player list, so no selector finds it: what /dialog show does once it has
@@ -129,7 +129,7 @@ final class PlaytestRegistryFixTests {
             } catch (Exception e) {
                 error = e.toString();
             }
-            check("playtest registries: a global pack's dialog is shown", error == null && Dialogs.sentChat + Dialogs.sentScreen == before + 1, error);
+            check("playtest registries: a global pack's dialog is shown", error == null && Dialogs.sentChatForTests() + Dialogs.sentScreenForTests() == before + 1, error);
         });
 
         then(1, "playtest registries: report", world -> {

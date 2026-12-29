@@ -152,6 +152,7 @@ public final class HeaderFooterLayout {
             f.set(screen, "");
             return v instanceof String ? (String) v : null;
         } catch (Exception e) {
+            // The screen keeps its own title; what is missing is the field named here.
             BackportCore.LOGGER.warn("Header and footer: {} has no title field {}", owner.getName(), Arrays.toString(fieldNames));
             return null;
         }

@@ -1,5 +1,19 @@
 package com.exiledradio.backportcore.presentation.client;
 
+import org.lwjgl.input.Keyboard;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.WeakHashMap;
+
+import javax.annotation.Nullable;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.datapack.client.NewWorldPacksClient;
 import com.exiledradio.backportcore.gamerules.NewWorldDifficulty;
@@ -31,17 +45,6 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-import org.lwjgl.input.Keyboard;
-
-import javax.annotation.Nullable;
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.IdentityHashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.WeakHashMap;
 
 /**
  * 1.19.4's tabbed Create New World screen (23w05a; {@link VanillaRevisions#createWorldTabs}) over 1.12.2's
@@ -309,27 +312,18 @@ public final class CreateWorldTabs {
 
     /** Puts every control where 26.3 has it on this tab, and hides the rest. */
     static void layout(GuiCreateWorld gui, State st) {
-        Minecraft mc = Minecraft.getMinecraft();
-        FontRenderer font = mc.fontRenderer;
         int w = gui.width;
-        int h = gui.height;
         boolean modern = MenuBackground.active();
         List<GuiButton> list = buttons(gui);
         GuiButton create = list.get(0);
         GuiButton cancel = list.get(1);
-        GuiButton mode = button(btnGameMode, gui);
-        GuiButton features = button(btnMapFeatures, gui);
-        GuiButton bonus = button(btnBonusItems, gui);
-        GuiButton type = button(btnMapType, gui);
-        GuiButton cheats = button(btnAllowCommands, gui);
-        GuiButton customize = button(btnCustomizeType, gui);
         GuiButton moreOptions = button(btnMoreOptions, gui);
 
         // The footer: 1.20.5's HeaderAndFooterLayout (33 high, 8 apart); before it 36 high, 10 apart.
         int footer = modern ? 33 : 36;
         int gap = modern ? 8 : 10;
         int fx = (int) (0.5F * (w - 300 - gap));
-        int fy = h - footer + (int) (0.5F * (footer - 20));
+        int fy = gui.height - footer + (int) (0.5F * (footer - 20));
         place(create, fx, fy, 150, true);
         place(cancel, fx + 150 + gap, fy, 150, true);
         place(moreOptions, 0, 0, moreOptions.width, false);
@@ -346,12 +340,21 @@ public final class CreateWorldTabs {
             t.visible = true;
         }
         int top = 24;
-        int bottom = modern ? h - footer : fy;
+        int bottom = modern ? gui.height - footer : fy;
         int area = bottom - top;
         boolean debug = worldType(gui) == WorldType.DEBUG_ALL_BLOCK_STATES;
         boolean isHardcore = bool(hardcore, gui);
+        layoutGame(gui, st, top, area, debug, isHardcore);
+        layoutWorld(gui, st, top, area, debug, isHardcore);
+        layoutMore(gui, st, top, area);
+    }
 
-        // Game: World Name, Game Mode, Difficulty, Allow Commands; one column 210 wide.
+    /** Game: World Name, Game Mode, Difficulty, Allow Commands; one column 210 wide. */
+    private static void layoutGame(GuiCreateWorld gui, State st, int top, int area, boolean debug, boolean isHardcore) {
+        FontRenderer font = Minecraft.getMinecraft().fontRenderer;
+        int w = gui.width;
+        GuiButton mode = button(btnGameMode, gui);
+        GuiButton cheats = button(btnAllowCommands, gui);
         boolean game = st.tab == GAME;
         int gx = (int) (0.5F * (w - 210));
         int gy = top + (int) (TAB_ALIGN_Y * (area - 117));
@@ -367,8 +370,15 @@ public final class CreateWorldTabs {
         st.difficultyButton.enabled = !isHardcore;
         place(cheats, gx, gy + 97, 210, game);
         cheats.enabled = !isHardcore && !debug;
+    }
 
-        // World: World Type and Customize, the seed, then the switches; two columns of 150, 10 apart.
+    /** World: World Type and Customize, the seed, then the switches; two columns of 150, 10 apart. */
+    private static void layoutWorld(GuiCreateWorld gui, State st, int top, int area, boolean debug, boolean isHardcore) {
+        int w = gui.width;
+        GuiButton features = button(btnMapFeatures, gui);
+        GuiButton bonus = button(btnBonusItems, gui);
+        GuiButton type = button(btnMapType, gui);
+        GuiButton customize = button(btnCustomizeType, gui);
         boolean world = st.tab == WORLD;
         int wx = (int) (0.5F * (w - 310));
         int wy = top + (int) (TAB_ALIGN_Y * (area - 117));
@@ -384,13 +394,19 @@ public final class CreateWorldTabs {
         features.enabled = !debug && worldType(gui) != WorldType.CUSTOMIZED;
         place(bonus, wx + 310 - 44, st.switchY + 24, 44, world);
         bonus.enabled = !isHardcore && !debug;
+    }
 
-        // More: Game Rules, Data Packs, then any other mod's buttons.
+    /** More: Game Rules, Data Packs, then any other mod's buttons. */
+    private static void layoutMore(GuiCreateWorld gui, State st, int top, int area) {
+        List<GuiButton> list = buttons(gui);
         boolean more = st.tab == MORE;
+        Set<GuiButton> own = Collections.newSetFromMap(new IdentityHashMap<GuiButton, Boolean>());
+        Collections.addAll(own, list.get(0), list.get(1), button(btnGameMode, gui), button(btnMapFeatures, gui),
+                button(btnBonusItems, gui), button(btnMapType, gui), button(btnAllowCommands, gui), button(btnCustomizeType, gui),
+                button(btnMoreOptions, gui), st.difficultyButton, st.gameRules, st.dataPacks);
         List<GuiButton> others = new ArrayList<GuiButton>();
         for (GuiButton b : list) {
-            if (b != create && b != cancel && b != mode && b != features && b != bonus && b != type && b != cheats && b != customize
-                    && b != moreOptions && !(b instanceof TabButton) && b != st.difficultyButton && b != st.gameRules && b != st.dataPacks) {
+            if (!own.contains(b) && !(b instanceof TabButton)) {
                 others.add(b);
             }
         }
@@ -398,7 +414,7 @@ public final class CreateWorldTabs {
         for (GuiButton b : others) {
             height += 8 + b.height;
         }
-        int mx = (int) (0.5F * (w - 210));
+        int mx = (int) (0.5F * (gui.width - 210));
         int y = top + (int) (TAB_ALIGN_Y * (area - height));
         if (st.gameRules != null) {
             place(st.gameRules, mx, y, 210, more);

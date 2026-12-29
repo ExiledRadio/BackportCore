@@ -254,8 +254,9 @@ public final class MojangAssets {
         order.sort(Comparator.<Row, Boolean>comparing(row -> row.music).thenComparingLong(row -> row.size));
         waiting = Collections.unmodifiableList(order);
         BackportCore.LOGGER.info("Mojang sounds: {} files in the backports' jars, {} on this PC, {} missing ({} MB){}", jars, have, need.size(), megabytes(),
-                need.isEmpty() ? "" : CoreConfig.assets.downloadSounds == CoreConfig.PackResourceMode.OFF
-                ? ". They are not downloaded (assets.downloadSounds is OFF)"
+                need.isEmpty() ? ""
+                        : CoreConfig.assets.downloadSounds == CoreConfig.PackResourceMode.OFF
+                        ? ". They are not downloaded (assets.downloadSounds is OFF)"
                         : CoreConfig.assets.downloadSounds == CoreConfig.PackResourceMode.ASK
                         ? ". The player is asked in chat before they are downloaded" : "");
         if (CoreConfig.assets.downloadSounds == CoreConfig.PackResourceMode.ALWAYS) {

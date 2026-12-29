@@ -67,6 +67,8 @@ public final class InventoryEffects {
     /** JEI's or HEI's item list is on screen; set by {@code compat/InventoryEffectsJei} when JEI's runtime starts. */
     private static volatile BooleanSupplier itemListShown;
 
+    private static Field hasEffects;
+
     private InventoryEffects() {
     }
 
@@ -237,8 +239,6 @@ public final class InventoryEffects {
         }
         return areas;
     }
-
-    private static Field hasEffects;
 
     /**
      * {@code InventoryEffectRenderer.hasActivePotionEffects}: drawScreen draws the effects only then (the survival

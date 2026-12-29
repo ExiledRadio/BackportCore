@@ -262,11 +262,11 @@ final class EmulatedTests {
                     }
                 };
                 p.connection = new net.minecraft.network.NetHandlerPlayServer(world.getMinecraftServer(), line, p);
-                int screen = Dialogs.sentScreen;
-                int inChat = Dialogs.sentChat;
+                int screen = Dialogs.sentScreenForTests();
+                int inChat = Dialogs.sentChatForTests();
                 Dialogs.show(p, Dialogs.parse("bcst:hello"));
                 check(local ? "emulated: the host of a local game gets the dialog's screen" : "emulated: a player without Core gets the dialog as chat",
-                        Dialogs.sentScreen - screen == (local ? 1 : 0) && Dialogs.sentChat - inChat == (local ? 0 : 1) && sent.isEmpty() == local, sent.size());
+                        Dialogs.sentScreenForTests() - screen == (local ? 1 : 0) && Dialogs.sentChatForTests() - inChat == (local ? 0 : 1) && sent.isEmpty() == local, sent.size());
             }
             Dialogs.onCustom((player, message) -> got.set(message.id + " " + message.payload));
             Dialogs.custom(null, new Dialogs.Custom("bcst:pressed", "{\"name\":\"Alex\"}"));
