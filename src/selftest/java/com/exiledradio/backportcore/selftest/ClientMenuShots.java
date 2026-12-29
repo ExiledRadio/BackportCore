@@ -184,7 +184,7 @@ final class ClientMenuShots {
             check("create world: the world's name and folder", WORLD.equals(info.getWorldName())
                     && WORLD.equals(mc.getIntegratedServer().getFolderName()), info.getWorldName());
             check("create world: the chosen Difficulty", info.getDifficulty() == this.chosenDifficulty
-                    && com.exiledradio.backportcore.gamerules.NewWorldDifficulty.lastApplied == this.chosenDifficulty, info.getDifficulty());
+                    && com.exiledradio.backportcore.gamerules.NewWorldDifficulty.lastApplied() == this.chosenDifficulty, info.getDifficulty());
             check("create world: the Difficulty option follows the joined world (1.12.2's handleJoinGame)",
                     mc.gameSettings.difficulty == this.chosenDifficulty, mc.gameSettings.difficulty);
             return true;

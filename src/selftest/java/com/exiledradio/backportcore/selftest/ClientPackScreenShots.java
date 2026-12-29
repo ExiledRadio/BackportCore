@@ -469,7 +469,7 @@ final class ClientPackScreenShots {
         add(null, () -> {
             // The server's last tick takes long enough that the client asks for its task in it: a freeze without QuitHang.
             this.slowLogout = true;
-            int late = com.exiledradio.backportcore.mechanics.QuitHang.late;
+            int late = com.exiledradio.backportcore.mechanics.QuitHang.late();
             this.mc.world.sendQuittingDisconnectingPacket();
             try {
                 Thread.sleep(400L);
@@ -478,8 +478,8 @@ final class ClientPackScreenShots {
             }
             this.mc.loadWorld(null);
             this.slowLogout = false;
-            check("quitting in the server's last tick does not freeze the game", com.exiledradio.backportcore.mechanics.QuitHang.late > late,
-                    com.exiledradio.backportcore.mechanics.QuitHang.late);
+            check("quitting in the server's last tick does not freeze the game", com.exiledradio.backportcore.mechanics.QuitHang.late() > late,
+                    com.exiledradio.backportcore.mechanics.QuitHang.late());
             this.mc.displayGuiScreen(new GuiMainMenu());
             return true;
         });

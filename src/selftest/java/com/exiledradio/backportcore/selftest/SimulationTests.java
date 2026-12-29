@@ -158,9 +158,9 @@ final class SimulationTests {
             check("crowd: 100,000 waiting far ticks don't hold back the spawn's (its button pops)", !pressed(world, crowdButton),
                     SimulationDistance.deferredTicks() - crowdStart);
             check("crowd: the far button still waits", pressed(world, waitButton), "");
-            check("P91: the waiting ticks wait in their chunks, off the world's queue", com.exiledradio.backportcore.simulation.HeldTicks.held >= CROWD / 2,
-                    com.exiledradio.backportcore.simulation.HeldTicks.held);
-            heldReleased = com.exiledradio.backportcore.simulation.HeldTicks.released;
+            check("P91: the waiting ticks wait in their chunks, off the world's queue", com.exiledradio.backportcore.simulation.HeldTicks.held() >= CROWD / 2,
+                    com.exiledradio.backportcore.simulation.HeldTicks.held());
+            heldReleased = com.exiledradio.backportcore.simulation.HeldTicks.released();
             java.util.List<net.minecraft.world.NextTickListEntry> saved = world.getPendingBlockUpdates(world.getChunk(waitButton), false);
             boolean found = false;
             if (saved != null) {
@@ -179,8 +179,8 @@ final class SimulationTests {
             try {
                 check("near again: the far water flows", world.getBlockState(farWater.east()).getMaterial() == net.minecraft.block.material.Material.WATER, "");
                 check("near again: the far button pops out (its waiting tick ran)", !pressed(world, waitButton), "");
-                check("P91: the near chunk's waiting ticks went back on the queue", com.exiledradio.backportcore.simulation.HeldTicks.released > heldReleased,
-                        com.exiledradio.backportcore.simulation.HeldTicks.released - heldReleased);
+                check("P91: the near chunk's waiting ticks went back on the queue", com.exiledradio.backportcore.simulation.HeldTicks.released() > heldReleased,
+                        com.exiledradio.backportcore.simulation.HeldTicks.released() - heldReleased);
             } finally {
                 world.playerEntities.remove(simPlayer);
                 SimulationDistance.set(0);

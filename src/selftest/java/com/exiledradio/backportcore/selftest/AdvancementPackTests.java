@@ -118,11 +118,11 @@ final class AdvancementPackTests {
         // This load's count is the four above; then none.
         AdvancementManager manager = FMLCommonHandler.instance().getMinecraftServerInstance().getAdvancementManager();
         manager.reload();
-        check("advancements: what is left out is counted", com.exiledradio.backportcore.advancement.OffAdvancements.lastLoad == 4,
-                com.exiledradio.backportcore.advancement.OffAdvancements.lastLoad);
+        check("advancements: what is left out is counted", com.exiledradio.backportcore.advancement.OffAdvancements.lastLoad() == 4,
+                com.exiledradio.backportcore.advancement.OffAdvancements.lastLoad());
         manager.reload();
-        check("advancements: nothing is left out of Core's own", com.exiledradio.backportcore.advancement.OffAdvancements.lastLoad == 0,
-                com.exiledradio.backportcore.advancement.OffAdvancements.lastLoad);
+        check("advancements: nothing is left out of Core's own", com.exiledradio.backportcore.advancement.OffAdvancements.lastLoad() == 0,
+                com.exiledradio.backportcore.advancement.OffAdvancements.lastLoad());
     }
 
     private static boolean loads(String json, String mod) {
