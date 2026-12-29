@@ -1,22 +1,39 @@
 package com.exiledradio.backportcore.settings.client;
 
+import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
+import org.lwjgl.opengl.GL11;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.presentation.client.MenuScreens;
-import com.exiledradio.backportcore.presentation.client.PresentationHooks;
 import com.exiledradio.backportcore.settings.BackportSettings;
 import com.exiledradio.backportcore.settings.BiomeWeightsPage;
 import com.exiledradio.backportcore.settings.Family;
 import com.exiledradio.backportcore.settings.LookFeelPage;
-import com.exiledradio.backportcore.settings.SettingsModel;
 import com.exiledradio.backportcore.settings.SettingsModel.Entry;
 import com.exiledradio.backportcore.settings.SettingsModel.Group;
 import com.exiledradio.backportcore.settings.SettingsModel.Page;
-import com.exiledradio.backportcore.settings.SliderStops;
+import com.exiledradio.backportcore.settings.SettingsModel;
 import com.exiledradio.backportcore.settings.Updates;
+import com.exiledradio.backportcore.settings.client.SettingsControl.FieldControl;
+import com.exiledradio.backportcore.settings.client.SettingsControl.SliderControl;
+import com.exiledradio.backportcore.settings.client.SettingsRow.EntryRow;
+import com.exiledradio.backportcore.settings.client.SettingsRow.GroupRow;
+import com.exiledradio.backportcore.settings.client.SettingsRow.MessageRow;
+import com.exiledradio.backportcore.settings.client.SettingsRow.UpdateRow;
 import com.exiledradio.backportcore.worldgen.BiomeWeights;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.audio.PositionedSoundRecord;
+import net.minecraft.client.gui.FontRenderer;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
@@ -25,28 +42,11 @@ import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.init.SoundEvents;
-import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.MathHelper;
-import net.minecraftforge.fml.client.config.GuiUnicodeGlyphButton;
-import net.minecraftforge.fml.client.config.GuiUtils;
 import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
-
-import org.lwjgl.input.Keyboard;
-import org.lwjgl.input.Mouse;
-import org.lwjgl.opengl.GL11;
-
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
 
 /**
  * Core's settings screen. Every installed backport on the left (and the ones not installed, dimmed); the chosen
@@ -57,7 +57,15 @@ import java.util.Set;
 public class SettingsScreen extends GuiScreen {
 
     enum View {
-        FEATURES, ALL, CHANGED
+        FEATURES("backportcore.settings.view.features"),
+        ALL("backportcore.settings.view.all"),
+        CHANGED("backportcore.settings.view.changed");
+
+        final String langKey;
+
+        View(String langKey) {
+            this.langKey = langKey;
+        }
     }
 
     private static final int ID_RESET_PAGE = 1;
@@ -70,12 +78,12 @@ public class SettingsScreen extends GuiScreen {
     private final GuiScreen parent;
     private final List<String> side = new ArrayList<String>();
     private String selected;
-    private View view = View.FEATURES;
+    View view = View.FEATURES;
     /** The Biome Weights page's tab; null for its first. */
     private BiomeWeights.Dimension biomeTab;
     final Map<Entry, String[]> staged = new LinkedHashMap<Entry, String[]>();
-    private final Set<Group> expanded = new HashSet<Group>();
-    private final List<Row> rows = new ArrayList<Row>();
+    final Set<Group> expanded = new HashSet<Group>();
+    private final List<SettingsRow> rows = new ArrayList<SettingsRow>();
 
     private GuiTextField search;
     private String query = "";
@@ -84,8 +92,8 @@ public class SettingsScreen extends GuiScreen {
     private boolean scrollToBiomes;
     private int contentHeight;
     private boolean draggingBar;
-    private SliderControl dragging;
-    private FieldControl focused;
+    SliderControl dragging;
+    FieldControl focused;
     private long askedAt;
 
     private int sideX;
@@ -103,7 +111,7 @@ public class SettingsScreen extends GuiScreen {
     private GuiButton getIt;
     private final GuiButton[] chips = new GuiButton[3];
 
-    private List<String> hoverLines = new ArrayList<String>();
+    List<String> hoverLines = new ArrayList<String>();
     private int hoverColor = SettingsStyle.MUTED;
     private String hoverFull = "";
 
@@ -124,6 +132,10 @@ public class SettingsScreen extends GuiScreen {
             modid = BackportCore.MOD_ID;
         }
         this.selected = this.side.contains(modid) ? modid : BackportCore.MOD_ID;
+    }
+
+    FontRenderer font() {
+        return this.fontRenderer;
     }
 
     // --- values ------------------------------------------------------------------------------------------------
@@ -203,7 +215,7 @@ public class SettingsScreen extends GuiScreen {
                 && !newerLookOn();
     }
 
-    private int pageColor(String modid) {
+    int pageColor(String modid) {
         Family.Member m = Family.get(modid);
         return m != null ? m.color : SettingsStyle.CORE;
     }
@@ -240,12 +252,11 @@ public class SettingsScreen extends GuiScreen {
         this.buttonList.add(new GuiButton(ID_UNDO, bx - bw - 4, by, bw, 20, I18n.format("backportcore.settings.undo")));
         this.resetPage = new GuiButton(ID_RESET_PAGE, bx - 2 * (bw + 4), by, bw, 20, I18n.format("backportcore.settings.resetPage"));
         this.buttonList.add(this.resetPage);
-        String[] views = {"backportcore.settings.view.features", "backportcore.settings.view.all", "backportcore.settings.view.changed"};
         int cw = 54;
         int cx = this.headerH == 26 ? this.mainX + this.mainW - 6 - 3 * cw - 4 : this.mainX + 4;
         int cy = this.headerH == 26 ? this.top + 3 : this.top + 25;
         for (int i = 0; i < 3; i++) {
-            this.chips[i] = new GuiButton(ID_VIEW + i, cx + i * (cw + 2), cy, cw, 20, I18n.format(views[i]));
+            this.chips[i] = new GuiButton(ID_VIEW + i, cx + i * (cw + 2), cy, cw, 20, I18n.format(View.values()[i].langKey));
             this.buttonList.add(this.chips[i]);
         }
         this.getIt = new GuiButton(ID_GET, this.mainX + this.mainW / 2 - 75, this.top + 110, 150, 20, I18n.format("backportcore.settings.getIt"));
@@ -268,10 +279,9 @@ public class SettingsScreen extends GuiScreen {
         }
     }
 
-    private void updateButtons() {
+    void updateButtons() {
         boolean installed = page() != null;
         boolean searching = !this.query.isEmpty();
-        String[] views = {"backportcore.settings.view.features", "backportcore.settings.view.all", "backportcore.settings.view.changed"};
         List<BiomeWeights.Dimension> tabs = biomeTabs();
         for (int i = 0; i < 3; i++) {
             if (tabs != null) {
@@ -281,7 +291,7 @@ public class SettingsScreen extends GuiScreen {
                 this.chips[i].displayString = i < tabs.size() ? I18n.format(tabs.get(i).langKey()) : "";
                 continue;
             }
-            this.chips[i].displayString = I18n.format(views[i]);
+            this.chips[i].displayString = I18n.format(View.values()[i].langKey);
             this.chips[i].visible = installed && !searching;
             this.chips[i].enabled = this.view.ordinal() != i;
         }
@@ -327,14 +337,14 @@ public class SettingsScreen extends GuiScreen {
             }
         }
         int y = 0;
-        for (Row r : this.rows) {
+        for (SettingsRow r : this.rows) {
             r.y = y;
             y += r.h;
         }
         this.contentHeight = y;
         if (this.scrollToBiomes) {
             this.scrollToBiomes = false;
-            for (Row r : this.rows) {
+            for (SettingsRow r : this.rows) {
                 if (r instanceof GroupRow && BiomeWeightsPage.ID.equals(((GroupRow) r).g.page.modid)) {
                     this.scroll = Math.max(0, r.y - 2 * 16);
                     break;
@@ -349,32 +359,32 @@ public class SettingsScreen extends GuiScreen {
         // Newer releases: every outdated family mod on the Family page, a mod's own on its page.
         for (Family.Member m : Updates.outdated()) {
             if (BackportCore.MOD_ID.equals(page.modid) || m.modid.equals(page.modid)) {
-                this.rows.add(new UpdateRow(m));
+                this.rows.add(new UpdateRow(this, m));
             }
         }
         if (SettingsClient.remote() && hasServerEntries(page)) {
             if (SettingsClient.serverValues() == null) {
-                this.rows.add(new MessageRow(I18n.format(SettingsClient.waitingForServer() && !timedOut()
+                this.rows.add(new MessageRow(this, I18n.format(SettingsClient.waitingForServer() && !timedOut()
                         ? "backportcore.settings.server.waiting" : "backportcore.settings.server.none"), SettingsStyle.RESTART));
             } else if (!SettingsClient.serverCanEdit()) {
-                this.rows.add(new MessageRow(I18n.format("backportcore.settings.server.opsOnly"), SettingsStyle.MUTED));
+                this.rows.add(new MessageRow(this, I18n.format("backportcore.settings.server.opsOnly"), SettingsStyle.MUTED));
             } else {
-                this.rows.add(new MessageRow(I18n.format("backportcore.settings.server.op"), SettingsStyle.SERVER));
+                this.rows.add(new MessageRow(this, I18n.format("backportcore.settings.server.op"), SettingsStyle.SERVER));
             }
         }
         boolean biomes = BiomeWeightsPage.ID.equals(page.modid);
         if (biomes) {
-            this.rows.add(new MessageRow(I18n.format("backportcore.settings.biomes.note"), SettingsStyle.MUTED));
+            this.rows.add(new MessageRow(this, I18n.format("backportcore.settings.biomes.note"), SettingsStyle.MUTED));
         }
         if (this.view == View.CHANGED && !biomes) {
             int before = this.rows.size();
             for (Entry e : page.entries) {
                 if (!e.isDefault(value(e)) || this.staged.containsKey(e)) {
-                    this.rows.add(new EntryRow(e, 0, SettingsStyle.name(e.group)));
+                    this.rows.add(new EntryRow(this, e, 0, SettingsStyle.name(e.group)));
                 }
             }
             if (this.rows.size() == before) {
-                this.rows.add(new MessageRow(I18n.format("backportcore.settings.allDefault"), SettingsStyle.MUTED));
+                this.rows.add(new MessageRow(this, I18n.format("backportcore.settings.allDefault"), SettingsStyle.MUTED));
             }
             return;
         }
@@ -391,20 +401,20 @@ public class SettingsScreen extends GuiScreen {
             if (biomeGroup && !biomes && BiomeWeightsPage.dimension(g) != biomeHeading) {
                 boolean first = biomeHeading == null;
                 if (first) {
-                    this.rows.add(new MessageRow("", SettingsStyle.MUTED));
+                    this.rows.add(new MessageRow(this, "", SettingsStyle.MUTED));
                 }
                 biomeHeading = BiomeWeightsPage.dimension(g);
-                this.rows.add(new MessageRow(I18n.format("backportcore.settings.biomes.heading",
+                this.rows.add(new MessageRow(this, I18n.format("backportcore.settings.biomes.heading",
                         I18n.format(biomeHeading.langKey())), SettingsStyle.CORE));
                 if (first) {
-                    this.rows.add(new MessageRow(I18n.format("backportcore.settings.biomes.note"), SettingsStyle.MUTED));
+                    this.rows.add(new MessageRow(this, I18n.format("backportcore.settings.biomes.note"), SettingsStyle.MUTED));
                 }
             }
-            this.rows.add(new GroupRow(g, null));
+            this.rows.add(new GroupRow(this, g, null));
             // Biome weights are all sliders: every mod's open.
             if (this.view == View.ALL || biomes || biomeGroup || this.expanded.contains(g)) {
                 for (Entry e : g.entries) {
-                    this.rows.add(new EntryRow(e, 14, null));
+                    this.rows.add(new EntryRow(this, e, 14, null));
                 }
             }
         }
@@ -427,12 +437,12 @@ public class SettingsScreen extends GuiScreen {
             for (Group g : page.groups) {
                 String gName = SettingsStyle.name(g);
                 if (g.toggle != null && matches(q, gName, SettingsStyle.description(g), g.path)) {
-                    this.rows.add(new GroupRow(g, mod));
+                    this.rows.add(new GroupRow(this, g, mod));
                     found++;
                 }
                 for (Entry e : g.entries) {
                     if (matches(q, SettingsStyle.name(e), SettingsStyle.description(e), e.id)) {
-                        this.rows.add(new EntryRow(e, 0, mod + " › " + gName));
+                        this.rows.add(new EntryRow(this, e, 0, mod + " › " + gName));
                         found++;
                     }
                 }
@@ -442,7 +452,7 @@ public class SettingsScreen extends GuiScreen {
             }
         }
         if (found == 0) {
-            this.rows.add(new MessageRow(I18n.format("backportcore.settings.noMatch", this.query), SettingsStyle.MUTED));
+            this.rows.add(new MessageRow(this, I18n.format("backportcore.settings.noMatch", this.query), SettingsStyle.MUTED));
         }
     }
 
@@ -543,7 +553,7 @@ public class SettingsScreen extends GuiScreen {
         }
     }
 
-    private static String modVersion(String modid) {
+    static String modVersion(String modid) {
         ModContainer mc = Loader.instance().getIndexedModList().get(modid);
         return mc != null ? mc.getVersion() : "";
     }
@@ -582,7 +592,7 @@ public class SettingsScreen extends GuiScreen {
         GL11.glEnable(GL11.GL_SCISSOR_TEST);
         GL11.glScissor(this.mainX * f, this.mc.displayHeight - this.listBottom * f, this.mainW * f, (this.listBottom - this.listTop) * f);
         boolean inList = mouseX >= this.mainX && mouseX < this.mainX + this.mainW && mouseY >= this.listTop && mouseY < this.listBottom;
-        for (Row r : this.rows) {
+        for (SettingsRow r : this.rows) {
             int ry = this.listTop + 2 + r.y - this.scroll;
             if (ry + r.h < this.listTop || ry > this.listBottom) {
                 continue;
@@ -679,7 +689,7 @@ public class SettingsScreen extends GuiScreen {
             if (this.query.isEmpty() && page() != null && biomeTabs() == null) {
                 entries.addAll(page().entries);
             } else {
-                for (Row r : this.rows) {
+                for (SettingsRow r : this.rows) {
                     if (r instanceof EntryRow) {
                         entries.add(((EntryRow) r).e);
                     }
@@ -759,9 +769,9 @@ public class SettingsScreen extends GuiScreen {
         }
         FieldControl before = this.focused;
         this.focused = null;
-        for (Row r : new ArrayList<Row>(this.rows)) {
+        for (SettingsRow r : new ArrayList<SettingsRow>(this.rows)) {
             int ry = this.listTop + 2 + r.y - this.scroll;
-            for (Control c : r.controls) {
+            for (SettingsControl c : r.controls) {
                 if (c instanceof FieldControl) {
                     FieldControl fc = (FieldControl) c;
                     fc.field.mouseClicked(mouseX, mouseY, mouseButton);
@@ -872,696 +882,13 @@ public class SettingsScreen extends GuiScreen {
         this.mc.displayGuiScreen(this);
     }
 
-    // =========================================================================================================
-    // Rows
-    // =========================================================================================================
-
-    abstract class Row {
-        int y;
-        int h;
-        final List<Control> controls = new ArrayList<Control>();
-
-        abstract void draw(int x, int y, int w, int mouseX, int mouseY, boolean hover, float partialTicks);
-
-        /** @return whether the click was used */
-        boolean click(int mouseX, int mouseY) {
-            for (Control c : this.controls) {
-                if (c.visible && c.inside(mouseX, mouseY)) {
-                    c.click(mouseX, mouseY);
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        void hover() {
-        }
-
-        /** Places the controls at the row's right edge; @return the x where they start */
-        int placeControls(int x, int y, int w, int rowH, int mouseX, int mouseY, float partialTicks) {
-            int cx = x + w - 2;
-            for (Control c : this.controls) {
-                if (!c.visible) {
-                    continue;
-                }
-                cx -= c.w;
-                c.x = cx;
-                c.y = y + (rowH - 20) / 2;
-                c.draw(mouseX, mouseY, partialTicks);
-                cx -= 2;
-            }
-            return cx;
-        }
-    }
-
-    /** A newer release of a family mod: click to open its CurseForge page. */
-    final class UpdateRow extends Row {
-        final Family.Member member;
-        final String text;
-
-        UpdateRow(Family.Member member) {
-            this.member = member;
-            this.h = 16;
-            String newer = Updates.newer(member.modid);
-            this.text = I18n.format("backportcore.settings.update.row", SettingsClient.modName(member.modid), newer, modVersion(member.modid));
-        }
-
-        @Override
-        void draw(int x, int y, int w, int mouseX, int mouseY, boolean hover, float partialTicks) {
-            String t = SettingsStyle.trim(SettingsScreen.this.fontRenderer, this.text, w - 12);
-            SettingsScreen.this.fontRenderer.drawString(hover ? "§n" + t : t, x + 6, y + 4, SettingsStyle.CHANGED);
-        }
-
-        @Override
-        void hover() {
-            SettingsScreen.this.hoverLines.add(I18n.format("backportcore.settings.getIt"));
-        }
-
-        @Override
-        boolean click(int mouseX, int mouseY) {
-            MenuScreens.confirmLink(SettingsScreen.this, this.member.curseForgeUrl());
-            return true;
-        }
-    }
-
-    final class MessageRow extends Row {
-        final String text;
-        final int color;
-        final boolean waiting;
-
-        MessageRow(String text, int color) {
-            this.text = text;
-            this.color = color;
-            this.h = 16;
-            this.waiting = text.equals(I18n.format("backportcore.settings.server.waiting"));
-        }
-
-        @Override
-        void draw(int x, int y, int w, int mouseX, int mouseY, boolean hover, float partialTicks) {
-            SettingsScreen.this.fontRenderer.drawString(SettingsStyle.trim(SettingsScreen.this.fontRenderer, this.text, w - 12), x + 6, y + 4, this.color);
-        }
-
-        /** A note too long for its row (the Biome Weights note at a large GUI scale) reads whole on the info line. */
-        @Override
-        void hover() {
-            info(this.text, this.color);
-        }
-    }
-
-    /** Badges for a setting, after its name. */
-    private int badges(Entry e, int x, int y, int limit) {
-        List<String> texts = new ArrayList<String>();
-        List<Integer> colors = new ArrayList<Integer>();
-        if (e.restart) {
-            texts.add(I18n.format("backportcore.settings.badge.restart"));
-            colors.add(SettingsStyle.RESTART);
-        }
-        if (e.worldRestart) {
-            texts.add(I18n.format("backportcore.settings.badge.rejoin"));
-            colors.add(SettingsStyle.RESTART);
-        }
-        if (e.newChunks) {
-            texts.add(I18n.format("backportcore.settings.badge.newChunks"));
-            colors.add(SettingsStyle.CHUNKS);
-        }
-        String versions = LookFeelPage.versions(e);
-        if (versions != null) {
-            texts.add(versions);
-            colors.add(SettingsStyle.CORE);
-        }
-        if (e.side == SettingsModel.Side.CLIENT) {
-            texts.add(I18n.format("backportcore.settings.badge.client"));
-            colors.add(SettingsStyle.CLIENT);
-        } else {
-            texts.add(I18n.format("backportcore.settings.badge.server"));
-            colors.add(SettingsStyle.SERVER);
-        }
-        int bx = x;
-        for (int i = 0; i < texts.size(); i++) {
-            int bw = SettingsStyle.badgeWidth(this.fontRenderer, texts.get(i));
-            if (bx + bw > limit) {
-                break;
-            }
-            SettingsStyle.badge(this.fontRenderer, texts.get(i), bx, y - 1, colors.get(i));
-            bx += bw + 3;
-        }
-        return bx;
-    }
-
-    /** The info line for a setting. */
-    private void infoFor(Entry e, String description) {
-        String why = lockReason(e);
-        StringBuilder b = new StringBuilder();
-        if (why != null) {
-            b.append(I18n.format(why)).append(' ');
-        } else if (offByMaster(e)) {
-            b.append(I18n.format("backportcore.settings.look.offByMaster")).append(' ');
-        }
-        b.append(description.replace('\n', ' ').trim());
-        String changedIn = LookFeelPage.versionList(e);
-        if (!changedIn.isEmpty()) {
-            b.append(' ').append(I18n.format("backportcore.settings.look.changedIn", changedIn));
-        }
-        if (e.type != SettingsModel.Type.LIST) {
-            b.append(' ').append(I18n.format("backportcore.settings.default", SettingsStyle.value(e, e.defaults())));
-            if (e.vanilla != null) {
-                b.append(' ').append(I18n.format("backportcore.settings.vanilla",
-                        e.type == SettingsModel.Type.ENUM ? SettingsStyle.enumValue(e, e.vanilla) : e.vanilla));
-            }
-        }
-        if (this.staged.containsKey(e) && e.waitsForRestart(value(e))) {
-            b.append(' ').append(I18n.format(serverControlled(e) ? "backportcore.settings.afterServerRestart" : "backportcore.settings.afterRestart"));
-        }
-        info(b.toString(), why != null ? SettingsStyle.RESTART : SettingsStyle.TEXT);
-    }
-
-    /** A feature: its on/off switch, and its settings under it. */
-    final class GroupRow extends Row {
-        final Group g;
-        final String crumb;
-
-        GroupRow(Group g, String crumb) {
-            this.g = g;
-            this.crumb = crumb;
-            this.h = 24;
-            if (g.toggle != null) {
-                this.controls.add(control(g.toggle));
-                this.controls.add(new ResetControl(g.toggle));
-            }
-        }
-
-        private boolean openable() {
-            return !this.g.entries.isEmpty() && this.crumb == null && SettingsScreen.this.view == View.FEATURES && !alwaysOpen();
-        }
-
-        private boolean alwaysOpen() {
-            return BiomeWeightsPage.ID.equals(this.g.page.modid);
-        }
-
-        @Override
-        void draw(int x, int y, int w, int mouseX, int mouseY, boolean hover, float partialTicks) {
-            Gui.drawRect(x, y + 1, x + w, y + this.h - 1, hover ? SettingsStyle.ROW_HOVER : SettingsStyle.ROW);
-            int left = placeControls(x, y, w, this.h, mouseX, mouseY, partialTicks);
-            if (openable()) {
-                boolean open = SettingsScreen.this.expanded.contains(this.g);
-                SettingsScreen.this.fontRenderer.drawString(open ? "▾" : "▸", x + 3, y + 8, SettingsStyle.MUTED);
-            } else if (!this.g.entries.isEmpty() && SettingsScreen.this.view == View.ALL) {
-                SettingsScreen.this.fontRenderer.drawString("▾", x + 3, y + 8, SettingsStyle.DIM);
-            }
-            ItemStack icon = SettingsStyle.icon(this.g.icon);
-            if (icon != null) {
-                SettingsStyle.item(SettingsScreen.this.mc, icon, x + 12, y + 4);
-            } else {
-                SettingsStyle.swatch(x + 12, y + 4, pageColor(this.g.page.modid));
-            }
-            int tx = x + 32;
-            String name = SettingsStyle.name(this.g);
-            boolean dirty = false;
-            for (Entry e : this.g.all()) {
-                dirty |= SettingsScreen.this.staged.containsKey(e);
-            }
-            if (this.crumb != null) {
-                SettingsScreen.this.fontRenderer.drawString(SettingsStyle.trim(SettingsScreen.this.fontRenderer, this.crumb, left - tx - 4), tx, y + 2, SettingsStyle.DIM);
-                drawName(name, dirty, tx, y + 12, left);
-                return;
-            }
-            drawName(name, dirty, tx, y + 3, left);
-            String desc = SettingsStyle.shortLine(this.g);
-            if (this.g.entries.isEmpty() || SettingsScreen.this.view == View.ALL || alwaysOpen() || SettingsScreen.this.expanded.contains(this.g)) {
-                SettingsScreen.this.fontRenderer.drawString(SettingsStyle.trim(SettingsScreen.this.fontRenderer, desc, left - tx - 4), tx, y + 13, SettingsStyle.MUTED);
-            } else {
-                String more = this.g.entries.size() == 1 ? I18n.format("backportcore.settings.more.one")
-                        : I18n.format("backportcore.settings.more", this.g.entries.size());
-                int mw = SettingsScreen.this.fontRenderer.getStringWidth(more);
-                SettingsScreen.this.fontRenderer.drawString(SettingsStyle.trim(SettingsScreen.this.fontRenderer, desc, left - tx - 10 - mw), tx, y + 13, SettingsStyle.MUTED);
-                SettingsScreen.this.fontRenderer.drawString(more, left - 4 - mw, y + 13, SettingsStyle.DIM);
-            }
-        }
-
-        private void drawName(String name, boolean dirty, int tx, int ty, int left) {
-            String shown = SettingsStyle.trim(SettingsScreen.this.fontRenderer, name, left - tx - 8);
-            SettingsScreen.this.fontRenderer.drawString(shown, tx, ty, SettingsStyle.TEXT);
-            int end = tx + SettingsScreen.this.fontRenderer.getStringWidth(shown);
-            if (dirty) {
-                SettingsScreen.this.fontRenderer.drawString("*", end + 1, ty, SettingsStyle.CHANGED);
-                end += 6;
-            }
-            if (this.g.toggle != null) {
-                badges(this.g.toggle, end + 4, ty, left - 4);
-            }
-        }
-
-        @Override
-        boolean click(int mouseX, int mouseY) {
-            if (super.click(mouseX, mouseY)) {
-                return true;
-            }
-            if (openable()) {
-                if (!SettingsScreen.this.expanded.remove(this.g)) {
-                    SettingsScreen.this.expanded.add(this.g);
-                }
-                rebuild();
-                playClick();
-                return true;
-            }
-            return false;
-        }
-
-        @Override
-        void hover() {
-            if (this.g.toggle != null) {
-                String own = SettingsStyle.description(this.g.toggle);
-                infoFor(this.g.toggle, this.g.toggle.name.equals("enabled") || own.isEmpty() ? SettingsStyle.description(this.g) : own);
-            } else {
-                info(SettingsStyle.description(this.g), SettingsStyle.TEXT);
-            }
-        }
-    }
-
-    /** One setting. */
-    final class EntryRow extends Row {
-        final Entry e;
-        final int indent;
-        final String crumb;
-
-        EntryRow(Entry e, int indent, String crumb) {
-            this.e = e;
-            this.indent = indent;
-            this.crumb = crumb;
-            this.h = crumb != null ? 24 : 22;
-            this.controls.add(control(e));
-            this.controls.add(new ResetControl(e));
-        }
-
-        @Override
-        void draw(int x, int y, int w, int mouseX, int mouseY, boolean hover, float partialTicks) {
-            if (hover) {
-                Gui.drawRect(x + this.indent, y + 1, x + w, y + this.h - 1, SettingsStyle.ROW_HOVER);
-            }
-            if (this.indent > 0) {
-                Gui.drawRect(x + 8, y, x + 9, y + this.h, SettingsStyle.LINE);
-            }
-            int left = placeControls(x, y, w, this.h, mouseX, mouseY, partialTicks);
-            int tx = x + 6 + this.indent;
-            String name = SettingsStyle.name(this.e);
-            int nameY = y + 2;
-            if (this.crumb != null) {
-                SettingsScreen.this.fontRenderer.drawString(SettingsStyle.trim(SettingsScreen.this.fontRenderer, this.crumb, left - tx - 4), tx, y + 2, SettingsStyle.DIM);
-                nameY = y + 12;
-            }
-            String shown = SettingsStyle.trim(SettingsScreen.this.fontRenderer, name, left - tx - 8);
-            boolean locked = lockReason(this.e) != null || offByMaster(this.e);
-            SettingsScreen.this.fontRenderer.drawString(shown, tx, nameY, locked ? SettingsStyle.MUTED : SettingsStyle.TEXT);
-            int end = tx + SettingsScreen.this.fontRenderer.getStringWidth(shown);
-            if (SettingsScreen.this.staged.containsKey(this.e)) {
-                SettingsScreen.this.fontRenderer.drawString("*", end + 1, nameY, SettingsStyle.CHANGED);
-                end += 6;
-            }
-            badges(this.e, end + 4, nameY, left - 4);
-            if (this.crumb == null) {
-                String desc = SettingsStyle.shortLine(this.e);
-                SettingsScreen.this.fontRenderer.drawString(SettingsStyle.trim(SettingsScreen.this.fontRenderer, desc, left - tx - 4), tx, y + 12, SettingsStyle.MUTED);
-            }
-        }
-
-        @Override
-        void hover() {
-            infoFor(this.e, SettingsStyle.description(this.e));
-        }
-    }
-
-    // =========================================================================================================
-    // Controls
-    // =========================================================================================================
-
-    Control control(Entry e) {
-        if (e.bound != null && e.bound.sliderMax() > 0.0D) {
-            return new SliderControl(e, e.bound.sliderStops());
-        }
-        switch (e.type) {
-            case BOOL:
-                return new ToggleControl(e);
-            case ENUM:
-                return new CycleControl(e);
-            case LIST:
-                return new ListControl(e);
-            case INT:
-                if (sliderFits(e)) {
-                    return new SliderControl(e, Integer.parseInt(e.min()), Integer.parseInt(e.max()), 1.0D);
-                }
-                return new FieldControl(e, 70);
-            case DOUBLE:
-                return new FieldControl(e, 70);
-            default:
-                return new FieldControl(e, 110);
-        }
-    }
-
-    /** @return whether an integer's range is small enough for a slider */
-    static boolean sliderFits(Entry e) {
-        try {
-            long min = Long.parseLong(e.min());
-            long max = Long.parseLong(e.max());
-            return max > min && max - min <= 1000;
-        } catch (NumberFormatException | NullPointerException ex) {
-            return false;
-        }
-    }
-
-    abstract class Control {
-        final Entry e;
-        int x;
-        int y;
-        final int w;
-        boolean visible = true;
-
-        Control(Entry e, int w) {
-            this.e = e;
-            this.w = w;
-        }
-
-        boolean inside(int mouseX, int mouseY) {
-            return mouseX >= this.x && mouseX < this.x + this.w && mouseY >= this.y && mouseY < this.y + 20;
-        }
-
-        boolean enabled() {
-            return lockReason(this.e) == null;
-        }
-
-        abstract void draw(int mouseX, int mouseY, float partialTicks);
-
-        abstract void click(int mouseX, int mouseY);
-    }
-
-    /** A control drawn as one of vanilla's buttons. */
-    abstract class ButtonControl extends Control {
-        final GuiButton button;
-
-        ButtonControl(Entry e, int w) {
-            this(e, w, new GuiButton(-1, 0, 0, w, 20, ""));
-        }
-
-        ButtonControl(Entry e, int w, GuiButton button) {
-            super(e, w);
-            this.button = button;
-        }
-
-        abstract String label();
-
-        abstract void press();
-
-        @Override
-        void draw(int mouseX, int mouseY, float partialTicks) {
-            this.button.x = this.x;
-            this.button.y = this.y;
-            this.button.enabled = enabled();
-            this.button.displayString = label();
-            this.button.drawButton(SettingsScreen.this.mc, mouseX, mouseY, partialTicks);
-        }
-
-        @Override
-        void click(int mouseX, int mouseY) {
-            if (enabled()) {
-                this.button.playPressSound(SettingsScreen.this.mc.getSoundHandler());
-                press();
-            }
-        }
-    }
-
-    final class ToggleControl extends ButtonControl {
-        ToggleControl(Entry e) {
-            super(e, 44);
-        }
-
-        @Override
-        String label() {
-            return SettingsStyle.value(this.e, value(this.e));
-        }
-
-        @Override
-        void press() {
-            stage(this.e, new String[]{Boolean.toString(!"true".equals(value(this.e)[0]))});
-            updateButtons();
-        }
-    }
-
-    final class CycleControl extends ButtonControl {
-        CycleControl(Entry e) {
-            super(e, 100);
-        }
-
-        @Override
-        String label() {
-            return SettingsStyle.trim(SettingsScreen.this.fontRenderer, SettingsStyle.value(this.e, value(this.e)), this.w - 8);
-        }
-
-        @Override
-        void press() {
-            String[] values = this.e.validValues();
-            int i = Arrays.asList(values).indexOf(value(this.e)[0]);
-            i = (i + (isShiftKeyDown() ? values.length - 1 : 1)) % values.length;
-            stage(this.e, new String[]{values[i]});
-            updateButtons();
-        }
-    }
-
-    final class ListControl extends ButtonControl {
-        ListControl(Entry e) {
-            super(e, 70);
-        }
-
-        @Override
-        String label() {
-            return I18n.format("backportcore.settings.list.edit", value(this.e).length);
-        }
-
-        @Override
-        void press() {
-            SettingsScreen.this.mc.displayGuiScreen(new ListEditScreen(SettingsScreen.this, this.e, value(this.e), enabled()));
-        }
-
-        @Override
-        void click(int mouseX, int mouseY) {
-            // Opens read-only when locked, so the list can still be read.
-            this.button.playPressSound(SettingsScreen.this.mc.getSoundHandler());
-            press();
-        }
-
-        @Override
-        void draw(int mouseX, int mouseY, float partialTicks) {
-            super.draw(mouseX, mouseY, partialTicks);
-            this.button.enabled = true;
-        }
-    }
-
-    /** "Reset to default", shown only while the value is not the default: Forge's undo arrow, as its config screen draws it. */
-    final class ResetControl extends ButtonControl {
-        ResetControl(Entry e) {
-            super(e, 20, new GuiUnicodeGlyphButton(-1, 0, 0, 20, 20, "",
-                    GuiUtils.UNDO_CHAR, 2.0F));
-        }
-
-        @Override
-        String label() {
-            return "";
-        }
-
-        @Override
-        void draw(int mouseX, int mouseY, float partialTicks) {
-            if (this.e.isDefault(value(this.e)) || !enabled()) {
-                return;
-            }
-            super.draw(mouseX, mouseY, partialTicks);
-            if (inside(mouseX, mouseY)) {
-                info(I18n.format("backportcore.settings.resetOne", SettingsStyle.value(this.e, this.e.defaults())), SettingsStyle.TEXT);
-            }
-        }
-
-        @Override
-        boolean inside(int mouseX, int mouseY) {
-            return !this.e.isDefault(value(this.e)) && enabled() && super.inside(mouseX, mouseY);
-        }
-
-        @Override
-        void press() {
-            stage(this.e, this.e.defaults());
-            rebuildFieldsOf(this.e);
-            updateButtons();
-        }
-    }
-
     /** A text field's text follows a reset. */
     void rebuildFieldsOf(Entry e) {
-        for (Row r : this.rows) {
-            for (Control c : r.controls) {
+        for (SettingsRow r : this.rows) {
+            for (SettingsControl c : r.controls) {
                 if (c instanceof FieldControl && c.e == e) {
                     ((FieldControl) c).field.setText(value(e)[0]);
                 }
-            }
-        }
-    }
-
-    /**
-     * An integer with a small range, or a biome weight in steps, as a vanilla slider. A tick marks vanilla's value.
-     * A value past the end (typed in the file) shows as it is, with the knob at the end, until the slider is moved.
-     */
-    final class SliderControl extends Control {
-        final double min;
-        final double max;
-        final double step;
-        /** The values it stops at, spread evenly along it ({@link com.exiledradio.backportcore.settings.SliderStops}), or null: every step. */
-        final double[] stops;
-        final GuiButton button;
-        boolean drag;
-
-        SliderControl(Entry e, double[] stops) {
-            this(e, stops[0], stops[stops.length - 1], 0.0D, stops);
-        }
-
-        SliderControl(Entry e, double min, double max, double step) {
-            this(e, min, max, step, null);
-        }
-
-        private SliderControl(Entry e, double min, double max, double step, double[] stops) {
-            super(e, 100);
-            this.min = min;
-            this.max = max;
-            this.step = step;
-            this.stops = stops;
-            this.button = new GuiButton(-1, 0, 0, 100, 20, "") {
-                @Override
-                protected int getHoverState(boolean mouseOver) {
-                    return 0;
-                }
-
-                @Override
-                protected void mouseDragged(Minecraft mc, int mouseX, int mouseY) {
-                    if (this.visible) {
-                        if (SliderControl.this.drag) {
-                            setFrom(mouseX);
-                        }
-                        mc.getTextureManager().bindTexture(BUTTON_TEXTURES);
-                        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-                        int knob = this.x + (int) (fraction() * (double) (this.width - 8));
-                        drawTexturedModalRect(knob, this.y, 0, PresentationHooks.sliderHandleRow(this, 66), 4, 20);
-                        drawTexturedModalRect(knob + 4, this.y, 196, PresentationHooks.sliderHandleRow(this, 66), 4, 20);
-                    }
-                }
-
-                @Override
-                public void mouseReleased(int mouseX, int mouseY) {
-                    SliderControl.this.drag = false;
-                }
-            };
-        }
-
-        double current() {
-            try {
-                return Double.parseDouble(value(this.e)[0].trim());
-            } catch (NumberFormatException ex) {
-                return this.min;
-            }
-        }
-
-        double fraction() {
-            return fractionOf(current());
-        }
-
-        /** @return where a value sits along the slider, 0 to 1 */
-        double fractionOf(double v) {
-            if (this.stops != null) {
-                return SliderStops.fraction(this.stops, v);
-            }
-            return MathHelper.clamp((v - this.min) / (this.max - this.min), 0.0D, 1.0D);
-        }
-
-        String text(double v) {
-            return this.e.bound != null ? BiomeWeights.format(v) : Long.toString(Math.round(v));
-        }
-
-        void setFrom(int mouseX) {
-            double f = MathHelper.clamp((double) (mouseX - (this.button.x + 4)) / (double) (this.button.width - 8), 0.0D, 1.0D);
-            double v = this.stops != null ? SliderStops.value(this.stops, f)
-                    : this.min + Math.round(f * (this.max - this.min) / this.step) * this.step;
-            if (v != current()) {
-                stage(this.e, new String[]{text(v)});
-                updateButtons();
-            }
-        }
-
-        @Override
-        void draw(int mouseX, int mouseY, float partialTicks) {
-            this.button.x = this.x;
-            this.button.y = this.y;
-            this.button.enabled = enabled();
-            this.button.displayString = SettingsStyle.value(this.e, value(this.e));
-            this.button.drawButton(SettingsScreen.this.mc, mouseX, mouseY, partialTicks);
-            String mark = this.e.vanilla != null ? this.e.vanilla : this.e.defaults()[0];
-            try {
-                double v = Double.parseDouble(mark.trim());
-                double f = fractionOf(v);
-                int tx = this.x + 4 + (int) (f * (this.w - 8));
-                Gui.drawRect(tx - 1, this.y + 17, tx + 1, this.y + 20, 0xFF000000 | SettingsStyle.CHANGED);
-            } catch (NumberFormatException ignored) {
-            }
-        }
-
-        @Override
-        void click(int mouseX, int mouseY) {
-            if (!enabled()) {
-                return;
-            }
-            this.drag = true;
-            SettingsScreen.this.dragging = this;
-            setFrom(mouseX);
-        }
-    }
-
-    /** A number or a line of text. Red while it is not a value the setting takes. */
-    final class FieldControl extends Control {
-        final GuiTextField field;
-        private boolean valid = true;
-
-        FieldControl(Entry e, int w) {
-            super(e, w);
-            this.field = new GuiTextField(-1, SettingsScreen.this.fontRenderer, 0, 0, w - 2, 18);
-            this.field.setMaxStringLength(e.type == SettingsModel.Type.STRING ? 512 : 32);
-            this.field.setText(value(e)[0]);
-            this.field.setCursorPositionZero();
-        }
-
-        @Override
-        void draw(int mouseX, int mouseY, float partialTicks) {
-            this.field.x = this.x + 1;
-            this.field.y = this.y + 1;
-            this.field.setEnabled(enabled());
-            this.field.setTextColor(!this.valid ? SettingsStyle.ERROR : enabled() ? 0xE0E0E0 : 0x707070);
-            if (!this.field.isFocused() && !this.field.getText().equals(value(this.e)[0]) && this.valid) {
-                this.field.setText(value(this.e)[0]);
-            }
-            this.field.drawTextBox();
-        }
-
-        @Override
-        void click(int mouseX, int mouseY) {
-            // Focus is handled by the screen's click pass.
-        }
-
-        void key(char typedChar, int keyCode) {
-            if (!enabled()) {
-                return;
-            }
-            if (keyCode == Keyboard.KEY_RETURN || keyCode == Keyboard.KEY_TAB) {
-                this.field.setFocused(false);
-                SettingsScreen.this.focused = null;
-                return;
-            }
-            this.field.textboxKeyTyped(typedChar, keyCode);
-            String[] v = {this.field.getText()};
-            this.valid = this.e.check(v) == null;
-            if (this.valid) {
-                stage(this.e, v);
-                updateButtons();
             }
         }
     }
