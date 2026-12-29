@@ -66,7 +66,8 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 /**
- * Game events of what happens to entities and what they use: damage, death, items used and worn, riding, projectiles, spawning. {@link GameEventEmitters} lists them all.
+ * Game events of what happens to entities and what they use: damage, death, items used and worn, riding, projectiles,
+ * spawning. {@link GameEventEmitters} lists them all.
  */
 @Mod.EventBusSubscriber(modid = BackportCore.MOD_ID)
 public final class EntityEmitters {
@@ -223,7 +224,8 @@ public final class EntityEmitters {
                 || event.getEntityBeingMounted() == null) {
             return;
         }
-        GameEventEmitters.emit(world, event.isMounting() ? GameEvent.ENTITY_MOUNT : GameEvent.ENTITY_DISMOUNT, GameEventEmitters.at(event.getEntityBeingMounted()),
+        GameEventEmitters.emit(world, event.isMounting() ? GameEvent.ENTITY_MOUNT : GameEvent.ENTITY_DISMOUNT,
+                GameEventEmitters.at(event.getEntityBeingMounted()),
                 event.getEntityMounting(), null);
     }
 

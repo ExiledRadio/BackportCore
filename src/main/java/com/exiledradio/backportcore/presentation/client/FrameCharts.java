@@ -333,7 +333,7 @@ public final class FrameCharts {
             }
             return (String) profilerName.get(mc);
         } catch (Exception e) {
-            return "root";
+            return "root"; // another mod changed the field: the chart shows the whole tick
         }
     }
 

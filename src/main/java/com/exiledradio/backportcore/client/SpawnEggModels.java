@@ -131,7 +131,7 @@ public final class SpawnEggModels {
         try (IResource ignored = Minecraft.getMinecraft().getResourceManager().getResource(file)) {
             return true;
         } catch (Exception e) {
-            return false;
+            return false; // no such file in the loaded packs
         }
     }
 

@@ -81,7 +81,8 @@ final class JoinLines {
                 String key = json.has("translation_key") ? json.get("translation_key").getAsString() : "block.minecraft.banner." + id.replace(':', '.');
                 String full = key + "." + (dye == EnumDyeColor.SILVER ? "light_gray" : dye.getName());
                 // Its words are in a resource pack: the id says more than the key.
-                out.add(JoinItems.PLAIN + TextFormatting.GRAY + (I18n.canTranslate(full) ? I18n.translateToLocal(full) : words(dye.getName()) + " " + words(id.substring(id.indexOf(':') + 1))));
+                out.add(JoinItems.PLAIN + TextFormatting.GRAY
+                        + (I18n.canTranslate(full) ? I18n.translateToLocal(full) : words(dye.getName()) + " " + words(id.substring(id.indexOf(':') + 1))));
             }
         }
         return out;

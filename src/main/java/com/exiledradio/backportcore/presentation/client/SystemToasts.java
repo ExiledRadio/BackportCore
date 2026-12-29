@@ -36,7 +36,8 @@ import java.util.function.DoubleSupplier;
  * with {@link #addOrUpdate}, which puts new text on the shown toast of that id. A yellow title and white message;
  * from 26.2 ({@link VanillaRevisions#systemToastRewrap}) both split at 200, the toast {@code max(160, widest line) +
  * 30} wide (again at each update) and {@code 20 + (title lines - 1) * 12 + max(message lines, 1) * 12} high; before,
- * one line each and {@code max(160, 30 + widest)} wide, kept from the first text, on the {@code toast/system} sprite (nine-slice, edges 17/30/4/4) when a backport
+ * one line each and {@code max(160, 30 + widest)} wide, kept from the first text, on the {@code toast/system} sprite
+ * (nine-slice, edges 17/30/4/4) when a backport
  * supplies it, else 1.12.2's system toast. Each slides in from the right edge over 600 ms (eased), stays its id's time
  * after its last update (times {@link #notificationTime}) and slides out, with the toast in and out sounds (one sound a
  * frame). Toasts take 32-pixel slots down from the top, five in all ({@code ceil(height / 32)} each); one that does not

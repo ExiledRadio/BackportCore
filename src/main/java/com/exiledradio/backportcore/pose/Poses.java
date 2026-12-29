@@ -321,7 +321,8 @@ public final class Poses {
 
     private static boolean anyRule(EntityPlayer player, int which) {
         for (PoseRules rules : RULES) {
-            if (rules.enabled() && rules.appliesTo(player) && (which == 0 ? rules.isSwimming(player) : which == 1 ? rules.isSpinAttacking(player) : rules.crawls())) {
+            if (rules.enabled() && rules.appliesTo(player)
+                    && (which == 0 ? rules.isSwimming(player) : which == 1 ? rules.isSpinAttacking(player) : rules.crawls())) {
                 return true;
             }
         }

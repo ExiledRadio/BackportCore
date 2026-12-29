@@ -115,8 +115,10 @@ public final class ShaderProgram {
             // not ours
         }
         boolean located = down && GlslDown.located(vertex, fragment);
-        int v = compile(GL20.GL_VERTEX_SHADER, down ? GlslDown.translate(vertex, true, located, defines) : vertex.current(glsl, separate, fixed, defines), errors);
-        int f = v == 0 ? 0 : compile(GL20.GL_FRAGMENT_SHADER, down ? GlslDown.translate(fragment, false, located, defines) : fragment.current(glsl, separate, fixed, defines), errors);
+        int v = compile(GL20.GL_VERTEX_SHADER,
+                down ? GlslDown.translate(vertex, true, located, defines) : vertex.current(glsl, separate, fixed, defines), errors);
+        int f = v == 0 ? 0 : compile(GL20.GL_FRAGMENT_SHADER,
+                down ? GlslDown.translate(fragment, false, located, defines) : fragment.current(glsl, separate, fixed, defines), errors);
         if (f == 0) {
             if (v != 0) {
                 GL20.glDeleteShader(v);

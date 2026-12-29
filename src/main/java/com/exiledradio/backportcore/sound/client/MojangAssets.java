@@ -210,7 +210,7 @@ public final class MojangAssets {
         try {
             return (File) ReflectionHelper.findField(Minecraft.class, "fileAssets", "field_110446_Y").get(Minecraft.getMinecraft());
         } catch (Exception | LinkageError e) {
-            return null;
+            return null; // another mod changed the field: the folder is unknown
         }
     }
 
@@ -254,8 +254,10 @@ public final class MojangAssets {
         order.sort(Comparator.<Row, Boolean>comparing(row -> row.music).thenComparingLong(row -> row.size));
         waiting = Collections.unmodifiableList(order);
         BackportCore.LOGGER.info("Mojang sounds: {} files in the backports' jars, {} on this PC, {} missing ({} MB){}", jars, have, need.size(), megabytes(),
-                need.isEmpty() ? "" : CoreConfig.assets.downloadSounds == CoreConfig.PackResourceMode.OFF ? ". They are not downloaded (assets.downloadSounds is OFF)"
-                        : CoreConfig.assets.downloadSounds == CoreConfig.PackResourceMode.ASK ? ". The player is asked in chat before they are downloaded" : "");
+                need.isEmpty() ? "" : CoreConfig.assets.downloadSounds == CoreConfig.PackResourceMode.OFF
+                ? ". They are not downloaded (assets.downloadSounds is OFF)"
+                        : CoreConfig.assets.downloadSounds == CoreConfig.PackResourceMode.ASK
+                        ? ". The player is asked in chat before they are downloaded" : "");
         if (CoreConfig.assets.downloadSounds == CoreConfig.PackResourceMode.ALWAYS) {
             allow();
         }

@@ -152,7 +152,8 @@ public final class ChatRenderer {
                     double y = -i * lineHeight;
                     Gui.drawRect(-2, (int) (y - lineHeight), width + 4, (int) y, back << 24);
                     GlStateManager.enableBlend();
-                    mc.fontRenderer.drawStringWithShadow(line.getChatComponent().getFormattedText(), 0.0F, (float) (int) (y + textOffset), 0xFFFFFF + (text << 24));
+                    mc.fontRenderer.drawStringWithShadow(line.getChatComponent().getFormattedText(), 0.0F, (float) (int) (y + textOffset),
+                            0xFFFFFF + (text << 24));
                     GlStateManager.disableAlpha();
                     GlStateManager.disableBlend();
                 }

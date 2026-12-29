@@ -71,7 +71,7 @@ final class SectionPalettes {
         } catch (Error e) {
             throw e;
         } catch (Throwable e) {
-            return true;
+            return true; // not readable: the caller asks the blocks themselves
         }
         return true;
     }

@@ -238,6 +238,7 @@ public final class SuppliedBlocksClient {
         try {
             return ModelLoaderRegistry.getModel(id);
         } catch (Exception blockstate) {
+            // The block state has no "inventory" model: most items have a file of their own.
             return ModelLoaderRegistry.getModelOrLogError(new ResourceLocation(id.getNamespace(), "item/" + id.getPath()),
                     "Supplied blocks: no item model for " + id);
         }

@@ -240,7 +240,10 @@ public final class InventoryEffects {
 
     private static Field hasEffects;
 
-    /** {@code InventoryEffectRenderer.hasActivePotionEffects}: drawScreen draws the effects only then (the survival inventory clears it while the recipe book is open). */
+    /**
+     * {@code InventoryEffectRenderer.hasActivePotionEffects}: drawScreen draws the effects only then (the survival
+     * inventory clears it while the recipe book is open).
+     */
     private static boolean drawsEffects(InventoryEffectRenderer gui) {
         try {
             if (hasEffects == null) {
@@ -248,7 +251,7 @@ public final class InventoryEffects {
             }
             return hasEffects.getBoolean(gui);
         } catch (Exception e) {
-            return true;
+            return true; // another mod changed the field: as if there were effects
         }
     }
 

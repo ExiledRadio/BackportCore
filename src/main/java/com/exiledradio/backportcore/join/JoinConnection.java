@@ -479,7 +479,8 @@ final class JoinConnection extends ChannelDuplexHandler {
             hit = null;
         }
         double far = hit == null ? reach : hit.hitVec.distanceTo(eye);
-        for (Entity e : player.world.getEntitiesWithinAABBExcludingEntity(player, player.getEntityBoundingBox().expand(look.x * reach, look.y * reach, look.z * reach).grow(1.0D))) {
+        for (Entity e : player.world.getEntitiesWithinAABBExcludingEntity(player,
+                player.getEntityBoundingBox().expand(look.x * reach, look.y * reach, look.z * reach).grow(1.0D))) {
             RayTraceResult r = e.canBeCollidedWith() ? e.getEntityBoundingBox().grow(e.getCollisionBorderSize()).calculateIntercept(eye, end) : null;
             if (r != null && r.hitVec.distanceTo(eye) < far) {
                 far = r.hitVec.distanceTo(eye);

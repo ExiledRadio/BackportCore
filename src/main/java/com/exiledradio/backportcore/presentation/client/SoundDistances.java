@@ -65,7 +65,7 @@ public final class SoundDistances {
             try {
                 files = rm.getAllResources(new ResourceLocation(domain, "sounds.json"));
             } catch (Exception e) {
-                continue;
+                continue; // this domain has no sounds.json
             }
             for (IResource file : files) {
                 try (Reader r = new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8)) {
@@ -76,6 +76,7 @@ public final class SoundDistances {
                     try {
                         file.close();
                     } catch (Exception ignored) {
+                        // it was read; nothing is lost when closing fails
                     }
                 }
             }

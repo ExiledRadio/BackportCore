@@ -92,7 +92,8 @@ public final class DarkTitleBar {
                 Class<?> video = Class.forName("org.lwjgl.sdl.SDLVideo", true, loader);
                 sdlCurrent = video.getMethod("SDL_GL_GetCurrentWindow");
                 sdlProps = video.getMethod("SDL_GetWindowProperties", long.class);
-                sdlPointer = Class.forName("org.lwjgl.sdl.SDLProperties", true, loader).getMethod("SDL_GetPointerProperty", int.class, CharSequence.class, long.class);
+                sdlPointer = Class.forName("org.lwjgl.sdl.SDLProperties", true, loader).getMethod("SDL_GetPointerProperty", int.class,
+                        CharSequence.class, long.class);
             } catch (ReflectiveOperationException | LinkageError e) {
                 sdlCurrent = null;
             }

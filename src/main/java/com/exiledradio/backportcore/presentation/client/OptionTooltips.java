@@ -77,7 +77,7 @@ public final class OptionTooltips {
                 }
             }
         } catch (Exception e) {
-            return null;
+            return null; // another mod changed the field: no tooltip
         }
         return null;
     }

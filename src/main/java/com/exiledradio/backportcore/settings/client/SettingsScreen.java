@@ -542,9 +542,11 @@ public class SettingsScreen extends GuiScreen {
                         : newer != null ? I18n.format("backportcore.settings.update.short", newer)
                         : installed ? (m != null && !m.version.isEmpty() ? m.version + "  " : "") + modVersion(id)
                         : I18n.format("backportcore.settings.notInstalled");
-                this.fontRenderer.drawString(SettingsStyle.trim(this.fontRenderer, sub, tw), tx, y + 11, newer != null ? SettingsStyle.CHANGED : SettingsStyle.DIM);
+                this.fontRenderer.drawString(SettingsStyle.trim(this.fontRenderer, sub, tw), tx, y + 11,
+                        newer != null ? SettingsStyle.CHANGED : SettingsStyle.DIM);
             } else {
-                this.fontRenderer.drawString(SettingsStyle.trim(this.fontRenderer, name, tw), tx, y + (ih - 8) / 2, installed ? SettingsStyle.TEXT : SettingsStyle.DIM);
+                this.fontRenderer.drawString(SettingsStyle.trim(this.fontRenderer, name, tw), tx, y + (ih - 8) / 2,
+                        installed ? SettingsStyle.TEXT : SettingsStyle.DIM);
             }
             if (hover && !installed) {
                 this.hoverLines.add(I18n.format("backportcore.settings.notInstalled"));
@@ -646,7 +648,8 @@ public class SettingsScreen extends GuiScreen {
         for (int i = 0; i < Math.min(2, this.hoverLines.size()); i++) {
             String line = this.hoverLines.get(i);
             if (i == 1 && this.hoverLines.size() > 2) {
-                line = SettingsStyle.trim(this.fontRenderer, line + " ...", this.mainW - 12 - this.fontRenderer.getStringWidth(I18n.format("backportcore.settings.shiftMore")))
+                line = SettingsStyle.trim(this.fontRenderer, line + " ...",
+                        this.mainW - 12 - this.fontRenderer.getStringWidth(I18n.format("backportcore.settings.shiftMore")))
                         + " " + I18n.format("backportcore.settings.shiftMore");
             }
             this.fontRenderer.drawString(line, this.mainX + 6, y, i == 0 ? this.hoverColor : SettingsStyle.MUTED);

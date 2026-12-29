@@ -130,7 +130,8 @@ abstract class SettingsRow {
             }
         }
         if (this.screen.staged.containsKey(e) && e.waitsForRestart(this.screen.value(e))) {
-            b.append(' ').append(I18n.format(this.screen.serverControlled(e) ? "backportcore.settings.afterServerRestart" : "backportcore.settings.afterRestart"));
+            b.append(' ').append(I18n.format(this.screen.serverControlled(e)
+                    ? "backportcore.settings.afterServerRestart" : "backportcore.settings.afterRestart"));
         }
         this.screen.info(b.toString(), why != null ? SettingsStyle.RESTART : SettingsStyle.TEXT);
     }

@@ -144,7 +144,7 @@ public final class LoadingScreen1205 implements LoadingScreens.Drawer {
             mc.getResourceManager().getResource(MENU_BACKGROUND).close();
             return true;
         } catch (Exception e) {
-            return false;
+            return false; // no such file in the loaded packs
         }
     }
 

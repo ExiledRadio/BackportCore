@@ -47,7 +47,8 @@ public final class GlslSource {
     private static final Pattern VERSION = Pattern.compile("(?m)^[ \\t]*#[ \\t]*version[ \\t]+(\\d+)([^\\r\\n]*)");
     private static final Pattern COMMENT = Pattern.compile("//[^\\r\\n]*|/\\*.*?\\*/", Pattern.DOTALL);
     static final Pattern BLOCK = Pattern.compile("(?:layout\\s*\\([^)]*\\)\\s*)?\\buniform\\s+(\\w+)\\s*\\{([^}]*)\\}\\s*(\\w+)?\\s*(?:\\[[^\\]]*\\])?\\s*;");
-    private static final Pattern MEMBER = Pattern.compile("^(?:layout\\s*\\([^)]*\\)\\s*)?(?:(?:highp|mediump|lowp|row_major|column_major)\\s+)*(\\w+)\\s+(.+)$", Pattern.DOTALL);
+    private static final Pattern MEMBER = Pattern.compile(
+            "^(?:layout\\s*\\([^)]*\\)\\s*)?(?:(?:highp|mediump|lowp|row_major|column_major)\\s+)*(\\w+)\\s+(.+)$", Pattern.DOTALL);
     private static final Pattern PLAIN = Pattern.compile("(?:layout\\s*\\([^)]*\\)\\s*)?\\buniform\\s+(?:(?:highp|mediump|lowp)\\s+)?(\\w+)\\s+([^;{]+);");
 
     public final String text;
@@ -192,7 +193,8 @@ public final class GlslSource {
     }
 
     /**
-     * The shader for a driver that runs its version (1.13 to 1.16's GLSL 1.10 and 1.20 in a compatibility one): 26.3's Vulkan names by GL's, no binding numbers.
+     * The shader for a driver that runs its version (1.13 to 1.16's GLSL 1.10 and 1.20 in a compatibility one): 26.3's
+     * Vulkan names by GL's, no binding numbers.
      *
      * @param max      the newest {@code #version} the driver takes
      * @param separate true when it knows {@code GL_ARB_separate_shader_objects}
@@ -218,7 +220,8 @@ public final class GlslSource {
     }
 
     /** {@code set = 0, binding = 3}: Vulkan's, and GL's only from 4.2; names do it here. */
-    private static final Pattern QUALIFIERS = Pattern.compile("(?:,\\s*)?\\b(?:set|binding)\\s*=\\s*\\d+\\s*,?(?=[^;{}]*\\)\\s*(?:readonly\\s+|writeonly\\s+)?uniform\\b)");
+    private static final Pattern QUALIFIERS = Pattern.compile(
+            "(?:,\\s*)?\\b(?:set|binding)\\s*=\\s*\\d+\\s*,?(?=[^;{}]*\\)\\s*(?:readonly\\s+|writeonly\\s+)?uniform\\b)");
 
     private String profile() {
         Matcher m = VERSION.matcher(this.text);

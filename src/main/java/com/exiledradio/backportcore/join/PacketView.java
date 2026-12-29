@@ -169,7 +169,8 @@ final class PacketView {
             }
             PacketBuffer in = in(p);
             int id = in.readVarInt();
-            List<ByteBuf> out = this.stands.moved(id, in.readDouble(), in.readDouble(), in.readDouble(), false, true, in.readByte(), in.readByte(), in.readBoolean());
+            List<ByteBuf> out = this.stands.moved(id, in.readDouble(), in.readDouble(), in.readDouble(), false, true, in.readByte(), in.readByte(),
+                    in.readBoolean());
             return out == null ? SAME : out;
         }
         if (c == SPacketDestroyEntities.class) {

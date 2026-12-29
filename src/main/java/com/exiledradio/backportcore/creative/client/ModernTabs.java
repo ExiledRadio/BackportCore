@@ -232,7 +232,7 @@ public final class ModernTabs {
             }
             return ours;
         } catch (Exception e) {
-            return false;
+            return false; // no tabs texture that can be read: 1.12.2's width
         }
     }
 

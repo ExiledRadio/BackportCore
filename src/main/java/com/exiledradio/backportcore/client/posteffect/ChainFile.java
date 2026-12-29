@@ -32,7 +32,8 @@ final class ChainFile {
 
     /** The versions packs' shaders are written for, each standing for those up to the next ({@link OwnShaderFiles}). */
     enum Era {
-        V1165("1.16.5", 0), V117("1.17", 7), V1201("1.20.1", 8), V1211("1.21.1", 24), V1214("1.21.4", 35), V1215("1.21.5", 47), V1218("1.21.8", 56), V12110("1.21.10", 65), V12111("1.21.11", 70),
+        V1165("1.16.5", 0), V117("1.17", 7), V1201("1.20.1", 8), V1211("1.21.1", 24), V1214("1.21.4", 35), V1215("1.21.5", 47), V1218("1.21.8", 56),
+        V12110("1.21.10", 65), V12111("1.21.11", 70),
         V261("26.1", 76), V262("26.2", 85), V263("26.3", 89), V264("26.4", 98);
 
         final String folder;
@@ -95,7 +96,8 @@ final class ChainFile {
 
         Blend(JsonObject o) {
             String f = o.has("func") ? o.get("func").getAsString().trim().toLowerCase(Locale.ROOT) : "add";
-            this.equation = "subtract".equals(f) ? GL14.GL_FUNC_SUBTRACT : "reversesubtract".equals(f) || "reverse_subtract".equals(f) ? GL14.GL_FUNC_REVERSE_SUBTRACT
+            this.equation = "subtract".equals(f) ? GL14.GL_FUNC_SUBTRACT : "reversesubtract".equals(f) || "reverse_subtract".equals(f)
+                    ? GL14.GL_FUNC_REVERSE_SUBTRACT
                     : "min".equals(f) ? GL14.GL_MIN : "max".equals(f) ? GL14.GL_MAX : GL14.GL_FUNC_ADD;
             int src = factor(o, "srcrgb", GL11.GL_ONE);
             int dst = factor(o, "dstrgb", GL11.GL_ZERO);

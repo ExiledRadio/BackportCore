@@ -486,7 +486,7 @@ public final class MenuBackground {
             manager.getResource(rl).close();
             return true;
         } catch (Exception e) {
-            return false;
+            return false; // no such file in the loaded packs
         }
     }
 

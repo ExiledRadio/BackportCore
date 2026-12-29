@@ -146,7 +146,7 @@ public final class Look116Client {
             }
             return s.toString();
         } catch (Exception e) {
-            return null;
+            return null; // the server thread changed the world's lists while they were read: no line this frame
         }
     }
 
@@ -225,7 +225,7 @@ public final class Look116Client {
         try {
             return mc.getSaveLoader().getSaveList().isEmpty();
         } catch (Exception e) {
-            return false;
+            return false; // the saves folder cannot be read: the world list opens and says so
         }
     }
 

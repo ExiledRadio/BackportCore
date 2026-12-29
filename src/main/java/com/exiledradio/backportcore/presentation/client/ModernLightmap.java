@@ -47,7 +47,8 @@ import java.lang.reflect.Method;
  * <h2>Forge and other mods</h2>
  * {@code WorldProvider.getLightmapColors} is still called for each cell, where 1.12.2 calls it: after the boss
  * darkening, before the clamp. Wild Update's Darkness computes 1.12.2's lightmap itself before each frame
- * ({@code warden.client.DarknessClient}) and registers itself with {@link Darkness}; while its factor is above 0 this class fills the lightmap first (a render tick
+ * ({@code warden.client.DarknessClient}) and registers itself with {@link Darkness}; while its factor is above 0 this
+ * class fills the lightmap first (a render tick
  * listener at the highest priority), taking 26.3's two Darkness steps from it: the brightness lowered by the factor and
  * the pulse taken off before the clamp, both times Darkness Pulsing. Wild Update then finds nothing to do.
  *
@@ -250,7 +251,7 @@ public final class ModernLightmap {
                 shaderPackLoaded = Class.forName("net.optifine.shaders.Shaders").getField("shaderPackLoaded");
                 optifine = Boolean.TRUE;
             } catch (Throwable t) {
-                optifine = Boolean.FALSE;
+                optifine = Boolean.FALSE; // no OptiFine
             }
             if (optifine) {
                 try {
@@ -310,7 +311,7 @@ public final class ModernLightmap {
                 darknessScale = Class.forName("com.exiledradio.wildupdatebackport.lookfeel.LookAndFeel").getMethod("darknessScale");
                 wildDarkness = Boolean.TRUE;
             } catch (Throwable t) {
-                wildDarkness = Boolean.FALSE;
+                wildDarkness = Boolean.FALSE; // no Wild Update Backport, or one without darkness
             }
         }
         if (!wildDarkness) {
@@ -331,13 +332,13 @@ public final class ModernLightmap {
             try {
                 return MathHelper.clamp(source.scale(), 0.0F, 1.0F);
             } catch (Throwable t) {
-                return 1.0F;
+                return 1.0F; // the mod that gives the darkness failed: vanilla's scale
             }
         }
         try {
             return MathHelper.clamp((Float) darknessScale.invoke(null), 0.0F, 1.0F);
         } catch (Throwable t) {
-            return 1.0F;
+            return 1.0F; // as above
         }
     }
 

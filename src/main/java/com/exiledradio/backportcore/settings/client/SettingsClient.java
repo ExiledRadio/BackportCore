@@ -109,7 +109,8 @@ public final class SettingsClient {
                 return;
             }
             if (applied > 0) {
-                mc.player.sendMessage(new TextComponentTranslation(restart > 0 ? "backportcore.settings.server.savedRestart" : "backportcore.settings.server.saved",
+                mc.player.sendMessage(new TextComponentTranslation(restart > 0
+                        ? "backportcore.settings.server.savedRestart" : "backportcore.settings.server.saved",
                         applied, restart));
             }
             if (rejected > 0) {

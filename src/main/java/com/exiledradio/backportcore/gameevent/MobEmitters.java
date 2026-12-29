@@ -32,7 +32,8 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 /**
- * Game events of what living entities do in their own update: steps, swimming, eggs laid, grass eaten and the like, and landing. {@link GameEventEmitters} lists them all.
+ * Game events of what living entities do in their own update: steps, swimming, eggs laid, grass eaten and the like, and
+ * landing. {@link GameEventEmitters} lists them all.
  */
 @Mod.EventBusSubscriber(modid = BackportCore.MOD_ID)
 public final class MobEmitters {

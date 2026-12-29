@@ -213,7 +213,7 @@ public final class DebugParts {
                 }
             }
         } catch (Exception e) {
-            return null;
+            return null; // the sound thread changed the map while it was read: no line this frame
         }
         String line = String.format(Locale.ROOT, "Sounds: %d/%d + %d/%d", normal, SoundSystemConfig.getNumberNormalChannels(), streaming,
                 SoundSystemConfig.getNumberStreamingChannels());

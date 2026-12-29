@@ -277,7 +277,7 @@ public final class SuppliedTileRenderers {
                     Minecraft.getMinecraft().getResourceManager().getResource(candidate).close();
                     out = candidate;
                 } catch (Exception missing) {
-                    out = SIDE;
+                    out = SIDE; // no such picture: a sherd without a pattern
                 }
             }
             PATTERNS.put(sherd, out);

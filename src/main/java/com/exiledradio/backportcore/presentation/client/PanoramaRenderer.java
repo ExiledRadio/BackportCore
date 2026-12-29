@@ -173,7 +173,7 @@ public final class PanoramaRenderer {
             mc.getResourceManager().getResource(loc).close();
             return true;
         } catch (Exception e) {
-            return false;
+            return false; // no such file in the loaded packs
         }
     }
 

@@ -318,7 +318,7 @@ public final class LocatorBarClient {
             }
             return (Float) fovModifier.invoke(mc.entityRenderer, partialTicks, true);
         } catch (Exception e) {
-            return mc.gameSettings.fovSetting;
+            return mc.gameSettings.fovSetting; // another mod changed the method: the option's own value, without sprinting or water
         }
     }
 

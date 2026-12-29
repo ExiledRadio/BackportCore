@@ -52,7 +52,7 @@ public final class ModernWater {
         try (IResource r = manager.getResource(new ResourceLocation("textures/blocks/water_still.png"))) {
             active = ModernPacks.viewNamed(r.getResourcePackName()) != null;
         } catch (Exception e) {
-            active = false;
+            active = false; // no water texture at all: not a modern view's
         }
         if (active != was) {
             BackportCore.LOGGER.info("Modern resource packs: water {} by today's biome colors.", active ? "tinted" : "no longer tinted");

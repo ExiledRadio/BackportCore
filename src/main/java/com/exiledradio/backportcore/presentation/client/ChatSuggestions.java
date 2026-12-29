@@ -271,7 +271,7 @@ public final class ChatSuggestions {
             Object v = defaultText.get(gui);
             return v instanceof String ? (String) v : "";
         } catch (Exception e) {
-            return "";
+            return ""; // another mod changed the field: as if the chat opened empty
         }
     }
 
@@ -279,7 +279,7 @@ public final class ChatSuggestions {
         try {
             return lineScroll.getInt(f);
         } catch (Exception e) {
-            return 0;
+            return 0; // another mod changed the field: as if the text were not scrolled
         }
     }
 

@@ -379,7 +379,7 @@ public final class ModernClouds {
                 shaderPackLoaded = Class.forName("net.optifine.shaders.Shaders").getField("shaderPackLoaded");
                 optifineShaders = Boolean.TRUE;
             } catch (Throwable t) {
-                optifineShaders = Boolean.FALSE;
+                optifineShaders = Boolean.FALSE; // no OptiFine
             }
         }
         if (!optifineShaders) {
@@ -388,7 +388,7 @@ public final class ModernClouds {
         try {
             return shaderPackLoaded.getBoolean(null);
         } catch (Exception e) {
-            return false;
+            return false; // an OptiFine without the field's old type: as if no shader pack were on
         }
     }
 

@@ -208,6 +208,7 @@ public final class Look264Client {
                 }
             }
         } catch (IllegalAccessException ignored) {
+            // cannot happen, the fields were made accessible; the tab would go without its tooltip
         }
     }
 

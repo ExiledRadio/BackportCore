@@ -91,7 +91,7 @@ public final class RecipeBookLook {
             }
             return (GuiTextField) searchBar.get(book);
         } catch (Exception e) {
-            return null;
+            return null; // another mod changed the field: 1.12.2's look stays
         }
     }
 

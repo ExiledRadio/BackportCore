@@ -22,4 +22,12 @@ public final class ResourceIds {
         }
         return new ResourceLocation(colon == 0 ? "minecraft" : s.substring(0, colon), s.substring(colon + 1));
     }
+
+    /**
+     * The id with its namespace written out: {@code stone} becomes {@code minecraft:stone}, and an id with a colon anywhere
+     * stays as it is.
+     */
+    public static String full(String id) {
+        return id.indexOf(':') < 0 ? "minecraft:" + id : id;
+    }
 }

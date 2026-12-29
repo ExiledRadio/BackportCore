@@ -37,7 +37,8 @@ final class PackModelFiles {
             try {
                 return pack.json(f).getAsJsonObject();
             } catch (IOException | RuntimeException e) {
-                BackportCore.LOGGER.warn("Modern resource packs: {} has an item model definition 1.12.2 cannot read ({}): {}", pack.getPackName(), f, e.toString());
+                BackportCore.LOGGER.warn("Modern resource packs: {} has an item model definition 1.12.2 cannot read ({}): {}", pack.getPackName(), f,
+                        e.toString());
             }
         }
         return ModernItemModels.vanilla(id);

@@ -51,7 +51,8 @@ import java.lang.reflect.Method;
  * outside the build height, the player a spectator or dead, or the section is still unbuilt 2 seconds after the
  * chunks came in ({@link #SECTION_GRACE_MS}: a renderer that builds nothing behind a screen);</li>
  * <li>or nothing has moved for 60 seconds ({@link #STALL_TIMEOUT_MS}: no new chunk of the 7 by 7 on the client and
- * none loaded on the server), or for 10 with the ground around the player there ({@link #NEAR_STALL_MS}), or 10 minutes have passed since the join ({@link #MAX_WAIT_MS}), whatever else;</li>
+ * none loaded on the server), or for 10 with the ground around the player there ({@link #NEAR_STALL_MS}), or 10 minutes
+ * have passed since the join ({@link #MAX_WAIT_MS}), whatever else;</li>
  * <li>then 500 ms more ({@code LEVEL_LOAD_CLOSE_DELAY_MS}, as {@code doWorldLoad} makes its tracker).</li>
  * </ul>
  *

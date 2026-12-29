@@ -183,7 +183,7 @@ public final class CoreShaders {
             try {
                 shaderPack = Class.forName("net.optifine.shaders.Shaders").getField("shaderPackLoaded");
             } catch (Throwable t) {
-                shaderPack = null;
+                shaderPack = null; // no OptiFine
             }
         }
         try {
@@ -507,8 +507,10 @@ public final class CoreShaders {
                     return null;
                 }
                 return GL11.glIsEnabled(GL11.GL_BLEND)
-                        ? program("translucent entities", model, "ALPHA_CUTOUT 0.1", "entity", "rendertype_entity_translucent", "rendertype_entity_translucent_cull")
-                        : program("entities", model, "ALPHA_CUTOUT 0.1", "entity", "rendertype_entity_cutout_no_cull", "rendertype_entity_cutout", "rendertype_entity_solid");
+                        ? program("translucent entities", model, "ALPHA_CUTOUT 0.1", "entity", "rendertype_entity_translucent",
+                                "rendertype_entity_translucent_cull")
+                        : program("entities", model, "ALPHA_CUTOUT 0.1", "entity", "rendertype_entity_cutout_no_cull", "rendertype_entity_cutout",
+                                "rendertype_entity_solid");
             default:
                 return null;
         }

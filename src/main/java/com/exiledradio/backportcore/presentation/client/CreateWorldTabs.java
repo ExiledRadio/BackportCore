@@ -519,7 +519,8 @@ public final class CreateWorldTabs {
         button(btnGameMode, gui).displayString = label("selectWorld.gameMode") + ": " + I18n.format("selectWorld.gameMode." + get(gameMode, gui));
         st.difficultyButton.displayString = label("options.difficulty") + ": "
                 + I18n.format((isHardcore ? EnumDifficulty.HARD : st.difficulty).getTranslationKey());
-        button(btnAllowCommands, gui).displayString = label(VanillaRevisions.allowCommandsWording() ? "selectWorld.allowCommands.new" : "selectWorld.allowCommands")
+        button(btnAllowCommands, gui).displayString = label(VanillaRevisions.allowCommandsWording()
+                ? "selectWorld.allowCommands.new" : "selectWorld.allowCommands")
                 + ": " + onOff(bool(allowCheats, gui) && !isHardcore);
         button(btnMapType, gui).displayString = label("selectWorld.mapType") + ": " + I18n.format(worldType(gui).getTranslationKey());
         button(btnCustomizeType, gui).displayString = I18n.format("selectWorld.customizeType");

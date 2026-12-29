@@ -234,7 +234,8 @@ public final class MultiplayerWarningScreen extends GuiScreen {
                 GlStateManager.enableBlend();
                 if (Presentation.isAtLeast(LookArea.MENUS, "1.16")) {
                     // 1.16's 64 by 64 texture: a hovered column beside the plain one.
-                    Gui.drawModalRectWithCustomSizedTexture(this.x, this.y, this.hovered ? 20.0F : 0.0F, this.selected ? 20.0F : 0.0F, 20, this.height, 64.0F, 64.0F);
+                    Gui.drawModalRectWithCustomSizedTexture(this.x, this.y, this.hovered ? 20.0F : 0.0F, this.selected ? 20.0F : 0.0F, 20,
+                            this.height, 64.0F, 64.0F);
                 } else {
                     // 1.15.2's 32 by 64 texture: plain and ticked, no hovered look.
                     Gui.drawModalRectWithCustomSizedTexture(this.x, this.y, 0.0F, this.selected ? 20.0F : 0.0F, 20, this.height, 32.0F, 64.0F);
