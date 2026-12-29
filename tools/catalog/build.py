@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""build.py - Backport Core's modern block and item catalog (docs/PLAN_DATA_PACKS.md, Phase C).
+"""build.py - Backport Core's modern block and item catalog (catalog/Catalog).
 
 Never edit the generated files by hand; rerun this tool.
 
@@ -9,8 +9,9 @@ Never edit the generated files by hand; rerun this tool.
     python -I tools/catalog/build.py check      compare the catalog with Core's older tables (no writing)
     python -I tools/catalog/build.py all        the four in order
 
-Options: --cache G:/MCDownloads/catalog (jars and reports), --family <folder of the family's release jars>
-(owners; default the Backport264Test instance's mods folder), --javap <javap.exe>.
+Options: --cache <folder> (jars and reports; default "catalog" in MC_JARS), --family <folder of the family's release
+jars> (who owns a block; needed by build and all), --javap <javap of a JDK 25> (default from JAVA_25).
+Environment: MC_JARS, JAVA_8, JAVA_17, JAVA_21, JAVA_25 (tools/minecraft_files.py).
 
 Sources:
   * versions: one server jar per release that starts a data pack format or a content drop (VERSIONS below), from
@@ -39,6 +40,9 @@ import urllib.request
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+import minecraft_files  # noqa: E402
+
 ROOT = os.path.dirname(os.path.dirname(HERE))
 RES = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'backportcore')
 OUT = os.path.join(RES, 'catalog')
@@ -64,11 +68,7 @@ RENAMES = [
 # Old ids a later version gave to something else: 1.14's stone_slab is the plain stone slab.
 REUSED = {'stone_slab'}
 
-FAMILY_DEFAULT = 'E:/MinecraftInstances/Backport264Test/minecraft/mods'
-JDKS = [((1, 0), 'C:/Program Files/Java/jdk-1.8/bin/java.exe'),
-        ((1, 17), 'C:/Program Files/Java/jdk-17/bin/java.exe'),
-        ((1, 20, 5), 'C:/Program Files/Java/jdk-21.0.11/bin/java.exe'),
-        ((26,), 'C:/Program Files/Java/jdk-25.0.3/bin/java.exe')]
+JDKS = [((1, 0), 8), ((1, 17), 17), ((1, 20, 5), 21), ((26,), 25)]  # the Java each version's data generator needs
 
 
 def vkey(v):
@@ -76,15 +76,15 @@ def vkey(v):
 
 
 def java_for(v):
-    exe = None
-    for since, path in JDKS:
-        if vkey(v) >= since:
-            exe = path
-    return exe
+    return minecraft_files.java([jdk for since, jdk in JDKS if vkey(v) >= since][-1])
 
 
 def arg(a, k, d=None):
     return a[a.index(k) + 1] if k in a else d
+
+
+def cache_folder(a):
+    return arg(a, '--cache') or os.path.join(minecraft_files.jars(), 'catalog')
 
 
 # ---- fetch
@@ -233,8 +233,7 @@ def class_strings(data):
 
 def legacy_names():
     """Block and item registry names 1.12.2 has: the string constants of its Block and Item classes."""
-    path = 'G:/MCDownloads/minecraft-1.12.2-gen/server.jar'
-    z = zipfile.ZipFile(path)
+    z = zipfile.ZipFile(minecraft_files.jar('1.12.2', 'server'))
     names = set()
     for cls in ('aow.class', 'ain.class'):
         names |= {s for s in class_strings(z.read(cls)) if s.replace('_', '').isalpha() and s == s.lower()}
@@ -396,8 +395,7 @@ def span(present):
 def build(cache, family_dir, javap):
     vs = load_versions(cache)
     newest = VERSIONS[-1]
-    client = os.path.join('G:/MCDownloads', 'minecraft-' + newest, 'client.jar')
-    phys, gen = physical(client, javap)
+    phys, gen = physical(minecraft_files.jar(newest), javap)
     owners = family(family_dir, gen)
     sup = supplied()
     for b, row in sup.items():
@@ -555,21 +553,22 @@ def renamed_forward(name):
 
 if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('build', 'check', 'all'):
     a = sys.argv[1:]
-    c = arg(a, '--cache', 'G:/MCDownloads/catalog')
+    c = cache_folder(a)
     if a[0] == 'all':
         fetch(c)
         reports(c)
     if a[0] in ('build', 'all'):
         if os.path.isfile(os.path.join(HERE, 'diff.txt')):
             os.remove(os.path.join(HERE, 'diff.txt'))
-        build(c, arg(a, '--family', FAMILY_DEFAULT), arg(a, '--javap', 'C:/Program Files/Java/jdk-25.0.3/bin/javap.exe'))
+        build(c, arg(a, '--family') or sys.exit('Name the folder with the backports\' jars: --family <folder>'),
+              arg(a, '--javap') or minecraft_files.java(25, 'javap'))
     check()
     sys.exit(0)
 
 
 if __name__ == '__main__' and len(sys.argv) > 1 and sys.argv[1] in ('fetch', 'reports'):
     a = sys.argv[1:]
-    c = arg(a, '--cache', 'G:/MCDownloads/catalog')
+    c = cache_folder(a)
     if a[0] == 'fetch':
         fetch(c)
     else:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 build_langs.py - writes a 1.12.2 mod's lang files in the backport family's eighteen languages
-(Rule 4 of docs/BACKPORT_FAMILY_PLAN.md) and checks them against en_us.lang.
+and checks them against en_us.lang.
 
 Standard library only. The same file is copied into every backport; everything specific to a
 mod lives in tools/lang/langs.json next to it, so copy this script unchanged.
@@ -40,7 +40,8 @@ langs.json:
     "config_classes": ["src/main/java/.../ModConfig.java"],   # optional
     "ours_prefixes": ["config.", "commands.", "gui.", "jei.", "itemGroup."],  # optional
     "banned_words": ["Some Other Mod"],        # optional: text no lang file may contain
-    "cache": "G:/MojangLang"                   # optional; env BACKPORT_LANG_CACHE overrides
+    "cache": "<folder>"                        # optional; default MojangLang in the home folder,
+                                               # env BACKPORT_LANG_CACHE overrides
   }
 
 COMMANDS (run from anywhere; use python -I)
@@ -85,7 +86,7 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 ROOT = SCRIPT_DIR.parent.parent
 
-# The family's languages (Rule 4). Codes are 1.12.2's lowercase file names.
+# The family's languages. Codes are 1.12.2's lowercase file names.
 LANGUAGES = [
     "es_es", "es_mx", "pt_br", "fr_fr", "de_de", "ru_ru", "zh_cn",          # tier 1
     "ja_jp", "ko_kr", "it_it", "pl_pl", "tr_tr", "uk_ua", "zh_tw", "nl_nl",  # tier 2

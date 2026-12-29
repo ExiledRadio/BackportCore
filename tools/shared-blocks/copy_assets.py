@@ -1,4 +1,4 @@
-"""Copies the shared blocks' assets into Backport Core (docs/SHARED_BLOCKS.md).
+"""Copies the shared blocks' assets into Backport Core (shared/SharedBlocks).
 
 The blocks are Village & Pillage's (stripped logs and wood, the five woods' trapdoors, buttons and pressure plates,
 blue ice) and Update Aquatic's (sea pickle), so their blockstates, models and textures come from those repositories,
