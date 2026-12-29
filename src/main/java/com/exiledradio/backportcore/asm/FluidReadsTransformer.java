@@ -12,8 +12,8 @@ import org.objectweb.asm.tree.VarInsnNode;
 /**
  * Patch P211: a chunk's fluids can be read while another thread empties them. Fluidlogged API 3.3.3's {@code
  * FluidStateCapabilityVanilla} checks a position, then reads it; when the chunk's last waterlogged block goes in
- * between, the client crashed building the chunk's picture ("Tesselating block in world"). Both reads become {@code
- * waterlog.fluidlogged.FluidReads}. Writes are left alone.
+ * between, the client crashed building the chunk's picture ("Tesselating block in world"). Its
+ * {@code hasFluidState} and {@code getFluidState} now read through {@code waterlog.fluidlogged.FluidReads}. Writes are left alone.
  */
 public final class FluidReadsTransformer implements IClassTransformer {
 

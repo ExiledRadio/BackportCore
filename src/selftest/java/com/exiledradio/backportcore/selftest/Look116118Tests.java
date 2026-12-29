@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.selftest;
 
-import com.exiledradio.backportcore.asm.DistortionTransformer;
+import com.exiledradio.backportcore.asm.EntityDistanceTransformer;
+import com.exiledradio.backportcore.asm.PortalWobbleTransformer;
 import com.exiledradio.backportcore.presentation.Contribution;
 import com.exiledradio.backportcore.presentation.GameVersion;
 import com.exiledradio.backportcore.presentation.Presentation;
@@ -205,7 +206,7 @@ final class Look116118Tests {
             try {
                 for (String[] t : targets) {
                     byte[] dev = readAll(Look116118Tests.class.getResourceAsStream("/" + t[0].replace('.', '/') + ".class"));
-                    verify("dev " + t[0], dev == null ? null : DistortionTransformer.patchForTest(t[0], dev), t);
+                    verify("dev " + t[0], dev == null ? null : patch(t[1], dev), t);
                 }
                 File srg = new File(SRG_JAR);
                 if (!check("look: Forge's SRG jar is in the Gradle cache", srg.isFile(), srg)) {
@@ -215,13 +216,17 @@ final class Look116118Tests {
                     for (String[] t : targets) {
                         ZipEntry entry = zip.getEntry(t[0].replace('.', '/') + ".class");
                         byte[] bytes = entry == null ? null : readAll(zip.getInputStream(entry));
-                        verify("SRG " + t[0], bytes == null ? null : DistortionTransformer.patchForTest(t[0], bytes), t);
+                        verify("SRG " + t[0], bytes == null ? null : patch(t[1], bytes), t);
                     }
                 }
             } catch (IOException e) {
                 check("look: P70/P71 classes read", false, e);
             }
         });
+    }
+
+    private static byte[] patch(String hook, byte[] bytes) {
+        return "portalWobble".equals(hook) ? PortalWobbleTransformer.patchForTest(bytes) : EntityDistanceTransformer.patchForTest(bytes);
     }
 
     private static void verify(String what, byte[] patched, String[] t) {

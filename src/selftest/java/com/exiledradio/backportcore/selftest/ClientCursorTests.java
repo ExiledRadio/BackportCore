@@ -48,8 +48,8 @@ final class ClientCursorTests {
         for (String p : new String[] {"P92", "P92-text", "P92-list"}) {
             check("cursor: " + p + " applied", "applied".equals(Asm.state(p)), Asm.state(p));
         }
-        check("cursor: P92 hooked drawButton in more classes than GuiButton (overrides)", CursorShapesTransformer.buttonClasses > 1,
-                CursorShapesTransformer.buttonClasses);
+        check("cursor: P92 hooked drawButton in more classes than GuiButton (overrides)", CursorShapesTransformer.buttonClasses() > 1,
+                CursorShapesTransformer.buttonClasses());
 
         // The option: 1.21.9's Allow Cursor Changes, Mouse Settings, on by default; off below 1.21.9 (the suite's 1.16).
         check("cursor: Allow Cursor Changes is 1.21.9's, in Mouse Settings, on by default",

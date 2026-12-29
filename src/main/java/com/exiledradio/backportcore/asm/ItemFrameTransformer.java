@@ -27,14 +27,15 @@ import java.util.List;
  *   <li>{@code RenderItemFrame.doRender}: an invisible frame draws its item only.</li>
  * </ul>
  */
-public final class HangingTransformer implements IClassTransformer {
+public final class ItemFrameTransformer implements IClassTransformer {
 
     static final String PATCH = "P191";
     private static final String HOOKS = "com/exiledradio/backportcore/entity/HangingRules";
     private static final String CLIENT = "com/exiledradio/backportcore/entity/client/InvisibleFrames";
     private static final String FRAME = "Lnet/minecraft/entity/item/EntityItemFrame;";
     private static final String TAG = "Lnet/minecraft/nbt/NBTTagCompound;";
-    private static final String NEAR = "(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/AxisAlignedBB;Lcom/google/common/base/Predicate;)Ljava/util/List;";
+    private static final String NEAR = "(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/AxisAlignedBB;"
+            + "Lcom/google/common/base/Predicate;)Ljava/util/List;";
     private static final String DRAW = "(Lnet/minecraft/client/renderer/block/model/IBakedModel;FFFF)V";
 
     @Override

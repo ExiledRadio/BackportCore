@@ -61,8 +61,9 @@ public final class LightTakeover {
             }
             // Only for a config one of the mod jars holds: loading mixin's classes here, before MixinTweaker has set
             // mixin up, is the likely cause of a silent exit on a launcher that loads mixin on two class loaders
-            // (1.9.0, GravitLauncher). With neither mod installed nothing of mixin is loaded at all. The mods folders are looked through by file, since the jars
-            // join the class path one by one, in no set order, and a jar after this one is not there yet.
+            // (1.9.0, GravitLauncher). With neither mod installed nothing of mixin is loaded at all. The mods folders are
+            // looked through by file, since the jars join the class path one by one, in no set order, and a jar after
+            // this one is not there yet.
             List<String> found = installedConfigs(new String[] {"mixins.alfheim.json", PHOSPHOR});
             LEFT_ON.addAll(found);
             for (String config : found) {

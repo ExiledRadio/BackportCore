@@ -16,7 +16,8 @@ import org.objectweb.asm.tree.VarInsnNode;
  * Patch P437: Mo' Bends poses every player itself, and knows nothing of the swimming pose: a swimmer (0.6 tall) counts as
  * under water only with water two blocks above their feet, so near the surface it drew them standing, treading water, far
  * out of their own box; a crawler it drew walking. A player Core has in such a pose is left to Core for that draw
- * ({@code pose.client.MoBendsPoses}); all else stays Mo' Bends'.
+ * ({@code pose.client.MoBendsPoses}, asked at the head of its {@code EntityRenderHandler.beforeLivingRender}); all else
+ * stays Mo' Bends'.
  */
 public final class MoBendsPosesTransformer implements IClassTransformer {
 

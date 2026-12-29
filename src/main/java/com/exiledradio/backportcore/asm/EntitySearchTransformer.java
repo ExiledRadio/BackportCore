@@ -9,8 +9,12 @@ import org.objectweb.asm.tree.VarInsnNode;
 
 import net.minecraft.launchwrapper.IClassTransformer;
 
-/** Patch P336: entity searches in a box wider than anything loaded look only where entities are. See {@code EntityBoxes}. */
-public final class EntityBoxTransformer implements IClassTransformer {
+/**
+ * Patch P336 (docs/PATCHES.md): entity searches in a box wider than anything loaded look only where entities are.
+ * {@code World.getEntitiesInAABBexcluding} and {@code getEntitiesWithinAABB} start with
+ * {@code box = entity.EntityBoxes.reach(this, box)}.
+ */
+public final class EntitySearchTransformer implements IClassTransformer {
 
     static final String PATCH = "P336";
     private static final String WHAT = "entity searches in huge boxes (World.getEntitiesInAABBexcluding, getEntitiesWithinAABB)";

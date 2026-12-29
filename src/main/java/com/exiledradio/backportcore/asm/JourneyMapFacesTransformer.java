@@ -11,7 +11,8 @@ import org.objectweb.asm.tree.MethodNode;
  * the family's renderers gave it none: Game Drops Backport's stand-in for the animals with newer babies has no model
  * (blank pins, and errors in the log for horses), and where the family draws with another model or texture than the
  * renderer in the map says (the newer horses, villagers, wolves, mooshrooms) it cut scraps or nothing. JourneyMap is
- * given the renderer that has the face ({@code horse.client.MapFaces}).
+ * given the renderer that has the face: in its {@code MobIconCache} and {@code EntityHelper}, each
+ * {@code RenderManager.getEntityRenderObject(entity)} call becomes one of {@code horse.client.MapFaces}.
  */
 public final class JourneyMapFacesTransformer implements IClassTransformer {
 

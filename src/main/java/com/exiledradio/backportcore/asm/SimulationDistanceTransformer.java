@@ -29,7 +29,7 @@ import java.util.List;
  * </ul>
  * Every change keeps the stack as it was and adds no branch, so the frames stay valid.
  */
-public final class SimulationTransformer implements IClassTransformer {
+public final class SimulationDistanceTransformer implements IClassTransformer {
 
     static final String PATCH = "P46";
     private static final String WHAT = "simulation distance (World and WorldServer ticking)";

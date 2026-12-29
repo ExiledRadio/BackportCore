@@ -20,7 +20,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * </ul>
  * Each hook runs 1.12.2's own code line for line until then. The new bodies are straight-line.
  */
-public final class LayerRulesTransformer implements IClassTransformer {
+public final class BiomeNeighborsTransformer implements IClassTransformer {
 
     static final String SIMILAR = "P10";
     static final String NEIGHBORS = "P11";

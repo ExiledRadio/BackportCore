@@ -8,7 +8,8 @@ import net.minecraft.nbt.NBTTagList;
 import net.minecraftforge.common.util.Constants;
 
 /**
- * What patches P73 to P76 ({@code docs/PATCHES.md}, {@code asm/LookVersionsTransformer}) call. All four patch client
+ * What patches P73 to P76 ({@code docs/PATCHES.md}, {@code asm/DamageTiltTransformer}, {@code GlintTransformer} and
+ * {@code PickBlockTransformer}) call. All four patch client
  * code, but the descriptors name only primitives and {@code ItemStack}, so this class loads anywhere (the server
  * self-test checks the values). Each hook returns vanilla 1.12.2's value while its piece does not show: the option
  * before 1.19.4 (or with the options' part of the look off), the picked block before 1.20.5.

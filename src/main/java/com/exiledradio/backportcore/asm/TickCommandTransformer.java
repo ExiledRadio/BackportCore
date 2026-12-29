@@ -35,7 +35,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * frame at the method's head, where the locals are exactly the parameters. Every class here is patched by Forge,
  * so the game runs javac-built bytes.
  */
-public final class TickTransformer implements IClassTransformer {
+public final class TickCommandTransformer implements IClassTransformer {
 
     static final String LOOP = "P38";
     static final String OVERLOAD = "P38b";
@@ -222,8 +222,10 @@ public final class TickTransformer implements IClassTransformer {
             Asm.skipped(CLIENT, CLIENT_WHAT, "unexpected shape (" + total.size() + "/" + day.size() + " time setters in WorldClient.tick)");
             return bytes;
         }
-        tick.instructions.set(total.get(0), new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_HOOKS, "setTotalWorldTime", "(Lnet/minecraft/world/World;J)V", false));
-        tick.instructions.set(day.get(0), new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_HOOKS, "setWorldTime", "(Lnet/minecraft/world/World;J)V", false));
+        tick.instructions.set(total.get(0), new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_HOOKS, "setTotalWorldTime",
+                "(Lnet/minecraft/world/World;J)V", false));
+        tick.instructions.set(day.get(0), new MethodInsnNode(Opcodes.INVOKESTATIC, CLIENT_HOOKS, "setWorldTime",
+                "(Lnet/minecraft/world/World;J)V", false));
         done(CLIENT, CLIENT_WHAT, WORLD_CLIENT, CLIENT_CLASSES);
         return Asm.write(node);
     }

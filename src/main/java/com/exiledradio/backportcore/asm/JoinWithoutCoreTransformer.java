@@ -23,7 +23,7 @@ import org.objectweb.asm.tree.VarInsnNode;
  * {@code ClientViews.handshake(registries, ctx)}.</li>
  * </ul>
  */
-public final class JoinTransformer implements IClassTransformer {
+public final class JoinWithoutCoreTransformer implements IClassTransformer {
 
     private static final String HOOKS = "com/exiledradio/backportcore/join/JoinHooks";
     private static final String VIEWS = "com/exiledradio/backportcore/join/ClientViews";
@@ -81,9 +81,9 @@ public final class JoinTransformer implements IClassTransformer {
         for (MethodNode m : node.methods) {
             if ("handleServerHandshake".equals(m.name)) {
                 for (AbstractInsnNode i : m.instructions.toArray()) {
-                    if (i instanceof LdcInsnNode && ((LdcInsnNode) i).cst instanceof String
-                            && ((String) ((LdcInsnNode) i).cst).startsWith("This server has mods that require") && !((String) ((LdcInsnNode) i).cst).contains("{}")) {
-                        m.instructions.insert(i, new MethodInsnNode(Opcodes.INVOKESTATIC, REFUSALS, "vanilla", "(Ljava/lang/String;)Ljava/lang/String;", false));
+                    if (i instanceof LdcInsnNode && isRefusal(((LdcInsnNode) i).cst)) {
+                        m.instructions.insert(i, new MethodInsnNode(Opcodes.INVOKESTATIC, REFUSALS, "vanilla",
+                                "(Ljava/lang/String;)Ljava/lang/String;", false));
                         done++;
                     }
                 }
@@ -95,6 +95,12 @@ public final class JoinTransformer implements IClassTransformer {
         }
         Asm.applied("P202-vanilla", what);
         return Asm.write(node);
+    }
+
+    /** Forge's refusal without a list of mods; the one with {@code {}} is for the log. */
+    private static boolean isRefusal(Object constant) {
+        return constant instanceof String && ((String) constant).startsWith("This server has mods that require")
+                && !((String) constant).contains("{}");
     }
 
     private static byte[] moddedRefusal(byte[] bytes) {

@@ -36,6 +36,7 @@ public final class LightEngineTransformer implements IClassTransformer {
     private static final String HOOKS = "com/exiledradio/backportcore/light/LightEngine";
     private static final String WORLD = "net/minecraft/world/World";
     private static final String CHUNK = "net/minecraft/world/chunk/Chunk";
+    private static final String STORAGE = "net/minecraft/world/chunk/storage/ExtendedBlockStorage";
     private static final String TYPE = "net/minecraft/world/EnumSkyBlock";
     private static final String POS = "net/minecraft/util/math/BlockPos";
 
@@ -104,8 +105,19 @@ public final class LightEngineTransformer implements IClassTransformer {
             m.instructions.insert(call(0, "read", "(L" + CHUNK + ";)V"));
         }
         Asm.applied(PATCH, what);
-        // Mode B (Multi-Core's light thread): a mod's own light write waits for the thread's batch, and population
-        // (which reads light) waits until the light is final.
+        threadWaits(node);
+        population(node);
+        skyColumns(node);
+        wholeMaps(node);
+        newSections(node);
+        return Asm.write(node);
+    }
+
+    /**
+     * Mode B (Multi-Core's light thread): a mod's own light write waits for the thread's batch, and population
+     * (which reads light) waits until the light is final.
+     */
+    private static void threadWaits(ClassNode node) {
         MethodNode direct = Asm.method(node, "setLightFor", "func_177431_a", "(L" + TYPE + ";L" + POS + ";I)V");
         MethodNode populate = Asm.method(node, "populate", "func_186034_a", "(Lnet/minecraft/world/gen/IChunkGenerator;)V");
         if (direct == null || populate == null) {
@@ -116,9 +128,14 @@ public final class LightEngineTransformer implements IClassTransformer {
             populate.instructions.insert(call(0, "populate", "(L" + CHUNK + ";)V"));
             Asm.applied(PATCH, "light thread waits (Chunk.setLightFor, populate)");
         }
-        // A chunk's light population (vanilla walks every column's open blocks and emitters, checking each, and
-        // walks again every tick until its neighbors are loaded): the engine queues the chunk's sky gaps and light
-        // sources once instead.
+    }
+
+    /**
+     * A chunk's light population (vanilla walks every column's open blocks and emitters, checking each, and
+     * walks again every tick until its neighbors are loaded): the engine queues the chunk's sky gaps and light
+     * sources once instead.
+     */
+    private static void population(ClassNode node) {
         String popWhat = "light engine chunk light population (Chunk.checkLight)";
         MethodNode pop = Asm.method(node, "checkLight", "func_150809_p", "()V");
         if (pop == null) {
@@ -135,19 +152,23 @@ public final class LightEngineTransformer implements IClassTransformer {
                 Asm.skipped(PATCH, popWhat, "checkLight starts on a frame");
             }
         }
-        // relightBlock writes a column's sky light straight down, by itself, when the height map moves: the engine
-        // checks those blocks instead, so light removed there spreads out as removed light.
+    }
+
+    /**
+     * relightBlock writes a column's sky light straight down, by itself, when the height map moves: the engine
+     * checks those blocks instead, so light removed there spreads out as removed light.
+     */
+    private static void skyColumns(ClassNode node) {
         String relightWhat = "light engine sky columns (Chunk.relightBlock)";
         MethodNode relight = Asm.method(node, "relightBlock", "func_76615_h", "(III)V");
-        String storage = "net/minecraft/world/chunk/storage/ExtendedBlockStorage";
         List<MethodInsnNode> sets = relight == null ? Collections.<MethodInsnNode>emptyList()
-                : Asm.calls(relight, Opcodes.INVOKEVIRTUAL, storage, "setSkyLight", "func_76657_c", "(IIII)V");
+                : Asm.calls(relight, Opcodes.INVOKEVIRTUAL, STORAGE, "setSkyLight", "func_76657_c", "(IIII)V");
         if (sets.isEmpty()) {
             Asm.skipped(PATCH, relightWhat, relight == null ? "relightBlock not found" : "no setSkyLight calls");
         } else {
             for (MethodInsnNode set : sets) {
                 relight.instructions.set(set, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "relightSky",
-                        "(L" + storage + ";IIII)V", false));
+                        "(L" + STORAGE + ";IIII)V", false));
             }
             InsnList start = new InsnList();
             for (int i = 0; i < 4; i++) {
@@ -157,9 +178,14 @@ public final class LightEngineTransformer implements IClassTransformer {
             relight.instructions.insert(start);
             Asm.applied(PATCH, relightWhat + " x" + sets.size());
         }
-        // A block placed in a new section at or above the height map, and a light write into a missing section, make
-        // 1.12.2 recompute the whole chunk's sky light straight down: the engine keeps the light as it was there and
-        // checks what the new heights change. Both calls are on this (ALOAD 0 before the call).
+    }
+
+    /**
+     * A block placed in a new section at or above the height map, and a light write into a missing section, make
+     * 1.12.2 recompute the whole chunk's sky light straight down: the engine keeps the light as it was there and
+     * checks what the new heights change. Both calls are on this (ALOAD 0 before the call).
+     */
+    private static void wholeMaps(ClassNode node) {
         String mapWhat = "light engine whole-chunk sky maps (Chunk.setBlockState, setLightFor)";
         int swapped = 0;
         MethodNode setState = Asm.method(node, "setBlockState", "func_177436_a",
@@ -181,13 +207,20 @@ public final class LightEngineTransformer implements IClassTransformer {
         } else {
             Asm.applied(PATCH, mapWhat + " x" + swapped);
         }
-        // A block placed in a new section below its column's height (under a tree, a tower) makes no sky map: 1.12.2
-        // leaves the whole section's sky light at 0. The new section gets the light the absent one read.
+    }
+
+    /**
+     * A block placed in a new section below its column's height (under a tree, a tower) makes no sky map: 1.12.2
+     * leaves the whole section's sky light at 0. The new section gets the light the absent one read.
+     */
+    private static void newSections(ClassNode node) {
         String sectionWhat = "light engine new sections' sky light (Chunk.setBlockState)";
         int sections = 0;
+        MethodNode setState = Asm.method(node, "setBlockState", "func_177436_a",
+                "(L" + POS + ";Lnet/minecraft/block/state/IBlockState;)Lnet/minecraft/block/state/IBlockState;");
         if (setState != null) {
             for (AbstractInsnNode n = setState.instructions.getFirst(); n != null; n = n.getNext()) {
-                if (n.getOpcode() != Opcodes.INVOKESPECIAL || !storage.equals(((MethodInsnNode) n).owner)
+                if (n.getOpcode() != Opcodes.INVOKESPECIAL || !STORAGE.equals(((MethodInsnNode) n).owner)
                         || !"<init>".equals(((MethodInsnNode) n).name)) {
                     continue;
                 }
@@ -202,7 +235,7 @@ public final class LightEngineTransformer implements IClassTransformer {
                 hook.add(new VarInsnNode(Opcodes.ALOAD, 0));
                 hook.add(new VarInsnNode(Opcodes.ALOAD, ((VarInsnNode) next).var));
                 hook.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "newSection",
-                        "(L" + CHUNK + ";L" + storage + ";)V", false));
+                        "(L" + CHUNK + ";L" + STORAGE + ";)V", false));
                 setState.instructions.insert(next, hook);
                 sections++;
                 n = next;
@@ -213,7 +246,6 @@ public final class LightEngineTransformer implements IClassTransformer {
         } else {
             Asm.applied(PATCH, sectionWhat + " x" + sections);
         }
-        return Asm.write(node);
     }
 
     private byte[] packet(byte[] basicClass) {

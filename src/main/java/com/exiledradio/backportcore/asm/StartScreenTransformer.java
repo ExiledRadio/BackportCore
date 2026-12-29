@@ -21,8 +21,12 @@ public final class StartScreenTransformer implements IClassTransformer {
     private static final String SPLASH = "net/minecraftforge/fml/client/SplashProgress";
     private static final String HOOK = "com/exiledradio/backportcore/presentation/client/start/ForgeStartScreen";
 
-    /** Whose drawing another mod had put into Forge's screen before this patch, or null: its screen stays (PackScreen). */
-    public static volatile String foreign;
+    private static volatile String foreign;
+
+    /** @return whose drawing another mod had put into Forge's screen before this patch, or null; its screen stays (PackScreen) */
+    public static String foreignDrawing() {
+        return foreign;
+    }
 
     @Override
     public byte[] transform(String name, String transformedName, byte[] basicClass) {
