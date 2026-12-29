@@ -1,6 +1,7 @@
 # 1.9.5
 
 *   Fixed: in a world hosted from a player's own game (such as Open to LAN), another mod's message to several players could disconnect the friends ("refCnt: 0"). The mods that do this no longer kick anyone.
+*   Fixed: with ReplayMod, a replay could not be paused.
 *   Fixed: foods and drinks lost the resource pack's look while eaten, with Eating Animation.
 *   Fixed: the game could crash with the F3 screen open.
 *   Fixed: on PojavLauncher and similar, the Mojang screen after loading did not show.

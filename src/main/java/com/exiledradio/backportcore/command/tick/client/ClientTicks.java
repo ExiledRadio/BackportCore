@@ -42,6 +42,8 @@ public final class ClientTicks {
     private static final float DEFAULT_TICK_MILLIS = 50.0F;
     private static Field tickLength;
     private static Timer timer;
+    /** The tick length this class set last; the game's own timer starts at 50 ms. */
+    private static float setMillis = DEFAULT_TICK_MILLIS;
 
     private ClientTicks() {
     }
@@ -113,15 +115,19 @@ public final class ClientTicks {
         }
     }
 
+    /**
+     * Sets the timer when the server's tick rate changes it, and only then: at the same rate the tick length may be
+     * another mod's. ReplayMod pauses a replay with an endless tick and plays it faster or slower with another one.
+     */
     static void syncTimer() {
         Minecraft mc = Minecraft.getMinecraft();
         float target = tickTargetMillis(mc.world != null, Ticks.client());
+        if (target == setMillis) {
+            return;
+        }
+        setMillis = target;
         try {
-            Field field = tickLength();
-            Timer t = timer();
-            if (field.getFloat(t) != target) {
-                field.setFloat(t, target);
-            }
+            tickLength().setFloat(timer(), target);
         } catch (ReflectiveOperationException ignored) {
             // A timer this mod cannot reach keeps vanilla's 20 per second.
         }
