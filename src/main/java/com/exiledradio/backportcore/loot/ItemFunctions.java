@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.loot;
 
 import com.exiledradio.backportcore.attribute.CoreAttributes;
 import com.exiledradio.backportcore.datapack.PackFormat;
+import com.exiledradio.backportcore.datapack.registry.BannerPatterns;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.util.ResourceIds;
@@ -21,11 +22,9 @@ import net.minecraft.nbt.NBTTagString;
 import net.minecraft.nbt.NBTUtil;
 import net.minecraft.potion.PotionType;
 import net.minecraft.potion.PotionUtils;
-import net.minecraft.tileentity.BannerPattern;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextComponentString;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
 import javax.annotation.Nullable;
 import java.nio.charset.StandardCharsets;
@@ -339,7 +338,7 @@ final class ItemFunctions {
             }
             JsonObject p = e.getAsJsonObject();
             JsonElement id = p.get("pattern");
-            String hash = id != null && id.isJsonPrimitive() ? bannerHash(id.getAsString()) : null;
+            String hash = id != null && id.isJsonPrimitive() ? BannerPatterns.hash(id.getAsString()) : null;
             EnumDyeColor color = dye(ModernLoot.string(p, "color", "white"));
             if (hash == null || color == null) {
                 ModernLoot.report("banner pattern " + p);
@@ -352,19 +351,6 @@ final class ItemFunctions {
         }
         be.setTag("Patterns", list);
         return stack;
-    }
-
-    /** @return 1.12.2's hash name of today's banner pattern id ({@code minecraft:stripe_bottom} is {@code bs}), or null */
-    @Nullable
-    static String bannerHash(String id) {
-        String path = ModernLoot.name(id);
-        for (BannerPattern p : BannerPattern.values()) {
-            String file = ObfuscationReflectionHelper.getPrivateValue(BannerPattern.class, p, "field_191014_N");
-            if (path.equals(file) || path.equals(p.getHashname())) {
-                return p.getHashname();
-            }
-        }
-        return null;
     }
 
     /** @return the dye of today's color name ({@code light_gray} is 1.12.2's {@code silver}), or null */

@@ -91,6 +91,10 @@ final class PlaytestRegistryFixTests {
             write(p, "data/" + NS + "/wolf_variant/dusk.json", "{\"assets\":{\"wild\":\"" + NS + ":entity/wolf/dusk\"},"
                     + "\"spawn_conditions\":[{\"priority\":0}]}");
             write(p, "data/" + NS + "/cat_variant/tortie.json", "{\"asset_id\":\"" + NS + ":entity/cat/tortie\",\"spawn_conditions\":[{\"priority\":0}]}");
+            for (File root : new File[] {p, worldPack()}) {
+                write(root, "data/" + NS + "/backportcore/removed_recipes.json", "{\"recipes\":[]}");
+                write(root, "data/" + NS + "/trial_spawner/knight/normal.json", "{}");
+            }
             File w = worldPack();
             write(w, "pack.mcmeta", "{\"pack\":{\"pack_format\":48,\"description\":\"playtest world\"}}");
             write(w, "data/" + NS + "/recipe/stick_pair.json", "{\"type\":\"minecraft:crafting_shapeless\","
@@ -144,6 +148,21 @@ final class PlaytestRegistryFixTests {
                     }
                 }
             }
+            int removed = 0;
+            java.util.Set<String> trials = new java.util.TreeSet<String>();
+            for (PackReport.Entry e : report.entries) {
+                for (PackReport.Line l : e.lines) {
+                    if (l.path.contains("data/" + NS + "/backportcore/removed_recipes.json") && l.status == PackReport.Status.READ) {
+                        removed++;
+                    } else if (l.path.contains("data/" + NS + "/trial_spawner/")) {
+                        trials.add(l.status + " " + l.note);
+                    }
+                }
+            }
+            check("playtest registries: report reads removed_recipes.json, of global and world packs", removed == 2, removed);
+            check("playtest registries: report says who reads trial spawners", trials.size() == 1 && trials.iterator().next().equals(
+                    net.minecraftforge.fml.common.Loader.isModLoaded("trickytrialsbackport") ? "READ trial spawners (Tricky Trials Backport)"
+                            : "NOT_YET trial spawners (need Tricky Trials Backport)"), trials);
             check("playtest registries: report reads a global pack's dialog", dialog != null && dialog.startsWith(PackReport.Status.READ.name()), dialog);
             check("playtest registries: report reads a world pack's recipe", recipe != null && recipe.startsWith(PackReport.Status.READ.name()), recipe);
             check("playtest registries: report reads a world pack's item tag", tag != null && tag.startsWith(PackReport.Status.READ.name()), tag);

@@ -258,6 +258,10 @@ public final class PackReport {
         if (rest.startsWith("enchantment/") || rest.startsWith("tags/enchantment/")) {
             return "enchantments";
         }
+        String ours = ours(rest);
+        if (ours != null) {
+            return ours;
+        }
         String worlds = worlds(rest);
         return worlds != null ? worlds : phase4(rest);
     }
@@ -307,6 +311,20 @@ public final class PackReport {
         return null;
     }
 
+    /** @return the reader of Core's own file and of the files a backport reads through Core ({@link PackFiles}), or null */
+    @Nullable
+    private static String ours(String rest) {
+        if (rest.equals("backportcore/removed_recipes.json")) {
+            return "removed recipes";
+        }
+        if (rest.startsWith("trial_spawner/") && Loader.isModLoaded(TRIALS)) {
+            return "trial spawners (Tricky Trials Backport)";
+        }
+        return null;
+    }
+
+    private static final String TRIALS = "trickytrialsbackport";
+
     /** @return true for a tag file of a registry {@link com.exiledradio.backportcore.tag.WorldTags} reads */
     private static boolean worldTag(String rest) {
         for (TagRegistry r : TagRegistry.values()) {
@@ -338,6 +356,10 @@ public final class PackReport {
         String four = phase4(rest);
         if (four != null) {
             return four;
+        }
+        String ours = ours(rest);
+        if (ours != null) {
+            return ours;
         }
         if (rest.startsWith("recipe/") || rest.startsWith("recipes/")) {
             // Phase 9: WorldRecipes, when the world loads and on /reload.
@@ -395,6 +417,8 @@ public final class PackReport {
             case "enchantment":
             case "enchantment_provider":
                 return "enchantments (phase 6b)";
+            case "trial_spawner":
+                return "trial spawners (need Tricky Trials Backport)";
             case "dimension":
             case "dimension_type":
                 return "dimensions (off: dataPacks.worldGeneration)";

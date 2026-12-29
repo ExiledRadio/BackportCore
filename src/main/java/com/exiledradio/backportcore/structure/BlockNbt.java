@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.structure;
 
 import com.exiledradio.backportcore.datapack.component.BannerComponents;
+import com.exiledradio.backportcore.datapack.registry.BannerPatterns;
 import com.exiledradio.backportcore.mcfunction.nbt.EntityNbt;
 import com.exiledradio.backportcore.mcfunction.text.Texts;
 import com.exiledradio.backportcore.supply.tile.ModernTileData;
@@ -273,7 +274,7 @@ public final class BlockNbt {
             NBTTagList in = modern.getTagList("patterns", Constants.NBT.TAG_COMPOUND);
             for (int i = 0; i < in.tagCount(); i++) {
                 NBTTagCompound p = in.getCompoundTagAt(i);
-                String hash = BannerComponents.bannerHash(p.getString("pattern"));
+                String hash = BannerPatterns.hash(p.getString("pattern"));
                 EnumDyeColor color = BannerComponents.dye(p.getString("color"));
                 if (hash != null && color != null) {
                     legacy.appendTag(layer(hash, color));
@@ -595,10 +596,10 @@ public final class BlockNbt {
         NBTTagList out = new NBTTagList();
         for (int i = 0; i < legacy.tagCount(); i++) {
             NBTTagCompound p = legacy.getCompoundTagAt(i);
-            String file = BannerComponents.bannerFile(p.getString("Pattern"));
-            if (file != null) {
+            String pattern = BannerPatterns.idOfHash(p.getString("Pattern"));
+            if (pattern != null) {
                 NBTTagCompound layer = new NBTTagCompound();
-                layer.setString("pattern", "minecraft:" + file);
+                layer.setString("pattern", pattern);
                 layer.setString("color", ModernNbt.color(EnumDyeColor.byDyeDamage(p.getInteger("Color") & 15)));
                 out.appendTag(layer);
             }

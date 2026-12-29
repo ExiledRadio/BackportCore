@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.datapack.component;
 
 import com.exiledradio.backportcore.datapack.component.Components.Component;
 import com.exiledradio.backportcore.datapack.component.Components.Context;
+import com.exiledradio.backportcore.datapack.registry.BannerPatterns;
 import com.exiledradio.backportcore.loot.ModernLoot;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -11,9 +12,7 @@ import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.nbt.NBTTagList;
-import net.minecraft.tileentity.BannerPattern;
 import net.minecraftforge.common.util.Constants;
-import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 
 import javax.annotation.Nullable;
 
@@ -32,7 +31,7 @@ public final class BannerComponents {
             for (JsonElement e : ComponentValues.array(v)) {
                 JsonObject p = e.getAsJsonObject();
                 JsonElement id = p.get("pattern");
-                String hash = id != null && id.isJsonPrimitive() ? bannerHash(id.getAsString()) : null;
+                String hash = id != null && id.isJsonPrimitive() ? BannerPatterns.hash(id.getAsString()) : null;
                 EnumDyeColor color = dye(ModernLoot.string(p, "color", "white"));
                 if (hash == null || color == null) {
                     Components.report("banner pattern " + p);
@@ -62,12 +61,12 @@ public final class BannerComponents {
             NBTTagList l = be.getTagList("Patterns", Constants.NBT.TAG_COMPOUND);
             JsonArray a = new JsonArray();
             for (int i = 0; i < l.tagCount(); i++) {
-                String file = bannerFile(l.getCompoundTagAt(i).getString("Pattern"));
-                if (file == null) {
+                String pattern = BannerPatterns.idOfHash(l.getCompoundTagAt(i).getString("Pattern"));
+                if (pattern == null) {
                     continue;
                 }
                 JsonObject p = new JsonObject();
-                p.addProperty("pattern", "minecraft:" + file);
+                p.addProperty("pattern", pattern);
                 p.addProperty("color", colorName(EnumDyeColor.byDyeDamage(l.getCompoundTagAt(i).getInteger("Color") & 15)));
                 a.add(p);
             }
@@ -99,30 +98,6 @@ public final class BannerComponents {
             return be != null && be.hasKey("Base", Constants.NBT.TAG_ANY_NUMERIC)
                     ? new JsonPrimitive(colorName(EnumDyeColor.byDyeDamage(be.getInteger("Base") & 15))) : null;
         }
-    }
-
-    /** @return 1.12.2's hash name of today's banner pattern id ({@code minecraft:stripe_bottom} is {@code bs}), or null */
-    @Nullable
-    public static String bannerHash(String id) {
-        String path = ModernLoot.name(id);
-        for (BannerPattern p : BannerPattern.values()) {
-            String file = ObfuscationReflectionHelper.getPrivateValue(BannerPattern.class, p, "field_191014_N");
-            if (path.equals(file) || path.equals(p.getHashname())) {
-                return p.getHashname();
-            }
-        }
-        return null;
-    }
-
-    /** @return the file name (today's id path) of a 1.12.2 pattern hash name, or null */
-    @Nullable
-    public static String bannerFile(String hash) {
-        for (BannerPattern p : BannerPattern.values()) {
-            if (p.getHashname().equals(hash)) {
-                return ObfuscationReflectionHelper.getPrivateValue(BannerPattern.class, p, "field_191014_N");
-            }
-        }
-        return null;
     }
 
     /** @return the dye of today's color name ({@code light_gray} is 1.12.2's {@code silver}), or null */

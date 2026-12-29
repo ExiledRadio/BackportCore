@@ -137,20 +137,6 @@ public final class StandardComponents {
         return rl.toString();
     }
 
-    /** @deprecated since 1.9.5: {@link BannerComponents#bannerHash} */
-    @Deprecated
-    @Nullable
-    public static String bannerHash(String id) {
-        return BannerComponents.bannerHash(id);
-    }
-
-    /** @deprecated since 1.9.5: {@link BannerComponents#bannerFile} */
-    @Deprecated
-    @Nullable
-    public static String bannerFile(String hash) {
-        return BannerComponents.bannerFile(hash);
-    }
-
     /** @deprecated since 1.9.5: {@link BannerComponents#dye} */
     @Deprecated
     @Nullable

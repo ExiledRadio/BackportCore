@@ -39,7 +39,7 @@ A Forge 1.12.2 library for the update backports. Its one block is today's jigsaw
   lists it. The backports have no tabs of their own.
 - A **trade registry**, **smithing upgrades** and a table of which backport owns each shared block.
 
-A coremod of its own for its hooks (every patch in `docs/PATCHES.md`; each does what vanilla does until a
+A coremod of its own for its hooks (each does what vanilla does until a
 backport or the newest installed version turns it on). No Mixin. Required on the client and the server by every backport that uses it. Waterlogging is built in
 (1.7.0). [Fluidlogged API](https://www.curseforge.com/minecraft/mc-mods/fluidlogged-api) 3.3.3 or later is optional:
 installed beside it (never bundled), it does the waterlogging instead, and worlds move between the two.

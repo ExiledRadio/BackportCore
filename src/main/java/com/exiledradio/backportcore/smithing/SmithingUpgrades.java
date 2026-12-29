@@ -488,6 +488,7 @@ public final class SmithingUpgrades {
                         + " -> " + RecipeTweaks.describe(upgrade.result) + " [" + upgrade.source + "]");
             }
         }
+        out.addAll(SmithingTemplates.probe(only));
         return out;
     }
 

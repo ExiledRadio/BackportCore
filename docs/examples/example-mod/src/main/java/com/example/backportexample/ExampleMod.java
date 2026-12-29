@@ -5,7 +5,7 @@ import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 
 /**
- * Start here. Every other class shows one part of Backport Core and works without the others: copy the ones you want.
+ * Start here. Every other class shows one part of Backport Core. Most of them use the blocks and items in ExampleBlocks.
  *
  * "required-after" makes Forge ask for Backport Core when it is missing, and loads it before this mod.
  */

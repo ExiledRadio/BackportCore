@@ -215,7 +215,7 @@ final class DataStructureStarts {
     /** What {@link DataStructures#startAnywhere} does. */
     @Nullable
     public static DataStructures.Choice startAnywhere(DataStructures.JigsawDef def, World world, int chunkX, int chunkZ) {
-        return stub(def, world, chunkX, chunkZ, StructureRandoms.start(world.getSeed(), chunkX, chunkZ), new Probe(world));
+        return stub(def, world, chunkX, chunkZ, StructureRandoms.start(world.getSeed(), chunkX, chunkZ), new Probe(world), true);
     }
 
     @Nullable
@@ -229,7 +229,7 @@ final class DataStructureStarts {
             return null;
         }
         Random random = StructureRandoms.start(world.getSeed(), chunkX, chunkZ);
-        DataStructures.Choice c = stub(def, world, chunkX, chunkZ, random, probe);
+        DataStructures.Choice c = stub(def, world, chunkX, chunkZ, random, probe, false);
         if (c == null) {
             return null;
         }
@@ -238,9 +238,14 @@ final class DataStructureStarts {
         return biome != null && def.biomes.contains(biome) ? c : null;
     }
 
-    /** {@code JigsawStructure.findGenerationPoint} and {@code JigsawPlacement.addPieces} up to the stub. */
+    /**
+     * {@code JigsawStructure.findGenerationPoint} and {@code JigsawPlacement.addPieces} up to the stub.
+     *
+     * @param anyBiome whether every biome will do ({@code /place}), so none of the column's is asked for
+     */
     @Nullable
-    static DataStructures.Choice stub(DataStructures.JigsawDef def, World world, int chunkX, int chunkZ, Random random, Probe probe) {
+    private static DataStructures.Choice stub(DataStructures.JigsawDef def, World world, int chunkX, int chunkZ, Random random, Probe probe,
+            boolean anyBiome) {
         HeightProviders.Context terrain = terrain(world);
         // Counted from the ground it is no height of the world: three blocks down is not moved up with today's deep ones.
         int height = def.startHeight.sample(random, def.heightmap == null ? terrain
@@ -290,7 +295,7 @@ final class DataStructureStarts {
         if (def.heightmap == null) {
             bottomY = adjusted.getY();
         } else {
-            if (!probe.column(def.biomes, centerX, centerZ, minY, maxY)) {
+            if (!anyBiome && !probe.column(def.biomes, centerX, centerZ, minY, maxY)) {
                 return null;
             }
             bottomY = position.getY() + probe.height(def.heightmap, centerX, centerZ);

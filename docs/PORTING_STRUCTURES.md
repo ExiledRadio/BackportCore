@@ -83,7 +83,7 @@ name are registered. `tools/supplied-blocks/skipped.txt` lists what is not suppl
   not remove them from worlds.
 - Installing the owning backport later turns Core's copies in a world into its blocks; removing it turns them back.
   A block with a tile keeps its tile and contents both ways: each of Core's tiles reads and writes its owner's keys,
-  and the saved tile id follows the block (patch P97, docs/PATCHES.md).
+  and the saved tile id follows the block (patch P97).
 
 #### Blocks with a tile entity and torches (1.6.0)
 

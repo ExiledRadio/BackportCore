@@ -21,7 +21,7 @@ Make a new world (not superflat), then:
 /locate structure myjigsaw:my_hall
 /place structure myjigsaw:my_hall
 ```
-On Core 1.9.2, `/place` only works while you stand in one of its biomes.
+Before Core 1.9.5, `/place` only works while you stand in one of its biomes.
 
 ## Make it your own
 

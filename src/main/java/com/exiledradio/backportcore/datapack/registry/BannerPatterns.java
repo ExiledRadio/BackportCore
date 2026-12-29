@@ -41,6 +41,8 @@ public final class BannerPatterns {
             BannerPatterns::read, "banner_pattern");
 
     private static final String FILE_FIELD = "field_191014_N";
+    /** What the constants made for packs' patterns start with. */
+    private static final String CONSTANT = "BACKPORTCORE_";
 
     /** The picture each changed pattern had before packs (not an EnumMap: packs add constants). */
     private static final Map<BannerPattern, String> FILES = new IdentityHashMap<BannerPattern, String>();
@@ -96,7 +98,7 @@ public final class BannerPatterns {
                 }
                 continue;
             }
-            String constant = "BACKPORTCORE_" + id.replaceAll("[^A-Za-z0-9]", "_").toUpperCase(Locale.ROOT);
+            String constant = CONSTANT + id.replaceAll("[^A-Za-z0-9]", "_").toUpperCase(Locale.ROOT);
             try {
                 EnumHelper.addEnum(BannerPattern.class, constant, new Class<?>[] {String.class, String.class}, file, id);
             } catch (RuntimeException ex) {
@@ -128,7 +130,7 @@ public final class BannerPatterns {
             return null;
         }
         for (BannerPattern p : BannerPattern.values()) {
-            if (rl.getPath().equals(fileName(p))) {
+            if (rl.getPath().equals(ownFile(p))) {
                 return p;
             }
         }
@@ -141,7 +143,46 @@ public final class BannerPatterns {
         if (hash.indexOf(':') > 0 && REGISTRY.contains(hash)) {
             return hash;
         }
-        return "minecraft:" + fileName(pattern);
+        return "minecraft:" + ownFile(pattern);
+    }
+
+    /** @return the pattern's file before a pack changed its picture: the path of its id */
+    private static synchronized String ownFile(BannerPattern pattern) {
+        String own = FILES.get(pattern);
+        return own != null ? own : fileName(pattern);
+    }
+
+    /**
+     * @param id today's id ({@code minecraft:stripe_bottom}, a pack's {@code mypack:sun}) or 1.12.2's short name
+     * @return the name 1.12.2 saves this pattern by ({@code bs}, {@code mypack:sun}), or null when this game has none. Since 1.9.5.
+     */
+    @Nullable
+    public static String hash(String id) {
+        BannerPattern p = legacy(id);
+        if (p != null) {
+            boolean packs = p.name().startsWith(CONSTANT);
+            return packs && !REGISTRY.contains(p.getHashname()) ? null : p.getHashname();
+        }
+        for (BannerPattern old : BannerPattern.values()) {
+            if (old.getHashname().equals(id)) {
+                return id;
+            }
+        }
+        return null;
+    }
+
+    /** @return today's id of the pattern 1.12.2 saves by this name, or null when this game has none. Since 1.9.5. */
+    @Nullable
+    public static String idOfHash(String hash) {
+        if (hash(hash) == null) {
+            return null;
+        }
+        for (BannerPattern p : BannerPattern.values()) {
+            if (p.getHashname().equals(hash)) {
+                return id(p);
+            }
+        }
+        return null;
     }
 
     /** @return the 1.12.2 file name of an asset id: its path, under a folder of its namespace's name if not vanilla's */
