@@ -19,6 +19,8 @@
     start) the Mojang screen after loading did not show: `PackScreen` took it for a pack's own start screen.
 *   A mod's packet given to several players at once no longer disconnects friends in a world hosted from a player's own game ("refCnt: 0"):
     the host gets a copy (P471, `join.HostPackets`), so the host's game frees its own and not the one the others share.
+*   Fixed: a data pack's banner patterns could be missing in a game that had run for a while, as were new map markers: Java had already compiled
+    the list of all of them (P472).
 *   ReplayMod: a replay pauses and changes speed again (broken since 1.4.4, issue 14). `ClientTicks.syncTimer` put the game timer back to
     50 ms on every frame; it now sets it only when the server's tick rate changes.
 

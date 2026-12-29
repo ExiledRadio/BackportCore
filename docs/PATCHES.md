@@ -209,6 +209,7 @@ one. It changes no class of the game.
 | [P361](#p361-the-start-of-the-game) | The start of the game | Forge: SplashProgress$2.run |
 | [P437](#p437-mo-bends-and-cores-poses) | Mo' Bends and Core's poses | Mo' Bends: EntityRenderHandler |
 | [P471](#p471-a-mods-packet-for-the-host-of-a-lan-world) | A mod's packet for the host of a LAN world | NetHandlerPlayServer.sendPacket |
+| [P472](#p472-banner-patterns-and-map-markers-added-late) | Banner patterns and map markers added late | BannerPattern, MapDecoration.Type |
 | [PA1](#pa1-scale-the-box) | Scale: the box | Entity.setSize |
 | [PA2](#pa2-scale-eye-height) | Scale: eye height | getEyeHeight in Entity and every subclass |
 | [PA3](#pa3-gravity) | Gravity | EntityLivingBase.travel |
@@ -939,6 +940,12 @@ one. It changes no class of the game.
 * **Where:** NetHandlerPlayServer.sendPacket
 * **What and why:** The host's game and the server share one program, and the host freed the data of a packet that other players still needed; they were disconnected with "refCnt: 0". The host gets a copy.
 * **Transformer:** [`asm/HostPacketTransformer`](../src/main/java/com/exiledradio/backportcore/asm/HostPacketTransformer.java). **Hooks:** [`join/HostPackets`](../src/main/java/com/exiledradio/backportcore/join/HostPackets.java)
+
+### P472: Banner patterns and map markers added late
+
+* **Where:** BannerPattern, MapDecoration.Type (the field `$VALUES`)
+* **What and why:** Forge adds a constant to an enum by putting a longer array into its final field `$VALUES`. Java compiles `values()` after some use and then never reads a final field again, so a pattern that a data pack added later was missing from every list, in the game's own code too. The field is no longer final.
+* **Transformer:** [`asm/EnumValuesTransformer`](../src/main/java/com/exiledradio/backportcore/asm/EnumValuesTransformer.java)
 
 ## Screens, menus and the HUD
 
