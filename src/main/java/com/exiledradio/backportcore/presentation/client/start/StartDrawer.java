@@ -129,9 +129,13 @@ final class StartDrawer {
             }
             return false;
         }
-        if (this.logoBox != null && this.reloads < RELOADS && !(shows(this.solid, 0xFFFFFF, w, h) && shows(this.empty, this.ground, w, h))) {
-            this.reloads++;
-            forget();
+        if (this.logoBox != null) {
+            if (shows(this.solid, 0xFFFFFF, w, h) && shows(this.empty, this.ground, w, h)) {
+                this.reloads = 0;
+            } else if (this.reloads < RELOADS) {
+                this.reloads++;
+                forget();
+            }
         }
         fill(0, h - 4, 4, h, this.ground, 1F);
         return true;
