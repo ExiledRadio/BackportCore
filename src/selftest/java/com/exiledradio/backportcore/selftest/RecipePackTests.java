@@ -237,6 +237,11 @@ final class RecipePackTests {
             com.exiledradio.backportcore.smithing.SmithingTemplates.Result smith = com.exiledradio.backportcore.smithing.SmithingTemplates.find(
                     new ItemStack(Items.PAPER), new ItemStack(Items.GOLDEN_SWORD), new ItemStack(Items.EMERALD));
             check("recipes: smithing_transform into Core's smithing templates", smith != null, smith);
+            java.util.List<String> all = com.exiledradio.backportcore.smithing.SmithingUpgrades.probe(new String[0]);
+            String line = "minecraft:paper + minecraft:golden_sword + minecraft:emerald -> minecraft:diamond_sword [datapack]";
+            check("recipes: /backporttweaks smithing lists it", all.contains(line)
+                    && com.exiledradio.backportcore.smithing.SmithingUpgrades.probe(new String[] {"minecraft:golden_sword"}).contains(line)
+                    && !com.exiledradio.backportcore.smithing.SmithingUpgrades.probe(new String[] {"minecraft:iron_sword"}).contains(line), all);
             check("recipes: a pack's recipe unlocks in the recipe book", com.exiledradio.backportcore.recipe.RecipeUnlocks.triggersOf(
                     new ResourceLocation("bcst", "grass_diamond")) != null, com.exiledradio.backportcore.recipe.RecipeUnlocks.triggersOf(new ResourceLocation("minecraft", "oak_door")));
             check("recipes: counts", PackRecipes.added >= 2 && PackRecipes.replaced >= 1 && PackRecipes.removed >= 1 && PackRecipes.smelting >= 1,

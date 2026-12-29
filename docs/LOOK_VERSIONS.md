@@ -103,7 +103,7 @@ Each look includes everything before it.
 - **26.4**: The Deep Freeze panorama. 26.2's icon rows on the title and pause screens, with 26.4's Other Players.
   26.3's bold section headers. Exclusive Fullscreen. F3 at its own GUI scale. Improved Fog.
 
-Every option, F3 key and wording change by version: [CORE_FEEL.md](CORE_FEEL.md) and [PRESENTATION.md](PRESENTATION.md).
+Every option, F3 key and wording change by version: [PRESENTATION.md](PRESENTATION.md).
 
 Regenerating the shots: `BACKPORTCORE_LOOKSHOTS=<version> ./gradlew runClient -Pselftest=all` (`selftest/ClientLookShots`) saves
 `eclipse/screenshots/look-<version>-*.png`. Build again afterwards: a self-test run leaves an unobfuscated jar in `build/libs`.

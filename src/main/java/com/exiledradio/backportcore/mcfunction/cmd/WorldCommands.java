@@ -9,6 +9,7 @@ import com.exiledradio.backportcore.brigadier.builder.ArgumentBuilder;
 import com.exiledradio.backportcore.brigadier.context.CommandContext;
 import com.exiledradio.backportcore.brigadier.context.ParsedCommandNode;
 import com.exiledradio.backportcore.brigadier.exceptions.CommandSyntaxException;
+import com.exiledradio.backportcore.client.modernpacks.PackNames;
 import com.exiledradio.backportcore.mcfunction.Errors;
 import com.exiledradio.backportcore.mcfunction.ForcedChunks;
 import com.exiledradio.backportcore.mcfunction.Source;
@@ -45,16 +46,19 @@ import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.storage.WorldInfo;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import javax.annotation.Nullable;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 
 import static com.exiledradio.backportcore.mcfunction.Engine.argument;
 import static com.exiledradio.backportcore.mcfunction.Engine.literal;
@@ -516,11 +520,24 @@ public final class WorldCommands {
 
     private static int stopsound(CommandContext<Source> ctx, @Nullable SoundCategory cat, @Nullable ResourceLocation sound) throws CommandSyntaxException {
         Collection<EntityPlayerMP> players = EntityArg.getPlayers(ctx, "targets");
+        // A sound of a later name plays under 1.12.2's or a backport's (PackSounds), so that one stops too.
+        Set<String> names = new LinkedHashSet<String>();
+        names.add(sound == null ? "" : sound.toString());
+        if (sound != null && "minecraft".equals(sound.getNamespace()) && !ForgeRegistries.SOUND_EVENTS.containsKey(sound)) {
+            names.add(PackNames.oldSound(sound, ForgeRegistries.SOUND_EVENTS::containsKey).toString());
+            for (ResourceLocation id : ForgeRegistries.SOUND_EVENTS.getKeys()) {
+                if (id.getPath().equals(sound.getPath())) {
+                    names.add(id.toString());
+                }
+            }
+        }
         for (EntityPlayerMP p : players) {
-            PacketBuffer buf = new PacketBuffer(Unpooled.buffer());
-            buf.writeString(cat == null ? "" : cat.getName());
-            buf.writeString(sound == null ? "" : sound.toString());
-            p.connection.sendPacket(new SPacketCustomPayload("MC|StopSound", buf));
+            for (String name : names) {
+                PacketBuffer buf = new PacketBuffer(Unpooled.buffer());
+                buf.writeString(cat == null ? "" : cat.getName());
+                buf.writeString(name);
+                p.connection.sendPacket(new SPacketCustomPayload("MC|StopSound", buf));
+            }
         }
         ctx.getSource().success(msg("Stopped sounds for %s", Commands.targets(players, "players")), true);
         return players.size();

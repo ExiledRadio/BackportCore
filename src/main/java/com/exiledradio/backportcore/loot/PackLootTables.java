@@ -42,6 +42,8 @@ import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
+import org.apache.logging.log4j.Logger;
+
 import javax.annotation.Nullable;
 import java.io.File;
 import java.io.IOException;
@@ -400,6 +402,24 @@ public final class PackLootTables {
         out.freeze();
         BackportCore.LOGGER.debug("Loot table {} from data pack file {} (no 1.12.2 file).", id, found.path);
         return out;
+    }
+
+    /**
+     * Patch P142 too: 1.12.2's warning for an id it has no file for, left out when {@link #orPack} is about to give the
+     * table. Since 1.9.5.
+     */
+    public static void warnMissing(Logger log, String message, Object id) {
+        if (id instanceof ResourceLocation) {
+            ResourceLocation table = (ResourceLocation) id;
+            try {
+                if (find(table.toString()) != null || "minecraft".equals(table.getNamespace()) && familyTable(table) != null) {
+                    return;
+                }
+            } catch (RuntimeException e) {
+                BackportCore.LOGGER.debug("Could not look for loot table {}.", id, e);
+            }
+        }
+        log.warn(message, id);
     }
 
     /** One {@link ModernLootPool} per pack pool, named as 1.12.2's pool at that place, so a backport finds it. */
