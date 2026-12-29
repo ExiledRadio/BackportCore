@@ -297,8 +297,47 @@ final class ContainerComponents {
             NBTTagCompound copy = e.copy();
             if (s.getItem() == Items.SPAWN_EGG) {
                 copy.removeTag("id");
+            } else if (s.getItem() == Items.PAINTING) {
+                copy.removeTag(PaintingVariant.KEY); // painting/variant has it
             }
             return copy.getKeySet().isEmpty() ? null : new JsonPrimitive(copy.toString());
+        }
+    }
+
+    /**
+     * The picture a painting item hangs, in {@code EntityTag.variant}: where 1.19.4 kept it and Tricky Trials Backport reads it. Without
+     * a mod that reads it the painting is a random one.
+     */
+    static final class PaintingVariant implements Component {
+
+        static final String KEY = "variant";
+
+        @Override
+        public ItemStack write(ItemStack s, JsonElement v, Context ctx) {
+            if (v.isJsonPrimitive()) {
+                s.getOrCreateSubCompound("EntityTag").setString(KEY, Components.full(v.getAsString()));
+            } else {
+                Components.report("painting variant written out in the item " + v);
+            }
+            return s;
+        }
+
+        @Override
+        public void remove(ItemStack s) {
+            NBTTagCompound e = s.getSubCompound("EntityTag");
+            if (e != null) {
+                e.removeTag(KEY);
+                if (e.getKeySet().isEmpty()) {
+                    ComponentValues.removeKey(s, "EntityTag");
+                }
+            }
+        }
+
+        @Nullable
+        @Override
+        public JsonElement read(ItemStack s) {
+            NBTTagCompound e = s.getItem() == Items.PAINTING ? s.getSubCompound("EntityTag") : null;
+            return e != null && e.hasKey(KEY, Constants.NBT.TAG_STRING) ? new JsonPrimitive(e.getString(KEY)) : null;
         }
     }
 }

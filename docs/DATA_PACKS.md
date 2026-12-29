@@ -391,7 +391,7 @@ saved twice:
 | `attribute_modifiers` | `AttributeModifiers` with 1.12.2's attribute names and slots (`hand`, `armor` split) |
 | `custom_data` | merged into the item's tag |
 | `container`, `container_loot`, `block_entity_data`, `banner_patterns`, `base_color`, `pot_decorations` | `BlockEntityTag` (`Items`, `LootTable`, `Patterns`, `Base`, Trails & Tales' `sherds`) |
-| `entity_data`, `profile`, `bundle_contents` | `EntityTag`, `SkullOwner`, Tricky Trials' `BundleContents` |
+| `entity_data`, `painting/variant`, `profile`, `bundle_contents` | `EntityTag` (`variant` for a painting, hung by Tricky Trials), `SkullOwner`, Tricky Trials' `BundleContents` |
 | `written_book_content`, `writable_book_content`, `fireworks`, `firework_explosion`, `recipes` | `title`/`author`/`pages`..., `Fireworks`, `Explosion`, `Recipes` |
 | `trim`, `instrument` | Core's `Trim` (on a registered pattern and material), Wild Update's `instrument` |
 | `provides_trim_material` | `BCComponents`, read by Core's smithing (the material it names, over the item's own) |

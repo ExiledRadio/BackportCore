@@ -21,6 +21,9 @@
     the host gets a copy (P471, `join.HostPackets`), so the host's game frees its own and not the one the others share.
 *   Fixed: a data pack's banner patterns could be missing in a game that had run for a while, as were new map markers: Java had already compiled
     the list of all of them (P472).
+*   Fixed: the tooltip of a banner or shield showed a raw key (`item.banner.mypack/sun.blue`) for a data pack's pattern: its name from the resource
+    pack was looked for under the pattern's old file name (`PackBannerPatterns.Names`).
+*   The `painting/variant` item component (`/modern give @s painting[painting/variant="mypack:sunset"]`), kept where Tricky Trials reads it.
 *   ReplayMod: a replay pauses and changes speed again (broken since 1.4.4, issue 14). `ClientTicks.syncTimer` put the game timer back to
     50 ms on every frame; it now sets it only when the server's tick rate changes.
 

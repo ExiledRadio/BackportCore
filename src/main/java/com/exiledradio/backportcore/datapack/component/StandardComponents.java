@@ -67,6 +67,7 @@ public final class StandardComponents {
         reg("container_loot", new ContainerComponents.ContainerLoot());
         reg("block_entity_data", new ContainerComponents.BlockEntityData());
         reg("entity_data", new ContainerComponents.EntityData());
+        reg("painting/variant", new ContainerComponents.PaintingVariant());
         reg("profile", new ProfileComponent());
         reg("banner_patterns", new BannerComponents.Patterns());
         reg("base_color", new BannerComponents.BaseColor());
