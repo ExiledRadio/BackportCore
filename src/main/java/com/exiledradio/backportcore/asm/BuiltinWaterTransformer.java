@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.asm;
 
 import net.minecraft.launchwrapper.IClassTransformer;
 import net.minecraft.launchwrapper.Launch;
+import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
@@ -219,6 +220,9 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
         if (side != null) {
             headInt(side, CLIENT, "liquidSide", "(" + STATE + ACCESS + POS + "Lnet/minecraft/util/EnumFacing;)I", 1, 2, 3, 4);
             Asm.applied("P111", "kept water's faces (BlockLiquid.shouldSideBeRendered)");
+        } else if (FMLLaunchHandler.side().isServer()) {
+            // The method only draws: Forge has taken it out of a dedicated server's class, so nothing is wrong there.
+            Asm.STATE.put("P111", "no shouldSideBeRendered (a dedicated server)");
         } else {
             Asm.skipped("P111", "kept water's faces", "shouldSideBeRendered not found");
         }

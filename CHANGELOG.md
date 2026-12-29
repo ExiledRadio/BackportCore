@@ -24,6 +24,7 @@
 *   Fixed: the tooltip of a banner or shield showed a raw key (`item.banner.mypack/sun.blue`) for a data pack's pattern: its name from the resource
     pack was looked for under the pattern's old file name (`PackBannerPatterns.Names`).
 *   The `painting/variant` item component (`/modern give @s painting[painting/variant="mypack:sunset"]`), kept where Tricky Trials reads it.
+*   No "P111 ... patch skipped" warning in a dedicated server's log: the method it changes only draws, and a server has none.
 *   ReplayMod: a replay pauses and changes speed again (broken since 1.4.4, issue 14). `ClientTicks.syncTimer` put the game timer back to
     50 ms on every frame; it now sets it only when the server's tick rate changes.
 
