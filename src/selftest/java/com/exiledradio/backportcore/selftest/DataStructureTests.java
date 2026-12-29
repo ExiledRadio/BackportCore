@@ -451,7 +451,13 @@ final class DataStructureTests {
             check("data structures: locate_offset", land != null && land.chunk != null
                     && land.pos.equals(new BlockPos((land.chunk.x << 4) + 3, 0, (land.chunk.z << 4) - 2)), land);
         });
+    }
 
+    /**
+     * After every other test: it reads the packs again while the world is open, which the game never does, and the world
+     * then has the structures it started with beside the new ones.
+     */
+    static void scheduleAuthors() {
         // What pack authors do: a structure with no set, built by /place wherever they stand, sunk into the ground, edited.
         File pack = new File(com.exiledradio.backportcore.datapack.PackRepository.globalFolder(), "bcst_dp_authors");
         ResourceLocation loose = new ResourceLocation("bcst_authors", "loose");
