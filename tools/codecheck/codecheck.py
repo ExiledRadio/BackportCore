@@ -10,6 +10,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 ROOT = subprocess.run(['git', 'rev-parse', '--show-toplevel'], capture_output=True, text=True).stdout.strip()
 KNOWN = os.path.join(ROOT, 'tools', 'codecheck', 'known.tsv')
 MAIN = 'src/main/java/'
+# Microsoft's Brigadier, bundled as it is: its style is its own.
+NOT_OURS = 'src/main/java/com/exiledradio/backportcore/brigadier/'
 MAX_FILE, MAX_METHOD, MAX_LINE = 1000, 100, 160
 
 HOW = {
@@ -55,6 +57,8 @@ def methods(code):
 
 
 def java(path, text, rows):
+    if path.startswith(NOT_OURS):
+        return
     code = blank(text)
     line = lambda at: text.count('\n', 0, at) + 1
     if text.count('\n') > MAX_FILE:
