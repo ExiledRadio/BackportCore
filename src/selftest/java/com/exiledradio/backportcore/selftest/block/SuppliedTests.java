@@ -111,7 +111,8 @@ public final class SuppliedTests {
                 // The self-test mod's own stand-in (OwnershipTests' honey_block), a palette source: it wins.
                 check("supplied: " + row.name + " is the self-test mod's", r.state != null
                         && SelfTestMod.MOD_ID.equals(r.state.getBlock().getRegistryName().getNamespace()), r.via);
-            } else if (!ModernBlockScan.uses().containsKey("minecraft:" + row.name) && !listed(row.name)) {
+            } else if (!ModernBlockScan.uses().containsKey("minecraft:" + row.name) && !listed(row.name)
+                    && !SuppliedBlocks.forWorld().contains(row.name)) {
                 check("supplied: " + row.name + " is not registered when nothing uses it", mine == null);
             } else {
                 ours++;

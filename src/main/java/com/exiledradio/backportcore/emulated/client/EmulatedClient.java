@@ -21,8 +21,8 @@ import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 
 /**
- * Phase 8's client side: the display entities' renderer, the light item's model (one per level), and the light block
- * targetable while the player holds a light item.
+ * The client side of {@link com.exiledradio.backportcore.emulated.EmulatedContent}: the display entities' renderer, the
+ * light item's model (one per level), and the light block targetable while the player holds a light item.
  *
  * @since 1.9.0
  */

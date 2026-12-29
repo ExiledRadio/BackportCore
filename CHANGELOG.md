@@ -19,6 +19,8 @@
     start) the Mojang screen after loading did not show: `PackScreen` took it for a pack's own start screen.
 *   A mod's packet given to several players at once no longer disconnects friends in a world hosted from a player's own game ("refCnt: 0"):
     the host gets a copy (P471, `join.HostPackets`), so the host's game frees its own and not the one the others share.
+*   Fixed: a data pack's banner patterns could be missing in a game that had run for a while, as were new map markers: Java had already compiled
+    the list of all of them (P472).
 *   ReplayMod: a replay pauses and changes speed again (broken since 1.4.4, issue 14). `ClientTicks.syncTimer` put the game timer back to
     50 ms on every frame; it now sets it only when the server's tick rate changes.
 
@@ -147,7 +149,7 @@
 
 *   **Data packs' world generation**: dimensions, dimension types, biomes, noise settings, density functions, surface rules, carvers, features and
     presets, in the forms of 1.18.2 to 26.4 (biomes and features of 1.16 and 1.17 too), generated as 26.4 does from the same seed
-    (`worldgen.pack`, P192). Worlds no pack changes generate as before. docs/DATA_PACKS.md lists what is not as in 26.4.
+    (`worldgen.pack`, P473; P192 before 1.9.5). Worlds no pack changes generate as before. docs/DATA_PACKS.md lists what is not as in 26.4.
     *   Packs' dimensions are reached with `/execute in`, functions and portals, and have their own height, light, sky, fog, clouds, sounds, rules
         and timelines. Packs' biomes are known to `/locate biome`, `/fillbiome`, `/execute if biome`, predicates, loot and advancements.
     *   Packs' `world_preset` and `flat_level_generator_preset` are offered on Create New World, and to servers as `level-type`.

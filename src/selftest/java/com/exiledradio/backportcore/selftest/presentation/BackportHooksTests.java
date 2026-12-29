@@ -160,7 +160,7 @@ public final class BackportHooksTests {
             check("1.19.2's lists do not", !GameEventTags.VIBRATIONS_1_19.contains(GameEvent.BOUNCE), "");
         });
 
-        then(1, "GD stream 7 #2: exploration map search radius and claims", world -> {
+        then(1, "exploration map search radius and claims", world -> {
             BlockPos spawn = world.getSpawnPoint();
             StructureLocate.Found all = StructureLocate.nearest(world, spawn, LocateTests.GRID);
             StructureLocate.Found same = StructureLocate.nearest(world, spawn, LocateTests.GRID, StructureLocate.RINGS, false);
@@ -214,7 +214,7 @@ public final class BackportHooksTests {
                     sections.get(0).entries.equals(java.util.Arrays.asList(2, 3, 1, 0)), sections.get(0).entries);
         });
 
-        then(1, "GD stream 7 #4: today's item names", world -> {
+        then(1, "today's item names", world -> {
             check("cobweb is 1.12.2's web", ModernItems.stack("minecraft:cobweb").getItem() == Item.getItemFromBlock(Blocks.WEB), "");
             ItemStack red = ModernItems.stack("red_dye");
             check("red_dye is dye:1", red.getItem() == Items.DYE && red.getMetadata() == 1, red);
@@ -229,7 +229,7 @@ public final class BackportHooksTests {
             check("the table has 1.13's renames", ModernItems.tableSize() > 300, ModernItems.tableSize());
         });
 
-        then(1, "GD stream 1 #2: the age lock's flag and the baby model gate", world -> {
+        then(1, "the age lock's flag and the baby model gate", world -> {
             EntityPig pig = new EntityPig(world);
             check("a mob is not locked by default", !AgeLockable.isLocked(pig), "");
             pig.getEntityData().setBoolean(AgeLockable.LOCKED, true);
@@ -243,14 +243,14 @@ public final class BackportHooksTests {
             VanillaRevisions.setBabyModelSwitch(null);
             check("null puts the switch back on", VanillaRevisions.babyModels() == has261, "");
         });
-        then(1, "GD stream 7: JigsawPools.placer for wrapping another backport's feature", world -> {
+        then(1, "JigsawPools.placer for wrapping another backport's feature", world -> {
             com.exiledradio.backportcore.structure.JigsawPools.FeaturePlacer p = (w, pos, random, feature) -> { };
             com.exiledradio.backportcore.structure.JigsawPools.feature("backportcore:selftest_wrapped", p);
             check("placer returns the registered placer", com.exiledradio.backportcore.structure.JigsawPools.placer("backportcore:selftest_wrapped") == p, "");
             check("placer of an unregistered id is null", com.exiledradio.backportcore.structure.JigsawPools.placer("backportcore:selftest_none") == null, "");
         });
 
-        then(1, "GD stream 7: an off-map player keeps their facing (P43)", world -> {
+        then(1, "an off-map player keeps their facing (P43)", world -> {
             check("P43 applied when MapData loaded", "applied".equals(Asm.state("P43")), Asm.state("P43"));
             boolean had = MapFacing.modern();
             if (!had) {

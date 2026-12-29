@@ -173,7 +173,7 @@ public final class VersionGateTests {
             check("player: the advancement is not done by one biome", !progress.isDone());
         });
 
-        then(1, "F3 + 3's charts (request 10.9)", world -> {
+        then(1, "F3 + 3's charts", world -> {
             com.exiledradio.backportcore.presentation.DebugCharts.Samples s = new com.exiledradio.backportcore.presentation.DebugCharts.Samples();
             for (int i = 0; i < 250; i++) {
                 s.log(i);

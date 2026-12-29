@@ -203,6 +203,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             // Registration
             SubscriberOrderTransformer.class.getName(),
             ItemBlockTransformer.class.getName(),
+            EnumValuesTransformer.class.getName(),
 
             // Light
             LightEngineTransformer.class.getName(),

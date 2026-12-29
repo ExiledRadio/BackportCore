@@ -50,7 +50,7 @@ public final class WorldContentTests {
 
     private static final String NS = "bcst_ps";
     public static final ResourceLocation ZAP = new ResourceLocation(NS, "zap");
-    private static final String BLOCK = "polished_tuff";
+    static final String BLOCK = "polished_tuff";
 
     private static Map<String, String> startup;
     private static int zapNumber;

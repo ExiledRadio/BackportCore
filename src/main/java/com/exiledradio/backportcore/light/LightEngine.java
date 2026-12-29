@@ -182,11 +182,6 @@ public final class LightEngine {
     private final LongLinkedOpenHashSet[] deferred = {new LongLinkedOpenHashSet(), new LongLinkedOpenHashSet()};
     /** Light changes made on the light thread, told to the world's listeners on the server thread. */
     private final LongArrayList changedOnLightThread = new LongArrayList();
-    /**
-     * A batch is being worked, on whichever thread. The server thread reads it without waiting for the light thread, so
-     * while a batch is out it may see either value; only after join() is it certain.
-     */
-    private boolean working;
 
     // --- filled by the server thread in submit(), only read by the light thread
     /** The chunks the light thread was given (present in chunks, or known to be absent). */
@@ -195,6 +190,12 @@ public final class LightEngine {
     private final LongOpenHashSet waterChunks = new LongOpenHashSet();
 
     // --- the engine's own thread's, also while a batch is on the light thread
+    /**
+     * This thread is inside {@link #work} now, so a hook that gets here was reached from within the batch and must not
+     * start another. Only the engine's own thread writes it and only that thread reads it. A batch on the light thread
+     * leaves it alone: {@link #pending} is what tells of that one.
+     */
+    private boolean working;
     /** The batch on the light thread, until join() has taken its results. */
     private Future<?> pending;
     /** Mode B: the checks since the last batch was handed over. */
@@ -1193,7 +1194,6 @@ public final class LightEngine {
                 this.darker[i].clear();
                 this.brighter[i].clear();
             }
-            this.working = false;
         } finally {
             this.batchTodo[0] = null;
             this.batchTodo[1] = null;
@@ -1370,7 +1370,10 @@ public final class LightEngine {
     // ---------------------------------------------------------------------------------------------
 
     private void work(int limit) {
-        this.working = true;
+        boolean ownThread = !this.onLightThread();
+        if (ownThread) {
+            this.working = true;
+        }
         long start = System.nanoTime();
         try {
             for (EnumSkyBlock type : EnumSkyBlock.values()) {
@@ -1396,7 +1399,9 @@ public final class LightEngine {
             this.chunks.clear();
             this.chunks.trim(TABLE);
             this.forgetLastChunks();
-            this.working = false;
+            if (ownThread) {
+                this.working = false;
+            }
             this.batches++;
             long took = System.nanoTime() - start;
             this.nanos += took;

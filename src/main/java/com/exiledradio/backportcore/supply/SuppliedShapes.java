@@ -411,7 +411,7 @@ public final class SuppliedShapes {
         }
     }
 
-    // ---- 1.5.0 slice 3: the rest of the shapes today's structures use
+    // ---- Since Core 1.5.0: the rest of the shapes today's structures use
 
     /** A wall: Core's {@link com.exiledradio.backportcore.block.ModernWall}, the family's one wall class. */
     public static class Wall extends ModernWall {
