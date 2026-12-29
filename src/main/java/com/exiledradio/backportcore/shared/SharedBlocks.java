@@ -42,8 +42,7 @@ import java.util.Set;
 import java.util.function.BooleanSupplier;
 
 /**
- * Blocks more than one backport needs, registered once, here, under {@code backportcore:} names that never change
- * (docs/SHARED_BLOCKS.md).
+ * Blocks more than one backport needs, registered once, here, under {@code backportcore:} names that never change.
  *
  * <p>Village &amp; Pillage Backport shipped 1.13's stripped logs and wood, the five woods' trapdoors, buttons and
  * pressure plates, blue ice and sea pickles first, because 1.14's villages are built from them; Update Aquatic

@@ -29,7 +29,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 /**
  * 1.20.2's F3 + 3 (23w31a): the network charts, the bandwidth received (bottom left) and the ping (bottom right), where
  * F3 + 2's charts go and never with them. Core's own key from 1.20.2, with no F3 + Q line (as vanilla's), turning the
- * debug screen on with it. T&amp;T Backport's Core request 10.9.
+ * debug screen on with it.
  *
  * <ul>
  *   <li><b>Bandwidth</b>: every byte the client's connection receives, counted by a Netty handler at the front of its

@@ -122,7 +122,7 @@ public final class PresentationTests {
 
     public static SliderOption tooltipped;
 
-    /** CORE_REQUESTS (Nether 8, Buzzy Bees 7, Village & Pillage, Update Aquatic): the rest of the module. */
+    /** The rest of the module. */
     public static void scheduleFinish() {
         then(1, "presentation: vanilla assets, text and single slots", world -> {
             Presentation.hideCoreForTests(true); // the registry's own resolution; Core's own pieces (1.4.7) aside

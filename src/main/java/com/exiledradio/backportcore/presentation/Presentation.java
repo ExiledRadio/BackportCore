@@ -178,7 +178,7 @@ public final class Presentation {
     public static final ToggleOption OPERATOR_ITEMS_TAB = new ToggleOption("backportcore:operator_items_tab",
             "options.operatorItemsTab", OptionScreen.CONTROLS, false);
 
-    // ---- 1.4.5: the options rows 26.3 has that the family lacked ----
+    // ---- Since Core 1.4.5: the rows of 26.3's options screens that no backport brings ----
 
     /**
      * 1.19.4's Notification Time (Accessibility, after Chat Delay), 0.5x to 10x in tenths: how long toasts, subtitles

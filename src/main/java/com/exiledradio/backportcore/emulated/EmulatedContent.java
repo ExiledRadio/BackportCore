@@ -20,7 +20,7 @@ import net.minecraftforge.fml.common.registry.EntityEntryBuilder;
 import javax.annotation.Nullable;
 
 /**
- * Data packs Phase 8: content today's packs use that 1.12.2 lacks, emulated by Core. The marker entity
+ * Content that today's data packs use and 1.12.2 lacks, emulated by Core. The marker entity
  * ({@link EntityMarker}), the display entities ({@link EntityDisplay}) and the light block ({@link BlockModernLight}),
  * registered with {@code dataPacks.enabled} (default on); today's ids ({@code minecraft:marker},
  * {@code minecraft:light[level=12]}) map to them, so packs, structures and commands that name them find them.
