@@ -8,6 +8,7 @@ import com.exiledradio.backportcore.selftest.SelfTestMod;
 import com.exiledradio.backportcore.selftest.SelfTestRunner;
 import com.exiledradio.backportcore.selftest.mcfunction.FunctionPackTests;
 import com.exiledradio.backportcore.structure.DataStructures;
+import com.exiledradio.backportcore.supply.SuppliedBlocks;
 import com.exiledradio.backportcore.tag.Tags;
 
 import com.google.gson.JsonArray;
@@ -22,12 +23,15 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.CraftingManager;
 import net.minecraft.item.crafting.FurnaceRecipes;
 import net.minecraft.item.crafting.IRecipe;
+import net.minecraft.network.rcon.IServer;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.world.WorldServer;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.storage.loot.LootContext;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -132,6 +136,25 @@ public final class NewWorldPacksTests {
         }
     }
 
+    /**
+     * Before the registry events: the block of the world's structure is not one Core supplies from startup. An earlier run
+     * of another group in this folder (supplied) may have listed it, and a listed block stays for good.
+     */
+    public static void unlistBlock() {
+        File list = SuppliedBlocks.listFile();
+        if (!wanted() || !list.isFile()) {
+            return;
+        }
+        try {
+            List<String> names = new ArrayList<String>(Files.readAllLines(list.toPath(), StandardCharsets.UTF_8));
+            if (names.remove(WorldContentTests.BLOCK)) {
+                Files.write(list.toPath(), names, StandardCharsets.UTF_8);
+            }
+        } catch (IOException e) {
+            SelfTestRunner.fail("packscreen: its block off the list", e);
+        }
+    }
+
     private static byte[] bytes(InputStream in) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buf = new byte[4096];
@@ -198,13 +221,13 @@ public final class NewWorldPacksTests {
 
     /** What the Create button does, to the test server's world before it first loads. */
     public static void init() {
-        if (!wanted() || !net.minecraftforge.fml.common.FMLCommonHandler.instance().getSide().isServer()) {
+        if (!wanted() || !FMLCommonHandler.instance().getSide().isServer()) {
             return;
         }
         WorldContentTests.before();
-        File world = new File("world");
+        File world = worldFolder();
         if (numbers().isFile()) {
-            // The same world in a new game (a second run that keeps eclipse/world).
+            // The same world in a new game (a second run with the same level-name).
             reopened = true;
             return;
         }
@@ -444,11 +467,18 @@ public final class NewWorldPacksTests {
     }
 
     private static File numbers() {
-        return new File("world/bcst_ps_numbers.txt");
+        return new File(worldFolder(), "bcst_ps_numbers.txt");
+    }
+
+    /** The folder of the test server's world. The server itself takes the name from its settings only after the mods' init. */
+    private static File worldFolder() {
+        MinecraftServer server = FMLCommonHandler.instance().getMinecraftServerInstance();
+        String name = server.getFolderName();
+        return new File(name != null ? name : ((IServer) server).getStringProperty("level-name", "world"));
     }
 
     private static void made(WorldServer world) {
-        Block tuff = com.exiledradio.backportcore.supply.SuppliedBlocks.block("polished_tuff");
+        Block tuff = SuppliedBlocks.block(WorldContentTests.BLOCK);
         String now = WorldContentTests.enchantmentNumber() + " " + WorldContentTests.blockNumber();
         if (reopened) {
             check("world content: a restart later: all of it is in the game", WorldContentTests.wrong(true).isEmpty(), WorldContentTests.state());
@@ -569,6 +599,8 @@ public final class NewWorldPacksTests {
         WorldContentTests.closed();
         WorldPacks.serverAboutToStart(world.getMinecraftServer());
         WorldPacks.serverStarting(world.getMinecraftServer());
+        // Without this the pack folders stay as they were read here, for every group that writes packs after this one.
+        WorldPacks.serverStarted();
         check("packscreen: opened again: this world's choice holds", DataStructures.sets().containsKey(WORLD_SET)
                 && !DataStructures.sets().containsKey(DROPIN_SET) && CraftingManager.getRecipe(WORLD_NEW) != null
                 && CraftingManager.getRecipe(LADDER) != packLadder, DataStructures.sets().keySet());

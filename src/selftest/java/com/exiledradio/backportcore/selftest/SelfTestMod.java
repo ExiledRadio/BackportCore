@@ -266,6 +266,8 @@ public final class SelfTestMod {
         SuppliedTileTests.preInit();
         StructureExportTests.preInit();
         AttachmentTests.preInit();
+        // Last: it takes a block off the list the others above add to.
+        NewWorldPacksTests.unlistBlock();
     }
 
     @Mod.EventHandler
