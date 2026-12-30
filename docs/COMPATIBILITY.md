@@ -11,7 +11,11 @@ usually work too.
   patches are checked. Cubic Chunks, Caves Not Cliffs and Farmer's Future Delight also turn it off.
 - **Fluidlogged API** is optional from 1.7.0: Backport Core has its own waterlogging, which turns itself off when
   Fluidlogged API is installed. Both keep water in the same chunk data, so a world keeps its water when either is
-  added or removed (another fluid or flowing water kept in a block only shows with Fluidlogged API).
+  added or removed. Another liquid, or flowing water, kept in a block shows with Fluidlogged API, or with Core's own
+  settings Liquids in Blocks: All and Flowing Liquids in Blocks (1.9.6). Until then it stays saved and out of sight.
+- **Other mods' blocks** (1.9.6): with Core's own waterlogging, blocks of 138 mods hold water by the public domain lists of
+  Fluidlogged API's community (`assets/backportcore/compat/liquid_blocks.json`). Those are lists: not each mod was tried.
+  Off: Other Mods' Blocks. One block: a rule in a data pack ([WATERLOGGING.md](WATERLOGGING.md)).
 - **Fluidlogged API** waterlogs vanilla doors, fence gates, buttons and pressure plates by default. Backport Core 1.6.0
   keeps them dry as in current Java (setting: Vanilla Blocks in Water: Vanilla, Sneak to Waterlog, Always).
 - **OptiFine's Connected Textures** draw 1.12.2's glass over the newer glass before Backport Core 1.6.0.

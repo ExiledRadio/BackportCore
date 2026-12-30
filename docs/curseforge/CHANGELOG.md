@@ -1,3 +1,14 @@
+# 1.9.6
+
+*   **Blocks can hold lava and other mods' liquids.** Turn on Liquids in Blocks: All (Waterlogging, off by default). Buckets and dispensers fill and empty them. Lava in a block glows, hurts, and burns wood away in time.
+*   **Liquids can run through blocks.** With Flowing Liquids in Blocks on, water and lava run through fences, bars and slabs, and stand in them at their own level. Off by default, as in current Java.
+*   **You choose which blocks hold what.** A small file in a data pack says which block holds which liquid, in which state, and which sides are open. [See the guide](https://github.com/ExiledRadio/BackportCore/blob/main/docs/WATERLOGGING.md) and the [example](https://github.com/ExiledRadio/BackportCore/tree/main/docs/examples/liquids-in-blocks).
+*   **Other mods' blocks hold water**: pipes, machines, lamps, slabs and more of 138 mods, from the public lists of Fluidlogged API's community. Turn it off with Other Mods' Blocks.
+*   Moving from Fluidlogged API: `/backportcore water import` now also brings its fluids, open sides and blacklist.
+*   Structure blocks and `/clone` keep the water in blocks.
+*   A block that holds water does not catch fire.
+*   All of this is for Core's own waterlogging. With Fluidlogged API installed, that mod does it, as before.
+
 # 1.9.5
 
 This update is for people who make packs and mods.

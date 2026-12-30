@@ -33,7 +33,7 @@ data pack feature. [PATCHES.md](docs/PATCHES.md) lists every change Core makes t
   whole game or for one world.
 * **Resource packs** made for newer versions, their shaders and item models included.
 * **Each version's look**: textures, menus, F3, chat and loading screens, up to the newest backport installed or the version a pack picks.
-* **Waterlogging** at every height, built in. [Fluidlogged API](https://www.curseforge.com/minecraft/mc-mods/fluidlogged-api) 3.3.3 or later
+* **Waterlogging** at every height, built in; also lava, other mods' liquids and flowing water, when turned on. [Fluidlogged API](https://www.curseforge.com/minecraft/mc-mods/fluidlogged-api) 3.3.3 or later
   is optional and does it instead when installed ([WATERLOGGING.md](docs/WATERLOGGING.md)).
 * **Player poses**: 1.13's swimming and 1.14's crawling, with their boxes and animation.
 * **Structures** of the backports, placed as today's game places them, on vanilla terrain and on that of OTG, Biomes O' Plenty and RTG.
