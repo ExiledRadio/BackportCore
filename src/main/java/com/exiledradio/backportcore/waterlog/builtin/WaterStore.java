@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.waterlog.builtin;
 
 import com.exiledradio.backportcore.util.ModIds;
 
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
@@ -129,12 +130,22 @@ public final class WaterStore {
 
     /** @return whether the position holds built-in water, read from any block access */
     public static boolean has(IBlockAccess access, BlockPos pos) {
-        World world = worldOf(access);
-        if (world == null) {
-            return false;
-        }
-        ChunkWater water = of(world, pos);
+        ChunkWater water = of(access, pos);
         return water != null && water.has(pos);
+    }
+
+    /** @return the store of the chunk holding the position, read from any block access; null when it cannot be told */
+    @Nullable
+    static ChunkWater of(IBlockAccess access, BlockPos pos) {
+        World world = worldOf(access);
+        return world == null ? null : of(world, pos);
+    }
+
+    /** @return the liquid kept at the position, read from any block access; null for none */
+    @Nullable
+    public static IBlockState get(IBlockAccess access, BlockPos pos) {
+        ChunkWater water = of(access, pos);
+        return water == null ? null : water.get(pos);
     }
 
     /** @return the world a block access reads, or null when it cannot be told */

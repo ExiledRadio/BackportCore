@@ -4,6 +4,7 @@ import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.structure.DataPacks;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
 
+import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.command.CommandBase;
 import net.minecraft.command.CommandException;
@@ -11,24 +12,32 @@ import net.minecraft.command.ICommandSender;
 import net.minecraft.command.WrongUsageException;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.ChunkPos;
 import net.minecraft.util.text.TextComponentString;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
+import net.minecraftforge.fluids.Fluid;
+import net.minecraftforge.fluids.FluidRegistry;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 
 /**
  * {@code /backportcore water ...}, for checking waterlogging in a pack (permission level 2):
  * <ul>
  *   <li>{@code water [get] [<x> <y> <z>]}: which system runs, and the block and water at the position (default:
  *   where the sender stands).</li>
- *   <li>{@code water set <x> <y> <z> true|false}: adds or removes the block's water ({@code Waterlogging.setWater}).</li>
+ *   <li>{@code water set <x> <y> <z> true|false|<fluid> [<level>]}: gives the block water or another liquid ({@code
+ *   Waterlogging.setLiquid}), or takes out what it holds.</li>
+ *   <li>{@code water rules [<x> <y> <z>]}: how many liquid rules are loaded, and which liquids the block there can hold
+ *   and through which sides they run. Core's own system only.</li>
  *   <li>{@code water count [<radius>]}: water kept in loaded chunks within the radius (chunks, default 4, at most 16),
  *   and entries kept for Fluidlogged API (another fluid, flowing water). Core's own system only.</li>
  *   <li>{@code water dump [<x> <y> <z>]}: every position keeping water in that chunk, and its kept entries.</li>
@@ -39,7 +48,7 @@ import java.util.List;
 public final class WaterCommand {
 
     private static final int SHOWN = 20;
-    static final List<String> SUBS = Arrays.asList("get", "set", "count", "dump", "import");
+    static final List<String> SUBS = Arrays.asList("get", "set", "rules", "count", "dump", "import");
 
     private WaterCommand() {
     }
@@ -72,6 +81,9 @@ public final class WaterCommand {
             case "set":
                 set(sender, world, args);
                 return;
+            case "rules":
+                rules(sender, world, args);
+                return;
             case "count":
                 count(sender, world, args);
                 return;
@@ -82,7 +94,7 @@ public final class WaterCommand {
                 importConfig(server, sender, args);
                 return;
             default:
-                throw new WrongUsageException("/backportcore water [get|set|count|dump|import]");
+                throw new WrongUsageException("/backportcore water [get|set|rules|count|dump|import]");
         }
     }
 
@@ -94,14 +106,55 @@ public final class WaterCommand {
         say(sender, pos.getX() + " " + pos.getY() + " " + pos.getZ() + ": " + state);
         say(sender, "  water: " + Waterlogging.hasWater(world, pos) + ", source: " + Waterlogging.hasWaterSource(world, pos)
                 + ", can hold water: " + Waterlogging.canHoldWater(state, world, pos));
+        IBlockState liquid = Waterlogging.getLiquid(world, pos);
+        if (liquid != null && liquid != LiquidStates.WATER) {
+            say(sender, "  liquid: " + liquid);
+        }
     }
 
-    /** Puts water in a block, or takes it out. */
+    /** Which liquids a block can hold, by the rules in use. */
+    private static void rules(ICommandSender sender, World world, String[] args) throws CommandException {
+        requireBuiltIn();
+        BlockPos pos = args.length >= 4 ? CommandBase.parseBlockPos(sender, args, 1, false) : sender.getPosition();
+        IBlockState state = world.getBlockState(pos);
+        say(sender, LiquidRules.count() + " liquid rules loaded. " + pos.getX() + " " + pos.getY() + " " + pos.getZ() + ": " + state);
+        List<String> held = new ArrayList<String>();
+        for (Map.Entry<String, Fluid> e : FluidRegistry.getRegisteredFluids().entrySet()) {
+            IBlockState liquid = LiquidStates.source(e.getValue());
+            if (liquid != null && Waterlogging.canHoldLiquid(state, liquid, world, pos)) {
+                held.add(e.getKey());
+            }
+        }
+        List<String> open = new ArrayList<String>();
+        for (EnumFacing side : EnumFacing.VALUES) {
+            if (WaterTicks.passes(world, pos, state, side)) {
+                open.add(side.getName());
+            }
+        }
+        say(sender, "  can hold: " + (held.isEmpty() ? "nothing" : String.join(", ", held)));
+        say(sender, "  open sides: " + (open.isEmpty() ? "none" : String.join(", ", open)));
+    }
+
+    /** Puts water or another liquid in a block, or takes it out. */
     private static void set(ICommandSender sender, World world, String[] args) throws CommandException {
-        if (args.length != 5) {
-            throw new WrongUsageException("/backportcore water set <x> <y> <z> true|false");
+        if (args.length != 5 && args.length != 6) {
+            throw new WrongUsageException("/backportcore water set <x> <y> <z> true|false|<fluid> [<level>]");
         }
         BlockPos pos = CommandBase.parseBlockPos(sender, args, 1, false);
+        Fluid fluid = LiquidRules.byId(args[4]);
+        if (fluid != null || "false".equals(args[4])) {
+            IBlockState liquid = LiquidStates.source(fluid);
+            if (fluid != null && liquid == null) {
+                throw new CommandException(args[4] + " has no block that a block can hold.");
+            }
+            if (liquid != null && args.length == 6) {
+                liquid = liquid.withProperty(BlockLiquid.LEVEL, CommandBase.parseInt(args[5], 0, 15));
+            }
+            say(sender, Waterlogging.setLiquid(world, pos, liquid, 3)
+                    ? (liquid == null ? "Liquid removed at " : args[4] + " added at ") + pos.getX() + " " + pos.getY() + " " + pos.getZ()
+                    : "Nothing changed (the block cannot hold it, or the settings do not allow it).");
+            return;
+        }
         boolean water = CommandBase.parseBoolean(args[4]);
         boolean done = Waterlogging.setWater(world, pos, water, 3);
         say(sender, done ? "Water " + (water ? "added at " : "removed at ") + pos.getX() + " " + pos.getY() + " " + pos.getZ()
@@ -115,6 +168,7 @@ public final class WaterCommand {
         ChunkPos center = new ChunkPos(sender.getPosition());
         int chunks = 0;
         int water = 0;
+        int liquids = 0;
         int kept = 0;
         for (int x = center.x - radius; x <= center.x + radius; x++) {
             for (int z = center.z - radius; z <= center.z + radius; z++) {
@@ -123,12 +177,13 @@ public final class WaterCommand {
                 if (store != null) {
                     chunks++;
                     water += store.size();
+                    liquids += store.liquidCount();
                     kept += store.keptCount();
                 }
             }
         }
         say(sender, "Waterlogging: " + system() + ". " + chunks + " loaded chunks within " + radius + ": " + water
-                + " blocks keep water, " + kept + " entries kept for Fluidlogged API (unused here).");
+                + " blocks keep water, " + liquids + " another liquid or flowing water, " + kept + " entries kept for Fluidlogged API (unused here).");
     }
 
     /** What one chunk's water store holds. */
@@ -150,6 +205,16 @@ public final class WaterCommand {
         if (positions.size() > SHOWN) {
             say(sender, "  ... and " + (positions.size() - SHOWN) + " more");
         }
+        int shown = 0;
+        for (Map.Entry<BlockPos, IBlockState> e : store.liquids().entrySet()) {
+            if (++shown > SHOWN) {
+                say(sender, "  ... and " + (store.liquidCount() - SHOWN) + " more with other liquids");
+                break;
+            }
+            BlockPos p = e.getKey();
+            say(sender, "  " + p.getX() + " " + p.getY() + " " + p.getZ() + " " + world.getBlockState(p).getBlock().getRegistryName()
+                    + " keeps " + e.getValue());
+        }
         for (NBTTagCompound tag : store.keptEntries()) {
             BlockPos p = BlockPos.fromLong(tag.getLong("pos"));
             say(sender, "  kept for Fluidlogged API: " + tag.getString("id") + " at " + p.getX() + " " + p.getY() + " " + p.getZ());
@@ -170,7 +235,7 @@ public final class WaterCommand {
             }
             FluidloggedImport.Result result = FluidloggedImport.run(source);
             say(sender, "Read " + result.read + " entries from " + source.getName() + ": " + result.entries.size()
-                    + " tag entries written to " + FluidloggedImport.target().getPath() + ", tags reloaded.");
+                    + " tag entries and " + result.rules.size() + " rules written to " + FluidloggedImport.target().getPath() + ", tags reloaded.");
             for (int i = 0; i < result.skipped.size() && i < SHOWN; i++) {
                 say(sender, "  not moved: " + result.skipped.get(i));
             }
@@ -205,7 +270,10 @@ public final class WaterCommand {
             return CommandBase.getListOfStringsMatchingLastWord(args, SUBS);
         }
         if (args.length == 5 && "set".equals(args[0])) {
-            return CommandBase.getListOfStringsMatchingLastWord(args, "true", "false");
+            List<String> names = new ArrayList<String>(FluidRegistry.getRegisteredFluids().keySet());
+            names.add("true");
+            names.add("false");
+            return CommandBase.getListOfStringsMatchingLastWord(args, names);
         }
         return Collections.emptyList();
     }

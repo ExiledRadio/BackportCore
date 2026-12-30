@@ -11,10 +11,8 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.tileentity.TileEntityDispenser;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.init.Items;
-import net.minecraft.init.SoundEvents;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.SoundCategory;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RayTraceResult;
@@ -28,10 +26,11 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import javax.annotation.Nullable;
 
 /**
- * Buckets and kept water, as 1.13 and later: an empty bucket on a block holding water takes it (not from a block that
+ * Buckets and kept liquids. For water, as 1.13 and later: an empty bucket on a block holding water takes it (not from a block that
  * needs its water, kelp or seagrass; a bubble column goes with its water), a water bucket on a dry block
  * that can hold water gives it a source (each fires a cancellable WaterloggingEvent first), and on one already holding
- * water empties and changes nothing. In a world where water vaporizes, the bucket keeps vanilla's behavior.
+ * water empties and changes nothing. In a world where water vaporizes, the bucket keeps vanilla's behavior. A
+ * bucket of any other liquid the settings let blocks keep works the same way, and an empty one takes any source.
  */
 public final class WaterBuckets {
 
@@ -46,7 +45,13 @@ public final class WaterBuckets {
         if (stack.isEmpty()) {
             return;
         }
-        BlockPos keptOnRay = stack.getItem() == Items.BUCKET ? keptOnRay(world, event.getEntityPlayer(), hit) : null;
+        EntityPlayer player = event.getEntityPlayer();
+        IBlockState poured = LiquidContainers.pouredBy(stack);
+        if (stack.getItem() != Items.BUCKET && (poured == null || LiquidStates.vaporizes(world, poured))
+                || !LiquidSettings.bucketReaches(world, player)) {
+            return;
+        }
+        BlockPos keptOnRay = poured == null ? keptOnRay(world, event.getEntityPlayer(), hit) : null;
         if (keptOnRay != null) {
             // The water in a block's open part (above a closed trapdoor): 1.12.2's ray passes through to the block
             // behind, where 26.3's bucket stops at the water itself.
@@ -58,59 +63,62 @@ public final class WaterBuckets {
         }
         BlockPos pos = hit.getBlockPos();
         IBlockState state = world.getBlockState(pos);
-        if (stack.getItem() == Items.WATER_BUCKET && !Holders.holds(state.getBlock()) && !state.getBlock().isReplaceable(world, pos)) {
-            // Where vanilla's water bucket would put its water: the space in front of the face it hit.
+        if (poured != null && !Holders.holds(state.getBlock()) && !state.getBlock().isReplaceable(world, pos)) {
+            // Where vanilla's bucket would put its liquid: the space in front of the face it hit.
             pos = pos.offset(hit.sideHit);
             state = world.getBlockState(pos);
         }
-        EntityPlayer player = event.getEntityPlayer();
         if (player != null && (!world.isBlockModifiable(player, pos) || !player.canPlayerEdit(pos, hit.sideHit, stack))) {
             return;
         }
         if (!Holders.holds(state.getBlock())) {
             return;
         }
-        boolean kept = BuiltinWater.kept(world, pos);
-        if (stack.getItem() == Items.BUCKET && kept) {
+        IBlockState kept = BuiltinWater.liquid(world, pos);
+        if (poured == null) {
+            ItemStack filled = kept == null || !LiquidStates.isSource(kept) ? ItemStack.EMPTY : LiquidContainers.bucketOf(kept);
+            if (filled.isEmpty()) {
+                return;
+            }
             if (!bucketable(state)) {
                 // 26.3: kelp and seagrass are no bucket pickup, so the bucket takes nothing.
                 event.setCanceled(true);
                 return;
             }
-            if (!WaterloggingEvent.drain(world, pos, state, WaterloggingEvent.Cause.BUCKET, player)) {
+            if (!WaterloggingEvent.drain(world, pos, state, WaterloggingEvent.Cause.BUCKET, player, kept)) {
                 event.setCanceled(true);
                 return;
             }
             // A bubble column goes with its water and leaves air, as 26.3's bucket pickup.
             if (!world.isRemote) {
-                Backend.INSTANCE.setWater(world, pos, false, 11);
+                Backend.INSTANCE.setLiquid(world, pos, null, 11);
             }
-            world.playSound(player, pos, SoundEvents.ITEM_BUCKET_FILL, SoundCategory.BLOCKS, 1.0F, 1.0F);
-            event.setFilledBucket(new ItemStack(Items.WATER_BUCKET));
+            LiquidContainers.playSound(world, player, pos, kept, true);
+            event.setFilledBucket(filled);
             event.setResult(Event.Result.ALLOW);
-        } else if (stack.getItem() == Items.WATER_BUCKET && kept) {
+        } else if (kept == poured) {
             // 26.3: a water bucket on a block already holding water empties and changes nothing.
-            world.playSound(player, pos, SoundEvents.ITEM_BUCKET_EMPTY, SoundCategory.BLOCKS, 1.0F, 1.0F);
+            LiquidContainers.playSound(world, player, pos, poured, false);
             event.setFilledBucket(new ItemStack(Items.BUCKET));
             event.setResult(Event.Result.ALLOW);
-        } else if (stack.getItem() == Items.WATER_BUCKET && !world.provider.doesWaterVaporize()
-                && Backend.INSTANCE.canHoldWater(state, world, pos)) {
-            if (!WaterloggingEvent.fill(world, pos, state, WaterloggingEvent.Cause.BUCKET, player)) {
+        } else if ((kept == null || LiquidStates.isSameLiquid(poured.getBlock(), kept)) && Backend.INSTANCE.canHoldLiquid(state, poured, world, pos)
+                && !(Holders.required(state) && !LiquidStates.isWater(poured))) {
+            if (!WaterloggingEvent.fill(world, pos, state, WaterloggingEvent.Cause.BUCKET, player, poured)) {
                 event.setCanceled(true);
                 return;
             }
             if (!world.isRemote) {
-                Backend.INSTANCE.setWater(world, pos, true, 11);
+                Backend.INSTANCE.setLiquid(world, pos, poured, 11);
             }
-            world.playSound(player, pos, SoundEvents.ITEM_BUCKET_EMPTY, SoundCategory.BLOCKS, 1.0F, 1.0F);
+            LiquidContainers.playSound(world, player, pos, poured, false);
             event.setFilledBucket(new ItemStack(Items.BUCKET));
             event.setResult(Event.Result.ALLOW);
         }
     }
 
     /**
-     * The first block along the empty bucket's ray (as {@code Item.rayTrace} aims it) that keeps water, before
-     * whatever vanilla's ray hit; null if none. A block keeping water counts as full of it, as 26.3's fluid shapes do.
+     * The first block along the empty bucket's ray (as {@code Item.rayTrace} aims it) that keeps a source, before
+     * whatever vanilla's ray hit; null if none. A block keeping one counts as full of it, as 26.3's fluid shapes do.
      */
     @Nullable
     static BlockPos keptOnRay(World world, @Nullable EntityPlayer player, @Nullable RayTraceResult hit) {
@@ -132,7 +140,8 @@ public final class WaterBuckets {
                 continue;
             }
             last = p;
-            if (Holders.holds(world.getBlockState(p).getBlock()) && BuiltinWater.kept(world, p)) {
+            IBlockState kept = Holders.holds(world.getBlockState(p).getBlock()) ? BuiltinWater.liquid(world, p) : null;
+            if (kept != null && LiquidStates.isSource(kept)) {
                 return p;
             }
         }
@@ -142,25 +151,27 @@ public final class WaterBuckets {
     /**
      * Dispensers, as 26.3's bucket dispense behaviors: an empty bucket takes the water of the block in front (not a
      * block needing it, bubble columns excepted), a water bucket gives a dry block that can hold water a source and
-     * empties into one already holding water. Anything else goes to the
-     * behavior that was registered before (vanilla's, or another mod's).
+     * empties into one already holding water. A lava bucket does the same where blocks may keep lava. Anything else goes to
+     * the behavior that was registered before (vanilla's, or another mod's); other mods' buckets dispense through Forge's
+     * {@code FluidUtil} ({@link LiquidContainers}).
      */
     static void registerDispense() {
         final IBehaviorDispenseItem empty =
                 BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.BUCKET);
         final IBehaviorDispenseItem full =
                 BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.WATER_BUCKET);
-        BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.BUCKET, new Dispense(empty, false));
-        BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.WATER_BUCKET, new Dispense(full, true));
+        final IBehaviorDispenseItem lava =
+                BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.getObject(Items.LAVA_BUCKET);
+        BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.BUCKET, new Dispense(empty));
+        BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.WATER_BUCKET, new Dispense(full));
+        BlockDispenser.DISPENSE_BEHAVIOR_REGISTRY.putObject(Items.LAVA_BUCKET, new Dispense(lava));
     }
 
     static final class Dispense implements IBehaviorDispenseItem {
         private final IBehaviorDispenseItem before;
-        private final boolean water;
 
-        Dispense(IBehaviorDispenseItem before, boolean water) {
+        Dispense(IBehaviorDispenseItem before) {
             this.before = before;
-            this.water = water;
         }
 
         @Override
@@ -168,41 +179,55 @@ public final class WaterBuckets {
             World world = source.getWorld();
             BlockPos pos = source.getBlockPos().offset(source.getBlockState().getValue(BlockDispenser.FACING));
             IBlockState state = world.getBlockState(pos);
-            if (BuiltinWater.active() && Holders.holds(state.getBlock())) {
-                boolean kept = BuiltinWater.kept(world, pos);
-                if (!this.water && kept && bucketable(state)) {
-                    if (!WaterloggingEvent.drain(world, pos, state, WaterloggingEvent.Cause.DISPENSER, null)) {
-                        return stack;
-                    }
-                    Backend.INSTANCE.setWater(world, pos, false, 11);
-                    effects(source);
-                    stack.shrink(1);
-                    if (stack.isEmpty()) {
-                        return new ItemStack(Items.WATER_BUCKET);
-                    }
-                    if (((TileEntityDispenser) source.getBlockTileEntity())
-                            .addItemStack(new ItemStack(Items.WATER_BUCKET)) < 0) {
-                        new BehaviorDefaultDispenseItem().dispense(source, new ItemStack(Items.WATER_BUCKET));
-                    }
-                    return stack;
-                }
-                if (this.water && !kept && !world.provider.doesWaterVaporize() && Backend.INSTANCE.canHoldWater(state, world, pos)) {
-                    if (!WaterloggingEvent.fill(world, pos, state, WaterloggingEvent.Cause.DISPENSER, null)) {
-                        return stack;
-                    }
-                    Backend.INSTANCE.setWater(world, pos, true, 11);
-                    world.playSound(null, pos, SoundEvents.ITEM_BUCKET_EMPTY, SoundCategory.BLOCKS, 1.0F, 1.0F);
-                    effects(source);
-                    return new ItemStack(Items.BUCKET);
-                }
-                if (this.water && kept && !world.provider.doesWaterVaporize()) {
-                    // 26.3: the bucket empties into a block already holding water and changes nothing.
-                    world.playSound(null, pos, SoundEvents.ITEM_BUCKET_EMPTY, SoundCategory.BLOCKS, 1.0F, 1.0F);
-                    effects(source);
-                    return new ItemStack(Items.BUCKET);
-                }
+            ItemStack done = BuiltinWater.active() && Holders.holds(state.getBlock()) ? atHolder(source, stack, world, pos, state) : null;
+            if (done != null) {
+                return done;
             }
             return this.before.dispense(source, stack);
+        }
+
+        /** @return what is left in the slot, or null when the block and the bucket have nothing to do with each other */
+        @Nullable
+        private static ItemStack atHolder(IBlockSource source, ItemStack stack, World world, BlockPos pos, IBlockState state) {
+            IBlockState kept = BuiltinWater.liquid(world, pos);
+            IBlockState poured = LiquidContainers.pouredBy(stack);
+            if (poured == null) {
+                ItemStack filled = kept == null || !LiquidStates.isSource(kept) || !bucketable(state) ? ItemStack.EMPTY
+                        : LiquidContainers.bucketOf(kept);
+                if (filled.isEmpty()) {
+                    return null;
+                }
+                if (!WaterloggingEvent.drain(world, pos, state, WaterloggingEvent.Cause.DISPENSER, null, kept)) {
+                    return stack;
+                }
+                Backend.INSTANCE.setLiquid(world, pos, null, 11);
+                effects(source);
+                stack.shrink(1);
+                if (stack.isEmpty()) {
+                    return filled;
+                }
+                if (((TileEntityDispenser) source.getBlockTileEntity()).addItemStack(filled) < 0) {
+                    new BehaviorDefaultDispenseItem().dispense(source, filled);
+                }
+                return stack;
+            }
+            if (LiquidStates.vaporizes(world, poured)) {
+                return null;
+            }
+            if (kept != poured) {
+                boolean fits = kept == null || LiquidStates.isSameLiquid(poured.getBlock(), kept);
+                if (!fits || !Backend.INSTANCE.canHoldLiquid(state, poured, world, pos)) {
+                    return null;
+                }
+                if (!WaterloggingEvent.fill(world, pos, state, WaterloggingEvent.Cause.DISPENSER, null, poured)) {
+                    return stack;
+                }
+                Backend.INSTANCE.setLiquid(world, pos, poured, 11);
+            }
+            // 26.3: the bucket empties into a block already holding water too, and changes nothing.
+            LiquidContainers.playSound(world, null, pos, poured, false);
+            effects(source);
+            return new ItemStack(Items.BUCKET);
         }
 
         /** The dispenser's click and smoke, as vanilla's bucket behaviors make them. */

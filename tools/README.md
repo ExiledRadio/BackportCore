@@ -31,6 +31,7 @@ Never commit a jar or a file taken unchanged out of one, unless the table below 
 | `codecheck/users.py` | checks that everything the released backports use is still there | compiled classes, a folder with the backports' jars |
 | `sideonly_scan.py` | finds common code that calls something only a client has, which crashes a server | Forge's MCP-named jar, the mod's dev jar |
 | `examples.py` | zips `docs/examples` again after a change there | |
+| `liquidblocks/build.py` | `src/main/resources/assets/backportcore/compat/liquid_blocks.json`: other mods' blocks that hold liquids | a clone of [Fluidlogged-API-Configs](https://github.com/jbredwards/Fluidlogged-API-Configs) (public domain) |
 | `lang/build_langs.py` | writes and checks the language files, with Mojang's own words for vanilla's things | internet on the first run |
 
 ## For a new Minecraft version

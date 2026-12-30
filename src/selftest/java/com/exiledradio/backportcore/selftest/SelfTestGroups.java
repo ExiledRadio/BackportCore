@@ -21,6 +21,7 @@ public final class SelfTestGroups {
         group("water", SelfTest.WATER, SelfTest.WATER_RULE, SelfTest.VANILLA_WATER);
         group("patches", SelfTest.PATCH);
         group("builtinwater", SelfTest.BUILTIN_WATER);
+        group("liquids", SelfTest.LIQUID);
         group("builtinwaterreload", SelfTest.BUILTIN_WATER_RELOAD);
         group("calmwater", SelfTest.CALM_WATER);
         group("waterbench", SelfTest.WATER_BENCH);

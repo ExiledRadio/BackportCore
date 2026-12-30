@@ -34,6 +34,7 @@ import java.util.function.Predicate;
  *       setting {@code waterlogging.vanillaBlocks} ALWAYS, also the classes Fluidlogged API's list adds (doors, fence
  *       gates, buttons, pressure plates and the rest).</li>
  *   <li>Anything a mod adds with {@link #allow}.</li>
+ *   <li>What a data pack or Core's list for other mods' blocks says ({@link LiquidRules}).</li>
  * </ul>
  */
 public final class Holders {
@@ -68,6 +69,7 @@ public final class Holders {
 
     /** Forgets every answer, after the setting changed. */
     public static void reset() {
+        LiquidRules.forget();
         CACHE.clear();
     }
 
@@ -111,7 +113,7 @@ public final class Holders {
         if (tagged(TAG, block)) {
             return true;
         }
-        if (isGroundRock(block)) {
+        if (isGroundRock(block) || LiquidRules.anyAllows(block)) {
             return true;
         }
         for (Predicate<Block> rule : EXTRA) {
@@ -141,7 +143,46 @@ public final class Holders {
             // A tag entry may name some states only (metadata), as Core's tag files allow.
             return Tags.block(TAG).contains(state);
         }
-        return !(block instanceof BlockSlab && ((BlockSlab) block).isDouble());
+        return bySettings(state, LiquidStates.WATER);
+    }
+
+    /** The rules for a block that is neither the backports' own nor in Core's tag: the data packs' first, then its class. */
+    private static boolean bySettings(IBlockState state, IBlockState liquid) {
+        Block block = state.getBlock();
+        LiquidRules.Rule rule = LiquidRules.find(state, liquid);
+        if (rule != null) {
+            return rule.allow;
+        }
+        if (block instanceof BlockSlab && ((BlockSlab) block).isDouble()) {
+            return false;
+        }
+        if (!LiquidRules.anyAllows(block)) {
+            return true;
+        }
+        // A rule made this block a holder, but not in this state or not for this liquid.
+        return !isFamily(block) && (isAny(block, VANILLA_WET)
+                || CoreConfig.waterlogging.vanillaBlocks == CoreConfig.WaterloggingMode.ALWAYS && isAny(block, VANILLA_DRY));
+    }
+
+    /**
+     * @param liquid as {@link LiquidStates#of} gives it
+     * @return whether this state may hold this liquid at the position, whatever the settings say about the liquid
+     */
+    public static boolean canHold(IBlockState state, IBlockState liquid, IBlockAccess world, BlockPos pos) {
+        if (LiquidStates.isWater(liquid)) {
+            return canHold(state, world, pos);
+        }
+        Block block = state.getBlock();
+        if (!holds(block)) {
+            return false;
+        }
+        if (block instanceof Waterloggable) {
+            return ((Waterloggable) block).canHoldLiquid(state, liquid, world, pos);
+        }
+        if (tagged(TAG, block) && !Tags.block(TAG).contains(state)) {
+            return false;
+        }
+        return bySettings(state, liquid);
     }
 
     /** @return whether flowing water (not only a source) may run into this state */

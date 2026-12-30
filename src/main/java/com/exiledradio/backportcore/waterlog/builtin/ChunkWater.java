@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.waterlog.builtin;
 import com.exiledradio.backportcore.BackportCore;
 
 import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.nbt.NBTBase;
 import net.minecraft.nbt.NBTPrimitive;
@@ -18,22 +19,26 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
+
+import javax.annotation.Nullable;
 
 /**
- * One chunk's built-in waterlogging: which positions hold a water source beside their block. Without Fluidlogged API
- * only (see {@link BuiltinWater}).
+ * One chunk's built-in waterlogging: which positions hold a liquid beside their block. Without Fluidlogged API only (see
+ * {@link BuiltinWater}).
  *
- * <p>A bit per position, a 4096-bit set per 16-block section, for y -64 to 319 (Caves &amp; Cliffs Backport's extended
+ * <p>Water sources, nearly all there is, take a bit per position, a 4096-bit set per 16-block section, for y -64 to 319 (Caves &amp; Cliffs Backport's extended
  * height; a plain world only uses y 0-255). Sections are made when first written. The server thread writes; the
  * client's chunk render threads read while the client thread writes, which a word read tolerates (a stale answer is
- * redrawn when the change's render update arrives).
+ * redrawn when the change's render update arrives). Any other liquid (lava, another mod's fluid, water that flows) is in
+ * a map by position, and only where the settings let blocks keep it ({@link LiquidSettings}).
  *
  * <p><b>Saving.</b> Saved as Fluidlogged API saves its own chunk store, under its own key ({@link WaterStore#KEY}), in
  * its version 2 format: {@code data} lists y 0-255 as whole block positions (longs, which Fluidlogged API reads too)
  * with {@code id} {@code minecraft:water}; other heights go in {@value #EXTENDED}, as Backport Core's per-section
  * Fluidlogged API store has saved them since 1.3.0. So a world saved with Fluidlogged API loads here with its water,
- * and a world saved here loads in Fluidlogged API again. Entries this store does not use (another fluid, flowing water,
- * a position outside its heights) are kept as they were read and saved again unchanged.
+ * and a world saved here loads in Fluidlogged API again. Entries this store does not use (a liquid
+ * the settings leave out, a position outside its heights) are kept as they were read and saved again unchanged.
  */
 public final class ChunkWater {
 
@@ -50,6 +55,10 @@ public final class ChunkWater {
     /** Entries read but not used, saved again as they were. */
     private final List<NBTTagCompound> kept = new ArrayList<NBTTagCompound>();
     private volatile int count;
+    /** Every other liquid, by {@code BlockPos.toLong}; null until there is one. Read from any thread. */
+    private volatile Map<Long, IBlockState> liquids;
+    /** Whether any chunk of this game has held one: until then nothing has to look for them. */
+    private static volatile boolean anyLiquid;
     /** Water still to flow ({@link WaterTicks}), saved with the chunk as 26.3 saves its fluid ticks. Server thread. */
     final Set<BlockPos> ticks = new LinkedHashSet<BlockPos>();
 
@@ -60,7 +69,7 @@ public final class ChunkWater {
      * Client: positions whose water this client changed ahead of the server (its player placed or broke a block), each
      * with what the server last said. Only the client's main thread touches it.
      */
-    private Map<BlockPos, Boolean> predicted;
+    private Map<BlockPos, IBlockState> predicted;
 
     public ChunkWater(int chunkX, int chunkZ) {
         this.chunkX = chunkX;
@@ -127,40 +136,109 @@ public final class ChunkWater {
         return set(pos.getX(), pos.getY(), pos.getZ(), water);
     }
 
-    /** Client: changes a position's water ahead of the server, remembering what the server last said. */
-    void predict(BlockPos pos, boolean water) {
-        if (this.predicted == null) {
-            this.predicted = new HashMap<BlockPos, Boolean>();
+    static boolean anyLiquidKept() {
+        return anyLiquid;
+    }
+
+    /** @return the liquid kept at the position ({@link LiquidStates}), or null */
+    @Nullable
+    public IBlockState get(BlockPos pos) {
+        if (has(pos)) {
+            return LiquidStates.WATER;
         }
-        this.predicted.putIfAbsent(pos.toImmutable(), this.has(pos));
-        set(pos, water);
+        Map<Long, IBlockState> others = this.liquids;
+        return others == null ? null : others.get(pos.toLong());
+    }
+
+    /**
+     * Keeps this liquid at the position in place of whatever it held.
+     *
+     * @param liquid as {@link LiquidStates#of} gives it, or null for none
+     * @return true if it changed
+     */
+    public boolean put(BlockPos pos, @Nullable IBlockState liquid) {
+        if (!inRange(pos.getY())) {
+            return false;
+        }
+        boolean source = liquid == LiquidStates.WATER;
+        Map<Long, IBlockState> others = this.liquids;
+        boolean changed = false;
+        if (liquid != null && !source) {
+            if (others == null) {
+                others = new ConcurrentHashMap<Long, IBlockState>();
+                this.liquids = others;
+                anyLiquid = true;
+            }
+            changed = others.put(pos.toLong(), liquid) != liquid;
+        } else if (others != null) {
+            changed = others.remove(pos.toLong()) != null;
+        }
+        return set(pos, source) | changed;
+    }
+
+    /** @return whether no position holds any liquid */
+    public boolean isDry() {
+        return this.count == 0 && liquidCount() == 0;
+    }
+
+    /** @return how many positions hold a liquid other than a water source */
+    public int liquidCount() {
+        Map<Long, IBlockState> others = this.liquids;
+        return others == null ? 0 : others.size();
+    }
+
+    /** @return the positions holding a liquid other than a water source, with that liquid */
+    public Map<BlockPos, IBlockState> liquids() {
+        Map<BlockPos, IBlockState> out = new HashMap<BlockPos, IBlockState>();
+        Map<Long, IBlockState> others = this.liquids;
+        if (others != null) {
+            for (Map.Entry<Long, IBlockState> e : others.entrySet()) {
+                out.put(BlockPos.fromLong(e.getKey()), e.getValue());
+            }
+        }
+        return out;
+    }
+
+    /** Client: forgets every liquid but the water sources (the server is about to say them all). */
+    void clearLiquids() {
+        this.liquids = null;
+    }
+
+    /** Client: changes a position's liquid ahead of the server, remembering what the server last said. */
+    void predict(BlockPos pos, @Nullable IBlockState liquid) {
+        if (this.predicted == null) {
+            this.predicted = new HashMap<BlockPos, IBlockState>();
+        }
+        if (!this.predicted.containsKey(pos)) {
+            this.predicted.put(pos.toImmutable(), get(pos));
+        }
+        put(pos, liquid);
     }
 
     /** Client: the server sent this position's block, so its own word on the water counts again. @return true if it changed */
     boolean answered(BlockPos pos) {
-        Boolean said = this.predicted == null ? null : this.predicted.remove(pos);
-        return said != null && set(pos, said);
+        return this.predicted != null && this.predicted.containsKey(pos) && put(pos, this.predicted.remove(pos));
     }
 
     /** Client: {@link #answered} for every position (the server sent the whole chunk). */
     void answeredAll() {
         if (this.predicted != null) {
-            for (Map.Entry<BlockPos, Boolean> e : this.predicted.entrySet()) {
-                set(e.getKey(), e.getValue());
+            for (Map.Entry<BlockPos, IBlockState> e : this.predicted.entrySet()) {
+                put(e.getKey(), e.getValue());
             }
             this.predicted = null;
         }
     }
 
     /** Client: the server's word on one position. @return true if it changed */
-    public boolean fromServer(BlockPos pos, boolean water) {
+    public boolean fromServer(BlockPos pos, @Nullable IBlockState liquid) {
         if (this.predicted != null) {
             this.predicted.remove(pos);
         }
-        return set(pos, water);
+        return put(pos, liquid);
     }
 
-    /** @return how many positions hold water */
+    /** @return how many positions hold a water source */
     public int size() {
         return this.count;
     }
@@ -172,6 +250,8 @@ public final class ChunkWater {
             this.sections[s] = bits == null ? null : bits.clone();
         }
         this.count = other.count;
+        Map<Long, IBlockState> others = other.liquids;
+        this.liquids = others == null ? null : new ConcurrentHashMap<Long, IBlockState>(others);
     }
 
     public void clear() {
@@ -179,10 +259,11 @@ public final class ChunkWater {
             this.sections[s] = null;
         }
         this.count = 0;
+        this.liquids = null;
         this.predicted = null;
     }
 
-    /** @return every position holding water, as block positions */
+    /** @return every position holding a water source, as block positions */
     public List<BlockPos> positions() {
         List<BlockPos> out = new ArrayList<BlockPos>(this.count);
         if (this.count == 0) {
@@ -218,6 +299,14 @@ public final class ChunkWater {
             tag.setLong("pos", pos.toLong());
             tag.setString("id", water);
             (pos.getY() >= 0 && pos.getY() < 256 ? inside : outside).appendTag(tag);
+        }
+        for (Map.Entry<BlockPos, IBlockState> e : liquids().entrySet()) {
+            Block block = e.getValue().getBlock();
+            NBTTagCompound tag = new NBTTagCompound();
+            tag.setLong("pos", e.getKey().toLong());
+            tag.setString("id", String.valueOf(block.getRegistryName()));
+            tag.setInteger("meta", block.getMetaFromState(e.getValue()));
+            (e.getKey().getY() >= 0 && e.getKey().getY() < 256 ? inside : outside).appendTag(tag);
         }
         for (NBTTagCompound tag : this.kept) {
             long pos = tag.getTag("pos") instanceof NBTTagLong ? tag.getLong("pos") : 0L;
@@ -261,7 +350,7 @@ public final class ChunkWater {
             read(nbt.getTagList(EXTENDED, Constants.NBT.TAG_COMPOUND));
             for (NBTBase tick : nbt.getTagList(TICKS, Constants.NBT.TAG_LONG)) {
                 BlockPos pos = BlockPos.fromLong(((NBTTagLong) tick).getLong());
-                if (has(pos) && (pos.getX() >> 4) == this.chunkX && (pos.getZ() >> 4) == this.chunkZ) {
+                if (get(pos) != null && (pos.getX() >> 4) == this.chunkX && (pos.getZ() >> 4) == this.chunkZ) {
                     this.ticks.add(pos);
                 }
             }
@@ -282,7 +371,7 @@ public final class ChunkWater {
      * data, with the unreadable entry under {@value #UNREADABLE} so it is never lost
      */
     public NBTBase serializeForSave() {
-        if (this.unreadable != null && this.count == 0 && this.kept.isEmpty()) {
+        if (this.unreadable != null && isDry() && this.kept.isEmpty()) {
             return this.unreadable.copy();
         }
         NBTBase out = serialize();
@@ -318,10 +407,9 @@ public final class ChunkWater {
                 y = c >> 8;
                 z = this.chunkZ << 4 | c >> 4 & 15;
             }
-            Block block = Block.getBlockFromName(tag.getString("id"));
-            boolean water = (block == Blocks.WATER || block == Blocks.FLOWING_WATER) && tag.getInteger("meta") == 0;
-            if (water && inRange(y) && (x >> 4) == this.chunkX && (z >> 4) == this.chunkZ) {
-                set(x, y, z, true);
+            IBlockState liquid = LiquidStates.read(tag.getString("id"), tag.getInteger("meta"));
+            if (liquid != null && LiquidSettings.ownAllows(liquid) && inRange(y) && (x >> 4) == this.chunkX && (z >> 4) == this.chunkZ) {
+                put(new BlockPos(x, y, z), liquid);
             } else {
                 NBTTagCompound copy = tag.copy();
                 // Kept with a whole position, which Fluidlogged API reads at any height.
@@ -342,12 +430,12 @@ public final class ChunkWater {
         return n;
     }
 
-    /** @return how many entries were kept unread (another fluid, flowing water) */
+    /** @return how many entries were kept unread (a liquid the settings leave out) */
     public int keptCount() {
         return this.kept.size();
     }
 
-    /** @return copies of the entries kept unread for Fluidlogged API (another fluid, flowing water) */
+    /** @return copies of the entries kept unread for Fluidlogged API (a liquid the settings leave out) */
     public List<NBTTagCompound> keptEntries() {
         List<NBTTagCompound> out = new ArrayList<NBTTagCompound>(this.kept.size());
         for (NBTTagCompound tag : this.kept) {

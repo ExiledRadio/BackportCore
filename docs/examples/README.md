@@ -32,6 +32,7 @@ generators for new versions work here too, such as the ones on [misode.github.io
 | change what villagers sell | [villager-trades](villager-trades/) | Village & Pillage Backport | [zip](zips/villager-trades.zip) |
 | put my own mobs in trial spawners | [trial-spawner](trial-spawner/) | Tricky Trials Backport | [zip](zips/trial-spawner.zip) |
 | choose which blocks hold water | [waterlogging-tags](waterlogging-tags/) | | [zip](zips/waterlogging-tags.zip) |
+| put lava and other liquids in blocks | [liquids-in-blocks](liquids-in-blocks/) | | [zip](zips/liquids-in-blocks.zip) |
 | change pictures and models | [resource-pack](resource-pack/) | | [zip](zips/resource-pack.zip) |
 | put an effect over the whole screen | [screen-effect](screen-effect/) | | [zip](zips/screen-effect.zip) |
 

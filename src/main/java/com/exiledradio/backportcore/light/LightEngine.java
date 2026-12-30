@@ -25,6 +25,7 @@ import com.exiledradio.backportcore.asm.LightTakeover;
 import com.exiledradio.backportcore.terrain.WorldHeights;
 import com.exiledradio.backportcore.waterlog.builtin.BuiltinWater;
 import com.exiledradio.backportcore.waterlog.builtin.ChunkWater;
+import com.exiledradio.backportcore.waterlog.builtin.LiquidHooks;
 import com.exiledradio.backportcore.waterlog.builtin.WaterHooks;
 import com.exiledradio.backportcore.waterlog.builtin.WaterStore;
 
@@ -186,7 +187,7 @@ public final class LightEngine {
     // --- filled by the server thread in submit(), only read by the light thread
     /** The chunks the light thread was given (present in chunks, or known to be absent). */
     private final LongOpenHashSet givenChunks = new LongOpenHashSet();
-    /** Given chunks that hold built-in water (its opacity is read from the world). */
+    /** Given chunks whose blocks hold liquids (their opacity and light are read from the world). */
     private final LongOpenHashSet waterChunks = new LongOpenHashSet();
 
     // --- the engine's own thread's, also while a batch is on the light thread
@@ -1160,7 +1161,7 @@ public final class LightEngine {
                             this.chunks.put(k, c);
                             if (water) {
                                 ChunkWater w = WaterStore.of(c);
-                                if (w != null && w.size() > 0) {
+                                if (w != null && !w.isDry()) {
                                     this.waterChunks.add(k);
                                 }
                             }
@@ -1678,7 +1679,7 @@ public final class LightEngine {
             }
             emit = state.getLightValue();
         } else {
-            emit = state.getLightValue(this.world, this.cursor.setPos(x, y, z));
+            emit = LiquidHooks.lightValue(state, this.world, this.cursor.setPos(x, y, z));
         }
         return emit <= 0 ? 0 : Math.min(15, emit);
     }
@@ -1702,7 +1703,7 @@ public final class LightEngine {
         }
         this.cursor.setPos(x, y, z);
         int opacity = WaterHooks.lightOpacity(state, this.world, this.cursor);
-        if (opacity >= 15 && !isSky && state.getLightValue(this.world, this.cursor) > 0) {
+        if (opacity >= 15 && !isSky && LiquidHooks.lightValue(state, this.world, this.cursor) > 0) {
             return 1;
         }
         return Math.max(1, opacity);

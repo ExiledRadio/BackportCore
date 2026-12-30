@@ -5,6 +5,7 @@ import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.structure.DecorationRegion;
 import com.exiledradio.backportcore.util.ModIds;
 import com.exiledradio.backportcore.waterlog.builtin.BuiltinWater;
+import com.exiledradio.backportcore.waterlog.builtin.LiquidStates;
 import com.exiledradio.backportcore.waterlog.builtin.WaterNetwork;
 
 import net.minecraft.block.Block;
@@ -23,6 +24,8 @@ import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.versioning.ComparableVersion;
 
 import java.util.Map;
+
+import javax.annotation.Nullable;
 
 /**
  * Reading and setting a position's water, for generation, tests and the blocks themselves.
@@ -192,6 +195,45 @@ public final class Waterlogging {
             return (!water || backend().canHoldWater(state, world, pos)) && ((DecorationRegion) world).place(pos, state, water);
         }
         return backend().setWater(world, pos, water, flags);
+    }
+
+    /**
+     * @return the liquid at the position as a block state: a liquid block's own (as its still block, with the level), or the
+     * one kept beside another block; null for none
+     * @since 1.9.6
+     */
+    @Nullable
+    public static IBlockState getLiquid(IBlockAccess world, BlockPos pos) {
+        if (world instanceof DecorationRegion) {
+            IBlockState own = LiquidStates.of(world.getBlockState(pos));
+            return own != null ? own : ((DecorationRegion) world).hasWaterSource(pos) ? LiquidStates.WATER : null;
+        }
+        return backend().getLiquid(world, pos);
+    }
+
+    /**
+     * @param liquid a liquid's block state, such as {@code Blocks.LAVA.getDefaultState()} or another mod's fluid block
+     * @return true if this state can hold this liquid at the position, by the block, the rules of data packs and the
+     * settings (unless a server allows more, a water source only)
+     * @since 1.9.6
+     */
+    public static boolean canHoldLiquid(IBlockState state, IBlockState liquid, World world, BlockPos pos) {
+        return backend().canHoldLiquid(state, liquid, world, pos);
+    }
+
+    /**
+     * Puts a liquid into the block at the position, or takes out the one it holds.
+     *
+     * @param liquid a liquid's block state, or null for none
+     * @param flags  as for {@link #setWater(World, BlockPos, boolean, int)}
+     * @return false if the block cannot hold it (or is a liquid itself), or the liquid boils away in this world
+     * @since 1.9.6
+     */
+    public static boolean setLiquid(World world, BlockPos pos, @Nullable IBlockState liquid, int flags) {
+        if (world instanceof DecorationRegion) {
+            return (liquid == null || LiquidStates.of(liquid) == LiquidStates.WATER) && setWater(world, pos, liquid != null, flags);
+        }
+        return !world.getBlockState(pos).getMaterial().isLiquid() && backend().setLiquid(world, pos, liquid, flags);
     }
 
     /**

@@ -522,9 +522,10 @@ a full collision box answers false, as 26.3's `canPassThroughWall` (water kept i
   other mods' `FluidloggableEvent` handlers win over them.
 - **Which system** (`Waterlogging.isFluidloggedApi()`, `Waterlogging.isBuiltIn()`): Fluidlogged API when it is
   installed; otherwise Core's own (`waterlog/builtin`, patches P106-P114), unless the setting
-  `waterlogging.builtIn` is off. Core's own system keeps source water only (as 1.13), in Fluidlogged API's chunk
+  `waterlogging.builtIn` is off. Core's own system keeps source water (as 1.13), and from 1.9.6, where the settings
+  `liquids` and `flowingLiquids` say so, every other liquid at any level, in Fluidlogged API's chunk
   data (`fluidlogged_api:fluid_states`, y 0-255 in `data`, other heights in `backportcore:extended`), and leaves any
-  entry it does not use (another fluid, flowing water) for Fluidlogged API. Water flows out of a block, buckets,
+  entry it does not use for Fluidlogged API. Water flows out of a block, buckets,
   pistons (the water moves with the block), sponges, glass bottles, lily pads, swimming, and drawing (OptiFine
   shaders see water's own id) work as with Fluidlogged API.
 - **With neither** (`builtIn` off and no Fluidlogged API: `Waterlogging.isAvailable()` false): no block holds water,
@@ -542,6 +543,9 @@ Waterlogging.setWater(world, pos, true, 3);            // add a source to the bl
 Waterlogging.placeKeepingWater(world, pos, state, 2);  // generation: kelp into the sea, a reef over seagrass
 Waterlogging.placeWithWater(world, pos, state, 2);     // with a source, whatever was there
 Waterlogging.placeDry(world, pos, state, 2);           // no water, whatever was there (Fluidlogged API's flag 32)
+Waterlogging.getLiquid(world, pos);                    // 1.9.6: any liquid there as a block state, or null
+Waterlogging.canHoldLiquid(state, lava, world, pos);   // 1.9.6: lava = Blocks.LAVA.getDefaultState()
+Waterlogging.setLiquid(world, pos, lava, 3);           // 1.9.6: put it in (null: take out what is there)
 Waterlogging.setWater(primer, x, y, z, true);          // terrain generation, in a ChunkPrimer
 Waterlogging.migrateStoredProperty(block, WATERLOGGED); // a released block's own property, moved once per chunk
 ```
@@ -567,7 +571,8 @@ Waterlogging.migrateStoredProperty(block, WATERLOGGED); // a released block's ow
   - `backportcore:never_waterloggable`: these never hold water, over the vanilla list and the tag above. A
     `Waterloggable` block's own answer still wins.
   Rules are read again when tags reload (`/reload` or Core's tag reload command). With Fluidlogged API installed,
-  its own config files decide instead.
+  its own config files decide instead. For which liquids, which states and which sides there are rules (1.9.6):
+  `data/<namespace>/backportcore/liquid_blocks/*.json`, in [WATERLOGGING.md](WATERLOGGING.md#choosing-blocks-and-liquids-rules).
 
 ```json
 // data/backportcore/tags/block/waterloggable.json, in a pack or a mod's jar
@@ -578,13 +583,14 @@ Waterlogging.migrateStoredProperty(block, WATERLOGGED); // a released block's ow
   whitelist (default `config/fluidlogged_api/whitelist.jsonc`: `blockId`, `classId`, `states`) and writes its blocks
   to `backportcore:waterloggable` in the drop-in pack `config/backportcore/structures/fluidlogged_import/`, then
   reloads tags. A `classId` becomes every block of that class registered now; states become `id[key=value]`; every
-  entry is optional. Entries for other fluids only, unknown classes and keys Core has no use for (`boxes`,
-  `canFluidFlow`) are listed in chat and the log. Run it again to replace the earlier import; delete the folder to undo.
+  entry is optional. From 1.9.6 every entry, and those of the `blacklist.jsonc` beside it, also becomes a rule with its fluids and
+  `canFluidFlow`. Unknown classes and `boxes` are listed in chat and the log. Run it again to replace the earlier import; delete the folder to undo.
 - **Fill and drain events** (1.7.0, Core's own system): `waterlog.WaterloggingEvent.Fill` and `.Drain` are posted on
   `MinecraftForge.EVENT_BUS` before a player's bucket or a dispenser gives a block water or takes it away, and (`Drain`)
   when a sponge reaches a block holding water. Both are
   cancellable: the block keeps what it had and the bucket or dispenser does nothing there (a cancelled bucket cancels
-  Forge's `FillBucketEvent`). `getWorld()`, `getPos()`, `getState()`, `getCause()` (`BUCKET`, `DISPENSER` or `SPONGE`) and
+  Forge's `FillBucketEvent`). `getWorld()`, `getPos()`, `getState()`, `getCause()` (`BUCKET`, `DISPENSER`, `SPONGE`, or `CONTAINER` for
+  another mod's pump or tank), `getLiquid()` (1.9.6) and
   `getPlayer()` (null for a dispenser or sponge). A sponge refused a block leaves it, does not search through it and
   is not asked again for it that tick. Not posted for `Waterlogging`'s own methods, structure or terrain
   placement, or while Fluidlogged API is installed (it handles buckets itself).

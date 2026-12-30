@@ -927,6 +927,17 @@ backportcore.general.waterlogging.vanillablocks=Vanilla Blocks in Water
 backportcore.general.waterlogging.vanillablocks.vanilla=Vanilla
 backportcore.general.waterlogging.vanillablocks.sneak=Sneak to Waterlog
 backportcore.general.waterlogging.vanillablocks.always=Always
+backportcore.general.waterlogging.liquids=Liquids in Blocks
+backportcore.general.waterlogging.liquids.water=Water
+backportcore.general.waterlogging.liquids.all=All
+backportcore.general.waterlogging.flowingliquids=Flowing Liquids in Blocks
+backportcore.general.waterlogging.bucketuse=Buckets on Blocks
+backportcore.general.waterlogging.bucketuse.always=Always
+backportcore.general.waterlogging.bucketuse.not_sneaking=Not While Sneaking
+backportcore.general.waterlogging.bucketuse.sneaking=Only While Sneaking
+backportcore.general.waterlogging.lavaburnsblocks=Lava Burns Its Block
+backportcore.general.waterlogging.mixthroughclosedsides=Lava Hardens Through Closed Sides
+backportcore.general.waterlogging.othermodsblocks=Other Mods' Blocks in Water
 
 # 1.5.0: speleothems (speleothem.BlockSpeleothem), shared by pointed dripstone and icicles.
 death.attack.stalagmite=%1$s was impaled on a stalagmite
@@ -1092,6 +1103,12 @@ backportcore.general.movement.smoothcameraheight.tooltip=1.14's smooth camera he
 config.backportcore.waterlogging.tooltip=Which blocks hold water, and whose waterlogging holds it.
 backportcore.general.waterlogging.vanillablocks.tooltip=How vanilla's blocks, and other mods' blocks built on them, hold water. VANILLA: as in current Java. Doors, fence gates, buttons, pressure plates, levers, redstone, heads and the rest stay dry, and a door placed in water leaves an air pocket; stairs, slabs, fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves take only water sources. SNEAK: the same, but sneak while placing one of the dry blocks, or while emptying a bucket into it, and it keeps the water. ALWAYS: Fluidlogged API's own list decides. The backports' own blocks follow current Java either way. With Backport Core's own waterlogging, ALWAYS adds the doors, fence gates and the rest to the blocks holding water. Blocks already holding water keep it.
 backportcore.general.waterlogging.builtin.tooltip=Without Fluidlogged API: Backport Core's own waterlogging, in every world and at every height. Saved as Fluidlogged API saves it, so a world keeps its water when Fluidlogged API is added or removed. With Fluidlogged API installed it always does the waterlogging and this does nothing. Off: blocks hold no water without Fluidlogged API, as before Backport Core 1.7.0. Takes effect on restart.\n\nOn a server, the server's value decides: a client with it on draws no kept water and guesses no bucket fills while the server has it off. A client needs it on itself (and a restart) to see the water of a server that has it on; its log says so.
+backportcore.general.waterlogging.liquids.tooltip=Which liquids blocks can hold, with Backport Core's own waterlogging. WATER: as in current Java. ALL: lava and other mods' liquids too. A bucket puts them in, a block placed into a source keeps it, and they run out of the block's open sides. Lava in a block glows and burns, and water beside it cools it away. With Fluidlogged API installed, its own settings decide.
+backportcore.general.waterlogging.flowingliquids.tooltip=Liquids run into blocks that can hold them, through their open sides, and stand there at their own level, with Backport Core's own waterlogging. Off: as in current Java, where a block holds only a full source.
+backportcore.general.waterlogging.bucketuse.tooltip=When a bucket fills or empties the block you point at, with Backport Core's own waterlogging. ALWAYS: as in current Java. NOT_SNEAKING and SNEAKING: only then; otherwise the bucket pours beside the block.
+backportcore.general.waterlogging.lavaburnsblocks.tooltip=Blocks that burn, such as wood, are eaten away in time by lava they hold (game rule doFireTick).
+backportcore.general.waterlogging.mixthroughclosedsides.tooltip=Lava hardens beside a block that holds water through a closed side too, as in current Java. Off: only where they can touch.
+backportcore.general.waterlogging.othermodsblocks.tooltip=Many blocks of other mods hold liquids too: pipes, machines, lamps, slabs and more of about 140 mods, from the public domain lists Fluidlogged API's community made. Off: only the shapes current Java waterlogs, and what data packs name. A server and its players need the same choice.
 config.backportcore.biomes.tooltip=How often the backports' biomes generate. Also on the Biome Weights page.
 config.backportcore.biomes.weights.tooltip=How often each of the backports' biomes generates, as 'modid:biome=number': 1 is the default, 2 doubles it, 0.5 halves it, 0 turns it off. Only chunks generated from now on change; chunks already generated keep their biomes. A line for a mod that isn't installed does nothing; a missing line is 1. Until Backport Core 1.6.0 each backport had its own list; Core read those into this one once. Nether Update's nether biomes: 1 is 1.16's map for the seed, more grows a biome, less shrinks it, 0 removes it.
 config.backportcore.lighting.tooltip=How the game works out light: Core's light engine, with the light bugs later versions fixed.

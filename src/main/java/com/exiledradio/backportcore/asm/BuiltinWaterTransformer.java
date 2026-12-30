@@ -81,7 +81,7 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
 
     private static Boolean off;
 
-    private static synchronized boolean off() {
+    static synchronized boolean off() {
         if (off == null) {
             off = Launch.classLoader != null && Launch.classLoader.findResource(FLUIDLOGGED) != null;
             Asm.LOG.info("P106-P114 built-in waterlogging: {}.", off ? "Fluidlogged API installed, not applied" : "applied");
@@ -244,34 +244,39 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
         MethodNode tick = Asm.method(node, "updateTick", "func_180650_b",
                 "(" + WORLD + POS + STATE + "Ljava/util/Random;)V");
         if (tick != null) {
-            // The liquid ticking here, for WaterHooks.view: kept water behind a closed face is not its neighbor.
-            LabelNode start = new LabelNode();
-            LabelNode end = new LabelNode();
-            LabelNode handler = new LabelNode();
-            InsnList head = new InsnList();
-            head.add(new VarInsnNode(Opcodes.ALOAD, 2));
-            head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "enterLiquid", "(" + POS + ")V", false));
-            head.add(start);
-            tick.instructions.insert(head);
-            for (AbstractInsnNode insn : tick.instructions.toArray()) {
-                if (insn.getOpcode() == Opcodes.RETURN) {
-                    tick.instructions.insertBefore(insn, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "leaveLiquid", "()V", false));
-                }
-            }
-            // try/finally: anything thrown out of the tick leaves too (and is rethrown), so no stale
-            // position is left for later views on this thread. The handler needs no locals.
-            InsnList tail = new InsnList();
-            tail.add(end);
-            tail.add(handler);
-            tail.add(new FrameNode(Opcodes.F_FULL, 0, new Object[0], 1, new Object[] {"java/lang/Throwable"}));
-            tail.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "leaveLiquid", "()V", false));
-            tail.add(new InsnNode(Opcodes.ATHROW));
-            tick.instructions.add(tail);
-            tick.tryCatchBlocks.add(new TryCatchBlockNode(start, end, handler, null));
+            markTicking(tick);
             Asm.applied("P118", "flowing water does not see kept water through a closed face (BlockDynamicLiquid.updateTick)");
         } else {
             Asm.skipped("P118", "flowing water does not see kept water through a closed face", "updateTick not found");
         }
+    }
+
+    /** From the head of an {@code updateTick} (its position is local 2) to its end, returned or thrown: {@code enterLiquid}, {@code leaveLiquid}. */
+    static void markTicking(MethodNode tick) {
+        // The liquid ticking here, for WaterHooks.view: kept water behind a closed face is not its neighbor.
+        LabelNode start = new LabelNode();
+        LabelNode end = new LabelNode();
+        LabelNode handler = new LabelNode();
+        InsnList head = new InsnList();
+        head.add(new VarInsnNode(Opcodes.ALOAD, 2));
+        head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "enterLiquid", "(" + POS + ")V", false));
+        head.add(start);
+        tick.instructions.insert(head);
+        for (AbstractInsnNode insn : tick.instructions.toArray()) {
+            if (insn.getOpcode() == Opcodes.RETURN) {
+                tick.instructions.insertBefore(insn, new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "leaveLiquid", "()V", false));
+            }
+        }
+        // try/finally: anything thrown out of the tick leaves too (and is rethrown), so no stale
+        // position is left for later views on this thread. The handler needs no locals.
+        InsnList tail = new InsnList();
+        tail.add(end);
+        tail.add(handler);
+        tail.add(new FrameNode(Opcodes.F_FULL, 0, new Object[0], 1, new Object[] {"java/lang/Throwable"}));
+        tail.add(new MethodInsnNode(Opcodes.INVOKESTATIC, HOOKS, "leaveLiquid", "()V", false));
+        tail.add(new InsnNode(Opcodes.ATHROW));
+        tick.instructions.add(tail);
+        tick.tryCatchBlocks.add(new TryCatchBlockNode(start, end, handler, null));
     }
 
     /** P106 in {@code BlockDynamicLiquid} and {@code BlockStaticLiquid}: every read, with the block that asks. */
@@ -703,7 +708,7 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
         return n;
     }
 
-    private static InsnList loads(int... locals) {
+    static InsnList loads(int... locals) {
         InsnList list = new InsnList();
         for (int l : locals) {
             list.add(new VarInsnNode(Opcodes.ALOAD, l));
@@ -730,7 +735,7 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
     }
 
     /** Head: {@code int r = hook(locals); if (r >= 0) return r != 0;} */
-    private static void headInt(MethodNode m, String owner, String hook, String desc, int... locals) {
+    static void headInt(MethodNode m, String owner, String hook, String desc, int... locals) {
         InsnList head = new InsnList();
         head.add(loads(locals));
         head.add(new MethodInsnNode(Opcodes.INVOKESTATIC, owner, hook, desc, false));
@@ -748,7 +753,7 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
      * Puts the head after the method's first label, adding one when there is none. CTM's transformer, run after this
      * one on {@code Block.canRenderInLayer}, casts the first instruction to a label and fails the class otherwise.
      */
-    private static void insertHead(MethodNode m, InsnList head) {
+    static void insertHead(MethodNode m, InsnList head) {
         AbstractInsnNode first = m.instructions.getFirst();
         if (!(first instanceof LabelNode)) {
             first = new LabelNode();
@@ -780,7 +785,7 @@ public final class BuiltinWaterTransformer implements IClassTransformer {
         return Asm.write(node);
     }
 
-    private static boolean contains(byte[] hay, byte[] needle) {
+    static boolean contains(byte[] hay, byte[] needle) {
         outer:
         for (int i = 0, end = hay.length - needle.length; i <= end; i++) {
             for (int j = 0; j < needle.length; j++) {

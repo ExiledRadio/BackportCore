@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.waterlog.builtin;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.server.management.PlayerChunkMapEntry;
 import net.minecraft.util.math.BlockPos;
@@ -29,6 +30,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Consumer;
+
+import javax.annotation.Nullable;
 
 /**
  * The built-in waterlogging's sync: a chunk's water when a player starts watching it, and each change to its
@@ -75,6 +78,7 @@ public final class WaterNetwork {
         channel.registerMessage(new Handler(), Change.class, 1, Side.CLIENT);
         mode = NetworkRegistry.INSTANCE.newSimpleChannel(MODE_CHANNEL);
         mode.registerMessage(new ModeHandler(), Mode.class, 0, Side.CLIENT);
+        LiquidNetwork.init();
         MinecraftForge.EVENT_BUS.register(new Login());
     }
 
@@ -85,6 +89,7 @@ public final class WaterNetwork {
             if (event.player instanceof EntityPlayerMP && !(event.player instanceof FakePlayer)
                     && ((EntityPlayerMP) event.player).connection != null) {
                 mode.sendTo(new Mode(BuiltinWater.active()), (EntityPlayerMP) event.player);
+                LiquidNetwork.sendSettings((EntityPlayerMP) event.player);
             }
         }
     }
@@ -122,6 +127,7 @@ public final class WaterNetwork {
     /** Client: forgets the last server's word (on connecting, before the new one speaks). */
     public static void forgetServer() {
         BuiltinWater.serverSaid(null);
+        LiquidSettings.serverSaid(null);
     }
 
     /** @return the bytes one change message takes on the wire, its discriminator included (for the benchmark) */
@@ -173,8 +179,8 @@ public final class WaterNetwork {
         if (tell != null) {
             for (BlockPos pos : tell) {
                 ChunkWater water = WaterStore.of(world, pos);
-                if (water != null && !water.has(pos)) {
-                    send(world, pos, false);
+                if (water != null && water.get(pos) == null) {
+                    send(world, pos, null);
                 }
             }
         }
@@ -187,21 +193,24 @@ public final class WaterNetwork {
         }
     }
 
-    /** Tells every player watching the position's chunk that its water changed: now if it came, after the block if it went. */
-    static void sendChange(World world, BlockPos pos, boolean water) {
+    /**
+     * Tells every player watching the position's chunk which liquid it keeps ({@code null}: none), now if it came, after the
+     * block if it went.
+     */
+    static void sendChange(World world, BlockPos pos, @Nullable IBlockState liquid) {
         if (channel == null || !(world instanceof WorldServer)) {
             return;
         }
-        if (water) {
+        if (liquid != null) {
             WorldServer server = (WorldServer) world;
             if (!server.getMinecraftServer().isCallingFromMinecraftThread()) {
                 // Population on another thread (Multi-Core's worldgen thread): FML's packet channel and the player
                 // chunk map are the server thread's, so it sends this at its next tick.
                 BlockPos at = pos.toImmutable();
-                server.addScheduledTask(() -> send(world, at, true));
+                server.addScheduledTask(() -> send(world, at, liquid));
                 return;
             }
-            send(world, pos, true);
+            send(world, pos, liquid);
             return;
         }
         synchronized (GONE) {
@@ -209,21 +218,28 @@ public final class WaterNetwork {
         }
     }
 
-    private static void send(World world, BlockPos pos, boolean water) {
+    private static void send(World world, BlockPos pos, @Nullable IBlockState liquid) {
         PlayerChunkMapEntry entry = ((WorldServer) world).getPlayerChunkMap().getEntry(pos.getX() >> 4, pos.getZ() >> 4);
         if (entry == null || !entry.isSentToPlayers()) {
             return;
         }
-        Change message = new Change(pos, water);
         for (EntityPlayerMP player : entry.getWatchingPlayers()) {
-            channel.sendTo(message, player);
+            sendTo(player, pos, liquid);
         }
     }
 
-    /** Tells one player a position's water, now. */
-    static void tell(EntityPlayerMP player, BlockPos pos, boolean water) {
+    private static void sendTo(EntityPlayerMP player, BlockPos pos, @Nullable IBlockState liquid) {
+        if (liquid == null || liquid == LiquidStates.WATER) {
+            channel.sendTo(new Change(pos, liquid != null), player);
+        } else {
+            LiquidNetwork.send(player, pos, liquid);
+        }
+    }
+
+    /** Tells one player the liquid a position keeps, now. */
+    static void tell(EntityPlayerMP player, BlockPos pos, @Nullable IBlockState liquid) {
         if (channel != null && player.connection != null && !(player instanceof FakePlayer)) {
-            channel.sendTo(new Change(pos, water), player);
+            sendTo(player, pos, liquid);
         }
     }
 
@@ -245,6 +261,9 @@ public final class WaterNetwork {
             ChunkWater water = WaterStore.of(chunk);
             if (water != null && water.size() > 0) {
                 sendChunk(event.getPlayer(), chunk, water);
+            }
+            if (water != null && water.liquidCount() > 0) {
+                LiquidNetwork.sendChunk(event.getPlayer(), chunk, water);
             }
         }
     }

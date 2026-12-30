@@ -29,26 +29,29 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Moves a pack's Fluidlogged API whitelist ({@code config/fluidlogged_api/whitelist.jsonc}) to Core's tag rules, for
- * a pack that drops Fluidlogged API. Written from the file format a pack author sees (a JSON array with comments, each
+ * Moves a pack's Fluidlogged API lists ({@code config/fluidlogged_api/whitelist.jsonc}, and {@code blacklist.jsonc} beside
+ * it) to Core's tags and rules, for a pack that drops Fluidlogged API. Written from the file format a pack author sees (a JSON array with comments, each
  * entry naming {@code blockId} or {@code classId}, with optional {@code states}), not from Fluidlogged API's code.
  * <p>
  * Each block becomes an entry of {@code backportcore:waterloggable} in the drop-in pack
  * {@code config/backportcore/structures/fluidlogged_import/}, with its states as {@code id[key=value]}, and
  * {@code "required": false} so a block that is gone later does no harm. A {@code classId} is worked out now, as every
- * registered block of that class. Entries for other fluids only, and the parts Core has no use for ({@code boxes},
- * {@code canFluidFlow}), are reported.
+ * registered block of that class. Each entry also becomes a rule of {@link LiquidRules} in the same drop-in pack, with its
+ * fluids and open sides ({@code canFluidFlow}). What Core has no use for ({@code boxes}) is reported.
  */
 public final class FluidloggedImport {
 
     /** Keys of an entry this import reads. */
-    private static final Set<String> READ = new HashSet<String>(Arrays.asList("blockId", "classId", "states", "allowMissing", "replace"));
+    private static final Set<String> READ = new HashSet<String>(Arrays.asList("blockId", "classId", "states", "canFluidFlow",
+            "allowMissing", "replace"));
     /** Keys that name fluids. */
-    private static final Set<String> FLUID_KEYS = new HashSet<String>(Arrays.asList("fluid", "fluids", "fluidId", "fluidIds"));
+    private static final Set<String> FLUID_KEYS = new HashSet<String>(Arrays.asList("fluid", "fluids", "fluidId", "fluidIds", "fluidTags"));
 
     public static final class Result {
         /** Tag entries, as written. */
         public final Set<String> entries = new LinkedHashSet<String>();
+        /** Rules of {@link LiquidRules}, as written. */
+        public final JsonArray rules = new JsonArray();
         /** One line per thing not moved. */
         public final List<String> skipped = new ArrayList<String>();
         public int read;
@@ -66,9 +69,18 @@ public final class FluidloggedImport {
                 "fluidlogged_import/data/backportcore/tags/block/waterloggable.json");
     }
 
+    static File rulesTarget() {
+        return new File(DataPacks.dropInFolder(), "fluidlogged_import/data/backportcore/" + LiquidRules.FOLDER + "/imported.json");
+    }
+
     /** Reads a whitelist file's text (comments and trailing commas allowed). */
     public static Result read(String text) throws IOException {
         Result result = new Result();
+        read(result, text, true);
+        return result;
+    }
+
+    private static void read(Result result, String text, boolean allow) throws IOException {
         JsonReader reader = new JsonReader(new StringReader(text));
         reader.setLenient(true);
         JsonElement root = new JsonParser().parse(reader);
@@ -91,30 +103,63 @@ public final class FluidloggedImport {
                 continue;
             }
             result.read++;
-            entry(result, index, element.getAsJsonObject());
+            result.rules.add(rule(element.getAsJsonObject(), allow));
+            if (allow) {
+                entry(result, index, element.getAsJsonObject());
+            }
         }
-        return result;
+    }
+
+    /** One entry as a rule: which blocks, states and fluids, and the sides a fluid runs through. */
+    private static JsonObject rule(JsonObject entry, boolean allow) {
+        JsonObject rule = new JsonObject();
+        move(entry, "blockId", rule, "blocks");
+        move(entry, "classId", rule, "classes");
+        move(entry, "states", rule, "states");
+        move(entry, "canFluidFlow", rule, "open_sides");
+        List<String> fluids = fluids(entry);
+        if (!fluids.isEmpty()) {
+            JsonArray liquids = new JsonArray();
+            for (String fluid : fluids) {
+                liquids.add(new JsonPrimitive(fluid));
+            }
+            rule.add("liquids", liquids);
+        }
+        if (!allow) {
+            rule.addProperty("allow", false);
+        }
+        return rule;
+    }
+
+    private static void move(JsonObject entry, String key, JsonObject rule, String name) {
+        if (entry.has(key)) {
+            rule.add(name, entry.get(key));
+        }
+    }
+
+    /** @return the fluids an entry is for, as rules name them; empty for every fluid */
+    private static List<String> fluids(JsonObject entry) {
+        List<String> out = new ArrayList<String>();
+        for (String key : FLUID_KEYS) {
+            for (String fluid : strings(entry.get(key))) {
+                String name = fluid.equals("builtin:material_lava") ? "lava" : fluid.equals("builtin:material_water") ? "water" : fluid;
+                out.add(name.indexOf(':') < 0 ? "minecraft:" + name : name);
+            }
+        }
+        return out;
     }
 
     private static void entry(Result result, int index, JsonObject entry) {
         String where = "entry " + index;
         for (Map.Entry<String, JsonElement> e : entry.entrySet()) {
-            if (FLUID_KEYS.contains(e.getKey())) {
-                List<String> fluids = strings(e.getValue());
-                boolean water = false;
-                for (String f : fluids) {
-                    water |= "water".equals(f) || "minecraft:water".equals(f);
-                }
-                if (!water) {
-                    result.skipped.add(where + ": only for " + fluids + " (Core keeps water only)");
-                    return;
-                }
-                if (fluids.size() > 1) {
-                    result.skipped.add(where + ": water taken, other fluids dropped " + fluids);
-                }
-            } else if (!READ.contains(e.getKey())) {
-                result.skipped.add(where + ": \"" + e.getKey() + "\" ignored (Core's water has its own rules)");
+            if (!READ.contains(e.getKey()) && !FLUID_KEYS.contains(e.getKey())) {
+                result.skipped.add(where + ": \"" + e.getKey() + "\" ignored (Core works it out from the block)");
             }
+        }
+        List<String> fluids = fluids(entry);
+        if (!fluids.isEmpty() && !fluids.contains("minecraft:water")) {
+            // No tag, which would let the block hold water: the rule alone names its fluids.
+            return;
         }
         List<String> properties = properties(entry.get("states"), result, where);
         if (properties == null) {
@@ -215,20 +260,29 @@ public final class FluidloggedImport {
             values.add(value);
         }
         tag.add("values", values);
+        writeJson(tag, file);
+    }
+
+    private static void writeJson(JsonElement json, File file) throws IOException {
         File parent = file.getParentFile();
         if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
             throw new IOException("cannot make " + parent);
         }
         try (Writer out = Files.newBufferedWriter(file.toPath(), StandardCharsets.UTF_8)) {
-            new GsonBuilder().setPrettyPrinting().create().toJson(tag, out);
+            new GsonBuilder().setPrettyPrinting().create().toJson(json, out);
         }
     }
 
     /** Reads {@code source}, writes the drop-in pack, and reloads tags. */
     public static Result run(File source) throws IOException {
-        String text = new String(Files.readAllBytes(source.toPath()), StandardCharsets.UTF_8);
-        Result result = read(text);
+        Result result = new Result();
+        read(result, new String(Files.readAllBytes(source.toPath()), StandardCharsets.UTF_8), true);
+        File refused = new File(source.getParentFile(), "blacklist.jsonc");
+        if (refused.isFile() && !refused.equals(source)) {
+            read(result, new String(Files.readAllBytes(refused.toPath()), StandardCharsets.UTF_8), false);
+        }
         write(result, target());
+        writeJson(result.rules, rulesTarget());
         Tags.reload();
         return result;
     }

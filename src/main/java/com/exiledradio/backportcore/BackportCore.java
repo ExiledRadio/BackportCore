@@ -37,6 +37,7 @@ import com.exiledradio.backportcore.compat.client.ItemMyHold;
 import com.exiledradio.backportcore.compat.dregora.DregoraWorlds;
 import com.exiledradio.backportcore.config.BiomeWeightsImport;
 import com.exiledradio.backportcore.config.ConfigImport;
+import com.exiledradio.backportcore.config.ConfigSync;
 import com.exiledradio.backportcore.creative.client.CreativeTabsClient;
 import com.exiledradio.backportcore.creative.client.SpawnerPick;
 import com.exiledradio.backportcore.datapack.DatapackCommand;
@@ -311,7 +312,7 @@ public final class BackportCore {
         // Its handler has to run after every mod's lowest-priority block registration (SuppliedBlocks.Late).
         SuppliedBlocks.subscribeLate();
         DregoraWorlds.preInit();
-        MinecraftForge.EVENT_BUS.register(new CoreConfig.EventHandler());
+        MinecraftForge.EVENT_BUS.register(new ConfigSync());
         SharedBlocks.preInit();
         MinecraftForge.EVENT_BUS.register(new MissingModsCheck());
     }

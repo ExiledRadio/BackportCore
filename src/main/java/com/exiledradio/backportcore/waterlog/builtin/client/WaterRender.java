@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.waterlog.builtin.client;
 import com.exiledradio.backportcore.waterlog.builtin.BuiltinWater;
 import com.exiledradio.backportcore.waterlog.builtin.ChunkWater;
 import com.exiledradio.backportcore.waterlog.builtin.Holders;
+import com.exiledradio.backportcore.waterlog.builtin.LiquidNetwork;
 import com.exiledradio.backportcore.waterlog.builtin.WaterHooks;
 import com.exiledradio.backportcore.waterlog.builtin.WaterNetwork;
 import com.exiledradio.backportcore.waterlog.builtin.WaterStore;
@@ -29,6 +30,8 @@ import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
 
 import java.lang.reflect.Method;
+
+import javax.annotation.Nullable;
 
 /**
  * The client side of Backport Core's built-in waterlogging: the server's water into the client's chunks, and the
@@ -111,22 +114,48 @@ public final class WaterRender {
             BlockPos pos = BlockPos.fromLong(change.pos);
             Chunk chunk = world.getChunkProvider().getLoadedChunk(pos.getX() >> 4, pos.getZ() >> 4);
             ChunkWater water = chunk == null ? null : WaterStore.of(chunk);
-            if (water != null && water.fromServer(pos, change.water)) {
-                world.markBlockRangeForRenderUpdate(pos.add(-1, -1, -1), pos.add(1, 1, 1));
+            changed(world, water, pos, change.water ? WaterHooks.WATER : null);
+        } else if (message instanceof LiquidNetwork.ChunkLiquids) {
+            LiquidNetwork.ChunkLiquids data = (LiquidNetwork.ChunkLiquids) message;
+            Chunk chunk = world.getChunkProvider().getLoadedChunk(data.chunkX, data.chunkZ);
+            ChunkWater store = chunk == null ? null : WaterStore.of(chunk);
+            if (store != null) {
+                data.applyTo(store);
+                int x = data.chunkX << 4;
+                int z = data.chunkZ << 4;
+                world.markBlockRangeForRenderUpdate(x, ChunkWater.MIN_Y, z, x + 15, ChunkWater.MAX_Y - 1, z + 15);
+            }
+        } else if (message instanceof LiquidNetwork.Change) {
+            LiquidNetwork.Change change = (LiquidNetwork.Change) message;
+            BlockPos pos = BlockPos.fromLong(change.pos);
+            Chunk chunk = world.getChunkProvider().getLoadedChunk(pos.getX() >> 4, pos.getZ() >> 4);
+            WaterHooks.drawsIn(change.liquid());
+            changed(world, chunk == null ? null : WaterStore.of(chunk), pos, change.liquid());
+        }
+    }
+
+    /** The server's word on one position's liquid: kept, drawn, and lit where it glows. */
+    private static void changed(WorldClient world, @Nullable ChunkWater store, BlockPos pos, @Nullable IBlockState liquid) {
+        IBlockState before = store == null ? null : store.get(pos);
+        if (store != null && store.fromServer(pos, liquid)) {
+            world.markBlockRangeForRenderUpdate(pos.add(-1, -1, -1), pos.add(1, 1, 1));
+            if (before != null && before.getLightValue() > 0 || liquid != null && liquid.getLightValue() > 0) {
+                world.checkLight(pos);
             }
         }
     }
 
     /**
-     * P110, head of {@code BlockRendererDispatcher.renderBlock}: in the translucent layer, draws the kept water of a
-     * block that can hold some, then the block's own model only if it is translucent itself.
+     * P110, head of {@code BlockRendererDispatcher.renderBlock}: in the layers of kept liquids ({@code
+     * WaterHooks.extraLayer}), draws the liquid of a block that can hold some, then the block's own model only if it is
+     * drawn in this layer itself.
      *
      * @return -1 to draw as unpatched, 0 or 1 to return false or true
      */
     public static int renderBlock(BlockRendererDispatcher dispatcher, IBlockState state, BlockPos pos, IBlockAccess world,
                                   BufferBuilder buffer) {
-        if (!BuiltinWater.activeClient() || MinecraftForgeClient.getRenderLayer() != BlockRenderLayer.TRANSLUCENT
-                || !Holders.holds(state.getBlock())) {
+        BlockRenderLayer layer = MinecraftForgeClient.getRenderLayer();
+        if (!BuiltinWater.activeClient() || layer == null || WaterHooks.extraLayer(state.getBlock(), state, layer) < 0) {
             return -1;
         }
         boolean[] inside = INSIDE.get();
@@ -136,10 +165,11 @@ public final class WaterRender {
         inside[0] = true;
         try {
             boolean drew = false;
-            if (WaterStore.has(world, pos)) {
-                drew = dispatcher.renderBlock(WaterHooks.WATER, pos, world, buffer);
+            IBlockState liquid = WaterStore.get(world, pos);
+            if (liquid != null && liquid.getBlock().canRenderInLayer(liquid, layer)) {
+                drew = dispatcher.renderBlock(liquid, pos, world, buffer);
             }
-            if (WaterHooks.ownTranslucent(state) && state.getRenderType() != EnumBlockRenderType.INVISIBLE) {
+            if (WaterHooks.ownLayer(state, layer) && state.getRenderType() != EnumBlockRenderType.INVISIBLE) {
                 drew |= dispatcher.renderBlock(state, pos, world, buffer);
             }
             return drew ? 1 : 0;
@@ -161,15 +191,29 @@ public final class WaterRender {
         if (!BuiltinWater.activeClient()) {
             return -1;
         }
+        return keptSide(water, world, pos, side);
+    }
+
+    /**
+     * {@link #liquidSide} for what is kept in blocks only. Also P483, head of Forge's {@code
+     * BlockFluidBase.shouldSideBeRendered}: other mods' fluids.
+     */
+    public static int keptSide(IBlockState liquid, IBlockAccess world, BlockPos pos, EnumFacing side) {
+        if (!BuiltinWater.activeClient()) {
+            return -1;
+        }
         IBlockState here = world.getBlockState(pos);
-        if (WaterHooks.waterlogged(world, pos, here) && occludesOwnWater(here, world, pos, side)) {
+        if (!here.getMaterial().isLiquid() && Holders.holds(here.getBlock()) && WaterStore.get(world, pos) != null
+                && occludesOwnWater(here, world, pos, side)) {
             return 0;
         }
         BlockPos next = pos.offset(side);
-        if (water.getMaterial() == WaterHooks.WATER.getMaterial() && WaterHooks.waterlogged(world, next, world.getBlockState(next))) {
-            return 0;
+        IBlockState there = world.getBlockState(next);
+        if (there.getMaterial().isLiquid() || !Holders.holds(there.getBlock())) {
+            return -1;
         }
-        return -1;
+        IBlockState kept = WaterStore.get(world, next);
+        return kept != null && kept.getMaterial() == liquid.getMaterial() ? 0 : -1;
     }
 
     /**
@@ -202,12 +246,13 @@ public final class WaterRender {
 
     /**
      * P112, the render type {@code RenderChunk.rebuildChunk} checks before drawing a block: a block that holds water
-     * but draws no model itself (a sign) is still drawn in the translucent layer, for its water.
+     * but draws no model itself (a sign) is still drawn in the layers of kept liquids, for its water.
      */
     public static EnumBlockRenderType renderType(IBlockState state) {
         EnumBlockRenderType type = state.getRenderType();
-        if (type == EnumBlockRenderType.INVISIBLE && BuiltinWater.activeClient()
-                && MinecraftForgeClient.getRenderLayer() == BlockRenderLayer.TRANSLUCENT && Holders.holds(state.getBlock())) {
+        BlockRenderLayer layer = MinecraftForgeClient.getRenderLayer();
+        if (type == EnumBlockRenderType.INVISIBLE && layer != null && BuiltinWater.activeClient()
+                && WaterHooks.extraLayer(state.getBlock(), state, layer) > 0) {
             return EnumBlockRenderType.MODEL;
         }
         return type;

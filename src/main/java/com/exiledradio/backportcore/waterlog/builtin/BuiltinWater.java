@@ -18,12 +18,17 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.ChunkPrimer;
 import net.minecraftforge.common.MinecraftForge;
 
+import javax.annotation.Nullable;
+
 /**
  * {@link Waterlogging} without Fluidlogged API: Backport Core's own waterlogging (since Core 1.7.0), in every world,
  * y -64 to 319. The water is a still water source kept beside the block, in the chunk's {@link ChunkWater}; the game
  * sees it through Backport Core's patches (P106 to P118, {@code asm.BuiltinWaterTransformer}): flowing water and
  * rendering read it as water ({@link WaterHooks#view}), entities swim and drown in it, boats float on it, buckets fill
  * from it and empty into it ({@link WaterBuckets}), and it flows out of the block's open faces ({@link WaterTicks}).
+ *
+ * <p>With the settings {@code waterlogging.liquids} ALL and {@code flowingLiquids}, blocks keep every other liquid the
+ * same way, and at any level ({@link LiquidFlow}, patches P474 to P484).
  *
  * <p>Only one waterlogging ever runs: with Fluidlogged API installed, Fluidlogged API's ({@code
  * fluidlogged.FluidloggedWater}), and none of this is active or patched in. Both save the same chunk entry in the same
@@ -100,6 +105,19 @@ public final class BuiltinWater implements WaterBackend {
         return WaterStore.has(world, pos);
     }
 
+    /** After the settings were changed in the game: every block is asked again, and the players of this server learn them. */
+    public static void settingsChanged() {
+        Holders.reset();
+        LiquidNetwork.sendSettingsToAll();
+    }
+
+    /** @return the liquid a block at the position keeps beside it ({@link LiquidStates}), or null */
+    @Nullable
+    public static IBlockState liquid(IBlockAccess world, BlockPos pos) {
+        ChunkWater store = world instanceof World ? store((World) world, pos) : WaterStore.of(world, pos);
+        return store == null ? null : store.get(pos);
+    }
+
     static boolean isSource(IBlockState state) {
         Block block = state.getBlock();
         return (block == Blocks.WATER || block == Blocks.FLOWING_WATER) && state.getValue(BlockLiquid.LEVEL) == 0;
@@ -111,7 +129,7 @@ public final class BuiltinWater implements WaterBackend {
         if (state.getMaterial() == Material.WATER) {
             return true;
         }
-        return Holders.holds(state.getBlock()) && kept(world, pos);
+        return Holders.holds(state.getBlock()) && LiquidStates.isWater(liquid(world, pos));
     }
 
     @Override
@@ -129,6 +147,40 @@ public final class BuiltinWater implements WaterBackend {
     }
 
     @Override
+    public boolean canHoldLiquid(IBlockState state, IBlockState liquid, World world, BlockPos pos) {
+        IBlockState kept = LiquidStates.of(liquid);
+        return kept != null && ChunkWater.inRange(pos.getY()) && (kept == LiquidStates.WATER || LiquidSettings.allows(world, kept))
+                && Holders.canHold(state, kept, world, pos);
+    }
+
+    @Override
+    @Nullable
+    public IBlockState getLiquid(IBlockAccess world, BlockPos pos) {
+        IBlockState state = world.getBlockState(pos);
+        IBlockState own = LiquidStates.of(state);
+        return own != null ? own : Holders.holds(state.getBlock()) ? liquid(world, pos) : null;
+    }
+
+    @Override
+    public boolean setLiquid(World world, BlockPos pos, @Nullable IBlockState liquid, int flags) {
+        IBlockState kept = liquid == null ? null : LiquidStates.of(liquid);
+        ChunkWater store = store(world, pos);
+        if (store == null || liquid != null && kept == null) {
+            return false;
+        }
+        IBlockState before = store.get(pos);
+        if (kept == LiquidStates.WATER && before == null || kept == null && (before == null || before == LiquidStates.WATER)) {
+            return setWater(world, pos, kept != null, flags);
+        }
+        IBlockState state = world.getBlockState(pos);
+        if (kept != null && (Holders.required(state) || !canHoldLiquid(state, kept, world, pos) || LiquidStates.vaporizes(world, kept))) {
+            return false;
+        }
+        LiquidFlow.change(world, pos, state, kept, flags);
+        return true;
+    }
+
+    @Override
     public boolean setWater(World world, BlockPos pos, boolean water, int flags) {
         IBlockState state = world.getBlockState(pos);
         if (state.getMaterial().isLiquid()) {
@@ -138,7 +190,8 @@ public final class BuiltinWater implements WaterBackend {
         if (store == null) {
             return false;
         }
-        boolean had = store.has(pos);
+        IBlockState before = store.get(pos);
+        boolean had = before == LiquidStates.WATER;
         if (water) {
             if (had) {
                 return true;
@@ -146,23 +199,24 @@ public final class BuiltinWater implements WaterBackend {
             if (!canHoldWater(state, world, pos) || world.provider.doesWaterVaporize()) {
                 return false;
             }
-            store.set(pos, true);
-            changed(world, pos, state, true, flags);
+            store.put(pos, LiquidStates.WATER);
+            changed(world, pos, state, before, LiquidStates.WATER, flags);
             return true;
         }
-        if (!had) {
+        if (!LiquidStates.isWater(before)) {
+            // Lava or another mod's fluid is not water: setLiquid takes that out.
             return true;
         }
-        store.set(pos, false);
+        store.put(pos, null);
         if (Holders.required(state)) {
             // The water is already gone, so nothing is left behind: no drop, no source.
             world.setBlockState(pos, Blocks.AIR.getDefaultState(), flags | DRY);
             if (!world.isRemote) {
-                WaterNetwork.sendChange(world, pos, false);
+                WaterNetwork.sendChange(world, pos, null);
             }
             return true;
         }
-        changed(world, pos, state, false, flags);
+        changed(world, pos, state, before, null, flags);
         return true;
     }
 
@@ -179,22 +233,38 @@ public final class BuiltinWater implements WaterBackend {
         world.checkLight(pos);
     }
 
-    /** After a position's water came or went by {@link #setWater}: clients, the block, neighbors, flow. */
-    static void changed(World world, BlockPos pos, IBlockState state, boolean water, int flags) {
+    /**
+     * After the liquid a position keeps came, went or changed: clients, light, the block, neighbors, flow.
+     *
+     * @param before the liquid it was, or null
+     * @param now    the liquid it is, or null
+     */
+    static void changed(World world, BlockPos pos, IBlockState state, @Nullable IBlockState before, @Nullable IBlockState now, int flags) {
         if (!world.isRemote) {
-            WaterNetwork.sendChange(world, pos, water);
+            WaterNetwork.sendChange(world, pos, now);
         } else {
             world.markBlockRangeForRenderUpdate(pos, pos);
         }
-        relight(world, pos);
-        if (state.getBlock() instanceof Waterloggable) {
-            ((Waterloggable) state.getBlock()).onWaterChanged(world, pos, world.getBlockState(pos), water);
+        if (before == null || now == null || before.getBlock() != now.getBlock()) {
+            relight(world, pos);
         }
-        if ((flags & 1) != 0 && !world.isRemote) {
-            world.notifyNeighborsOfStateChange(pos, state.getBlock(), false);
-            if (water) {
+        tellBlock(world, pos, before, now);
+        if (!world.isRemote && ((flags & 1) != 0 || LiquidSettings.isFlowing(world))) {
+            if ((flags & 1) != 0) {
+                world.notifyNeighborsOfStateChange(pos, state.getBlock(), false);
+            }
+            if (now != null) {
                 WaterTicks.schedule(world, pos);
             }
+        }
+    }
+
+    /** Tells a block that watches its water when water came or went; not when it only changed its level. */
+    static void tellBlock(World world, BlockPos pos, @Nullable IBlockState before, @Nullable IBlockState now) {
+        IBlockState state = world.getBlockState(pos);
+        boolean water = LiquidStates.isWater(now);
+        if (water != LiquidStates.isWater(before) && state.getBlock() instanceof Waterloggable) {
+            ((Waterloggable) state.getBlock()).onWaterChanged(world, pos, state, water);
         }
     }
 

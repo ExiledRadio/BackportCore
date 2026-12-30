@@ -1,5 +1,7 @@
 package com.exiledradio.backportcore.waterlog;
 
+import com.exiledradio.backportcore.waterlog.builtin.LiquidStates;
+
 import net.minecraft.block.BlockLiquid;
 import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
@@ -8,6 +10,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import net.minecraft.world.World;
 import net.minecraft.world.chunk.ChunkPrimer;
+
+import javax.annotation.Nullable;
 
 /**
  * What {@link Waterlogging} does, with Fluidlogged API ({@code fluidlogged.FluidloggedWater}), Core's own ({@code
@@ -30,6 +34,21 @@ public interface WaterBackend {
     boolean placeDry(World world, BlockPos pos, IBlockState state, int flags);
 
     void setWater(ChunkPrimer primer, int x, int y, int z, boolean water);
+
+    /** @return the liquid at the position as a block state: the block's own, or the one kept beside it; null for none */
+    @Nullable
+    default IBlockState getLiquid(IBlockAccess world, BlockPos pos) {
+        IBlockState own = LiquidStates.of(world.getBlockState(pos));
+        return own != null ? own : hasWaterSource(world, pos) ? LiquidStates.WATER : null;
+    }
+
+    default boolean canHoldLiquid(IBlockState state, IBlockState liquid, World world, BlockPos pos) {
+        return LiquidStates.of(liquid) == LiquidStates.WATER && canHoldWater(state, world, pos);
+    }
+
+    default boolean setLiquid(World world, BlockPos pos, @Nullable IBlockState liquid, int flags) {
+        return (liquid == null || LiquidStates.of(liquid) == LiquidStates.WATER) && setWater(world, pos, liquid != null, flags);
+    }
 
     /** One tick of the water kept in a block: Fluidlogged API runs the flowing water's tick on it. */
     default void flow(World world, BlockPos pos) {

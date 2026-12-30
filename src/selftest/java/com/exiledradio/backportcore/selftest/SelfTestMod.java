@@ -80,6 +80,11 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
         dependencies = "required-after:backportcore", acceptableRemoteVersions = "*")
 public final class SelfTestMod {
 
+    static {
+        // Forge wants to know before the first mod starts.
+        net.minecraftforge.fluids.FluidRegistry.enableUniversalBucket();
+    }
+
     public static final String MOD_ID = "backportcore_selftest";
 
     public SelfTestMod() {
@@ -226,6 +231,7 @@ public final class SelfTestMod {
         TestBlocks.handDoor = new TestBlocks.HandDoor();
         TestBlocks.bin = new TestBlocks.Bin("test_bin");
         TestBlocks.lockedBin = new TestBlocks.Bin("test_locked_bin");
+        event.getRegistry().register(TestFluid.create());
         event.getRegistry().registerAll(TestBlocks.optional, TestBlocks.required, TestBlocks.dry, TestBlocks.plant, TestBlocks.legacy,
                 TestBlocks.slab, TestBlocks.doubleSlab, TestBlocks.dryStairs, TestBlocks.waterStairs, TestBlocks.handDoor, TestBlocks.bin, TestBlocks.lockedBin);
         net.minecraftforge.fml.common.registry.GameRegistry.registerTileEntity(TestBlocks.BinTile.class,

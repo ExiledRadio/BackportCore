@@ -77,6 +77,7 @@ public final class BackportCorePlugin implements IFMLLoadingPlugin {
             // Waterlogging: Fluidlogged API's when it is installed, else Core's own
             WaterloggableTransformer.class.getName(),
             BuiltinWaterTransformer.class.getName(),
+            KeptLiquidTransformer.class.getName(),
             ExtendedFluidStatesTransformer.class.getName(),
             FluidDisplaceTransformer.class.getName(),
             FluidReadsTransformer.class.getName(),

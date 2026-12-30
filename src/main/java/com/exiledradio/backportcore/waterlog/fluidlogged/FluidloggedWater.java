@@ -2,6 +2,7 @@ package com.exiledradio.backportcore.waterlog.fluidlogged;
 
 import com.exiledradio.backportcore.waterlog.WaterBackend;
 import com.exiledradio.backportcore.waterlog.Waterlogging;
+import com.exiledradio.backportcore.waterlog.builtin.LiquidStates;
 
 import git.jbredwards.fluidlogged_api.api.util.FluidState;
 import git.jbredwards.fluidlogged_api.api.util.FluidloggedUtils;
@@ -79,6 +80,27 @@ public final class FluidloggedWater implements WaterBackend {
             return true;
         }
         return FluidloggedUtils.setFluidState(world, pos, state, FluidState.EMPTY, false, flags);
+    }
+
+    @Override
+    public IBlockState getLiquid(IBlockAccess world, BlockPos pos) {
+        FluidState fluid = FluidloggedUtils.getFluidState(world, pos, world.getBlockState(pos));
+        return fluid.isEmpty() ? null : LiquidStates.of(fluid.getState());
+    }
+
+    @Override
+    public boolean canHoldLiquid(IBlockState state, IBlockState liquid, World world, BlockPos pos) {
+        return !FluidloggedUtils.isFluid(state) && FluidloggedUtils.isStateFluidloggable(state, world, pos, FluidState.of(liquid));
+    }
+
+    @Override
+    public boolean setLiquid(World world, BlockPos pos, IBlockState liquid, int flags) {
+        if (liquid == null || LiquidStates.of(liquid) == LiquidStates.WATER) {
+            return setWater(world, pos, liquid != null, flags);
+        }
+        IBlockState state = world.getBlockState(pos);
+        return canHoldLiquid(state, liquid, world, pos)
+                && FluidloggedUtils.setFluidState(world, pos, state, FluidState.of(liquid), true, flags);
     }
 
     @Override

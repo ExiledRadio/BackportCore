@@ -1,11 +1,10 @@
 package com.exiledradio.backportcore;
 
 import com.exiledradio.backportcore.settings.Setting;
+import com.exiledradio.backportcore.waterlog.BucketUse;
+import com.exiledradio.backportcore.waterlog.KeptLiquids;
 
 import net.minecraftforge.common.config.Config;
-import net.minecraftforge.common.config.ConfigManager;
-import net.minecraftforge.fml.client.event.ConfigChangedEvent;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 /**
  * Settings that belong to the whole family rather than to one backport.
@@ -219,10 +218,9 @@ public final class CoreConfig {
         public String[] blacklist = {};
 
         @Config.Comment({
-                "When the structure block saves a structure (<world>/structures/<name>.nbt), also save a copy in",
-                "today's format to <world>/generated/minecraft/structure/<name>.nbt, which today's Java Edition",
-                "loads with a structure block. The 1.12.2 file is unchanged. /backportcore export-structure",
-                "converts structures saved before."
+                "When the structure block saves a structure (<world>/structures/<name>.nbt), also save a copy in today's format to",
+                "<world>/generated/minecraft/structure/<name>.nbt, which today's Java Edition loads with a structure block. The 1.12.2 file is",
+                "unchanged. /backportcore export-structure converts structures saved before."
         })
         @Setting.Server
         public boolean exportModern = true;
@@ -254,17 +252,16 @@ public final class CoreConfig {
     public static final class Commands {
 
         @Config.Comment({
-                "1.20.3's /tick (operators, permission level 3): query, rate, freeze, unfreeze, step and",
-                "sprint. Freezing stops everything but players and what they ride, and the client follows",
-                "the server's tick rate. Off: no /tick, and the server runs at 20 ticks per second."
+                "1.20.3's /tick (operators, permission level 3): query, rate, freeze, unfreeze, step and sprint. Freezing stops everything but players",
+                "and what they ride, and the client follows the server's tick rate. Off: no /tick, and the server runs at 20 ticks per second."
         })
         @Setting.Server
         public boolean tick = true;
 
         @Config.Comment({
-                "Modern 26.3 command syntax accepted alongside 1.12.2's: /effect (with infinite durations),",
-                "/experience, /tp facing, /enchant, /clear, /weather, /setworldspawn, /spawnpoint, /defaultgamemode,",
-                "/difficulty, /tag and /team. The old forms still work. Off: vanilla's commands."
+                "Modern 26.3 command syntax accepted alongside 1.12.2's: /effect (with infinite durations), /experience, /tp facing, /enchant, /clear,",
+                "/weather, /setworldspawn, /spawnpoint, /defaultgamemode, /difficulty, /tag and /team. The old forms still work. Off: vanilla's",
+                "commands."
         })
         @Setting.Server
         public boolean modernSyntax = true;
@@ -298,16 +295,16 @@ public final class CoreConfig {
         public boolean swing = true;
 
         @Config.Comment({
-                "1.21.5's /test (permission level 2): run, create, locate, reset, clear and stop tests built",
-                "from test instance blocks and data pack test instances. Off: no /test; the test blocks stay."
+                "1.21.5's /test (permission level 2): run, create, locate, reset, clear and stop tests built from test instance blocks and data pack",
+                "test instances. Off: no /test; the test blocks stay."
         })
         @Setting.Server
         public boolean test = true;
 
         @Config.Comment({
-                "1.21.11's game rule names: /gamerule suggests, lists and answers with advance_time,",
-                "spawn_phantoms and the rest from the 1.21.11 look on. The old names (doDaylightCycle) still",
-                "work when typed, and worlds keep them. Off: the old names are shown; the new ones still work."
+                "1.21.11's game rule names: /gamerule suggests, lists and answers with advance_time, spawn_phantoms and the rest from the 1.21.11 look",
+                "on. The old names (doDaylightCycle) still work when typed, and worlds keep them. Off: the old names are shown; the new ones still",
+                "work."
         })
         @Setting.Server
         public boolean gameRuleNames = true;
@@ -326,14 +323,12 @@ public final class CoreConfig {
     public static final class WaterloggingSettings {
 
         @Config.Comment({
-                "How vanilla's blocks, and other mods' blocks built on them, hold water. VANILLA: as in current",
-                "Java. Doors, fence gates, buttons, pressure plates, levers, redstone, heads and the rest stay dry,",
-                "and a door placed in water leaves an air pocket; stairs, slabs, fences, walls, panes, trapdoors,",
-                "signs, chests, ladders, rails and leaves take only water sources. SNEAK: the same, but sneak while",
-                "placing one of the dry blocks, or while emptying a bucket into it, and it keeps the water. ALWAYS:",
-                "Fluidlogged API's own list decides. The backports' own blocks follow current Java either way.",
-                "With Backport Core's own waterlogging, ALWAYS adds the doors, fence gates and the rest to the blocks",
-                "holding water. Blocks already holding water keep it."
+                "How vanilla's blocks, and other mods' blocks built on them, hold water. VANILLA: as in current Java. Doors, fence gates, buttons,",
+                "pressure plates, levers, redstone, heads and the rest stay dry, and a door placed in water leaves an air pocket; stairs, slabs,",
+                "fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves take only water sources. SNEAK: the same, but sneak while",
+                "placing one of the dry blocks, or while emptying a bucket into it, and it keeps the water. ALWAYS: Fluidlogged API's own list decides.",
+                "The backports' own blocks follow current Java either way. With Backport Core's own waterlogging, ALWAYS adds the doors, fence gates",
+                "and the rest to the blocks holding water. Blocks already holding water keep it."
         })
         @Setting.Server
         public WaterloggingMode vanillaBlocks = WaterloggingMode.VANILLA;
@@ -351,6 +346,44 @@ public final class CoreConfig {
         @Setting.Server
         @Config.RequiresMcRestart
         public boolean builtIn = true;
+
+        @Config.Comment({
+                "Which liquids blocks can hold, with Backport Core's own waterlogging. WATER: as in current Java. ALL: lava and other mods' liquids",
+                "too. A bucket puts them in, a block placed into a source keeps it, and they run out of the block's open sides. Lava in a block glows",
+                "and burns, and water beside it cools it away. With Fluidlogged API installed, its own settings decide."
+        })
+        @Setting.Server
+        public KeptLiquids liquids = KeptLiquids.WATER;
+
+        @Config.Comment({
+                "Liquids run into blocks that can hold them, through their open sides, and stand there at their own level, with Backport Core's own",
+                "waterlogging. Off: as in current Java, where a block holds only a full source."
+        })
+        @Setting.Server
+        public boolean flowingLiquids = false;
+
+        @Config.Comment({
+                "When a bucket fills or empties the block you point at, with Backport Core's own waterlogging. ALWAYS: as in current Java. NOT_SNEAKING",
+                "and SNEAKING: only then; otherwise the bucket pours beside the block."
+        })
+        @Setting.Server
+        public BucketUse bucketUse = BucketUse.ALWAYS;
+
+        @Config.Comment("Blocks that burn, such as wood, are eaten away in time by lava they hold (game rule doFireTick).")
+        @Setting.Server
+        public boolean lavaBurnsBlocks = true;
+
+        @Config.Comment("Lava hardens beside a block that holds water through a closed side too, as in current Java. Off: only where they can touch.")
+        @Setting.Server
+        public boolean mixThroughClosedSides = true;
+
+        @Config.Comment({
+                "Many blocks of other mods hold liquids too: pipes, machines, lamps, slabs and more of about 140 mods, from the public domain lists",
+                "Fluidlogged API's community made. Off: only the shapes current Java waterlogs, and what data packs name. A server and its players need",
+                "the same choice."
+        })
+        @Setting.Server
+        public boolean otherModsBlocks = true;
     }
 
     public static final class BiomeSettings {
@@ -392,9 +425,8 @@ public final class CoreConfig {
     public static final class Freezing {
 
         @Config.Comment({
-                "Mobs that never freeze, by id (modid:name), besides 26.4's: polar bears, snow golems and",
-                "every undead mob. Freeze ticks are shared by the family: Caves & Cliffs' powder snow and",
-                "Game Drops' Freezing effect both add to them."
+                "Mobs that never freeze, by id (modid:name), besides 26.4's: polar bears, snow golems and every undead mob. Freeze ticks are shared by",
+                "the family: Caves & Cliffs' powder snow and Game Drops' Freezing effect both add to them."
         })
         @Setting.Server
         public String[] freezeImmuneMobs = new String[0];
@@ -411,9 +443,9 @@ public final class CoreConfig {
     public static final class TagSettings {
 
         @Config.Comment({
-                "Make tags from the Ore Dictionary: #ore:<name> for each name as it is (#ore:ingotiron), and",
-                "today's #forge: and #c: tags for the names that have one (ingotIron is #forge:ingots/iron and",
-                "#c:ingots/iron). A tag file with \"replace\": true takes their place. Off: only tag files count."
+                "Make tags from the Ore Dictionary: #ore:<name> for each name as it is (#ore:ingotiron), and today's #forge: and #c: tags for the names",
+                "that have one (ingotIron is #forge:ingots/iron and #c:ingots/iron). A tag file with \"replace\": true takes their place. Off: only tag",
+                "files count."
         })
         @Setting.Server
         public boolean oreDictionaryTags = true;
@@ -446,9 +478,8 @@ public final class CoreConfig {
         public boolean enabled = true;
 
         @Config.Comment({
-                "Off (default): a data pack's loot table replaces the table outright, as today's game does.",
-                "On: the backports still add their own items to it (sherds, smithing templates and the rest),",
-                "as they do to vanilla's table."
+                "Off (default): a data pack's loot table replaces the table outright, as today's game does. On: the backports still add their own items",
+                "to it (sherds, smithing templates and the rest), as they do to vanilla's table."
         })
         @Setting.Server
         public boolean keepFamilyLootAdditions = false;
@@ -500,25 +531,25 @@ public final class CoreConfig {
     public static final class Movement {
 
         @Config.Comment({
-                "1.13's swimming: sprint with your head under water to swim, lying flat in a 0.6-block-tall shape,",
-                "moving faster and following where you look, through one-block gaps. With Update Aquatic Backport",
-                "installed, its swimming.enabled decides instead. On a server, the server's setting counts."
+                "1.13's swimming: sprint with your head under water to swim, lying flat in a 0.6-block-tall shape, moving faster and following where",
+                "you look, through one-block gaps. With Update Aquatic Backport installed, its swimming.enabled decides instead. On a server, the",
+                "server's setting counts."
         })
         @Setting.Server
         public boolean swimming = true;
 
         @Config.Comment({
-                "1.14's crawling: with no room to stand or crouch, such as under a trapdoor, you lie flat and crawl.",
-                "With Village & Pillage Backport or Update Aquatic Backport installed, their Crawling setting decides",
-                "instead. On a server, the server's setting counts, for players with Backport Core 1.6.1 or later."
+                "1.14's crawling: with no room to stand or crouch, such as under a trapdoor, you lie flat and crawl. With Village & Pillage Backport or",
+                "Update Aquatic Backport installed, their Crawling setting decides instead. On a server, the server's setting counts, for players with",
+                "Backport Core 1.6.1 or later."
         })
         @Setting.Server
         public boolean crawling = true;
 
         @Config.Comment({
-                "1.14's shorter crouch: crouching makes you 1.5 blocks tall, so you fit through 1.5-block gaps. With",
-                "Village & Pillage Backport installed, its Short Crouch setting decides instead. On a server, the",
-                "server's setting counts, for players with Backport Core 1.6.1 or later."
+                "1.14's shorter crouch: crouching makes you 1.5 blocks tall, so you fit through 1.5-block gaps. With Village & Pillage Backport",
+                "installed, its Short Crouch setting decides instead. On a server, the server's setting counts, for players with Backport Core 1.6.1 or",
+                "later."
         })
         @Setting.Server
         public boolean shortCrouch = true;
@@ -706,9 +737,9 @@ public final class CoreConfig {
         public boolean startupScreen = true;
 
         @Config.Comment({
-                "While the game starts, show what Forge shows in the Minecraft version the game looks like (from 1.20.1 its",
-                "red window with the memory bar and the anvil), with this start's own numbers. Off: Forge 1.12.2's bars.",
-                "Needs Startup Screen on, and Forge's own splash (config/splash.properties)."
+                "While the game starts, show what Forge shows in the Minecraft version the game looks like (from 1.20.1 its red window with the memory",
+                "bar and the anvil), with this start's own numbers. Off: Forge 1.12.2's bars. Needs Startup Screen on, and Forge's own splash",
+                "(config/splash.properties)."
         })
         @Setting.Client
         public boolean forgeStartScreen = true;
@@ -726,8 +757,8 @@ public final class CoreConfig {
         public boolean menus = true;
 
         @Config.Comment({
-                "A dark title bar on the game's window, as 26.3's has in Windows' dark mode. Off: as Windows draws it.",
-                "Windows only. Client only; a server ignores it."
+                "A dark title bar on the game's window, as 26.3's has in Windows' dark mode. Off: as Windows draws it. Windows only. Client only; a",
+                "server ignores it."
         })
         @Setting.Client
         public boolean darkTitleBar = false;
@@ -757,9 +788,9 @@ public final class CoreConfig {
         public boolean inventory = true;
 
         @Config.Comment({
-                "Draw your player in the survival inventory and the creative Inventory tab. Off: no player there.",
-                "For mods that crash while the inventory draws the player (Core already stops drawing it for the",
-                "rest of the session when that happens). Client only; a server ignores it."
+                "Draw your player in the survival inventory and the creative Inventory tab. Off: no player there. For mods that crash while the",
+                "inventory draws the player (Core already stops drawing it for the rest of the session when that happens). Client only; a server",
+                "ignores it."
         })
         @Setting.Client
         public boolean inventoryPlayer = true;
@@ -784,10 +815,9 @@ public final class CoreConfig {
         public boolean music = true;
 
         @Config.Comment({
-                "The sounds of vanilla's blocks, mobs, weather and water as the installed backports' versions have",
-                "them: quieter grass, gravel and chests, rain and thunder, new recordings. Off: 1.12.2's.",
-                "Resource packs' own sounds always play as the pack made them. On a server, its own setting decides",
-                "what it plays (pitches, how far thunder is heard) and yours how loud you hear it."
+                "The sounds of vanilla's blocks, mobs, weather and water as the installed backports' versions have them: quieter grass, gravel and",
+                "chests, rain and thunder, new recordings. Off: 1.12.2's. Resource packs' own sounds always play as the pack made them. On a server,",
+                "its own setting decides what it plays (pitches, how far thunder is heard) and yours how loud you hear it."
         })
         public boolean sounds = true;
 
@@ -800,17 +830,16 @@ public final class CoreConfig {
         public boolean wording = true;
 
         @Config.Comment({
-                "Air bubbles stay on screen after you surface, while your air refills (1.13 on). Off: they show",
-                "only under water, as 1.12.2. Client only; a server ignores it."
+                "Air bubbles stay on screen after you surface, while your air refills (1.13 on). Off: they show only under water, as 1.12.2. Client",
+                "only; a server ignores it."
         })
         @Setting.Client
         public boolean airAfterSurfacing = true;
 
         @Config.Comment({
-                "When a HUD mod draws a bar itself (Classic Bars, Better UX, RPG-Hud; Mantle for hearts), the",
-                "backports' version of that bar steps aside instead of drawing a second one: air bubbles,",
-                "frozen hearts, the locator bar. Off: the backports do not look for them.",
-                "Client only; a server ignores it."
+                "When a HUD mod draws a bar itself (Classic Bars, Better UX, RPG-Hud; Mantle for hearts), the backports' version of that bar steps",
+                "aside instead of drawing a second one: air bubbles, frozen hearts, the locator bar. Off: the backports do not look for them. Client",
+                "only; a server ignores it."
         })
         @Setting.Client
         public boolean hudModsStepAside = true;
@@ -964,16 +993,5 @@ public final class CoreConfig {
     /** What happens when a data pack's resource pack is not on, or vanilla's shader or sound files are missing. */
     public enum PackResourceMode {
         ASK, ALWAYS, OFF
-    }
-
-    /** Writes edits made through the in-game config screen back onto the fields. */
-    public static final class EventHandler {
-
-        @SubscribeEvent
-        public void onConfigChanged(ConfigChangedEvent.OnConfigChangedEvent event) {
-            if (BackportCore.MOD_ID.equals(event.getModID())) {
-                ConfigManager.sync(BackportCore.MOD_ID, Config.Type.INSTANCE);
-            }
-        }
     }
 }

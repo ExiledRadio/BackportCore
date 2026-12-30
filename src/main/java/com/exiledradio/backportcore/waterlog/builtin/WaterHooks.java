@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.waterlog.builtin;
 
+import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.light.LateLight;
 import com.exiledradio.backportcore.waterlog.Waterloggable;
 import com.exiledradio.backportcore.waterlog.WaterloggingEvent;
@@ -32,17 +33,15 @@ import java.util.WeakHashMap;
 import javax.annotation.Nullable;
 
 /**
- * What Backport Core's built-in waterlogging patches call (P106 to P118, {@code asm.BuiltinWaterTransformer}). Every
+ * What Backport Core's built-in waterlogging patches call (P106 to P118, {@code asm.BuiltinWaterTransformer}, and P474,
+ * {@code asm.KeptLiquidTransformer}). Every
  * hook answers as if unpatched unless the built-in waterlogging is {@linkplain BuiltinWater#active() active} and the
  * position holds kept water. Never called with Fluidlogged API installed (nothing is patched then).
  */
 public final class WaterHooks {
 
     /** Still water, as a waterlogged block's water reads. */
-    public static final IBlockState WATER = Blocks.WATER.getDefaultState();
-
-    /** A fraction of a block: the top of still water (1.12.2's {@code 1 - getLiquidHeightPercent(0)}). */
-    static final float SURFACE = 1.0F - BlockLiquid.getLiquidHeightPercent(0);
+    public static final IBlockState WATER = LiquidStates.WATER;
 
     private WaterHooks() {
     }
@@ -58,7 +57,8 @@ public final class WaterHooks {
         if (!BuiltinWater.active() || state.getMaterial() == Material.WATER || !Holders.holds(state.getBlock())) {
             return state;
         }
-        return BuiltinWater.kept(access, pos) ? WATER : state;
+        IBlockState kept = BuiltinWater.liquid(access, pos);
+        return LiquidStates.isWater(kept) ? kept : state;
     }
 
     /** Per world: positions whose sponge drain was cancelled, and the world tick it was refused in. */
@@ -107,21 +107,48 @@ public final class WaterHooks {
     }
 
     /**
-     * {@link #view} for {@code BlockFluidRenderer}'s reads while it draws {@code fluid}: only water sees kept water, so
-     * lava's corner heights do not count kept water as liquid beside it.
+     * {@link #view} for {@code BlockFluidRenderer}'s reads while it draws {@code fluid}: each liquid sees only its own
+     * kind, so lava's corner heights do not count kept water as liquid beside it.
      */
     public static IBlockState view(IBlockAccess access, BlockPos pos, IBlockState fluid) {
-        return fluid == null || fluid.getMaterial() == Material.WATER ? view(access, pos) : access.getBlockState(pos);
+        return view(access, pos, fluid == null ? null : fluid.getMaterial());
+    }
+
+    /** {@link #view} for {@code BlockFluidRenderer} drawing lava, which sees the lava blocks keep. */
+    private static IBlockState lavaView(IBlockAccess access, BlockPos pos) {
+        IBlockState state = access.getBlockState(pos);
+        if (!LiquidSettings.isMoreThanWater() || !BuiltinWater.active() || !Holders.holds(state.getBlock())) {
+            return state;
+        }
+        IBlockState kept = BuiltinWater.liquid(access, pos);
+        return LiquidStates.isLava(kept) ? kept : state;
     }
 
     /** {@link #view} for {@code BlockFluidRenderer.getFluidHeight}'s reads, by the material whose height it works out. */
     public static IBlockState view(IBlockAccess access, BlockPos pos, Material fluid) {
-        return fluid == null || fluid == Material.WATER ? view(access, pos) : access.getBlockState(pos);
+        return fluid == null || fluid == Material.WATER ? view(access, pos) : lavaView(access, pos);
     }
 
-    /** {@link #view} for a liquid's own instance methods: only water sees kept water (lava sees the block). */
+    /**
+     * {@link #view} for {@code BlockLiquid.checkForMixing}: lava at {@code lava} looks for water beside it. Current Java
+     * hardens it through a face the block closes too; the setting {@code mixThroughClosedSides} can stop that.
+     */
+    public static IBlockState mixView(IBlockAccess access, BlockPos pos, BlockPos lava) {
+        IBlockState seen = view(access, pos);
+        if (CoreConfig.waterlogging.mixThroughClosedSides || !(access instanceof World)) {
+            return seen;
+        }
+        IBlockState real = access.getBlockState(pos);
+        EnumFacing side = seen == real ? null : adjacent(pos, lava);
+        return side == null || WaterTicks.passes((World) access, pos, real, side) ? seen : real;
+    }
+
+    /** {@link #view} for a liquid's own instance methods: each sees the kept liquid of its own kind (lava sees a block with water). */
     public static IBlockState view(IBlockAccess access, BlockPos pos, Block liquid) {
         IBlockState state = access.getBlockState(pos);
+        if (BuiltinWater.active() && LiquidSettings.isMoreThanWater()) {
+            return LiquidFlow.view(access, pos, state, liquid);
+        }
         if (!BuiltinWater.active() || liquid.getDefaultState().getMaterial() != Material.WATER
                 || state.getMaterial() == Material.WATER || !Holders.holds(state.getBlock())) {
             return state;
@@ -138,6 +165,12 @@ public final class WaterHooks {
             }
         }
         return WATER;
+    }
+
+    /** @return where the liquid ticking on this thread is, or null when none does */
+    @Nullable
+    static BlockPos tickingLiquid() {
+        return LIQUID_AT.get().peek();
     }
 
     /** The liquids ticking on this thread (P118), innermost last. */
@@ -172,7 +205,7 @@ public final class WaterHooks {
         return EnumFacing.getFacingFromVector(dx, dy, dz);
     }
 
-    /** @return whether the position holds kept water beside a block (a water block itself: false) */
+    /** @return whether the position holds a kept water source beside a block (a water block itself: false) */
     public static boolean waterlogged(IBlockAccess access, BlockPos pos, IBlockState state) {
         return BuiltinWater.active() && state.getMaterial() != Material.WATER && Holders.holds(state.getBlock())
                 && BuiltinWater.kept(access, pos);
@@ -183,13 +216,19 @@ public final class WaterHooks {
     private static final class Pending {
         final World world;
         final BlockPos pos;
-        final boolean water;
+        /** What was kept there before, or null. */
+        @Nullable
+        final IBlockState before;
+        /** What is kept there now (for {@link #SNAPSHOT_DRY}: what comes back), or null. */
+        @Nullable
+        final IBlockState liquid;
         final int flags;
 
-        Pending(World world, BlockPos pos, boolean water, int flags) {
+        Pending(World world, BlockPos pos, @Nullable IBlockState before, @Nullable IBlockState liquid, int flags) {
             this.world = world;
             this.pos = pos;
-            this.water = water;
+            this.before = before;
+            this.liquid = liquid;
             this.flags = flags;
         }
     }
@@ -219,23 +258,42 @@ public final class WaterHooks {
      * whether the break is allowed. A block keeping water leaves water, so it is told as that.
      */
     public static IBlockState brokenState(IBlockState air, World world, BlockPos pos) {
-        return waterlogged(world, pos, world.getBlockState(pos)) ? Blocks.FLOWING_WATER.getDefaultState() : air;
+        IBlockState kept = keptBeside(world, pos);
+        return kept == null ? air : LiquidStates.leftBehind(kept, 1);
     }
 
     /** P107c, after that packet: if the break is refused, the block comes back with its water (a break clears it again). */
     public static void toldBroken(World world, EntityPlayerMP player, BlockPos pos) {
-        if (waterlogged(world, pos, world.getBlockState(pos))) {
-            WaterNetwork.tell(player, pos, true);
+        IBlockState kept = keptBeside(world, pos);
+        if (kept != null) {
+            WaterNetwork.tell(player, pos, kept);
         }
     }
 
+    /** @return the liquid kept beside a block that is no liquid itself, or null */
+    @Nullable
+    private static IBlockState keptBeside(World world, BlockPos pos) {
+        IBlockState state = world.getBlockState(pos);
+        return BuiltinWater.active() && state.getMaterial() != Material.WATER && Holders.holds(state.getBlock())
+                ? BuiltinWater.liquid(world, pos) : null;
+    }
+
     /**
-     * @return whether a block placed over {@code old} takes its water: a source, and for a block that needs water any
-     * water (kelp goes into falling water too, which becomes a source)
+     * @return the liquid a block placed over {@code old} takes: a water source, for a block that needs water any water
+     * (kelp goes into falling water too, which becomes a source), and the other liquids the settings allow; null for none
      */
-    private static boolean gives(IBlockState old, IBlockState state) {
-        return BuiltinWater.isSource(old)
-                || (old.getBlock() == Blocks.WATER || old.getBlock() == Blocks.FLOWING_WATER) && Holders.required(state);
+    @Nullable
+    private static IBlockState taken(World world, BlockPos pos, IBlockState old, IBlockState state) {
+        IBlockState liquid = LiquidStates.of(old);
+        if (liquid == null) {
+            return null;
+        }
+        if (LiquidStates.isWater(liquid) && (Holders.required(state) || LiquidStates.isSource(liquid))) {
+            liquid = WATER;
+        } else if (Holders.required(state) || !LiquidSettings.allows(world, liquid)) {
+            return null;
+        }
+        return !LiquidStates.vaporizes(world, liquid) && Holders.canHold(state, liquid, world, pos) ? liquid : null;
     }
 
     /**
@@ -278,7 +336,7 @@ public final class WaterHooks {
         // A loaded chunk's store, from the world's index (no chunk or capability lookup): a block that cannot hold
         // water, set where no water is kept, is all most calls are.
         ChunkWater store = WaterStore.of(world, pos);
-        if (store != null && !holder && store.size() == 0) {
+        if (store != null && !holder && store.isDry()) {
             return state;
         }
         if (store == null) {
@@ -287,20 +345,22 @@ public final class WaterHooks {
                 return state;
             }
         }
-        boolean had = store.has(pos);
-        if (!had && !holder) {
+        IBlockState kept = store.get(pos);
+        if (kept == null && !holder) {
             return state;
         }
-        if (had) {
-            return overWater(world, pos, state, flags, store, holder, local);
+        if (kept != null) {
+            return overLiquid(world, pos, state, flags, store, kept, holder, local);
         }
-        if (world.isRemote && !local || world.provider.doesWaterVaporize()) {
+        if (world.isRemote && !local) {
             return state;
         }
         if (local) {
-            if ((flags & BuiltinWater.DRY) == 0 && gives(world.getBlockState(pos), state) && Holders.canHold(state, world, pos)) {
-                store.predict(pos, true);
-                pend(world, pos, true, flags);
+            IBlockState liquid = (flags & BuiltinWater.DRY) == 0 ? taken(world, pos, world.getBlockState(pos), state) : null;
+            if (liquid != null) {
+                store.predict(pos, liquid);
+                drawsIn(liquid);
+                pend(world, pos, null, liquid, flags);
             }
             return state;
         }
@@ -308,57 +368,53 @@ public final class WaterHooks {
             placedDry(world, pos);
             return state;
         }
-        if (snapshotCount > 0 && world.restoringBlockSnapshots && takeSnapshot(world, pos) && Holders.canHold(state, world, pos)) {
-            store.set(pos, true);
-            pend(world, pos, true, flags);
-            return state;
+        IBlockState back = snapshotCount > 0 && world.restoringBlockSnapshots ? takeSnapshot(world, pos) : null;
+        if (back == null && carriedCount > 0) {
+            back = takeCarried(world, pos);
         }
-        if (carriedCount > 0 && takeCarried(world, pos) && Holders.canHold(state, world, pos)) {
-            store.set(pos, true);
-            pend(world, pos, true, flags);
-            return state;
-        }
-        IBlockState old = world.getBlockState(pos);
-        if (gives(old, state) && Holders.canHold(state, world, pos)) {
-            store.set(pos, true);
-            pend(world, pos, true, flags);
+        IBlockState liquid = back != null && Holders.canHold(state, back, world, pos) ? back
+                : taken(world, pos, world.getBlockState(pos), state);
+        if (liquid != null) {
+            store.put(pos, liquid);
+            pend(world, pos, null, liquid, flags);
         } else {
             placedDry(world, pos);
         }
         return state;
     }
 
-    /** A block set where water is kept: it keeps the water, or the water goes and air becomes water again. */
-    private static IBlockState overWater(World world, BlockPos pos, IBlockState state, int flags, ChunkWater store, boolean holder,
-            boolean local) {
-        if ((flags & BuiltinWater.DRY) == 0 && holder && Holders.canHold(state, world, pos)) {
+    /** A block set where a liquid is kept: it keeps the liquid, or the liquid goes and air becomes that liquid again. */
+    private static IBlockState overLiquid(World world, BlockPos pos, IBlockState state, int flags, ChunkWater store, IBlockState kept,
+            boolean holder, boolean local) {
+        if ((flags & BuiltinWater.DRY) == 0 && holder && Holders.canHold(state, kept, world, pos)
+                && (LiquidStates.isWater(kept) || !Holders.required(state))) {
             if (!world.isRemote) {
                 // The holder changed state, maybe with no neighbor update (a trapdoor opens with block flag 2):
                 // its water looks again for the faces it may now flow out of, as 26.3's water ticks on a shape change.
                 WaterTicks.schedule(world, pos);
                 if (world.getBlockState(pos) != state) {
-                    recheckNeighborWater(world, pos, state);
+                    recheckNeighborLiquid(world, pos, state, kept);
                 }
             }
             return state;
         }
         if (local) {
-            store.predict(pos, false);
+            store.predict(pos, null);
         } else {
-            store.set(pos, false);
+            store.put(pos, null);
         }
-        pend(world, pos, false, flags);
+        pend(world, pos, kept, null, flags);
         if (world.captureBlockSnapshots && !world.isRemote) {
             // A placement Forge may undo: its BlockSnapshot carries no water, so remember it for the restore.
             synchronized (SNAPSHOT_DRY) {
-                SNAPSHOT_DRY.add(new Pending(world, pos.toImmutable(), true, flags));
+                SNAPSHOT_DRY.add(new Pending(world, pos.toImmutable(), null, kept, flags));
                 snapshotCount = SNAPSHOT_DRY.size();
             }
         }
         if ((local || !world.isRemote && !Population.active()) && (flags & BuiltinWater.DRY) == 0
                 && state.getMaterial() == Material.AIR) {
             // Air set by world generation is air, as a feature's setBlock of air is (no destroyBlock leaving water).
-            return ((flags & 1) != 0 ? Blocks.FLOWING_WATER : Blocks.WATER).getDefaultState();
+            return LiquidStates.leftBehind(kept, flags);
         }
         return state;
     }
@@ -366,7 +422,7 @@ public final class WaterHooks {
     /** Server: a block that can hold water goes into a source dry, where the placing player's client may have kept it. */
     private static void placedDry(World world, BlockPos pos) {
         if (!Population.active() && BuiltinWater.isSource(world.getBlockState(pos))) {
-            WaterNetwork.sendChange(world, pos, false);
+            WaterNetwork.sendChange(world, pos, null);
         }
     }
 
@@ -376,7 +432,7 @@ public final class WaterHooks {
      * block now closes dries up. Each flowing neighbor gets a tick; still flowing water is turned back to flowing, as
      * {@code BlockStaticLiquid} does on a neighbor change. Its tick runs after the new state is in place.
      */
-    private static void recheckNeighborWater(World world, BlockPos pos, IBlockState state) {
+    private static void recheckNeighborLiquid(World world, BlockPos pos, IBlockState state, IBlockState kept) {
         BlockPos.MutableBlockPos next = new BlockPos.MutableBlockPos();
         for (EnumFacing side : EnumFacing.VALUES) {
             next.setPos(pos.getX() + side.getXOffset(), pos.getY() + side.getYOffset(), pos.getZ() + side.getZOffset());
@@ -384,8 +440,8 @@ public final class WaterHooks {
                 continue;
             }
             IBlockState there = world.getBlockState(next);
-            if (there.getMaterial() != Material.WATER || !(there.getBlock() instanceof BlockLiquid)
-                    || there.getValue(BlockLiquid.LEVEL) == 0) {
+            IBlockState liquid = LiquidStates.of(there);
+            if (liquid == null || !LiquidStates.isSameLiquid(kept.getBlock(), liquid) || LiquidStates.isSource(liquid)) {
                 continue;
             }
             BlockPos at = next.toImmutable();
@@ -417,23 +473,24 @@ public final class WaterHooks {
     private static final List<Pending> SNAPSHOT_DRY = new ArrayList<Pending>();
     private static volatile int snapshotCount;
 
-    private static boolean takeSnapshot(World world, BlockPos pos) {
+    @Nullable
+    private static IBlockState takeSnapshot(World world, BlockPos pos) {
         synchronized (SNAPSHOT_DRY) {
             for (int i = 0; i < SNAPSHOT_DRY.size(); i++) {
                 Pending p = SNAPSHOT_DRY.get(i);
                 if (p.world == world && p.pos.equals(pos)) {
                     SNAPSHOT_DRY.remove(i);
                     snapshotCount = SNAPSHOT_DRY.size();
-                    return true;
+                    return p.liquid;
                 }
             }
-            return false;
+            return null;
         }
     }
 
-    private static void pend(World world, BlockPos pos, boolean water, int flags) {
+    private static void pend(World world, BlockPos pos, @Nullable IBlockState before, @Nullable IBlockState liquid, int flags) {
         synchronized (PENDING) {
-            PENDING.add(new Pending(world, pos.toImmutable(), water, flags));
+            PENDING.add(new Pending(world, pos.toImmutable(), before, liquid, flags));
             pendingCount = PENDING.size();
         }
     }
@@ -495,7 +552,7 @@ public final class WaterHooks {
     private static void done(Pending p) {
         World world = p.world;
         if (!world.isRemote) {
-            WaterNetwork.sendChange(world, p.pos, p.water);
+            WaterNetwork.sendChange(world, p.pos, p.liquid);
             if (!world.isAreaLoaded(p.pos, 17, false)) {
                 // setBlockState's own light check was skipped (area not loaded, as while chunks generate), and kept
                 // water can change the block's light (a sea pickle glows only with it): check it once the area is in.
@@ -504,11 +561,8 @@ public final class WaterHooks {
         } else {
             world.markBlockRangeForRenderUpdate(p.pos, p.pos);
         }
-        IBlockState now = world.getBlockState(p.pos);
-        if (now.getBlock() instanceof Waterloggable) {
-            ((Waterloggable) now.getBlock()).onWaterChanged(world, p.pos, now, p.water);
-        }
-        if (p.water && (p.flags & 1) != 0 && !world.isRemote) {
+        BuiltinWater.tellBlock(world, p.pos, p.before, p.liquid);
+        if (p.liquid != null && (p.flags & 1) != 0 && !world.isRemote) {
             WaterTicks.schedule(world, p.pos);
         }
     }
@@ -525,11 +579,15 @@ public final class WaterHooks {
         return WATER.getLightOpacity();
     }
 
-    /** P117, the light engine's {@code state.getLightOpacity(world, pos)}: at least water's where the block keeps water. */
+    /** P117, the light engine's {@code state.getLightOpacity(world, pos)}: at least the liquid's where the block keeps one. */
     public static int lightOpacity(IBlockState state, IBlockAccess access, BlockPos pos) {
         int opacity = state.getLightOpacity(access, pos);
         if (!BuiltinWater.active() || !Holders.holds(state.getBlock())) {
             return opacity;
+        }
+        if (ChunkWater.anyLiquidKept()) {
+            IBlockState kept = WaterStore.get(access, pos);
+            return kept == null ? opacity : Math.max(opacity, kept.getLightOpacity());
         }
         int water = waterOpacity();
         return opacity < water && WaterStore.has(access, pos) ? water : opacity;
@@ -537,7 +595,7 @@ public final class WaterHooks {
 
     /** P117b, {@code Chunk.getBlockLightOpacity(x, y, z)} (x, z inside the chunk): as {@link #opacity}. */
     public static int chunkOpacity(int opacity, Chunk chunk, int x, int y, int z) {
-        if (!BuiltinWater.active() || opacity >= waterOpacity()) {
+        if (!BuiltinWater.active() || opacity >= waterOpacity() && !ChunkWater.anyLiquidKept()) {
             return opacity;
         }
         // The light engine walks one chunk's column at a time: the last chunk's store, without its capability lookup.
@@ -549,10 +607,17 @@ public final class WaterHooks {
             store = WaterStore.of(chunk);
             chunkWater = new Object[] {chunk, store};
         }
-        if (store == null || store.size() == 0 || !store.has((chunk.x << 4) + x, y, (chunk.z << 4) + z)) {
+        if (store == null || store.isDry()) {
             return opacity;
         }
-        return Holders.holds(chunk.getBlockState(x, y, z).getBlock()) ? waterOpacity() : opacity;
+        int liquid = 0;
+        if (store.has((chunk.x << 4) + x, y, (chunk.z << 4) + z)) {
+            liquid = waterOpacity();
+        } else if (store.liquidCount() > 0) {
+            IBlockState kept = store.get(new BlockPos((chunk.x << 4) + x, y, (chunk.z << 4) + z));
+            liquid = kept == null ? 0 : kept.getLightOpacity();
+        }
+        return liquid > opacity && Holders.holds(chunk.getBlockState(x, y, z).getBlock()) ? liquid : opacity;
     }
 
     // ---- P115: pathfinding ----
@@ -564,11 +629,11 @@ public final class WaterHooks {
      */
     public static IBlockState pathView(IBlockAccess access, BlockPos pos) {
         IBlockState state = access.getBlockState(pos);
-        if (BuiltinWater.active() && state.getMaterial() != Material.WATER && Holders.holds(state.getBlock())
-                && pathHas(access, pos) && state.getCollisionBoundingBox(access, pos) == Block.NULL_AABB) {
-            return WATER;
+        if (!BuiltinWater.active() || state.getMaterial() == Material.WATER || !Holders.holds(state.getBlock())) {
+            return state;
         }
-        return state;
+        IBlockState kept = pathLiquid(access, pos);
+        return kept != null && state.getCollisionBoundingBox(access, pos) == Block.NULL_AABB ? kept : state;
     }
 
     private static final Object[] NO_PATH_WORLD = new Object[2];
@@ -580,8 +645,9 @@ public final class WaterHooks {
     /** The last chunk {@link #chunkOpacity} read and its store. */
     private static volatile Object[] chunkWater = NO_CHUNK_WATER;
 
-    /** {@link WaterStore#has}, finding the access's world once per access rather than by reflection for each read. */
-    private static boolean pathHas(IBlockAccess access, BlockPos pos) {
+    /** {@link WaterStore#get}, finding the access's world once per access rather than by reflection for each read. */
+    @Nullable
+    private static IBlockState pathLiquid(IBlockAccess access, BlockPos pos) {
         World world;
         if (access instanceof World) {
             world = (World) access;
@@ -595,7 +661,7 @@ public final class WaterHooks {
             }
         }
         ChunkWater water = world == null ? null : WaterStore.of(world, pos);
-        return water != null && water.has(pos);
+        return water == null ? null : water.get(pos);
     }
 
     // ---- P113: sponges; P114: pistons ----
@@ -619,10 +685,24 @@ public final class WaterHooks {
         return world.setBlockState(pos, state, flags);
     }
 
-    private static final ThreadLocal<boolean[]> CARRYING = ThreadLocal.withInitial(() -> new boolean[1]);
-    /** Per world: where a moving block carries water to, and the world tick it set out. */
-    private static final Map<World, Map<BlockPos, Long>> CARRIED =
-            new WeakHashMap<World, Map<BlockPos, Long>>();
+    /** The liquid of the block a piston just lifted on this thread, until its moving block is placed. */
+    private static final ThreadLocal<IBlockState> CARRYING = new ThreadLocal<IBlockState>();
+
+    /** A liquid on its way with a moving block. */
+    private static final class Carried {
+        final IBlockState liquid;
+        /** The world tick it set out. */
+        final long since;
+
+        Carried(IBlockState liquid, long since) {
+            this.liquid = liquid;
+            this.since = since;
+        }
+    }
+
+    /** Per world: where a moving block carries a liquid to. */
+    private static final Map<World, Map<BlockPos, Carried>> CARRIED =
+            new WeakHashMap<World, Map<BlockPos, Carried>>();
     private static volatile int carriedCount;
 
     /**
@@ -641,17 +721,18 @@ public final class WaterHooks {
         if (!BuiltinWater.active()) {
             return world.setBlockState(pos, state, flags);
         }
-        boolean[] carrying = CARRYING.get();
-        if (state.getMaterial() == Material.AIR && flags == 2 && waterlogged(world, pos, world.getBlockState(pos))) {
-            carrying[0] = true;
+        IBlockState lifted = state.getMaterial() == Material.AIR && flags == 2 ? keptBeside(world, pos) : null;
+        if (lifted != null) {
+            CARRYING.set(lifted);
             return world.setBlockState(pos, state, flags | BuiltinWater.DRY);
         }
-        if (carrying[0] && state.getBlock() == Blocks.PISTON_EXTENSION) {
-            carrying[0] = false;
+        IBlockState carrying = CARRYING.get();
+        if (carrying != null && state.getBlock() == Blocks.PISTON_EXTENSION) {
+            CARRYING.remove();
             if (!world.isRemote) {
                 synchronized (CARRIED) {
-                    CARRIED.computeIfAbsent(world, w -> new HashMap<BlockPos, Long>())
-                            .put(pos.toImmutable(), world.getTotalWorldTime());
+                    CARRIED.computeIfAbsent(world, w -> new HashMap<BlockPos, Carried>())
+                            .put(pos.toImmutable(), new Carried(carrying, world.getTotalWorldTime()));
                     carriedCount = countCarried();
                 }
             }
@@ -659,22 +740,23 @@ public final class WaterHooks {
         return world.setBlockState(pos, state, flags);
     }
 
-    private static boolean takeCarried(World world, BlockPos pos) {
+    @Nullable
+    private static IBlockState takeCarried(World world, BlockPos pos) {
         synchronized (CARRIED) {
-            Map<BlockPos, Long> map = CARRIED.get(world);
-            Long at = map == null ? null : map.remove(pos);
-            if (at == null) {
-                return false;
+            Map<BlockPos, Carried> map = CARRIED.get(world);
+            Carried carried = map == null ? null : map.remove(pos);
+            if (carried == null) {
+                return null;
             }
             carriedCount = countCarried();
-            return world.getTotalWorldTime() - at <= CARRY_TICKS;
+            return world.getTotalWorldTime() - carried.since <= CARRY_TICKS ? carried.liquid : null;
         }
     }
 
     /** Drops the world's carried water older than {@link #CARRY_TICKS}, or all of it ({@code all}: the world unloads). */
     private static void expireCarried(World world, boolean all) {
         synchronized (CARRIED) {
-            Map<BlockPos, Long> map = CARRIED.get(world);
+            Map<BlockPos, Carried> map = CARRIED.get(world);
             if (map == null) {
                 return;
             }
@@ -682,7 +764,7 @@ public final class WaterHooks {
                 CARRIED.remove(world);
             } else {
                 long now = world.getTotalWorldTime();
-                map.values().removeIf(at -> now - at > CARRY_TICKS);
+                map.values().removeIf(carried -> now - carried.since > CARRY_TICKS);
                 if (map.isEmpty()) {
                     CARRIED.remove(world);
                 }
@@ -694,7 +776,7 @@ public final class WaterHooks {
     /** Held under {@code CARRIED}'s lock. */
     private static int countCarried() {
         int n = 0;
-        for (Map<BlockPos, Long> map : CARRIED.values()) {
+        for (Map<BlockPos, Carried> map : CARRIED.values()) {
             n += map.size();
         }
         return n;
@@ -712,61 +794,56 @@ public final class WaterHooks {
 
     // ---- P108: Forge's Block water questions (entities, boats, the camera) ----
 
+    /** @return the liquid a holder keeps there, or null (also for a block that holds none) */
+    @Nullable
+    private static IBlockState keptBy(Block self, IBlockAccess world, BlockPos pos) {
+        return BuiltinWater.active() && Holders.holds(self) ? BuiltinWater.liquid(world, pos) : null;
+    }
+
     /** Head of {@code Block.isEntityInsideMaterial}: swimming, water pushing, drowning (testingHead). */
     public static Boolean entityInside(Block self, IBlockAccess world, BlockPos pos, Material material, double y, boolean head) {
-        if (material != Material.WATER || !BuiltinWater.active() || !Holders.holds(self) || !BuiltinWater.kept(world, pos)) {
+        IBlockState kept = keptBy(self, world, pos);
+        if (kept == null || kept.getMaterial() != material) {
             return null;
         }
         if (head) {
             // ForgeHooks.isInsideOfMaterial for a source: eyes below the top of the block.
-            return y < pos.getY() + 1.0 ? Boolean.TRUE : Boolean.FALSE;
+            return y < pos.getY() + (kept == WATER ? 1.0 : LiquidFlow.height(world, pos, kept)) ? Boolean.TRUE : Boolean.FALSE;
         }
-        return y >= pos.getY() + height(world, pos) ? Boolean.TRUE : Boolean.FALSE;
+        return y >= pos.getY() + LiquidFlow.height(world, pos, kept) ? Boolean.TRUE : Boolean.FALSE;
     }
 
     /** Head of {@code Block.isAABBInsideMaterial}: {@code World.isMaterialInBB}, boats. */
     public static Boolean boxInside(Block self, World world, BlockPos pos, AxisAlignedBB box, Material material) {
-        if (material != Material.WATER || !BuiltinWater.active() || !Holders.holds(self) || !BuiltinWater.kept(world, pos)) {
+        IBlockState kept = keptBy(self, world, pos);
+        if (kept == null || kept.getMaterial() != material) {
             return null;
         }
-        return Boolean.TRUE;
+        // Low lava in a block burns what reaches down to it, not what stands on the block.
+        return kept == WATER || box.minY < pos.getY() + LiquidFlow.height(world, pos, kept) ? Boolean.TRUE : Boolean.FALSE;
     }
 
     /** Head of {@code Block.isAABBInsideLiquid}: {@code World.containsAnyLiquid}. */
     public static Boolean boxInsideLiquid(Block self, World world, BlockPos pos, AxisAlignedBB box) {
-        if (!BuiltinWater.active() || !Holders.holds(self) || !BuiltinWater.kept(world, pos)) {
-            return null;
-        }
-        return Boolean.TRUE;
+        return keptBy(self, world, pos) == null ? null : Boolean.TRUE;
     }
 
     /** Head of {@code Block.getBlockLiquidHeight}: how high a boat floats. */
     public static Float liquidHeight(Block self, World world, BlockPos pos, Material material) {
-        if (material != Material.WATER || !BuiltinWater.active() || !Holders.holds(self) || !BuiltinWater.kept(world, pos)) {
-            return null;
-        }
-        return height(world, pos);
+        IBlockState kept = keptBy(self, world, pos);
+        return kept == null || kept.getMaterial() != material ? null : (Float) LiquidFlow.height(world, pos, kept);
     }
 
-    /** Head of {@code Block.modifyAcceleration}: water's push, as water there would push. */
+    /** Head of {@code Block.modifyAcceleration}: the liquid's push, as it pushes anywhere else. */
     public static Vec3d acceleration(Block self, World world, BlockPos pos, Entity entity, Vec3d motion) {
-        if (!BuiltinWater.active() || !Holders.holds(self) || !BuiltinWater.kept(world, pos)) {
-            return null;
-        }
-        return Blocks.WATER.modifyAcceleration(world, pos, entity, motion);
+        IBlockState kept = keptBy(self, world, pos);
+        return kept == null ? null : kept.getBlock().modifyAcceleration(world, pos, entity, motion);
     }
 
-    /** Head of {@code Block.getStateAtViewpoint}: the camera under the surface of kept water sees water (fog, overlay). */
+    /** Head of {@code Block.getStateAtViewpoint}: the camera under a kept liquid's surface sees the liquid (fog, overlay). */
     public static IBlockState viewpoint(Block self, IBlockState state, IBlockAccess world, BlockPos pos, Vec3d viewpoint) {
-        if (!BuiltinWater.active() || !Holders.holds(self) || !BuiltinWater.kept(world, pos)) {
-            return null;
-        }
-        return viewpoint.y < pos.getY() + height(world, pos) ? WATER : null;
-    }
-
-    /** Kept water's height in its block: a source's, or the whole block under more water. */
-    static float height(IBlockAccess world, BlockPos pos) {
-        return view(world, pos.up()).getMaterial() == Material.WATER ? 1.0F : SURFACE;
+        IBlockState kept = keptBy(self, world, pos);
+        return kept != null && viewpoint.y < pos.getY() + LiquidFlow.height(world, pos, kept) ? kept : null;
     }
 
     // ---- P109: canRenderInLayer (client; here so the patched Block names no client class) ----
@@ -776,12 +853,12 @@ public final class WaterHooks {
 
     /**
      * Head of every {@code canRenderInLayer(IBlockState, BlockRenderLayer)}: a block that can hold water is also drawn
-     * in the translucent layer, where its kept water is drawn ({@code client.WaterRender}).
+     * in the layers of the liquids it may keep, where they are drawn ({@code client.WaterRender}).
      *
      * @return 1 to answer true, -1 to ask the block itself
      */
     public static int extraLayer(Object self, IBlockState state, BlockRenderLayer layer) {
-        if (layer != BlockRenderLayer.TRANSLUCENT || !BuiltinWater.active() || !(self instanceof Block)
+        if (layer != BlockRenderLayer.TRANSLUCENT && (liquidLayers >> layer.ordinal() & 1) == 0 || !BuiltinWater.active() || !(self instanceof Block)
                 || !Holders.holds((Block) self)) {
             return -1;
         }
@@ -789,13 +866,28 @@ public final class WaterHooks {
         return own[0] ? -1 : 1;
     }
 
-    /** @return the block's own answer for the translucent layer, without {@link #extraLayer} */
-    public static boolean ownTranslucent(IBlockState state) {
+    /** Client: the layers any liquid kept so far is drawn in, a bit for each; water's translucent one is always asked for. */
+    private static volatile int liquidLayers;
+
+    /** Client: a block keeps this liquid now, so every block that can hold one is asked for in its layers too. */
+    public static void drawsIn(@Nullable IBlockState liquid) {
+        if (liquid == null || liquid == WATER) {
+            return;
+        }
+        for (BlockRenderLayer layer : BlockRenderLayer.values()) {
+            if (liquid.getBlock().canRenderInLayer(liquid, layer)) {
+                liquidLayers |= 1 << layer.ordinal();
+            }
+        }
+    }
+
+    /** @return the block's own answer for this layer, without {@link #extraLayer} */
+    public static boolean ownLayer(IBlockState state, BlockRenderLayer layer) {
         boolean[] own = OWN.get();
         boolean was = own[0];
         own[0] = true;
         try {
-            return state.getBlock().canRenderInLayer(state, BlockRenderLayer.TRANSLUCENT);
+            return state.getBlock().canRenderInLayer(state, layer);
         } finally {
             own[0] = was;
         }

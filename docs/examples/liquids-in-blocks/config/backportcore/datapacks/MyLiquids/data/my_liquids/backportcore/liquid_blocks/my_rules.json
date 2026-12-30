@@ -1,0 +1,17 @@
+[
+  {
+    "blocks": ["minecraft:cauldron"],
+    "states": { "level": [0] },
+    "liquids": ["minecraft:lava"],
+    "open_sides": false
+  },
+  {
+    "blocks": ["minecraft:oak_fence", "minecraft:birch_fence"],
+    "liquids": ["minecraft:lava"],
+    "allow": false
+  },
+  {
+    "blocks": ["minecraft:iron_trapdoor"],
+    "open_sides": ["up", "down"]
+  }
+]

@@ -37,6 +37,7 @@ import java.util.WeakHashMap;
  */
 public final class WaterTicks {
 
+    /** A water source's tick rate. */
     static final int DELAY = 5;
 
     private static final Map<World, Map<BlockPos, Long>> PENDING = new WeakHashMap<World, Map<BlockPos, Long>>();
@@ -46,16 +47,18 @@ public final class WaterTicks {
     private static Method tryFlowInto;
     private static volatile boolean reflected;
 
-    /** Five ticks from now, the kept water at the position spreads. */
+    /** The liquid kept at the position spreads, its own tick rate from now (five ticks for water). */
     static void schedule(World world, BlockPos pos) {
         if (world.isRemote) {
             return;
         }
+        ChunkWater store = WaterStore.of(world, pos);
+        IBlockState liquid = store == null ? null : store.get(pos);
+        int delay = liquid == null || LiquidStates.isWater(liquid) ? DELAY : Math.max(1, liquid.getBlock().tickRate(world));
         synchronized (PENDING) {
             Map<BlockPos, Long> map = PENDING.computeIfAbsent(world, w -> new LinkedHashMap<BlockPos, Long>());
-            map.putIfAbsent(pos.toImmutable(), world.getTotalWorldTime() + DELAY);
+            map.putIfAbsent(pos.toImmutable(), world.getTotalWorldTime() + delay);
         }
-        ChunkWater store = WaterStore.of(world, pos);
         if (store != null) {
             store.ticks.add(pos.toImmutable());
         }
@@ -74,7 +77,7 @@ public final class WaterTicks {
         // Every block change lands here: one store lookup, and nothing more where the chunk keeps no water and no
         // neighbor lies in another chunk.
         ChunkWater store = WaterStore.of(world, x >> 4, z >> 4);
-        boolean empty = store == null || store.size() == 0;
+        boolean empty = store == null || store.isDry();
         int lx = x & 15;
         int lz = z & 15;
         boolean edge = lx == 0 || lx == 15 || lz == 0 || lz == 15;
@@ -91,6 +94,11 @@ public final class WaterTicks {
             if (store.has(x, y - 1, z)) {
                 schedule(world, pos.down());
             }
+            if (store.liquidCount() > 0) {
+                scheduleLiquid(world, store, pos);
+                scheduleLiquid(world, store, pos.up());
+                scheduleLiquid(world, store, pos.down());
+            }
         }
         for (EnumFacing side : EnumFacing.Plane.HORIZONTAL) {
             int nx = x + side.getXOffset();
@@ -98,7 +106,15 @@ public final class WaterTicks {
             ChunkWater there = (nx >> 4) == (x >> 4) && (nz >> 4) == (z >> 4) ? store : WaterStore.of(world, nx >> 4, nz >> 4);
             if (there != null && there.has(nx, y, nz)) {
                 schedule(world, pos.offset(side));
+            } else if (there != null && there.liquidCount() > 0) {
+                scheduleLiquid(world, there, pos.offset(side));
             }
+        }
+    }
+
+    private static void scheduleLiquid(World world, ChunkWater store, BlockPos pos) {
+        if (store.get(pos) != null) {
+            schedule(world, pos);
         }
     }
 
@@ -137,6 +153,7 @@ public final class WaterTicks {
             return;
         }
         WaterNetwork.tickEnd(world);
+        LiquidFlow.randomTicks(world);
         List<BlockPos> due = new ArrayList<BlockPos>();
         synchronized (PENDING) {
             Map<BlockPos, Long> map = PENDING.get(world);
@@ -158,8 +175,11 @@ public final class WaterTicks {
             ChunkWater store = world.isBlockLoaded(pos) ? BuiltinWater.store(world, pos) : null;
             if (store != null) {
                 store.ticks.remove(pos);
-                if (store.has(pos)) {
+                IBlockState liquid = store.get(pos);
+                if (liquid == LiquidStates.WATER && !LiquidSettings.isFlowing(world)) {
                     spread(world, pos);
+                } else if (liquid != null && !LiquidStates.vaporizes(world, liquid)) {
+                    LiquidFlow.tick(world, pos, liquid);
                 }
             }
         }
@@ -188,13 +208,17 @@ public final class WaterTicks {
         WaterHooks.unload(event.getWorld());
     }
 
-    /** @return whether water may cross this face of the block holding it */
+    /** @return whether a liquid may cross this face of the block holding it */
     static boolean passes(World world, BlockPos pos, IBlockState holder, EnumFacing side) {
         if (holder.getBlock() instanceof Waterloggable) {
             Boolean flows = ((Waterloggable) holder.getBlock()).waterFlowsThrough(holder, world, pos, side);
             if (flows != null) {
                 return flows;
             }
+        }
+        Boolean open = LiquidRules.isOpen(holder, side);
+        if (open != null) {
+            return open;
         }
         if (holder.getBlock() instanceof BlockTrapDoor) {
             return side != trapdoorClosedFace(holder);
@@ -287,12 +311,13 @@ public final class WaterTicks {
         }
     }
 
-    /** For self-tests: still water's level, read at a position, or -1 for no water. */
+    /** For self-tests: the level of the water or lava at a position, kept or not, or -1 for none. */
     public static int level(World world, BlockPos pos) {
         IBlockState s = world.getBlockState(pos);
         if (s.getBlock() instanceof BlockLiquid) {
             return s.getValue(BlockLiquid.LEVEL);
         }
-        return BuiltinWater.kept(world, pos) ? 0 : -1;
+        IBlockState kept = BuiltinWater.liquid(world, pos);
+        return kept == null || !(kept.getBlock() instanceof BlockLiquid) ? -1 : kept.getValue(BlockLiquid.LEVEL);
     }
 }

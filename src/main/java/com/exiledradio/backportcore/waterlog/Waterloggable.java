@@ -1,5 +1,6 @@
 package com.exiledradio.backportcore.waterlog;
 
+import net.minecraft.block.material.Material;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.math.BlockPos;
@@ -74,11 +75,24 @@ public interface Waterloggable {
      * @return whether water may flow across {@code side} of this state, into or out of it; null (the default) leaves it
      * to Fluidlogged API's own answer, by the face's shape. A block with a full collision box answers false, as 26.3's
      * {@code FlowingFluid.canPassThroughWall} stops flow through full faces: waterlogged leaves keep their water.
-     * Asked only with Fluidlogged API.
      */
     @Nullable
     default Boolean waterFlowsThrough(IBlockState state, IBlockAccess world, BlockPos pos, EnumFacing side) {
         return null;
+    }
+
+    /**
+     * Asked where a server lets blocks hold every liquid ({@code waterlogging.liquids}), for lava and other mods' fluids.
+     * Unless overridden, a block that may be dry holds them like water; plants, coral and blocks that need water do not.
+     *
+     * @param liquid the liquid as a block state, a source or, where liquids run into blocks, any level
+     * @return whether this state can hold this liquid; never asked with Fluidlogged API, nor for water
+     * @since 1.9.6
+     */
+    default boolean canHoldLiquid(IBlockState state, IBlockState liquid, IBlockAccess world, BlockPos pos) {
+        Material material = state.getMaterial();
+        return waterNeed(state) == Need.OPTIONAL && canHoldWater(state, world, pos) && material != Material.PLANTS
+                && material != Material.VINE && material != Material.CORAL && !material.isLiquid();
     }
 
     /**

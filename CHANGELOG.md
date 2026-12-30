@@ -1,3 +1,18 @@
+# 1.9.6
+
+*   Lava and other mods' liquids in blocks, with Core's own waterlogging (setting `waterlogging.liquids` ALL, off at first): buckets, dispensers,
+    `FluidUtil`, pistons, broken blocks, light, burning, collisions and redstone (P474 to P484, `builtin.LiquidFlow`, `LiquidHooks`,
+    `LiquidContainers`).
+*   Liquids run into blocks and stand there at their own level (setting `waterlogging.flowingLiquids`, off at first).
+*   Rules for which blocks hold which liquids, in which states and through which sides: `data/<namespace>/backportcore/liquid_blocks/*.json`
+    (`builtin.LiquidRules`, docs/WATERLOGGING.md).
+*   Other mods' blocks hold water and, where allowed, other liquids: 138 mods, from the public domain lists of Fluidlogged API's community
+    (`tools/liquidblocks`, setting `waterlogging.otherModsBlocks`).
+*   Settings `bucketUse`, `lavaBurnsBlocks` and `mixThroughClosedSides`.
+*   A block that holds water does not catch fire (P478). Structure blocks and `/clone` keep the water in blocks (P481, P482).
+*   `/backportcore water set x y z lava`, `/backportcore water rules`; `import` moves the fluids, `canFluidFlow` and the blacklist too.
+*   For mods: `Waterlogging.getLiquid`, `canHoldLiquid` and `setLiquid`, `Waterloggable.canHoldLiquid`, `WaterloggingEvent.getLiquid`.
+
 # 1.9.5
 
 *   [Examples](docs/examples/README.md): 25 small packs and mods that work as they are, each with a page and a zip (`tools/examples.py`).

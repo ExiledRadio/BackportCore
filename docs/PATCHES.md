@@ -211,6 +211,17 @@ one. It changes no class of the game.
 | [P471](#p471-a-mods-packet-for-the-host-of-a-lan-world) | A mod's packet for the host of a LAN world | NetHandlerPlayServer.sendPacket |
 | [P472](#p472-banner-patterns-and-map-markers-added-late) | Banner patterns and map markers added late | BannerPattern, MapDecoration.Type |
 | [P473](#p473-dimensions-from-data-packs) | Dimensions from data packs | WorldServer.createChunkProvider |
+| [P474](#p474-liquids-move-in-and-out-of-blocks) | Liquids move in and out of blocks | BlockDynamicLiquid, BlockFluidBase, BlockFluidClassic, BlockFluidFinite and the classes right below them |
+| [P475](#p475-lava-beside-kept-water) | Lava beside kept water | BlockLiquid.checkForMixing |
+| [P476](#p476-kept-lava-glows) | Kept lava glows | World, Phosphor's and Alfheim's LightingEngine: the reads of a block's light |
+| [P477](#p477-kept-fluids-touch-entities) | Kept fluids touch entities | Entity.doBlockCollisions |
+| [P478](#p478-wet-blocks-do-not-burn) | Wet blocks do not burn | BlockFire |
+| [P479](#p479-containers-and-pumps) | Containers and pumps | Forge: FluidUtil.getFluidHandler, tryPickUpFluid, tryPlaceFluid |
+| [P480](#p480-redstone-power-of-kept-fluids) | Redstone power of kept fluids | World.getRedstonePower |
+| [P481](#p481-liquids-in-structure-blocks) | Liquids in structure blocks | Template: takeBlocksFromWorld, writeToNBT, read, addBlocksToWorld |
+| [P482](#p482-liquids-and-clone) | Liquids and /clone | CommandClone.execute |
+| [P483](#p483-faces-of-a-kept-fluid) | Faces of a kept fluid | BlockFluidBase.shouldSideBeRendered |
+| [P484](#p484-the-fluid-that-ticks) | The fluid that ticks | BlockFluidClassic.updateTick, BlockFluidFinite.updateTick |
 | [PA1](#pa1-scale-the-box) | Scale: the box | Entity.setSize |
 | [PA2](#pa2-scale-eye-height) | Scale: eye height | getEyeHeight in Entity and every subclass |
 | [PA3](#pa3-gravity) | Gravity | EntityLivingBase.travel |
@@ -631,6 +642,72 @@ one. It changes no class of the game.
 * **Where:** BlockStaticLiquid.neighborChanged
 * **What and why:** 1.12.2 turns still water into flowing water and back whenever a neighbor changes, and each turn redraws the chunk for every client near. Water that has nowhere to flow now stays as it is; a growing kelp forest kept the client redrawing without end.
 * **Transformer:** [`asm/CalmWaterTransformer`](../src/main/java/com/exiledradio/backportcore/asm/CalmWaterTransformer.java). **Hooks:** [`waterlog/CalmWater`](../src/main/java/com/exiledradio/backportcore/waterlog/CalmWater.java)
+
+### P474: Liquids move in and out of blocks
+
+* **Where:** BlockDynamicLiquid, BlockFluidBase, BlockFluidClassic, BlockFluidFinite and the classes right below them
+* **What and why:** P474 to P484 are the part of Core's own waterlogging for lava, other mods' fluids and flowing liquids, and like P106 to P118 they are not applied when Fluidlogged API is installed. A liquid that ticks sees its own kind in the blocks that keep it, and what it sets changes the kept liquid and not the block.
+* **Transformer:** [`asm/KeptLiquidTransformer`](../src/main/java/com/exiledradio/backportcore/asm/KeptLiquidTransformer.java). **Hooks:** [`waterlog/builtin/LiquidHooks`](../src/main/java/com/exiledradio/backportcore/waterlog/builtin/LiquidHooks.java)
+
+### P475: Lava beside kept water
+
+* **Where:** BlockLiquid.checkForMixing
+* **What and why:** With the setting `mixThroughClosedSides` off, lava hardens only where the water can touch it.
+* **Transformer:** [`asm/KeptLiquidTransformer`](../src/main/java/com/exiledradio/backportcore/asm/KeptLiquidTransformer.java). **Hooks:** [`waterlog/builtin/WaterHooks`](../src/main/java/com/exiledradio/backportcore/waterlog/builtin/WaterHooks.java)
+
+### P476: Kept lava glows
+
+* **Where:** World, Phosphor's and Alfheim's LightingEngine: the reads of a block's light
+* **What and why:** A block that keeps a glowing liquid gives its light.
+* **Transformer:** [`asm/KeptLiquidTransformer`](../src/main/java/com/exiledradio/backportcore/asm/KeptLiquidTransformer.java). **Hooks:** [`waterlog/builtin/LiquidHooks`](../src/main/java/com/exiledradio/backportcore/waterlog/builtin/LiquidHooks.java)
+
+### P477: Kept fluids touch entities
+
+* **Where:** Entity.doBlockCollisions
+* **What and why:** What another mod's fluid does to those who stand in it, it does from inside a block too.
+* **Transformer:** [`asm/KeptLiquidTransformer`](../src/main/java/com/exiledradio/backportcore/asm/KeptLiquidTransformer.java). **Hooks:** [`waterlog/builtin/LiquidHooks`](../src/main/java/com/exiledradio/backportcore/waterlog/builtin/LiquidHooks.java)
+
+### P478: Wet blocks do not burn
+
+* **Where:** BlockFire
+* **What and why:** Fire takes a block that keeps water for one that cannot burn, as in current Java.
+* **Transformer:** [`asm/KeptLiquidTransformer`](../src/main/java/com/exiledradio/backportcore/asm/KeptLiquidTransformer.java). **Hooks:** [`waterlog/builtin/LiquidHooks`](../src/main/java/com/exiledradio/backportcore/waterlog/builtin/LiquidHooks.java)
+
+### P479: Containers and pumps
+
+* **Where:** Forge: FluidUtil.getFluidHandler, tryPickUpFluid, tryPlaceFluid
+* **What and why:** Other mods' tanks, pumps and dispensers take a kept liquid out of a block and put one in.
+* **Transformer:** [`asm/KeptLiquidTransformer`](../src/main/java/com/exiledradio/backportcore/asm/KeptLiquidTransformer.java). **Hooks:** [`waterlog/builtin/LiquidContainers`](../src/main/java/com/exiledradio/backportcore/waterlog/builtin/LiquidContainers.java)
+
+### P480: Redstone power of kept fluids
+
+* **Where:** World.getRedstonePower
+* **What and why:** A fluid that gives redstone power gives it from inside a block too.
+* **Transformer:** [`asm/KeptLiquidTransformer`](../src/main/java/com/exiledradio/backportcore/asm/KeptLiquidTransformer.java). **Hooks:** [`waterlog/builtin/LiquidHooks`](../src/main/java/com/exiledradio/backportcore/waterlog/builtin/LiquidHooks.java)
+
+### P481: Liquids in structure blocks
+
+* **Where:** Template: takeBlocksFromWorld, writeToNBT, read, addBlocksToWorld
+* **What and why:** A structure block saves the liquids with the blocks (`backportcore:liquids` in the file) and places them again.
+* **Transformer:** [`asm/KeptLiquidTransformer`](../src/main/java/com/exiledradio/backportcore/asm/KeptLiquidTransformer.java). **Hooks:** [`waterlog/builtin/LiquidHooks`](../src/main/java/com/exiledradio/backportcore/waterlog/builtin/LiquidHooks.java)
+
+### P482: Liquids and /clone
+
+* **Where:** CommandClone.execute
+* **What and why:** The copies hold what the blocks held.
+* **Transformer:** [`asm/KeptLiquidTransformer`](../src/main/java/com/exiledradio/backportcore/asm/KeptLiquidTransformer.java). **Hooks:** [`waterlog/builtin/LiquidHooks`](../src/main/java/com/exiledradio/backportcore/waterlog/builtin/LiquidHooks.java)
+
+### P483: Faces of a kept fluid
+
+* **Where:** BlockFluidBase.shouldSideBeRendered
+* **What and why:** No face between two blocks that keep the same fluid, nor behind the block's own closed side.
+* **Transformer:** [`asm/KeptLiquidTransformer`](../src/main/java/com/exiledradio/backportcore/asm/KeptLiquidTransformer.java). **Hooks:** [`waterlog/builtin/client/WaterRender`](../src/main/java/com/exiledradio/backportcore/waterlog/builtin/client/WaterRender.java)
+
+### P484: The fluid that ticks
+
+* **Where:** BlockFluidClassic.updateTick, BlockFluidFinite.updateTick
+* **What and why:** P118 for other mods' fluids: marks where the fluid is, so that it runs through open sides only.
+* **Transformer:** [`asm/KeptLiquidTransformer`](../src/main/java/com/exiledradio/backportcore/asm/KeptLiquidTransformer.java). **Hooks:** [`waterlog/builtin/WaterHooks`](../src/main/java/com/exiledradio/backportcore/waterlog/builtin/WaterHooks.java)
 
 ## Light
 

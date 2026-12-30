@@ -122,6 +122,8 @@ public final class BuiltinWaterTests {
             for (int slot = 0; slot < 16; slot++) {
                 floor(world, at(slot));
             }
+            // A server without players stops its tile entities after 300 ticks, and with them a moving piston.
+            world.resetUpdateEntityTick();
 
             // 1. a Waterloggable block placed with water
             BlockPos a = at(0);
@@ -429,8 +431,10 @@ public final class BuiltinWaterTests {
                         && imported.entries.contains("minecraft:wooden_door") && imported.entries.contains("minecraft:iron_door")
                         && !imported.entries.contains("minecraft:cauldron"), imported.entries);
                 String skipped = imported.skipped.toString();
-                check("builtin 14d: lava-only, unknown class and canFluidFlow reported", skipped.contains("lava")
-                        && skipped.contains("no.such.Block") && skipped.contains("canFluidFlow"), skipped);
+                check("builtin 14d: an unknown class is reported, lava and canFluidFlow become rules", skipped.contains("no.such.Block")
+                        && !skipped.contains("canFluidFlow") && imported.rules.size() == 5
+                        && imported.rules.toString().contains("minecraft:lava") && imported.rules.toString().contains("open_sides"),
+                        skipped + " " + imported.rules);
                 java.io.File tagFile = com.exiledradio.backportcore.waterlog.builtin.FluidloggedImport.target();
                 com.exiledradio.backportcore.waterlog.builtin.FluidloggedImport.write(imported, tagFile);
                 com.exiledradio.backportcore.tag.Tags.reload();

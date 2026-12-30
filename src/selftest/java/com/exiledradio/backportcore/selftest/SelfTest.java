@@ -90,6 +90,7 @@ import com.exiledradio.backportcore.selftest.waterlog.BuiltinWaterTests;
 import com.exiledradio.backportcore.selftest.waterlog.CalmWaterTests;
 import com.exiledradio.backportcore.selftest.waterlog.DeepWaterTests;
 import com.exiledradio.backportcore.selftest.waterlog.FluidReadTests;
+import com.exiledradio.backportcore.selftest.waterlog.LiquidTests;
 import com.exiledradio.backportcore.selftest.waterlog.VanillaWaterTests;
 import com.exiledradio.backportcore.selftest.waterlog.WaterBenchTests;
 import com.exiledradio.backportcore.selftest.waterlog.WaterRuleTests;
@@ -125,6 +126,7 @@ enum SelfTest {
     FLUID_READ(FluidReadTests.class, () -> FluidReadTests.schedule(), Water.FLUIDLOGGED_API),
     DEEP_WATER(DeepWaterTests.class, () -> DeepWaterTests.schedule(), Water.FLUIDLOGGED_API),
     BUILTIN_WATER(BuiltinWaterTests.class, () -> BuiltinWaterTests.schedule(), Water.OWN_WATER),
+    LIQUID(LiquidTests.class, () -> LiquidTests.schedule(), Water.OWN_WATER),
     CALM_WATER(CalmWaterTests.class, () -> CalmWaterTests.schedule()),
     DUPLICATE(DuplicateTests.class, () -> DuplicateTests.schedule()),
     STRUCTURE(StructureTests.class, () -> StructureTests.schedule()),
