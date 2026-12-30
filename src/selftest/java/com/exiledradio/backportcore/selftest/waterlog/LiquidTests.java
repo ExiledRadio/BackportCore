@@ -21,6 +21,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockDispenser;
 import net.minecraft.block.BlockDirectional;
 import net.minecraft.block.BlockLiquid;
+import net.minecraft.block.BlockPlanks;
 import net.minecraft.block.BlockSourceImpl;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.MoverType;
@@ -318,7 +319,7 @@ public final class LiquidTests {
         try {
             FileUtils.write(new File(pack, "data/bcst/" + LiquidRules.FOLDER + "/a.json"), "[{\"blocks\": [\"minecraft:cauldron\"], \"states\": "
                     + "{\"level\": [0]}, \"liquids\": [\"minecraft:lava\"], \"open_sides\": false},"
-                    + "{\"blocks\": [\"minecraft:birch_fence\"], \"liquids\": [\"minecraft:lava\"], \"allow\": false}]", StandardCharsets.UTF_8);
+                    + "{\"blocks\": [\"minecraft:birch_fence\", \"minecraft:oak_fence\", \"minecraft:oak_slab\"], \"liquids\": [\"minecraft:lava\"], \"allow\": false}]", StandardCharsets.UTF_8);
             Tags.reload();
             check("liquids: a data pack's rules are read", LiquidRules.count() == count + 2, count + " " + LiquidRules.count());
             check("liquids: its rule lets an empty cauldron hold lava, not water", !before && Waterlogging.canHoldLiquid(cauldron, LAVA, world, pos)
@@ -327,6 +328,11 @@ public final class LiquidTests {
             IBlockState birch = Blocks.BIRCH_FENCE.getDefaultState();
             check("liquids: allow false keeps lava out of a fence, not water", !Waterlogging.canHoldLiquid(birch, LAVA, world, pos)
                     && Waterlogging.canHoldWater(birch, world, pos));
+            check("liquids: a rule knows today's names (oak_fence)", !Waterlogging.canHoldLiquid(FENCE, LAVA, world, pos)
+                    && Waterlogging.canHoldWater(FENCE, world, pos));
+            IBlockState oak = Blocks.WOODEN_SLAB.getDefaultState();
+            check("liquids: and only the states a name stands for (oak_slab)", !Waterlogging.canHoldLiquid(oak, LAVA, world, pos)
+                    && Waterlogging.canHoldLiquid(oak.withProperty(BlockPlanks.VARIANT, BlockPlanks.EnumType.BIRCH), LAVA, world, pos));
             FileUtils.deleteDirectory(pack);
         } catch (IOException e) {
             check("liquids: the test pack could be written", false, e);

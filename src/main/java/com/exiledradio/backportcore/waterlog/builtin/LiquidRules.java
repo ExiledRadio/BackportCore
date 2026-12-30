@@ -3,6 +3,7 @@ package com.exiledradio.backportcore.waterlog.builtin;
 import com.exiledradio.backportcore.BackportCore;
 import com.exiledradio.backportcore.CoreConfig;
 import com.exiledradio.backportcore.structure.DataPacks;
+import com.exiledradio.backportcore.structure.ModernPalette;
 import com.exiledradio.backportcore.tag.Tags;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -72,6 +73,8 @@ public final class LiquidRules {
     /** One rule of a file. */
     public static final class Rule {
         final Set<String> ids = new HashSet<String>();
+        /** For today's names 1.12.2 does not know: its block, and which of its metadata the name stands for. */
+        private final Map<Block, Set<Integer>> today = new HashMap<Block, Set<Integer>>();
         private final List<String> tags = new ArrayList<String>();
         private final List<Class<?>> classes = new ArrayList<Class<?>>();
         /** Property name to the values that fit; empty for every state. */
@@ -89,7 +92,7 @@ public final class LiquidRules {
                 if (id.startsWith("#")) {
                     this.tags.add(id.substring(1));
                 } else {
-                    this.ids.add(new ResourceLocation(id).toString());
+                    addId(new ResourceLocation(id));
                 }
             }
             for (String name : strings(json.get("classes"))) {
@@ -111,6 +114,17 @@ public final class LiquidRules {
             this.openSides = sides(json.get("open_sides"));
         }
 
+        /** This game's own name of a block, or today's: {@code minecraft:oak_fence} is 1.12.2's {@code minecraft:fence}. */
+        private void addId(ResourceLocation id) {
+            this.ids.add(id.toString());
+            if (!Block.REGISTRY.containsKey(id)) {
+                for (IBlockState state : ModernPalette.legacyStates(id.toString())) {
+                    Block block = state.getBlock();
+                    this.today.computeIfAbsent(block, b -> new HashSet<Integer>()).add(block.getMetaFromState(state));
+                }
+            }
+        }
+
         @Nullable
         private static EnumSet<EnumFacing> sides(@Nullable JsonElement json) {
             if (json == null || json.isJsonNull()) {
@@ -130,7 +144,12 @@ public final class LiquidRules {
             return out;
         }
 
+        /** @return whether the rule is for this block, or for some of its states ({@link #fits}) */
         boolean names(Block block, String id) {
+            return this.today.containsKey(block) || namesAll(block, id);
+        }
+
+        private boolean namesAll(Block block, String id) {
             if (this.ids.contains(id)) {
                 return true;
             }
@@ -148,6 +167,11 @@ public final class LiquidRules {
         }
 
         boolean fits(IBlockState state) {
+            Block block = state.getBlock();
+            Set<Integer> metas = this.today.get(block);
+            if (metas != null && !metas.contains(block.getMetaFromState(state)) && !namesAll(block, String.valueOf(block.getRegistryName()))) {
+                return false;
+            }
             if (this.states.isEmpty()) {
                 return true;
             }

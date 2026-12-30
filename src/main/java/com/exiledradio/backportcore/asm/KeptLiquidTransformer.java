@@ -50,7 +50,8 @@ public final class KeptLiquidTransformer implements IClassTransformer {
     private static final String CONTAINERS = "com/exiledradio/backportcore/waterlog/builtin/LiquidContainers";
     private static final String CLIENT = "com/exiledradio/backportcore/waterlog/builtin/client/WaterRender";
     private static final String FLUIDS = "net/minecraftforge/fluids/BlockFluid";
-    private static final byte[] FLUID_NAME = FLUIDS.getBytes(StandardCharsets.UTF_8);
+    /** Where a class file has the size of its constant pool. */
+    private static final int POOL_COUNT_AT = 8;
     /** updateTick, as mods and as the development environment name it, and Forge's own names. */
     private static final byte[][] FLUID_METHODS = {
             "func_180650_b".getBytes(StandardCharsets.UTF_8), "updateTick".getBytes(StandardCharsets.UTF_8),
@@ -99,15 +100,61 @@ public final class KeptLiquidTransformer implements IClassTransformer {
     }
 
     /**
-     * @return whether the class is another mod's fluid block, however far below Forge's. Only a class that has one of a
-     *     fluid's own methods, or Forge's fluid blocks in its text, is looked into.
+     * @return whether the class is another mod's fluid block, however far below Forge's. Every class of every mod comes
+     *     by here: its superclass rules most out, and of the rest only one that has a fluid's own methods is looked into.
      */
     private static boolean isFluid(byte[] bytes) {
-        boolean likely = BuiltinWaterTransformer.contains(bytes, FLUID_NAME);
+        String parent = superName(bytes);
+        if (parent == null || parent.startsWith("java/") || parent.startsWith("net/minecraft/")) {
+            return false;
+        }
+        boolean likely = parent.startsWith(FLUIDS);
         for (int i = 0; i < FLUID_METHODS.length && !likely; i++) {
             likely = BuiltinWaterTransformer.contains(bytes, FLUID_METHODS[i]);
         }
-        return likely && isFluid(new ClassReader(bytes).getSuperName());
+        return likely && isFluid(parent);
+    }
+
+    /** The superclass's internal name, read from the constant pool alone: ASM's reader goes through the methods too. */
+    @Nullable
+    private static String superName(byte[] b) {
+        int[] entries = new int[unsignedShort(b, POOL_COUNT_AT)];
+        int at = POOL_COUNT_AT + 2;
+        for (int k = 1; k < entries.length; k++) {
+            entries[k] = at;
+            switch (b[at]) {
+                case 1: // text
+                    at += 3 + unsignedShort(b, at + 1);
+                    break;
+                case 5: // long and double take two entries
+                case 6:
+                    at += 9;
+                    k++;
+                    break;
+                case 7: // a class, text, method type, module or package
+                case 8:
+                case 16:
+                case 19:
+                case 20:
+                    at += 3;
+                    break;
+                case 15: // a method handle
+                    at += 4;
+                    break;
+                default:
+                    at += 5;
+            }
+        }
+        int parent = unsignedShort(b, at + 4);
+        if (parent == 0) {
+            return null;
+        }
+        int text = entries[unsignedShort(b, entries[parent] + 1)];
+        return new String(b, text + 3, unsignedShort(b, text + 1), StandardCharsets.UTF_8);
+    }
+
+    private static int unsignedShort(byte[] b, int at) {
+        return (b[at] & 0xFF) << 8 | b[at + 1] & 0xFF;
     }
 
     private static boolean isFluid(@Nullable String name) {

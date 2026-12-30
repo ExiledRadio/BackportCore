@@ -32,7 +32,6 @@ Closed at the top of a block, it's the top face. Open, it's the side the trapdoo
 |---|---|---|
 | `builtIn` | true | Core's own waterlogging when Fluidlogged API is absent. Off: blocks hold no water without Fluidlogged API (as before 1.7.0). Restart to apply. On a server the server's value decides: with it off there, clients draw no kept water; with it on there, a client needs it on too to see the water (its log says so). Stays off beside Update Aquatic Backport older than 1.5.0, which would crash with it (the log says so). |
 | `vanillaBlocks` | VANILLA | VANILLA: stairs, slabs, fences, walls, panes, trapdoors, signs, chests, ladders, rails and leaves hold water. Doors, buttons and the rest stay dry. SNEAK: sneak to keep water in those dry blocks. ALWAYS: they hold water too. |
-
 | `liquids` | WATER | WATER: blocks hold water sources, as in current Java. ALL: lava and every other mod's liquid too. |
 | `flowingLiquids` | false | Liquids run into blocks that can hold them, through their open sides, and stand there at their own level. |
 | `bucketUse` | ALWAYS | When a bucket fills or empties the block you point at: ALWAYS, NOT_SNEAKING or SNEAKING. Otherwise it pours beside the block. |
@@ -90,7 +89,7 @@ For more than yes or no, a pack or mod has rules in `data/<namespace>/backportco
 
 | Key | What it says |
 |---|---|
-| `blocks` | Block ids, and tags with `#`. |
+| `blocks` | Block ids, 1.12.2's or today's (`minecraft:oak_fence`), and tags with `#`. |
 | `classes` | Java classes: every block of that class. |
 | `states` | Only these states: a property and the values that fit. |
 | `liquids` | Only these liquids: `minecraft:water`, `minecraft:lava`, `anymod:oil` for the fluid called `oil`, or a fluid tag with `#`. Without it: all. |
