@@ -211,7 +211,7 @@ one. It changes no class of the game.
 | [P471](#p471-a-mods-packet-for-the-host-of-a-lan-world) | A mod's packet for the host of a LAN world | NetHandlerPlayServer.sendPacket |
 | [P472](#p472-banner-patterns-and-map-markers-added-late) | Banner patterns and map markers added late | BannerPattern, MapDecoration.Type |
 | [P473](#p473-dimensions-from-data-packs) | Dimensions from data packs | WorldServer.createChunkProvider |
-| [P474](#p474-liquids-move-in-and-out-of-blocks) | Liquids move in and out of blocks | BlockDynamicLiquid, BlockFluidBase, BlockFluidClassic, BlockFluidFinite and the classes right below them |
+| [P474](#p474-liquids-move-in-and-out-of-blocks) | Liquids move in and out of blocks | BlockDynamicLiquid, BlockFluidBase, BlockFluidClassic, BlockFluidFinite and every class below them |
 | [P475](#p475-lava-beside-kept-water) | Lava beside kept water | BlockLiquid.checkForMixing |
 | [P476](#p476-kept-lava-glows) | Kept lava glows | World, Phosphor's and Alfheim's LightingEngine: the reads of a block's light |
 | [P477](#p477-kept-fluids-touch-entities) | Kept fluids touch entities | Entity.doBlockCollisions |
@@ -645,7 +645,7 @@ one. It changes no class of the game.
 
 ### P474: Liquids move in and out of blocks
 
-* **Where:** BlockDynamicLiquid, BlockFluidBase, BlockFluidClassic, BlockFluidFinite and the classes right below them
+* **Where:** BlockDynamicLiquid, BlockFluidBase, BlockFluidClassic, BlockFluidFinite and every class below them
 * **What and why:** P474 to P484 are the part of Core's own waterlogging for lava, other mods' fluids and flowing liquids, and like P106 to P118 they are not applied when Fluidlogged API is installed. A liquid that ticks sees its own kind in the blocks that keep it, and what it sets changes the kept liquid and not the block.
 * **Transformer:** [`asm/KeptLiquidTransformer`](../src/main/java/com/exiledradio/backportcore/asm/KeptLiquidTransformer.java). **Hooks:** [`waterlog/builtin/LiquidHooks`](../src/main/java/com/exiledradio/backportcore/waterlog/builtin/LiquidHooks.java)
 

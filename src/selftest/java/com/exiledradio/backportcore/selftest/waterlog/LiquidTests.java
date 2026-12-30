@@ -379,11 +379,15 @@ public final class LiquidTests {
             world.setBlockState(at(10), FENCE, 3);
             Waterlogging.setLiquid(world, at(10), LAVA, 3);
             world.setBlockState(at(10).east(), Blocks.WATER.getDefaultState(), 3);
+            world.setBlockState(at(7).east(2), FENCE, 3);
+            check("liquids: a fluid that hardens goes into a fence", Waterlogging.setLiquid(world, at(7).east(2), TestFluid.hardening.getDefaultState(), 3));
         });
         then(80, "liquids: flowed", world -> {
             IBlockState beside = world.getBlockState(at(8).east());
             check("liquids: lava flows out of a fence", LiquidStates.isLava(LiquidStates.of(beside)) && beside.getValue(BlockLiquid.LEVEL) == 2, beside);
-            check("liquids: and stays in it", keeps(world, at(8), Blocks.LAVA));
+            check("liquids (P474): a fluid that hardens leaves the block it is in", world.getBlockState(at(7).east(2)).getBlock() == Blocks.OAK_FENCE
+                    && Waterlogging.getLiquid(world, at(7).east(2)) == null, world.getBlockState(at(7).east(2)));
+            check("liquids: lava stays in the fence it flows out of", keeps(world, at(8), Blocks.LAVA));
             check("liquids: with flowingLiquids off, a fence stops it", Waterlogging.getLiquid(world, at(8).east(2)) == null
                     && world.isAirBlock(at(8).east(3)), Waterlogging.getLiquid(world, at(8).east(2)));
             check("liquids: another mod's fluid flows out of a fence", world.getBlockState(at(9).east()).getBlock() == TestFluid.block,

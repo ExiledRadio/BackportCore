@@ -1,6 +1,7 @@
 package com.exiledradio.backportcore.asm;
 
 import net.minecraft.launchwrapper.IClassTransformer;
+import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.relauncher.FMLLaunchHandler;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
@@ -15,7 +16,12 @@ import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+
+import javax.annotation.Nullable;
 
 /**
  * Patches P474 to P484 (docs/PATCHES.md): liquids other than a water source in blocks, and what else a kept liquid does.
@@ -23,7 +29,7 @@ import java.nio.charset.StandardCharsets;
  * keeps a liquid. Runs after it, since both change {@code BlockLiquid} and {@code BlockDynamicLiquid}.
  * <ul>
  *   <li>P474 {@code BlockDynamicLiquid}, Forge's {@code BlockFluidBase}, {@code BlockFluidClassic} and {@code
- *       BlockFluidFinite} and the classes right below them: what a liquid sets changes the liquid a block keeps, and
+ *       BlockFluidFinite} and every class below them: what a liquid sets changes the liquid a block keeps, and
  *       Forge's fluids see their own kind in blocks.</li>
  *   <li>P475 {@code BlockLiquid.checkForMixing}: lava may look at the water beside it through open sides only.</li>
  *   <li>P476 {@code World}'s, Phosphor's and Alfheim's reads of a block's light: kept lava glows.</li>
@@ -45,6 +51,12 @@ public final class KeptLiquidTransformer implements IClassTransformer {
     private static final String CLIENT = "com/exiledradio/backportcore/waterlog/builtin/client/WaterRender";
     private static final String FLUIDS = "net/minecraftforge/fluids/BlockFluid";
     private static final byte[] FLUID_NAME = FLUIDS.getBytes(StandardCharsets.UTF_8);
+    /** updateTick, as mods and as the development environment name it, and Forge's own names. */
+    private static final byte[][] FLUID_METHODS = {
+            "func_180650_b".getBytes(StandardCharsets.UTF_8), "updateTick".getBytes(StandardCharsets.UTF_8),
+            "displaceIfPossible".getBytes(StandardCharsets.UTF_8), "flowIntoBlock".getBytes(StandardCharsets.UTF_8)};
+    /** Classes looked up as a superclass, by internal name. */
+    private static final Map<String, Boolean> IS_FLUID = new ConcurrentHashMap<String, Boolean>();
 
     private static final String BLOCK = "Lnet/minecraft/block/Block;";
     private static final String STATE = "Lnet/minecraft/block/state/IBlockState;";
@@ -82,12 +94,40 @@ public final class KeptLiquidTransformer implements IClassTransformer {
             case "dev.redstudio.alfheim.lighting.LightingEngine":
                 return BuiltinWaterTransformer.off() ? basicClass : patch(transformedName, basicClass);
             default:
-                if (!BuiltinWaterTransformer.contains(basicClass, FLUID_NAME) || transformedName.startsWith("com.exiledradio.backportcore.")
-                        || !new ClassReader(basicClass).getSuperName().startsWith(FLUIDS) || BuiltinWaterTransformer.off()) {
-                    return basicClass;
-                }
-                return patch(transformedName, basicClass);
+                return isFluid(basicClass) && !BuiltinWaterTransformer.off() ? patch(transformedName, basicClass) : basicClass;
         }
+    }
+
+    /**
+     * @return whether the class is another mod's fluid block, however far below Forge's. Only a class that has one of a
+     *     fluid's own methods, or Forge's fluid blocks in its text, is looked into.
+     */
+    private static boolean isFluid(byte[] bytes) {
+        boolean likely = BuiltinWaterTransformer.contains(bytes, FLUID_NAME);
+        for (int i = 0; i < FLUID_METHODS.length && !likely; i++) {
+            likely = BuiltinWaterTransformer.contains(bytes, FLUID_METHODS[i]);
+        }
+        return likely && isFluid(new ClassReader(bytes).getSuperName());
+    }
+
+    private static boolean isFluid(@Nullable String name) {
+        if (name == null || name.startsWith("java/") || name.startsWith("net/minecraft/")) {
+            return false;
+        }
+        if (name.startsWith(FLUIDS)) {
+            return true;
+        }
+        Boolean known = IS_FLUID.get(name);
+        if (known == null) {
+            try {
+                byte[] bytes = Launch.classLoader.getClassBytes(name.replace('/', '.'));
+                known = bytes != null && isFluid(new ClassReader(bytes).getSuperName());
+            } catch (IOException | RuntimeException e) {
+                known = false;
+            }
+            IS_FLUID.put(name, known);
+        }
+        return known;
     }
 
     /** @return the patched class, or the same bytes when nothing in it changed */

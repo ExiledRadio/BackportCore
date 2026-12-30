@@ -24,6 +24,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraftforge.client.MinecraftForgeClient;
 import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.fluids.BlockFluidBase;
 import net.minecraftforge.fml.common.ObfuscationReflectionHelper;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
@@ -167,7 +168,11 @@ public final class WaterRender {
             boolean drew = false;
             IBlockState liquid = WaterStore.get(world, pos);
             if (liquid != null && liquid.getBlock().canRenderInLayer(liquid, layer)) {
+                int first = buffer.getVertexCount();
                 drew = dispatcher.renderBlock(liquid, pos, world, buffer);
+                if (drew && liquid.getBlock() instanceof BlockFluidBase) {
+                    LiquidFaces.moveIn(buffer, first, pos.getX(), pos.getY(), pos.getZ());
+                }
             }
             if (WaterHooks.ownLayer(state, layer) && state.getRenderType() != EnumBlockRenderType.INVISIBLE) {
                 drew |= dispatcher.renderBlock(state, pos, world, buffer);
